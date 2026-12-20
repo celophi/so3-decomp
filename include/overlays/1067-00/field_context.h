@@ -8,7 +8,7 @@
 
 class FieldCamera;
 class FieldOccluderList;
-struct ResidentCheckedRecord;
+struct LibSystemSettings;
 struct ResidentContext;
 
 /**
@@ -25,7 +25,7 @@ u32 create_field_block_entry();
  * @param record Checked resident record.
  * @param fol Fol value to store, limited to zero through 99,999,999.
  */
-void field_set_checked_fol(struct ResidentCheckedRecord* record, s32 fol);
+void field_set_checked_fol(struct LibSystemSettings* record, s32 fol);
 
 /**
  * @brief Run field rendering and object updates until an exit is requested.

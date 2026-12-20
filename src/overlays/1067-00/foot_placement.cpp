@@ -205,7 +205,7 @@ FieldFootPlacement::FieldFootPlacement(FieldCharacterActor* owner, const char* f
 {
     reset_targets();
     actor = owner;
-    LibEntryManager* entries = static_cast<LibEntryManager*>(actor->scene);
+    LibEntryManager* entries = actor->scene;
     foot = static_cast<LibTransform*>(lib_find_named_entry(entries, foot_name));
     toe = static_cast<LibTransform*>(lib_find_named_entry(entries, toe_name));
     step = static_cast<LibTransform*>(lib_find_named_entry(entries, step_name));

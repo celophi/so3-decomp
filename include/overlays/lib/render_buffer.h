@@ -77,7 +77,7 @@ void func_004D5C10(LibResourceBuffer* resource);
 u8* func_004D5B50(LibResourceBuffer* resource);
 
 /** ALPHA_1 value for each blend mode. */
-extern const u64 D_004ED320[];
+extern const u64 g_blend_mode_alphas[];
 
     /**
      * @brief Start a primitive of some vertices, flushing the buffer first when they wouldn't fit in 40.

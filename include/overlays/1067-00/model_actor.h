@@ -6,6 +6,8 @@
 
 class FieldProxyActor;
 struct FieldVec4A;
+class LibAnimation;
+class LibScene;
 class LibTransform;
 
 /** Actor that drives a named node of the current map's scene: it moves, shows, colours and animates the node. */
@@ -132,10 +134,10 @@ public:
     void set_node_tree_skipped(LibTransform* node, bool stop);
 
     FieldVec4A node_origin;
-    FieldVec4A unk300;
+    FieldVec4A map_box;
     LibTransform* bound_node;
-    void* node_scene;
-    void* node_animation;
+    LibScene* node_scene;
+    LibAnimation* node_animation;
     float animation_time;
     char node_name[0x11];
     u8 state;

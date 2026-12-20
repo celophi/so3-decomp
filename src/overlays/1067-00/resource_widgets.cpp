@@ -50,7 +50,7 @@ public:
 union FieldQuadColors
 {
     unsigned __int128 packed;
-    LibWidgetColors4C5590 colors;
+    LibPanelColors colors;
 } __attribute__((aligned(16)));
 
 extern const FieldQuadColors g_default_quad_colours;
@@ -60,7 +60,7 @@ extern const FieldQuadColors g_default_quad_colours;
  * @param quad Quad to color.
  * @param colors Packed colors.
  */
-static inline void set_quad_colors(FieldColourQuad* quad, const LibWidgetColors4C5590* colors)
+static inline void set_quad_colors(FieldColourQuad* quad, const LibPanelColors* colors)
 {
     quad->colors[0] = colors->values[0] & 0xFFFFFF;
     quad->colors[1] = colors->values[1] & 0xFFFFFF;
@@ -135,7 +135,7 @@ static inline u32 gray(u8 level)
  * @param height Panel height.
  * @return One once the panel is set up, or zero without a container.
  */
-s32 create_coloured_panel(FieldBevelPanel* object, u8 light_level, u8 dark_level, const LibWidgetColors4C5590* colors,
+s32 create_coloured_panel(FieldBevelPanel* object, u8 light_level, u8 dark_level, const LibPanelColors* colors,
                              float x, float y, float width, float height)
 {
     if (object->container == 0)
@@ -317,7 +317,7 @@ static inline void set_resource_record(LibImageWidget* object, FieldResourceReco
  * @param record Resource record, or null to keep the current one.
  * @param slot Allocation slot, or zero to keep the current one.
  */
-void ItemCreationOptionResourceDisplay::replace_image(void* image, FieldResourceRecord* record, u32 slot)
+void FieldImageResourceWidget::replace_image(void* image, FieldResourceRecord* record, u32 slot)
 {
     if (image != 0)
     {
@@ -343,7 +343,7 @@ void ItemCreationOptionResourceDisplay::replace_image(void* image, FieldResource
 }
 
 /** @brief Load the resource image's texture and palette, then draw the animation frame from them once. */
-void ItemCreationOptionResourceDisplay::draw()
+void FieldImageResourceWidget::draw()
 {
     if (image_buffer != 0 && !packet_ready)
     {
@@ -352,13 +352,13 @@ void ItemCreationOptionResourceDisplay::draw()
         LibImageHeader* header = reinterpret_cast<LibImageHeader*>(reinterpret_cast<u8*>(image_buffer) + 0x10);
         LibImageInfo* image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
 
-        if (g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image),
+        if (g_texture_cache->find_texture(image,
                                           *reinterpret_cast<u32*>(header->name), header->id, 0, header->flags, 1,
                                           0) == 1)
         {
             g_texture_cache->release_unstamped();
 
-            if (g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image),
+            if (g_texture_cache->find_texture(image,
                                               *reinterpret_cast<u32*>(header->name), header->id, 0, header->flags, 1,
                                               0) == 1)
             {
@@ -436,7 +436,7 @@ void ItemCreationOptionResourceDisplay::draw()
         cursor++;
         *cursor = GIF_REGISTER_AD;
         cursor++;
-        s32 code = (header->flags & LIB_IMAGE_SWIZZLED) ? 0 : image->texture_code;
+        s32 code = (header->flags & LIB_IMAGE_SWIZZLED) ? 0 : image->psm;
         u64 buffer = ((u64)texture_address << 32) | (((pixels->bitbltbuf >> 48) & 0x3F) << 48);
         *cursor = buffer | ((s64)code << 56);
         cursor++;
@@ -476,20 +476,20 @@ void ItemCreationOptionResourceDisplay::draw()
         cursor += 2;
         LibContainer* owner = container;
         LibCallbackTransform& transform = *owner;
-        func_004535B0(&animation, &cursor, &transform.translation, transform.depth + depth_offset, owner->alpha, 0);
+        lib_write_animation_quad(&animation, &cursor, &transform.translation, transform.depth + depth_offset, owner->alpha, 0);
         packet_ready = 1;
     }
 }
 
 /** @brief Mark the widget for redraw and refresh its base drawing state. */
-void ItemCreationOptionResourceDisplay::update_widget()
+void FieldImageResourceWidget::update_widget()
 {
     needs_redraw = 1;
     LibImageWidget::update_widget();
 }
 
 /** @brief Clear the image, record, slot and texture layout. */
-void ItemCreationOptionResourceDisplay::clear_resources()
+void FieldImageResourceWidget::clear_resources()
 {
     image_buffer = 0;
     image_slot = 0;
@@ -510,7 +510,7 @@ void ItemCreationOptionResourceDisplay::clear_resources()
  * @param record Resource record to display.
  * @return One on success, or zero if the drawing storage cannot be initialized.
  */
-s32 ItemCreationOptionResourceDisplay::init_image_display(float x, float y, FieldResourceRecord* record)
+s32 FieldImageResourceWidget::init_image_display(float x, float y, FieldResourceRecord* record)
 {
     rect.x = x;
     rect.y = y;
@@ -558,6 +558,6 @@ inline LibImageWidget::~LibImageWidget()
 }
 
 /** @brief Destroy the resource widget. */
-ItemCreationOptionResourceDisplay::~ItemCreationOptionResourceDisplay()
+FieldImageResourceWidget::~FieldImageResourceWidget()
 {
 }

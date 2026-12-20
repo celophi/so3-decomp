@@ -5,8 +5,9 @@
 #include "vu0.h"
 #include "overlays/lib/grid_cells.h"
 
-class LibClass177168;
+class LibGridCellB0;
 struct LibColliderList;
+struct LibLightPointerList;
 class LibGridCell170;
 class LibGridCollider;
 class LibGridEmitter;
@@ -82,9 +83,9 @@ typedef struct LibGridRow40
 {
     void* vtable;
     u8 unk04[0xC];
-    LibGridVector4 unk10;
-    LibGridVector4 unk20;
-    LibGridFrameVector unk30;
+    LibGridVector4 position;
+    LibGridVector4 color;
+    LibGridFrameVector frame_vector;
 } LibGridRow40;
 
 /** Output record containing an updated vector and an optional frame index. */
@@ -109,8 +110,8 @@ typedef struct LibGridFrameRecord
     float duration_frames;
     u8 unk10[0x40];
 } LibGridFrameRecord;
-/** Grid receiver the frame-vector updater at 0x48E550 reads: 0x447500's layout over LibClass177168 cells. */
-typedef struct LibGridReceiver48E550
+/** Grid receiver the frame-vector updater at 0x48E550 reads: 0x447500's layout over LibGridCellB0 cells. */
+typedef struct LibGridB0FrameView
 {
     /**
      * @brief Advance active cells' frame vectors and playback state into an output batch.
@@ -123,24 +124,24 @@ typedef struct LibGridReceiver48E550
     u8 unk00[0xC];
     s32 cell_count;
     s32 columns;
-    LibClass177168* cells;
-    u32 unk18;
+    LibGridCellB0* cells;
+    u32 cell_storage;
     LibGridBitset* active;
     LibGridRow40* rows;
-    u32 unk24;
-    float unk28;
+    u32 row_storage;
+    float particle_size;
     s32 index;
-    float unk30;
+    float emission_value;
     u8 unk34[0x18];
-    u8 unk4C;
+    u8 emission_kind;
     u8 unk4D[0xA];
     u8 skip_frame_playback;
     u8 unk58[0x48];
     LibGridFrameHeader* frame_header;
     LibGridFrameRecord* frame_records;
-} LibGridReceiver48E550;
+} LibGridB0FrameView;
 /** Grid receiver the frame-vector updater at 0x447500 reads; the same layout as the field's grid emitters. */
-typedef struct LibGridReceiver447500
+typedef struct LibGrid170FrameView
 {
     /**
      * @brief Advance active cells' frame vectors and playback state into an output batch.
@@ -154,21 +155,21 @@ typedef struct LibGridReceiver447500
     s32 cell_count;
     s32 columns;
     LibGridCell170* cells;
-    u32 unk18;
+    u32 cell_storage;
     LibGridBitset* active;
     LibGridRow40* rows;
-    u32 unk24;
-    float unk28;
+    u32 row_storage;
+    float particle_size;
     s32 index;
-    float unk30;
+    float emission_value;
     u8 unk34[0x18];
-    u8 unk4C;
+    u8 emission_kind;
     u8 unk4D[0xA];
     u8 skip_frame_playback;
     u8 unk58[0x48];
     LibGridFrameHeader* frame_header;
     LibGridFrameRecord* frame_records;
-} LibGridReceiver447500;
+} LibGrid170FrameView;
 
 /**
  * @brief Copy another grid's size and settings, reallocating this grid to match.
@@ -187,11 +188,11 @@ extern LibGridGround* g_particle_step_ground;
  * @param previous Position before the step.
  * @param position Position after the step.
  * @param velocity Velocity over the step.
- * @param out_velocity Receives the velocity change.
+ * @param out_velocity Receives the velocity after the last bounce, or zero.
  * @param out_position Receives the corrected position.
  * @return Whether any collider was hit.
  */
-bool func_0043CBF0(LibColliderList* list, const LibVector4* previous, const LibVector4* position,
+bool lib_collide_moving_point(LibColliderList* list, const LibVector4* previous, const LibVector4* position,
                               const LibVector4* velocity, LibVector4* out_velocity, LibVector4* out_position);
 
 void func_00441BE0(void* object, void* cell, void* row, s32 index, void* extra4, void* extra5, void* extra6, void* extra7, void* extra8);
@@ -377,8 +378,8 @@ public:
     }
 
     u8 unk04[0xC];
-    LibGridVector4 unk10;
-    LibGridVector4 unk20;
+    LibGridVector4 position;
+    LibGridVector4 color;
 };
 
 /** The 64-byte secondary row element, with vtable D_173F38 in main data. */
@@ -392,7 +393,7 @@ public:
     LibGridFrameVector unk30;
 };
 
-/** The 0x60-byte common grid cell, with vtable D_174228 in main data. */
+/** The 0x60-byte moving grid cell, with vtable D_174228 in main data: travel holds the distance moved and the age. */
 class LibCommonGridCell : public LibGridElement
 {
 public:
@@ -404,22 +405,20 @@ public:
     {
     }
 
-    u8 unk30[4];
-    float unk34;
-    float unk38;
-    float unk3C;
-    u8 unk40[0x20];
+    LibGridVector4 velocity;
+    LibGridVector4 acceleration;
+    LibGridVector4 travel;
 };
 
-/** 0x80-byte grid cell, with vtable D_174218 in main data. */
-class LibClass174218 : public LibCommonGridCell
+/** 0x80-byte grid cell whose colour fades (by colour velocity and acceleration), with vtable D_174218 in main data. */
+class LibGridFadingCell : public LibCommonGridCell
 {
 public:
-    LibClass174218()
+    LibGridFadingCell()
     {
     }
 
-    virtual ~LibClass174218()
+    virtual ~LibGridFadingCell()
     {
     }
 
@@ -428,58 +427,64 @@ public:
     u8 unk68[0x18];
 };
 
-/** 0xB0-byte grid cell of LibClass1774E0 with its motion state at 0x80, with vtable D_177168 in main data. */
-class LibClass177168 : public LibClass174218, public LibGridFrameMotion
+/** 0xB0-byte grid cell of LibGridB0 with its motion state at 0x80, with vtable D_177168 in main data. */
+class LibGridCellB0 : public LibGridFadingCell, public LibGridFrameMotion
 {
 public:
-    LibClass177168();
+    LibGridCellB0();
 
-    virtual ~LibClass177168();
+    virtual ~LibGridCellB0();
 };
 
-/** 0xF0-byte grid cell, with vtable D_174208 in main data. */
-class LibClass174208 : public LibClass174218
+/** 0xF0-byte swirling grid cell (angle, radius and swirl vectors), with vtable D_174208 in main data. */
+class LibGridSwirlCell : public LibGridFadingCell
 {
 public:
-    LibClass174208()
+    LibGridSwirlCell()
     {
     }
 
-    virtual ~LibClass174208()
+    virtual ~LibGridSwirlCell()
     {
     }
 
-    u8 unk80[0x70];
+    LibGridVector4 angle;
+    LibGridVector4 angle_velocity;
+    LibGridVector4 angle_acceleration;
+    LibGridVector4 radius;
+    LibGridVector4 radius_velocity;
+    LibGridVector4 radius_acceleration;
+    LibGridVector4 swirl;
 };
 
-/** 0x120-byte grid cell of LibClass177680, with vtable D_177158 in main data. */
-class LibClass177158 : public LibClass174208
+/** 0x120-byte grid cell of LibGrid120, with vtable D_177158 in main data. */
+class LibGridCell120 : public LibGridSwirlCell
 {
 public:
-    LibClass177158();
+    LibGridCell120();
 
-    virtual ~LibClass177158();
+    virtual ~LibGridCell120();
 
     u8 unkF0[0x30];
 };
 
-/** 0x140-byte grid cell of LibClass177750, with vtable D_1741F8 in main data. */
-class LibClass1741F8 : public LibClass174208
+/** 0x140-byte grid cell of LibGrid140, with vtable D_1741F8 in main data. */
+class LibGridCell140 : public LibGridSwirlCell
 {
 public:
-    LibClass1741F8()
+    LibGridCell140()
     {
     }
 
-    virtual ~LibClass1741F8()
+    virtual ~LibGridCell140()
     {
     }
 
     u8 unkF0[0x50];
 };
 
-/** 0x170-byte grid cell of LibClass174240, with vtable D_1741E8 in main data: the element, then its frame motion. */
-class LibGridCell170 : public LibClass1741F8, public LibGridFrameMotion
+/** 0x170-byte grid cell of LibGrid170, with vtable D_1741E8 in main data: the element, then its frame motion. */
+class LibGridCell170 : public LibGridCell140, public LibGridFrameMotion
 {
 public:
     LibGridCell170();
@@ -487,24 +492,24 @@ public:
     virtual ~LibGridCell170();
 };
 
-/** 0x90-byte grid cell of LibClass177340, with vtable D_177178 in main data. */
-class LibClass177178 : public LibCommonGridCell
+/** 0x90-byte grid cell of LibGrid90, with vtable D_177178 in main data. */
+class LibGridCell90 : public LibCommonGridCell
 {
 public:
-    LibClass177178();
+    LibGridCell90();
 
-    virtual ~LibClass177178();
+    virtual ~LibGridCell90();
 
     u8 unk60[0x30];
 };
 
-/** 0x60-byte grid cell of LibClass1771A0, with vtable D_177188 in main data. */
-class LibClass177188 : public LibGridElement
+/** 0x60-byte grid cell of LibGrid60, with vtable D_177188 in main data. */
+class LibGridCell60 : public LibGridElement
 {
 public:
-    LibClass177188();
+    LibGridCell60();
 
-    virtual ~LibClass177188();
+    virtual ~LibGridCell60();
 
     u8 unk30[0x30];
 };
@@ -688,7 +693,7 @@ class LibGridBase
 
         virtual void func_slotd4() = 0;
 
-        u8 unk04;
+        u8 track_bounds;
         s32 user_count;
         s32 cell_count;
         s32 columns;
@@ -969,27 +974,27 @@ class LibGridEmitter : public LibGridBase
     void func_00494AE0(const LibGridEmitter* other);
 
         void* cells;
-        void* unk18;
+        void* cell_storage;
         LibGridBitset* active;
         LibGridRow40* rows;
-        void* unk24;
-        float unk28;
+        void* row_storage;
+        float particle_size;
         s32 index;
-        float unk30;
-        float unk34;
-        float unk38;
-        float unk3C;
+        float emission_value;
+        float trail_alpha_step;
+        float trail_spacing;
+        float secondary_emission_interval;
         float secondary_emission_scale;
-        float unk44;
+        float trail_scale;
         LibParticleEmitter* primary_emitter;
-        u8 unk4C;
-        u8 unk4D;
+        u8 emission_kind;
+        u8 trail_color_mode;
         u8 primary_emission_flags;
         u8 primary_emission_count;
         LibParticleEmitter* secondary_emitter;
         u8 secondary_emission_flags;
         u8 secondary_emission_count;
-        u8 unk56;
+        u8 trail_mode;
         u8 skip_frame_playback;
         u8 unk58[8];
         LibGridVector4 unk60;
@@ -1009,7 +1014,7 @@ class LibGridEmitterB0 : public LibGridEmitter
     public:
     /**
      * @brief Copy another grid's size, emission settings, frame data and the two words at 0xB0: the settings copy of
-     *        LibClass175900 (vtable slot 0xB4, also inherited by LibClass175830).
+     *        LibKind4Particles80 (vtable slot 0xB4, also inherited by LibSceneKind4Particles80).
      * @param other Grid to copy.
      */
     void func_0049DA60(const LibGridEmitterB0* other);
@@ -1051,8 +1056,8 @@ class LibGridEmitterB0 : public LibGridEmitter
      */
     void func_0049EB80(LibTransform* source);
 
-        void* unkb0;
-        void* unkb4;
+        LibLightPointerList* lights;
+        LibColliderList* colliders;
 };
 /** Collider the grids' kind-6 particles test against: the first virtual reports a hit. */
 class LibGridCollider
@@ -1205,11 +1210,11 @@ class LibClass173E70 : public LibClass173A40
 
         virtual void func_slotC0();
 
-        LibGridElement* unk14;
-        LibGridElement* unk18;
-        LibGridBitset* unk1c;
-        LibGridRowElement* unk20;
-        LibGridRowElement* unk24;
+        LibGridElement* cells;
+        LibGridElement* cell_storage;
+        LibGridBitset* active;
+        LibGridRowElement* rows;
+        LibGridRowElement* row_storage;
 };
 
 /** Partial grid with vtable D_173DA0 in main data. */
@@ -1219,17 +1224,17 @@ class LibClass173DA0 : public LibClass173E70
         /** @brief Start emitting with unit scale, one particle per emission and no emitters. */
         LibClass173DA0()
         {
-            unk38 = 1.0f;
-            unk44 = 0;
-            unk48 = 0;
-            unk4c = 0;
-            unk4d = 0;
-            unk4f = 1;
-            unk50 = 0;
-            unk55 = 1;
-            unk56 = 0;
-            unk57 = 0;
-            unk04 = 1;
+            trail_spacing = 1.0f;
+            trail_scale = 0;
+            primary_emitter = 0;
+            emission_kind = 0;
+            trail_color_mode = 0;
+            primary_emission_count = 1;
+            secondary_emitter = 0;
+            secondary_emission_count = 1;
+            trail_mode = 0;
+            skip_frame_playback = 0;
+            track_bounds = 1;
         }
 
         virtual ~LibClass173DA0()
@@ -1316,40 +1321,40 @@ class LibClass173DA0 : public LibClass173E70
 
         virtual void func_slotBC();
 
-        float unk28;
-        u32 unk2c;
-        float unk30;
-        float unk34;
-        float unk38;
-        float unk3c;
-        u8 unk40[4];
-        u32 unk44;
-        LibParticleEmitter* unk48;
-        u8 unk4c;
-        u8 unk4d;
-        u8 unk4e;
-        u8 unk4f;
-        u32 unk50;
-        u8 unk54;
-        u8 unk55;
-        u8 unk56;
-        u8 unk57;
+        float particle_size;
+        u32 index;
+        float emission_value;
+        float trail_alpha_step;
+        float trail_spacing;
+        float secondary_emission_interval;
+        float secondary_emission_scale;
+        u32 trail_scale;
+        LibParticleEmitter* primary_emitter;
+        u8 emission_kind;
+        u8 trail_color_mode;
+        u8 primary_emission_flags;
+        u8 primary_emission_count;
+        u32 secondary_emitter;
+        u8 secondary_emission_flags;
+        u8 secondary_emission_count;
+        u8 trail_mode;
+        u8 skip_frame_playback;
         u8 unk58[8];
-        LibVector4 unk60[4];
-        u32 unka0;
-        u32 unka4;
+        LibVector4 transform_rows[4];
+        u32 frame_header;
+        u32 frame_records;
         u8 unka8[8];
 };
 
-/** LibClass174120 grid with vtable D_173F80 in main data; only its destructor is in C so far. */
-class LibClass173F80 : public LibClass174120
+/** LibScriptedParticles grid with vtable D_173F80 in main data; only its destructor is in C so far. */
+class LibSceneScriptedParticles : public LibScriptedParticles
 {
     public:
-        LibClass173F80()
+        LibSceneScriptedParticles()
         {
         }
 
-        virtual ~LibClass173F80();
+        virtual ~LibSceneScriptedParticles();
 };
 
 struct LibHistoryOutput30;

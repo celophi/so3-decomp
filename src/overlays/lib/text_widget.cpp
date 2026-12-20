@@ -60,7 +60,7 @@ void LibTextWidget::func_004C67C0(s32 slot, s32 key)
 
     if (unk70)
     {
-        func_004C74E0();
+        layout_text();
         delete[] unk70;
     }
 
@@ -80,7 +80,7 @@ void LibClass178720::draw()
     {
         lib_restore_texture_cache(static_cast<LibRenderer*>(g_renderer));
         unk70 = reinterpret_cast<u8*>(0x70000000);
-        func_004C74E0();
+        layout_text();
         draw_records(reinterpret_cast<LibDrawRecord*>(unk70), record_count);
         packet_ready = 1;
     }
@@ -149,12 +149,12 @@ LibTextExtent* lib_text_measure_bounds(LibTextWidget* object)
         return 0;
     }
 
-    object->func_004C74E0();
+    object->layout_text();
     delete[] (u8*)state->drawing;
     return &state->bounds;
 }
 
-extern ResidentObject1B64F8* g_game_state;
+extern LibGameState* g_game_state;
 
 /**
  * @brief Count the glyphs the widget's text lays out, expanding numbers, names and item names.
@@ -345,7 +345,7 @@ void LibTextWidget::draw()
             unk70 = reinterpret_cast<u8*>(0x70000000);
         }
 
-        func_004C74E0();
+        layout_text();
         draw_records(reinterpret_cast<LibDrawRecord*>(unk70), record_count);
         func_004C7010();
 
@@ -440,7 +440,7 @@ void LibTextWidget::func_004C7010()
                 glyph->set_position(source->x, source->y);
                 glyph->scale_x = source->unk14;
                 glyph->scale_y = source->unk18;
-                func_004535B0(glyph, &cursor, &origin, depth, scale, 0);
+                lib_write_animation_quad(glyph, &cursor, &origin, depth, scale, 0);
                 drawn++;
             }
         }
@@ -557,7 +557,7 @@ void LibTextWidget::layout_button_glyph(const u8* text)
  * @brief Lay the widget's text out line by line into its records, applying the style codes, and restore the style the
  *        text started with.
  */
-void LibTextWidget::func_004C74E0()
+void LibTextWidget::layout_text()
 {
     u32 tint = this->tint;
     float scale = this->draw_scale;

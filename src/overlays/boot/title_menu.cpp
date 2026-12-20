@@ -837,10 +837,10 @@ void BootScreenFade::build_packet(const void* matrix, void* context)
 
     resident_packet_rewind(packet);
     BootFadeStripPacket* strip = reinterpret_cast<BootFadeStripPacket*>(resident_packet_reserve(packet, 0));
-    LibTextureRequest request;
+    LibImageInfo request;
     request.width = BOOT_FADE_STRIP_WIDTH;
     request.height = BOOT_FADE_STRIP_HEIGHT;
-    request.size = BOOT_FADE_STRIP_VRAM_SIZE;
+    request.data_size = BOOT_FADE_STRIP_VRAM_SIZE;
     request.psm = 1;
     request.width_log2 = 6;
     request.height_log2 = 10;
@@ -935,7 +935,7 @@ LibPacketBuffer::~LibPacketBuffer()
  * @brief Copy the display into ten strips and show them, fully opaque.
  * @param display Display to copy.
  */
-BootScreenFade::BootScreenFade(LibCameraContext* display)
+BootScreenFade::BootScreenFade(LibDisplay* display)
 {
     s32 width;
     s32 height;

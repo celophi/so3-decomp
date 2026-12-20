@@ -78,7 +78,7 @@ public:
     float unk11c;
     u32 packet_quadwords;
     u32 vram_address;
-    LibCameraContext* display;
+    LibDisplay* display;
     LibPacketBuffer* packet;
 };
 

@@ -115,12 +115,12 @@ s32 FieldShapeNode::test_node(FieldShapeDescriptor* other)
 #pragma opt_rotateloops off
 
 /**
- * @brief Bind shape data and find the model child of object kind 7.
+ * @brief Bind shape data and find the water grid among the model's children (object kind 7).
  * @param shape Descriptor associated with the node.
  * @param data Shape data supplying the records.
  * @param index Starting record index.
  */
-void FieldSpecializedShapeNode::bind_shape_data(FieldShapeDescriptor* shape, FieldShapeHeader* data, s32 index)
+void FieldWaterShapeNode::bind_shape_data(FieldShapeDescriptor* shape, FieldShapeHeader* data, s32 index)
 {
     shape_data = data;
     descriptor = shape;
@@ -137,7 +137,7 @@ void FieldSpecializedShapeNode::bind_shape_data(FieldShapeDescriptor* shape, Fie
         {
             if (static_cast<LibListObject*>(node)->object_kind == 7)
             {
-                unk20 = static_cast<LibListObject*>(node);
+                water_grid = static_cast<LibWaterGrid*>(node);
                 return;
             }
 
@@ -331,7 +331,7 @@ void FieldPlaneShapeNode::bind_shape_data(FieldShapeDescriptor* shape, FieldShap
     lib_quaternion_from_direction_xz((float*)&quaternion, (const LibVector4*)&normal, 0.0f);
     matrix = lib_quaternion_to_matrix(quaternion);
     LibMatrix44Value reflection;
-    memset_guess(&reflection, 0, sizeof(reflection));
+    memset(&reflection, 0, sizeof(reflection));
     reflection.m[0][0] = 1.0f;
     reflection.m[1][1] = 1.0f;
     reflection.m[2][2] = -1.0f;
@@ -353,7 +353,7 @@ void FieldPlaneShapeNode::bind_shape_data(FieldShapeDescriptor* shape, FieldShap
  */
 LibTransformOwner* bind_entry_transform(FieldShapeEntry* entry, const char* name)
 {
-    memcpy_guess(entry->transform_name, name, sizeof(entry->transform_name));
+    memcpy(entry->transform_name, name, sizeof(entry->transform_name));
     LibTransformOwner* transform =
         (LibTransformOwner*)lib_find_named_entry(static_cast<LibEntryManager*>(g_field_context_ref->context->loader->current_object->scene), entry->transform_name);
     entry->shape.transform = transform;
@@ -400,17 +400,17 @@ s32 has_shape_entry_with_id(FieldMapShapeChannel* channel, u16 id)
 }
 
 /**
- * @brief Find the first specialized shape node passing the descriptor test.
- * @param object Shape list and resource owner.
- * @param other Descriptor tested against each node.
- * @param data Resource supplying the other descriptor's record array.
- * @param height Receives the matching transformed vertical offset.
- * @return Matching node, or null when the list has no match.
+ * @brief Find the first water shape a shape tree touches, and the height of its surface.
+ * @param object Map shape channel holding the water nodes.
+ * @param other Shape tree to test.
+ * @param data Shape data supplying the tree's records.
+ * @param height Receives the top of the water shape's record in world space.
+ * @return The touched water node, or null.
  */
-FieldShapeNode* find_node_with_offset(FieldMapShapeChannel* object,
+FieldWaterShapeNode* find_water_surface(FieldMapShapeChannel* object,
     FieldShapeDescriptor* other, FieldShapeHeader* data, float* height)
 {
-    LibListNode* node = (LibListNode*)&object->specialized_nodes;
+    LibListNode* node = (LibListNode*)&object->water_nodes;
     g_shape_test_records = ((FieldShapeHeader*)object->FieldShapeResource::data)->records;
     g_second_shape_test_records = data->records;
 
@@ -418,7 +418,7 @@ FieldShapeNode* find_node_with_offset(FieldMapShapeChannel* object,
     {
         node = node->next;
 
-        if (!node || (LibListNode*)&object->specialized_nodes == node)
+        if (!node || (LibListNode*)&object->water_nodes == node)
         {
             break;
         }
@@ -426,11 +426,11 @@ FieldShapeNode* find_node_with_offset(FieldMapShapeChannel* object,
         if (((FieldShapeNode*)node)->test_node(other))
         {
             FieldVec4A transformed;
-            FieldVec4A* point = &((FieldShapeRecord*)D_0050CB30.unk0c)->centre;
-            const void* matrix = D_0050CB30.unk14->get_transform_matrix();
+            FieldVec4A* point = &g_last_shape_test.record->centre;
+            const void* matrix = g_last_shape_test.transform->get_transform_matrix();
             lib_transform_vector(matrix, point, &transformed);
-            *height = transformed.y - ((FieldShapeRecord*)D_0050CB30.unk0c)->half_y;
-            return (FieldShapeNode*)node;
+            *height = transformed.y - g_last_shape_test.record->half_y;
+            return (FieldWaterShapeNode*)node;
         }
     }
 
@@ -488,7 +488,7 @@ void* find_camera_entry(FieldMapShapeChannel* object, FieldVec4A* query)
             ++index;
         }
 
-        u8 found = func_0045BFB0(shape->descriptor, reinterpret_cast<const LibVector4*>(query));
+        u8 found = shape_hits_point(shape->descriptor, reinterpret_cast<const LibVector4*>(query));
         FieldShapeRecord* restore_records = shape->shape_data->records;
         s32 restore_index = shape->descriptor->record_index;
 
@@ -514,7 +514,7 @@ void* find_camera_entry(FieldMapShapeChannel* object, FieldVec4A* query)
         else
         {
             char name[32];
-            sprintf_guess(name, g_camera_name_format, (u8)(shape->descriptor->kind - (SHAPE_KIND_FIRST_CAMERA - 1)));
+            sprintf(name, g_camera_name_format, (u8)(shape->descriptor->kind - (SHAPE_KIND_FIRST_CAMERA - 1)));
             result = lib_find_camera_entry(static_cast<LibEntryManager*>(g_field_context_ref->context->loader->current_object->scene), name);
         }
 
@@ -823,11 +823,12 @@ FieldTransformAttachment* add_animated_attachments(FieldMapShapeChannel* object,
 }
 
 /**
- * @brief Create specialized nodes for descriptors and mark their associated records.
- * @param object Receiver supplying shape data and the destination list.
+ * @brief Create a water node for each kind 1 descriptor in a shape tree and mark its records for testing every
+ *        third frame.
+ * @param object Map shape channel receiving the nodes.
  * @param shape First descriptor in the terminated descriptor array.
  */
-void create_descriptor_nodes(FieldMapShapeChannel* object, FieldShapeDescriptor* shape)
+void create_water_nodes(FieldMapShapeChannel* object, FieldShapeDescriptor* shape)
 {
     FieldShapeRecord* records = ((FieldShapeHeader*)object->FieldShapeResource::data)->records;
 
@@ -837,7 +838,7 @@ void create_descriptor_nodes(FieldMapShapeChannel* object, FieldShapeDescriptor*
 
         if (shape->kind == 1 && shape->transform && index != -1)
         {
-            FieldSpecializedShapeNode* node = new (0) FieldSpecializedShapeNode;
+            FieldWaterShapeNode* node = new (0) FieldWaterShapeNode;
 
             if (node == 0)
             {
@@ -845,7 +846,7 @@ void create_descriptor_nodes(FieldMapShapeChannel* object, FieldShapeDescriptor*
             }
 
             node->bind_shape_data(shape, (FieldShapeHeader*)object->FieldShapeResource::data, index);
-            object->specialized_nodes.append_node(node, -1);
+            object->water_nodes.append_node(node, -1);
 
             for (;; index++)
             {
@@ -860,7 +861,7 @@ void create_descriptor_nodes(FieldMapShapeChannel* object, FieldShapeDescriptor*
 
         if (shape->children)
         {
-            create_descriptor_nodes(object, shape->children);
+            create_water_nodes(object, shape->children);
         }
 
         if (field_owner_is_last(shape))
@@ -998,7 +999,7 @@ void FieldMapShapeChannel::create_shape_nodes_with_animation(FieldMapAnimationLi
     {
         create_shape_nodes((FieldShapeDescriptor*)((FieldShapeAttributes*)this->FieldShapeResource::data + 1));
         create_range_nodes((FieldShapeDescriptor*)((FieldShapeAttributes*)this->FieldShapeResource::data + 1));
-        create_descriptor_nodes(this, (FieldShapeDescriptor*)((FieldShapeAttributes*)this->FieldShapeResource::data + 1));
+        create_water_nodes(this, (FieldShapeDescriptor*)((FieldShapeAttributes*)this->FieldShapeResource::data + 1));
 
         if (context)
         {
@@ -1029,7 +1030,7 @@ void FieldMapShapeChannel::refresh_named_transforms()
             break;
         }
 
-        memcpy_guess(node->transform_name, node->transform_name, 0x11);
+        memcpy(node->transform_name, node->transform_name, 0x11);
         node->shape.transform =
             (LibTransformOwner*)lib_find_named_entry(static_cast<LibEntryManager*>(g_field_context_ref->context->loader->current_object->scene), node->transform_name);
     }
@@ -1145,7 +1146,7 @@ FieldCameraZoneNode::~FieldCameraZoneNode()
 }
 
 /** @brief Destroy the specialized node and its inherited list state. */
-FieldSpecializedShapeNode::~FieldSpecializedShapeNode()
+FieldWaterShapeNode::~FieldWaterShapeNode()
 {
 }
 
@@ -1161,5 +1162,5 @@ FieldMapShapeChannel::~FieldMapShapeChannel()
     attachments.release_nodes();
     mirror_nodes.release_nodes();
     camera_zone_nodes.release_nodes();
-    specialized_nodes.release_nodes();
+    water_nodes.release_nodes();
 }

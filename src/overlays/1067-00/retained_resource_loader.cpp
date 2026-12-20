@@ -22,7 +22,7 @@ struct FieldBlockEntry
 u32 create_field_block_entry()
 {
     FieldBlockEntry* entry = ::new (0) FieldBlockEntry;
-    memset_guess(entry, 0, sizeof(FieldBlockEntry));
+    memset(entry, 0, sizeof(FieldBlockEntry));
     return resident_store_entry(resident_get_entry_table(resident_get_system()), entry, 0x9525090);
 }
 
@@ -109,7 +109,7 @@ void FieldSceneResourceLoader::start_current_read_copy2()
     {
         FieldCallback* owner = this;
         u32 submitted_byte_count = record->byte_capacity;
-        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, unk28, owner, submitted_byte_count, 0,
+        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, owner, submitted_byte_count, 0,
                                         1);
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();

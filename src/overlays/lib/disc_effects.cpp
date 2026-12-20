@@ -35,7 +35,7 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/screen_strip_vu0.h"
 
-class LibCameraContext;
+class LibDisplay;
 
 extern u64 D_001B6560;
 
@@ -108,7 +108,7 @@ void LibPacketTransform::func_0044D1D0(s32 count, LibVector4* positions, LibVect
     }
 
     u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(this->packet, 0));
-    LibCameraContext* display = static_cast<LibRenderer*>(g_renderer)->display;
+    LibDisplay* display = static_cast<LibRenderer*>(g_renderer)->display;
     LibDisplayArea& area = display->display_area;
     // TODO: Left over from the 2D sibling; only their loads survive, but the game has them.
     s32 left = (GS_COORDINATE_CENTRE - area.width / 2) << 4;
@@ -146,7 +146,7 @@ void LibPacketTransform::func_0044D1D0(s32 count, LibVector4* positions, LibVect
     float s;
     float t;
     float s_scale = D_001B6554;
-    u8 unclipped = D_001B655C;
+    u8 unclipped = g_frame_capture_mode;
     float t_scale = D_001B6558;
     u32 clip = 0;
 
@@ -223,7 +223,7 @@ void LibPacketTransform::func_0044D600(s32 count, LibVector4* positions, LibVect
     }
 
     u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(this->packet, 0));
-    LibCameraContext* display = static_cast<LibRenderer*>(g_renderer)->display;
+    LibDisplay* display = static_cast<LibRenderer*>(g_renderer)->display;
     LibDisplayArea& area = display->display_area;
     // TODO: Left over from the 2D sibling; only their loads survive, but the game has them.
     s32 left = (GS_COORDINATE_CENTRE - area.width / 2) << 4;
@@ -262,7 +262,7 @@ void LibPacketTransform::func_0044D600(s32 count, LibVector4* positions, LibVect
     float s;
     float t;
     float s_scale = D_001B6554;
-    u8 unclipped = D_001B655C;
+    u8 unclipped = g_frame_capture_mode;
     float t_scale = D_001B6558;
     u32 clip = 0;
 
@@ -336,7 +336,7 @@ void func_0044D9C0(LibPacketTransform* object, s32 count, const LibScreenVertex*
     }
 
     u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(object->packet, 0));
-    LibCameraContext* display = static_cast<LibRenderer*>(g_renderer)->display;
+    LibDisplay* display = static_cast<LibRenderer*>(g_renderer)->display;
     LibDisplayArea& area = display->display_area;
     s32 left = (GS_COORDINATE_CENTRE - area.width / 2) << 4;
     s32 top = (GS_COORDINATE_CENTRE - area.height / 2) << 4;
@@ -488,8 +488,8 @@ void LibPacketTransform::build_packet(const void* matrix, void* context)
     screen = lib_multiply_matrices(camera->view_matrix, *get_transform_matrix());
     screen = lib_multiply_matrices(camera->projection_matrix, screen);
     ee_transpose_matrix(&screen, &screen);
-    unk238 = camera->unk3c8 << 4;
-    unk23c = camera->unk3cc << 4;
+    unk238 = camera->far_plane_z << 4;
+    unk23c = camera->near_plane_z << 4;
     vu0_load_matrix(&screen);
 }
 

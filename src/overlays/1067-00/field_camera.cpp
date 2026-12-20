@@ -126,7 +126,7 @@ void set_depth_range(FieldCamera* owner, const char* name, float near_depth, flo
             set_screen_bounds(camera, near_depth, far_depth);
         }
 
-        camera->unk3d2 = 0;
+        camera->near_from_projection = 0;
     }
 }
 
@@ -183,10 +183,10 @@ void reset_depth_range(FieldCamera* owner)
         set_screen_bounds(camera, DEFAULT_NEAR_DEPTH, DEFAULT_FAR_DEPTH);
     }
 
-    owner->active_camera->unk3d2 = 1;
+    owner->active_camera->near_from_projection = 1;
     owner->near_depth = DEFAULT_NEAR_DEPTH;
     owner->far_depth = DEFAULT_FAR_DEPTH;
-    memset_guess(owner->depth_camera_name, 0, 0x11);
+    memset(owner->depth_camera_name, 0, 0x11);
 }
 
 /**
@@ -279,7 +279,7 @@ void* find_scene_camera_entry(struct FieldLoader* loader, const char* name);
 s32 queue_named_camera_switch(FieldCamera* camera, const char* name, u32 flags)
 {
     camera->next_camera = static_cast<LibCamera*>(find_scene_camera_entry(g_field_context_ref->context->loader, name));
-    memcpy_guess(camera->next_camera_name, name, 0x11);
+    memcpy(camera->next_camera_name, name, 0x11);
     camera->next_flags = flags;
     return 1;
 }
@@ -366,8 +366,8 @@ void FieldCamera::switch_to_queued_camera()
 
     active_camera = next_camera;
     next_camera = 0;
-    memcpy_guess(camera_name, next_camera_name, 0x11);
-    memset_guess(next_camera_name, 0, 0x11);
+    memcpy(camera_name, next_camera_name, 0x11);
+    memset(next_camera_name, 0, 0x11);
     focus.follow_transform(target, 0);
 
     if (next_flags & 4)
@@ -542,7 +542,7 @@ void FieldCamera::reset_to_default(s32 flag)
 {
     motion.motion_flags &= ~(CAMERA_TURN_EASING | CAMERA_AIM_TURN);
     motion.turn_duration = 10.0f;
-    motion.unk210_2 = 1;
+    motion.script_flag = 1;
     u8 previous = motion.lean_mode;
     motion.lean_mode = false;
 
@@ -554,7 +554,7 @@ void FieldCamera::reset_to_default(s32 flag)
     focus.select_target(0, 0);
     motion.track->clear();
     focus.track->clear();
-    memcpy_guess(camera_name, D_31A8C0, 0x10);
+    memcpy(camera_name, D_31A8C0, 0x10);
     camera_name[0x10] = 0;
     install_pending = 1;
     motion.follow_transform(camera, 0xB);
@@ -572,7 +572,7 @@ void FieldCamera::reset_to_default(s32 flag)
         g_update_list->append_node(command, -1);
     }
 
-    unk370_0 = 1;
+    track_focus_distance = 1;
     view_direction_set = flag;
 
     if (depth_of_field != 0)
@@ -647,10 +647,10 @@ void install_default_camera(FieldCamera* owner)
     }
 
     owner->camera->set_depth_range(10, 0xFFE3D0);
-    owner->camera->unk3d2 = 1;
+    owner->camera->near_from_projection = 1;
     owner->camera->set_centre(2048.0f, 2048.0f);
     owner->camera->width_scale = 1.0f;
-    owner->camera->unk270 = 0.25f;
+    owner->camera->centre_depth_scale = 0.25f;
     owner->set_pixel_aspect(owner->camera);
     g_display_manager->append_node(owner->camera, -1);
     rebind_motions(owner);
@@ -659,9 +659,9 @@ void install_default_camera(FieldCamera* owner)
 /** @brief Name the default camera and set the default view distances and flags. */
 FieldCamera::FieldCamera()
 {
-    memset_guess(camera_name, 0, sizeof(camera_name));
-    memcpy_guess(camera_name, D_31A8C0, 0x10);
-    memset_guess(depth_camera_name, 0, sizeof(depth_camera_name));
+    memset(camera_name, 0, sizeof(camera_name));
+    memcpy(camera_name, D_31A8C0, 0x10);
+    memset(depth_camera_name, 0, sizeof(depth_camera_name));
     next_camera = 0;
     active_camera = 0;
     camera = 0;
@@ -670,7 +670,7 @@ FieldCamera::FieldCamera()
     mode = 0;
     aperture = 22.4f;
     aperture_ticks = 0;
-    unk370_0 = 1;
+    track_focus_distance = 1;
     view_direction_set = false;
     view_dirty = false;
     screen_bounds_locked = false;

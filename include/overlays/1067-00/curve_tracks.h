@@ -17,9 +17,8 @@ class LibTrackRoot;
 void free_channel_keys(LibTrackRoot* channel);
 
 /**
- * Partial keyframe class sharing vtable D_177C70 with the resident library.
- * The Field array constructor installs FieldHermiteTrack before this table;
- * its additional virtual handlers are not declared yet.
+ * FieldHermiteTrack allocated from g_float_curve_track_pool, with Lib's vtable D_177C70 (LibPooledFloatCurveTrack's).
+ * Its other slots are Lib functions and aren't declared.
  */
 class FieldPooledHermiteTrack : public FieldHermiteTrack
 {
@@ -36,56 +35,13 @@ public:
      * @param out_tangent Outgoing tangent.
      */
     virtual void append_float_curve_key(float key, float value, float in_tangent, float out_tangent);
+
+    /** @brief Forget the keys and the cached segment: no keys, no search position and cycle zero. */
+    void reset_cursor();
 };
 
-/** Partial fixed pool of tracks with a bitmap of used slots. */
-template <class T>
-struct FieldTrackPool
-{
-    /**
-     * @brief Take a free track, searching round from the slot handed out last.
-     * @return The track with its state reset, or null when every slot is used.
-     */
-    T* allocate()
-    {
-        s32 index = search_index;
-        s32 track_count = count;
-
-        if (index >= track_count)
-        {
-            index = 0;
-        }
-
-        for (s32 i = 0; i < track_count; i++)
-        {
-            if (!((used[(u32)index >> 6] >> (index & 0x3F)) & 1))
-            {
-                search_index = index;
-                reset_pooled_track(items[index]);
-                used[(u32)index >> 6] |= 1LL << (index & 0x3F);
-                return &items[index];
-            }
-
-            if (++index >= track_count)
-            {
-                index = 0;
-            }
-        }
-
-        return 0;
-    }
-
-    s32 count;
-    s32 search_index;
-    T* items;
-    s32 capacity;
-    s32 words;
-    u64* used;
-    bool external;
-};
-
-/** Partial object with vtable D_159950 in main data; its vtable pointer follows its data at offset 0x1C. */
-class FieldQuaternionHistoryState
+/** Base of the two-sample quaternion history, with vtable D_159950 in main data; its data comes before the vptr. */
+class FieldQuaternionHistoryBase
 {
 public:
     FieldVec4B unk00;
@@ -95,17 +51,17 @@ public:
     u32 unk18;
 
     /** @brief Construct the object with its state cleared. */
-    FieldQuaternionHistoryState();
+    FieldQuaternionHistoryBase();
 
     /** @brief Forget the stored samples. */
     void clear_samples();
 
     /** @brief Default handler that performs no work. */
-    virtual void func_002BAE60();
+    virtual void func_slot08();
 };
 
 /** Two-sample quaternion history with vtable D_1599C0 in main data; how it blends is left to the derived class. */
-class FieldQuaternionHistory : public FieldQuaternionHistoryState
+class FieldQuaternionHistory : public FieldQuaternionHistoryBase
 {
 public:
     /** @brief Construct the history with its state cleared. */
@@ -123,22 +79,22 @@ public:
      * @param key Key to store.
      * @param value Value to store.
      */
-    virtual void add_sample(float key, const FieldVec4A* value);
+    virtual void push_sample(float key, const FieldVec4A* value);
 
     FieldVec4B values[2];
     float keys[2];
 };
 
-/** FieldQuaternionHistory that slerps, with vtable D_1781C0 in main data; its methods are lib's. */
-class FieldSlerpHistory : public FieldQuaternionHistory
+/** FieldQuaternionHistory that slerps, with Lib's vtable D_1781C0 (LibSlerpQuaternionHistory's). */
+class FieldSlerpQuaternionHistory : public FieldQuaternionHistory
 {
 public:
-    FieldSlerpHistory()
+    FieldSlerpQuaternionHistory()
     {
     }
 
     /** @brief Lib's empty slot 8 handler. */
-    virtual void func_002BAE60();
+    virtual void func_slot08();
 
     /**
      * @brief Slerp the two stored quaternions at a key.
@@ -152,7 +108,7 @@ public:
      * @param key Key to store.
      * @param value Value to store.
      */
-    virtual void add_sample(float key, const FieldVec4A* value);
+    virtual void push_sample(float key, const FieldVec4A* value);
 
     /**
      * @brief Slerp the two stored quaternions at a key and report the blend.
@@ -163,8 +119,8 @@ public:
     virtual FieldVec4B sample_with_blend(float key, float* blend);
 };
 
-/** Partial object with vtable D_159940 in main data; its vtable pointer follows its data at offset 0x1C. */
-class FieldVectorHistoryState
+/** Base of the two-sample vector history, with vtable D_159940 in main data; its data comes before the vptr. */
+class FieldVectorHistoryBase
 {
 public:
     FieldVec4B unk00;
@@ -174,17 +130,17 @@ public:
     u32 unk18;
 
     /** @brief Construct the object with its state cleared. */
-    FieldVectorHistoryState();
+    FieldVectorHistoryBase();
 
     /** @brief Forget the stored samples. */
     void clear_samples();
 
     /** @brief Default handler that performs no work. */
-    virtual void func_002BAE70();
+    virtual void func_slot08();
 };
 
 /** Two-sample vector history with vtable D_1599A0 in main data; how it blends is left to the derived class. */
-class FieldVectorHistory : public FieldVectorHistoryState
+class FieldVectorHistory : public FieldVectorHistoryBase
 {
 public:
     /** @brief Construct the history with its state cleared. */
@@ -202,13 +158,13 @@ public:
      * @param key Key to store.
      * @param value Value to store.
      */
-    virtual void add_sample(float key, const FieldVec4A* value);
+    virtual void push_sample(float key, const FieldVec4A* value);
 
     FieldVec4B values[2];
     float keys[2];
 };
 
-/** FieldVectorHistory that blends xyz linearly, with vtable D_1781E0 in main data; its methods are lib's. */
+/** FieldVectorHistory that blends xyz linearly, with Lib's vtable D_1781E0 (LibLinearVectorHistory's). */
 class FieldLinearVectorHistory : public FieldVectorHistory
 {
 public:
@@ -217,7 +173,7 @@ public:
     }
 
     /** @brief Lib's empty slot 8 handler. */
-    virtual void func_002BAE70();
+    virtual void func_slot08();
 
     /**
      * @brief Blend the two stored vectors' xyz linearly at a key.
@@ -227,8 +183,8 @@ public:
     virtual FieldVec4B sample(float key);
 };
 
-/** Partial object with vtable D_159930 in main data; its vtable pointer follows its data at offset 0x10. */
-class FieldScalarHistoryState
+/** Base of the two-sample float history, with vtable D_159930 in main data; its data comes before the vptr. */
+class FieldFloatHistoryBase
 {
 public:
     s32 unk00;
@@ -238,21 +194,21 @@ public:
     u32 unk0c;
 
     /** @brief Construct the object with its state cleared. */
-    FieldScalarHistoryState();
+    FieldFloatHistoryBase();
 
     /** @brief Forget the stored samples. */
     void clear_samples();
 
     /** @brief Default handler that performs no work. */
-    virtual void func_002BAE80();
+    virtual void func_slot08();
 };
 
 /** Two-sample scalar history with vtable D_159980 in main data; how it blends is left to the derived class. */
-class FieldScalarHistory : public FieldScalarHistoryState
+class FieldFloatHistory : public FieldFloatHistoryBase
 {
 public:
     /** @brief Construct the object and clear the word at offset 0. */
-    FieldScalarHistory();
+    FieldFloatHistory();
 
     /**
      * @brief Blend the two stored values at a key.
@@ -266,22 +222,22 @@ public:
      * @param value Value to store.
      * @param key Key to store.
      */
-    virtual void add_sample(const float* value, float key);
+    virtual void push_sample(const float* value, float key);
 
     float values[2];
     float keys[2];
 };
 
-/** FieldScalarHistory that blends linearly, with vtable D_178200 in main data; its methods are lib's. */
-class FieldLinearScalarHistory : public FieldScalarHistory
+/** FieldFloatHistory that blends linearly, with Lib's vtable D_178200 (LibLinearFloatHistory's). */
+class FieldLinearFloatHistory : public FieldFloatHistory
 {
 public:
-    FieldLinearScalarHistory()
+    FieldLinearFloatHistory()
     {
     }
 
     /** @brief Lib's empty slot 8 handler. */
-    virtual void func_002BAE80();
+    virtual void func_slot08();
 
     /**
      * @brief Blend the two stored values linearly at a key.
@@ -295,7 +251,7 @@ public:
      * @param key Key to store.
      * @param value Value to store.
      */
-    virtual void push_sample(float key, float value);
+    virtual void add_sample(float key, float value);
 };
 
 /** FieldHermiteVectorSegment with vtable D_159080 in main data that evaluates through lib's segment interpolation. */
@@ -314,7 +270,10 @@ public:
     virtual FieldVec4B evaluate_segment(float key);
 };
 
-/** Partial vector-keyframe base with root table D_1595D0, derived directly from FieldTrackRoot. */
+/**
+ * Key storage for vector tracks whose keys carry two tangents, with vtable D_1595D0 in main data; Field's copy of
+ * LibVectorCurveTrackBase.
+ */
 class FieldHermiteVectorTrackBase : public FieldTrackRoot
 {
 public:
@@ -572,6 +531,9 @@ public:
      */
     void free_keys();
 
+    /** @brief Forget the keys and the cached segment: no keys, no search position and cycle zero. */
+    void reset_cursor();
+
     void* keys;
     u8 unk08[8];
     FieldHermiteVectorKey single_key;
@@ -579,8 +541,8 @@ public:
 };
 
 /**
- * Partial FieldHermiteVectorTrackBase with vtable D_159090 in main data. It caches vectors
- * at offsets 0xB0 and 0xC0; its overrides are not declared yet.
+ * Vector curve track that stores and samples its keys and caches the value and its rate, with vtable D_159090 in main
+ * data; Field's copy of LibVectorCurveTrack.
  */
 class FieldHermiteVectorTrack : public FieldHermiteVectorTrackBase
 {
@@ -715,7 +677,7 @@ public:
     FieldVec4B rate;
 };
 
-/** Partial FieldHermiteVectorTrack with vtable D_159130 in main data, allocated from a pool. */
+/** FieldHermiteVectorTrack allocated from g_vector_curve_track_pool, with vtable D_159130 in main data. */
 class FieldPooledHermiteVectorTrack : public FieldHermiteVectorTrack
 {
 public:
@@ -731,8 +693,8 @@ public:
 };
 
 /**
- * Partial vector-keyframe base with root table D_159780, derived directly from
- * FieldTrackRoot. Its slots mirror FieldHermiteVectorTrackBase's, with 16-byte entries with the key in the fourth component, and sequence state at offset 0x20.
+ * Key storage for tracks of xyz vectors whose w holds the key, with vtable D_159780 in main data; Field's copy of
+ * LibVectorTrackBase.
  */
 class FieldVectorTrackBase : public FieldTrackRoot
 {
@@ -961,13 +923,13 @@ public:
 };
 
 /**
- * Partial FieldVectorTrackBase with vtable D_159270 in main data. It stores the
- * keyframes itself and resets the cached segment indices on each change.
+ * FieldVectorTrackBase that stores its keys and resets the cached segment indices on each change, with vtable D_159270
+ * in main data; Field's copy of LibVectorKeyTrack.
  */
-class FieldStoredVectorTrack : public FieldVectorTrackBase
+class FieldVectorKeyTrack : public FieldVectorTrackBase
 {
 public:
-    virtual ~FieldStoredVectorTrack()
+    virtual ~FieldVectorKeyTrack()
     {
     }
 
@@ -1016,8 +978,8 @@ public:
     virtual void add_key_impl(const FieldVec4A* value, float key);
 };
 
-/** Partial FieldStoredVectorTrack with vtable D_159300 in main data and cached vectors at offsets 0x90 and 0xA0. */
-class FieldVectorTrack : public FieldStoredVectorTrack
+/** Vector track that samples its keys and caches the value and its rate, with vtable D_159300 in main data. */
+class FieldVectorTrack : public FieldVectorKeyTrack
 {
 public:
     virtual ~FieldVectorTrack()
@@ -1054,7 +1016,7 @@ public:
     FieldVec4B rate;
 };
 
-/** Partial FieldVectorTrack with vtable D_159390 in main data, allocated from a pool. */
+/** FieldVectorTrack allocated from g_vector_track_pool, with vtable D_159390 in main data. */
 class FieldPooledVectorTrack : public FieldVectorTrack
 {
 public:
@@ -1070,19 +1032,19 @@ public:
 };
 
 /**
- * Partial vector-keyframe base with root table D_159810, derived directly from
- * FieldTrackRoot. Its slots mirror FieldHermiteVectorTrackBase's, with 32-byte entries with the key first, and sequence state at offset 0x30.
+ * Key storage for rotation tracks with plain (key, quaternion) keys, with vtable D_159810 in main data; Field's copy of
+ * LibSlerpQuaternionTrackBase.
  */
-class FieldQuaternionTrackBase : public FieldTrackRoot
+class FieldSlerpQuaternionTrackBase : public FieldTrackRoot
 {
 public:
     /** @brief Clear the pooled flag and reset the sequence. */
-    FieldQuaternionTrackBase();
+    FieldSlerpQuaternionTrackBase();
 
     /**
      * @brief Release the track storage.
      */
-    virtual ~FieldQuaternionTrackBase();
+    virtual ~FieldSlerpQuaternionTrackBase();
 
     /**
      * @brief Allocate storage for the requested keyframe count.
@@ -1281,13 +1243,13 @@ public:
 };
 
 /**
- * Partial FieldQuaternionTrackBase with vtable D_1591E0 in main data. It stores the
- * keyframes itself and resets the cached segment indices on each change.
+ * FieldSlerpQuaternionTrackBase that stores its keys and resets the cached segment indices on each change, with vtable
+ * D_1591E0 in main data; Field's copy of LibSlerpQuaternionKeyTrack.
  */
-class FieldStoredQuaternionTrack : public FieldQuaternionTrackBase
+class FieldSlerpQuaternionKeyTrack : public FieldSlerpQuaternionTrackBase
 {
 public:
-    virtual ~FieldStoredQuaternionTrack()
+    virtual ~FieldSlerpQuaternionKeyTrack()
     {
     }
 
@@ -1337,19 +1299,19 @@ public:
 };
 
 /**
- * Partial vector-keyframe base with root table D_1598A0, derived directly from
- * FieldTrackRoot. Its slots mirror FieldHermiteVectorTrackBase's, with 48-byte entries with the key first, and sequence state at offset 0x40.
+ * Key storage for rotation curve tracks (48-byte keys, key first), with vtable D_1598A0 in main data; Field's copy of
+ * LibQuaternionCurveTrackBase.
  */
-class FieldWideKeyTrackBase : public FieldTrackRoot
+class FieldQuaternionCurveTrackBase : public FieldTrackRoot
 {
 public:
     /** @brief Clear the pooled flag and reset the sequence. */
-    FieldWideKeyTrackBase();
+    FieldQuaternionCurveTrackBase();
 
     /**
      * @brief Release the track storage.
      */
-    virtual ~FieldWideKeyTrackBase();
+    virtual ~FieldQuaternionCurveTrackBase();
 
     /**
      * @brief Allocate storage for the requested keyframe count.
@@ -1557,20 +1519,19 @@ public:
 };
 
 /**
- * Partial vector-keyframe base with root table D_159540, derived directly from
- * FieldTrackRoot. Its slots mirror FieldHermiteVectorTrackBase's, with 8-byte compressed entries with a halfword key at offset 6, and sequence state at offset
- * 0x10.
+ * Key storage for rotation tracks with quaternions packed as three halfwords and a halfword key, with vtable D_159540
+ * in main data; Field's copy of LibQuaternionTrackBase.
  */
-class FieldPackedTrackBase : public FieldTrackRoot
+class FieldPackedQuaternionTrackBase : public FieldTrackRoot
 {
 public:
     /** @brief Clear the pooled flag and reset the sequence. */
-    FieldPackedTrackBase();
+    FieldPackedQuaternionTrackBase();
 
     /**
      * @brief Release the track storage.
      */
-    virtual ~FieldPackedTrackBase();
+    virtual ~FieldPackedQuaternionTrackBase();
 
     /**
      * @brief Allocate storage for the requested keyframe count.
@@ -1778,19 +1739,19 @@ public:
 };
 
 /**
- * Partial vector-keyframe base with root table D_159660, derived directly from
- * FieldTrackRoot. Its slots mirror FieldHermiteVectorTrackBase's, with 32-byte entries with the key first, and sequence state at offset 0x30.
+ * Key storage for rotation tracks with full float quaternions (32-byte keys, key first), with vtable D_159660 in main
+ * data; Field's copy of LibFloatQuaternionTrackBase.
  */
-class FieldKeyFirstTrackBase : public FieldTrackRoot
+class FieldFloatQuaternionTrackBase : public FieldTrackRoot
 {
 public:
     /** @brief Clear the pooled flag and reset the sequence. */
-    FieldKeyFirstTrackBase();
+    FieldFloatQuaternionTrackBase();
 
     /**
      * @brief Release the track storage.
      */
-    virtual ~FieldKeyFirstTrackBase();
+    virtual ~FieldFloatQuaternionTrackBase();
 
     /**
      * @brief Allocate storage for the requested keyframe count.
@@ -1998,15 +1959,15 @@ public:
     LibTrackState state;
 };
 
-/** 8-byte scalar keyframe of FieldScalarTrackBase: a key followed by its value. */
-struct FieldScalarKey
+/** 8-byte scalar keyframe of FieldFloatTrackBase: a key followed by its value. */
+struct FieldFloatKey
 {
     /**
      * @brief Copy the key and value.
      * @param entry Entry to copy.
      * @return This entry.
      */
-    FieldScalarKey& operator=(const FieldScalarKey& entry)
+    FieldFloatKey& operator=(const FieldFloatKey& entry)
     {
         key = entry.key;
         value = entry.value;
@@ -2018,18 +1979,16 @@ struct FieldScalarKey
 };
 
 /**
- * Partial scalar-keyframe base with root table D_1596F0, derived directly from
- * FieldTrackRoot. Its slots mirror FieldHermiteVectorTrackBase's, with 8-byte {key, value}
- * entries and float values; D_159420 derives from it.
+ * Key storage for tracks of single float values, with vtable D_1596F0 in main data; Field's copy of LibFloatTrackBase.
  */
-class FieldScalarTrackBase : public FieldTrackRoot
+class FieldFloatTrackBase : public FieldTrackRoot
 {
 public:
     /** @brief Clear the pooled flag and reset the sequence. */
-    FieldScalarTrackBase();
+    FieldFloatTrackBase();
 
     /** @brief Release the track storage. */
-    virtual ~FieldScalarTrackBase();
+    virtual ~FieldFloatTrackBase();
 
     /**
      * @brief Allocate storage for the requested keyframe count.
@@ -2236,19 +2195,19 @@ public:
      */
     void free_keys();
 
-    FieldScalarKey* keys;
-    FieldScalarKey single_key;
+    FieldFloatKey* keys;
+    FieldFloatKey single_key;
     LibTrackState state;
 };
 
 /**
- * Partial FieldScalarTrackBase with vtable D_159420 in main data. It stores the
- * keyframes itself and resets the cached segment indices on each change.
+ * FieldFloatTrackBase that stores its keys and resets the cached segment indices on each change, with vtable D_159420
+ * in main data; Field's copy of LibFloatKeyTrack.
  */
-class FieldStoredScalarTrack : public FieldScalarTrackBase
+class FieldFloatKeyTrack : public FieldFloatTrackBase
 {
 public:
-    virtual ~FieldStoredScalarTrack()
+    virtual ~FieldFloatKeyTrack()
     {
     }
 
@@ -2297,11 +2256,11 @@ public:
     virtual void add_key_impl(const float* value, float key);
 };
 
-/** Partial FieldStoredScalarTrack with vtable D_1594B0 in main data and a cached value at offset 0x4C. */
-class FieldScalarTrack : public FieldStoredScalarTrack
+/** Float track that samples its keys and caches the value and its rate, with vtable D_1594B0 in main data. */
+class FieldFloatTrack : public FieldFloatKeyTrack
 {
 public:
-    virtual ~FieldScalarTrack()
+    virtual ~FieldFloatTrack()
     {
     }
 
@@ -2330,30 +2289,33 @@ public:
      */
     virtual float evaluate(float key);
 
-    FieldLinearScalarHistory history;
+    FieldLinearFloatHistory history;
     float last_value;
     float rate;
 };
 
-/** Partial FieldScalarTrack with vtable D_177F70 in main data; its other slots are Lib functions. */
-class FieldPooledScalarTrack : public FieldScalarTrack
+/** FieldFloatTrack allocated from g_float_track_pool, with Lib's vtable D_177F70 (LibPooledFloatTrack's). */
+class FieldPooledFloatTrack : public FieldFloatTrack
 {
 public:
-    FieldPooledScalarTrack();
+    FieldPooledFloatTrack();
 
-    virtual ~FieldPooledScalarTrack();
+    virtual ~FieldPooledFloatTrack();
 
     // Slots implemented by Lib functions; only their positions are known.
     virtual void return_to_pool();
 };
 
-/** Partial FieldStoredQuaternionTrack with vtable D_177EE0 in main data; its other slots are Lib functions. */
-class FieldPooledQuaternionTrack : public FieldStoredQuaternionTrack
+/**
+ * FieldSlerpQuaternionKeyTrack allocated from g_slerp_quaternion_track_pool, with Lib's vtable D_177EE0
+ * (LibPooledSlerpQuaternionTrack's).
+ */
+class FieldPooledSlerpQuaternionTrack : public FieldSlerpQuaternionKeyTrack
 {
 public:
-    FieldPooledQuaternionTrack();
+    FieldPooledSlerpQuaternionTrack();
 
-    virtual ~FieldPooledQuaternionTrack();
+    virtual ~FieldPooledSlerpQuaternionTrack();
 
     // Slots implemented by Lib functions; only their positions are known.
     virtual void get_total_change(FieldVec4B* output) const;
@@ -2364,17 +2326,20 @@ public:
 
     virtual void return_to_pool();
 
-    FieldSlerpHistory history;
+    FieldSlerpQuaternionHistory history;
     u8 unkA0[0x20];
 };
 
-/** Partial FieldWideKeyTrackBase with vtable D_174440 in main data; its other slots are Lib functions. */
-class FieldPooledWideKeyTrack : public FieldWideKeyTrackBase
+/**
+ * FieldQuaternionCurveTrackBase allocated from g_quaternion_curve_track_pool, with Lib's vtable D_174440
+ * (LibPooledQuaternionCurveTrack's).
+ */
+class FieldPooledQuaternionCurveTrack : public FieldQuaternionCurveTrackBase
 {
 public:
-    FieldPooledWideKeyTrack();
+    FieldPooledQuaternionCurveTrack();
 
-    virtual ~FieldPooledWideKeyTrack();
+    virtual ~FieldPooledQuaternionCurveTrack();
 
     // Slots implemented by Lib functions; only their positions are known.
     virtual void get_total_change(FieldVec4B* output) const;
@@ -2388,13 +2353,15 @@ public:
     u8 unk54[0x3C];
 };
 
-/** Partial FieldPackedTrackBase with vtable D_1730F0 in main data; its other slots are Lib functions. */
-class FieldPooledPackedTrack : public FieldPackedTrackBase
+/**
+ * FieldPackedQuaternionTrackBase allocated from g_quaternion_track_pool, with Lib's vtable D_1730F0 (LibPooledQuaternionTrack's).
+ */
+class FieldPooledPackedQuaternionTrack : public FieldPackedQuaternionTrackBase
 {
 public:
-    FieldPooledPackedTrack();
+    FieldPooledPackedQuaternionTrack();
 
-    virtual ~FieldPooledPackedTrack();
+    virtual ~FieldPooledPackedQuaternionTrack();
 
     // Slots implemented by Lib functions; only their positions are known.
     virtual void get_total_change(FieldVec4B* output) const;
@@ -2408,13 +2375,16 @@ public:
     u8 unk24[8];
 };
 
-/** Partial FieldKeyFirstTrackBase with vtable D_177BE0 in main data; its other slots are Lib functions. */
-class FieldPooledKeyFirstTrack : public FieldKeyFirstTrackBase
+/**
+ * FieldFloatQuaternionTrackBase allocated from g_float_quaternion_track_pool, with Lib's vtable D_177BE0
+ * (LibPooledFloatQuaternionTrack's).
+ */
+class FieldPooledFloatQuaternionTrack : public FieldFloatQuaternionTrackBase
 {
 public:
-    FieldPooledKeyFirstTrack();
+    FieldPooledFloatQuaternionTrack();
 
-    virtual ~FieldPooledKeyFirstTrack();
+    virtual ~FieldPooledFloatQuaternionTrack();
 
     // Slots implemented by Lib functions; only their positions are known.
     virtual void get_total_change(FieldVec4B* output) const;
@@ -2429,28 +2399,28 @@ public:
 };
 
 /** Release every track and the pool's owned storage. */
-void field_scalar_track_pool_clear(FieldTrackPool<FieldPooledScalarTrack>* pool);
+void field_float_track_pool_clear(LibTrackPool<FieldPooledFloatTrack>* pool);
 
 /** Release every track and the pool's owned storage. */
-void field_vector_track_pool_clear(FieldTrackPool<FieldPooledVectorTrack>* pool);
+void field_vector_track_pool_clear(LibTrackPool<FieldPooledVectorTrack>* pool);
 
 /** Release every track and the pool's owned storage. */
-void field_quaternion_track_pool_clear(FieldTrackPool<FieldPooledQuaternionTrack>* pool);
+void field_slerp_quaternion_track_pool_clear(LibTrackPool<FieldPooledSlerpQuaternionTrack>* pool);
 
 /** Release every track and the pool's owned storage. */
-void field_hermite_track_pool_clear(FieldTrackPool<FieldPooledHermiteTrack>* pool);
+void field_hermite_track_pool_clear(LibTrackPool<FieldPooledHermiteTrack>* pool);
 
 /** Release every track and the pool's owned storage. */
-void field_hermite_vector_track_pool_clear(FieldTrackPool<FieldPooledHermiteVectorTrack>* pool);
+void field_hermite_vector_track_pool_clear(LibTrackPool<FieldPooledHermiteVectorTrack>* pool);
 
 /** Release every track and the pool's owned storage. */
-void field_key_first_track_pool_clear(FieldTrackPool<FieldPooledKeyFirstTrack>* pool);
+void field_float_quaternion_track_pool_clear(LibTrackPool<FieldPooledFloatQuaternionTrack>* pool);
 
 /** Release every track and the pool's owned storage. */
-void field_wide_key_track_pool_clear(FieldTrackPool<FieldPooledWideKeyTrack>* pool);
+void field_quaternion_curve_track_pool_clear(LibTrackPool<FieldPooledQuaternionCurveTrack>* pool);
 
 /** Release every track and the pool's owned storage. */
-void field_packed_track_pool_clear(FieldTrackPool<FieldPooledPackedTrack>* pool);
+void field_packed_quaternion_track_pool_clear(LibTrackPool<FieldPooledPackedQuaternionTrack>* pool);
 
 /**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
@@ -2458,7 +2428,7 @@ void field_packed_track_pool_clear(FieldTrackPool<FieldPooledPackedTrack>* pool)
  * @param count Number of tracks.
  * @return One on success, or zero when the tracks could not be allocated.
  */
-s32 field_scalar_track_pool_init(FieldTrackPool<FieldPooledScalarTrack>* pool, s32 count);
+s32 field_float_track_pool_init(LibTrackPool<FieldPooledFloatTrack>* pool, s32 count);
 
 /**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
@@ -2466,7 +2436,7 @@ s32 field_scalar_track_pool_init(FieldTrackPool<FieldPooledScalarTrack>* pool, s
  * @param count Number of tracks.
  * @return One on success, or zero when the tracks could not be allocated.
  */
-s32 field_hermite_track_pool_init(FieldTrackPool<FieldPooledHermiteTrack>* pool, s32 count);
+s32 field_hermite_track_pool_init(LibTrackPool<FieldPooledHermiteTrack>* pool, s32 count);
 
 /**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
@@ -2474,7 +2444,7 @@ s32 field_hermite_track_pool_init(FieldTrackPool<FieldPooledHermiteTrack>* pool,
  * @param count Number of tracks.
  * @return One on success, or zero when the tracks could not be allocated.
  */
-s32 field_wide_key_track_pool_init(FieldTrackPool<FieldPooledWideKeyTrack>* pool, s32 count);
+s32 field_quaternion_curve_track_pool_init(LibTrackPool<FieldPooledQuaternionCurveTrack>* pool, s32 count);
 
 /**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
@@ -2482,7 +2452,7 @@ s32 field_wide_key_track_pool_init(FieldTrackPool<FieldPooledWideKeyTrack>* pool
  * @param count Number of tracks.
  * @return One on success, or zero when the tracks could not be allocated.
  */
-s32 field_vector_track_pool_init(FieldTrackPool<FieldPooledVectorTrack>* pool, s32 count);
+s32 field_vector_track_pool_init(LibTrackPool<FieldPooledVectorTrack>* pool, s32 count);
 
 /**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
@@ -2490,7 +2460,7 @@ s32 field_vector_track_pool_init(FieldTrackPool<FieldPooledVectorTrack>* pool, s
  * @param count Number of tracks.
  * @return One on success, or zero when the tracks could not be allocated.
  */
-s32 field_quaternion_track_pool_init(FieldTrackPool<FieldPooledQuaternionTrack>* pool, s32 count);
+s32 field_slerp_quaternion_track_pool_init(LibTrackPool<FieldPooledSlerpQuaternionTrack>* pool, s32 count);
 
 /**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
@@ -2498,7 +2468,7 @@ s32 field_quaternion_track_pool_init(FieldTrackPool<FieldPooledQuaternionTrack>*
  * @param count Number of tracks.
  * @return One on success, or zero when the tracks could not be allocated.
  */
-s32 field_hermite_vector_track_pool_init(FieldTrackPool<FieldPooledHermiteVectorTrack>* pool, s32 count);
+s32 field_hermite_vector_track_pool_init(LibTrackPool<FieldPooledHermiteVectorTrack>* pool, s32 count);
 
 /**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
@@ -2506,7 +2476,7 @@ s32 field_hermite_vector_track_pool_init(FieldTrackPool<FieldPooledHermiteVector
  * @param count Number of tracks.
  * @return One on success, or zero when the tracks could not be allocated.
  */
-s32 field_key_first_track_pool_init(FieldTrackPool<FieldPooledKeyFirstTrack>* pool, s32 count);
+s32 field_float_quaternion_track_pool_init(LibTrackPool<FieldPooledFloatQuaternionTrack>* pool, s32 count);
 
 /**
  * @brief Allocate the pool's tracks, mark them pooled and clear the used bitmap.
@@ -2514,6 +2484,6 @@ s32 field_key_first_track_pool_init(FieldTrackPool<FieldPooledKeyFirstTrack>* po
  * @param count Number of tracks.
  * @return One on success, or zero when the tracks could not be allocated.
  */
-s32 field_packed_track_pool_init(FieldTrackPool<FieldPooledPackedTrack>* pool, s32 count);
+s32 field_packed_quaternion_track_pool_init(LibTrackPool<FieldPooledPackedQuaternionTrack>* pool, s32 count);
 
 #endif

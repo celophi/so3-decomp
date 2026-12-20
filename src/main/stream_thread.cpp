@@ -731,7 +731,7 @@ s32 resident_stream_thread_append(ResidentStreamThread* stream, const void* data
 
     if (size <= space)
     {
-        memcpy_guess((void*)((u32)stream->unk80 | UNCACHED_SEGMENT), data, size);
+        memcpy((void*)((u32)stream->unk80 | UNCACHED_SEGMENT), data, size);
         stream->unk80 += size;
     }
     else
@@ -739,7 +739,7 @@ s32 resident_stream_thread_append(ResidentStreamThread* stream, const void* data
         if (stream->unk7C != stream->unk84)
         {
             unread = stream->unk80 - stream->unk7C;
-            memcpy_guess((void*)((u32)stream->unk84 | UNCACHED_SEGMENT), stream->unk7C, unread);
+            memcpy((void*)((u32)stream->unk84 | UNCACHED_SEGMENT), stream->unk7C, unread);
             stream->unk7C = stream->unk84;
             stream->unk80 = stream->unk84 + unread;
             space = stream->unk8C - stream->unk80;
@@ -750,7 +750,7 @@ s32 resident_stream_thread_append(ResidentStreamThread* stream, const void* data
             size = space;
         }
 
-        memcpy_guess((void*)((u32)stream->unk80 | UNCACHED_SEGMENT), data, size);
+        memcpy((void*)((u32)stream->unk80 | UNCACHED_SEGMENT), data, size);
         stream->unk80 += size;
     }
 

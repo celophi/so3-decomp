@@ -31,7 +31,7 @@
 s32 bind_piece_fragment(FieldPieceFragment* object, FieldActor* current, LibTransform* transform, const char* name,
                              float first, float duration, u32 mask)
 {
-    strncpy_guess(object->name, name, 0x10);
+    strncpy(object->name, name, 0x10);
     object->name[16] = 0;
     object->owner_object = current;
     object->bound_transform = transform;
@@ -70,24 +70,24 @@ s32 bind_piece_fragment(FieldPieceFragment* object, FieldActor* current, LibTran
  */
 s32 create_singleton_effects(void)
 {
-    if (g_field_class_1565a0 == 0)
+    if (g_debris_effect == 0)
     {
         FieldDebrisEffect* object = new FieldDebrisEffect;
 
         if (object != 0)
         {
-            g_field_class_1565a0 = object;
+            g_debris_effect = object;
             g_field_context_ref->context->effects->append_node(object, -1);
         }
     }
 
-    if (g_field_class_1563c0 == 0)
+    if (g_smoke_effect == 0)
     {
         FieldSmokeEffect* object = new FieldSmokeEffect;
 
         if (object != 0)
         {
-            g_field_class_1563c0 = object;
+            g_smoke_effect = object;
             g_field_context_ref->context->effects->append_node(object, -1);
         }
     }
@@ -103,13 +103,13 @@ s32 create_singleton_effects(void)
         }
     }
 
-    if (g_field_class_155f30 == 0)
+    if (g_falling_dust_effect == 0)
     {
         FieldFallingDustEffect* object = new FieldFallingDustEffect;
 
         if (object != 0)
         {
-            g_field_class_155f30 = object;
+            g_falling_dust_effect = object;
             g_field_context_ref->context->effects->append_node(object, -1);
         }
     }
@@ -276,7 +276,7 @@ void FieldNamedActorBase::on_impact(const FieldVec4A* position, const FieldVec4A
     float strength = vector_length(vector);
     play_hit_sound(position, strength);
 
-    if (g_field_class_1565a0)
+    if (g_debris_effect)
     {
         s32 count = (s32)(1e-5f * strength);
 
@@ -306,12 +306,12 @@ void FieldNamedActorBase::on_impact(const FieldVec4A* position, const FieldVec4A
                 count = 8;
             }
 
-            static_cast<FieldParticleEffect*>(g_field_class_1565a0)
+            static_cast<FieldParticleEffect*>(g_debris_effect)
                 ->scatter_cells(position, &reinterpret_cast<const FieldVec4A&>(direction), count, (settings & NAMED_ACTOR_TAKES_BOMB) ? true : false);
         }
     }
 
-    if (g_field_class_1563c0)
+    if (g_smoke_effect)
     {
         s32 count = (s32)(5e-6f * strength);
 
@@ -348,7 +348,7 @@ void FieldNamedActorBase::on_impact(const FieldVec4A* position, const FieldVec4A
                 count = 6;
             }
 
-            static_cast<FieldParticleEffect*>(g_field_class_1563c0)->launch_cells(&offset, &direction, count);
+            static_cast<FieldParticleEffect*>(g_smoke_effect)->launch_cells(&offset, &direction, count);
         }
     }
 }
@@ -370,7 +370,7 @@ FieldShapeDescriptor* FieldPieceFragment::find_named_record(FieldShapeAttributes
     for (s32 index = 0; index < group->prefix.shape_count; index++, entry++)
     {
         const char* source = group->prefix.entries[entry->entry_index].name.text;
-        strncpy_guess(buffer, source, 16);
+        strncpy(buffer, source, 16);
         buffer[16] = 0;
 
         if (strcmp(buffer, name) == 0)

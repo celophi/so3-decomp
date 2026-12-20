@@ -58,13 +58,13 @@ void LibTransformOwner::destroy()
     resident_enqueue_object(g_resident_release_queues, this);
 
     u32 mask = ~unk8c;
-    u32 previous = D_001B65BC;
+    u32 previous = g_active_layer_mask;
     unk8c &= mask;
-    D_001B65BC &= mask;
+    g_active_layer_mask &= mask;
 
-    if (previous != D_001B65BC)
+    if (previous != g_active_layer_mask)
     {
-        D_001B65C0 = 1;
+        g_layer_mask_changed = 1;
     }
 
     unk8c = 0;

@@ -526,7 +526,7 @@ LibImageModel* FieldPrecipitationEffect::create_model()
         }
 
         extra_models[i] = new (0) FieldScaledImageModel;
-        func_0046B480(extra_models[i], reinterpret_cast<LibGridBase*>(particle_grid));
+        lib_image_model_hold(extra_models[i], reinterpret_cast<LibGridBase*>(particle_grid));
         static_cast<FieldScaledImageModel*>(extra_models[i])->sprite_scale = scale;
 
         if (i == 0)
@@ -550,7 +550,7 @@ LibImageModel* FieldPrecipitationEffect::create_model()
     }
 
     FieldScaledImageModel* model = new (0) FieldScaledImageModel;
-    func_0046B480(model, reinterpret_cast<LibGridBase*>(particle_grid));
+    lib_image_model_hold(model, reinterpret_cast<LibGridBase*>(particle_grid));
     model->sprite_scale = 128.0f;
     model->unkac0 = 0.3f;
     static_cast<LibRenderer*>(g_renderer)->append_node(model, -1);

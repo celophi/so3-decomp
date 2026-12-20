@@ -27,7 +27,7 @@ void lib_matrix_to_quaternion(FieldVec4B* output, const LibMatrix44Value* input)
  * @param y Second angle in radians.
  * @param z Third angle in radians.
  */
-void func_004CA090(FieldVec4A* output, float x, float y, float z);
+void lib_sine3(FieldVec4A* output, float x, float y, float z);
 
 /**
  * @brief Start the native three-angle trigonometric approximation, leaving its result in VU0 vf13.
@@ -84,7 +84,7 @@ float lib_cosine(float angle);
      * @param input Source matrix.
      * @param output Destination matrix, which may alias input.
      */
-    void func_004CF1C0(const LibMatrix44Value* input, LibMatrix44Value* output);
+    void lib_invert_matrix(const LibMatrix44Value* input, LibMatrix44Value* output);
 
     /**
      * @brief Multiply a matrix by a column vector.
@@ -115,13 +115,13 @@ float lib_cosine(float angle);
      * @param matrix Source matrix.
      * @return Transformed vector.
      */
-    FieldVec4A func_004CF830(const FieldVec4B& value, const LibMatrix44Value& matrix);
+    FieldVec4A lib_multiply_vector_matrix(const FieldVec4B& value, const LibMatrix44Value& matrix);
 
     /**
      * @brief Clear all sixteen matrix components.
      * @param matrix Matrix to clear.
      */
-    void func_004CFF80(LibMatrix44Value* matrix);
+    void lib_clear_matrix(LibMatrix44Value* matrix);
 
     /**
      * @brief Extract three rotation components from a matrix.
@@ -162,7 +162,7 @@ float lib_cosine(float angle);
      * @param input Source matrix.
      * @return Transposed matrix.
      */
-    LibMatrix44Value func_004CECD0(const LibMatrix44Value& input);
+    LibMatrix44Value lib_transpose_matrix(const LibMatrix44Value& input);
 
 /**
  * @brief Interpolate along the shorter quaternion arc and normalize the result.

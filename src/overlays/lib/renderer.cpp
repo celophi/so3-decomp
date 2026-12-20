@@ -238,8 +238,8 @@ s32 LibRenderer::func_004D0B10(u32 layer)
     {
     }
 
-    LibTextureRequest request;
-    request.size = size * size * 2;
+    LibImageInfo request;
+    request.data_size = size * size * 2;
     request.width_log2 = bits - 1;
     request.height_log2 = bits - 1;
     request.width = size;
@@ -354,10 +354,10 @@ s32 LibRenderer::func_004D0B10(u32 layer)
     if (camera != 0)
     {
         u32 zbuf = *reinterpret_cast<u32*>(&environment->zbuf.data);
-        LibCameraPacket5C0* packet =
-            reinterpret_cast<LibCameraPacket5C0*>(reinterpret_cast<u32>(&camera->unk5c0) | EE_UNCACHED_ACCELERATED);
-        packet->unk120 = zbuf;
-        packet->unk130 = zbuf;
+        LibCameraVuPacket* packet =
+            reinterpret_cast<LibCameraVuPacket*>(reinterpret_cast<u32>(&camera->vu_packet) | EE_UNCACHED_ACCELERATED);
+        packet->zbuf = zbuf;
+        packet->masked_zbuf = zbuf;
     }
 
     return 1;
@@ -370,11 +370,11 @@ s32 LibRenderer::func_004D0B10(u32 layer)
  */
 void LibRenderer::func_004D0F80()
 {
-    if (D_001B65C0)
+    if (g_layer_mask_changed)
     {
-        D_001B65C0 = 0;
+        g_layer_mask_changed = 0;
 
-        if (D_001B65BC)
+        if (g_active_layer_mask)
         {
             if (!unk43d4)
             {
@@ -390,7 +390,7 @@ void LibRenderer::func_004D0F80()
 
             for (s32 i = 0; i < 32; i++)
             {
-                if (D_001B65BC & bit)
+                if (g_active_layer_mask & bit)
                 {
                     if (!unk43d8[i])
                     {
@@ -424,7 +424,7 @@ void LibRenderer::func_004D0F80()
         }
     }
 
-    if (!D_001B65BC)
+    if (!g_active_layer_mask)
     {
         return;
     }
@@ -453,7 +453,7 @@ void LibRenderer::func_004D0F80()
 
         while (pending)
         {
-            if ((D_001B65BC & bit) && (pending & 1))
+            if ((g_active_layer_mask & bit) && (pending & 1))
             {
                 LibTransformOwner* copy = object->clone();
 
@@ -463,13 +463,13 @@ void LibRenderer::func_004D0F80()
                     object->unk88 &= ~bit;
                     copy->unk88 = 0;
                     u32 mask = ~copy->unk8c;
-                    u32 previous = D_001B65BC;
-                    D_001B65BC &= mask;
+                    u32 previous = g_active_layer_mask;
+                    g_active_layer_mask &= mask;
                     copy->unk8c = 0;
 
-                    if (previous != D_001B65BC)
+                    if (previous != g_active_layer_mask)
                     {
-                        D_001B65C0 = 1;
+                        g_layer_mask_changed = 1;
                     }
 
                     if (layers[layer - 1].display_manager)
@@ -487,7 +487,7 @@ void LibRenderer::func_004D0F80()
         }
     }
 
-    u32 active = D_001B65BC;
+    u32 active = g_active_layer_mask;
 
     if (!active)
     {
@@ -517,9 +517,9 @@ void LibRenderer::func_004D0F80()
                     camera->screen_max.y = 2048 + half;
                     camera->screen_max.z = 40000.0f;
                     camera->screen_max.w = 1.0f;
-                    camera->unk3c8 = 20;
-                    camera->unk3cc = 0xFA00;
-                    camera->unk3d2 = 0;
+                    camera->far_plane_z = 20;
+                    camera->near_plane_z = 0xFA00;
+                    camera->near_from_projection = 0;
                     camera->pixel_aspect = 1.0f;
                     camera->update_projection();
                     manager->prepare_camera();
@@ -991,7 +991,7 @@ s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
  */
 void LibRenderer::func_004D2C70()
 {
-    if (D_001B65BC != 0 && unk43d4 != 0)
+    if (g_active_layer_mask != 0 && unk43d4 != 0)
     {
         LibTransformOwner* firsts[32];
         s32 lasts[32];
@@ -1243,7 +1243,7 @@ void LibRenderer::func_004D3480()
             continue;
         }
 
-        // TODO: As in func_004D4010, the named operands give the target's register order.
+        // TODO: As in lib_renderer_cull_objects, the named operands give the target's register order.
         const LibMatrix44Value* right = model->get_transform_matrix();
         LibMatrix44Value* product = &matrix;
         const LibMatrix44Value* left = &camera->view_matrix;
@@ -1362,7 +1362,7 @@ void LibRenderer::func_004D3780()
     vu0_start_microprogram_1f0_vf5_vf8(&camera->view_matrix);
     vu0_copy_vf1_vf4_to_vf20_vf23();
 
-    // TODO: Same function-local static as in func_004D4010.
+    // TODO: Same function-local static as in lib_renderer_cull_objects.
     if (!D_001B65D8)
     {
         D_00507260[0] = 0.0f;
@@ -1458,7 +1458,7 @@ void LibRenderer::func_004D3780()
                 scaled_view.set_identity();
                 scaled_view.m[0][0] = own_distance;
                 scaled_view.m[1][1] = own_distance;
-                // TODO: As in func_004D4010, the named operands give the target's register order.
+                // TODO: As in lib_renderer_cull_objects, the named operands give the target's register order.
                 LibMatrix44Value* product = &scaled_view;
                 const LibMatrix44Value* left = &scaled_view;
                 const LibMatrix44Value* right = &own->view_matrix;
@@ -1623,7 +1623,7 @@ void LibRenderer::func_004D3780()
  * @param count Number of objects.
  * @param entries Objects to test.
  */
-void func_004D4010(void* object, s32 count, void** entries)
+void lib_renderer_cull_objects(void* object, s32 count, void** entries)
 {
     LibRenderer* renderer = static_cast<LibRenderer*>(object);
     LibCamera* camera = static_cast<LibCamera*>(renderer->manager->current_display);
@@ -1974,16 +1974,16 @@ void LibRenderer::func_004D4700()
 /** @brief Start a frame: swap packet buffers and, with a list and a camera, build the frame's packets. */
 void LibRenderer::begin_frame()
 {
-    D_001B65FC->func_004D9A80(0);
+    g_vif0_channel->func_004D9A80(0);
     g_inverse_frame_ticks = 1.0f / g_frame_ticks;
 
     if (manager == 0)
     {
-        func_004D99B0(D_001B65FC);
+        lib_busy_object_wait(g_vif0_channel);
         return;
     }
 
-    func_004D99B0(D_001B65FC);
+    lib_busy_object_wait(g_vif0_channel);
     manager->prepare_camera();
     manager->apply_screen_step();
     unk40cb = 0;
@@ -2051,7 +2051,7 @@ extern s16 D_004ED300[11];
  * @brief Build the renderer's members, passes and per-layer cameras, then draw on a display.
  * @param target Display to draw on.
  */
-LibRenderer::LibRenderer(LibCameraContext* target)
+LibRenderer::LibRenderer(LibDisplay* target)
 {
     light_list = 0;
     manager = 0;
@@ -2094,7 +2094,7 @@ LibRenderer::LibRenderer(LibCameraContext* target)
         cameras[layer] = new (0) LibCamera(target);
     }
 
-    memset_guess(layers, 0, sizeof(layers));
+    memset(layers, 0, sizeof(layers));
 
     for (s32 layer = 0; layer < 32; layer++)
     {
@@ -2102,8 +2102,8 @@ LibRenderer::LibRenderer(LibCameraContext* target)
         cameras[layer]->horizontal_fov = 0.7853982f;
         cameras[layer]->set_centre(2048.0f, 2048.0f);
         cameras[layer]->width_scale = 1.0f;
-        cameras[layer]->unk270 = 1.0f;
-        cameras[layer]->unk3d1 = 1;
+        cameras[layer]->centre_depth_scale = 1.0f;
+        cameras[layer]->skip_state_packet = 1;
         unk8770[layer].layer = layer + 1;
         unk5770[layer].layer = layer + 1;
     }
@@ -2160,7 +2160,7 @@ inline u32 LibListReceiver::get_node_count() const
 }
 #pragma pop
 
-void func_004D99B0(LibBusyObject* object);
+void lib_busy_object_wait(LibBusyObject* object);
 
 s32 lib_packet_queue_sync(LibPacketQueue* queue, s32 flag);
 

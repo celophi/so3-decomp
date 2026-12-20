@@ -95,14 +95,14 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, void* owner, float d
 
         if (saved_entries)
         {
-            memcpy_guess(saved_entries, temporary, size);
+            memcpy(saved_entries, temporary, size);
         }
     }
 
     operator delete(temporary);
 }
 
-s16 FieldQuaternionTrackBase::get_key_capacity()
+s16 FieldSlerpQuaternionTrackBase::get_key_capacity()
 {
     return state.key_capacity;
 }
@@ -139,7 +139,7 @@ LibPooledSlerpQuaternionTrack* allocate_pooled_channel(LibTrackPool<LibPooledSle
 }
 
 /** @brief Reset the sequence: no keys, both end modes cycling, the search indices cleared. */
-void FieldQuaternionTrackBase::reset()
+void FieldSlerpQuaternionTrackBase::reset()
 {
     keys = 0;
     state.before_mode = LIB_TRACK_END_CYCLE;

@@ -32,7 +32,7 @@ static inline void copy_transfer_name(BootBattleTrophyCard* trophy_card, const c
             trophy_card->filename[index] = 0;
         }
 
-        strcpy_guess(trophy_card->filename, base);
+        strcpy(trophy_card->filename, base);
 
         if (suffix != 0)
         {
@@ -56,7 +56,7 @@ static inline s32 prepare_transfer_request(BootBattleTrophyCard* trophy_card)
     }
     else
     {
-        memset_guess(trophy_card->transfer_buffer, 0, BOOT_TRANSFER_BUFFER_SIZE);
+        memset(trophy_card->transfer_buffer, 0, BOOT_TRANSFER_BUFFER_SIZE);
 
         if (strlen(g_card_product_code) + 1 <= BOOT_TRANSFER_NAME_CAPACITY)
         {
@@ -104,12 +104,12 @@ u16 BootBattleTrophyCard::get_ready_slots()
     modes = owner->slots;
     flags = 0;
 
-    if (modes[0].card_state == 2)
+    if (modes[0].card_type == 2)
     {
         flags |= LIB_CARD_SLOT_1;
     }
 
-    if (modes[1].card_state == 2)
+    if (modes[1].card_type == 2)
     {
         flags |= LIB_CARD_SLOT_2;
     }
@@ -129,8 +129,8 @@ void BootBattleTrophyCard::finish_transfer()
     {
         saved = (u8*)transfer_buffer + BOOT_TROPHY_FILE_FLAGS_OFFSET;
         bits = &settings->trophy_flags;
-        memset_guess(saved_bits, 0, BOOT_TRANSFER_FLAG_BYTES);
-        memcpy_guess(saved_bits, saved, BOOT_TRANSFER_FLAG_BYTES);
+        memset(saved_bits, 0, BOOT_TRANSFER_FLAG_BYTES);
+        memcpy(saved_bits, saved, BOOT_TRANSFER_FLAG_BYTES);
 
         for (index = 0; index < BOOT_TRANSFER_FLAG_COUNT; index++)
         {
@@ -138,8 +138,8 @@ void BootBattleTrophyCard::finish_transfer()
         }
 
         bits->trophy_key = *(u32*)transfer_buffer;
-        memcpy_guess(&bits->checksum_seed, saved + BOOT_TRANSFER_FLAG_BYTES, 8);
-        memcpy_guess(transfer_destination, (u8*)transfer_buffer + BOOT_TROPHY_FILE_RECORDS_OFFSET, BOOT_TROPHY_RECORD_BYTES);
+        memcpy(&bits->checksum_seed, saved + BOOT_TRANSFER_FLAG_BYTES, 8);
+        memcpy(transfer_destination, (u8*)transfer_buffer + BOOT_TROPHY_FILE_RECORDS_OFFSET, BOOT_TROPHY_RECORD_BYTES);
 
         if (transfer_buffer != 0)
         {
@@ -179,7 +179,7 @@ s16 BootBattleTrophyCard::advance_transfer()
     {
     case BOOT_TROPHY_TRANSFER_OPEN:
         transfer_open = 1;
-        result = card->start_transfer(transfer_slot, &file_request);
+        result = card->start_read(transfer_slot, &file_request);
 
         if (result == -1)
         {
@@ -321,7 +321,7 @@ void BootBattleTrophyCard::update()
 
         if (card_poll_paused == 0)
         {
-            status = card->slots[slot].card_state;
+            status = card->slots[slot].card_type;
 
             if (status != last_card_status)
             {
@@ -406,7 +406,7 @@ void BootBattleTrophyCard::update()
                     copy_transfer_name(this, g_card_product_code, g_any_file_suffix);
                 }
 
-                status = card->probe_file(slot, filename, 0, 1, save_file_probe_buffer);
+                status = card->start_list_directory(slot, filename, 0, 1, save_file_probe_buffer);
 
                 if (status == -1)
                 {
@@ -471,7 +471,7 @@ void BootBattleTrophyCard::update()
                     copy_transfer_name(this, g_card_product_code, g_trophy_file_suffix);
                 }
 
-                status = card->probe_file(slot, filename, 0, 1, trophy_file_probe_buffer);
+                status = card->start_list_directory(slot, filename, 0, 1, trophy_file_probe_buffer);
 
                 if (status == -1)
                 {
@@ -997,7 +997,7 @@ BootBattleTrophyCard::BootBattleTrophyCard()
     card_formatted = 0;
     free_space = 0;
     pending_slot_reset = 0;
-    memset_guess(save_file_probe_storage, 0, sizeof(save_file_probe_storage));
+    memset(save_file_probe_storage, 0, sizeof(save_file_probe_storage));
     save_file_probe_buffer = (u8*)BOOT_ALIGN_CARD_QUERY(save_file_probe_storage);
     low_space = 0;
     slot1_status_valid = 0;
@@ -1010,7 +1010,7 @@ BootBattleTrophyCard::BootBattleTrophyCard()
     mode_status[1] = 0;
     card_mode = 1;
     trophy_file_probe_buffer = 0;
-    memset_guess(trophy_file_probe_storage, 0, sizeof(trophy_file_probe_storage));
+    memset(trophy_file_probe_storage, 0, sizeof(trophy_file_probe_storage));
     trophy_file_probe_buffer = (u8*)BOOT_ALIGN_CARD_QUERY(trophy_file_probe_storage);
     transfer_phase = BOOT_TROPHY_TRANSFER_INACTIVE;
     transfer_buffer = 0;

@@ -308,14 +308,14 @@ struct LibColliderList
 };
 
 /** Partial grid with vtable D_174240 in main data. */
-class LibClass174240 : public LibClass173A40
+class LibGrid170 : public LibClass173A40
 {
     public:
         /** @brief Start with no storage. */
-        LibClass174240();
+        LibGrid170();
 
         /** @brief Release the grid's storage. */
-        virtual ~LibClass174240();
+        virtual ~LibGrid170();
 
         /**
          * @brief Copy another grid's size and resize this grid to match.
@@ -349,31 +349,31 @@ class LibClass174240 : public LibClass173A40
      */
     LibGridCell170* func_00444EC0(s32 index);
 
-        LibGridCell170* unk14;
-        LibGridCell170* unk18;
-        LibGridBitset* unk1c;
-        LibGridRowElement* unk20;
-        LibGridRowElement* unk24;
+        LibGridCell170* cells;
+        LibGridCell170* cell_storage;
+        LibGridBitset* active;
+        LibGridRowElement* rows;
+        LibGridRowElement* row_storage;
 };
 
 /** Partial grid that drives linked emitters, with vtable D_174050 in main data. */
-class LibClass174050 : public LibClass174240
+class LibClass174050 : public LibGrid170
 {
     public:
         /** @brief Start with default emission settings. */
         LibClass174050()
         {
-            unk38 = 1.0f;
-            unk44 = 0;
-            unk48 = 0;
-            unk4c = 0;
-            unk4d = 0;
-            unk4f = 1;
-            unk50 = 0;
-            unk55 = 1;
-            unk56 = 0;
-            unk57 = 0;
-            unk04 = 1;
+            trail_spacing = 1.0f;
+            trail_scale = 0;
+            primary_emitter = 0;
+            emission_kind = 0;
+            trail_color_mode = 0;
+            primary_emission_count = 1;
+            secondary_emitter = 0;
+            secondary_emission_count = 1;
+            trail_mode = 0;
+            skip_frame_playback = 0;
+            track_bounds = 1;
         }
 
         virtual ~LibClass174050()
@@ -454,28 +454,28 @@ class LibClass174050 : public LibClass174240
 
         virtual void func_slotBC();
 
-        float unk28;
-        u32 unk2c;
-        float unk30;
-        float unk34;
-        float unk38;
-        float unk3c;
-        u8 unk40[4];
-        u32 unk44;
-        LibParticleEmitter* unk48;
-        u8 unk4c;
-        u8 unk4d;
-        u8 unk4e;
-        u8 unk4f;
-        u32 unk50;
-        u8 unk54;
-        u8 unk55;
-        u8 unk56;
-        u8 unk57;
+        float particle_size;
+        u32 index;
+        float emission_value;
+        float trail_alpha_step;
+        float trail_spacing;
+        float secondary_emission_interval;
+        float secondary_emission_scale;
+        u32 trail_scale;
+        LibParticleEmitter* primary_emitter;
+        u8 emission_kind;
+        u8 trail_color_mode;
+        u8 primary_emission_flags;
+        u8 primary_emission_count;
+        u32 secondary_emitter;
+        u8 secondary_emission_flags;
+        u8 secondary_emission_count;
+        u8 trail_mode;
+        u8 skip_frame_playback;
         u8 unk58[8];
-        LibVector4 unk60[4];
-        u32 unka0;
-        u32 unka4;
+        LibVector4 transform_rows[4];
+        u32 frame_header;
+        u32 frame_records;
         u8 unka8[8];
 
         /**
@@ -485,8 +485,8 @@ class LibClass174050 : public LibClass174240
          */
         void set_emission(u8 kind, float value)
         {
-            unk4c = kind;
-            unk30 = value;
+            emission_kind = kind;
+            emission_value = value;
         }
 };
 
@@ -494,14 +494,14 @@ class LibTransform;
 struct LibGridParticleOutput20;
 
 /** Partial LibClass174050 with vtable D_174120 in main data. */
-class LibClass174120 : public LibClass174050
+class LibScriptedParticles : public LibClass174050
 {
     public:
         /** @brief Start with no storage. */
-        LibClass174120();
+        LibScriptedParticles();
 
         /** @brief Free the storage unless it's borrowed, then destroy the grid. */
-        virtual ~LibClass174120();
+        virtual ~LibScriptedParticles();
 
         /**
          * @brief Copy another grid's size, emission settings and storage settings.
@@ -523,19 +523,19 @@ class LibClass174120 : public LibClass174050
     /**
      * @brief Set up a grid's particle pass: restart its index, copy the source's transposed matrix, refresh its colliders
      *        and force field (vf18 from the force, else zero), and load the pass constants (vf17, the frame delta in vf5,
-     *        vf30 and the 255 colour limit in vf29). Vtable slot 0x0C of LibClass174120 and LibClass173F80.
+     *        vf30 and the 255 colour limit in vf29). Vtable slot 0x0C of LibScriptedParticles and LibSceneScriptedParticles.
      * @param source Transform the grid is attached to.
      */
     void func_00446EA0(LibTransform* source);
 
-        u8* unkb0;
-        LibVectorEntry* unkb4;
-        void* unkb8;
-        void* unkbc;
-        u32 unkc0;
-        u32 unkc4;
-        u8 unkc8;
-        u8 unkc9;
+        u8* script_opcodes;
+        LibVectorEntry* script_operands;
+        void* lights;
+        void* colliders;
+        u32 script_capacity;
+        u32 script_length;
+        u8 swirl;
+        u8 borrowed_script;
         u8 unkca[6];
 };
 

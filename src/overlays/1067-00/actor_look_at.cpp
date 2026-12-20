@@ -242,7 +242,7 @@ void FieldLookAtState::turn_head()
 
     LibMatrix44Value rotation;
     FieldVec4B quaternion;
-    lib_quaternion_from_euler(&quaternion, &FieldVec4B(this->unk30.x, 0.0f, this->unk30.z, 1.0f).x);
+    lib_quaternion_from_euler(&quaternion, &FieldVec4B(this->look_direction.x, 0.0f, this->look_direction.z, 1.0f).x);
     vu0_start_microprogram_720_vf5(&quaternion);
     matrix_row_vector(rotation, 3).x = 0.0f;
     matrix_row_vector(rotation, 3).y = 0.0f;
@@ -344,7 +344,7 @@ void FieldLookAtState::turn_head()
     work = goal - this->look_angles;
     work *= this->turn_speed * (0.1f / field_length(work));
     goal = this->look_angles + work;
-    this->unk30.set(goal);
+    this->look_direction.set(goal);
     goal.z = 0.0f;
     this->look_angles.set(goal);
     lib_normalize4(&angles.x);
@@ -420,9 +420,9 @@ void FieldLookAtState::apply_look_at_settings(s32 index, u8 mode, u8 flags, floa
     nod_falling = 0;
 }
 
-extern const char D_31ADE8[];
-extern const char D_31ADF8[];
-extern const char D_31AE08[];
+extern const char g_look_head_bone_name[];
+extern const char g_look_spine_bone_name[];
+extern const char g_look_neck_bone_name[];
 
 /**
  * @brief Bind the look-at helper to an actor and find the actor's head and spine entries.
@@ -433,12 +433,12 @@ void FieldLookAtState::bind_to_actor(FieldAnimatedActor* actor)
     target_object = 0;
     this->actor = actor;
     LibEntryManager* entries = static_cast<LibEntryManager*>(this->actor->scene);
-    head = static_cast<FieldExtraMatrixTransform*>(lib_find_named_entry(entries, D_31ADE8));
-    spine = static_cast<FieldExtraMatrixTransform*>(lib_find_named_entry(entries, D_31ADF8));
+    head = static_cast<FieldExtraMatrixTransform*>(lib_find_named_entry(entries, g_look_head_bone_name));
+    spine = static_cast<FieldExtraMatrixTransform*>(lib_find_named_entry(entries, g_look_spine_bone_name));
 
     if (!spine)
     {
-        spine = static_cast<FieldExtraMatrixTransform*>(lib_find_named_entry(entries, D_31AE08));
+        spine = static_cast<FieldExtraMatrixTransform*>(lib_find_named_entry(entries, g_look_neck_bone_name));
     }
 }
 

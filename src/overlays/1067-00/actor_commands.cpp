@@ -1008,7 +1008,7 @@ s32 FieldRestartIdleCommandsCommand::execute()
 {
     FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
     FieldAnimatedActor* actor = static_cast<FieldAnimatedActor*>(list->actor);
-    FieldIdleCommandList* nodes = static_cast<FieldIdleCommandList*>(actor->idle_commands);
+    FieldIdleCommandList* nodes = actor->idle_commands;
 
     if (!actor->is_active() || !nodes)
     {
@@ -1036,7 +1036,7 @@ s32 FieldWaitIdleCommandsCommand::execute()
 {
     FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
     FieldAnimatedActor* actor = static_cast<FieldAnimatedActor*>(list->actor);
-    FieldIdleCommandList* nodes = static_cast<FieldIdleCommandList*>(actor->idle_commands);
+    FieldIdleCommandList* nodes = actor->idle_commands;
 
     if (!actor->is_active() || !nodes || nodes->running)
     {
@@ -1062,7 +1062,7 @@ s32 FieldStartIdleCommandsCommand::execute()
         return 0;
     }
 
-    start_queued_commands(static_cast<FieldIdleCommandList*>(actor->idle_commands), options);
+    start_queued_commands(actor->idle_commands, options);
     actor->motion_options = options;
     return 1;
 }
@@ -1390,7 +1390,7 @@ s32 FieldWaitMovementCommand::execute()
         u32 busy;
         u32 wanted;
 
-        if (!unk20_0)
+        if (!started)
         {
             if (mover->has_actor_flags(ACTOR_FLAG_IN_EVENT))
             {

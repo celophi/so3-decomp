@@ -26,7 +26,7 @@ public:
      * @param display Display the captures read from.
      * @param unk78 Object whose transform the update reads.
      */
-    LibVramCaptureList(LibCameraContext* display, void* unk78);
+    LibVramCaptureList(LibDisplay* display, void* unk78);
 
     /** @brief Destroy the captures, then the list object. */
     virtual ~LibVramCaptureList();
@@ -66,7 +66,7 @@ public:
     u8 unk14[0xC];
     FieldVec4A positions[LIB_CLASS_1745F0_CAPTURE_COUNT];
     s32 capture_count;
-    LibCameraContext* display;
+    LibDisplay* display;
     void* unk78;
     float focus;
     float focus_velocity;

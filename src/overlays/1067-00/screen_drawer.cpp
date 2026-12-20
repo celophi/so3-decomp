@@ -407,7 +407,7 @@ void FieldStatusGaugeBuilder::draw_packet(u32 first, u32 depth, float value)
 
     resident_packet_rewind(packet);
     packet->unk15 = 0;
-    resident_packet_set_alpha_2(packet, D_4ED330[0]);
+    resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
 
     if (scissor_enabled)
     {
@@ -473,7 +473,7 @@ bool FieldStatusGaugeBuilder::set_gauge_character(u16 id, float x, float y)
 
     character_id = id;
     party_records = g_menu_runtime->characters;
-    LibCameraContext* display = g_display;
+    LibDisplay* display = g_display;
     screen_left = GS_COORDINATE_CENTRE - display->display_area.width / 2;
     screen_top = GS_COORDINATE_CENTRE - display->display_area.height / 2;
     screen_right = GS_COORDINATE_CENTRE + display->display_area.width / 2;

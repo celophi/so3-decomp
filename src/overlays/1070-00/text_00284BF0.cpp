@@ -3,6 +3,7 @@
 #include "overlays/1070-00/text_001E2B40.h"
 #include "include_asm.h"
 #include "overlays/1067-00/movie_player.h"
+#include "overlays/1067-00/idle_command_list.h"
 #include "overlays/1067-00/foot_placement.h"
 #include "overlays/1067-00/script_list_window.h"
 #include "overlays/1067-00/retained_resource_loader.h"
@@ -1402,7 +1403,7 @@ s32 FieldWaitMovementCommand::execute()
         u32 busy;
         u32 wanted;
 
-        if (!unk20_0)
+        if (!started)
         {
             if (mover->has_actor_flags(0x40))
             {

@@ -242,7 +242,7 @@ public:
         base_x = 0.0f;
         base_y = 0.0f;
         selected = 0;
-        memset_guess(character_ids, 0, sizeof(character_ids));
+        memset(character_ids, 0, sizeof(character_ids));
         candidate_indices_by_slot[0] = 0;
         candidate_indices_by_slot[1] = 0;
         candidate_indices_by_slot[2] = 0;
@@ -337,7 +337,7 @@ public:
     struct FieldGridSelector* grid;
     struct FieldGridUnderline* cursor;
     FieldRecordSelection* record_selection;
-    struct ItemCreationOptionResourceDisplay* character_displays[3];
+    struct FieldImageResourceWidget* character_displays[3];
     u8 character_ids[3];
     u8 selected;
     float base_x;
@@ -356,7 +356,7 @@ public:
         equipment_records = 0;
         selection = 0;
         selected = -1;
-        memset_guess(record_enabled, 0, sizeof(record_enabled));
+        memset(record_enabled, 0, sizeof(record_enabled));
         preset_position.x = 0.0f;
         preset_position.y = 0.0f;
     }
@@ -593,7 +593,7 @@ public:
     TacticsStatValueWidgetList max_mp_value_list;
     TacticsCharacterNameWidgetList unk140;
     s16 row_character_ids[8];
-    struct ItemCreationOptionResourceDisplay* resource_displays[8];
+    struct FieldImageResourceWidget* resource_displays[8];
 };
 
 /**

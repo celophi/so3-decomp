@@ -6,6 +6,8 @@
 
 class FieldObject;
 struct FieldVec4A;
+class LibScene;
+class LibTransform;
 
 /** Bits of FieldObject::type_flags; each derived class sets its own. */
 enum
@@ -79,9 +81,9 @@ public:
 };
 
 /**
- * Partial base of the field object classes, with vtable D_150F90 in main data.
+ * Base of the field object classes: a placed object with its scene and root transform; vtable D_150F90 in main data.
  * Derived classes set a bit in type_flags (FIELD_TYPE_SHAPED for FieldShapedObject, FIELD_TYPE_ACTOR for FieldActor,
- * FIELD_TYPE_RIGID_BODY for FieldRigidBody, 0x20000 for FieldItemDrop).
+ * FIELD_TYPE_RIGID_BODY for FieldRigidBody, FIELD_TYPE_ITEM_DROP for FieldItemDrop).
  */
 class FieldObject : public FieldListObject
 {
@@ -265,8 +267,8 @@ public:
     s32 object_id;
     s32 resource_key;
     u32 type_flags;
-    void* scene;
-    void* transform;
+    LibScene* scene;
+    LibTransform* transform;
     FieldObject* copy_source;
     u32 blend_mode;
     u8 is_unloaded : 1;

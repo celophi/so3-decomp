@@ -13,10 +13,8 @@
 class FieldSaveData;
 class FieldSaveLoadTask;
 struct FieldSaveHeader;
+struct FieldRuntimeValues;
 struct FieldVec4A;
-
-/** Save header copy in FieldSaveData's header list. */
-typedef FieldSaveHeader FieldClass15B9C0Entry;
 
 /**
  * @brief Count the save headers read from the card.
@@ -26,7 +24,8 @@ typedef FieldSaveHeader FieldClass15B9C0Entry;
 u16 get_header_count(const FieldSaveData* object);
 
 /**
- * @brief Set the object that owns the save state (the card menu); loading checks its byte at 0x50.
+ * @brief Set the object that owns the save state (the card menu); loading reads the menu's record-only flag (its byte
+ *        at 0x50) to decide whether a higher colour unlock level is kept.
  * @param object Save state.
  * @param owner Owner, ignored when null.
  * @return One if stored, or zero when owner is null.
@@ -95,6 +94,103 @@ LibCardFileRequest* get_file_request(FieldSaveData* object);
  * @return Nonzero when the transfer can start.
  */
 u8 request_selected_save(FieldSaveData* object);
+
+/**
+ * @brief Get a save header from the header list.
+ * @param object Save state.
+ * @param index Zero-based header index.
+ * @return The header, or null when the index is negative or past the count.
+ */
+FieldSaveHeader* get_save_header(FieldSaveData* object, s16 index);
+
+/**
+ * @brief Set up a one-file request that reads a listed save's header into the file header.
+ * @param object Save state.
+ * @param index Index of the save in the card directory listing.
+ * @return 1 once set up, 0 when the index is out of range.
+ */
+u8 request_save_header(FieldSaveData* object, s16 index);
+
+/**
+ * @brief Check a save header's signature and CRC.
+ * @param object Save state (unused).
+ * @param record Header to check.
+ * @return Whether both hold.
+ */
+bool is_header_valid(FieldSaveData* object, FieldSaveHeader* record);
+
+/**
+ * @brief Append a save header to the header list.
+ * @param object Save state.
+ * @param header Header to append.
+ */
+void append_save_header(FieldSaveData* object, FieldSaveHeader* header);
+
+/**
+ * @brief Add a save header to the header list, replacing the last one with the same save number.
+ * @param object Save state.
+ * @param entry Header to add.
+ */
+void add_save_header(FieldSaveData* object, FieldSaveHeader* entry);
+
+/**
+ * @brief Load the decoded save data: the sealed record alone when only that was saved, otherwise the system settings,
+ * character records, party data, resident entries and loader positions, keeping the higher colour unlock level.
+ * @param object Save state.
+ * @return One when the data was loaded, zero when it failed to decode.
+ */
+u8 load_save_data(FieldSaveData* object);
+
+/**
+ * @brief Pack the save data and set up its write together with the icon file and the icon.sys copy: the pending
+ * header, the data (all of it, and no save header, when a new file is created), the icon files, and the save header
+ * last.
+ * @param object Save state.
+ * @return Always 1.
+ */
+u8 pack_save_with_icons(FieldSaveData* object);
+
+/**
+ * @brief Set up a one-file write of the save header under the save name.
+ * @param object Save state.
+ * @return Always 1.
+ */
+u8 request_header_write(FieldSaveData* object);
+
+/**
+ * @brief Store a name, with an optional suffix, in the object's 64-byte name buffer.
+ * @param object Object owning the buffer.
+ * @param name Name to copy; ignored when null or too long.
+ * @param suffix Text appended after the name, or null.
+ */
+void set_save_name(FieldSaveData* object, const char* name, const char* suffix);
+
+/**
+ * @brief Validate the file header and mark it valid when it passes.
+ * @param object Save state.
+ * @return One when the header is valid, zero otherwise.
+ */
+u8 validate_file_header(FieldSaveData* object);
+
+/**
+ * @brief Name the save after the trophy file and set up a one-file request that reads it.
+ * @param object Save state.
+ * @return 1 once set up, 0 when the buffer can't be allocated.
+ */
+u8 request_trophy_file(FieldSaveData* object);
+
+/**
+ * @brief Copy the trophy flags read from the card into the save state's own trophy flags and check their checksum.
+ * @param object Save state holding the loaded trophy file.
+ * @return One when the loaded flags pass their checksum, otherwise zero.
+ */
+s32 check_loaded_trophies(FieldSaveData* object);
+
+/**
+ * @brief Copy the trophy flags read from the card into the system settings.
+ * @param object Save state holding the loaded trophy file.
+ */
+void restore_trophy_flags(FieldSaveData* object);
 
 /** List of save headers, with vtable D_15B9F8 in main data. */
 class FieldSaveHeaderList : public FieldCountedList
@@ -184,7 +280,7 @@ public:
 
     LibMemoryCard* card;
     s16 step;
-    s16 card_state;
+    s16 card_type;
     char directory_pattern[0x40];
     u8 slot_done[2];
     s16 slot_results[2];
@@ -196,7 +292,7 @@ public:
     u8 unk69[3];
     s32 retry_count;
     s32 transfer_step;
-    u8 unk74;
+    u8 single_slot;
     u8 unk75[3];
     LibSystemSettings* settings;
     u32 save_id;
@@ -210,6 +306,8 @@ public:
     s32 transfer_result;
 };
 
+#define SAVE_HEADER_VALID_MARK 0x65
+
 /** 0x80-byte save header, with CRC-32s of itself and of the data that follows it. */
 struct FieldSaveHeader
 {
@@ -218,7 +316,7 @@ struct FieldSaveHeader
     u32 header_crc;
     u32 header_size;
     s32 body_size;
-    u32 save_number;
+    s32 save_number;
     u32 play_seconds;
     u32 save_count;
     s32 map_index;
@@ -232,7 +330,7 @@ struct FieldSaveHeader
     u8 party_codes[8];
     u8 unk68[0x14];
     u8 packed;
-    u8 sealed_flag;
+    u8 game_cleared;
     u8 unk7e[2];
 };
 
@@ -357,8 +455,8 @@ public:
     FieldSaveHeader pending_header;
     LibSystemSettings* settings;
     LibCharacterRecord* characters;
-    u32 resident_entry3;
-    u32 resident_entry4;
+    LibCharacterEquipment* equipment;
+    FieldRuntimeValues* runtime_values;
     struct FieldLoaderStorage* loader_storage;
     u32 resident_entry_9525090;
     void* game_state;
@@ -481,8 +579,8 @@ static inline void field_save_set_name(FieldSaveData* object, const char* name, 
 {
     if (strlen(name) + 1 <= sizeof(object->save_name) && name)
     {
-        memset_guess(object->save_name, 0, sizeof(object->save_name));
-        strcpy_guess(object->save_name, name);
+        memset(object->save_name, 0, sizeof(object->save_name));
+        strcpy(object->save_name, name);
 
         if (suffix)
         {

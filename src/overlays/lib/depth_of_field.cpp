@@ -84,7 +84,7 @@ void LibClass174570::build_packet(const void* matrix, void* context)
 {
     if (manager->effect_enabled)
     {
-        LibCameraContext* display = manager->effect_display;
+        LibDisplay* display = manager->effect_display;
         display->ready_index = display->unk3CB0;
         display->ready_packets[display->unk3CB0] = display->unk3CA8[display->unk3CB0];
         display->unk3CA8[display->unk3CB0] = 0;
@@ -144,7 +144,7 @@ void LibVramCaptureList::update()
     }
 
     LibMatrix44Value inverse = camera->projection_matrix;
-    func_004CF1C0(&inverse, &inverse);
+    lib_invert_matrix(&inverse, &inverse);
     vu0_start_microprogram_1f0_vf5_vf8(&inverse);
     u32 farthest = 0;
 
@@ -294,11 +294,11 @@ void LibVramCaptureList::update()
         }
     }
 
-    camera->unk3d3 = 0;
+    camera->track_focus_distance = 0;
     camera->focus_distance = focus;
 }
 
-class LibCameraContext;
+class LibDisplay;
 
 /**
  * @brief Destroy the current captures and create new ones, registering each with the renderer.
@@ -340,7 +340,7 @@ LibVramCaptureList::~LibVramCaptureList()
  * @param display Display the captures read from.
  * @param unk78 Object whose transform the update reads.
  */
-LibVramCaptureList::LibVramCaptureList(LibCameraContext* display, void* unk78)
+LibVramCaptureList::LibVramCaptureList(LibDisplay* display, void* unk78)
 {
     positions[0] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     positions[1] = FieldVec4A(160.0f, 0.0f, 0.0f, 1.0f);

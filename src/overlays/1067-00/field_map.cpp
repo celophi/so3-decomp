@@ -318,7 +318,7 @@ static inline bool shape_shown(u8 flags)
  */
 void FieldMapWindow::draw_event_markers()
 {
-    resident_packet_set_alpha_2(this->packet, D_4ED330[0]);
+    resident_packet_set_alpha_2(this->packet, g_normal_blend_alpha[0]);
     FieldListLinks* list = g_field_context_ref->context->event_shapes->list_head();
     FieldListLinks* link = list;
     s64 depth = this->depth + 2;
@@ -512,7 +512,7 @@ static inline bool test_area_bit(const u8* flags, s32 index)
  */
 static inline const FieldVec4A* shape_box(const FieldProxyActor* actor)
 {
-    return &actor->unk300;
+    return &actor->map_box;
 }
 
 /**
@@ -574,7 +574,7 @@ void FieldMapWindow::draw_actor_markers()
 
     fade = (fade * 7 + 15) << 24;
     fade = (fade >> 7) + 0xFF + (fade >> 15);
-    u64 blend = D_4ED330[0];
+    u64 blend = g_normal_blend_alpha[0];
     resident_packet_set_alpha_2(packet, blend);
     FieldListLinks* list = g_field_context_ref->context->object_manager->list_head();
     FieldListLinks* node = list;
@@ -800,7 +800,7 @@ void FieldMapWindow::draw_actor_markers()
     }
 }
 
-extern u64 D_4ED328[];
+extern u64 g_additive_blend_alpha[];
 
 /**
  * @brief Copy a vector through its address.
@@ -863,7 +863,7 @@ void FieldMapWindow::draw_player_marker(const LibCamera* camera)
     s32 x = map_x + view_x;
     s32 y = map_y + view_y;
     s32 depth = this->depth + 8;
-    resident_packet_set_alpha_2(packet, D_4ED328[0]);
+    resident_packet_set_alpha_2(packet, g_additive_blend_alpha[0]);
     u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 5));
 
     if (!cursor)
@@ -964,7 +964,7 @@ void FieldMapWindow::draw_player_marker(const LibCamera* camera)
     lib_transform_vector_loaded(&left, &left);
     copy_point(&right, &FieldVec4A(5.0f, 0.0f, 6.5f, 1.0f));
     lib_transform_vector_loaded(&right, &right);
-    resident_packet_set_alpha_2(packet, D_4ED330[0]);
+    resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
     cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 4));
 
     if (!cursor)
@@ -985,7 +985,7 @@ void FieldMapWindow::draw_player_marker(const LibCamera* camera)
     u32 colour = (pulse * 2 + 64) << 24 | 0x202020;
     put_arrow(cursor, this, x + 4, y + 3, depth, colour, tip, left, right);
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
-    resident_packet_set_alpha_2(packet, D_4ED328[0]);
+    resident_packet_set_alpha_2(packet, g_additive_blend_alpha[0]);
     cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 4));
 
     if (!cursor)
@@ -1223,13 +1223,13 @@ void FieldMapWindow::build_map_packet(const void* matrix)
     u32 colour = map_colour(this, 0);
     LibImageHeader* header = reinterpret_cast<LibImageHeader*>(reinterpret_cast<u8*>(this->map_image) + 0x20);
     image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
-    u32 texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image), *reinterpret_cast<u32*>(header->name), header->id, MAP_TEXTURE_SLOT,
+    u32 texture = g_texture_cache->find_texture(image, *reinterpret_cast<u32*>(header->name), header->id, MAP_TEXTURE_SLOT,
                                                 header->flags, 1, 0);
 
     if (texture < 2)
     {
         g_texture_cache->release_unstamped();
-        texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image), *reinterpret_cast<u32*>(header->name), header->id, MAP_TEXTURE_SLOT,
+        texture = g_texture_cache->find_texture(image, *reinterpret_cast<u32*>(header->name), header->id, MAP_TEXTURE_SLOT,
                                                 header->flags, 1, 0);
     }
 
@@ -1301,7 +1301,7 @@ void FieldMapWindow::build_map_packet(const void* matrix)
             LibImagePalette* pixels = reinterpret_cast<LibImagePalette*>(chunk);
             u32 upload = reinterpret_cast<u32>(lib_ring_push_packet(g_texture_upload_ring, reinterpret_cast<const LibRingPacket*>(pixels),
                                                              (pixels->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)texture_address >> 6) << 32)));
-            s32 blocks = (s32)(image->data_size + 15) / 16;
+            s32 blocks = (image->data_size + 15) / 16;
             (chain_cursor++)->control = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
             (chain_cursor++)->control = DMA_TAG(blocks, DMA_TAG_ID_REF, pixels->colors);
             (chain_cursor++)->control = DMA_TAG(0, DMA_TAG_ID_END, 0);
@@ -1360,7 +1360,7 @@ void FieldMapWindow::build_map_packet(const void* matrix)
                 height = this->map_image->tile_height - v;
             }
 
-            resident_packet_set_alpha_2(packet, D_4ED330[0]);
+            resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
             u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 4));
 
             if (!cursor)
@@ -1388,7 +1388,7 @@ void FieldMapWindow::build_map_packet(const void* matrix)
         }
         else
         {
-            resident_packet_set_alpha_2(packet, D_4ED330[0]);
+            resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
             u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 3));
 
             if (!cursor)
@@ -1652,7 +1652,7 @@ void FieldMapWindow::build_packet(const void* matrix, void* context)
 extern const s16 g_map_completion_game_flags[];
 extern const char g_map_scene_root_name[];
 
-void func_4CEE30(float* vector, const void* target, float z_angle);
+void lib_direction_angles_xz(float* vector, const void* target, float z_angle);
 
 /**
  * @brief Invert a rotation matrix in place.
@@ -1857,7 +1857,7 @@ void FieldMapWindow::update()
     angles.y = 0.0f;
     angles.z = 0.0f;
     angles.w = 1.0f;
-    func_4CEE30(&angles.x, &g_field_context_ref->context->camera->view_direction, 0.0f);
+    lib_direction_angles_xz(&angles.x, &g_field_context_ref->context->camera->view_direction, 0.0f);
     lib_quaternion_from_euler(&quaternion, &angles.x);
     quaternion_matrix(reinterpret_cast<LibMatrix44Value*>(matrix), &quaternion);
     invert_matrix(reinterpret_cast<LibMatrix44Value*>(matrix));
@@ -1981,7 +1981,7 @@ void FieldMapWindow::update()
             if (lib_scene_build_objects(scene, g_display, g_update_list, lights, reinterpret_cast<LibDisplayManager*>(draw_list),
                                         static_cast<LibRenderer*>(g_renderer), 1))
             {
-                scene->func_00472720(1);
+                scene->skip_static_model_updates(1);
                 scene_node = static_cast<LibTransform*>(lib_find_transform_entry(scene, g_map_scene_root_name));
 
                 if (scene_node)
@@ -2065,7 +2065,7 @@ void FieldMapWindow::update()
         turn.y = 0.0f;
         turn.z = 0.0f;
         turn.w = 1.0f;
-        func_4CEE30(&turn.x, &viewer->view_direction, 0.0f);
+        lib_direction_angles_xz(&turn.x, &viewer->view_direction, 0.0f);
         FieldVec4B rotation;
         lib_quaternion_from_euler(&rotation, &turn.x);
         LibMatrix44Value view;
@@ -2531,7 +2531,7 @@ FieldMapWindow::FieldMapWindow()
     marker.fields.register3 = GIF_REGISTER_XYZ2;
     marker.fields.register4 = GIF_REGISTER_XYZ2;
     marker.fields.register5 = GIF_REGISTER_NOP;
-    LibCameraContext* display = g_display;
+    LibDisplay* display = g_display;
     screen_left = 0x800 - display->display_area.width / 2;
     screen_top = 0x800 - display->display_area.height / 2;
     screen_right = display->display_area.width / 2 + 0x800;
@@ -2554,10 +2554,10 @@ FieldMapWindow::FieldMapWindow()
     set_camera_screen(camera, screen_left, screen_top, screen_right, screen_bottom, g_screen_overlay_depth - 16);
     camera->set_depth_range(0xFED260, 0xFFFFFA);
     camera->horizontal_fov = 0.767944932f;
-    camera->unk3d2 = 1;
+    camera->near_from_projection = 1;
     camera->set_centre(2272.0f, 2080.0f);
     camera->width_scale = 1.0f;
-    camera->unk270 = 0.5f;
+    camera->centre_depth_scale = 0.5f;
     LibSystemSettings* settings =
         (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
 

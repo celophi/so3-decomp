@@ -131,7 +131,7 @@ void LibScreenText::begin(u16 x, u16 y)
 {
     float scale_x;
     float scale_y;
-    LibCameraContext* display;
+    LibDisplay* display;
     s32 top;
     s32 margin;
     LibScreenTextPacket* setup;
@@ -675,7 +675,7 @@ LibTextureScrollChannel::LibTextureScrollChannel()
 
     for (s32 i = 0; i < TRANSFER_COUNT; i++, packet++)
     {
-        memset_guess(packet, 0, sizeof(LibTextureTransferPacket));
+        memset(packet, 0, sizeof(LibTextureTransferPacket));
         packet->vif_unpack[0] = 0;
         packet->vif_unpack[1] = 0;
         packet->vif_unpack[2] = 0;
@@ -768,7 +768,7 @@ void lib_clear_vram(void)
         return;
     }
 
-    memset_guess(zeros, 0, LIB_VRAM_CLEAR_SIZE * LIB_VRAM_CLEAR_SIZE * sizeof(u32));
+    memset(zeros, 0, LIB_VRAM_CLEAR_SIZE * LIB_VRAM_CLEAR_SIZE * sizeof(u32));
 
     for (pass = 0; pass < GS_VRAM_WORDS / (LIB_VRAM_CLEAR_SIZE * LIB_VRAM_CLEAR_SIZE); pass++)
     {
@@ -913,7 +913,7 @@ s32 func_004D8D20(u8* image, s32 slot)
 
     s32 width = info->width;
     s32 height = info->height;
-    s32 format = info->texture_code;
+    s32 format = info->psm;
     s32 area_width;
     s32 area_height;
     s32 area_format;
@@ -1156,7 +1156,7 @@ u64 LibTextureCache::get_clut_tex0(s16 slot, s16 entry, s32 load_mode)
  * @param user Object whose priority a hit on a user-owned texture lowers.
  * @return VRAM word address of the texture, or 0.
  */
-u32 LibTextureCache::find_texture(LibTextureRequest* request, u32 tag, s32 id, s32 slot, u16 unk5, s32 want_address, LibTextureUser* user)
+u32 LibTextureCache::find_texture(LibImageInfo* request, u32 tag, s32 id, s32 slot, u16 unk5, s32 want_address, LibTextureUser* user)
 {
     u32 index;
 
@@ -1339,7 +1339,7 @@ LibTextureCache::LibTextureCache()
 {
 }
 
-void func_004D99B0(LibBusyObject* object)
+void lib_busy_object_wait(LibBusyObject* object)
 {
     while (object->busy)
     {
@@ -1398,7 +1398,7 @@ s32 LibBusyObject::func_004D9A80(u8 channel)
  * @param object Transfer object implementing the DMA callbacks.
  * @param channel Requested DMA channel.
  */
-void func_004D9AB0(LibBusyObject* object, u8 channel)
+void lib_busy_object_set_channel(LibBusyObject* object, u8 channel)
 {
     if (object->channel == channel)
     {

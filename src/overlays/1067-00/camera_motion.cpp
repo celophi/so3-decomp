@@ -207,24 +207,24 @@ bool FieldCameraMotion::is_busy() const
  * @param target Distance to reach, or FLT_MAX for the followed camera's distance.
  * @param duration Time the change takes.
  */
-void FieldMotion2::set_distance_target(float target, float duration)
+void FieldCameraMotion::set_distance_target(float target, float duration)
 {
     if (target == 3.402823466e+38f)
     {
-        target = fallback;
+        target = follow_offset.z;
     }
 
-    change = target - current;
+    distance_rate = target - offset.z;
     float zero = 0.0f;
 
     if (duration != zero)
     {
-        change /= duration;
+        distance_rate /= duration;
     }
 
-    this->target = target;
-    this->duration = duration;
-    flags |= CAMERA_DISTANCE_EASING;
+    distance_end = target;
+    distance_time = duration;
+    motion_flags |= CAMERA_DISTANCE_EASING;
 }
 
 /**
@@ -675,7 +675,7 @@ void FieldCameraMotion::move_behind_target(FieldActor* target, FieldVec4B* posit
     lib_transform_vector(&matrix, &target_offset, &offset);
     *position += offset;
 
-    float turn = measure_look_at_target(reinterpret_cast<LibLookAtTransform*>(attached_transform));
+    float turn = measure_look_at_target(static_cast<LibLookAtTransform*>(attached_transform));
     rotation.y = turn;
 
     quaternion_from_axis_angle(&quaternion, FieldVec4B(0.0f, 1.0f, 0.0f, turn));
@@ -950,7 +950,7 @@ void FieldCameraMotion::update_motion()
     {
     case 1:
     {
-        float turn = measure_look_at_target(reinterpret_cast<LibLookAtTransform*>(attached_transform));
+        float turn = measure_look_at_target(static_cast<LibLookAtTransform*>(attached_transform));
         this->rotation.y = turn;
         quaternion_from_axis_angle(&rotation, FieldVec4B(0.0f, 1.0f, 0.0f, turn));
         orientation = reinterpret_cast<const FieldVec4A&>(rotation);
@@ -1162,7 +1162,7 @@ FieldCameraMotion::FieldCameraMotion()
     sway_target = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     sway_velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     turn_progress = 1.0f;
-    unk210_2 = 1;
+    script_flag = 1;
     swaying = 0;
     unk12C = 0;
     lean_mode = 0;

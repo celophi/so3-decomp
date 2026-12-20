@@ -477,8 +477,8 @@ FieldFadingRowContainer::FieldFadingRowContainer()
     }
 
     options = 0;
-    unk4a8 = 0;
-    unk4a9 = 0;
+    mute_confirm = 0;
+    mute_cancel = 0;
 }
 
 /** @brief Destroy the aggregate and the container. */
@@ -641,7 +641,7 @@ void FieldHookedImageWidget::draw()
     LibContainer* owner = container;
     LibCallbackTransform& transform = *owner;
 
-    func_004535B0(&animation, &cursor, &transform.translation, transform.depth + depth_offset, owner->alpha, 0);
+    lib_write_animation_quad(&animation, &cursor, &transform.translation, transform.depth + depth_offset, owner->alpha, 0);
     draw_extra(&cursor, container->depth + depth_offset);
     *packet_tag = DMA_TAG((reinterpret_cast<u32>(cursor) - reinterpret_cast<u32>(packet_tag) - LIB_DRAW_QWORD_SIZE) / LIB_DRAW_QWORD_SIZE, DMA_TAG_ID_END, 0);
     packet_ready = 1;
@@ -769,14 +769,14 @@ void FieldImageUploadBatch::build_packet(const void* matrix, void* context)
             s32 slot = index + 2;
             LibImageHeader* header = &file->header;
             LibImageInfo* image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
-            u32 texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image),
+            u32 texture = g_texture_cache->find_texture(image,
                                                         *reinterpret_cast<u32*>(header->name), header->id, slot,
                                                         header->flags, 1, 0);
 
             if (texture < 2)
             {
                 g_texture_cache->release_unstamped();
-                texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image),
+                texture = g_texture_cache->find_texture(image,
                                                         *reinterpret_cast<u32*>(header->name), header->id, slot,
                                                         header->flags, 1, 0);
             }

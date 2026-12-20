@@ -405,7 +405,7 @@ void FieldDoor::update()
         FieldStartAnimationCommand* command =
             new FieldStartAnimationCommand(motion_key, static_cast<FieldAnimatedActor*>(actor)->motion_set, 1, 1.0f, 0.0f, -1.0f, 10.0f, 0);
         static_cast<FieldAnimatedActor*>(actor)->idle_commands->append_node(command, -1);
-        start_queued_commands(static_cast<FieldIdleCommandList*>(static_cast<FieldAnimatedActor*>(actor)->idle_commands), IDLE_START_MOTION_FLAG_100);
+        start_queued_commands(static_cast<FieldAnimatedActor*>(actor)->idle_commands, IDLE_START_MOTION_FLAG_100);
         static_cast<FieldAnimatedActor*>(actor)->motion_options = 2;
         break;
     }
@@ -442,7 +442,7 @@ void FieldDoor::update()
             break;
         }
 
-        hand = actor->scene ? reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibScene*>(actor->scene), g_right_hand_bone_name)) : 0;
+        hand = actor->scene ? reinterpret_cast<u32>(lib_find_named_entry(actor->scene, g_right_hand_bone_name)) : 0;
         state = DOOR_STATE_OPENING;
         play_open_sound(this);
     }
@@ -785,7 +785,7 @@ s32 bind_door_node(FieldDoor* object, void* node, LibEntryManager* entries, LibA
     object->entries = entries;
     object->channel = lib_animation_find_channel(animation, reinterpret_cast<void*>(object->door_node), 10, 0);
     lib_copy_handle_entry_name(entries, node, name);
-    memcpy_guess(object->name, name, 16);
+    memcpy(object->name, name, 16);
     object->name[16] = 0;
 
     if (lib_compare_bounded_strings(name, g_door_normal_name, 10) == 0)

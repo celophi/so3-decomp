@@ -177,7 +177,7 @@ void FieldWireframeShape::append_segment(ResidentPacket* packet, const FieldVec4
     vu0_wait_microprogram();
     vu0_read_vf6(&start);
     vu0_start_microprogram_vf5(to);
-    LibCameraContext* display = g_display;
+    LibDisplay* display = g_display;
     bounds[0] = GS_COORDINATE_CENTRE - display->display_area.width / 2;
     bounds[1] = GS_COORDINATE_CENTRE - display->display_area.height / 2;
     bounds[2] = GS_COORDINATE_CENTRE + display->display_area.width / 2;
@@ -659,7 +659,7 @@ void FieldWireframeSet::add_gs_registers(ResidentPacket* packet)
     }
 
     packet->unk15 = 1;
-    resident_packet_set_alpha_2(packet, D_4ED330[0]);
+    resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
     resident_packet_add_register(packet, 0x48, 0x3000D);
     resident_packet_set_prim(packet, 0x2C1);
     draw_shapes(packet);
@@ -877,7 +877,7 @@ static inline void drop_target(FieldActionPrompt* action)
     if (action->target)
     {
         FieldVec4A scale(1.0f, 1.0f, 1.0f, 1.0f);
-        reinterpret_cast<FieldNamedActorModels*>(action->target)->set_models_color_factor(&scale);
+        action->target->set_models_color_factor(&scale);
         action->target->fading = 0;
         action->target->blinking = 0;
         action->target = 0;
@@ -942,7 +942,7 @@ static inline void unmark_actor(FieldNamedActor* actor)
 {
     if (!is_disappearing(actor))
     {
-        reinterpret_cast<FieldNamedActorModels*>(actor)->set_models_color_factor(&FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f));
+        actor->set_models_color_factor(&FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f));
         actor->fading = 0;
     }
 
@@ -1135,7 +1135,7 @@ void FieldActionPrompt::update()
         return;
     }
 
-    if ((pressed_buttons(g_field_context_ref->settings_record->cancel_button)) && !g_field_context_ref->context->script->event_active)
+    if ((pressed_buttons(g_field_context_ref->settings_record->extra_buttons)) && !g_field_context_ref->context->script->event_active)
     {
         resident_sound_play(g_sound, 2, 0, 0, RESIDENT_SOUND_VOLUME_FULL, RESIDENT_SOUND_PAN_CENTRE, 0);
         g_field_context_ref->context->action_prompt_active = 0;
@@ -1196,7 +1196,7 @@ void FieldActionPrompt::update()
             {
                 FieldStartAnimationCommand* command = new FieldStartAnimationCommand(player->motion_set | 0x310000, 1, 3.0f, 0.0f, -1.0f, 0.0f, 0);
                 player->idle_commands->append_node(command, -1);
-                start_queued_commands(static_cast<FieldIdleCommandList*>(player->idle_commands), 0);
+                start_queued_commands(player->idle_commands, 0);
                 step = 3;
                 step_timer = 15.0f;
             }
@@ -1271,15 +1271,15 @@ void FieldActionPrompt::update()
         return;
     }
 
-    ItemCreationCategoryRecord* hammer = &static_cast<ResidentObject1B64F8*>(g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_HAMMER - 1];
-    ItemCreationCategoryRecord* bomb = &static_cast<ResidentObject1B64F8*>(g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_BOMB - 1];
+    ItemCreationCategoryRecord* hammer = &static_cast<LibGameState*>(g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_HAMMER - 1];
+    ItemCreationCategoryRecord* bomb = &static_cast<LibGameState*>(g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_BOMB - 1];
     FieldObjectManager* objects = g_field_context_ref->context->object_manager;
     FieldDisplayScript* script = g_field_context_ref->context->script;
     FieldVec4A position = player->position;
     float height = player->height;
     FieldNamedActor* actor = reinterpret_cast<FieldNamedActor*>(objects);
     FieldNamedActor* best;
-    LibTransform* transform = static_cast<LibTransform*>(player->transform);
+    LibTransform* transform = player->transform;
 
     if (!transform->matrix_ready)
     {
@@ -1474,7 +1474,7 @@ void FieldActionPrompt::update()
         usable = true;
     }
 
-    if ((pressed_buttons(g_field_context_ref->settings_record->action_button)) && this->target && usable)
+    if ((pressed_buttons(g_field_context_ref->settings_record->confirm_buttons)) && this->target && usable)
     {
         step = 1;
         step_timer = 20.0f;
@@ -1484,7 +1484,7 @@ void FieldActionPrompt::update()
         user->idle_commands->append_node(command, -1);
         command = new FieldStartAnimationCommand(user->motion_set | 0x300000, 0x100, 1.5f, 0.0f, -1.0f, 0.0f, 0);
         user->idle_commands->append_node(command, -1);
-        start_queued_commands(static_cast<FieldIdleCommandList*>(user->idle_commands), 0);
+        start_queued_commands(user->idle_commands, 0);
         FieldDisplayScript* inventory = g_field_context_ref->context->script;
 
         if (!test_script_flag(inventory, FIELD_FLAG_PROMPT_COUNTER))
@@ -1625,7 +1625,7 @@ void FieldActionPrompt::create_widgets()
 
     if (!test_script_flag(script, FIELD_FLAG_PROMPT_COUNTER))
     {
-        ItemCreationCategoryRecord* hammer = &((ResidentObject1B64F8*)g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_HAMMER - 1];
+        ItemCreationCategoryRecord* hammer = &((LibGameState*)g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_HAMMER - 1];
         float bomb_panel_x = 0.0f;
 
         if (test_script_flag(script, FIELD_FLAG_PROMPT_HAMMER))
@@ -1662,7 +1662,7 @@ void FieldActionPrompt::create_widgets()
             item_panels[0]->enabled = 0;
         }
 
-        ItemCreationCategoryRecord* bomb = &((ResidentObject1B64F8*)g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_BOMB - 1];
+        ItemCreationCategoryRecord* bomb = &((LibGameState*)g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_BOMB - 1];
 
         if (test_script_flag(script, FIELD_FLAG_PROMPT_BOMB))
         {
@@ -1958,7 +1958,7 @@ void FieldOrientedTransform::set_scale(float x, float y, float z)
 }
 
 /** @brief Clear the inherited transform mask and detach the object. */
-FieldClass1503A0::~FieldClass1503A0()
+FieldSecondPassTransform::~FieldSecondPassTransform()
 {
 }
 

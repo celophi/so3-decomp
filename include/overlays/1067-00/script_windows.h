@@ -491,7 +491,7 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 func_001FE230(u32 count);
+    virtual s32 set_script_map_flag(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
@@ -561,11 +561,11 @@ public:
     virtual s32 store_sealed_flag(u32 count);
 
     /**
-     * @brief Set the state of the inventor in the next script word to two.
+     * @brief Sign a contract with the inventor in the next script word.
      * @param count Number of command operand words.
      * @return Always 1.
      */
-    virtual s32 set_inventor_state_two(u32 count);
+    virtual s32 sign_inventor(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
@@ -1324,7 +1324,7 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 func_001F0B40(u32 count);
+    virtual s32 set_camera_script_flag(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
@@ -1913,14 +1913,14 @@ public:
     virtual s32 equip_item(u32 count);
 
     /**
-     * @brief Add the character in the next script word (1 to 10) to the party and set its inventor state to three.
+     * @brief Add the character in the next script word (1 to 10) to the party and make them a party member inventor.
      * @param count Number of command operand words.
      * @return Always 1.
      */
     virtual s32 add_character_to_party(u32 count);
 
     /**
-     * @brief Take the character in the next script word (1 to 10) out of the party and clear its inventor state.
+     * @brief Take the character in the next script word (1 to 10) out of the party and of the inventor list.
      * @param count Number of command operand words.
      * @return Always 1.
      */
@@ -2066,6 +2066,57 @@ public:
      * @return Always 1.
      */
     s32 add_rotated_effect();
+
+    /**
+     * @brief Store the game's language in the first variable.
+     * @return Always 1.
+     */
+    s32 store_language();
+
+    /**
+     * @brief Create a FieldDiscChangeScreen in the renderer's list and wait a frame.
+     * @return Always 1.
+     */
+    s32 add_marker_overlay();
+
+    /**
+     * @brief Lock or unlock the script's messages as the first variable says; locked message windows ignore page
+     *        presses and text speed changes.
+     * @return Always 1.
+     */
+    s32 set_locked_messages();
+
+    /**
+     * @brief Turn the fixed frame step on or off with bit 0 of the first variable.
+     * @return Always 1.
+     */
+    s32 set_fixed_frame_step();
+
+    /**
+     * @brief Store the ids of the characters in the first three party slots in the first three variables (-1 for an
+     *        empty one) and their number as the script result.
+     * @return Always 1.
+     */
+    s32 store_party_ids();
+
+    /**
+     * @brief Create a FieldGlowBurst at the position in the first three variables, facing the next three, and add it
+     *        to the update list.
+     * @return Always 1.
+     */
+    s32 add_glow_burst();
+
+    /**
+     * @brief Light or unlight the script's owner actor as the first variable says, and have its lights refreshed.
+     * @return One, or zero (waiting a frame) while the actor has no scene.
+     */
+    s32 set_owner_lit();
+
+    /**
+     * @brief Create a FieldStreamEffect from the script variables and add it to the context's effect list.
+     * @return Always 1.
+     */
+    s32 add_stream();
 
     /**
      * @brief Restart the field's key-0 grid effect from the script's float arguments.

@@ -616,7 +616,7 @@ void BootProgram::rebuild_display(u8 full)
 {
     LibDisplayArea* area;
     delete display;
-    display = new (0) LibCameraContext;
+    display = new (0) LibDisplay;
     display->initialize(2);
     display->set_scale(1, 1.0f, 2.0f, -1);
     display->configure_screen(0, 1, 0, 0, 1, 0, 0, 1, BOOT_SCREEN_WIDTH, BOOT_FIELD_HEIGHT);
@@ -657,7 +657,7 @@ void BootProgram::select_projection()
 inline void BootProgram::apply_projection_aspect()
 {
     LibSystemSettings* resource = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
-    LibCameraContext* dimensions;
+    LibDisplay* dimensions;
 
     if (resource->widescreen != 0)
     {
@@ -691,7 +691,7 @@ void BootProgram::update_projection_aspect()
  */
 void BootProgram::set_progressive(u8 progressive)
 {
-    LibCameraContext* rebuilt;
+    LibDisplay* rebuilt;
     LibRenderer* renderer;
 
     if (progressive)

@@ -6,14 +6,7 @@
 #include "main/resident_data.h"
 #include "overlays/lib/game_state.h"
 
-/** Inventor IDs run from one through INVENTOR_COUNT; party characters one through ten are the last ten. */
-enum
-{
-    INVENTOR_COUNT = 38,
-    FIRST_PARTY_INVENTOR = 29
-};
-
-extern ResidentObject1B64F8* g_game_state;
+extern LibGameState* g_game_state;
 
 /**
  * @brief Get the inventor ID of a party character.
@@ -22,24 +15,24 @@ extern ResidentObject1B64F8* g_game_state;
  */
 static inline s32 party_inventor_id(s32 character_id)
 {
-    return character_id + FIRST_PARTY_INVENTOR - 1;
+    return character_id + LIB_FIRST_PARTY_INVENTOR - 1;
 }
 
 /**
- * @brief Set an inventor's state byte and re-rank the inventors.
+ * @brief Set an inventor's contract status and re-rank the inventors.
  * @param inventor_id One-based inventor ID.
- * @param value New state byte.
+ * @param status LibInventorContract value.
  */
-static inline void script_set_inventor_state(u8 inventor_id, u8 value)
+static inline void script_set_inventor_contract(u8 inventor_id, u8 status)
 {
-    LibGameState* state = reinterpret_cast<LibGameState*>(g_game_state);
-    u8 valid = inventor_id > 0 && inventor_id < INVENTOR_COUNT + 1;
+    LibGameState* state = g_game_state;
+    u8 valid = inventor_id > 0 && inventor_id < LIB_INVENTOR_COUNT + 1;
 
     if (valid)
     {
-        LibGameStateRecord0C* record = &state->unk10d88[inventor_id - 1];
-        record->unk08 = value;
-        func_0040C690(state);
+        LibInventorRecord* record = &state->inventors[inventor_id - 1];
+        record->contract_status = status;
+        lib_rank_inventors(state);
     }
 }
 

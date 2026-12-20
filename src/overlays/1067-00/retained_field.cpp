@@ -15,6 +15,7 @@
 #include "overlays/1067-00/retained_field.h"
 #include "overlays/1067-00/menu_camera.h"
 #include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/door_state.h"
 
 void field_release_loader_buffers(FieldResourceLoaderList* owner, s16 load_kind);
 
@@ -23,8 +24,8 @@ void field_release_loader_buffers(FieldResourceLoaderList* owner, s16 load_kind)
  */
 void FieldSavedState::release_retained_resource()
 {
-    delete saved_markers;
-    saved_markers = 0;
+    delete door_settings;
+    door_settings = 0;
     list4.release_nodes();
     list0.release_nodes();
     list1.release_nodes();
@@ -256,16 +257,6 @@ FieldSavedState::~FieldSavedState()
     list1.release_nodes();
 }
 
-/** Marker on the player's marker list. */
-struct FieldMarkerNode : public FieldListLinks
-{
-    u8 unk0c[0xDC];
-    float unke8;
-    char name[0x10];
-    u8 unkfc;
-    s8 unkfd;
-};
-
 /** @brief Initialize the script registers, stack depth and command flags. */
 inline FieldScriptContext::FieldScriptContext()
 {
@@ -284,12 +275,12 @@ FieldSavedState::FieldSavedState()
     enemy_battle_flag = -1;
     battle_heap = 0;
     battle_heap_block = 0;
-    FieldUpdateList* markers;
+    FieldUpdateList* doors;
     FieldLoader* loader = g_field_context_ref->context->loader;
     resource_index = loader->map_index;
     step_ground_kind = loader->step_ground_kind;
     step_sound_bank = loader->step_sound_bank;
-    FieldMapObject* player = reinterpret_cast<FieldMapObject*>(loader->current_object);
+    FieldMapObject* player = static_cast<FieldMapObject*>(loader->current_object);
 
     if (player)
     {
@@ -297,41 +288,42 @@ FieldSavedState::FieldSavedState()
 
         if (player->shape_channel)
         {
-            move_shape_entries(reinterpret_cast<FieldMapShapeChannel*>(player->shape_channel), &list4);
+            move_shape_entries(static_cast<FieldMapShapeChannel*>(player->shape_channel), &list4);
         }
 
         player_color_modulation = player->color_modulation;
         shape_heights = player->shape_heights;
-        markers = &player->doors;
+        doors = &player->doors;
 
-        if (markers->node_count)
+        if (doors->node_count)
         {
-            saved_markers = static_cast<FieldSavedMarker*>(resident_heap_allocate(g_field_context_ref->context->field_heap, 0x180));
+            door_settings = static_cast<FieldDoorSetting*>(
+                resident_heap_allocate(g_field_context_ref->context->field_heap, FIELD_SAVED_DOOR_COUNT * sizeof(FieldDoorSetting)));
 
-            if (saved_markers)
+            if (door_settings)
             {
-                memset_guess(saved_markers, 0, 0x180);
+                memset(door_settings, 0, FIELD_SAVED_DOOR_COUNT * sizeof(FieldDoorSetting));
                 s32 i = 0;
-                FieldSavedMarker* saved = saved_markers;
-                FieldMarkerNode* node = reinterpret_cast<FieldMarkerNode*>(markers);
+                FieldDoorSetting* saved = door_settings;
+                FieldDoor* node = reinterpret_cast<FieldDoor*>(doors);
 
                 for (;;)
                 {
-                    node = static_cast<FieldMarkerNode*>(node->next);
+                    node = static_cast<FieldDoor*>(node->next);
 
-                    if (reinterpret_cast<FieldMarkerNode*>(markers) == node)
+                    if (reinterpret_cast<FieldDoor*>(doors) == node)
                     {
                         break;
                     }
 
-                    memcpy_guess(saved->name, node->name, 0x10);
-                    saved->unk14 = 0;
+                    memcpy(saved->name, node->name, 0x10);
+                    saved->name[0x10] = 0;
                     i++;
-                    saved->unk00 = node->unke8;
-                    saved->unk15 = node->unkfd;
+                    saved->frame = node->frame;
+                    saved->state = node->state;
                     saved++;
 
-                    if (i >= 0x10)
+                    if (i >= FIELD_SAVED_DOOR_COUNT)
                     {
                         break;
                     }
@@ -340,7 +332,7 @@ FieldSavedState::FieldSavedState()
         }
         else
         {
-            saved_markers = 0;
+            door_settings = 0;
         }
     }
 
@@ -358,7 +350,7 @@ FieldSavedState::FieldSavedState()
         focus_position = view->current_position;
     }
 
-    memcpy_guess(camera_name, camera->camera_name, 0x11);
+    memcpy(camera_name, camera->camera_name, 0x11);
     camera_mode = camera->mode;
 
     if (motion)
@@ -398,7 +390,7 @@ FieldSavedState::FieldSavedState()
         map_caption_key = batch->caption_key;
     }
 
-    unk8ed_1 = g_field_context_ref->context->unkde_5;
+    script_map_flag = g_field_context_ref->context->script_map_flag;
     near_save_point = g_field_context_ref->context->near_save_point;
     battle_music = g_field_context_ref->context->scripted_battle.music;
     screen_step = g_field_context_ref->context->screen_step;
@@ -411,7 +403,7 @@ FieldSavedState::FieldSavedState()
     g_field_context_ref->context->transition_callback = 0;
     FieldCharacterActor* character = g_field_context_ref->context->player;
     player_position = character->position;
-    memcpy_guess(player_shape_contacts, character->shape_contacts, 0x40);
+    memcpy(player_shape_contacts, character->shape_contacts, 0x40);
     return_position = field->return_position;
     return_rotation = field->return_rotation;
     return_camera_heading = field->return_camera_heading;

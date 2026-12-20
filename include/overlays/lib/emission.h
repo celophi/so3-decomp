@@ -259,7 +259,7 @@ public:
 
 /**
  * Grid cell fields LibParticleEmitter::emit_entries fills. The grid's cell class decides how much of this exists: every
- * cell has the colour and motion, the larger ones the tint (LibClass174218) and the rotation block (LibClass174208).
+ * cell has the colour and motion, the larger ones the tint (LibGridFadingCell) and the rotation block (LibGridSwirlCell).
  */
 struct LibEmitterCell
 {

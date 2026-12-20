@@ -24,7 +24,7 @@
 struct ItemCreationAllocationRecord;
 class FieldStatusModelWindow;
 class LibMarker;
-class ItemCreationOptionResourceDisplay;
+class FieldImageResourceWidget;
 
 /** Owned instances of the selected item, with sale prices and factors. */
 struct ShopSaleItemWindow : public FieldMenuListWindow
@@ -413,7 +413,7 @@ struct ShopDescriptionWindow : public FieldMenuWindow
 struct ShopEquipmentPreviewWindow : public FieldMenuWindow
 {
     void* unka8;
-    ItemCreationOptionResourceDisplay* character_displays[8];
+    FieldImageResourceWidget* character_displays[8];
     LibTextWidget* comparison_labels[8];
     s32 pulse_level;
     s32 pulse_step;

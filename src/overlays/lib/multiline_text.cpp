@@ -56,10 +56,11 @@ void notify_page_wait(void* object);
 s32 func_00451B90(s32 code);
 
 /**
- * @brief Run func_00451B90 on the value at offset 0x564 when the byte at 0x57A is set.
- * @return The func_00451B90 result, or zero.
+ * @brief Test whether the speaker's mouth should move: mouth movement is on (text code 0x4020 turns it off) and
+ *        func_00451B90 accepts the last character code laid out.
+ * @return The func_00451B90 result, or zero while mouth movement is off.
  */
-s32 LibMultilineText::func_0045F660()
+s32 LibMultilineText::is_speaking()
 {
     s32 result = 0;
 
@@ -224,7 +225,7 @@ void LibMultilineText::update_widget()
         break;
     }
     case 4:
-        if (!unk579)
+        if (!waiting)
         {
             LibPageWaitIcon* icon = wait_icon;
 
@@ -315,7 +316,7 @@ void LibMultilineText::update_widget()
                     }
 
                     notify_page_wait();
-                    unk579 = 1;
+                    waiting = 1;
                     unk550 = 4;
                     goto done;
                 }
@@ -340,7 +341,7 @@ void LibMultilineText::update_widget()
                     continue;
                 }
 
-                unk52c = unk524 / 4.0f / 0.05f * (record->unk14.scale / 4.0f);
+                char_delay = base_char_delay / 4.0f / 0.05f * (record->unk14.scale / 4.0f);
                 continue;
             case 0x4007:
                 if (mode & 4)
@@ -348,14 +349,14 @@ void LibMultilineText::update_widget()
                     continue;
                 }
 
-                unk52c = unk524 / 4.0f;
+                char_delay = base_char_delay / 4.0f;
                 continue;
             case 0x4014:
                 notify_event_code(record->color);
                 continue;
             case 0x4015:
                 notify_event_wait_code(record->color);
-                unk579 = 1;
+                waiting = 1;
                 unk550 = 4;
                 goto done;
             case 0x4016:
@@ -381,12 +382,12 @@ void LibMultilineText::update_widget()
                 continue;
             }
 
-            if (unk52c <= 0.0f)
+            if (char_delay <= 0.0f)
             {
                 continue;
             }
 
-            wait_time = 60.0f * unk52c;
+            wait_time = 60.0f * char_delay;
             unk55c = 1;
             unk550 = 1;
             goto done;
@@ -397,7 +398,7 @@ done:
     needs_redraw = 1;
 }
 
-extern ResidentObject1B64F8* g_game_state;
+extern LibGameState* g_game_state;
 
 /**
  * @brief Count the glyphs a text lays out, expanding numbers, names and item names, up to its end code.
@@ -1593,7 +1594,7 @@ s32 LibMultilineText::func_004614E0(s32 slot, s32 key, u32 mode, u8 flag)
 
     if (flag)
     {
-        unk52c = unk524;
+        char_delay = base_char_delay;
         unk558 = unk554;
     }
 

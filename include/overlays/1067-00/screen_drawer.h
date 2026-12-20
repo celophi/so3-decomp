@@ -5,13 +5,13 @@
 
 class FieldMenuDisplay;
 class LibCamera;
-class LibCameraContext;
+class LibDisplay;
 
 /** The 640x224 display the field menus draw on, plus what the field had before it was swapped in. */
 class FieldMenuDisplay
 {
 public:
-    LibCameraContext* display;
+    LibDisplay* display;
     LibCamera* field_camera;
     u8 mode_done;
     u8 menu_display_ready;

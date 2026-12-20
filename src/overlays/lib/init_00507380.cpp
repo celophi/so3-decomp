@@ -6,10 +6,10 @@ LibClass1730D8 D_001B6500;
 
 LibClass173080 D_507C40;
 
-    LibListObject* D_00507CD0[64];
+    LibListObject* g_retained_link_shapes[64];
     u8 D_00507DD0[64];
     u8 D_00507E10[64];
-    LibListObject* D_00507E50[64];
+    LibListObject* g_retained_link_colliders[64];
 
     LibVectorEntry D_00507F50(980.0f, 980.0f, 100.0f, 0.5f);
 

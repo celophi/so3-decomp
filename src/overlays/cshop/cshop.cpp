@@ -129,7 +129,7 @@ struct ShopInventoryState
 union ShopPanelColors
 {
     unsigned __int128 packed;
-    LibWidgetColors4C5590 colors;
+    LibPanelColors colors;
 } __attribute__((aligned(16)));
 extern const ShopPanelColors D_00351FA0;
 extern const ShopPanelColors D_00351FB0;
@@ -142,7 +142,7 @@ typedef struct ShopCallbacks
 } ShopCallbacks;
 typedef struct ShopRuntime
 {
-    ResidentCheckedRecord* saved_record;
+    LibSystemSettings* saved_record;
     u8 unk04[0xC];
     ShopCallbacks* callbacks;
     u8 unk14[0x8];
@@ -1633,7 +1633,7 @@ void ShopSellListWindow::refresh_rows(s32 offset)
  */
 static inline ItemCreationCategoryDefinition* shop_definition(const ItemCreationCategoryRecord* record)
 {
-    return &D_001B64F0[record->catalog_index];
+    return &g_item_catalog[record->catalog_index];
 }
 
 /**
@@ -1894,7 +1894,7 @@ s32 ShopItemDetailWindow::create_widgets(u32 associated)
     ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, item_code);
     initialize_shop_item_allocation(&preview_allocation, item_record, 0);
     category_label = new (0) LibTextWidget;
-    category_label->init_resource_rectangle(16.0f, 12.0f, 0.0f, 0.0f, associated, shop_definition_category(&D_001B64F0[preview_allocation.definition_index()]) + SHOP_MSG_WEAPONS, 0);
+    category_label->init_resource_rectangle(16.0f, 12.0f, 0.0f, 0.0f, associated, shop_definition_category(&g_item_catalog[preview_allocation.definition_index()]) + SHOP_MSG_WEAPONS, 0);
     LibTextWidget* category_heading = category_label;
     category_heading->unk88 = -1.0f;
     category_heading->needs_redraw = 1;
@@ -1968,7 +1968,7 @@ s32 ShopItemDetailWindow::create_widgets(u32 associated)
     footer->init_resource_rectangle(12.0f, positions.values[4] - 8.0f, 560.0f, 24.0f, static_cast<s32>(associated), SHOP_MSG_BACK_HELP, 0);
     footer->set_horizontal_align(2);
     lib_container_attach_widget(detail_container, footer);
-    s32 model_resource_key = static_cast<u16>(D_001B64F0[item_record->catalog_index].model_index) + 0x88;
+    s32 model_resource_key = static_cast<u16>(g_item_catalog[item_record->catalog_index].model_index) + 0x88;
     closing = 0;
     item_model = new (0) FieldStatusModelWindow;
     item_model->request_resource(model_resource_key);
@@ -2480,13 +2480,13 @@ void shop_update_fol(ShopValueDisplay* object)
 {
     s32 current_fol;
     ShopState* state = g_menu_runtime->callbacks->shop;
-    ResidentCheckedRecord* saved_record = g_menu_runtime->saved_record;
+    LibSystemSettings* saved_record = g_menu_runtime->saved_record;
     ShopTransaction* transaction = &state->transaction;
     ItemCreationAllocationRecord* allocation = state->selected_allocation;
     u16 checksum = saved_record->checksum;
     const u8* end = (const u8*)&saved_record->checksum;
 
-    if (checksum != lib_compute_checksum(saved_record->checksum_seed, (u8*)saved_record + 0x26, end - ((const u8*)saved_record + 0x26)))
+    if (checksum != lib_compute_checksum(saved_record->key, (u8*)saved_record + 0x26, end - ((const u8*)saved_record + 0x26)))
     {
         current_fol = 0;
     }
@@ -2733,11 +2733,11 @@ void ShopDescriptionWindow::update()
             preview_allocation.reset(0);
             ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, state->selected_item);
             initialize_shop_item_allocation(&preview_allocation, item_record, 0);
-            set_shop_number(parameter_values[0], D_001B64F0[preview_allocation.definition_index()].attack);
-            set_shop_number(parameter_values[1], D_001B64F0[preview_allocation.definition_index()].hit);
-            set_shop_number(parameter_values[2], D_001B64F0[preview_allocation.definition_index()].defense);
-            set_shop_number(parameter_values[3], D_001B64F0[preview_allocation.definition_index()].agility);
-            set_shop_number(parameter_values[4], D_001B64F0[preview_allocation.definition_index()].intelligence);
+            set_shop_number(parameter_values[0], g_item_catalog[preview_allocation.definition_index()].attack);
+            set_shop_number(parameter_values[1], g_item_catalog[preview_allocation.definition_index()].hit);
+            set_shop_number(parameter_values[2], g_item_catalog[preview_allocation.definition_index()].defense);
+            set_shop_number(parameter_values[3], g_item_catalog[preview_allocation.definition_index()].agility);
+            set_shop_number(parameter_values[4], g_item_catalog[preview_allocation.definition_index()].intelligence);
 
             for (s32 parameter_index = 0; parameter_index < 5; parameter_index++)
             {
@@ -2809,8 +2809,8 @@ s32 ShopDescriptionWindow::create_widgets(u32 associated)
     description = new (0) LibMultilineText;
     description->init_multiline_resource_rectangle(32.0f, 13.0f, 362.0f, 140.0f, static_cast<s32>(associated), SHOP_MSG_DESCRIPTION_HELP, 8, 0);
     LibMultilineText* description_text = description;
-    description_text->unk52c = 0.0f;
-    description_text->unk524 = 0.0f;
+    description_text->char_delay = 0.0f;
+    description_text->base_char_delay = 0.0f;
     lib_container_attach_widget(window_container, description);
     description->visible = 0;
     help_text = new (0) LibTextWidget;
@@ -3042,7 +3042,7 @@ static inline ItemCreationAllocationRecord* shop_allocation_record(s16 index)
  * @param object Character display.
  * @param value Scale for all three colour channels.
  */
-static inline void set_shop_character_brightness(ItemCreationOptionResourceDisplay* object, float value)
+static inline void set_shop_character_brightness(FieldImageResourceWidget* object, float value)
 {
     object->animation.red = value;
     object->animation.green = value;
@@ -3129,7 +3129,7 @@ void ShopEquipmentPreviewWindow::update()
 
     for (s32 i = 0; i < 8; i++)
     {
-        ItemCreationOptionResourceDisplay* character_display = character_displays[i];
+        FieldImageResourceWidget* character_display = character_displays[i];
 
         if (character_display != 0)
         {
@@ -3171,7 +3171,7 @@ void ShopEquipmentPreviewWindow::update()
             bool already_equipped;
             s32 equipment_slot;
             FieldRecordSelection* selection = shop_record_selection(state);
-            FieldRecord* character_record = &selection->records[static_cast<s16>(i)];
+            LibCharacterRecord* character_record = &selection->records[static_cast<s16>(i)];
             s8 character_slot = selection->slots[static_cast<s16>(i)];
             const ShopCharacterEquipment* equipment = &static_cast<const ShopCharacterEquipment*>(selection->equipment)[static_cast<s16>(i)];
 
@@ -3314,19 +3314,19 @@ s32 ShopEquipmentPreviewWindow::create_widgets(u32 associated)
         selection = &state->selection;
         character_resource_slot = static_cast<u16>(selection->slots[static_cast<s16>(i)]);
         // TODO: Recover the purpose of this unused record pointer.
-        FieldRecord* unused_record = &selection->records[static_cast<s16>(i)];
+        LibCharacterRecord* unused_record = &selection->records[static_cast<s16>(i)];
         column = i % 4;
         row = i / 4;
 
         if (character_resource_slot != 0)
         {
-            character_displays[i] = new (0) ItemCreationOptionResourceDisplay;
+            character_displays[i] = new (0) FieldImageResourceWidget;
             void* character_buffer = field_get_aligned_allocation(g_menu_runtime->resource_buffers, static_cast<u8>(character_resource_slot));
             FieldResourceRecord* display_record = field_find_resource_record(g_menu_runtime->resource_buffers, 4);
             character_displays[i]->image_buffer = character_buffer;
             character_displays[i]->image_slot = character_resource_slot;
             character_displays[i]->init_image_display(20.0f + 50.0f * column, 12.0f + 68.0f * row, display_record);
-            ItemCreationOptionResourceDisplay* character_display = character_displays[i];
+            FieldImageResourceWidget* character_display = character_displays[i];
             character_display->animation.scale_x = 0.62f;
             character_display->animation.scale_y = 0.72f;
             character_display->needs_redraw = 1;
@@ -3470,9 +3470,9 @@ s32 ShopHelpWindow::create_widgets(u32 associated)
 s32 ShopBackgroundWindow::create_widgets(u32 associated)
 {
     FieldMenuWindow::create_placed_container(associated, 0, 9, 1200, 16.0f, 16.0f, 0.0f);
-    ItemCreationOptionResourceDisplay* left_image = new (0) ItemCreationOptionResourceDisplay;
-    ItemCreationOptionResourceDisplay* middle_image = new (0) ItemCreationOptionResourceDisplay;
-    ItemCreationOptionResourceDisplay* right_image = new (0) ItemCreationOptionResourceDisplay;
+    FieldImageResourceWidget* left_image = new (0) FieldImageResourceWidget;
+    FieldImageResourceWidget* middle_image = new (0) FieldImageResourceWidget;
+    FieldImageResourceWidget* right_image = new (0) FieldImageResourceWidget;
     void* background_buffer = field_get_aligned_allocation(g_menu_runtime->resource_buffers, 11);
     left_image->image_buffer = background_buffer;
     middle_image->image_buffer = background_buffer;
@@ -3565,7 +3565,7 @@ void shop_change_category(ShopState* object, s32 direction)
                 ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, item_code);
 
                 if (item_record != 0 && item_record->inventory_count != 0 &&
-                    (object->category == SHOP_CATEGORY_ALL || object->category == shop_definition_category(&D_001B64F0[item_record->catalog_index])))
+                    (object->category == SHOP_CATEGORY_ALL || object->category == shop_definition_category(&g_item_catalog[item_record->catalog_index])))
                 {
                     break;
                 }

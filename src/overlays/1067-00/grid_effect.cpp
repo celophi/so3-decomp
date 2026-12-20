@@ -361,7 +361,7 @@ LibImageModel* FieldEffect::create_model()
 {
     create_grid();
     image_model = new (0) LibImageModel;
-    func_0046B480(image_model, reinterpret_cast<LibGridBase*>(particle_grid));
+    lib_image_model_hold(image_model, reinterpret_cast<LibGridBase*>(particle_grid));
     static_cast<LibRenderer*>(g_renderer)->append_node(image_model, -1);
     setup_model(image_model);
     return image_model;

@@ -81,8 +81,8 @@ public:
         active_packet = other.active_packet;
         result = other.result;
         *reinterpret_cast<FieldScriptVariables*>(variables) = *reinterpret_cast<const FieldScriptVariables*>(other.variables);
-        *reinterpret_cast<FieldScriptVector*>(unk4a8) = *reinterpret_cast<const FieldScriptVector*>(other.unk4a8);
-        *reinterpret_cast<FieldScriptVector*>(unk4b8) = *reinterpret_cast<const FieldScriptVector*>(other.unk4b8);
+        unk4a8 = other.unk4a8;
+        unk4b8 = other.unk4b8;
         reinterpret_cast<u8*>(this)[0x4C8] = reinterpret_cast<const u8*>(&other)[0x4C8];
         return *this;
     }
@@ -125,8 +125,8 @@ public:
     u32 active_packet;
     u32 result;
     u32 variables[32];
-    float unk4a8[4];
-    float unk4b8[4];
+    FieldScriptVector unk4a8;
+    FieldScriptVector unk4b8;
     u8 event_active : 1;
     u8 party_saved : 1;
     u8 unk4c8_2_7 : 6;
@@ -147,13 +147,14 @@ struct FieldSavedMenuPackets
     u32 close_packet;
 };
 
-/** Saved copy of one of the player's markers. */
-struct FieldSavedMarker
+#define FIELD_SAVED_DOOR_COUNT 16
+
+/** Saved state of one of the map object's doors: its animation frame, name and step (FieldDoorStep). */
+struct FieldDoorSetting
 {
-    float unk00;
-    char name[0x10];
-    u8 unk14;
-    s8 unk15;
+    float frame;
+    char name[0x11];
+    s8 state;
     u8 unk16[2];
 };
 
@@ -208,7 +209,7 @@ public:
     FieldSoundList* sounds;
     FieldObjectSlotOwner* object_slots;
     FieldItemPanel* item_panel;
-    FieldSavedMarker* saved_markers;
+    FieldDoorSetting* door_settings;
     ResidentSoundBankSet* sound_banks;
     FieldOccluderList* occluders;
     FieldStatusPanel* status_panel;
@@ -229,7 +230,7 @@ public:
     u8 step_sound_bank;
     u8 unk8ec;
     u8 fixed_frame_step : 1;
-    u8 unk8ed_1 : 1;
+    u8 script_map_flag : 1;
     u8 near_save_point : 1;
     u8 battle_starting : 1;
     u8 menu_open : 1;

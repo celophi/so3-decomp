@@ -99,7 +99,7 @@ class EquipItemTypeNode
 
 extern EquipMenuRef* g_menu_runtime;
 
-extern ResidentObject1B64F8* g_game_state;
+extern LibGameState* g_game_state;
 
 void optimize_equipment(EquipController* state, const EquipCharacterRecord* record, EquipCharacterEquipment* equipment, s8 slot);
 
@@ -115,7 +115,7 @@ static inline void set_equipment_icon(LibItemCodeWidget* icon, s32 category, u8 
 
 static inline void set_display_depth(LibDrawWidget* icon, float depth);
 
-static inline void set_resource_scale(ItemCreationOptionResourceDisplay* display, float x, float y);
+static inline void set_resource_scale(FieldImageResourceWidget* display, float x, float y);
 
 static inline s32 equip_category_allocations(ItemCreationCategoryRecord* category, ItemCreationAllocationRecord** records, u16& identifier);
 
@@ -215,7 +215,7 @@ static inline void equip_refresh_record_display(EquipCharacterWindow* associated
  */
 static inline ItemCreationCategoryRecord* equip_category_record(s32 value)
 {
-    ResidentObject1B64F8* base = g_game_state;
+    LibGameState* base = g_game_state;
     u16 index = value;
     bool valid = false;
 
@@ -851,9 +851,9 @@ EquipHelpWindow::~EquipHelpWindow()
 s32 EquipResourceWindow::create_widgets(u32 associated)
 {
     FieldMenuWindow::create_container(associated, 16.0f, 16.0f, 20);
-    left_tile = new (0) ItemCreationOptionResourceDisplay;
-    middle_tile = new (0) ItemCreationOptionResourceDisplay;
-    right_tile = new (0) ItemCreationOptionResourceDisplay;
+    left_tile = new (0) FieldImageResourceWidget;
+    middle_tile = new (0) FieldImageResourceWidget;
+    right_tile = new (0) FieldImageResourceWidget;
     void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 11);
     left_tile->image_buffer = allocation;
     middle_tile->image_buffer = allocation;
@@ -1189,7 +1189,7 @@ static inline void set_display_depth(LibDrawWidget* icon, float depth)
  * @param x Horizontal scale.
  * @param y Vertical scale.
  */
-static inline void set_resource_scale(ItemCreationOptionResourceDisplay* display, float x, float y)
+static inline void set_resource_scale(FieldImageResourceWidget* display, float x, float y)
 {
     display->animation.scale_y = y;
     display->animation.scale_x = x;
@@ -1218,7 +1218,7 @@ s32 EquipItemInstanceListWindow::create_list_widgets(u32 associated)
         equip_set_icon_enabled(item_icons[index], 1);
         set_display_depth(item_icons[index], -1.0f);
         lib_container_attach_widget(FieldMenuWindow::window_container, item_icons[index]);
-        factor_marks[index] = new (0) ItemCreationOptionResourceDisplay;
+        factor_marks[index] = new (0) FieldImageResourceWidget;
         FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 60);
         void* allocation = mark_allocation;
         factor_marks[index]->image_buffer = allocation;
@@ -1535,7 +1535,7 @@ void EquipItemListWindow::show_category(u8 category)
 
         if (entry != 0)
         {
-            const ItemCreationCategoryDefinition* definition = &D_001B64F0[entry->catalog_index];
+            const ItemCreationCategoryDefinition* definition = &g_item_catalog[entry->catalog_index];
 
             if ((static_cast<u16>(definition->equipment_mask) & (1 << (slot - 1))) != 0 && category == static_cast<u8>(definition->category) &&
                 entry->inventory_count != 0)
@@ -1717,14 +1717,14 @@ static inline void set_comparison_number(LibNumberWidget*& widget, s32 value, s3
  */
 static inline EquipCharacterRecord* copy_comparison_context(EquipStatComparisonWindow* window, const s16& selected)
 {
-    memset_guess(&window->preview_record, 0, sizeof(window->preview_record));
-    memset_guess(&window->preview_equipment, 0, sizeof(window->preview_equipment));
+    memset(&window->preview_record, 0, sizeof(window->preview_record));
+    memset(&window->preview_equipment, 0, sizeof(window->preview_equipment));
     window->preview_item = selected;
     FieldRecordSelection* selection = window->controller->selected_records();
     EquipCharacterRecord* original = selected_character(selection);
     EquipCharacterEquipment* equipment = selected_equipment(selection);
-    memcpy_guess(&window->preview_record, original, sizeof(window->preview_record));
-    memcpy_guess(&window->preview_equipment, equipment, sizeof(window->preview_equipment));
+    memcpy(&window->preview_record, original, sizeof(window->preview_record));
+    memcpy(&window->preview_equipment, equipment, sizeof(window->preview_equipment));
     window->preview_equipment.set_equipment_id(window->slot, window->preview_item);
     lib_character_recalculate_stats(reinterpret_cast<LibCharacterRecord*>(&window->preview_record),
                                     reinterpret_cast<LibCharacterEquipment*>(&window->preview_equipment), 0, -1);
@@ -1864,8 +1864,8 @@ EquipStatComparisonWindow::EquipStatComparisonWindow(EquipController* state)
     item = 0;
     preview_item = 0;
     unkb2 = 0;
-    memset_guess(&preview_record, 0, sizeof(preview_record));
-    memset_guess(&preview_equipment, 0, sizeof(preview_equipment));
+    memset(&preview_record, 0, sizeof(preview_record));
+    memset(&preview_equipment, 0, sizeof(preview_equipment));
     slot_label = 0;
     item_icon = 0;
     stat_labels[0] = 0;
@@ -2385,11 +2385,11 @@ void EquipParameterWindow::update()
             preview.reset(0);
             ItemCreationCategoryRecord* item_record = equip_category_record(state->selected_item_type);
             initialize_equip_allocation(&preview, item_record, 0);
-            set_number(parameter_values[0], D_001B64F0[preview.definition_index()].attack);
-            set_number(parameter_values[1], D_001B64F0[preview.definition_index()].hit);
-            set_number(parameter_values[2], D_001B64F0[preview.definition_index()].defense);
-            set_number(parameter_values[3], D_001B64F0[preview.definition_index()].agility);
-            set_number(parameter_values[4], D_001B64F0[preview.definition_index()].intelligence);
+            set_number(parameter_values[0], g_item_catalog[preview.definition_index()].attack);
+            set_number(parameter_values[1], g_item_catalog[preview.definition_index()].hit);
+            set_number(parameter_values[2], g_item_catalog[preview.definition_index()].defense);
+            set_number(parameter_values[3], g_item_catalog[preview.definition_index()].agility);
+            set_number(parameter_values[4], g_item_catalog[preview.definition_index()].intelligence);
 
             for (s32 row = 0; row < 5; row++)
             {
@@ -2442,8 +2442,8 @@ void EquipParameterWindow::update()
  */
 static inline void reset_scroll(LibMultilineText* display)
 {
-    display->unk52c = 0.0f;
-    display->unk524 = 0.0f;
+    display->char_delay = 0.0f;
+    display->base_char_delay = 0.0f;
 }
 
 s32 EquipParameterWindow::create_widgets(u32 associated)
@@ -2614,7 +2614,7 @@ s32 EquipCharacterWindow::create_widgets(u32 associated)
         if (slot != 0)
         {
             portrait_slots[index] = slot;
-            portraits[index] = new (0) ItemCreationOptionResourceDisplay;
+            portraits[index] = new (0) FieldImageResourceWidget;
             void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(slot));
             FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 4);
             portraits[index]->image_buffer = allocation;
@@ -2702,7 +2702,7 @@ void optimize_equipment(EquipController* state, const EquipCharacterRecord* reco
 
         if (entry && entry->inventory_count > 0)
         {
-            const ItemCreationCategoryDefinition* definition = &D_001B64F0[entry->catalog_index];
+            const ItemCreationCategoryDefinition* definition = &g_item_catalog[entry->catalog_index];
 
             if (mask & static_cast<u16>(definition->equipment_mask))
             {

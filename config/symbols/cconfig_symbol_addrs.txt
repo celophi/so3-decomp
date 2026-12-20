@@ -49,7 +49,7 @@ __ct__9LibWidgetFv = 0x004C4960; // absolute:True allow_duplicated:True type:fun
 __vt__8LibPanel = 0x00178630; // absolute:True allow_duplicated:True size:0x24
 resident_get_system = 0x0010D8E0; // type:func
 __vt__14LibImageWidget = 0x00175110; // size:0x24 absolute:True allow_duplicated:True
-__vt__33ItemCreationOptionResourceDisplay = 0x0015B240; // size:0x24
+__vt__24FieldImageResourceWidget = 0x0015B240; // size:0x24
 lib_draw_state_init__17LibImageAnimationFv = 0x00453FF0; // type:func absolute:True
 __dt__17LibStorageBlock0CFv = 0x004618F0; // absolute:True allow_duplicated:True type:func
 __dt__9LibWidgetFv = 0x004C48B0; // absolute:True allow_duplicated:True type:func
@@ -188,13 +188,13 @@ __vt__15LibSelectionBox = 0x00172600; // size:0x24 absolute:True allow_duplicate
 // Resident and Field interfaces used by option input callbacks.
 resident_pad_set_vibration_enabled = 0x0011E030;
 start_vibration__FP18FieldDisplayScriptUcUcff = 0x0020F110;
-func_004587C0__FP17LibSystemSettings = 0x004587C0;
+lib_apply_system_settings__FP17LibSystemSettings = 0x004587C0;
 g_input_system = 0x001B65F0;
 
-clear_resources__33ItemCreationOptionResourceDisplayFv = 0x002D6410; // type:func absolute:True allow_duplicated:True
+clear_resources__24FieldImageResourceWidgetFv = 0x002D6410; // type:func absolute:True allow_duplicated:True
 replace_image = 0x002D5CF0; // type:func absolute:True allow_duplicated:True
 func_002D6410 = 0x002D6410; // type:func absolute:True allow_duplicated:True
-init_image_display__FP33ItemCreationOptionResourceDisplayffP19FieldResourceRecord = 0x002D6440; // type:func absolute:True allow_duplicated:True
+init_image_display__FP24FieldImageResourceWidgetffP19FieldResourceRecord = 0x002D6440; // type:func absolute:True allow_duplicated:True
 
 resident_exchange_allocation_heap = 0x00100C80; // type:func absolute:True
 resident_get_allocation_heap = 0x00100C90; // type:func absolute:True
@@ -215,7 +215,7 @@ lib_multiline_text_init_rectangle = 0x004616D0; // type:func absolute:True allow
 
 lib_moving_widget_init_position__FP15LibMovingWidgetff = 0x00467360; // type:func absolute:True allow_duplicated:True
 
-lib_panel_set_colors__FP8LibPanelPC21LibWidgetColors4C5590 = 0x004C5590; // type:func absolute:True allow_duplicated:True
+lib_panel_set_colors__FP8LibPanelPC14LibPanelColors = 0x004C5590; // type:func absolute:True allow_duplicated:True
 
 lib_text_measure_bounds__FP13LibTextWidget = 0x004C69B0; // type:func absolute:True allow_duplicated:True
 lib_object_detach_owner = 0x004D65C0; // type:func absolute:True

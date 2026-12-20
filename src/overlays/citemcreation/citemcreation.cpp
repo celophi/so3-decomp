@@ -40,7 +40,7 @@ enum ItemCreationFacilityFlag
     ITEM_CREATION_FACILITY_SYTH = 0x80
 };
 
-extern LibWidgetColors4C5590 D_0036F600;
+extern LibPanelColors D_0036F600;
 
 /** @brief Initialize the option container transform code. */
 inline LibRowContainer::LibRowContainer()
@@ -202,24 +202,12 @@ struct ItemCreationWorkshopRecord
     u8 line_count;
 };
 
-/** Twelve-byte inventor record with contract and work status. */
-typedef struct ItemCreationInventorRecord
-{
-    u8 unk00[6];
-    u8 inventor_id;
-    u8 unk07;
-    u8 contract_status;
-    u8 unk09;
-    u8 working;
-    u8 unk0b;
-} ItemCreationInventorRecord;
-
 typedef struct ItemCreationRuntimeData
 {
     ItemCreationAllocationRecord records[3000];
     u8 unkbb80[0x2EE0];
     ItemCreationCategoryRecord item_types[750];
-    ItemCreationInventorRecord inventors[38];
+    LibInventorRecord inventors[LIB_INVENTOR_COUNT];
     ItemCreationWorkshopRecord workshops[12];
 } ItemCreationRuntimeData;
 
@@ -235,7 +223,7 @@ typedef struct ItemCreationWindowCallbacks
 struct ItemCreationControlState;
 typedef struct ItemCreationRuntime643C
 {
-    ResidentCheckedRecord* unk00;
+    LibSystemSettings* unk00;
     u8 unk04[8];
     ItemCreationControlState* unk0c;
     ItemCreationWindowCallbacks* unk10;
@@ -384,7 +372,7 @@ static inline s32 workshop_location_code(u16 workshop_id);
  * @param record Checked resident record containing the encoded amount.
  * @return Decoded Fol, or zero when the checksum is invalid.
  */
-static inline u32 checked_fol(ResidentCheckedRecord* record);
+static inline u32 checked_fol(LibSystemSettings* record);
 
 /**
  * @brief Find an allocation record by its one-based index.
@@ -819,7 +807,7 @@ s32 WorkshopFullDialog::create_widgets(u32 associated)
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 368.0f, 190.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
-    LibWidgetColors4C5590 colors = D_0036F600;
+    LibPanelColors colors = D_0036F600;
     LibPanel* heading_panel = new (0) LibPanel;
     lib_panel_init_rectangle(heading_panel, 0, 0.0f, 0.0f, 368.0f, 48.0f, 88.0f);
     lib_panel_set_colors(heading_panel, &colors);
@@ -998,13 +986,13 @@ s32 AssignInventorDialog::create_widgets(u32 associated)
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 368.0f, 165.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
     u16 resource_index = unkc4 + 20;
-    unkac = new (0) ItemCreationOptionResourceDisplay;
+    unkac = new (0) FieldImageResourceWidget;
     void* payload = field_get_aligned_allocation(g_menu_runtime->unk20, (u8)resource_index);
     FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 81);
     unkac->image_buffer = payload;
     unkac->image_slot = resource_index;
     unkac->init_image_display(18.5f, 18.5f, record);
-    ItemCreationOptionResourceDisplay* display = unkac;
+    FieldImageResourceWidget* display = unkac;
     display->animation.scale_y = 2.0f;
     display->animation.scale_x = 2.0f;
     display->needs_redraw = 1;
@@ -1114,7 +1102,7 @@ static inline u32 inventor_id_from_option_code(s32 inventor_option_code)
  * @brief Reset both display scale values and mark drawing state dirty.
  * @param display Resource display.
  */
-static inline void reset_display_scale(ItemCreationOptionResourceDisplay* display)
+static inline void reset_display_scale(FieldImageResourceWidget* display)
 {
     display->animation.scale_y = 1.0f;
     display->animation.scale_x = 1.0f;
@@ -1781,7 +1769,7 @@ static inline u32 inventor_option_code_from_id(u8 inventor_id)
  * @param record_index One-based inventor record index.
  * @return Selected inventor record, or null for an index outside one through thirty-eight.
  */
-static inline ItemCreationInventorRecord* runtime_inventor_record(ItemCreationRuntimeData* state, u8 record_index)
+static inline LibInventorRecord* runtime_inventor_record(ItemCreationRuntimeData* state, u8 record_index)
 {
     u8 valid = record_index >= 1 && record_index < 39;
 
@@ -1810,10 +1798,10 @@ static inline void set_talent_value(LibNumberWidget* display, u32 talent)
  * @param record Selected inventor record.
  * @param index Skill index from zero through seven.
  */
-static inline void show_inventor_skill(InventorTalentsWindow* object, ItemCreationInventorRecord* record, u8 index)
+static inline void show_inventor_skill(InventorTalentsWindow* object, LibInventorRecord* record, u8 index)
 {
     object->skill_labels[index]->set_tint(0x808080);
-    u8 talent = inventor_talent(record->inventor_id, index);
+    u8 talent = inventor_talent(record->id, index);
     LibNumberWidget* value_display = object->skill_values[index];
     set_talent_value(value_display, talent);
     object->skill_values[index]->enabled = 1;
@@ -1833,7 +1821,7 @@ void func_0034B970(InventorTalentsWindow* object)
 
     if (code != 0)
     {
-        ItemCreationInventorRecord* record = runtime_inventor_record(g_game_state, code);
+        LibInventorRecord* record = runtime_inventor_record(g_game_state, code);
 
         if (code > 0)
         {
@@ -2740,7 +2728,7 @@ static inline u8 selected_inventor_talent(ItemCreationSelectedDisplayState* stat
 
     if (g_game_state != 0)
     {
-        ItemCreationInventorRecord* record = runtime_inventor_record(g_game_state, selected_inventor_id);
+        LibInventorRecord* record = runtime_inventor_record(g_game_state, selected_inventor_id);
 
         if (record != 0)
         {
@@ -2749,7 +2737,7 @@ static inline u8 selected_inventor_talent(ItemCreationSelectedDisplayState* stat
 
             if (skill_code_in_range(skill_code))
             {
-                u8 inventor_id = record->inventor_id;
+                u8 inventor_id = record->id;
 
                 if (is_party_inventor(inventor_id))
                 {
@@ -2919,9 +2907,9 @@ u8 InventorTransferWindow::on_cancel()
 
         for (s32 index = 1; index < 28; index++)
         {
-            ItemCreationInventorRecord* record = runtime_inventor_record(g_game_state, index);
+            LibInventorRecord* record = runtime_inventor_record(g_game_state, index);
 
-            if (record != 0 && record->contract_status == 2)
+            if (record != 0 && record->contract_status == LIB_INVENTOR_SIGNED)
             {
                 count_state->contracted_inventor_tally++;
             }
@@ -3085,7 +3073,7 @@ s32 func_0034FA70(ItemCreationClass185A60* object)
 
     if (allocation != 0 && record != 0)
     {
-        ItemCreationOptionResourceDisplay* const display = new (0) ItemCreationOptionResourceDisplay;
+        FieldImageResourceWidget* const display = new (0) FieldImageResourceWidget;
         display->image_buffer = allocation;
         display->image_slot = 13;
         display->init_image_display(0.0f, 0.0f, record);
@@ -3100,7 +3088,7 @@ s32 func_0034FA70(ItemCreationClass185A60* object)
 
     for (s32 index = 0; index < 12; index++)
     {
-        ItemCreationOptionResourceDisplay* const display = new (0) ItemCreationOptionResourceDisplay;
+        FieldImageResourceWidget* const display = new (0) FieldImageResourceWidget;
         u8 code = index + 1;
         u8 enabled = workshop_selection_flag(&object->unkdc, code);
         const float* position = workshop_map_position(&object->unkdc, code);
@@ -3638,7 +3626,7 @@ AbortDevelopmentDialog::~AbortDevelopmentDialog()
  */
 static inline u8 inventor_status_list_idle(InventorStatusList* container)
 {
-    return container->unk4a4 == 0;
+    return container->list_state == 0;
 }
 
 /** @brief Finish or cancel the inventor status list's pending action while this window is current. */
@@ -3665,7 +3653,7 @@ void InventorStatusWindow::update()
         {
             if (child->chosen_entry > 0)
             {
-                child->unk4a4 = 3;
+                child->list_state = 3;
                 child->chosen_entry = -1;
                 child->selected_entry = -1;
                 child->chosen_button = -1;
@@ -3779,7 +3767,7 @@ s32 WorkshopInventorStrip::create_widgets(u32 associated)
     for (s32 index = 0; index < 6; index++)
     {
         x += 8.0f;
-        ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
+        FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
         FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 16);
         display->image_buffer = payload;
         display->image_slot = 0;
@@ -3811,7 +3799,7 @@ s32 DevelopmentControlPanel::create_widgets(u32 associated)
     LibScissorWidget* frame = new (0) LibScissorWidget(16.0f, 12.0f, 440.0f, 208.0f);
     lib_container_attach_widget(window_container, frame);
     LibPanel* panel = new (0) LibPanel(0, 0.0f, 0.0f, 472.0f, 220.0f, 16.0f);
-    LibWidgetColors4C5590 colors = {0};
+    LibPanelColors colors = {0};
     colors.values[0] = 0xF8C4B4;
     colors.values[1] = 0xF8C4B4;
     colors.values[2] = 0xF8C4B4;
@@ -3935,7 +3923,7 @@ InventorStatusWindow::~InventorStatusWindow()
 /** @brief Update the option container and dispatch its completed action. */
 void InventorStatusList::update_state()
 {
-    if (unk4a4 != 0)
+    if (list_state != 0)
     {
         if (func_4135D0(&static_cast<LibWidgetAggregate&>(*this)))
         {
@@ -3953,7 +3941,7 @@ void InventorStatusList::update_state()
 
             if (result != 0)
             {
-                unk4a4 = 0;
+                list_state = 0;
                 return;
             }
 
@@ -3969,10 +3957,10 @@ void InventorStatusList::update_state()
         return;
     }
 
-    if (unk318 != 0)
+    if (refresh_pending != 0)
     {
         refresh_rows(top_row);
-        unk318 = 0;
+        refresh_pending = 0;
     }
 }
 
@@ -3990,7 +3978,7 @@ void func_00351C40(void* object)
  */
 void InventorStatusList::arrange_rows(float y)
 {
-    for (s32 i = 0; i < unk4a0; i++)
+    for (s32 i = 0; i < row_count; i++)
     {
         static_cast<ItemCreationClass185030*>(rows[i])->func_slot14(this, 0.0f, y);
         y += 27.0f;
@@ -4003,7 +3991,7 @@ void InventorStatusList::arrange_rows(float y)
  */
 void InventorStatusList::refresh_rows(s32 index)
 {
-    for (s32 row_index = 0; row_index < unk4a0; index++, row_index++)
+    for (s32 row_index = 0; row_index < row_count; index++, row_index++)
     {
         ItemCreationClass185030* row = static_cast<ItemCreationClass185030*>(rows[row_index]);
 
@@ -4052,9 +4040,9 @@ s32 func_00352020(InventorStatusList* object, u32 associated, s32 count)
     object->type_id = 0x6FF6;
     float height = 322.0f;
     s32 visible_rows = static_cast<s32>(height) / 27.0f;
-    object->unk4a0 = visible_rows + 2;
+    object->row_count = visible_rows + 2;
 
-    if (object->unk4a0 <= 0 || object->unk4a0 > 32)
+    if (object->row_count <= 0 || object->row_count > 32)
     {
         return 0;
     }
@@ -4071,7 +4059,7 @@ s32 func_00352020(InventorStatusList* object, u32 associated, s32 count)
         object->rows[index] = 0;
     }
 
-    for (s32 index = 0; index < object->unk4a0; index++)
+    for (s32 index = 0; index < object->row_count; index++)
     {
         void* row = object->create_row(index);
 
@@ -4105,7 +4093,7 @@ s32 func_00352020(InventorStatusList* object, u32 associated, s32 count)
     lib_container_attach_widget(object, &object->list_cursor);
     func_413C00(&static_cast<LibWidgetAggregate&>(*object), count, 1, visible_rows, 506.0f, 27.0f, 3.0f);
     func_4138E0(&static_cast<LibWidgetAggregate&>(*object), 0, 0, object->entry_count);
-    object->unk4a4 = 3;
+    object->list_state = 3;
     return 1;
 }
 
@@ -4541,12 +4529,12 @@ static inline bool skill_missing(u16 flags, s32 index)
 void InventorStatusRow::func_slot10(LibRowContainer* source, s32 index)
 {
     u32 text_source = static_cast<InventorStatusList*>(source)->text_source;
-    ItemCreationInventorRecord* records[28];
+    LibInventorRecord* records[28];
     s32 count = 0;
 
     for (s32 position = 0; position < 28; position++)
     {
-        ItemCreationInventorRecord* record = runtime_inventor_record(g_game_state, static_cast<u8>(position + 1));
+        LibInventorRecord* record = runtime_inventor_record(g_game_state, static_cast<u8>(position + 1));
 
         if (record->contract_status != 0)
         {
@@ -4554,11 +4542,11 @@ void InventorStatusRow::func_slot10(LibRowContainer* source, s32 index)
         }
     }
 
-    ItemCreationInventorRecord** selected = &records[index];
-    lib_text_set_resource(&inventor_name, text_source, (*selected)->inventor_id + 0x3584, 0);
+    LibInventorRecord** selected = &records[index];
+    lib_text_set_resource(&inventor_name, text_source, (*selected)->id + 0x3584, 0);
     lib_text_set_resource(&contract_status_label, text_source, (*selected)->contract_status + 0x15FB7, 0);
 
-    if ((*selected)->contract_status == 2)
+    if ((*selected)->contract_status == LIB_INVENTOR_SIGNED)
     {
         contract_status_label.set_tint(0x505080);
     }
@@ -4567,7 +4555,7 @@ void InventorStatusRow::func_slot10(LibRowContainer* source, s32 index)
         contract_status_label.set_tint(0x805050);
     }
 
-    u8 inventor_id = (*selected)->inventor_id;
+    u8 inventor_id = (*selected)->id;
     s32 skill_index = 0;
     u16 flags = inventor_skill_mask(inventor_id);
 
@@ -4581,7 +4569,7 @@ void InventorStatusRow::func_slot10(LibRowContainer* source, s32 index)
     }
 
     lib_text_set_resource(&skill_label, text_source, skill_index + ITEM_CREATION_SKILL_LABEL_BASE, 0);
-    lib_text_set_resource(&work_status_label, text_source, ((*selected)->working != 0) + 0x15FB6, 0);
+    lib_text_set_resource(&work_status_label, text_source, ((*selected)->work_state != 0) + 0x15FB6, 0);
 }
 
 /**
@@ -4775,7 +4763,7 @@ void func_00352DE0(ItemDetailsWindow* object)
         }
     }
 
-    lib_text_set_resource(object->unkac, object->get_resource_slot(), (u8)D_001B64F0[allocation_value(record)].category + 0x1B62, 0);
+    lib_text_set_resource(object->unkac, object->get_resource_slot(), (u8)g_item_catalog[allocation_value(record)].category + 0x1B62, 0);
     set_item_name_code(object->unkb0, allocation_value(record) + 1, record->unk0c & 0x7F);
     lib_text_set_resource(object->unkbc, object->get_resource_slot(), (u16)(allocation_value(record) + 1) + 0xD6D8, 0);
 
@@ -4800,7 +4788,7 @@ void func_00352DE0(ItemDetailsWindow* object)
         }
     }
 
-    s32 message = (u16)D_001B64F0[allocation_value(record)].model_index + 0x88;
+    s32 message = (u16)g_item_catalog[allocation_value(record)].model_index + 0x88;
     state = object->unka8;
 
     if (state->resource_window != 0)
@@ -5778,7 +5766,7 @@ void func_00356780(ItemCreationClass186770* object, u16 group)
 
     for (index = 0; index < 12; index++)
     {
-        ItemCreationOptionResourceDisplay* node = object->unk174[index];
+        FieldImageResourceWidget* node = object->unk174[index];
 
         if (node != 0)
         {
@@ -6268,7 +6256,7 @@ s32 ItemCreationClass186770::create_widgets(u32 associated)
 
     unk1bc = unka8->line_count;
     FieldMenuWindow::create_container(associated, 16.0f, 251.4f, 17);
-    LibWidgetColors4C5590 colors = {0};
+    LibPanelColors colors = {0};
     colors.values[0] = 0xBCA4B4;
     colors.values[1] = 0xBCA4B4;
     colors.values[2] = 0x574C52;
@@ -6402,7 +6390,7 @@ s32 ItemCreationClass186770::create_widgets(u32 associated)
             y = 4.0f + rows[index / 3];
         }
 
-        ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
+        FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
         display->image_buffer = allocation;
         display->image_slot = slot;
         display->init_image_display(10.0f + 72.0f * (index % 3), y, record);
@@ -6423,7 +6411,7 @@ s32 ItemCreationClass186770::create_widgets(u32 associated)
 
         for (s32 column = 0; column < 4; column++)
         {
-            ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
+            FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
             display->image_buffer = allocation;
             display->image_slot = 0;
 
@@ -6700,7 +6688,7 @@ s32 TransferInventorStrip::create_widgets(u32 associated)
     for (s32 index = 0; index < 6; index++)
     {
         offset += 8.0f;
-        ItemCreationOptionResourceDisplay* resource = new (0) ItemCreationOptionResourceDisplay;
+        FieldImageResourceWidget* resource = new (0) FieldImageResourceWidget;
         FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 16);
         resource->image_buffer = allocation;
         resource->image_slot = 0;
@@ -6869,13 +6857,13 @@ struct ItemCreationControlState
  * @param record Checked resident record containing the encoded amount.
  * @return Decoded Fol, or zero when the checksum is invalid.
  */
-static inline u32 checked_fol(ResidentCheckedRecord* record)
+static inline u32 checked_fol(LibSystemSettings* record)
 {
     const u8* end = (const u8*)&record->checksum;
     u16 checksum = record->checksum;
     u32 value;
 
-    if (checksum != lib_compute_checksum(record->checksum_seed, ((u8*)record + 0x26),
+    if (checksum != lib_compute_checksum(record->key, ((u8*)record + 0x26),
         end - ((const u8*)record + 0x26)))
     {
         value = 0;
@@ -6898,7 +6886,7 @@ struct ItemCreationStringRecord
 
 // These external interfaces are scoped here because their owning code is in other overlays.
     extern ResidentSound* g_sound;
-    extern ItemCreationCategoryDefinition* D_001B64F0;
+    extern ItemCreationCategoryDefinition* g_item_catalog;
     extern const char D_0036F738[];
 
     /**
@@ -7007,7 +6995,7 @@ static inline u32 team_inventor_resource_index(u16 inventor_option_code)
  * @param value One-based inventor record index to narrow.
  * @return Selected inventor record, or null when the narrowed index is outside one through thirty-eight.
  */
-static inline ItemCreationInventorRecord* detail_record(s32 value)
+static inline LibInventorRecord* detail_record(s32 value)
 {
     return runtime_inventor_record(g_game_state, static_cast<u8>(value));
 }
@@ -7083,13 +7071,13 @@ static inline u16 first_placed_inventor(ItemCreationSelectedDisplayState* state)
  * @param skill Creation skill from one through nine.
  * @return Talent value, or zero for an out-of-range or unassigned skill.
  */
-static inline u8 inventor_skill_talent(ItemCreationInventorRecord* record, u8 skill)
+static inline u8 inventor_skill_talent(LibInventorRecord* record, u8 skill)
 {
     u8 talent = 0;
 
     if (skill_code_in_range(skill))
     {
-        u8 inventor_id = record->inventor_id;
+        u8 inventor_id = record->id;
 
         if (is_party_inventor(inventor_id))
         {
@@ -7146,7 +7134,7 @@ s32 PendingInventorSummary::create_widgets(u32 associated)
     }
 
     void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, (u8)(unkb8 + 20));
-    ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
+    FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
     FieldResourceRecord* resource_record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
     display->image_buffer = allocation;
     display->image_slot = 0;
@@ -7163,11 +7151,11 @@ s32 PendingInventorSummary::create_widgets(u32 associated)
     set_text_spacing(unkb4, -1.0f);
     lib_container_attach_widget(window_container, unkb4);
     u16 skill = 0;
-    ItemCreationInventorRecord* record = detail_record(unkb8);
+    LibInventorRecord* record = detail_record(unkb8);
 
     if (record != 0)
     {
-        u16 skills = inventor_skill_mask(record->inventor_id);
+        u16 skills = inventor_skill_mask(record->id);
 
         if (skills & 1) { skill = 0; }
 
@@ -7205,7 +7193,7 @@ s32 PendingInventorSummary::create_widgets(u32 associated)
  * @param record Selected inventor record.
  * @param index Creation-skill index from zero through seven.
  */
-static inline void refresh_inventor_skill(InventorInformationWindow* object, ItemCreationInventorRecord* record, s32 index)
+static inline void refresh_inventor_skill(InventorInformationWindow* object, LibInventorRecord* record, s32 index)
 {
     if (object->skill_mask & (1 << index))
     {
@@ -7214,7 +7202,7 @@ static inline void refresh_inventor_skill(InventorInformationWindow* object, Ite
             object->skill_labels[index]->enabled = 1;
         }
 
-        u8 talent = inventor_talent(record->inventor_id, index);
+        u8 talent = inventor_talent(record->id, index);
         LibNumberWidget* value_widget = object->talent_displays[index];
         set_talent_value(value_widget, talent);
         object->talent_displays[index]->enabled = 1;
@@ -7312,7 +7300,7 @@ void InventorInformationWindow::func_00358850()
         talent_displays[index]->enabled = 0;
     }
 
-    ItemCreationInventorRecord* record = detail_record(option_list_index(inventor_option_code));
+    LibInventorRecord* record = detail_record(option_list_index(inventor_option_code));
 
     if (record != 0)
     {
@@ -7344,11 +7332,11 @@ s32 InventorInformationWindow::create_widgets(u32 associated)
     lib_container_attach_widget(window_container, heading);
     void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 49);
     FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 81);
-    portrait_display = new (0) ItemCreationOptionResourceDisplay;
+    portrait_display = new (0) FieldImageResourceWidget;
     portrait_display->image_buffer = allocation;
     portrait_display->image_slot = 49;
     portrait_display->init_image_display(22.0f, 18.0f, record);
-    ItemCreationOptionResourceDisplay* resource = portrait_display;
+    FieldImageResourceWidget* resource = portrait_display;
     resource->animation.scale_y = 1.0f;
     resource->animation.scale_x = 1.0f;
     resource->needs_redraw = 1;
@@ -7511,9 +7499,9 @@ s32 ItemCreationControlHelp::create_widgets(u32 associated)
     unkbc = new (0) LibTextWidget;
     unkc8 = new (0) LibTextWidget;
     unkc4 = new (0) LibTextWidget;
-    unkcc = new (0) ItemCreationOptionResourceDisplay;
+    unkcc = new (0) FieldImageResourceWidget;
     unkd0 = new (0) LibNumberWidget;
-    unkd4 = new (0) ItemCreationOptionResourceDisplay;
+    unkd4 = new (0) FieldImageResourceWidget;
     unkd8 = new (0) LibNumberWidget;
     primary_control_label->init_resource_rectangle(8.0f, 6.0f, 0.0f, 0.0f, (s32)associated, 0x32D9, 0);
     primary_action_label->init_resource_rectangle(40.0f, 10.0f, 0.0f, 0.0f, (s32)associated, 0x32DE, 0);
@@ -7668,7 +7656,7 @@ u8 InventoryItemInstanceList::on_triangle()
 
         if (count != 0 && selected >= 0)
         {
-            s32 message = (u16)D_001B64F0[allocation_value(records[selected])].model_index + 0x88;
+            s32 message = (u16)g_item_catalog[allocation_value(records[selected])].model_index + 0x88;
 
             if (state->resource_window != 0)
             {
@@ -8042,7 +8030,7 @@ void InventoryItemInstanceList::set_scroll_position(float start)
         LibItemCodeWidget* first = unk138[index];
         first->rect.y = value;
         first->needs_redraw = 1;
-        ItemCreationOptionResourceDisplay* second = unk150[index];
+        FieldImageResourceWidget* second = unk150[index];
         second->rect.y = value;
         second->needs_redraw = 1;
         value += 28.0f;
@@ -8054,7 +8042,7 @@ void InventoryItemInstanceList::refresh_rows(s32 start)
 {
     ItemCreationAllocationRecord* records[99];
     s32 category = item_type_id;
-    memset_guess(records, 0, sizeof(records));
+    memset(records, 0, sizeof(records));
     list_entry_count = lib_collect_unequipped_allocations(g_game_state->records, records, (u16)category);
 
     for (s32 row = 0; row < 6; row++)
@@ -8137,12 +8125,12 @@ s32 InventoryItemInstanceList::create_list_widgets(u32 associated)
     for (s32 index = 0; index < 6; index++)
     {
         FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 60);
-        unk150[index] = new (0) ItemCreationOptionResourceDisplay;
+        unk150[index] = new (0) FieldImageResourceWidget;
         unk150[index]->image_buffer = allocation;
         unk150[index]->image_slot = 14;
         float y = 16.0f + 28.0f * index;
         unk150[index]->init_image_display(30.0f, y, record);
-        ItemCreationOptionResourceDisplay* resource = unk150[index];
+        FieldImageResourceWidget* resource = unk150[index];
         resource->animation.scale_y = 0.95f;
         resource->animation.scale_x = 0.95f;
         resource->needs_redraw = 1;
@@ -8554,7 +8542,7 @@ u8 func_0035CAD0(InventoryItemTypeList* object, const ItemCreationCategoryRecord
     {
         ItemCreationSelectedDisplayState* selected = object->unk1a0;
 
-        if (selected->line_skill_ids[(u16)selected->selected_line_index] != (u8)D_001B64F0[category->catalog_index].creation_skill_id)
+        if (selected->line_skill_ids[(u16)selected->selected_line_index] != (u8)g_item_catalog[category->catalog_index].creation_skill_id)
         {
             result = true;
         }
@@ -8579,7 +8567,7 @@ u8 func_0035CAD0(InventoryItemTypeList* object, const ItemCreationCategoryRecord
         break;
     }
     case 0:
-        if ((u8)D_001B64F0[category->catalog_index].category != 0)
+        if ((u8)g_item_catalog[category->catalog_index].category != 0)
         {
             result = true;
         }
@@ -8603,7 +8591,7 @@ u8 func_0035CAD0(InventoryItemTypeList* object, const ItemCreationCategoryRecord
 
         break;
     case 1:
-        if ((u8)D_001B64F0[category->catalog_index].synthesis_material == 0)
+        if ((u8)g_item_catalog[category->catalog_index].synthesis_material == 0)
         {
             result = true;
         }
@@ -8707,7 +8695,7 @@ void InventoryItemTypeList::func_slot11c(u16 reset, u8 mode)
             {
                 u16 category_index = category->catalog_index;
 
-                if ((u8)D_001B64F0[category_index].category == this->unk1a4 && category->inventory_count != 0)
+                if ((u8)g_item_catalog[category_index].category == this->unk1a4 && category->inventory_count != 0)
                 {
                     u16 identifier;
                     s32 count = item_type_allocations(category, records, identifier);
@@ -9486,7 +9474,7 @@ s32 PlanItemGroupWindow::create_widgets(u32 associated)
         unkc8[index]->set_scale(0.9f, 0.9f);
         lib_container_attach_widget(window_container, unkc8[index]);
         func_0036F1A0(&texts, unkc8[index]);
-        unke0[index] = new (0) ItemCreationOptionResourceDisplay;
+        unke0[index] = new (0) FieldImageResourceWidget;
         void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 14);
         FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, index + 50);
         unke0[index]->image_buffer = allocation;
@@ -10307,11 +10295,11 @@ static inline void restrict_channels(u32& mask, u8 value)
 {
     if (value > 0)
     {
-        ItemCreationInventorRecord* record = detail_record(option_list_index(value));
+        LibInventorRecord* record = detail_record(option_list_index(value));
 
         if (record)
         {
-            mask &= inventor_channel_mask(record->inventor_id);
+            mask &= inventor_channel_mask(record->id);
         }
     }
 }
@@ -10980,7 +10968,7 @@ u8 AssignedInventorGrid::on_cancel()
  */
 static inline u32 assigned_inventor_skill_mask(s32 inventor_id)
 {
-    return inventor_skill_mask(runtime_inventor_record(g_game_state, static_cast<u8>(inventor_id))->inventor_id);
+    return inventor_skill_mask(runtime_inventor_record(g_game_state, static_cast<u8>(inventor_id))->id);
 }
 
 /**
@@ -11496,7 +11484,7 @@ s32 AssignedInventorGrid::create_widgets(u32 associated)
 
     this->unk1f1 = this->unka8->line_count;
     FieldMenuWindow::create_placed_container(associated, 0, 9, 2000, 16.0f, 234.0f, 0.0f);
-    LibWidgetColors4C5590 colors = {0};
+    LibPanelColors colors = {0};
     colors.values[0] = 0xBCA4B4;
     colors.values[1] = 0xBCA4B4;
     colors.values[2] = 0x574C52;
@@ -11613,7 +11601,7 @@ s32 AssignedInventorGrid::create_widgets(u32 associated)
             y = shifted_position(0.0f, shifted_position(2.0f, rows[index / 3]));
         }
 
-        ItemCreationOptionResourceDisplay* image = new (0) ItemCreationOptionResourceDisplay;
+        FieldImageResourceWidget* image = new (0) FieldImageResourceWidget;
         image->image_buffer = allocation;
         image->image_slot = 0;
         image->init_image_display(6.0f + 72.0f * (index % 3), y, record);
@@ -11633,7 +11621,7 @@ s32 AssignedInventorGrid::create_widgets(u32 associated)
 
         for (s32 column = 0; column < 4; column++)
         {
-            ItemCreationOptionResourceDisplay* image = new (0) ItemCreationOptionResourceDisplay;
+            FieldImageResourceWidget* image = new (0) FieldImageResourceWidget;
             image->image_buffer = allocation;
             image->image_slot = 0;
 
@@ -11670,7 +11658,7 @@ s32 AssignedInventorGrid::create_widgets(u32 associated)
 
         for (s32 column = 0; column < 4; column++)
         {
-            ItemCreationOptionResourceDisplay* image = new (0) ItemCreationOptionResourceDisplay;
+            FieldImageResourceWidget* image = new (0) FieldImageResourceWidget;
             image->image_buffer = allocation;
             image->image_slot = 0;
 
@@ -11728,7 +11716,7 @@ s32 AssignedInventorGrid::create_widgets(u32 associated)
             y = shifted_position(4.0f, shifted_position(0.0f, shifted_position(2.0f, rows[index / 3])));
         }
 
-        ItemCreationOptionResourceDisplay* image = new (0) ItemCreationOptionResourceDisplay;
+        FieldImageResourceWidget* image = new (0) FieldImageResourceWidget;
         image->image_buffer = data;
         image->image_slot = kind;
         image->init_image_display(10.0f + 72.0f * (index % 3), y, resource);
@@ -12454,7 +12442,7 @@ s32 AvailableInventorGrid::create_widgets(u32 associated)
     }
 
     FieldMenuWindow::create_placed_container(associated, 0, 9, 2000, 16.0f, 72.0f, 0.0f);
-    LibWidgetColors4C5590 colors = {0};
+    LibPanelColors colors = {0};
     colors.values[0] = 0xBCA4B4;
     colors.values[1] = 0xBCA4B4;
     colors.values[2] = 0x574C52;
@@ -12476,7 +12464,7 @@ s32 AvailableInventorGrid::create_widgets(u32 associated)
 
     for (s32 index = 0; index < 14; index++)
     {
-        ItemCreationOptionResourceDisplay* widget = new (0) ItemCreationOptionResourceDisplay;
+        FieldImageResourceWidget* widget = new (0) FieldImageResourceWidget;
         widget->image_buffer = allocation;
         widget->image_slot = 0;
         widget->init_image_display(6.0f + 61.7142868f * (index % 7), 6.0f + 72.0f * (index / 7), record);
@@ -12509,7 +12497,7 @@ s32 AvailableInventorGrid::create_widgets(u32 associated)
             record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
         }
 
-        ItemCreationOptionResourceDisplay* widget = new (0) ItemCreationOptionResourceDisplay;
+        FieldImageResourceWidget* widget = new (0) FieldImageResourceWidget;
         widget->image_buffer = allocation;
         widget->image_slot = resource;
         widget->init_image_display(x + 61.7142868f * (index % 7), y + 72.0f * (index / 7), record);
@@ -12834,11 +12822,11 @@ u8 WorkshopExpansionWindow::on_confirm()
 
     if (rejected == 0)
     {
-        ResidentCheckedRecord* record = g_menu_runtime->unk00;
+        LibSystemSettings* record = g_menu_runtime->unk00;
         s32 checksum = record->checksum;
         const u8* end = (const u8*)&record->checksum;
 
-        if (checksum != (u16)lib_compute_checksum(record->checksum_seed, (u8*)record + 0x26, end - ((const u8*)record + 0x26)))
+        if (checksum != (u16)lib_compute_checksum(record->key, (u8*)record + 0x26, end - ((const u8*)record + 0x26)))
         {
             value = 0;
         }
@@ -12859,17 +12847,17 @@ u8 WorkshopExpansionWindow::on_confirm()
         if (cost <= (u32)value)
         {
             value -= cost;
-            ResidentCheckedRecord* stored = g_menu_runtime->unk00;
+            LibSystemSettings* stored = g_menu_runtime->unk00;
             const u8* stored_end = (const u8*)&stored->checksum;
             s32 stored_checksum = stored->checksum;
 
-            if (stored_checksum == (u16)lib_compute_checksum(stored->checksum_seed, (u8*)stored + 0x26, stored_end - ((const u8*)stored + 0x26)))
+            if (stored_checksum == (u16)lib_compute_checksum(stored->key, (u8*)stored + 0x26, stored_end - ((const u8*)stored + 0x26)))
             {
                 value = clamp_biased(value, 99999999);
                 stored->encoded_fol = value ^ 0x7CE3C7F7;
-                stored->checksum_seed = resident_next_random_word();
+                stored->key = resident_next_random_word();
                 stored_end = (const u8*)&stored->checksum;
-                stored->checksum = lib_compute_checksum(stored->checksum_seed, stored->checksummed, stored_end - stored->checksummed);
+                stored->checksum = lib_compute_checksum(stored->key, &stored->checksum_start, stored_end - &stored->checksum_start);
             }
 
             if (this->unk10c != index)
@@ -13282,7 +13270,7 @@ void func_00366F10(DevelopmentTeamsWindow* object)
         {
             for (s32 index = 0; index < 9; index++)
             {
-                ItemCreationOptionResourceDisplay* display = object->unka8[index];
+                FieldImageResourceWidget* display = object->unka8[index];
 
                 if (display != 0)
                 {
@@ -13292,7 +13280,7 @@ void func_00366F10(DevelopmentTeamsWindow* object)
 
             for (s32 index = 0; index < 14; index++)
             {
-                ItemCreationOptionResourceDisplay* display = object->unkcc[index];
+                FieldImageResourceWidget* display = object->unkcc[index];
 
                 if (display != 0)
                 {
@@ -13371,7 +13359,7 @@ s32 DevelopmentTeamsWindow::create_widgets(u32 associated)
 
     unk125 = unk120->line_count;
     FieldMenuWindow::create_container(associated, 288.0f, 78.0f, 17);
-    LibWidgetColors4C5590 colors = {0};
+    LibPanelColors colors = {0};
     colors.values[0] = 0xBCA4B4;
     colors.values[1] = 0xBCA4B4;
     colors.values[2] = 0x574C52;
@@ -13400,7 +13388,7 @@ s32 DevelopmentTeamsWindow::create_widgets(u32 associated)
             inset = 10.0f;
         }
 
-        ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
+        FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
         display->image_buffer = allocation;
         display->image_slot = 0;
         display->init_image_display(inset + 66.0f * (index % 3), 4.0f + 75.0f * (index / 3), record);
@@ -13485,7 +13473,7 @@ s32 DevelopmentTeamsWindow::create_widgets(u32 associated)
             inset = 4.0f;
         }
 
-        ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
+        FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
         columns = 7;
         display->image_buffer = allocation;
         display->image_slot = 0;
@@ -14157,9 +14145,9 @@ ItemCreationStatusBanner::~ItemCreationStatusBanner()
 s32 ItemCreationBackground::create_widgets(u32 associated)
 {
     FieldMenuWindow::create_placed_container(associated, 0, 9, 1200, 16.0f, 16.0f, 0.0f);
-    left_display = new (0) ItemCreationOptionResourceDisplay;
-    middle_display = new (0) ItemCreationOptionResourceDisplay;
-    right_display = new (0) ItemCreationOptionResourceDisplay;
+    left_display = new (0) FieldImageResourceWidget;
+    middle_display = new (0) FieldImageResourceWidget;
+    right_display = new (0) FieldImageResourceWidget;
     void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 11);
     left_display->image_buffer = allocation;
     middle_display->image_buffer = allocation;
@@ -14173,7 +14161,7 @@ s32 ItemCreationBackground::create_widgets(u32 associated)
     middle_display->init_image_display(256.0f, 0.0f, record);
     record = field_find_resource_record(g_menu_runtime->unk20, 7);
     right_display->init_image_display(512.0f, 0.0f, record);
-    ItemCreationOptionResourceDisplay* display = left_display;
+    FieldImageResourceWidget* display = left_display;
     display->animation.red = 200.0f;
     display->animation.green = 200.0f;
     display->animation.blue = 200.0f;
@@ -16095,7 +16083,7 @@ void ItemCreationSelectedDisplayState::func_0036BF30(s32 index, bool enabled)
 
             if (lib_collect_unequipped_allocations(g_game_state, records, (u16)category) != 0)
             {
-                func_0040C9F0(g_game_state, lib_allocation_get_identifier(records[0]));
+                lib_remove_allocation(g_game_state, lib_allocation_get_identifier(records[0]));
             }
         }
     }
@@ -16925,7 +16913,7 @@ static inline ItemCreationWorkshopRecord* saved_workshop_record(u8 index)
  * @param index Inventor ID.
  * @return Record, or null outside IDs one through thirty-eight.
  */
-static inline ItemCreationInventorRecord* saved_inventor_record(u8 index)
+static inline LibInventorRecord* saved_inventor_record(u8 index)
 {
     ItemCreationRuntimeData* records = g_game_state;
 
@@ -16981,9 +16969,9 @@ u8 ItemCreationSelectedDisplayState::setup()
 
     for (s32 index = 1; index < 28; index++)
     {
-        ItemCreationInventorRecord* record = saved_inventor_record(index);
+        LibInventorRecord* record = saved_inventor_record(index);
 
-        if (record && record->contract_status == 2)
+        if (record && record->contract_status == LIB_INVENTOR_SIGNED)
         {
             contracted_inventor_tally++;
         }

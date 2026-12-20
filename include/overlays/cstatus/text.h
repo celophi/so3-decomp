@@ -11,7 +11,7 @@ typedef struct StatusHelpWindow StatusHelpWindow;
 typedef struct StatusNameWindow StatusNameWindow;
 typedef struct StatusCharacterWindow StatusCharacterWindow;
 
-struct ItemCreationOptionResourceDisplay;
+struct FieldImageResourceWidget;
 #include "overlays/lib/animation.h"
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/color_fade.h"
@@ -204,7 +204,7 @@ struct StatusCharacterWindow : public FieldMenuWindow
     u8 resource_slots[8];
     float portrait_x;
     float portrait_y;
-    ItemCreationOptionResourceDisplay* portrait;
+    FieldImageResourceWidget* portrait;
     LibMarker* name_divider;
     LibContainer* container;
     StatusTextWidgetList text_widgets;
@@ -354,7 +354,7 @@ struct StatusNameWindow : public FieldMenuWindow
     float glyph_width;
     s8 default_names[10][32];
     LibTextWidget* command_labels[7];
-    ItemCreationOptionResourceDisplay* portrait;
+    FieldImageResourceWidget* portrait;
     u8 portrait_resource_slot;
     u8 unk289[3];
     LibTextWidget* alphabet_symbol_grid;

@@ -418,7 +418,7 @@ static inline s64 lib_shadow_y(s32 bottom, s32 top)
 void lib_shadow_finish_packet(LibShadowModel* model, const void* matrix)
 {
     LibVramAllocator* allocator;
-    LibCameraContext* display;
+    LibDisplay* display;
     LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(model->payload);
     u64* tail;
 
@@ -1035,7 +1035,7 @@ void LibShadowModel::build_light_shadow(s32 index, const void* matrix, void* con
             forward.x += eye.x;
             forward.y += eye.y;
             forward.z += eye.z;
-            func_004CC7A0(&this->shadow_plane.x, &eye.x, &right.x, &forward.x);
+            lib_plane_from_points(&this->shadow_plane.x, &eye.x, &right.x, &forward.x);
         }
         else
         {
@@ -1177,7 +1177,7 @@ void LibShadowModel::build_light_packet(s32 index, const void* matrix, void* con
     float half = 0.5f;
     LibDisplayArea& area = D_001B6520->display_area;
     header->scale = *(unsigned __int128*)&scale;
-    LibCameraContext* display = D_001B6520;
+    LibDisplay* display = D_001B6520;
     scale.x *= 2047.5f - half * area.width;
     half = display->unk3E4C ? half : 0.0f;
     scale.y *= 2047.5f - 0.5f * area.height + half;

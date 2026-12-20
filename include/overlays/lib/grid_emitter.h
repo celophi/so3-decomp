@@ -202,7 +202,7 @@ class LibClass173A40 : public LibClass173A28
         /** @brief Clear unk08. */
         LibClass173A40()
         {
-            unk08 = 0;
+            user_count = 0;
         }
 
         virtual ~LibClass173A40()
@@ -316,10 +316,10 @@ class LibClass173A40 : public LibClass173A28
 
         virtual void func_slotC0() = 0;
 
-        u8 unk04;
-        u32 unk08;
-        s32 unk0c;
-        s32 unk10;
+        u8 track_bounds;
+        u32 user_count;
+        s32 cell_count;
+        s32 columns;
 };
 
 #endif

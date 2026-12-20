@@ -13,7 +13,7 @@
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/update_list.h"
 
-class LibCameraContext;
+class LibDisplay;
 class LibDisplayManager;
 struct LibImageAnimation;
 struct LibImageFormat;
@@ -34,7 +34,7 @@ class LibTransformOwner;
  */
 s32 func_00453150(LibImageAnimation* animation, u64** cursor, LibImageFormat* output);
 
-void func_004535B0(LibImageAnimation* animation, u64** cursor, const LibVector4* origin, u32 depth, float scale,
+void lib_write_animation_quad(LibImageAnimation* animation, u64** cursor, const LibVector4* origin, u32 depth, float scale,
                               const LibVector4* tint);
 
 /**
@@ -45,8 +45,8 @@ void func_004535B0(LibImageAnimation* animation, u64** cursor, const LibVector4*
  */
 s32 lib_allocate_drawing_storage(LibStorageBlock0C* storage, s32 word_count);
 
-extern u32 D_001B65BC;
-extern u8 D_001B65C0;
+extern u32 g_active_layer_mask;
+extern u8 g_layer_mask_changed;
 
 /**
  * @brief Finish an object's packet once its DMA completes.
@@ -281,13 +281,13 @@ public:
     virtual ~LibTransformOwner()
     {
         u32 mask = ~unk8c;
-        u32 previous = D_001B65BC;
+        u32 previous = g_active_layer_mask;
         unk8c &= mask;
-        D_001B65BC &= mask;
+        g_active_layer_mask &= mask;
 
-        if (previous != D_001B65BC)
+        if (previous != g_active_layer_mask)
         {
-            D_001B65C0 = 1;
+            g_layer_mask_changed = 1;
         }
     }
 
@@ -441,7 +441,7 @@ public:
      */
     void func_003F1250();
 
-    LibCameraContext* display;
+    LibDisplay* display;
     LibPacketBuffer* packet;
     u32 packet_quadwords;
     u32 packet_address;

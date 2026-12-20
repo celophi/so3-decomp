@@ -96,9 +96,9 @@ struct FieldDanglingSlot
     u8 unk00[0x10];
     FieldVec4A tip;
     FieldCharacterActor* owner;
-    void* transform;
-    void* entry;
-    void* child;
+    LibTransform* transform;
+    LibTransform* entry;
+    LibTransform* child;
     float rest_length;
     float rest_height;
     float ground_clearance;

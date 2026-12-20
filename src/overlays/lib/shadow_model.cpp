@@ -466,7 +466,7 @@ void LibShadowModelCopy::build_light_shadow(s32 index, void* matrix, void* conte
         first.y = g_floor_query->get_height(&first, this) - plane_offset;
         second.y = g_floor_query->get_height(&second, this) - plane_offset;
         third.y = g_floor_query->get_height(&third, this) - plane_offset;
-        func_004CC7A0(&shadow_plane.x, &first.x, &second.x, &third.x);
+        lib_plane_from_points(&shadow_plane.x, &first.x, &second.x, &third.x);
 
         if (shadow_plane.y < 0.0f)
         {
@@ -794,7 +794,7 @@ LibShadowModelCopy::LibShadowModelCopy()
     }
 }
 
-void func_004CC7A0(float* plane, const float* origin, const float* first, const float* second);
+void lib_plane_from_points(float* plane, const float* origin, const float* first, const float* second);
 
 void lib_build_directional_shadow_matrix(LibMatrix44Value* output, const FieldVec4A* direction, const FieldVec4A* plane);
 

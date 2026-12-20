@@ -358,7 +358,7 @@ FieldInventionInfoEnter::FieldInventionInfoEnter()
     loader = new FieldInventionInfoLoader;
     created = loader;
 
-    if (created->unk30_0)
+    if (created->uses_current_heap)
     {
         if (created->requests != 0)
         {

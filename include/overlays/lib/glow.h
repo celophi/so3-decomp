@@ -51,7 +51,7 @@ public:
      */
     virtual void complete_dma(u32 channel);
 
-    LibCameraContext* display;
+    LibDisplay* display;
     LibPacketBuffer* packet;
     u32 packet_quadwords;
     float strength;
@@ -111,7 +111,7 @@ public:
      */
     virtual void complete_dma(u32 channel);
 
-    LibCameraContext* display;
+    LibDisplay* display;
     LibPacketBuffer* packet;
     u32 packet_quadwords;
     float strength;
@@ -168,7 +168,7 @@ public:
      */
     virtual void complete_dma(u32 channel);
 
-    LibCameraContext* display;
+    LibDisplay* display;
     LibPacketBuffer* packet;
     u32 packet_quadwords;
     u32 packet_address;

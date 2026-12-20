@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1067-00/field_transition.h"
+#include "overlays/1067-00/idle_command_list.h"
 #include "overlays/1067-00/field_camera.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/script_object.h"
@@ -24,7 +25,7 @@ s32 FieldReturnTransition::get_default_list_kind()
     return 4;
 }
 
-extern const char D_31AD40[];
+extern const char g_return_camera_name[];
 
 /**
  * @brief Count down the delay and fade out; then put the player and the camera back at the field's return point and
@@ -103,7 +104,7 @@ void FieldReturnTransition::update()
         camera->reset_to_default(1);
         FieldVec4A axis(0.0f, (g_field_context_ref->context->script)->return_camera_heading, 0.0f, 1.0f);
         camera->motion.set_rotation(axis);
-        queue_named_camera_switch(camera, D_31AD40, 3);
+        queue_named_camera_switch(camera, g_return_camera_name, 3);
         camera->focus.move_to_target(1);
         camera->motion.update_placement();
         camera->mode = saved_camera_mode;

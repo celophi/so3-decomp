@@ -22,7 +22,7 @@ struct FieldDisplayEffects
     };
 };
 
-/** Partial field script object exposing context callbacks and character-name lookup. */
+/** The field context's script: FieldScript plus the commands that drive the camera, actors, windows and movies. */
 class FieldDisplayScript : public FieldScript, public FieldCharacterNames
 {
 public:
@@ -233,11 +233,12 @@ public:
     virtual s32 open_menu(u32 count);
 
     /**
-     * @brief Script command: set the field context's flag bit 5 at 0xDE from the operand.
+     * @brief Script command: set the context's script map flag from the operand. Nothing in the field reads it; a
+     *        retained map keeps it and a fresh map load clears it.
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 func_001FE230(u32 count);
+    virtual s32 set_script_map_flag(u32 count);
 
     /**
      * @brief Script command: start a 50-tick timed field transition without its effect, and wait a frame.
@@ -1036,11 +1037,11 @@ public:
     virtual s32 wait_camera_commands(u32 count);
 
     /**
-     * @brief Set flag bit 2 at 0x210 of the camera motion from the operand's bit 0.
+     * @brief Set the camera motion's script flag from the operand's bit 0; the field code never reads it.
      * @param count Argument count (unused).
      * @return One.
      */
-    virtual s32 func_001F0B40(u32 count);
+    virtual s32 set_camera_script_flag(u32 count);
 
     /**
      * @brief Queue a colour fade on the selected actor.
@@ -1676,7 +1677,7 @@ public:
     FieldChangeMovie* movie;
     FieldMovieSlot* movie_slot;
     FieldEventSkipPrompt* event_skip_prompt;
-    s32 unk5d8;
+    s32 event_call_flags;
     u8 unk5dc[4];
     FieldVec4A return_position;
     FieldVec4A return_rotation;

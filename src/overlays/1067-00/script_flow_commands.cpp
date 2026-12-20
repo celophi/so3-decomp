@@ -464,7 +464,7 @@ s32 FieldScript::halt(u32 count)
 s32 FieldDisplayScript::clear_temporary_flags(u32 count)
 {
     FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
-    memset_guess(values->temporary_flags, 0, sizeof(values->temporary_flags));
+    memset(values->temporary_flags, 0, sizeof(values->temporary_flags));
     return 1;
 }
 

@@ -12,7 +12,7 @@
 
 extern FieldMenuRuntime* g_menu_runtime;
 
-extern void* D_001B5FC0[];
+extern void* g_menu_overlay_slot[];
 
 /**
  * @brief Report this object's default list kind.
@@ -1516,7 +1516,7 @@ void FieldResourceRequestHandler::on_notify(void* arg)
     {
         FieldResourceLoader* loader = static_cast<FieldResourceLoader*>(arg);
         ResidentResourceHeader* source = loader->requests->resource_header();
-        void* destination = D_001B5FC0[0];
+        void* destination = g_menu_overlay_slot[0];
 
         if (destination)
         {
@@ -1666,11 +1666,11 @@ void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
             }
 
             u32 allocation_size = requests[current_request].byte_capacity + 0x80;
-            buffer_allocation = malloc_guess(allocation_size + 0x7D000);
+            buffer_allocation = malloc(allocation_size + 0x7D000);
 
             if (buffer_allocation)
             {
-                free_guess(buffer_allocation);
+                free(buffer_allocation);
                 buffer_allocation = new(0) u8[(allocation_size + 0x7FF) & ~0x7FF];
             }
             else

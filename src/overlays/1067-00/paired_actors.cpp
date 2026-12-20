@@ -45,7 +45,7 @@ struct FieldBoardSquareRecord
 
 extern s8 g_piece_beaten_types[];
 
-/** Partial FieldParticleEffect object with vtable D_15AA70 in main data. */
+/** Grey smoke puffed around a captured board piece for 60 ticks; vtable D_15AA70 in main data. */
 class FieldCaptureSmokeEffect : public FieldParticleEffect
 {
 public:
@@ -287,10 +287,10 @@ void FieldPieceShatter::update()
         if (timer <= 0.0f && static_cast<FieldShapedObject*>(source)->shape_channel)
         {
             FieldBoardGame* controller = static_cast<FieldBoardGame*>(owner);
-            LibEntryManager* entries = static_cast<LibEntryManager*>(actor->scene);
+            LibEntryManager* entries = actor->scene;
             char name[0x11];
-            memset_guess(name, 0, sizeof(name));
-            strcpy_guess(name, g_fragment_part_name);
+            memset(name, 0, sizeof(name));
+            strcpy(name, g_fragment_part_name);
             s32 count = 0;
 
             for (s8 digit = '1'; digit < '6' && count < 5; digit++)
@@ -1303,7 +1303,7 @@ void FieldBoardPiece::update()
                 if (smoke)
                 {
                     LibTransformOwner* anchor = static_cast<LibTransformOwner*>(
-                        lib_find_named_entry(static_cast<LibEntryManager*>(actor->scene), g_smoke_anchor_name));
+                        lib_find_named_entry(actor->scene, g_smoke_anchor_name));
 
                     if (piece_type == 1)
                     {
@@ -2057,7 +2057,7 @@ void FieldBoardGame::add_piece(s8 type, s8 square, s32 turned)
 void FieldBoardGame::queue_pieces(const s8* type_counts, const s8* squares, s32 turned)
 {
     pending_turned = turned;
-    memcpy_guess(pending_counts, type_counts, 6);
+    memcpy(pending_counts, type_counts, 6);
     piece_count = 0;
 
     for (s32 i = 0; i < 6; i++)
@@ -2066,7 +2066,7 @@ void FieldBoardGame::queue_pieces(const s8* type_counts, const s8* squares, s32 
     }
 
     pending_keys = new (0) s8[piece_count];
-    memcpy_guess(pending_keys, squares, piece_count);
+    memcpy(pending_keys, squares, piece_count);
     pieces_pending = 1;
 }
 
@@ -2140,7 +2140,7 @@ void FieldBoardGame::build_squares(FieldBoardSquareRecord* records, s8** mask)
             switch (records->kind)
             {
             case 0:
-                memcpy_guess(cell, records, sizeof(FieldBoardSquareRecord));
+                memcpy(cell, records, sizeof(FieldBoardSquareRecord));
                 cell++;
                 records++;
                 break;

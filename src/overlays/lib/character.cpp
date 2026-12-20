@@ -361,7 +361,7 @@ s32 lib_character_set_knockback_resistance(LibCharacterRecord* record, s32 resis
  */
 s32 lib_equipment_set_luck(LibCharacterEquipment* equipment, s32 luck);
 
-extern ResidentObject1B64F8* g_game_state;
+extern LibGameState* g_game_state;
 
 /**
  * @brief Store the effective attack through the out-of-line helpers, lowering the current value to it.
@@ -982,43 +982,43 @@ s32 lib_character_recalculate_stats(LibCharacterRecord* record, LibCharacterEqui
         }
 
         {
-            s32 bonus = D_001B64F0[item_definition_index(item)].attack;
+            s32 bonus = g_item_catalog[item_definition_index(item)].attack;
             s32 effective = character_effective_attack(record);
             raise_effective_attack(record, effective + bonus);
         }
 
         {
-            s32 bonus = D_001B64F0[item_definition_index(item)].defense;
+            s32 bonus = g_item_catalog[item_definition_index(item)].defense;
             s32 effective = character_effective_defense(record);
             raise_effective_defense(record, effective + bonus);
         }
 
         {
-            s32 bonus = D_001B64F0[item_definition_index(item)].hit;
+            s32 bonus = g_item_catalog[item_definition_index(item)].hit;
             s32 effective = character_effective_hit(record);
             raise_effective_hit(record, effective + bonus);
         }
 
         {
-            s32 bonus = D_001B64F0[item_definition_index(item)].agility;
+            s32 bonus = g_item_catalog[item_definition_index(item)].agility;
             s32 effective = character_effective_agility(record);
             raise_effective_agility(record, effective + bonus);
         }
 
         {
-            s32 bonus = D_001B64F0[item_definition_index(item)].intelligence;
+            s32 bonus = g_item_catalog[item_definition_index(item)].intelligence;
             s32 effective = character_effective_intelligence(record);
             raise_effective_intelligence(record, effective + bonus);
         }
 
         {
-            u8 bonus = D_001B64F0[item_definition_index(item)].luck;
+            u8 bonus = g_item_catalog[item_definition_index(item)].luck;
             s32 effective = equipment_effective_luck(equipment);
             raise_effective_luck(equipment, effective + bonus);
         }
 
         {
-            u8 bonus = D_001B64F0[item_definition_index(item)].stamina;
+            u8 bonus = g_item_catalog[item_definition_index(item)].stamina;
             s32 effective = equipment_effective_stamina(equipment);
             raise_effective_stamina(equipment, effective + bonus);
         }
@@ -2901,7 +2901,7 @@ static inline void clear_character_records(LibCharacterRecord* record, LibCharac
 {
     s32 i;
 
-    memset_guess(record, 0, sizeof(LibCharacterRecord));
+    memset(record, 0, sizeof(LibCharacterRecord));
     record->checksum_salt = resident_next_random_word();
     record->level_checksum = level_checksum(record);
     record->flags_experience_checksum = flags_experience_checksum(record);
@@ -2954,7 +2954,7 @@ static inline void clear_character_records(LibCharacterRecord* record, LibCharac
     lib_character_set_effective_critical_rate(record, 0);
     lib_character_set_base_critical_rate(record, 0);
 
-    memset_guess(equipment, 0, sizeof(LibCharacterEquipment));
+    memset(equipment, 0, sizeof(LibCharacterEquipment));
     equipment->checksum_salt = resident_next_random_word();
     equipment->luck_checksum = luck_checksum(equipment);
     equipment->stamina_checksum = stamina_checksum(equipment);
@@ -4234,7 +4234,7 @@ void lib_init_character(LibCharacterRecord* record, LibCharacterEquipment* equip
 {
     s32 i;
 
-    memset_guess(record, 0, sizeof(LibCharacterRecord));
+    memset(record, 0, sizeof(LibCharacterRecord));
     record->checksum_salt = resident_next_random_word();
     record->level_checksum = level_checksum(record);
     record->flags_experience_checksum = flags_experience_checksum(record);
@@ -4287,7 +4287,7 @@ void lib_init_character(LibCharacterRecord* record, LibCharacterEquipment* equip
     lib_character_set_effective_critical_rate(record, 0);
     lib_character_set_base_critical_rate(record, 0);
 
-    memset_guess(equipment, 0, sizeof(LibCharacterEquipment));
+    memset(equipment, 0, sizeof(LibCharacterEquipment));
     equipment->checksum_salt = resident_next_random_word();
     equipment->luck_checksum = luck_checksum(equipment);
     equipment->stamina_checksum = stamina_checksum(equipment);
@@ -5202,7 +5202,7 @@ extern LibProtectedStatEntry* D_001B64B8;
  * @brief Read a code's record from the table at D_001B64B8, replacing it with random values when its checksum fails,
  * and scale two of its values by the character's maximum MP and HP (as percentages, at least the record's minimums).
  * @param code One-based record code, 1 through 154.
- * @param entry Character record, or null not to scale.
+ * @param record Character record, or null not to scale.
  * @param detail Nonzero to keep the first two values (randomized too) when the checksum fails; otherwise they become 0.
  * @param first Receives value 0x00, or null.
  * @param second Receives value 0x02, or null.
@@ -5214,7 +5214,7 @@ extern LibProtectedStatEntry* D_001B64B8;
  * @param eighth Receives value 0x06 scaled by the maximum HP, or null.
  * @return Nonzero when the code is in range.
  */
-u8 func_004095C0(s32 code, FieldRecord* entry, void* detail, s32* first, s32* second, s32* third, s32* fourth, s32* fifth,
+u8 func_004095C0(s32 code, LibCharacterRecord* record, void* detail, s32* first, s32* second, s32* third, s32* fourth, s32* fifth,
                  s32* sixth, s32* seventh, s32* eighth)
 {
     if (code - 1 < 0 || code - 1 >= 0x9A)
@@ -5274,9 +5274,8 @@ u8 func_004095C0(s32 code, FieldRecord* entry, void* detail, s32* first, s32* se
         }
     }
 
-    if (entry != 0)
+    if (record != 0)
     {
-        LibCharacterRecord* record = reinterpret_cast<LibCharacterRecord*>(entry);
         s32 hp_percent = value06;
         s32 mp_percent = value04;
         value06 = value06 * character_max_hp(record) / 100;
@@ -5428,7 +5427,7 @@ s32 LibCharacterEquipment::func_00409DA0(s32 id, s32 code, s32 amount, s32 repla
             if (skill >= 0 && lib_equipment_symbology_mastery(this, index) != 0 &&
                 lib_equipment_battle_skill_mastery(this, skill) != 0)
             {
-                func_0040A520(reinterpret_cast<FieldRecord*>(this), id, 0x90, amount, 0);
+                func_0040A520(this, id, 0x90, amount, 0);
             }
         }
 
@@ -5439,7 +5438,7 @@ s32 LibCharacterEquipment::func_00409DA0(s32 id, s32 code, s32 amount, s32 repla
             if (skill >= 0 && lib_equipment_symbology_mastery(this, index) != 0 &&
                 lib_equipment_battle_skill_mastery(this, skill) != 0)
             {
-                func_0040A520(reinterpret_cast<FieldRecord*>(this), id, 0x91, amount, 0);
+                func_0040A520(this, id, 0x91, amount, 0);
             }
         }
     }
@@ -5476,19 +5475,19 @@ s32 lib_learn_new_symbology(LibCharacterEquipment* equipment, s32 id, s32 code, 
 
 /**
  * @brief Run func_0040A9F0 for a code with flag 1, and again with flag 0 for codes 1 through 29 of code lists 2 and 9.
- * @param entry Protected entry record.
+ * @param equipment Character equipment record.
  * @param list_id One-based code list ID.
  * @param code Selected code.
  * @param first Passed through to func_0040A9F0.
  * @param second Passed through to func_0040A9F0.
  */
-void func_0040A520(FieldRecord* entry, s32 list_id, s32 code, s32 first, s32 second)
+void func_0040A520(LibCharacterEquipment* equipment, s32 list_id, s32 code, s32 first, s32 second)
 {
-    reinterpret_cast<LibCharacterEquipment*>(entry)->func_0040A9F0(list_id, code, 1, first, second);
+    equipment->func_0040A9F0(list_id, code, 1, first, second);
 
     if ((list_id == 2 || list_id == 9) && code > 0 && code < 30)
     {
-        reinterpret_cast<LibCharacterEquipment*>(entry)->func_0040A9F0(list_id, code, 0, first, second);
+        equipment->func_0040A9F0(list_id, code, 0, first, second);
     }
 }
 
@@ -5531,7 +5530,7 @@ void lib_learn_symbology(LibCharacterEquipment* equipment, s32 id, s32 code, s32
         }
     }
 
-    func_0040A520((FieldRecord*)equipment, id, code, level, 1);
+    func_0040A520(equipment, id, code, level, 1);
 }
 
 /**
@@ -5713,10 +5712,10 @@ s32 func_0040AF10(s32 id, s32 code)
     return -1;
 }
 
-/** @brief Free the allocation func_0040AFA0 made. */
-void func_0040AF80(void)
+/** @brief Free the allocation lib_load_game_tables made. */
+void lib_free_game_tables(void)
 {
-    free_guess(D_001B64AC);
+    free(D_001B64AC);
 }
 
 // TODO: the compiler emits its out-of-line copies of inline destructors with whatever inline depth is set here at

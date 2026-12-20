@@ -160,19 +160,19 @@ public:
     s32 key;
     u32 mode;
     s32 state;
-    u32 unk1050;
+    u32 event_value;
     s16 unk1054;
     s16 unk1056;
     u32 unk1058;
     u8 unk105c;
     u8 unk105d;
-    u8 unk105e;
+    u8 voice_pending;
     u8 unk105f;
     u8 unk1060;
-    u8 unk1061;
-    u8 unk1062;
-    u8 unk1063;
-    u8 unk1064;
+    u8 event_pending;
+    u8 event_wait_pending;
+    u8 page_wait_pending;
+    u8 waiting;
 };
 
 #endif

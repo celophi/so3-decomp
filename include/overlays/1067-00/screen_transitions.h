@@ -19,7 +19,7 @@ class LibImageCapture;
 s32 is_transition_running(FieldColorTransition* transition);
 
 /* Lib.bin data, not owned by this overlay: GS register values passed to resident_packet_set_alpha_2. */
-extern u64 D_4ED330[];
+extern u64 g_normal_blend_alpha[];
 
 /**
  * Transition shapes: a full-screen rectangle, a rotated strip over the corner points, or a fan out of the centre.

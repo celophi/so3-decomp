@@ -88,7 +88,7 @@ void lib_build_projective_shadow_matrix(LibMatrix44Value* output, const FieldVec
  * @param first Second point.
  * @param second Third point.
  */
-void func_004CC7A0(float* plane, const float* origin, const float* first, const float* second);
+void lib_plane_from_points(float* plane, const float* origin, const float* first, const float* second);
 
 /** Local perspective volume used by visibility tests. */
 struct LibProjectionVolume

@@ -39,9 +39,9 @@
 
 void lib_quaternion_from_axis_angle(FieldVec4B* output, const LibVector4* axis_angle);
 
-void func_004CF1C0(const LibMatrix44Value* input, LibMatrix44Value* output);
+void lib_invert_matrix(const LibMatrix44Value* input, LibMatrix44Value* output);
 
-void func_004CFF80(LibMatrix44Value* matrix);
+void lib_clear_matrix(LibMatrix44Value* matrix);
 
 // TODO: The target unrolls the recursion eight calls deep and calls the node count getter's out-of-line copy (kept
 // in text_0046AE20) at the last level, so the getter is inline in this unit and auto inlining runs at depth eight.
@@ -112,12 +112,12 @@ void LibTransform::update()
  * @brief Mark the inverse as rebuilt and invert the transposed matrix, with the cheaper routine when the transform
  *        has no scale.
  */
-void LibTransform::func_004D9E70()
+void LibTransform::update_inverse()
 {
     LibVector4 error;
 
     vu0_start_microprogram_7f0_rows(&this->transform);
-    unk20e_2 = 1;
+    inverse_current = 1;
     vu0_wait_microprogram();
     vu0_scale_error_vf6();
     vu0_read_vf6(&error);
@@ -128,7 +128,7 @@ void LibTransform::func_004D9E70()
     }
     else
     {
-        func_004CF1C0(&transposed_transform, &inverse_transform);
+        lib_invert_matrix(&transposed_transform, &inverse_transform);
     }
 }
 
@@ -143,7 +143,7 @@ void LibTransform::copy_offset_transform_state(const LibTransform* source)
         draw_flags |= 0x20;
     }
 
-    func_004DA050(this, source->unk200);
+    lib_transform_set_visibility(this, source->unk200);
     func_00479090(&offset_translation, source->get_offset_translation());
     lib_rebuild_offset_transform(this);
     lib_transform_set_dirty(this, 1);
@@ -168,14 +168,14 @@ void LibVector4::func_004DA040(const LibVector4* input)
 }
 
 /**
- * @brief Store the local scalar and update its threshold flag.
+ * @brief Set the transform's visibility factor, the value animation channel kinds 22 to 24 drive.
  *
- * With LIB_DRAW_FLAG_0020 set, LIB_DRAW_FLAG_0040 marks a scalar below one half; under a parent the scalar is
- * first multiplied by the chain's combined factor (which already includes it).
+ * With LIB_DRAW_FLAG_0020 set, a factor below one half sets LIB_DRAW_FLAG_0040, which keeps the object from being
+ * drawn; under a parent the factor is first multiplied by the chain's combined factor (which already includes it).
  * @param object Transform receiver.
- * @param value Local scalar value.
+ * @param value Visibility factor, one for visible.
  */
-void func_004DA050(LibTransform* object, float value)
+void lib_transform_set_visibility(LibTransform* object, float value)
 {
     object->unk200 = value;
 
@@ -441,7 +441,7 @@ void LibTransform::update_transform_matrix()
     vu0_start_microprogram_728();
     unk20e_0 = 0;
     unk20e_1 = 0;
-    unk20e_2 = 0;
+    inverse_current = 0;
     matrix_ready = 1;
 
     if (parent_matrix != 0)
@@ -449,7 +449,7 @@ void LibTransform::update_transform_matrix()
         vu0_load_rows_vf1_vf3(parent_matrix);
         ee_prefetch(&offset_transform);
         vu0_start_microprogram_ae8();
-        unk20e_3 = 0;
+        max_scale_current = 0;
         transform_dirty = 0;
         unk51 = 1;
 
@@ -468,7 +468,7 @@ void LibTransform::update_transform_matrix()
     }
     else
     {
-        unk20e_3 = 0;
+        max_scale_current = 0;
         transform_dirty = 0;
         unk51 = 1;
         vu0_scale_rotation_rows();
@@ -490,7 +490,7 @@ static inline void rebuild_offset_transform(LibTransform* object)
     LibMatrix44Value scale;
     LibMatrix44Value rotation;
 
-    func_004CFF80(&scale);
+    lib_clear_matrix(&scale);
     scale.m[0][0] = object->offset_scale.x;
     scale.m[1][1] = object->offset_scale.y;
     scale.m[2][2] = object->offset_scale.z;
@@ -543,8 +543,8 @@ LibTransform::LibTransform()
     unk20c = 0x1FF;
     unk20e_0 = 0;
     unk20e_1 = 0;
-    unk20e_2 = 0;
-    unk20e_3 = 0;
+    inverse_current = 0;
+    max_scale_current = 0;
     unk20e_4 = 0;
     type_id = 2;
     *reinterpret_cast<unsigned __int128*>(&offset_translation) = 0;

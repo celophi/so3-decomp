@@ -106,7 +106,7 @@ void advance_selection(FieldRecordSelection* selection, s32 forward)
 s32 select_nonzero_entries(FieldRecordSelection* selection)
 {
     s32 index;
-    selection->records = reinterpret_cast<FieldRecord*>(g_menu_runtime->characters);
+    selection->records = g_menu_runtime->characters;
     selection->equipment = g_menu_runtime->equipment;
 
     if (selection->records == 0 || selection->equipment == 0)
@@ -116,7 +116,7 @@ s32 select_nonzero_entries(FieldRecordSelection* selection)
 
     for (index = 0; index < 8; index++)
     {
-        FieldRecord* record = &selection->records[index];
+        LibCharacterRecord* record = &selection->records[index];
         s32 character_id = record->character_id;
         s16 limit_type = record->stat_limit_type;
 
@@ -141,7 +141,7 @@ FieldRecordSelection::FieldRecordSelection()
 {
     records = 0;
     equipment = 0;
-    memset_guess(slots, 0, 8);
+    memset(slots, 0, 8);
     count = 0;
     current = -1;
     active = 0;

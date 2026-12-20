@@ -14,7 +14,7 @@
 
 class LibAnimation;
 class LibCamera;
-class LibCameraContext;
+class LibDisplay;
 class LibClass1728E0;
 class LibDisplayManager;
 class LibGridBase;
@@ -202,7 +202,7 @@ typedef struct LibKeyedVectorList
  * @param flag Nonzero to build the model packets straight away; boot always passes one.
  * @return One, or zero when the data has no object block or an object couldn't be created.
  */
-s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdateList* list, LibLightList* lights,
+s32 lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList* list, LibLightList* lights,
                                         LibDisplayManager* manager, LibRenderer* renderer, u8 flag);
 
 /**
@@ -316,10 +316,11 @@ char* lib_copy_entry_name(LibEntryManager* manager, s32 index, char* name);
 char* lib_copy_handle_entry_name(const LibEntryManager* manager, void* handle, char* name);
 
 /**
- * @brief Set resource state for eligible renderable entries.
- * @param manager Runtime resource-entry manager.
+ * @brief Write the 0x2E part markers (lib_model_set_part_markers) of every kind-1 or kind-8 model entry in state 0 or 2
+ *        whose metadata has neither flag 0x4000 nor 0x80.
+ * @param manager Scene.
  */
-void func_004724A0(LibEntryManager* manager);
+void lib_scene_set_part_markers(LibEntryManager* manager);
 
 /**
  * @brief Turn fogging on or off for the scene's models and its emitters' image models.
@@ -398,7 +399,7 @@ void lib_shadow_copy_set_plane(void* object, const unsigned __int128* value);
  */
 void func_004B3D80(LibAnimation* object, const void* target);
 
-    void func_0046B480(LibImageModel* holder, LibGridBase* reference);
+    void lib_image_model_hold(LibImageModel* holder, LibGridBase* reference);
 
 class LibLinkNodeArray;
 class LibTransform;
@@ -489,10 +490,11 @@ public:
     void lib_update_renderable_entries();
 
     /**
-     * @brief Pass every eligible renderable entry object to func_004A22C0, or clear bit 0 of its byte at 0xF.
-     * @param enable Nonzero to call func_004A22C0; zero to clear the bit.
+     * @brief Let every kind-1 or kind-8 model entry in state 0 or 2 that can stay still skip its per-frame
+     *        update (LibModelBase::set_kind_flag), or clear that skip bit on all of them.
+     * @param enable Nonzero to set the skip bit where allowed; zero to clear it.
      */
-    void func_00472720(s32 enable);
+    void skip_static_model_updates(s32 enable);
 
     /**
      * @brief Find the next kind-10 entry after the entry that owns a handle.

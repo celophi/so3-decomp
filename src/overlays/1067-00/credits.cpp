@@ -33,7 +33,7 @@ struct FieldMovieEndMarker
 };
 
 /** The end marker of the credits movie, an MPEG padding packet header. */
-extern FieldMovieEndMarker D_001B6018;
+extern FieldMovieEndMarker g_credits_movie_end_marker;
 
 extern LibCamera* g_scene_camera;
 
@@ -121,6 +121,9 @@ enum
     SAVE_PROMPT_VAR_RUNNING = 29
 };
 
+/** Script flag the menu camera sets when the record-only card menu is cancelled. */
+static const s32 SAVE_PROMPT_FLAG_RECORD_CANCELLED = 0x83E;
+
 /** @brief Destroy the object. */
 FieldSavePrompt::~FieldSavePrompt()
 {
@@ -184,7 +187,7 @@ void FieldSavePrompt::update()
             switch (script->variables[SAVE_PROMPT_VAR_ANSWER])
             {
             case 1:
-                set_runtime_flag(0x83E, 0);
+                set_runtime_flag(SAVE_PROMPT_FLAG_RECORD_CANCELLED, 0);
 
                 if (card_task != 0)
                 {
@@ -193,7 +196,8 @@ void FieldSavePrompt::update()
                     card_task = 0;
                 }
 
-                open_field_menu(g_field_context_ref->context->menu_camera, 7, 0x12, 0.0f);
+                open_field_menu(g_field_context_ref->context->menu_camera, FIELD_MENU_CARD,
+                                FIELD_MENU_CARD_LOAD | FIELD_MENU_CARD_RECORD_ONLY, 0.0f);
                 step = SAVE_PROMPT_MENU;
                 break;
             case 2:
@@ -233,7 +237,7 @@ void FieldSavePrompt::update()
     case SAVE_PROMPT_MENU:
         if (!context->state_flags.menu_open)
         {
-            if (test_script_flag(context->script, 0x83E))
+            if (test_script_flag(context->script, SAVE_PROMPT_FLAG_RECORD_CANCELLED))
             {
                 step = SAVE_PROMPT_ASK_RETRY;
             }
@@ -1733,7 +1737,7 @@ FieldCredits::~FieldCredits()
  * player in its own heap.
  * @param display Display context the lines are measured against.
  */
-FieldCredits::FieldCredits(LibCameraContext* display)
+FieldCredits::FieldCredits(LibDisplay* display)
 {
     this->display = display;
     music_line_container = 0;
@@ -1806,7 +1810,7 @@ FieldCredits::FieldCredits(LibCameraContext* display)
         movie->decoder.state->set_words(0x770, 0x800, 0xFFE3D0);
         movie->stream.unk24 = 0x1C000;
         movie->decoder.unk15E644 = 0;
-        FieldMovieEndMarker marker = D_001B6018;
+        FieldMovieEndMarker marker = g_credits_movie_end_marker;
         LibMoviePlayer* player = movie;
         player->unk15E797 = 1;
 
@@ -1906,9 +1910,9 @@ void FieldPanelTransform::build_packet(const void* matrix, void* context)
         return;
     }
 
-    panel->unk8c = !pending;
+    panel->draws_itself = !draws_panel;
 
-    if (pending)
+    if (draws_panel)
     {
         resident_packet_rewind(packet);
         u64* buffer = reinterpret_cast<u64*>(resident_packet_reserve(packet, 0));
@@ -1922,10 +1926,10 @@ void FieldPanelTransform::build_packet(const void* matrix, void* context)
         args.depth = container->depth + panel->depth_offset;
         args.colors = panel->colors;
         args.alpha = container->alpha * panel->draw_alpha / 128.0f;
-        args.unk84 = panel->unk84;
-        args.unk8b = panel->unk8b;
-        args.unk8a = panel->unk8a;
-        u8* end = func_004C4B90(panel, reinterpret_cast<u8*>(buffer) + 0x10, &args);
+        args.fill_level = panel->fill_level;
+        args.depth_masked = panel->depth_masked;
+        args.dim_fill = panel->dim_fill;
+        u8* end = lib_panel_write_packet(panel, reinterpret_cast<u8*>(buffer) + 0x10, &args);
         resident_packet_align_cursor(packet, end);
         quadwords = resident_packet_end_unmask_path3(packet);
         *direct = VIF_DIRECTHL(quadwords - 2);
@@ -1984,5 +1988,5 @@ FieldPanelTransform::FieldPanelTransform()
     set_type_id(0x6FF9);
     packet = 0;
     panel = 0;
-    pending = 0;
+    draws_panel = 0;
 }

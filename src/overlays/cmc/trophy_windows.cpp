@@ -1,8 +1,9 @@
 #include "include_asm.h"
 #include "overlays/cmc/cmc.h"
+#include "overlays/1067-00/field_settings.h"
 #include "main/utility.h"
 
-extern FieldWindowRuntime* g_menu_runtime;
+extern FieldMenuRuntime* g_menu_runtime;
 
 void func_420D20(LibMarker* object, u32 color);
 
@@ -99,13 +100,13 @@ u8 TrophySkipConfirmWindow::on_confirm()
     if (selector->get_selection() == 0)
     {
         set_input_locked(1);
-        set_state(0xFF, 0x40);
+        set_state(FIELD_MENU_CLOSE, FIELD_MENU_CLOSE_WITHOUT_FADE);
         unka8->unk54 = 0;
-        ResidentCheckedRecord* record = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+        LibSystemSettings* settings = field_system_settings();
 
-        if (record != 0)
+        if (settings != 0)
         {
-            record->unk25_6 = 0;
+            settings->collection_loaded = 0;
         }
 
         unka8->func_003583B0();
@@ -232,7 +233,7 @@ TrophySkipConfirmWindow::~TrophySkipConfirmWindow()
 /** @brief While this is the focused window, colour each choice by its record state and move the marker. */
 void TrophySlotSelectWindow::update()
 {
-    if (g_menu_runtime->unk10->unk14->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
@@ -504,13 +505,13 @@ u8 TrophyNoDataConfirmWindow::on_confirm()
     if (selector->get_selection() == 0)
     {
         set_input_locked(1);
-        set_state(0xFF, 0x40);
+        set_state(FIELD_MENU_CLOSE, FIELD_MENU_CLOSE_WITHOUT_FADE);
         unka8->unk54 = 0;
-        ResidentCheckedRecord* record = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+        LibSystemSettings* settings = field_system_settings();
 
-        if (record != 0)
+        if (settings != 0)
         {
-            record->unk25_6 = 0;
+            settings->collection_loaded = 0;
         }
 
         unka8->func_003583B0();
@@ -670,13 +671,13 @@ TrophyLoadFailedWindow::~TrophyLoadFailedWindow()
 u8 TrophyLoadedWindow::on_confirm()
 {
     set_input_locked(1);
-    set_state(0xFF, 0x40);
+    set_state(FIELD_MENU_CLOSE, FIELD_MENU_CLOSE_WITHOUT_FADE);
     unka8->unk54 = 0;
-    ResidentCheckedRecord* record = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+    LibSystemSettings* settings = field_system_settings();
 
-    if (record != 0)
+    if (settings != 0)
     {
-        record->unk25_6 = 1;
+        settings->collection_loaded = 1;
     }
 
     unka8->func_003583B0();
@@ -709,7 +710,7 @@ TrophyLoadedWindow::~TrophyLoadedWindow()
 /** @brief Once this is the focused window and the linked object has finished, hide the window and request the follow-up window its result codes select. */
 void TrophyCheckingWindow::update()
 {
-    if (g_menu_runtime->unk10->unk14->get_focus_window() == this)
+    if (g_menu_runtime->manager->controller->get_focus_window() == this)
     {
         CardTask* result = unkac;
 

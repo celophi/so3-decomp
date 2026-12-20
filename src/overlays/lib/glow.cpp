@@ -111,7 +111,7 @@ void LibGlowPass::build_packet(const void* matrix, void* context)
     s32 log2 = 8;
     u8 cleared = 0;
     u32 addresses[8];
-    LibTextureRequest request;
+    LibImageInfo request;
     owner = (LibUpdateList*)g_renderer;
     g_texture_cache->stamp = 1;
     LibDisplayArea* area = &display->display_area;
@@ -135,7 +135,7 @@ void LibGlowPass::build_packet(const void* matrix, void* context)
         for (s32 i = 0; i < levels; i++)
         {
             s32 width = size < 0x40 ? 0x40 : size;
-            request.size = (low_precision == 0 ? 4 : 2) * (width * width);
+            request.data_size = (low_precision == 0 ? 4 : 2) * (width * width);
             request.width = size < 0x40 ? 0x40 : size;
             request.height = size;
             request.width_log2 = log2;
@@ -268,7 +268,7 @@ void LibGlowPass::build_packet(const void* matrix, void* context)
         if (level == 0)
         {
             u32 base = (u32)(display->func_004DBC70() << 13) >> 8;
-            tex0 = (s64)(s32)(area->unk10 << 20 | (base | (area->width / 64) << 14) | 0x28000000) |
+            tex0 = (s64)(s32)(area->pixel_format << 20 | (base | (area->width / 64) << 14) | 0x28000000) |
                    (0x8000ULL << 16 | 6ULL << 32);
         }
         else
@@ -657,9 +657,9 @@ void LibBlurPass::build_packet(const void* matrix, void* context)
     {
         for (s32 i = 0; i < levels; i++)
         {
-            LibTextureRequest request;
+            LibImageInfo request;
             s32 width = size < 0x40 ? 0x40 : size;
-            request.size = (low_precision == 0 ? 4 : 2) * (width * width);
+            request.data_size = (low_precision == 0 ? 4 : 2) * (width * width);
             request.width = size < 0x40 ? 0x40 : size;
             request.height = size;
             request.psm = psm;
@@ -744,7 +744,7 @@ void LibBlurPass::build_packet(const void* matrix, void* context)
         if (level == 0)
         {
             u32 base = (u32)(display->func_004DBC70() << 13) >> 8;
-            tex0 = (s64)(s32)(area->unk10 << 20 | (base | (area->width / 64) << 14) | 0x28000000) |
+            tex0 = (s64)(s32)(area->pixel_format << 20 | (base | (area->width / 64) << 14) | 0x28000000) |
                    (0x8000ULL << 16 | 6ULL << 32);
         }
         else

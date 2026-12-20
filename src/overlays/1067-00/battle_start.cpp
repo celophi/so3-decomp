@@ -151,8 +151,8 @@ static inline s32 music_waiting(ResidentSound* sound)
  */
 static inline void reset_storage(FieldLoaderStorage* storage, bool reset_setup)
 {
-    memset_guess(storage->commands, 0, sizeof(storage->commands));
-    memset_guess(storage->positions, 0, sizeof(storage->positions));
+    memset(storage->commands, 0, sizeof(storage->commands));
+    memset(storage->positions, 0, sizeof(storage->positions));
     storage->position_count = 0;
     storage->command_count = 0;
     storage->battle_result = 0;
@@ -442,7 +442,7 @@ void FieldBattleStart::update()
         source = source ? source : preloader->requests->buffer_base;
         FlushCache(0);
         u32 data = source + aligned_resource_size(FIELD_BATTLE_RESOURCE_MAIN);
-        memcpy_guess(reinterpret_cast<void*>(buffer), reinterpret_cast<const void*>(data), aligned_resource_size(FIELD_BATTLE_RESOURCE_DATA));
+        memcpy(reinterpret_cast<void*>(buffer), reinterpret_cast<const void*>(data), aligned_resource_size(FIELD_BATTLE_RESOURCE_DATA));
         u32 options = flags >> 8;
         LibBattleSetup* setup = &storage->battle_setup;
 

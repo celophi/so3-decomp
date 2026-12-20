@@ -268,28 +268,28 @@ void LibMessageWindow::update_and_draw(bool first, bool second, bool third)
         unk105d = 0;
     }
 
-    if (unk105e)
+    if (voice_pending)
     {
         on_voice_code(unk1054, unk1056, unk1058);
-        unk105e = 0;
+        voice_pending = 0;
     }
 
-    if (unk1061)
+    if (event_pending)
     {
-        on_event_code(unk1050);
-        unk1061 = 0;
+        on_event_code(event_value);
+        event_pending = 0;
     }
 
-    if (unk1062)
+    if (event_wait_pending)
     {
-        on_event_wait_code(unk1050);
-        unk1062 = 0;
+        on_event_wait_code(event_value);
+        event_wait_pending = 0;
     }
 
-    if (unk1063)
+    if (page_wait_pending)
     {
         on_page_wait();
-        unk1063 = 0;
+        page_wait_pending = 0;
     }
 
     if (unk105f)
@@ -372,13 +372,13 @@ s32 LibMessageWindow::setup(u32 source, s32 key, u32 mode, float x, float y, flo
     lib_container_attach_widget(this, &unka6c);
     lib_container_attach_widget(this, &wait_icon);
     state = 0;
-    unk1064 = 0;
-    unk1063 = 0;
-    unk1062 = 0;
-    unk1061 = 0;
+    waiting = 0;
+    page_wait_pending = 0;
+    event_wait_pending = 0;
+    event_pending = 0;
     unk1060 = 0;
     unk105f = 0;
-    unk105e = 0;
+    voice_pending = 0;
     unk105d = 0;
     unk105c = 0;
     return 1;
@@ -387,8 +387,8 @@ s32 LibMessageWindow::setup(u32 source, s32 key, u32 mode, float x, float y, flo
 /** @brief Flag a page wait for the window's on_page_wait hook and set its flag byte at 0x1064. */
 void LibMessageWindowText::notify_page_wait()
 {
-    owner->unk1063 = 1;
-    owner->unk1064 = 1;
+    owner->page_wait_pending = 1;
+    owner->waiting = 1;
 }
 
 /**
@@ -397,9 +397,9 @@ void LibMessageWindowText::notify_page_wait()
  */
 void LibMessageWindowText::notify_event_wait_code(u32 value)
 {
-    owner->unk1062 = 1;
-    owner->unk1050 = value;
-    owner->unk1064 = 1;
+    owner->event_wait_pending = 1;
+    owner->event_value = value;
+    owner->waiting = 1;
 }
 
 /**
@@ -408,8 +408,8 @@ void LibMessageWindowText::notify_event_wait_code(u32 value)
  */
 void LibMessageWindowText::notify_event_code(u32 value)
 {
-    owner->unk1061 = 1;
-    owner->unk1050 = value;
+    owner->event_pending = 1;
+    owner->event_value = value;
 }
 
 /**
@@ -423,7 +423,7 @@ void LibMessageWindowText::notify_voice_code(s16 first, s16 second, u32 third)
     owner->unk1054 = first;
     owner->unk1056 = second;
     owner->unk1058 = third;
-    owner->unk105e = 1;
+    owner->voice_pending = 1;
 }
 
 /** @brief Flag the end of the text for the window's on_text_end hook. */

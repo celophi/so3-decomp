@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "main/release_queue.h"
 #include "main/resident_data.h"
+#include "overlays/lib/save_data.h"
 #include "overlays/1067-00/menu_camera.h"
 #include "overlays/1067-00/battle_resource_preloader.h"
 #include "overlays/1067-00/field_change.h"
@@ -61,7 +62,12 @@ void FieldMenuCamera::release()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-/** Partial resident entry 2: the party's 0xC4-byte character records. */
+/**
+ * @brief Add a position to the loader storage's saved positions.
+ * @param storage Loader storage.
+ * @param position Position, with the object's ID in w.
+ * @return False when the storage is full.
+ */
 static inline bool add_position(FieldLoaderStorage* storage, const FieldVec4A& position)
 {
     if (storage->position_count >= 0x100)
@@ -118,11 +124,11 @@ void open_field_menu(void* object, s32 requested_menu, s32 argument, float fade_
         camera->party_ids[i] = party[i].character_id;
     }
 
-    camera->unk51_3 = 1;
+    camera->menu_opened = 1;
     FieldLoaderStorage* storage = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(directory, 6));
     storage->state = 0;
-    memset_guess(storage->commands, 0, sizeof(storage->commands));
-    memset_guess(storage->positions, 0, sizeof(storage->positions));
+    memset(storage->commands, 0, sizeof(storage->commands));
+    memset(storage->positions, 0, sizeof(storage->positions));
     storage->position_count = 0;
     storage->command_count = 0;
     storage->battle_result = 0;
@@ -260,14 +266,14 @@ static inline void restore_screen_pass(const LibRendererPass* saved, LibRenderer
 }
 
 /**
- * @brief Close the menu and restore the field.
- * @param arg Restore flags: bit 0 starts the post-menu object, bit 1 resets the field state, bit 3 fades in, with
- *        bit 2 marking resident entry 4.
+ * @brief Close the menu and restore the field: leave the field program when the startup load was cancelled, restart the
+ *        field state after a load, and fade the field back in unless the screen should stay black.
+ * @param arg FieldMenuResult bits.
  */
 void FieldMenuCamera::on_notify(void* arg)
 {
     u32 flags = reinterpret_cast<u32>(arg);
-    unk51_5 = 1;
+    menu_closed = 1;
     create_screen_text_drawer(g_field_context_ref->context->loader);
     g_link_ground = &g_field_context_ref->context->loader->ground;
     g_texture_cache->reset();
@@ -285,19 +291,19 @@ void FieldMenuCamera::on_notify(void* arg)
         context->wait_skip_count = 10;
     }
 
-    if (flags & 1)
+    if (flags & FIELD_MENU_RESULT_CANCELLED)
     {
-        ResidentCheckedRecord* record =
-            reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+        LibSystemSettings* record =
+            reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
 
-        if (static_cast<u8>(record->unk25_4_5) == 1)
+        if (static_cast<u8>(record->continue_selected) == 1)
         {
             g_update_list->append_node(new (0) FieldProgramExit, -1);
             return;
         }
     }
 
-    if (flags & 2)
+    if (flags & FIELD_MENU_RESULT_GAME_LOADED)
     {
         if (g_field_context_ref->context->item_panel)
         {
@@ -313,12 +319,12 @@ void FieldMenuCamera::on_notify(void* arg)
         }
     }
 
-    if (flags & 8)
+    if (flags & FIELD_MENU_RESULT_KEEP_BLACK)
     {
         start_screen_transition(g_field_context_ref->context->script, 0, 0x80000000, 0x80000000, 0, 0, 0,
                       0.0f, 0.0f, 0.0f);
 
-        if (flags & 4)
+        if (flags & FIELD_MENU_RESULT_RECORD_CANCELLED)
         {
             FieldRuntimeValues* saved = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
             saved->flags[0x107] = (saved->flags[0x107] & ~0x40) | 0x40;
@@ -331,7 +337,7 @@ void FieldMenuCamera::on_notify(void* arg)
         g_field_context_ref->context->effects->set_objects_hidden(0);
         g_field_context_ref->context->object_manager->list_head()->set_actors_visible(2, 0);
 
-        if (!(flags & 0xA))
+        if (!(flags & (FIELD_MENU_RESULT_GAME_LOADED | FIELD_MENU_RESULT_KEEP_BLACK)))
         {
             start_screen_transition(g_field_context_ref->context->script, 0, 0x80000000, 0, 0, 0, 0, 8.0f,
                           0.0f, 0.0f);
@@ -344,7 +350,7 @@ void FieldMenuCamera::on_notify(void* arg)
     g_field_context_ref->context->camera->set_pixel_aspect(0);
     g_field_context_ref->context->camera->fit_screen_bounds();
 
-    if (unk51_3)
+    if (menu_opened)
     {
         FieldBattleResourcePreloader* preloader = g_field_context_ref->context->battle_preloader;
 
@@ -360,8 +366,8 @@ void FieldMenuCamera::on_notify(void* arg)
 
     if (override_map_mode)
     {
-        ResidentCheckedRecord* record =
-            reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+        LibSystemSettings* record =
+            reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
         record->map_mode = saved_map_mode;
         override_map_mode = false;
     }
@@ -386,11 +392,11 @@ enum FieldDrawDepth
 /** @brief Run the menu fade in and out, and open the menu when its button is pressed. */
 void FieldMenuCamera::update()
 {
-    if (unk51_5 && !keep_menu_active)
+    if (menu_closed && !keep_menu_active)
     {
         g_field_context_ref->context->state_flags.menu_active = false;
         g_field_context_ref->context->state_flags.menu_open = false;
-        unk51_5 = false;
+        menu_closed = false;
     }
 
     ResidentContext* context = g_field_context_ref->context;
@@ -486,8 +492,8 @@ void FieldMenuCamera::update()
 
             if (override_map_mode)
             {
-                ResidentCheckedRecord* record =
-                    reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+                LibSystemSettings* record =
+                    reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
                 saved_map_mode = record->map_mode;
                 record->map_mode = 1;
             }
@@ -521,7 +527,7 @@ void FieldMenuCamera::update()
     else
     {
         FieldActor* focus = context->player;
-        u32 pressed = context->input->pressed[0] & (g_field_context_ref->settings_record->menu_button & 0xFFFF);
+        u32 pressed = context->input->pressed[0] & (g_field_context_ref->settings_record->alternate_buttons & 0xFFFF);
 
         if (pressed && focus->is_active() && !focus->has_actor_flags(ACTOR_FLAG_ON_EDGE))
         {
@@ -569,9 +575,9 @@ FieldMenuCamera::FieldMenuCamera()
     requested_menu = 1;
     invention_info_open = false;
     open_requested = false;
-    unk51_3 = false;
+    menu_opened = false;
     fading = false;
-    unk51_5 = false;
+    menu_closed = false;
     keep_menu_active = false;
     screen_passes_cleared = false;
     override_map_mode = false;

@@ -8,8 +8,8 @@
 struct LibItemCodeWidget;
 struct LibDetailCodeWidget;
 
-/** Four-byte factor record of the D_00504AA0 table, indexed by factor ID minus one. */
-typedef struct LibRecord504AA0
+/** Price and properties of an item factor, listed at g_factor_records by factor ID minus one. */
+typedef struct LibFactorRecord
 {
     u32 price : 20;
     u32 unk14 : 5;
@@ -17,14 +17,14 @@ typedef struct LibRecord504AA0
     u32 unk1a : 2;
     u32 dropped : 1;
     u32 unk1d : 3;
-} LibRecord504AA0;
+} LibFactorRecord;
 
 /**
- * @brief Look up one of the eleven codes at D_00505620 by its one-based position.
- * @param id One-based position, 1 to 11.
- * @return The code, or zero for an invalid position.
+ * @brief Get the shop ID of a dynamic shop.
+ * @param shop One-based dynamic shop number, 1 to 11.
+ * @return The shop ID, or zero for an invalid number.
  */
-s32 func_0040B330(s32 id);
+s32 lib_dynamic_shop_id(s32 shop);
 
 /**
  * @brief Calculate an item type's catalog price: its base price plus the price of each of its factors.
@@ -61,11 +61,7 @@ s32 lib_item_code_init_rectangle(LibItemCodeWidget* object, float x, float y, fl
  */
 s32 lib_detail_code_init_rectangle(LibDetailCodeWidget* object, u16 code, u8 variation, u8 flag, float x, float y, float width, float height);
 
-/** Code lists that func_0040AFA0 points into its loaded resource. */
-
-/** Code tables that func_0040AFA0 points into its loaded resource. */
-
-extern const LibRecord504AA0 D_00504AA0[];
+extern const LibFactorRecord g_factor_records[];
 struct LibTextExtent;
 
 /** Item code widget with MAIN vtable at 0x172410. */

@@ -458,8 +458,8 @@ void LibWidgetAggregate::configure_layout(s32 count, s32 columns, s32 visible_ro
     underline_width = selection_underline.rect.width;
     pad_port = 0;
     choice_buttons = 3;
-    unk317 = 0;
-    unk318 = 0;
+    rows_shown = 0;
+    refresh_pending = 0;
 }
 
 // TODO: the compiler emits its out-of-line copies of inline destructors with whatever inline depth is set here at

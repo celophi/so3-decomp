@@ -89,12 +89,18 @@ enum FieldMainMenuText
     MAIN_MENU_TEXT_TITLE = 0xBB8,
     MAIN_MENU_TEXT_FIRST_HELP = 0xBBA,
     MAIN_MENU_TEXT_FIRST_COMMAND = 0xBC4,
+    MAIN_MENU_TEXT_HP = 0xBCE,
+    MAIN_MENU_TEXT_MP = 0xBCF,
+    MAIN_MENU_TEXT_LEVEL = 0xBD0,
+    MAIN_MENU_TEXT_NEXT = 0xBD1,
     MAIN_MENU_TEXT_FIRST_INFO_LABEL = 0xBD2,
     MAIN_MENU_TEXT_SAVE = 0xBD6,
     MAIN_MENU_TEXT_LOAD = 0xBD7,
     MAIN_MENU_TEXT_TACTICS = 0xBD8,
     MAIN_MENU_TEXT_REPLACE = 0xBD9,
     MAIN_MENU_TEXT_FORMATION = 0xBDA,
+    MAIN_MENU_TEXT_EMPTY = 0xBDB,
+    MAIN_MENU_TEXT_HELP_START = 0xBDE,
     MAIN_MENU_TEXT_FIRST_CATEGORY = 0xBDF,
     MAIN_MENU_TEXT_DICTIONARY = 0xBE4,
     MAIN_MENU_TEXT_NONE = 0xBE5,
@@ -631,7 +637,7 @@ s32 FieldCommunicatorNoticeWindow::create_widgets(u32 slot)
     }
 
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 500.0f, 112.0f, 88.0f);
-    panel->unk8a = 1;
+    panel->dim_fill = 1;
     panel->needs_redraw = 1;
     lib_container_attach_widget(FieldMenuWindow::window_container, panel);
     panels.append_panel(panel);
@@ -783,7 +789,7 @@ static inline void highlight_category(FieldDictionaryCategoryWindow* window, u16
 static inline void fill_list(FieldDictionaryCategoryWindow* window)
 {
     u16 category = window->selector->get_selection();
-    memset_guess(window->controller->term_codes, 0, sizeof(window->controller->term_codes));
+    memset(window->controller->term_codes, 0, sizeof(window->controller->term_codes));
     u16 count = window->collect_terms(category);
     FieldDictionaryListWindow* list = static_cast<FieldDictionaryListWindow*>(window->get_next_window());
 
@@ -797,13 +803,13 @@ static inline void fill_list(FieldDictionaryCategoryWindow* window)
 union FieldPanelColors
 {
     unsigned __int128 packed;
-    LibWidgetColors4C5590 colors;
+    LibPanelColors colors;
 } __attribute__((aligned(16)));
 
 extern const FieldPanelColors g_term_title_colours;
 
 // TODO: LibMessageWindow::setup takes key and mode before the floats, but this call only matches with them after.
-s32 func_461FA0(LibMessageWindow* window, u32 source, float x, float y, float width, float height, s32 key, u32 mode, bool flag);
+s32 lib_message_window_setup(LibMessageWindow* window, u32 source, float x, float y, float width, float height, s32 key, u32 mode, bool flag);
 
 /**
  * Dictionary term window: the term's name and description over its explanation in a message window; vtable D_1540B0 in
@@ -1028,9 +1034,9 @@ void FieldDictionaryTermWindow::show_details(u32 visible)
         lib_text_set_resource(name, get_resource_slot(), term_code + DICTIONARY_TEXT_TITLE, 0);
         lib_text_set_resource(description, get_resource_slot(), term_code + DICTIONARY_TEXT_DESCRIPTION, 0);
         message = new (0) FieldAttachedMessageWindow(this);
-        func_461FA0(message, get_resource_slot(), 28.0f, 132.0f, 584.0f, 324.0f, term_code + DICTIONARY_TEXT_EXPLANATION, 0x10000, false);
+        lib_message_window_setup(message, get_resource_slot(), 28.0f, 132.0f, 584.0f, 324.0f, term_code + DICTIONARY_TEXT_EXPLANATION, 0x10000, false);
         LibMessageWindowText& text = message->text;
-        text.unk524 = text.unk52c = 0.0f;
+        text.base_char_delay = text.char_delay = 0.0f;
         lib_queue_display_object(g_field_runtime, message);
     }
     else if (message)
@@ -1317,7 +1323,7 @@ u8 FieldDictionaryListWindow::on_confirm()
 
     if (runtime_values)
     {
-        keys = reinterpret_cast<u16*>(reinterpret_cast<FieldRuntimeValues*>(runtime_values)->new_terms);
+        keys = reinterpret_cast<u16*>(runtime_values->new_terms);
     }
 
     saved_start[FieldMenuListNavigator::list_category] = FieldMenuListNavigator::top_row;
@@ -1330,7 +1336,7 @@ u8 FieldDictionaryListWindow::on_confirm()
     {
         if (runtime_values && keys && *key == code)
         {
-            remove_new_term(reinterpret_cast<FieldRuntimeValues*>(runtime_values), code);
+            remove_new_term(runtime_values, code);
         }
     }
 
@@ -1866,8 +1872,8 @@ s32 FieldDictionaryCategoryWindow::create_widgets(u32 slot)
         text->init_resource_rectangle(54.0f, y, 0.0f, 0.0f, slot, i + MAIN_MENU_TEXT_FIRST_CATEGORY, 0);
         text->set_scale(0.9f, 0.9f);
         lib_container_attach_widget(FieldMenuWindow::window_container, text);
-        reinterpret_cast<FieldCountedList*>(&texts)->append_text(text);
-        ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
+        texts.append_text(text);
+        FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
 
         if (display)
         {
@@ -2089,7 +2095,7 @@ s32 FieldTacticsChoiceWindow::create_resource_displays()
 {
     for (s32 i = 0; i < 3; i++)
     {
-        ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
+        FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
 
         if (!display)
         {
@@ -2401,7 +2407,7 @@ s32 FieldCardChoiceWindow::create_resource_displays()
 {
     for (s32 i = 0; i < 4; i++)
     {
-        ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
+        FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
 
         if (!display)
         {
@@ -2661,7 +2667,7 @@ s32 FieldMainMenuHelpWindow::create_widgets(u32 slot)
     title->init_resource_rectangle(16.0f, 6.0f, 0.0f, 0.0f, slot, MAIN_MENU_TEXT_TITLE, 0);
     lib_container_attach_widget(FieldMenuWindow::window_container, title);
     texts.append_text(title);
-    help->init_resource_rectangle(36.0f, 40.0f, 0.0f, 0.0f, slot, 0xBDE, 0);
+    help->init_resource_rectangle(36.0f, 40.0f, 0.0f, 0.0f, slot, MAIN_MENU_TEXT_HELP_START, 0);
     help->set_scale(0.65f, 0.65f);
     lib_container_attach_widget(FieldMenuWindow::window_container, help);
     texts.append_text(help);
@@ -2806,10 +2812,10 @@ static inline s32 checked_encounters(LibSystemSettings* settings)
  */
 s32 FieldMainMenuInfoWindow::encounter_count()
 {
-    LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(g_field_context_ref->settings_record);
+    LibSystemSettings* settings = g_field_context_ref->settings_record;
     u8 sealed;
 
-    if ((u8)settings->unk25_bit6 == false || checked_difficulty(settings) == false)
+    if ((u8)settings->collection_loaded == false || checked_difficulty(settings) == false)
     {
         sealed = 0;
     }
@@ -2851,7 +2857,7 @@ s32 FieldMainMenuInfoWindow::encounter_count()
     }
     else
     {
-        value = checked_encounters(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->settings_record));
+        value = checked_encounters(g_field_context_ref->settings_record);
     }
 
     return value;
@@ -2895,7 +2901,7 @@ void FieldMainMenuInfoWindow::update()
         return;
     }
 
-    duration->set_unk00(checked_play_time(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->settings_record)));
+    duration->set_unk00(checked_play_time(g_field_context_ref->settings_record));
     duration->set_seconds(duration->get_play_seconds());
     u32 hours = duration->hour_digit(0);
     LibNumberWidget* number = static_cast<LibNumberWidget*>(static_cast<FieldListNode*>(number_node_at(&numbers, 0))->value);
@@ -2917,7 +2923,7 @@ void FieldMainMenuInfoWindow::update()
     number = static_cast<LibNumberWidget*>(static_cast<FieldListNode*>(number_node_at(&numbers, 4))->value);
     number->numeric_value = seconds_units;
     number->needs_redraw = 1;
-    u32 fol = checked_fol(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->settings_record));
+    u32 fol = checked_fol(g_field_context_ref->settings_record);
     number = static_cast<LibNumberWidget*>(static_cast<FieldListNode*>(number_node_at(&numbers, 5))->value);
     number->numeric_value = fol;
     number->needs_redraw = 1;
@@ -2994,7 +3000,7 @@ s32 FieldMainMenuInfoWindow::create_widgets(u32 slot)
         texts.append_text(label);
         label->set_scale(0.95f, 0.95f);
         label->visible = 0;
-        ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
+        FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
 
         if (!display)
         {
@@ -3043,7 +3049,7 @@ s32 FieldMainMenuInfoWindow::create_widgets(u32 slot)
         separator->set_scale(0.95f, 0.95f);
     }
 
-    duration->set_unk00(checked_play_time(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->settings_record)));
+    duration->set_unk00(checked_play_time(g_field_context_ref->settings_record));
     duration->set_seconds(duration->get_play_seconds());
 
     for (s32 i = 0; i < 5; i++)
@@ -3086,7 +3092,7 @@ s32 FieldMainMenuInfoWindow::create_widgets(u32 slot)
         return 0;
     }
 
-    lib_numeric_widget_init_rectangle(fol, checked_fol(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->settings_record)), slot, 0, 250.0f, 12.0f,
+    lib_numeric_widget_init_rectangle(fol, checked_fol(g_field_context_ref->settings_record), slot, 0, 250.0f, 12.0f,
                                       126.0f, 24.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, fol);
     numbers.append_number(fol);
@@ -3276,7 +3282,7 @@ void FieldMainMenuPartyWindow::update()
 {
     for (s32 i = 0; i < PARTY_STATUS_ICON_COUNT; i++)
     {
-        ItemCreationOptionResourceDisplay* marker = status_icons[i];
+        FieldImageResourceWidget* marker = status_icons[i];
 
         if (marker)
         {
@@ -3387,7 +3393,7 @@ void FieldMainMenuPartyWindow::update()
  * @param display Resource display.
  * @param scale Horizontal and vertical scale.
  */
-static inline void set_display_scale(ItemCreationOptionResourceDisplay* display, float scale)
+static inline void set_display_scale(FieldImageResourceWidget* display, float scale)
 {
     display->animation.scale_y = scale;
     display->animation.scale_x = scale;
@@ -3400,7 +3406,7 @@ static inline void set_display_scale(ItemCreationOptionResourceDisplay* display,
  * @param x Horizontal scale.
  * @param y Vertical scale.
  */
-static inline void set_display_scale(ItemCreationOptionResourceDisplay* display, float x, float y)
+static inline void set_display_scale(FieldImageResourceWidget* display, float x, float y)
 {
     display->animation.scale_x = x;
     display->animation.scale_y = y;
@@ -3413,7 +3419,7 @@ static inline void set_display_scale(ItemCreationOptionResourceDisplay* display,
  * @param x Horizontal origin.
  * @param y Vertical origin.
  */
-static inline void set_display_origin(ItemCreationOptionResourceDisplay* display, float x, float y)
+static inline void set_display_origin(FieldImageResourceWidget* display, float x, float y)
 {
     display->animation.pivot_x = x;
     display->animation.pivot_y = y;
@@ -3506,7 +3512,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
 
         if (records[row].stat_limit_type == 0 && id != 0)
         {
-            ItemCreationOptionResourceDisplay* portrait = new (0) ItemCreationOptionResourceDisplay;
+            FieldImageResourceWidget* portrait = new (0) FieldImageResourceWidget;
             void* allocation;
 
             if (character_flags(&records[row]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04))
@@ -3550,16 +3556,16 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
                 switch (i)
                 {
                 case 0:
-                    label->init_resource_rectangle(94.0f, 50.0f + step * row, 0.0f, 0.0f, slot, 0xBD0, 0);
+                    label->init_resource_rectangle(94.0f, 50.0f + step * row, 0.0f, 0.0f, slot, MAIN_MENU_TEXT_LEVEL, 0);
                     break;
                 case 1:
-                    label->init_resource_rectangle(94.0f, 78.0f + step * row, 0.0f, 0.0f, slot, 0xBD1, 0);
+                    label->init_resource_rectangle(94.0f, 78.0f + step * row, 0.0f, 0.0f, slot, MAIN_MENU_TEXT_NEXT, 0);
                     break;
                 case 2:
-                    label->init_resource_rectangle(264.0f, 50.0f + step * row, 0.0f, 0.0f, slot, 0xBCE, 0);
+                    label->init_resource_rectangle(264.0f, 50.0f + step * row, 0.0f, 0.0f, slot, MAIN_MENU_TEXT_HP, 0);
                     break;
                 case 3:
-                    label->init_resource_rectangle(264.0f, 78.0f + step * row, 0.0f, 0.0f, slot, 0xBCF, 0);
+                    label->init_resource_rectangle(264.0f, 78.0f + step * row, 0.0f, 0.0f, slot, MAIN_MENU_TEXT_MP, 0);
                     break;
                 case 4:
                     label->init_resource_rectangle(358.0f, 50.0f + step * row, 0.0f, 0.0f, slot, MENU_TEXT_SLASH, 0);
@@ -3692,7 +3698,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
 
             for (s32 i = 0; i < 3; i++)
             {
-                ItemCreationOptionResourceDisplay* icon = new (0) ItemCreationOptionResourceDisplay;
+                FieldImageResourceWidget* icon = new (0) FieldImageResourceWidget;
                 icon->image_buffer = icons;
                 icon->image_slot = 0;
 
@@ -3753,7 +3759,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
                 return 0;
             }
 
-            empty->init_resource_rectangle(0.0f, step * row, row_width, step, slot, 0xBDB, 0);
+            empty->init_resource_rectangle(0.0f, step * row, row_width, step, slot, MAIN_MENU_TEXT_EMPTY, 0);
             empty->set_horizontal_align(1);
             empty->set_vertical_align(1);
             lib_container_attach_widget(FieldMenuWindow::window_container, empty);
@@ -3825,7 +3831,7 @@ FieldMainMenuPartyWindow::FieldMainMenuPartyWindow()
     character_count = 0;
     records = 0;
     record_inputs = 0;
-    memset_guess(character_ids, 0, sizeof(character_ids));
+    memset(character_ids, 0, sizeof(character_ids));
     stepper = 0;
     step = 0.0f;
     row_width = 0;
@@ -3839,7 +3845,7 @@ FieldMainMenuPartyWindow::FieldMainMenuPartyWindow()
     clip = 0;
     help_window = 0;
     scroll_row = 0;
-    memset_guess(unk10a, 0, sizeof(unk10a));
+    memset(unk10a, 0, sizeof(unk10a));
     unk108 = 0;
 
     for (s32 i = 0; i < PARTY_STATUS_ICON_COUNT; i++)
@@ -3874,7 +3880,7 @@ void FieldMainMenuCommandWindow::highlight_row(s32 selected)
 
     if (underline)
     {
-        reinterpret_cast<LibMarker*>(underline)->set_bright_color(MENU_TINT_HIGHLIGHT);
+        underline->set_bright_color(MENU_TINT_HIGHLIGHT);
     }
 
     for (; node; node = node->next, index++)
@@ -4304,7 +4310,7 @@ void FieldMainMenuCommandWindow::move_selection(u16 direction)
  */
 static inline void attach_row_extra(FieldMainMenuCommandWindow* window, FieldBufferSlots* buffers, void* allocation, float y)
 {
-    ItemCreationOptionResourceDisplay* extra = new (0) ItemCreationOptionResourceDisplay;
+    FieldImageResourceWidget* extra = new (0) FieldImageResourceWidget;
     extra->image_buffer = allocation;
     extra->image_slot = 0;
     extra->init_image_display(144.0f, y, field_find_resource_record(buffers, MENU_IMAGE_SUBMENU_MARK));
@@ -4329,7 +4335,7 @@ static inline FieldBufferSlots* window_buffers()
  */
 s32 FieldMainMenuCommandWindow::create_row_display(s16 row, float x, float y)
 {
-    ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
+    FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
 
     if (!display)
     {
@@ -4544,8 +4550,8 @@ public:
      */
     virtual s32 create_widgets(u32 slot);
 
-    ItemCreationOptionResourceDisplay* displays[3];
-    ItemCreationOptionResourceDisplay* banner;
+    FieldImageResourceWidget* displays[3];
+    FieldImageResourceWidget* banner;
     u32 unkb8;
 };
 
@@ -4557,7 +4563,7 @@ public:
 s32 FieldMainMenuBackdropWindow::create_widgets(u32 slot)
 {
     FieldMenuWindow::create_container(slot, 16.0f, 16.0f, 20);
-    banner = new (0) ItemCreationOptionResourceDisplay;
+    banner = new (0) FieldImageResourceWidget;
     banner->image_buffer = field_get_aligned_allocation(g_menu_runtime->buffers, MENU_SLOT_BANNER);
     banner->image_slot = MENU_SLOT_BANNER;
     banner->init_image_display(120.0f, 104.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_BANNER));
@@ -4591,9 +4597,9 @@ s32 FieldMainMenuBackdropWindow::create_widgets(u32 slot)
     }
 
     lib_container_attach_widget(FieldMenuWindow::window_container, banner);
-    displays[0] = new (0) ItemCreationOptionResourceDisplay;
-    displays[1] = new (0) ItemCreationOptionResourceDisplay;
-    displays[2] = new (0) ItemCreationOptionResourceDisplay;
+    displays[0] = new (0) FieldImageResourceWidget;
+    displays[1] = new (0) FieldImageResourceWidget;
+    displays[2] = new (0) FieldImageResourceWidget;
     void* allocation = field_get_aligned_allocation(g_menu_runtime->buffers, MENU_SLOT_STRIP);
     displays[0]->image_buffer = allocation;
     displays[1]->image_buffer = allocation;

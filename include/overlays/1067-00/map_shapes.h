@@ -25,13 +25,15 @@ struct LibUpdateList;
 void* find_camera_entry(struct FieldMapShapeChannel* object, struct FieldVec4A* query);
 
 /**
- * @brief Create specialized nodes for descriptors and mark their associated records.
- * @param object Receiver supplying shape data and the destination list.
+ * @brief Create a water node for each kind 1 descriptor in a shape tree and mark its records for testing every
+ *        third frame.
+ * @param object Map shape channel receiving the nodes.
  * @param shape First descriptor in the terminated array.
  */
-void create_descriptor_nodes(struct FieldMapShapeChannel* object, struct FieldShapeDescriptor* shape);
+void create_water_nodes(struct FieldMapShapeChannel* object, struct FieldShapeDescriptor* shape);
 
 class LibTransformOwner;
+class LibWaterGrid;
 
 /** Node for one map shape descriptor and its run of records, identified by MAIN vtable D_1515B0. */
 class FieldShapeNode : public FieldListObject
@@ -72,27 +74,30 @@ public:
     s32 record_index;
 };
 
-/** 0x24-byte specialized shape node, identified by MAIN vtable D_1515E0. */
-class FieldSpecializedShapeNode : public FieldShapeNode
+/**
+ * Node for a water shape (a kind 1 descriptor) and the water grid model under its transform; rigid bodies float on
+ * it. MAIN vtable D_1515E0.
+ */
+class FieldWaterShapeNode : public FieldShapeNode
 {
 public:
-    /** @brief Initialize the optional associated list node. */
-    FieldSpecializedShapeNode()
+    /** @brief Start with no water grid. */
+    FieldWaterShapeNode()
     {
-        unk20 = 0;
+        water_grid = 0;
     }
 
-    virtual ~FieldSpecializedShapeNode();
+    virtual ~FieldWaterShapeNode();
 
     /**
-     * @brief Bind shape data and find the transform's associated kind-seven node.
+     * @brief Bind shape data and find the water grid among the model's children (object kind 7).
      * @param shape Descriptor associated with the node.
      * @param data Shape data supplying the records.
      * @param index Starting record index.
      */
     virtual void bind_shape_data(FieldShapeDescriptor* shape, FieldShapeHeader* data, s32 index);
 
-    LibListObject* unk20;
+    LibWaterGrid* water_grid;
 };
 
 /** Camera zone: node for a descriptor of kind 0x40 + n, which selects the scene's camera "Camera" n + 1. */
@@ -194,7 +199,7 @@ public:
         shape.record_index = -1;
         // TODO: Only FieldVec4B's by-value assignment gives the extra stack copy, so unk10 may really be one.
         reinterpret_cast<FieldVec4B&>(shape.bounding_sphere) = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-        memset_guess(&label, 0, 0x14);
+        memset(&label, 0, 0x14);
         attachment = 0;
     }
 
@@ -291,7 +296,7 @@ public:
     FieldUpdateList attachments;
     FieldUpdateList mirror_nodes;
     FieldUpdateList camera_zone_nodes;
-    FieldUpdateList specialized_nodes;
+    FieldUpdateList water_nodes;
 };
 
 #endif

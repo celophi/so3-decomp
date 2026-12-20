@@ -24,7 +24,7 @@
  * @param output Destination array of three-vector records.
  * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
  */
-void LibHistoryReceiver441C40::func_00441C40(s32 capacity, LibHistoryOutput30* output, u32 stamp)
+void LibGrid170TrailView::func_00441C40(s32 capacity, LibHistoryOutput30* output, u32 stamp)
 {
     s32 samples = this->samples;
     s32 index = this->index;
@@ -1654,12 +1654,12 @@ void RowFillOwner::position_row(RowFillCell* cell, RowFillElement* row, s32 inde
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool copy_secondary_vector = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         copy_secondary_vector = true;
     }
@@ -1674,7 +1674,7 @@ void RowFillOwner::position_row(RowFillCell* cell, RowFillElement* row, s32 inde
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -1706,18 +1706,18 @@ void RowFillOwner::position_row(RowFillCell* cell, RowFillElement* row, s32 inde
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = source_cell->unk20;
+                    row->color = source_cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -1725,7 +1725,7 @@ void RowFillOwner::position_row(RowFillCell* cell, RowFillElement* row, s32 inde
         }
         else
         {
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -1734,18 +1734,18 @@ void RowFillOwner::position_row(RowFillCell* cell, RowFillElement* row, s32 inde
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = cell->unk20;
+                    row->color = cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -1754,18 +1754,18 @@ void RowFillOwner::position_row(RowFillCell* cell, RowFillElement* row, s32 inde
     }
     else
     {
-        s32 count = unk10 - 1;
+        s32 count = columns - 1;
 
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (copy_secondary_vector)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -1782,12 +1782,12 @@ void LibGridEmitter::func_00444BF0(LibGridElement40* cell, LibGridRow40* row, s3
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3C = unk3C;
+        cell->unk3C = secondary_emission_interval;
     }
 
     bool blend = false;
 
-    if (unk4D != 1 && unk4D != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         blend = true;
     }
@@ -1798,14 +1798,14 @@ void LibGridEmitter::func_00444BF0(LibGridElement40* cell, LibGridRow40* row, s3
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->unk20;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -1813,14 +1813,14 @@ void LibGridEmitter::func_00444BF0(LibGridElement40* cell, LibGridRow40* row, s3
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = *source;
+            row->position = *source;
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->unk20;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -2045,9 +2045,9 @@ void func_00444EB0(void* object, float value)
  * @param index Cell index.
  * @return The cell's address.
  */
-LibGridCell170* LibClass174240::func_00444EC0(s32 index)
+LibGridCell170* LibGrid170::func_00444EC0(s32 index)
 {
-    return &unk14[index];
+    return &cells[index];
 }
 
 void* func_00444EE0(void* object, s32 row, s32 column)
@@ -2090,42 +2090,42 @@ s32 func_00444F40(void* receiver)
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
  */
-void LibClass174240::resize(s32 rows, s32 columns)
+void LibGrid170::resize(s32 new_cell_count, s32 new_columns)
 {
-    unk14 = 0;
-    unk20 = 0;
-    delete[] unk18;
-    unk18 = new (0) LibGridCell170[rows + 2];
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (0) LibGridCell170[new_cell_count + 2];
 
-    if (unk18 == 0)
+    if (cell_storage == 0)
     {
         return;
     }
 
-    delete unk1c;
+    delete active;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -2134,58 +2134,58 @@ void LibClass174240::resize(s32 rows, s32 columns)
     }
     else
     {
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
 
-    if (columns > 1)
+    if (new_columns > 1)
     {
-        delete[] unk24;
-        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
+        delete[] row_storage;
+        row_storage = new (0) LibGridRowElement[new_cell_count * (new_columns - 1) + 2];
 
-        if (unk24 == 0)
+        if (row_storage == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
     else
     {
-        delete[] unk24;
-        unk24 = 0;
+        delete[] row_storage;
+        row_storage = 0;
     }
 
-    if (unk18 != 0)
+    if (cell_storage != 0)
     {
-        unk14 = unk18 + 1;
+        cells = cell_storage + 1;
     }
 
-    if (unk24 != 0)
+    if (row_storage != 0)
     {
-        unk20 = unk24 + 1;
+        rows = row_storage + 1;
     }
 
-    unk0c = rows;
-    unk10 = columns;
-    unk1c->clear();
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
 }
 
 /** @brief Construct the cell. */
@@ -2202,41 +2202,41 @@ LibGridCell170::~LibGridCell170()
  * @brief Copy another grid's size, emission settings and storage settings.
  * @param source Grid to copy.
  */
-void LibClass174120::copy_settings(const LibClass173A40* source)
+void LibScriptedParticles::copy_settings(const LibClass173A40* source)
 {
-    const LibClass174120* other = static_cast<const LibClass174120*>(source);
+    const LibScriptedParticles* other = static_cast<const LibScriptedParticles*>(source);
 
-    unk0c = other->unk0c;
-    unk10 = other->unk10;
-    resize(unk0c, unk10);
-    unk28 = other->unk28;
-    unk30 = other->unk30;
-    unk34 = other->unk34;
-    unk38 = other->unk38;
-    unk48 = other->unk48;
-    unk4c = other->unk4c;
-    unk4d = other->unk4d;
-    unk4e = other->unk4e;
-    unk4f = other->unk4f;
-    unk50 = other->unk50;
-    unk54 = other->unk54;
-    unk55 = other->unk55;
-    unk3c = other->unk3c;
-    unka0 = other->unka0;
-    unka4 = other->unka4;
-    unkb8 = other->unkb8;
-    unkbc = other->unkbc;
-    unkc0 = other->unkc0;
-    unkc4 = other->unkc4;
-    unkc8 = other->unkc8;
-    // TODO: As in LibClass177090::copy_settings, the copy marks its own storage borrowed by storing the same pointers
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
+    lights = other->lights;
+    colliders = other->colliders;
+    script_capacity = other->script_capacity;
+    script_length = other->script_length;
+    swirl = other->swirl;
+    // TODO: As in LibScriptedParticles140::copy_settings, the copy marks its own storage borrowed by storing the same pointers
     // back; I haven't found a helper form that loads unkb0 and unkb4 in this order.
-    u8* first = unkb0;
-    LibVectorEntry* second = unkb4;
-    unkc9 = 1;
-    unkb0 = first;
-    unkb4 = second;
-    unkc4 = 0;
+    u8* first = script_opcodes;
+    LibVectorEntry* second = script_operands;
+    borrowed_script = 1;
+    script_opcodes = first;
+    script_operands = second;
+    script_length = 0;
 }
 
 /**
@@ -2246,26 +2246,26 @@ void LibClass174120::copy_settings(const LibClass173A40* source)
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
+s32 LibScriptedParticles::func_00445950(s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
     LibVector4 scratch;
     LibVector4 corrected;
-    s32 index = unk2c;
-    s32 columns = unk10;
-    u64* words = unk1c->bits;
-    u64 mask = (u64)1 << (index & 63);
-    s32 word_index = index / 64;
+    s32 cursor = index;
+    s32 column_count = columns;
+    u64* words = active->bits;
+    u64 mask = (u64)1 << (cursor & 63);
+    s32 word_index = cursor / 64;
     u64 active_word;
-    s32 cells;
+    s32 cell_limit;
     active_word = words[word_index++];
-    cells = unk0c;
-    float limit = unk30;
-    bool trail = unk38 != 0.0f ? true : false;
+    cell_limit = cell_count;
+    float limit = emission_value;
+    bool trail = trail_spacing != 0.0f ? true : false;
 
-    while (consumed < capacity && index < cells)
+    while (consumed < capacity && cursor < cell_limit)
     {
-        u64 active = active_word & mask;
+        u64 live = active_word & mask;
         mask <<= 1;
 
         if (mask == 0)
@@ -2274,9 +2274,9 @@ s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
             active_word = words[word_index++];
         }
 
-        if (active == 0)
+        if (live == 0)
         {
-            index++;
+            cursor++;
             continue;
         }
 
@@ -2284,7 +2284,7 @@ s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
         LibVector4 first;
         LibVector4 delta;
         u8 stop_on_hit = 0;
-        LibGridCell170* element = &unk14[index];
+        LibGridCell170* element = &cells[cursor];
         LibGridParticleCell* cell = reinterpret_cast<LibGridParticleCell*>(element);
         void* acceleration = &cell->acceleration;
         void* position = &cell->position;
@@ -2303,9 +2303,9 @@ s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
 
                 while (state == 0)
                 {
-                    LibVectorEntry* arg = &unkb4[pc];
+                    LibVectorEntry* arg = &script_operands[pc];
 
-                    switch (unkb0[pc])
+                    switch (script_opcodes[pc])
                     {
                     case 1:
                         cell->velocity.packed = *(unsigned __int128*)arg;
@@ -2422,9 +2422,9 @@ s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
                         cell->wait_value = arg->w;
                         break;
                     case 29:
-                        if (unk48)
+                        if (primary_emitter)
                         {
-                            unk4f = (s32)arg->w;
+                            primary_emission_count = (s32)arg->w;
                             reinterpret_cast<LibGridEmitter*>(this)->func_004471B0((LibVector4*)position, (LibVector4*)velocity,
                                           (LibVector4*)acceleration, (LibVector4*)color);
                         }
@@ -2525,7 +2525,7 @@ s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
 
                     if (state == 2)
                     {
-                        unk1c->clear_bit(index);
+                        active->clear_bit(cursor);
                     }
                     else
                     {
@@ -2599,7 +2599,7 @@ s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
                 case 7:
                 {
                     LibVector4 local;
-                    vu0_particle_point_through(position, unk60, &local);
+                    vu0_particle_point_through(position, transform_rows, &local);
 
                     if (g_particle_step_ground->height(&local, 0) <= local.y)
                     {
@@ -2612,7 +2612,7 @@ s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
                 case 8:
                 {
                     LibVector4 local;
-                    vu0_particle_point_through(position, unk60, &local);
+                    vu0_particle_point_through(position, transform_rows, &local);
 
                     if (!(local.y < cell->wait_value))
                     {
@@ -2624,7 +2624,7 @@ s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
                 }
                 case 9:
                     if (g_grid_collider &&
-                        g_grid_collider->collide(unk60, reinterpret_cast<const LibVector4*>(position), lib_grid_particle_color(cell), travel, limit))
+                        g_grid_collider->collide(transform_rows, reinterpret_cast<const LibVector4*>(position), lib_grid_particle_color(cell), travel, limit))
                     {
                         wait = 0;
                     }
@@ -2641,7 +2641,7 @@ s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
             }
         }
 
-        if (unkc8)
+        if (swirl)
         {
             LibGridVector4* radius = &cell->radius;
             LibGridVector4* angle = &cell->angle;
@@ -2651,21 +2651,21 @@ s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
             vu0_particle_load_radius_velocity(radius_velocity);
             LibGridVector4* angle_velocity = &cell->angle_velocity;
             vu0_particle_load_angle_velocity(angle_velocity);
-            LibGridVector4* swirl = &cell->swirl;
+            LibGridVector4* cell_swirl = &cell->swirl;
             vu0_particle_swirl_advance(&cell->velocity);
             vu0_particle_store_radius(radius);
             vu0_particle_store_angle(angle);
             lib_compute_sine_cosine_pair(angle->floats[0], &first);
             lib_compute_sine_cosine_pair(angle->floats[1], &second);
             float x = first.z * (radius->floats[0] * second.z);
-            delta.x = x - swirl->floats[0];
-            swirl->floats[0] = x;
+            delta.x = x - cell_swirl->floats[0];
+            cell_swirl->floats[0] = x;
             float y = radius->floats[1] * first.w;
-            delta.y = y - swirl->floats[1];
-            swirl->floats[1] = y;
+            delta.y = y - cell_swirl->floats[1];
+            cell_swirl->floats[1] = y;
             float z = first.z * (radius->floats[2] * second.w);
-            delta.z = z - swirl->floats[2];
-            swirl->floats[2] = z;
+            delta.z = z - cell_swirl->floats[2];
+            cell_swirl->floats[2] = z;
             vu0_particle_load_swirl_delta(&delta);
             vu0_particle_load_radius_velocity(radius_velocity);
             vu0_particle_load_radius_acceleration(&cell->radius_acceleration);
@@ -2703,7 +2703,7 @@ s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
                 LibGridVector4* angles = &cell->unk120;
                 vu0_particle_load_spin_angles(angles);
                 vu0_particle_save_swirl_delta(&saved);
-                func_004CA090((FieldVec4A*)&rotation, angles->floats[0], angles->floats[1], angles->floats[2]);
+                lib_sine3((FieldVec4A*)&rotation, angles->floats[0], angles->floats[1], angles->floats[2]);
                 rotation.w = lib_sine_degree9(angles->floats[3]);
                 vu0_particle_load_swirl_delta(&saved);
                 vu0_particle_clear_script_force();
@@ -2732,20 +2732,20 @@ s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
         void* color_acceleration = &cell->color_acceleration;
         vu0_particle_load_color_acceleration(color_acceleration);
 
-        if (unkb8 && static_cast<LibLightPointerList*>(unkb8)->has_positional)
+        if (lights && static_cast<LibLightPointerList*>(lights)->has_positional)
         {
-            static_cast<LibLightPointerList*>(unkb8)->sum_lights((LibVector4*)position, (LibVector4*)velocity, &scratch);
+            static_cast<LibLightPointerList*>(lights)->sum_lights((LibVector4*)position, (LibVector4*)velocity, &scratch);
             vu0_particle_load_script_force(&scratch);
         }
 
         vu0_particle_step_scripted(color_acceleration);
         vu0_particle_store_position(output);
 
-        if (unkbc)
+        if (colliders)
         {
             vu0_particle_store_velocity(velocity);
 
-            if (func_0043CBF0(static_cast<LibColliderList*>(unkbc), (LibVector4*)position, (LibVector4*)output,
+            if (lib_collide_moving_point(static_cast<LibColliderList*>(colliders), (LibVector4*)position, (LibVector4*)output,
                               (LibVector4*)velocity, &scratch, &corrected))
             {
                 if (stop_on_hit)
@@ -2771,51 +2771,51 @@ s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
         if (trail)
         {
             vu0_particle_load_position(output);
-            vu0_particle_trail_start(unk38);
+            vu0_particle_trail_start(trail_spacing);
 
-            for (s32 i = 1; i < columns; i++)
+            for (s32 i = 1; i < column_count; i++)
             {
                 vu0_particle_trail_step(&output[i]);
             }
         }
 
-        if (unk50 && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        if (secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
             reinterpret_cast<LibGridEmitter*>(this)->func_00447330((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
 
-        output += columns;
-        consumed += columns;
-        index++;
+        output += column_count;
+        consumed += column_count;
+        cursor++;
     }
 
-    unk2c = index;
+    index = cursor;
     return consumed;
 }
 
 /**
  * @brief Set up a grid's particle pass: restart its index, copy the source's transposed matrix, refresh its colliders
  *        and force field (vf18 from the force, else zero), and load the pass constants (vf17, the frame delta in vf5,
- *        vf30 and the 255 colour limit in vf29). Vtable slot 0x0C of LibClass174120 and LibClass173F80.
+ *        vf30 and the 255 colour limit in vf29). Vtable slot 0x0C of LibScriptedParticles and LibSceneScriptedParticles.
  * @param source Transform the grid is attached to.
  */
-void LibClass174120::func_00446EA0(LibTransform* source)
+void LibScriptedParticles::func_00446EA0(LibTransform* source)
 {
-    unk2c = 0;
-    *(unsigned __int128*)&unk60[0] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
-    *(unsigned __int128*)&unk60[1] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
-    *(unsigned __int128*)&unk60[2] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
-    *(unsigned __int128*)&unk60[3] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
+    index = 0;
+    *(unsigned __int128*)&transform_rows[0] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
+    *(unsigned __int128*)&transform_rows[1] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
+    *(unsigned __int128*)&transform_rows[2] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
+    *(unsigned __int128*)&transform_rows[3] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
 
-    if (unkbc)
+    if (colliders)
     {
-        static_cast<LibColliderList*>(unkbc)->run_against(source);
+        static_cast<LibColliderList*>(colliders)->run_against(source);
     }
 
-    if (unkb8)
+    if (lights)
     {
-        static_cast<LibLightPointerList*>(unkb8)->transform_into(source);
-        vu0_load_grid_force_vf18(&static_cast<LibLightPointerList*>(unkb8)->ambient);
+        static_cast<LibLightPointerList*>(lights)->transform_into(source);
+        vu0_load_grid_force_vf18(&static_cast<LibLightPointerList*>(lights)->ambient);
     }
     else
     {
@@ -2831,12 +2831,12 @@ void LibClass174120::func_00446EA0(LibTransform* source)
 }
 
 /** @brief Free the storage unless it's borrowed, then destroy the grid. */
-LibClass174120::~LibClass174120()
+LibScriptedParticles::~LibScriptedParticles()
 {
-    if (!unkc9)
+    if (!borrowed_script)
     {
-        delete[] unkb0;
-        delete[] unkb4;
+        delete[] script_opcodes;
+        delete[] script_operands;
     }
 }
 
@@ -2848,24 +2848,24 @@ void LibClass174050::copy_settings(const LibClass173A40* source)
 {
     const LibClass174050* other = static_cast<const LibClass174050*>(source);
 
-    unk0c = other->unk0c;
-    unk10 = other->unk10;
-    resize(unk0c, unk10);
-    unk28 = other->unk28;
-    unk30 = other->unk30;
-    unk34 = other->unk34;
-    unk38 = other->unk38;
-    unk48 = other->unk48;
-    unk4c = other->unk4c;
-    unk4d = other->unk4d;
-    unk4e = other->unk4e;
-    unk4f = other->unk4f;
-    unk50 = other->unk50;
-    unk54 = other->unk54;
-    unk55 = other->unk55;
-    unk3c = other->unk3c;
-    unka0 = other->unka0;
-    unka4 = other->unka4;
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
 }
 
 void func_00447160(void* object, const void* source)
@@ -2918,7 +2918,7 @@ void LibGridEmitter::func_00447330(const LibVector4* position, LibVector4* first
  * @param output Output records, with each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to retain the saved xyz components in the first secondary element.
  */
-void LibGridReceiver447500::func_00447500(s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector)
+void LibGrid170FrameView::func_00447500(s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector)
 {
     s32 columns = this->columns;
     s32 index = this->index;
@@ -2985,7 +2985,7 @@ void LibGridReceiver447500::func_00447500(s32 capacity, LibGridOutputRecord* out
 
                 LibGridFrameMotion* state = &this->cells[index];
 
-                LibGridFrameVector* previous = &rows[index * (columns - 1)].unk30;
+                LibGridFrameVector* previous = &rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -3009,7 +3009,7 @@ void LibGridReceiver447500::func_00447500(s32 capacity, LibGridOutputRecord* out
         s32 consumed = 0;
         s32 frame_count = frame_header->frame_count;
         s32 loop_mode = frame_header->loop_mode;
-        s32 boundary_limit = (s32)unk30;
+        s32 boundary_limit = (s32)emission_value;
         float frame_seconds = 1.0f / 60.0f;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
@@ -3036,7 +3036,7 @@ void LibGridReceiver447500::func_00447500(s32 capacity, LibGridOutputRecord* out
 
                 LibGridFrameState* frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
                     lib_clear_grid_cell_bit(this->active, index);
                     index++;
@@ -3114,7 +3114,7 @@ void LibGridReceiver447500::func_00447500(s32 capacity, LibGridOutputRecord* out
 
                 LibGridFrameState* frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
                     lib_clear_grid_cell_bit(this->active, index);
                     index++;
@@ -3124,7 +3124,7 @@ void LibGridReceiver447500::func_00447500(s32 capacity, LibGridOutputRecord* out
                 frame->remaining_time -= g_frame_seconds;
 
                 s32 frame_index = frame->frame_index;
-                LibGridFrameVector* previous = &rows[index * (columns - 1)].unk30;
+                LibGridFrameVector* previous = &rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -3199,22 +3199,22 @@ s32 func_00447C90(void* object)
 }
 
 /** @brief Release the cells, the bit set and the secondary elements. */
-LibClass174240::~LibClass174240()
+LibGrid170::~LibGrid170()
 {
-    delete[] unk18;
-    delete unk1c;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
 }
 
 /**
  * @brief Copy another grid's size and resize this grid to match.
  * @param source Grid to copy.
  */
-void LibClass174240::copy_settings(const LibClass173A40* source)
+void LibGrid170::copy_settings(const LibClass173A40* source)
 {
-    unk0c = source->unk0c;
-    unk10 = source->unk10;
-    resize(unk0c, unk10);
+    cell_count = source->cell_count;
+    columns = source->columns;
+    resize(cell_count, columns);
 }
 
 float func_00447DC0(void* object)

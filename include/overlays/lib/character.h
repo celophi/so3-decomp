@@ -5,19 +5,20 @@
 #include "main/item_category.h"
 #include "main/main.h"
 
-struct FieldRecord;
 struct ItemCreationAllocationRecord;
 struct ItemCreationCategoryDefinition;
 struct LibFactorCounts;
-struct ResidentObject1B64F8;
 
 #define LIB_CODE_LIST_ENTRY_COUNT 32
 
 #define LIB_ALLOCATION_COUNT 3000
-#define LIB_GAME_STATE_RECORD0C_COUNT 38
-#define LIB_GAME_STATE_RECORD34_COUNT 12
-#define LIB_GAME_STATE_TIMER_COUNT 32
-#define LIB_GAME_STATE_BITSET_COUNT 11
+#define LIB_INVENTOR_COUNT 38
+#define LIB_FIRST_PARTY_INVENTOR 29
+#define LIB_WORKSHOP_COUNT 12
+#define LIB_WORKSHOP_LINE_COUNT 3
+#define LIB_LINE_INVENTOR_COUNT 3
+#define LIB_DELIVERY_TIMER_COUNT 32
+#define LIB_DYNAMIC_SHOP_COUNT 11
 
 #define LIB_COUNTED_FACTOR_COUNT 40
 typedef ItemCreationCategoryDefinition LibCategoryDefinition;
@@ -477,92 +478,134 @@ typedef struct LibInventoryAllocationLinks
     s16 next;
 } LibInventoryAllocationLinks;
 
-/** Twelve-byte game state record. */
-typedef struct LibGameStateRecord0C
+/** Inventor contract states: LibInventorRecord::contract_status. */
+enum LibInventorContract
 {
-    u32 unk00;
-    u16 unk04;
-    u8 unk06;
-    u8 unk07;
-    u8 unk08;
-    u8 unk09;
-    u8 unk0a;
+    LIB_INVENTOR_NOT_MET = 0,
+    LIB_INVENTOR_UNSIGNED = 1,
+    LIB_INVENTOR_SIGNED = 2,
+    LIB_INVENTOR_PARTY_MEMBER = 3
+};
+
+/** Inventor work states: LibInventorRecord::work_state. */
+enum LibInventorWork
+{
+    LIB_INVENTOR_STANDBY = 0,
+    LIB_INVENTOR_INVENTING_ALONE = 1,
+    LIB_INVENTOR_IN_WORKSHOP = 2
+};
+
+/**
+ * Inventor in the game state, one for each inventor ID. IDs below LIB_FIRST_PARTY_INVENTOR are the inventors met
+ * around the world; the rest are the party characters.
+ */
+typedef struct LibInventorRecord
+{
+    u32 points;
+    u16 item_type;
+    u8 id;
+    u8 rank;
+    u8 contract_status;
+    u8 invents_alone;
+    u8 work_state;
     u8 unk0b;
-} LibGameStateRecord0C;
+} LibInventorRecord;
 
-/** 0x34-byte game state record; only its setters are known. */
-typedef struct LibGameStateRecord34
+/** Development line of a workshop: the inventors working on it and their creation skill. */
+typedef struct LibWorkshopLine
 {
-    u8 unk00[0x34];
-} LibGameStateRecord34;
+    u8 inventors[LIB_LINE_INVENTOR_COUNT];
+    u8 skill;
+    u8 unk04[0xC];
+} LibWorkshopLine;
 
-/** Six-byte game state entry that counts up once it has an item type. */
-typedef struct LibGameStateTimer
+/** Player workshop with its development lines and facilities. */
+typedef struct LibWorkshopRecord
+{
+    LibWorkshopLine lines[LIB_WORKSHOP_LINE_COUNT];
+    u16 facility_mask;
+    u8 id;
+    u8 line_count;
+} LibWorkshopRecord;
+
+/**
+ * Newly invented item type on its way to the shops: it counts up until LibGameState::delivery_time, then the item type
+ * is added to the dynamic shops in shop_mask.
+ */
+typedef struct LibShopDeliveryTimer
 {
     u16 item_type;
-    u16 bitset_mask;
+    u16 shop_mask;
     u16 elapsed;
-} LibGameStateTimer;
+} LibShopDeliveryTimer;
 
-/** 0x60-byte game state bitset indexed by item type ID minus one. */
-typedef struct LibGameStateBitset
+/** Shop whose stock grows with inventions: one bit per item type ID minus one. */
+typedef struct LibDynamicShop
 {
-    u16 count;
-    u8 bits[0x5E];
-} LibGameStateBitset;
+    u16 item_count;
+    u8 item_flags[0x5E];
+} LibDynamicShop;
 
-/** Resident game state at g_game_state: allocation records, their category links and entries, and later records. */
+/**
+ * Resident game state at g_game_state: allocation records and their item type lists, inventors, workshops and the
+ * shops that inventions stock.
+ */
 typedef struct LibGameState
 {
     /**
-     * @brief Run the game state's func_0040BB00 and func_0040C690 updates and restart its random countdown.
+     * @brief Finish the current invention round now: let the working inventors invent, rank the inventors and make the
+     * next frame start a new round.
      */
-    void func_0040B7E0();
+    void finish_invention_round();
 
     /**
-     * @brief Advance the game state by one frame: its two countdowns and every running LibGameStateTimer.
-     * @return Nonzero when an update or a finished timer changed the state this frame.
+     * @brief Advance the game state by one frame: the invention round and ranking payout countdowns and every running
+     * LibShopDeliveryTimer.
+     * @return Nonzero when an invention or a finished timer changed the state this frame.
      */
-    u8 func_0040B840();
+    u8 advance_time();
 
     /**
-     * @brief Let each working inventor try to create its item: on a skill roll it pays its cost (for paid work), adds the
-     * item's difficulty to its progress and either creates the item or raises the item's shop stock.
-     * @return One when an item was created.
+     * @brief Let each inventor inventing on their own try to invent their item: on a talent roll a signed inventor's
+     * cost comes out of the player's Fol, the item's creation difficulty is added to the inventor's points and the item
+     * is either invented or has its shop stock raised.
+     * @return One when an item was invented.
      */
-    u8 func_0040BB00();
+    u8 run_inventions();
 
     /**
-     * @brief Pick 11 to 15 random LibGameStateRecord0C entries with unk08 and unk09 set and unk0a clear, give each a random
-     * listed item type from its D_00501EE0 row and list their IDs in unk11760.
+     * @brief Start a new invention round: pick 11 to 15 random inventors who have been met, invent on their own and are
+     * on standby, give each a random item type from their g_inventor_recipes row and list them in working_inventors.
      */
-    void func_0040BF50();
+    void start_invention_round();
 
     /**
-     * @brief Start a game state timer for an item type, finishing the most recently started timer when none is free.
+     * @brief Start a shop delivery timer for a newly invented item type, finishing the most recently started timer
+     * when none is free.
      * @param item_type One-based item type ID.
      */
-    void func_0040C180(u16 item_type);
+    void start_shop_delivery(u16 item_type);
 
     /**
      * @brief Give an item type its inventor, set its flags and add a random amount to its shop stock.
      * @param item_type One-based item type ID.
      * @param inventor_id Inventor to record.
-     * @param set_flag04 Nonzero to set flag 0x04 on the item type.
-     * @param set_flag08 Nonzero to set flag 0x08 and count the item type in unk11726 (flag 0x04 set) or unk1172a.
+     * @param set_flag04 Nonzero to set flag 0x04 on the item type (a signed inventor invented it).
+     * @param set_flag08 Nonzero to set flag 0x08 and count the item type in signed_inventions (flag 0x04 set) or
+     *        unsigned_inventions.
      * @return One when the inventor was recorded; zero for an unlimited-stock item type or one that already has an inventor.
      */
-    s32 func_0040C300(u16 item_type, u8 inventor_id, u8 set_flag04, s32 set_flag08);
+    s32 record_invention(u16 item_type, u8 inventor_id, u8 set_flag04, s32 set_flag08);
 
     /**
-     * @brief Add a D_005055D0 payout for each ranked LibGameStateRecord0C with unk08 of at least 2 to the stored Fol.
+     * @brief Pay the player the g_inventor_ranking_rewards ranking reward of each ranked inventor who is signed or in the party.
      */
-    void func_0040C4C0();
+    void pay_ranking_rewards();
 
     /**
-     * @brief Remove the first unequipped allocation of an item type through func_0040C9F0.
+     * @brief Remove the first unequipped allocation of an item type through lib_remove_allocation.
      * @param item_type One-based item type ID.
-     * @return func_0040C9F0's result, or zero when the item type has no unequipped allocation.
+     * @return lib_remove_allocation's result, or zero when the item type has no unequipped allocation.
      */
     s32 remove_unequipped_item(u16 item_type);
 
@@ -586,31 +629,31 @@ typedef struct LibGameState
     LibAllocationEquipmentView allocations[LIB_ALLOCATION_COUNT];
     LibInventoryAllocationLinks links[LIB_ALLOCATION_COUNT];
     ItemCreationCategoryRecord item_types[ITEM_TYPE_COUNT];
-    LibGameStateRecord0C unk10d88[LIB_GAME_STATE_RECORD0C_COUNT];
-    LibGameStateRecord34 unk10f50[LIB_GAME_STATE_RECORD34_COUNT];
-    LibGameStateTimer timers[LIB_GAME_STATE_TIMER_COUNT];
-    LibGameStateBitset bitsets[LIB_GAME_STATE_BITSET_COUNT];
-    u32 unk116a0;
-    u32 unk116a4;
-    s32 unk116a8;
-    u32 unk116ac;
-    s32 unk116b0;
+    LibInventorRecord inventors[LIB_INVENTOR_COUNT];
+    LibWorkshopRecord workshops[LIB_WORKSHOP_COUNT];
+    LibShopDeliveryTimer timers[LIB_DELIVERY_TIMER_COUNT];
+    LibDynamicShop dynamic_shops[LIB_DYNAMIC_SHOP_COUNT];
+    u32 invention_interval;
+    u32 invention_interval_range;
+    s32 invention_countdown;
+    u32 payout_interval;
+    s32 payout_countdown;
     u8 unk116b4[0x6C];
-    u16 timer_limit;
-    u16 unk11722;
-    u16 unk11724;
-    u16 unk11726;
+    u16 delivery_time;
+    u16 unsellable_count;
+    u16 sellable_count;
+    u16 signed_inventions;
     u8 unk11728[2];
-    u16 unk1172a;
+    u16 unsigned_inventions;
     u8 unk1172c[2];
-    u16 unk1172e;
+    u16 delivered_items;
     u8 unk11730[0x30];
-    u8 unk11760[0x1C];
-    u8 record0c_order[LIB_GAME_STATE_RECORD0C_COUNT];
-    u8 unk117a2;
-    u8 record0c_order_count;
-    u8 unk117a4;
-    u8 unk117a5;
+    u8 working_inventors[LIB_FIRST_PARTY_INVENTOR - 1];
+    u8 inventor_ranking[LIB_INVENTOR_COUNT];
+    u8 working_inventor_count;
+    u8 ranked_inventor_count;
+    u8 state_changed;
+    u8 invention_round_done;
     u8 unk117a6[0x1E];
 } LibGameState;
 
@@ -703,7 +746,7 @@ void lib_update_party_auras();
 s32 lib_learn_new_symbology(struct LibCharacterEquipment* equipment, s32 id, s32 code, s32 level);
 
 /** Resident category catalog. */
-extern ItemCreationCategoryDefinition* D_001B64F0;
+extern ItemCreationCategoryDefinition* g_item_catalog;
 
 /**
  * @brief Read one of eight ten-bit packed values when the record checksum is valid.
@@ -714,22 +757,23 @@ extern ItemCreationCategoryDefinition* D_001B64F0;
 u16 lib_allocation_factor(const ItemCreationAllocationRecord* record, u32 index);
 
 /**
- * @brief Calculate eight comparison values for a protected entry and detail.
- * @param code Selected entry code.
- * @param entry Protected entry record, updated when its encoded values are repaired.
- * @param detail Protected detail record.
- * @param first First output value.
- * @param second Second output value.
- * @param third Third output value.
- * @param fourth Fourth output value.
- * @param fifth Fifth output value.
- * @param sixth Sixth output value.
- * @param seventh Seventh output value.
- * @param eighth Eighth output value.
- * @return Nonzero when the comparison values are available.
+ * @brief Read a code's record from the table at D_001B64B8, replacing it with random values when its checksum fails,
+ * and scale two of its values by the character's maximum MP and HP (as percentages, at least the record's minimums).
+ * @param code One-based record code, 1 through 154.
+ * @param record Character record, or null not to scale.
+ * @param detail Nonzero to keep the first two values (randomized too) when the checksum fails; otherwise they become 0.
+ * @param first Receives value 0x00, or null.
+ * @param second Receives value 0x02, or null.
+ * @param third Receives value 0x10, or null.
+ * @param fourth Receives value 0x11, or null.
+ * @param fifth Receives value 0x08, or null.
+ * @param sixth Receives value 0x12, or null.
+ * @param seventh Receives value 0x04 scaled by the maximum MP, or null.
+ * @param eighth Receives value 0x06 scaled by the maximum HP, or null.
+ * @return Nonzero when the code is in range.
  */
-u8 func_004095C0(s32 code, FieldRecord* entry, void* detail, s32* first, s32* second, s32* third, s32* fourth, s32* fifth, s32* sixth, s32* seventh,
-                 s32* eighth);
+u8 func_004095C0(s32 code, LibCharacterRecord* record, void* detail, s32* first, s32* second, s32* third, s32* fourth, s32* fifth, s32* sixth,
+                 s32* seventh, s32* eighth);
 
 /**
  * @brief Check whether a code is one of the three codes at D_001B619C.
@@ -747,13 +791,13 @@ s32 func_0040A9B0(s32 code);
 
 /**
  * @brief Run func_0040A9F0 for a code with flag 1, and again with flag 0 for codes 1 through 29 of code lists 2 and 9.
- * @param entry Protected entry record.
+ * @param equipment Character equipment record.
  * @param list_id One-based code list ID.
  * @param code Selected code.
  * @param first Passed through to func_0040A9F0.
  * @param second Passed through to func_0040A9F0.
  */
-void func_0040A520(FieldRecord* entry, s32 list_id, s32 code, s32 first, s32 second);
+void func_0040A520(LibCharacterEquipment* equipment, s32 list_id, s32 code, s32 first, s32 second);
 
 /**
  * @brief Find a code in one of the ten code tables at D_001B64D0.
@@ -772,8 +816,8 @@ s32 func_0040AE00(s32 id, s32 code);
  */
 s32 func_0040AF10(s32 id, s32 code);
 
-/** @brief Free the allocation func_0040AFA0 made. */
-void func_0040AF80(void);
+/** @brief Free the allocation lib_load_game_tables made. */
+void lib_free_game_tables(void);
 
 /**
  * @brief Check whether a factor has been counted, clearing the list first if its checksums are bad.
@@ -802,7 +846,7 @@ extern u8* D_001B64C4;
 /** Per-character mastery level steps of the character-specific battle skills, laid out like D_001B64C8. */
 extern u8* D_00507C00[10];
 
-/** Allocation func_0040AFA0 makes and func_0040AF80 frees. */
+/** Allocation lib_load_game_tables makes and lib_free_game_tables frees. */
 extern void* D_001B64AC;
 struct LibResourceRecord114;
 

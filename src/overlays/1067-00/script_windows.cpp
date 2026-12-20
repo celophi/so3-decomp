@@ -62,7 +62,7 @@ static inline void field_redraw_if_only_window(FieldScript* script, void* window
         return;
     }
 
-    func_004DBB70(g_display);
+    lib_display_reset_rect_copies(g_display);
 }
 
 void FieldScriptChoiceWindow::update_state()
@@ -74,7 +74,7 @@ void FieldScriptChoiceWindow::update_state()
 
     LibTextLinesContainer::update_state();
 
-    if (!redrawn && unk13f8 == 8)
+    if (!redrawn && list_state == 8)
     {
         redrawn = true;
         field_redraw_if_only_window(script, this);
@@ -98,7 +98,7 @@ void FieldScriptChoiceWindow::build_packet(const void* matrix, void* context)
         float y;
 
         needs_placement = false;
-        script->resolve_field_object_display_position(unk16c.rect.width, unk16c.rect.height, &x, &y, key);
+        script->resolve_field_object_display_position(frame.rect.width, frame.rect.height, &x, &y, key);
         set_position(x, y);
     }
 
@@ -360,8 +360,8 @@ void FieldScriptMessageWindow::update_state()
                 break;
             }
 
-            text.unk579 = 0;
-            unk1064 = 0;
+            text.waiting = 0;
+            waiting = 0;
             events.page_wait = false;
             break;
         case 1:
@@ -387,8 +387,8 @@ void FieldScriptMessageWindow::update_state()
                 break;
             }
 
-            text.unk579 = 0;
-            unk1064 = 0;
+            text.waiting = 0;
+            waiting = 0;
             events.page_wait = false;
             break;
         }
@@ -396,10 +396,10 @@ void FieldScriptMessageWindow::update_state()
 
     if ((field_voice_mode(settings) == 1 || field_voice_mode(settings) == 3) && (flags & MESSAGE_WINDOW_VOICED) && events.custom_delay)
     {
-        text.unk524 = text.unk52c = text_delay;
+        text.base_char_delay = text.char_delay = text_delay;
     }
 
-    FieldScriptWindow::text_printing = text.func_0045F660();
+    FieldScriptWindow::text_printing = text.is_speaking();
     move_mouth();
 
     if (cut_requested && visible && state < 7 && state >= 3)
@@ -507,7 +507,7 @@ FieldScriptMessageWindow::~FieldScriptMessageWindow()
         script->send_object_face_event(0, FieldScriptWindow::key, 1.0f);
     }
 
-    text.unk524 = text.unk52c = ((FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4))->text_delay;
+    text.base_char_delay = text.char_delay = ((FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4))->text_delay;
     field_redraw_if_only_window(script, this);
 }
 
@@ -551,7 +551,7 @@ void FieldScript::set_window_text_delay(s16 slot, float delay)
 
     if (window && !(window->flags & 0x8000))
     {
-        window->text_delay = window->text.unk524 = window->text.unk52c = delay;
+        window->text_delay = window->text.base_char_delay = window->text.char_delay = delay;
         window->events.custom_delay = true;
     }
 }
@@ -614,9 +614,9 @@ s32 FieldScript::show_choices(u32 count)
     choice_window = new (0) FieldScriptChoiceWindow;
     choice_window->init(x, y, width, height, choice_count, mode, 0);
     choice_window->script = this;
-    choice_window->unk13fc = 0;
+    choice_window->pad_port = 0;
     choice_window->visible = 0;
-    reinterpret_cast<LibMarker*>(&choice_window->unk250)->set_bright_color(0x288080);
+    choice_window->underline.set_bright_color(0x288080);
 
     if (key != 0xFFFF)
     {
@@ -732,8 +732,8 @@ s32 FieldScript::wait_message_event(u32 count)
             break;
         }
         case 3:
-            window->text.unk579 = 0;
-            window->unk1064 = 0;
+            window->text.waiting = 0;
+            window->waiting = 0;
             return 1;
         }
     }
@@ -948,7 +948,7 @@ s32 FieldScript::show_message(u32 count)
 
     if (fast_text)
     {
-        window->text.unk524 = window->text.unk52c = 0.01f;
+        window->text.base_char_delay = window->text.char_delay = 0.01f;
     }
 
     return 1;
@@ -961,7 +961,7 @@ FieldDisplayClearer::~FieldDisplayClearer()
 /** @brief Clear the area on the display, then detach and delete this object. */
 void FieldDisplayClearer::update()
 {
-    g_display->func_004DB9E0(x, y, width, height);
+    g_display->queue_rect_copy(x, y, width, height);
     lib_object_detach_owner(this);
     release();
 }

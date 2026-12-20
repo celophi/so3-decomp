@@ -28,23 +28,23 @@
 /** Bounding sphere objects without bounds report: centred on the origin, radius 1000000. */
 extern LibVector4 g_default_bounding_sphere;
 
-extern ResidentObject1B64F8* g_game_state;
+extern LibGameState* g_game_state;
 
-/** @brief Release the resident category storage and clear its counters. */
-void func_003EF860(void)
+/** @brief Free the resident game state and the item catalog buffer lib_allocate_game_state allocated, and clear their pointers. */
+void lib_free_game_state(void)
 {
     delete g_game_state;
     g_game_state = 0;
     delete D_001B64EC;
     D_001B64EC = 0;
-    D_001B64F0 = 0;
+    g_item_catalog = 0;
     D_001B64F4 = 0;
 }
 
 #define LIB_ENTRY_FIELD_BLOCK 0x9525090
 
-/** @brief Remove and free the keyed Lib resource. */
-void func_003EF8A0(void)
+/** @brief Remove the field block entry from the resident entry table and free it. */
+void lib_free_field_block_entry(void)
 {
     void* table = resident_get_entry_table(resident_get_system());
     void* entry = reinterpret_cast<void*>(resident_find_entry(table, LIB_ENTRY_FIELD_BLOCK));
@@ -410,7 +410,7 @@ void LibExpandingRings::build_packet(const void* matrix, void* context)
                         point -= 7;
                     }
 
-                    switch (D_001B655C)
+                    switch (g_frame_capture_mode)
                     {
                     case 1:
                         quad[k].v *= 1.2307693f;
@@ -498,7 +498,7 @@ void LibExpandingRings::build_packet(const void* matrix, void* context)
 
                 for (s32 k = 0; k < 4; k++)
                 {
-                    switch (D_001B655C)
+                    switch (g_frame_capture_mode)
                     {
                     case 1:
                         quad[k].v *= 1.2307693f;
@@ -529,7 +529,7 @@ void LibExpandingRings::build_packet(const void* matrix, void* context)
 
                 for (s32 k = 0; k < 4; k++)
                 {
-                    switch (D_001B655C)
+                    switch (g_frame_capture_mode)
                     {
                     case 1:
                         quad[k].v *= 1.2307693f;
@@ -556,7 +556,7 @@ void LibExpandingRings::build_packet(const void* matrix, void* context)
 
                 for (s32 k = 0; k < 4; k++)
                 {
-                    switch (D_001B655C)
+                    switch (g_frame_capture_mode)
                     {
                     case 1:
                         quad[k].v *= 1.2307693f;
@@ -704,8 +704,8 @@ void LibClipRegion::func_003F1250()
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(state + 1));
 }
 
-/** Second entry of the ALPHA_2 table D_004ED320, which the original reads through its own label. */
-extern u64 D_004ED328[];
+/** Second entry of the ALPHA_2 table g_blend_mode_alphas, which the original reads through its own label. */
+extern u64 g_additive_blend_alpha[];
 
 /**
  * @brief Draw the captured screen strips. In mode 1 each strip's upload chain is sent straight to the GIF and the
@@ -745,14 +745,14 @@ void LibScreenWarp::func_003F1330(s32 mode)
 
     for (s32 i = 0; i < this->unk100; i++)
     {
-        LibTextureRequest* request = reinterpret_cast<LibTextureRequest*>(buffer | 0x20000000);
+        LibImageInfo* request = reinterpret_cast<LibImageInfo*>(buffer | 0x20000000);
         u64* cursor;
 
         if (((reinterpret_cast<u32>(this->chain_cursor) & 0x0FFFFFFF) - reinterpret_cast<u32>(this->chain)) >> 4 <
             0x7E)
         {
             u64* packet = reinterpret_cast<u64*>(request + 1);
-            u32 qwords = request->size >> 4;
+            u32 qwords = request->data_size >> 4;
             packet[4] = (packet[4] & ~(0x3FFFULL << 32)) | ((u64)this->unk104 >> 6) << 32;
 
             if (mode)
@@ -919,12 +919,12 @@ void LibScreenWarp::func_003F1330(s32 mode)
 
     if (this->style == 0)
     {
-        resident_packet_set_alpha_2(this->packet, D_004ED330[0]);
+        resident_packet_set_alpha_2(this->packet, g_normal_blend_alpha[0]);
         color = (u32)(128.0f * this->unkc0) << 24 | 0x848484;
     }
     else
     {
-        u64 alpha = D_004ED328[0];
+        u64 alpha = g_additive_blend_alpha[0];
         resident_packet_set_alpha_2(this->packet, alpha);
         color = (u32)(128.0f * this->unkc0) << 24 | 0x808080;
     }
@@ -1077,7 +1077,7 @@ void LibScreenWarp::build_packet(const void* matrix, void* context)
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
     LibPacketBuffer* buffer = packet;
     buffer->unk15 = 1;
-    u64 alpha = D_004ED330[0];
+    u64 alpha = g_normal_blend_alpha[0];
     resident_packet_set_alpha_2(packet, alpha);
     cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 5));
 
@@ -1098,7 +1098,7 @@ void LibScreenWarp::build_packet(const void* matrix, void* context)
     *cursor++ = 0x30000;
     *cursor++ = 0x48;
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
-    LibTextureRequest* request = reinterpret_cast<LibTextureRequest*>((reinterpret_cast<u32>(unk9c) + 0x7F) & ~0x7F);
+    LibImageInfo* request = reinterpret_cast<LibImageInfo*>((reinterpret_cast<u32>(unk9c) + 0x7F) & ~0x7F);
     LibTextureCache* cache = g_texture_cache;
     cache->stamp = 1;
     u32 texture = g_texture_cache->find_texture(request, 0x4A6F686E, 0x3F, 0x3F, 0, 1, 0);
@@ -1127,7 +1127,7 @@ void LibScreenWarp::build_packet(const void* matrix, void* context)
     }
 
     chain_cursor = reinterpret_cast<DmaSourceTag*>(reinterpret_cast<u32>(chain) | UNCACHED_SEGMENT);
-    LibCameraContext* screen = g_display;
+    LibDisplay* screen = g_display;
     s32 bounds[4];
     bounds[0] = 0x800 - screen->display_area.width / 2;
     bounds[1] = 0x800 - screen->display_area.height / 2;
@@ -1209,7 +1209,7 @@ extern void* g_display_callbacks;
  * @param blue Blue component.
  * @param alpha Alpha component.
  */
-void lib_set_screen_clear_color(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
+void lib_set_screen_clear_color(LibDisplay* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
 
 /**
  * @brief Halve a value in double precision.
@@ -1263,18 +1263,18 @@ void LibScreenWarp::update()
 
         for (s32 i = 0; i < unk100; i++)
         {
-            LibTextureRequest* request = reinterpret_cast<LibTextureRequest*>(buffer);
+            LibImageInfo* request = reinterpret_cast<LibImageInfo*>(buffer);
             u64* packet = reinterpret_cast<u64*>(buffer + 0x10);
             request->width = 0x40;
             request->height = 0x1A0;
             request->psm = 2;
-            request->size = unkfc - 0x90;
+            request->data_size = unkfc - 0x90;
             request->width_log2 = 6;
             request->height_log2 = 9;
-            memset_guess(packet, 0, 0x80);
+            memset(packet, 0, 0x80);
             reinterpret_cast<u32*>(packet)[0] = 0x11000000;
             reinterpret_cast<u32*>(packet)[2] = 0x06008000;
-            reinterpret_cast<u32*>(packet)[3] = VIF_DIRECTHL(((u32)(request->size + 0x80) >> 4) - 1);
+            reinterpret_cast<u32*>(packet)[3] = VIF_DIRECTHL(((u32)(request->data_size + 0x80) >> 4) - 1);
             packet[2] = GIF_TAG_NREG(1) | 4;
             reinterpret_cast<GsGifTag*>(packet + 2)->fields.register0 = GIF_REGISTER_AD;
             packet[4] = 0x2010000ULL << 32;
@@ -1309,7 +1309,7 @@ void LibScreenWarp::update()
         capture = 0;
         lib_packet_queue_sync(g_packet_queue, 0);
         FlushCache(0);
-        LibCameraContext* screen = display;
+        LibDisplay* screen = display;
         func_003F3F00(screen, 0);
         screen->set_scale(1, 0.8f, 1.8571428f, -1);
         screen->configure_screen(0, 1, 0, 0, 1, 0, 1, 1, 0x280, 0xE0);
@@ -1360,7 +1360,7 @@ void LibScreenWarp::update()
         static_cast<LibCamera*>(g_scene_camera)->update_projection();
         resident_packet_rewind(packet);
         packet->unk15 = 1;
-        resident_packet_set_alpha_2(packet, D_004ED320[0]);
+        resident_packet_set_alpha_2(packet, g_blend_mode_alphas[0]);
         u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 5));
 
         if (!cursor)
@@ -1383,14 +1383,14 @@ void LibScreenWarp::update()
         if (unk9c)
         {
             u32 address = g_texture_cache->find_texture(
-                reinterpret_cast<LibTextureRequest*>(reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F),
+                reinterpret_cast<LibImageInfo*>(reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F),
                 0x4A6F686E, 0x3F, 0x3F, 0, 0, 0);
 
             if (address < 2)
             {
                 g_texture_cache->release_unstamped();
                 address = g_texture_cache->find_texture(
-                    reinterpret_cast<LibTextureRequest*>(reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F),
+                    reinterpret_cast<LibImageInfo*>(reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F),
                     0x4A6F686E, 0x3F, 0x3F, 0, 0, 0);
 
             }
@@ -1619,7 +1619,7 @@ void func_003F3E90(void* object, u32 value)
  * @brief Make the renderer, its passes and the global display pointers draw on a display.
  * @param display Display to draw on.
  */
-void LibRenderer::func_003F3EA0(LibCameraContext* display)
+void LibRenderer::func_003F3EA0(LibDisplay* display)
 {
     set_display(display);
 }
@@ -1688,7 +1688,7 @@ LibScreenWarp::LibScreenWarp()
     static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = 0;
     packet = new (0) LibPacketBuffer(0x400);
     unka0 = new (0) LibScreenGridPoint[(unk100 * 2 + 1) * 2];
-    display = new (0) LibCameraContext;
+    display = new (0) LibDisplay;
 
     if (display)
     {

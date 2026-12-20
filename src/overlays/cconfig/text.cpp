@@ -45,7 +45,7 @@ struct ConfigRuntimeCallbacks
 struct ConfigSettings
 {
     u16 bindings[8];
-    LibWidgetColors4C5590 window_colors;
+    LibPanelColors window_colors;
     u8 unk20[4];
     u8 unk24_low : 2;
     u8 unk24 : 2;
@@ -117,8 +117,8 @@ struct ConfigPreviewWindow : public FieldMenuWindow
         display = 0;
     }
 
-    ItemCreationOptionResourceDisplay* resources[3];
-    ItemCreationOptionResourceDisplay* display;
+    FieldImageResourceWidget* resources[3];
+    FieldImageResourceWidget* display;
 };
 struct ConfigPreviewSection
 {
@@ -296,10 +296,10 @@ struct ConfigColorWindow : public FieldMenuWindow
     u8 saved_green;
     u8 saved_blue;
     s16 corner;
-    LibWidgetColors4C5590* colors;
+    LibPanelColors* colors;
     FieldGridSelector* selection;
     LibPanel* preview;
-    LibWidgetColors4C5590 preview_colors;
+    LibPanelColors preview_colors;
 };
 
 /** Window-color corner selector: a two-by-two grid whose entries open the color editor. */
@@ -419,9 +419,9 @@ typedef struct
 extern ConfigRuntime* g_menu_runtime;
 
 /** Four-corner gradient for the corner selector's background panel. */
-extern LibWidgetColors4C5590 g_config_corner_panel_colors;
+extern LibPanelColors g_config_corner_panel_colors;
 
-extern LibCameraContext* g_display;
+extern LibDisplay* g_display;
 
 void func_2642D0(void* object);
 
@@ -526,7 +526,7 @@ static inline u8 config_four_mode(ConfigSettings* settings)
 }
 
 /** @brief Initialize a resource widget. */
-static inline void initialize_preview_resource(ItemCreationOptionResourceDisplay* display, FieldResourceRecord* record, float x, float y)
+static inline void initialize_preview_resource(FieldImageResourceWidget* display, FieldResourceRecord* record, float x, float y)
 {
     init_image_display(display, x, y, record);
 }
@@ -549,7 +549,7 @@ static inline ConfigAlignedResource* aligned_config_resource(void* buffer)
 }
 
 /** @brief Set the preview drawing origin and mark its state dirty. */
-static inline void set_preview_origin(ItemCreationOptionResourceDisplay* display, float x, float y)
+static inline void set_preview_origin(FieldImageResourceWidget* display, float x, float y)
 {
     display->animation.pivot_x = x;
     display->animation.pivot_y = y;
@@ -570,7 +570,7 @@ static inline void set_widget_position(LibWidget* display, float x, float y)
 }
 
 /** @brief Set the preview drawing scale and mark its state dirty. */
-static inline void set_preview_scale(ItemCreationOptionResourceDisplay* display, float x, float y)
+static inline void set_preview_scale(FieldImageResourceWidget* display, float x, float y)
 {
     display->animation.scale_x = x;
     display->animation.scale_y = y;
@@ -652,7 +652,7 @@ static inline void set_component_value(LibNumberWidget* display, u32 value)
  * @param display Resource display widget.
  * @param level Drawing level.
  */
-static inline void set_resource_level(ItemCreationOptionResourceDisplay* display, float level)
+static inline void set_resource_level(FieldImageResourceWidget* display, float level)
 {
     display->draw_alpha = level;
     display->needs_redraw = 1;
@@ -1162,9 +1162,9 @@ void func_00348D20(ConfigColorWindow* object)
 
         if (corner >= 0 && corner < 4)
         {
-            LibWidgetColors4C5590 colors;
+            LibPanelColors colors;
             s32 i;
-            LibWidgetColors4C5590* window_colors = &g_menu_runtime->settings->window_colors;
+            LibPanelColors* window_colors = &g_menu_runtime->settings->window_colors;
 
             for (i = 0; i < 4; i++)
             {
@@ -1299,7 +1299,7 @@ s32 func_00349190(FieldMenuWindow* object)
 
 u8 func_00349230(ConfigColorWindow* object)
 {
-    LibWidgetColors4C5590 colors;
+    LibPanelColors colors;
     u32 color = 0x80000000 | object->red | (object->green << 8) | (object->blue << 16);
 
     for (s32 i = 0; i < 4; i++)
@@ -1505,7 +1505,7 @@ s32 func_00349C70(ConfigCornerWindow* object, u32 associated)
     }
 
     lib_panel_init_rectangle(background, 1, 0.0f, 0.0f, 60.0f + object->width, object->height, 88.0f);
-    LibWidgetColors4C5590 colors = g_config_corner_panel_colors;
+    LibPanelColors colors = g_config_corner_panel_colors;
     lib_panel_set_colors(background, &colors);
     lib_panel_init_rectangle(object->frame, 1, 64.0f, 40.0f, 192.0f, 84.0f, 88.0f);
     func_00352CD0(reinterpret_cast<ConfigListOwner*>(&object->panels), background);
@@ -1837,7 +1837,7 @@ void func_0034AD30(ConfigOptions* object)
             }
         }
 
-        ItemCreationOptionResourceDisplay* display = object->unkf4;
+        FieldImageResourceWidget* display = object->unkf4;
 
         if (display != 0)
         {
@@ -2766,7 +2766,7 @@ void func_0034C380(ConfigOptions* object, u16 input)
         break;
     }
 
-    func_004587C0(reinterpret_cast<LibSystemSettings*>(settings));
+    lib_apply_system_settings(reinterpret_cast<LibSystemSettings*>(settings));
 }
 
 void func_0034C600(ConfigOptions* object, u16 input)
@@ -3783,7 +3783,7 @@ s32 func_0034E5D0(ConfigOptions* object, u32 associated)
             float x = object->unk104 + object->unk108;
             text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x202B, 0);
             lib_selection_box_init(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
-            object->unkf4 = new (0) ItemCreationOptionResourceDisplay;
+            object->unkf4 = new (0) FieldImageResourceWidget;
             void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 0);
             FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 13);
             object->unkf4->image_buffer = allocation;
@@ -4478,7 +4478,7 @@ s32 func_00350270(ConfigOptions* object, u16 selected)
     case 10:
         if (object->unkf8 == -1)
         {
-            LibWidgetColors4C5590* colors = &g_menu_runtime->settings->window_colors;
+            LibPanelColors* colors = &g_menu_runtime->settings->window_colors;
 
             if (colors->values[0] != 0x80A0A000 || colors->values[1] != 0x80505000 || colors->values[2] != 0x80505000 ||
                 colors->values[3] != 0x80101000)
@@ -4885,9 +4885,9 @@ ConfigMessageWindow::~ConfigMessageWindow()
 s32 func_00351C30(ConfigPreviewWindow* object, u32 associated)
 {
     object->FieldMenuWindow::create_container(associated, 16.0f, 16.0f, 20);
-    object->resources[0] = new (0) ItemCreationOptionResourceDisplay;
-    object->resources[1] = new (0) ItemCreationOptionResourceDisplay;
-    object->resources[2] = new (0) ItemCreationOptionResourceDisplay;
+    object->resources[0] = new (0) FieldImageResourceWidget;
+    object->resources[1] = new (0) FieldImageResourceWidget;
+    object->resources[2] = new (0) FieldImageResourceWidget;
     void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 11);
     object->resources[0]->image_buffer = allocation;
     object->resources[1]->image_buffer = allocation;
@@ -4901,11 +4901,11 @@ s32 func_00351C30(ConfigPreviewWindow* object, u32 associated)
     lib_container_attach_widget(object->window_container, object->resources[0]);
     lib_container_attach_widget(object->window_container, object->resources[1]);
     lib_container_attach_widget(object->window_container, object->resources[2]);
-    object->display = new (0) ItemCreationOptionResourceDisplay;
+    object->display = new (0) FieldImageResourceWidget;
     object->display->image_buffer = field_get_aligned_allocation(g_menu_runtime->resources, 12);
     object->display->image_slot = 12;
     initialize_preview_resource(object->display, field_find_resource_record(g_menu_runtime->resources, 0), 120.0f, 104.0f);
-    ItemCreationOptionResourceDisplay* display = object->display;
+    FieldImageResourceWidget* display = object->display;
     display->animation.scale_y = 1.4f;
     display->animation.scale_x = 1.4f;
     display->needs_redraw = 1;

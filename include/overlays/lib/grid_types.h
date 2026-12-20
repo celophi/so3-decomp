@@ -178,14 +178,14 @@ void* func_0047E2F0(void* object, s32 index);
 void* func_0047E3E0(void* object, s32 index);
 
 /** Partial grid with vtable D_1771A0 in main data. */
-class LibClass1771A0 : public LibClass173A40
+class LibGrid60 : public LibClass173A40
 {
     public:
         /** @brief Start with no storage. */
-        LibClass1771A0();
+        LibGrid60();
 
         /** @brief Release the grid's storage. */
-        virtual ~LibClass1771A0();
+        virtual ~LibGrid60();
 
         /**
          * @brief Copy another grid's size and resize this grid to match.
@@ -212,11 +212,11 @@ class LibClass1771A0 : public LibClass173A40
 
         virtual void func_slotC0();
 
-        LibClass177188* unk14;
-        LibClass177188* unk18;
-        LibGridBitset* unk1c;
-        LibGridRowElement* unk20;
-        LibGridRowElement* unk24;
+        LibGridCell60* cells;
+        LibGridCell60* cell_storage;
+        LibGridBitset* active;
+        LibGridRowElement* rows;
+        LibGridRowElement* row_storage;
 };
 
 /** Partial grid with vtable D_177270 in main data. */
@@ -254,22 +254,22 @@ class LibClass177270 : public LibClass173A40
 
         virtual void func_slotC0();
 
-        LibCommonGridCell* unk14;
-        LibCommonGridCell* unk18;
-        LibGridBitset* unk1c;
-        LibGridRowElement* unk20;
-        LibGridRowElement* unk24;
+        LibCommonGridCell* cells;
+        LibCommonGridCell* cell_storage;
+        LibGridBitset* active;
+        LibGridRowElement* rows;
+        LibGridRowElement* row_storage;
 };
 
 /** Partial grid with vtable D_177340 in main data. */
-class LibClass177340 : public LibClass173A40
+class LibGrid90 : public LibClass173A40
 {
     public:
         /** @brief Start with no storage. */
-        LibClass177340();
+        LibGrid90();
 
         /** @brief Release the grid's storage. */
-        virtual ~LibClass177340();
+        virtual ~LibGrid90();
 
         /**
          * @brief Copy another grid's size and resize this grid to match.
@@ -296,11 +296,11 @@ class LibClass177340 : public LibClass173A40
 
         virtual void func_slotC0();
 
-        LibClass177178* unk14;
-        LibClass177178* unk18;
-        LibGridBitset* unk1c;
-        LibGridRowElement* unk20;
-        LibGridRowElement* unk24;
+        LibGridCell90* cells;
+        LibGridCell90* cell_storage;
+        LibGridBitset* active;
+        LibGridRowElement* rows;
+        LibGridRowElement* row_storage;
 };
 
 /** Partial grid with vtable D_177410 in main data. */
@@ -338,22 +338,22 @@ class LibClass177410 : public LibClass173A40
 
         virtual void func_slotC0();
 
-        LibClass174218* unk14;
-        LibClass174218* unk18;
-        LibGridBitset* unk1c;
-        LibGridRowElement* unk20;
-        LibGridRowElement* unk24;
+        LibGridFadingCell* cells;
+        LibGridFadingCell* cell_storage;
+        LibGridBitset* active;
+        LibGridRowElement* rows;
+        LibGridRowElement* row_storage;
 };
 
 /** Partial grid with vtable D_1774E0 in main data. */
-class LibClass1774E0 : public LibClass173A40
+class LibGridB0 : public LibClass173A40
 {
     public:
         /** @brief Start with no storage. */
-        LibClass1774E0();
+        LibGridB0();
 
         /** @brief Release the grid's storage. */
-        virtual ~LibClass1774E0();
+        virtual ~LibGridB0();
 
         /**
          * @brief Copy another grid's size and resize this grid to match.
@@ -380,11 +380,11 @@ class LibClass1774E0 : public LibClass173A40
 
         virtual void func_slotC0();
 
-        LibClass177168* unk14;
-        LibClass177168* unk18;
-        LibGridBitset* unk1c;
-        LibGridRowElement* unk20;
-        LibGridRowElement* unk24;
+        LibGridCellB0* cells;
+        LibGridCellB0* cell_storage;
+        LibGridBitset* active;
+        LibGridRowElement* rows;
+        LibGridRowElement* row_storage;
 };
 
 /** Partial grid with vtable D_1775B0 in main data. */
@@ -422,22 +422,22 @@ class LibClass1775B0 : public LibClass173A40
 
         virtual void func_slotC0();
 
-        LibClass174208* unk14;
-        LibClass174208* unk18;
-        LibGridBitset* unk1c;
-        LibGridRowElement* unk20;
-        LibGridRowElement* unk24;
+        LibGridSwirlCell* cells;
+        LibGridSwirlCell* cell_storage;
+        LibGridBitset* active;
+        LibGridRowElement* rows;
+        LibGridRowElement* row_storage;
 };
 
 /** Partial grid with vtable D_177680 in main data. */
-class LibClass177680 : public LibClass173A40
+class LibGrid120 : public LibClass173A40
 {
     public:
         /** @brief Start with no storage. */
-        LibClass177680();
+        LibGrid120();
 
         /** @brief Release the grid's storage. */
-        virtual ~LibClass177680();
+        virtual ~LibGrid120();
 
         /**
          * @brief Copy another grid's size and resize this grid to match.
@@ -464,11 +464,11 @@ class LibClass177680 : public LibClass173A40
 
         virtual void func_slotC0();
 
-        LibClass177158* unk14;
-        LibClass177158* unk18;
-        LibGridBitset* unk1c;
-        LibGridRowElement* unk20;
-        LibGridRowElement* unk24;
+        LibGridCell120* cells;
+        LibGridCell120* cell_storage;
+        LibGridBitset* active;
+        LibGridRowElement* rows;
+        LibGridRowElement* row_storage;
 };
 
 #endif

@@ -50,7 +50,7 @@ void lib_factor_tooltip_hide(void* object)
     receiver->unkcb = 0;
 }
 
-extern ResidentObject1B64F8* g_game_state;
+extern LibGameState* g_game_state;
 
 /**
  * @brief Show the factors of an allocation in the tooltip at a position, unless it's already showing; an invalid

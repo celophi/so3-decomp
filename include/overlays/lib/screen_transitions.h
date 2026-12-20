@@ -138,7 +138,7 @@ public:
      */
     void func_003F1330(s32 mode);
 
-    LibCameraContext* display;
+    LibDisplay* display;
     LibPacketBuffer* packet;
     void* unk9c;
     LibScreenGridPoint* unka0;

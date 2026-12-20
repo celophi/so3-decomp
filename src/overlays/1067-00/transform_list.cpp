@@ -45,5 +45,5 @@ void FieldTransformList::update()
 {
     copy_vector(&bounding_sphere, reinterpret_cast<const LibVector4*>(&g_field_context_ref->context->camera->focus.current_position));
     bounding_sphere.w = 100000.0f;
-    LibClass178FC0::update();
+    LibPacketList::update();
 }

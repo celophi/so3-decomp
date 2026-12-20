@@ -67,7 +67,7 @@ typedef struct FieldLookAtState
     u8 unk00[0x10];
     FieldVec4B head_angles;
     FieldVec4B look_angles;
-    FieldVec4B unk30;
+    FieldVec4B look_direction;
     FieldObject* target_object;
     FieldAnimatedActor* actor;
     class FieldExtraMatrixTransform* head;
@@ -88,7 +88,7 @@ typedef struct FieldLookAtState
     u8 unk6f;
 } FieldLookAtState;
 
-/** Partial state for a delayed, time-limited scalar update. */
+/** Delayed fade of a scalar: after delay_remaining ticks it steps the value by value_step for update_remaining ticks. */
 typedef struct FieldTimedValueState
 {
     /**

@@ -114,9 +114,9 @@ struct LibMultilineText : public LibTextWidget
     const u8* text_cursor;
     LibDrawRecord* record_cursor;
     float line_heights[256];
-    float unk524;
+    float base_char_delay;
     float unk528;
-    float unk52c;
+    float char_delay;
     float wait_time;
     float scroll_target;
     float scroll_speed;
@@ -139,15 +139,16 @@ struct LibMultilineText : public LibTextWidget
     u8 unk576;
     u8 unk577;
     u8 unk578;
-    u8 unk579;
+    u8 waiting;
     u8 unk57a;
     u8 unk57b;
 
     /**
-     * @brief Run func_00451B90 on the object at offset 0x564 when the byte at 0x57A is set.
-     * @return The func_00451B90 result, or zero.
+     * @brief Test whether the speaker's mouth should move: mouth movement is on (text code 0x4020 turns it off) and
+     *        func_00451B90 accepts the last character code laid out.
+     * @return The func_00451B90 result, or zero while mouth movement is off.
      */
-    s32 func_0045F660();
+    s32 is_speaking();
 
     /**
      * @brief Find where a laid-out line may break: walk back from the last record while the glyph classes on either side

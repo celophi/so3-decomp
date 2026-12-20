@@ -643,25 +643,25 @@ s32 FieldDustParticles::fill_batch(s32 capacity, void* output)
 }
 
 /**
- * @brief Claim up to count grid cells at a position and give each a random grey colour, the strength and a random
- * scale.
+ * @brief Claim up to count dust cells at a position and give each a random grey colour, the floor height and a random
+ * size.
  * @param position Position of the cells.
  * @param count Cells to claim.
- * @param strength Value stored on each claimed cell.
+ * @param floor Height below which the cells are dropped.
  */
-void FieldParticleEffect::claim_grey_cells(const LibVector4* position, s32 count, float strength)
+void FieldParticleEffect::claim_grey_cells(const LibVector4* position, s32 count, float floor)
 {
     for (s32 i = 0; i < count; i++)
     {
-        LibCommonGridCell* cell;
+        FieldDustParticle* cell;
         s32 index = 0;
 
-        if (image_model->claim_cell(position, &cell, &index) != -1)
+        if (image_model->claim_cell(position, reinterpret_cast<LibCommonGridCell**>(&cell), &index) != -1)
         {
             float shade = resident_random_range(0x80, 0xFF);
-            reinterpret_cast<FieldVec4A&>(cell->unk20) = FieldVec4A(shade, shade, shade, 24.0f);
-            static_cast<LibClass174218*>(cell)->unk60 = strength;
-            static_cast<LibClass174218*>(cell)->unk64 = random_hundredths(50, 100);
+            cell->colour = FieldVec4A(shade, shade, shade, 24.0f);
+            cell->floor = floor;
+            cell->size = random_hundredths(50, 100);
         }
     }
 }
@@ -700,9 +700,9 @@ void FieldFallingDustEffect::setup_model(LibImageModel* target)
 
 FieldFallingDustEffect::~FieldFallingDustEffect()
 {
-    if (g_field_class_155f30 == this)
+    if (g_falling_dust_effect == this)
     {
-        g_field_class_155f30 = 0;
+        g_falling_dust_effect = 0;
     }
 }
 
@@ -921,12 +921,12 @@ void FieldSmokeEffect::setup_model(LibImageModel* target)
     }
 }
 
-/** @brief Clear g_field_class_1563c0 if it refers to this object, then destroy the object. */
+/** @brief Clear g_smoke_effect if it refers to this object, then destroy the object. */
 FieldSmokeEffect::~FieldSmokeEffect()
 {
-    if (g_field_class_1563c0 == this)
+    if (g_smoke_effect == this)
     {
-        g_field_class_1563c0 = 0;
+        g_smoke_effect = 0;
     }
 }
 
@@ -1087,12 +1087,12 @@ void FieldDebrisEffect::setup_model(LibImageModel* target)
     target->bounds_padding = 1.0f;
 }
 
-/** @brief Clear g_field_class_1565a0 if it refers to this object, then destroy the object. */
+/** @brief Clear g_debris_effect if it refers to this object, then destroy the object. */
 FieldDebrisEffect::~FieldDebrisEffect()
 {
-    if (g_field_class_1565a0 == this)
+    if (g_debris_effect == this)
     {
-        g_field_class_1565a0 = 0;
+        g_debris_effect = 0;
     }
 }
 

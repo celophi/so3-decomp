@@ -295,7 +295,7 @@ public:
     s16 unk108;
     u8 unk10a[8];
     u8 unk112[2];
-    ItemCreationOptionResourceDisplay* status_icons[24];
+    FieldImageResourceWidget* status_icons[24];
     float icon_brightness;
     u8 brightening;
     u8 unk179[7];

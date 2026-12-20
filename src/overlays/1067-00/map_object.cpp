@@ -102,7 +102,7 @@ void set_shape_record_flag(FieldShapedObject* object, s32 id, u32 enabled)
 {
     if (object->shape_data)
     {
-        object->shape_channel->func_0045B0E0(id, enabled != 0);
+        object->shape_channel->set_record_every_third_frame(id, enabled != 0);
     }
 }
 
@@ -126,7 +126,7 @@ void FieldShapedObject::bind_shape_channel()
         FieldBoundShapeChannel* channel = static_cast<FieldBoundShapeChannel*>(shape_channel);
         channel->bind_transform(transform);
         bind_shape_resource(channel, shape_data);
-        bind_shape_transforms(channel, static_cast<LibScene*>(scene));
+        bind_shape_transforms(channel, scene);
         fit_channel_spheres(channel);
         height = 2.0f * channel->volume.bounds.half_size.y;
         radius = channel->volume.spheres[0].w;

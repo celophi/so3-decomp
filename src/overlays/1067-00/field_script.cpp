@@ -56,7 +56,6 @@ void FieldScript::set_event_camera(u32 flags)
  */
 s32 FieldDisplayScript::start_movie_slot(u32 count)
 {
-    FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(this);
     FieldVec4A translation;
     FieldVec4A rotation;
     s32 key = *current++;
@@ -75,14 +74,14 @@ s32 FieldDisplayScript::start_movie_slot(u32 count)
     rotation.z = *reinterpret_cast<const float*>(current++);
     rotation.w = *reinterpret_cast<const float*>(current++);
 
-    if (!script->movie_slot)
+    if (!movie_slot)
     {
-        script->movie_slot = new (0) FieldMovieSlot;
+        movie_slot = new (0) FieldMovieSlot;
 
-        if (script->movie_slot)
+        if (movie_slot)
         {
-            g_update_list->append_node(script->movie_slot, -1);
-            script->movie_slot->setup_movie(key, colour, fade_duration, x, y, width, height, &translation, &rotation);
+            g_update_list->append_node(movie_slot, -1);
+            movie_slot->setup_movie(key, colour, fade_duration, x, y, width, height, &translation, &rotation);
         }
     }
 
@@ -171,50 +170,49 @@ static inline s32 player_frame(const FieldChangeMovie* player, const LibMoviePla
  */
 s32 FieldDisplayScript::wait_for_movie(u32 count)
 {
-    FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(this);
     s32 target = 0;
     s32 frame;
-    LibMoviePlayer* movie;
+    LibMoviePlayer* movie_player;
 
     if (count)
     {
         target = *current;
     }
 
-    FieldMovieSlot* slot = script->movie_slot;
-    movie = 0;
+    FieldMovieSlot* slot = movie_slot;
+    movie_player = 0;
 
     if (slot)
     {
-        movie = slot->player;
+        movie_player = slot->player;
 
-        if (!movie)
+        if (!movie_player)
         {
             delay = 1.0f;
             return 0;
         }
 
-        frame = slot_frame(slot, movie);
+        frame = slot_frame(slot, movie_player);
     }
 
-    FieldChangeMovie* other = script->movie;
+    FieldChangeMovie* other = movie;
 
     if (other)
     {
-        movie = other->player;
+        movie_player = other->player;
 
-        if (!movie)
+        if (!movie_player)
         {
             delay = 1.0f;
             return 0;
         }
 
-        frame = player_frame(other, movie);
+        frame = player_frame(other, movie_player);
     }
 
     if (target < 0)
     {
-        if (movie)
+        if (movie_player)
         {
             result = frame;
         }
@@ -225,7 +223,7 @@ s32 FieldDisplayScript::wait_for_movie(u32 count)
     }
     else if (target == 0)
     {
-        if (movie)
+        if (movie_player)
         {
             delay = 1.0f;
             return 0;
@@ -233,7 +231,7 @@ s32 FieldDisplayScript::wait_for_movie(u32 count)
 
         g_field_context_ref->context->movie_skipped = false;
     }
-    else if (movie && !g_field_context_ref->context->movie_skipped && movie_frame(movie) < target)
+    else if (movie_player && !g_field_context_ref->context->movie_skipped && movie_frame(movie_player) < target)
     {
         delay = 1.0f;
         return 0;
@@ -249,24 +247,23 @@ s32 FieldDisplayScript::wait_for_movie(u32 count)
  */
 s32 FieldDisplayScript::start_movie(u32 count)
 {
-    FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(this);
 
-    if (script->movie)
+    if (movie)
     {
         return 1;
     }
 
-    script->movie = new (0) FieldChangeMovie;
+    movie = new (0) FieldChangeMovie;
 
-    if (!script->movie)
+    if (!movie)
     {
         delay = 1.0f;
         return 1;
     }
 
-    g_update_list->append_node(script->movie, -1);
+    g_update_list->append_node(movie, -1);
     s32 first = *current++;
-    script->movie->queue_movie(first, *current);
+    movie->queue_movie(first, *current);
     delay = 2.0f;
     return 1;
 }
@@ -396,7 +393,7 @@ s32 FieldScript::open_menu(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::func_001FE230(u32 count)
+s32 FieldScript::set_script_map_flag(u32 count)
 {
     return 1;
 }
@@ -1537,7 +1534,7 @@ s32 FieldScript::wait_camera_commands(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::func_001F0B40(u32 count)
+s32 FieldScript::set_camera_script_flag(u32 count)
 {
     return 1;
 }
@@ -2504,7 +2501,7 @@ void FieldScript::fill_command_tables()
     g_script_handlers[252] = g_script_handler_constants[247].handler;
 }
 
-extern ResidentObject1B64F8* g_game_state;
+extern LibGameState* g_game_state;
 
 /**
  * @brief Find an item type's record.
@@ -2512,7 +2509,7 @@ extern ResidentObject1B64F8* g_game_state;
  * @param item_type Item type, 1 to 750.
  * @return The record, or null for an out-of-range type.
  */
-static inline ItemCreationCategoryRecord* item_type_record(ResidentObject1B64F8* state, u16 item_type)
+static inline ItemCreationCategoryRecord* item_type_record(LibGameState* state, u16 item_type)
 {
     u8 valid = item_type > 0 && item_type <= ITEM_TYPE_COUNT;
 
@@ -2626,7 +2623,7 @@ FieldScriptRecord* FieldScript::find_resource_record(s32 key)
     FieldScriptData* data;
 
     data = static_cast<FieldScriptData*>(script_data);
-    offset = data->unk08;
+    offset = data->record_offset;
 
     if (offset == 0)
     {
@@ -2640,17 +2637,17 @@ FieldScriptRecord* FieldScript::find_resource_record(s32 key)
         return record;
     }
 
-    if (record->unk00 != -1)
+    if (record->key != -1)
     {
         do
         {
-            if (record->unk00 == key)
+            if (record->key == key)
             {
                 return record;
             }
 
             record++;
-        } while (record->unk00 != -1);
+        } while (record->key != -1);
     }
 
     return 0;
@@ -2848,7 +2845,7 @@ void FieldScript::load_script(void* data, void* fallback_resources, s32 keep_sta
 
         if (script_data && static_cast<s32>(resource_slot) <= 0)
         {
-            u32 offset = static_cast<u32*>(script_data)[1];
+            u32 offset = static_cast<FieldScriptData*>(script_data)->resource_offset;
 
             if (offset)
             {

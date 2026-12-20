@@ -245,7 +245,7 @@ LibColorModel::LibColorModel()
 {
     LibModelPacket* packet = reinterpret_cast<LibModelPacket*>(reinterpret_cast<u32>(&draw_packet) & 0x0FFFFFFF);
 
-    memset_guess(packet, 0, sizeof(LibModelPacket));
+    memset(packet, 0, sizeof(LibModelPacket));
     set_vector(reinterpret_cast<LibVector4*>(&packet->unk10), 255.0f, 255.0f, 255.0f, 255.0f);
     set_vector(reinterpret_cast<LibVector4*>(&packet->unke0), 1.0f, 1.0f, 1.0f, 1.0f);
     build_pass = 0;
@@ -262,7 +262,7 @@ LibColorModel::LibColorModel()
     packet->unkf0 = 0;
     packet->test = *reinterpret_cast<u32*>(&g_display->buffers[0].environment.context1.test) & ~0xC000;
     packet->test_address = GS_REGISTER_TEST_1;
-    func_004CFF80(reinterpret_cast<LibMatrix44Value*>(&packet->unka0));
+    lib_clear_matrix(reinterpret_cast<LibMatrix44Value*>(&packet->unka0));
     set_vector(&base_color_factor, 1.0f, 1.0f, 1.0f, 1.0f);
     set_vector(&combined_color_factor, 1.0f, 1.0f, 1.0f, 1.0f);
     set_vector(&color_modulation, 1.0f, 1.0f, 1.0f, 1.0f);

@@ -134,7 +134,7 @@ public:
     char camera_name[0x11];
     s8 mode;
     s8 saved_mode;
-    u8 unk370_0 : 1;
+    u8 track_focus_distance : 1;
     u8 view_direction_set : 1;
     u8 view_dirty : 1;
     u8 screen_bounds_locked : 1;

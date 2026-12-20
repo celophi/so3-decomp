@@ -7,9 +7,9 @@
 
 typedef struct N66Vector4Source { float x; float y; float z; float w; } N66Vector4Source;
 
-void func_4B1640(void* object);
+void lib_vector_segment_interpolate(void* object);
 
-float func_4B16C0(void* object, float key);
+float lib_float_segment_interpolate(void* object, float key);
 
 void func_00217720(void* object);
 
@@ -593,7 +593,7 @@ s32 field_scalar_track_pool_init(BootTrackPool<BootPooledFloatTrack>* pool, s32 
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00212580);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", __ct__22FieldPooledScalarTrackFv);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", __ct__21FieldPooledFloatTrackFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00212660);
 
@@ -640,7 +640,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_00212F
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002131D0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", __ct__26FieldPooledQuaternionTrackFv);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", __ct__31FieldPooledSlerpQuaternionTrackFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002132A0);
 
@@ -787,7 +787,7 @@ void func_00214D80(BootTrackPool<BootPooledQuaternionTrack>* pool)
 
 void func_00214F20(void* object)
 {
-    func_4B1640(object);
+    lib_vector_segment_interpolate(object);
 }
 
 void func_00214F40(void* object)
@@ -846,7 +846,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0020D730", func_002150
 
 float func_002150C0(void* object, float key)
 {
-    return func_4B16C0(object, key);
+    return lib_float_segment_interpolate(object, key);
 }
 
 /** @brief Return a pooled track to its pool, or delete an ordinary track. */

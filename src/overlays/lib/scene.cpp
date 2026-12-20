@@ -288,11 +288,11 @@ typedef struct LibRenderableEntryObject
 
     LibRenderDataRecord* func_00448910(u32 first_key, u32 second_key);
 
-    void func_00472570(LibEntryManager* manager, s32 check);
+    void lib_scene_enable_box_cull(LibEntryManager* manager, s32 check);
 
-    void* func_00472C90(const LibEntryManager* manager, void* handle);
+    void* lib_scene_next_height_grid(const LibEntryManager* manager, void* handle);
 
-    void* func_004731A0(const LibEntryManager* manager);
+    void* lib_scene_first_height_grid(const LibEntryManager* manager);
 
 /**
  * @brief Find the index of the entry that owns a handle.
@@ -1377,7 +1377,7 @@ void* LibScene::create_particle_grid(void* record)
         case 1:
         case 2:
         {
-            LibClass175830* emitter = new (0) LibClass175830;
+            LibSceneKind4Particles80* emitter = new (0) LibSceneKind4Particles80;
             grid = emitter;
 
             if (!emitter)
@@ -1465,16 +1465,16 @@ void* LibScene::create_particle_grid(void* record)
 
             if (source->keyed)
             {
-                list->unkc8 = 1;
+                list->swirl = 1;
             }
 
             LibGridSceneKey* key = reinterpret_cast<LibGridSceneKey*>(reinterpret_cast<u8*>(source) + source->keys_offset);
             s32 count = source->key_count;
-            list->unkc9 = 0;
-            list->unkb0 = new (0) u8[count];
-            list->unkb4 = new (0) LibVectorEntry[count];
-            list->unkc0 = count;
-            list->unkc4 = 0;
+            list->borrowed_script = 0;
+            list->script_opcodes = new (0) u8[count];
+            list->script_operands = new (0) LibVectorEntry[count];
+            list->script_capacity = count;
+            list->script_length = 0;
 
             for (s32 i = 0; i < count; i++)
             {
@@ -1490,7 +1490,7 @@ void* LibScene::create_particle_grid(void* record)
         case 5:
         case 6:
         {
-            LibClass173F80* list = new (0) LibClass173F80;
+            LibSceneScriptedParticles* list = new (0) LibSceneScriptedParticles;
             grid = list;
 
             if (!list)
@@ -1502,16 +1502,16 @@ void* LibScene::create_particle_grid(void* record)
 
             if (source->keyed)
             {
-                list->unkc8 = 1;
+                list->swirl = 1;
             }
 
             LibGridSceneKey* key = reinterpret_cast<LibGridSceneKey*>(reinterpret_cast<u8*>(source) + source->keys_offset);
             s32 count = source->key_count;
-            list->unkc9 = 0;
-            list->unkb0 = new (0) u8[count];
-            list->unkb4 = new (0) LibVectorEntry[count];
-            list->unkc0 = count;
-            list->unkc4 = 0;
+            list->borrowed_script = 0;
+            list->script_opcodes = new (0) u8[count];
+            list->script_operands = new (0) LibVectorEntry[count];
+            list->script_capacity = count;
+            list->script_length = 0;
 
             for (s32 i = 0; i < count; i++)
             {
@@ -1597,7 +1597,7 @@ void* LibScene::create_emitter_entry(void* unk1, void* unk2, void* record)
             return 0;
         }
 
-        func_0046B480(object, reinterpret_cast<LibGridBase*>(grid));
+        lib_image_model_hold(object, reinterpret_cast<LibGridBase*>(grid));
         grid->resize(source->rows, source->columns);
         grid->set_particle_size(source->unk20);
 
@@ -2282,7 +2282,7 @@ static inline void lib_scene_set_layer_and_manager(LibScene* scene, LibTransform
  * @param with_transforms Nonzero also copies the entries of kind 9 (plain transforms).
  * @return 1 when every object copied cleanly, 0 when one didn't or an allocation failed.
  */
-bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
+bool lib_scene_copy(LibScene* scene, LibScene* source, u8 with_transforms)
 {
     u32* cursor;
     bool result;
@@ -2567,7 +2567,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                     }
 
                                     grid->copy_settings(reinterpret_cast<LibClass173A40*>(image->reference));
-                                    func_0046B480(image, reinterpret_cast<LibGridBase*>(grid));
+                                    lib_image_model_hold(image, reinterpret_cast<LibGridBase*>(grid));
                                     break;
                                 }
                                 case 20:
@@ -3098,7 +3098,7 @@ inline LibLinkNodeArray::LibLinkNodeArray()
     unk48 = 0;
     unk4c = 0;
     unk1c = D_001B6504;
-    unk1b = D_001B6510;
+    unk1b = g_link_arrays_use_retained;
     object_kind |= 4;
 }
 
@@ -3110,7 +3110,7 @@ inline LibLight::LibLight() : color(1.0f)
     packed_intensity = 0.0f;
     range = 480.0f;
     unk274 = 0.0f;
-    unk278 = 44.0f;
+    outer_cone_angle = 44.0f;
     cutoff_distance = 1.0f;
     unk288 = 0;
     unk289 = 0;
@@ -3389,17 +3389,18 @@ void LibScene::lib_update_renderable_entries()
                 (metadata->kind == 1 || metadata->kind == 8) &&
                 (metadata->flags & 0x4080) == 0)
             {
-                func_004A2370(handle);
+                lib_model_clear_part_markers(handle);
             }
         }
     }
 }
 
 /**
- * @brief Set resource state for eligible renderable entries.
- * @param manager Runtime resource-entry manager.
+ * @brief Write the 0x2E part markers (lib_model_set_part_markers) of every kind-1 or kind-8 model entry in state 0 or 2
+ *        whose metadata has neither flag 0x4000 nor 0x80.
+ * @param manager Scene.
  */
-void func_004724A0(LibEntryManager* manager)
+void lib_scene_set_part_markers(LibEntryManager* manager)
 {
     s32 index;
 
@@ -3416,18 +3417,18 @@ void func_004724A0(LibEntryManager* manager)
                 (metadata->kind == 1 || metadata->kind == 8) &&
                 (metadata->flags & 0x4080) == 0)
             {
-                func_004A29D0(handle);
+                lib_model_set_part_markers(handle);
             }
         }
     }
 }
 
 /**
- * @brief Set bit 1 at 0x798 on every eligible renderable entry object.
- * @param manager Runtime resource-entry manager.
- * @param check Nonzero to skip objects whose 0x5A4 member passes func_004A9000.
+ * @brief Turn box culling on for every kind-1 or kind-8 model entry in state 0 or 2.
+ * @param manager Scene.
+ * @param check Nonzero to skip models whose child list has an entry with flag 0x40.
  */
-void func_00472570(LibEntryManager* manager, s32 check)
+void lib_scene_enable_box_cull(LibEntryManager* manager, s32 check)
 {
     LibManagedEntry* entry;
     s32 index;
@@ -3484,10 +3485,11 @@ void func_00472570(LibEntryManager* manager, s32 check)
 }
 
 /**
- * @brief Pass every eligible renderable entry object to func_004A22C0, or clear bit 0 of its byte at 0xF.
- * @param enable Nonzero to call func_004A22C0; zero to clear the bit.
+ * @brief Let every kind-1 or kind-8 model entry in state 0 or 2 that can stay still skip its per-frame
+ *        update (LibModelBase::set_kind_flag), or clear that skip bit on all of them.
+ * @param enable Nonzero to set the skip bit where allowed; zero to clear it.
  */
-void LibScene::func_00472720(s32 enable)
+void LibScene::skip_static_model_updates(s32 enable)
 {
     LibManagedEntry* entry;
     LibRenderableEntryObject* handle;
@@ -3707,7 +3709,7 @@ char* lib_copy_entry_name(LibEntryManager* manager, s32 index, char* name)
     }
 
     metadata = manager->entries[index].metadata;
-    strncpy_guess(name, (const char*)metadata + metadata->data_offset, LIB_ENTRY_NAME_COMPARE_LENGTH);
+    strncpy(name, (const char*)metadata + metadata->data_offset, LIB_ENTRY_NAME_COMPARE_LENGTH);
     name[LIB_ENTRY_NAME_COMPARE_LENGTH] = 0;
     return name;
 }
@@ -3739,7 +3741,7 @@ char* lib_copy_handle_entry_name(const LibEntryManager* manager, void* handle, c
     }
 
     metadata = manager->entries[index].metadata;
-    strncpy_guess(name, (const char*)metadata + metadata->data_offset, LIB_ENTRY_NAME_COMPARE_LENGTH);
+    strncpy(name, (const char*)metadata + metadata->data_offset, LIB_ENTRY_NAME_COMPARE_LENGTH);
     name[LIB_ENTRY_NAME_COMPARE_LENGTH] = 0;
     return name;
 }
@@ -3750,7 +3752,7 @@ char* lib_copy_handle_entry_name(const LibEntryManager* manager, void* handle, c
  * @param handle Handle of the current entry.
  * @return The next entry of kind 5 that passes the state filter, or null.
  */
-void* func_00472C90(const LibEntryManager* manager, void* handle)
+void* lib_scene_next_height_grid(const LibEntryManager* manager, void* handle)
 {
     s32 found;
     s32 index;
@@ -3928,7 +3930,7 @@ void* LibScene::func_00473040(const char* name)
  * @param manager Runtime entry table and source resource header.
  * @return The first matching handle, or null.
  */
-void* func_004731A0(const LibEntryManager* manager)
+void* lib_scene_first_height_grid(const LibEntryManager* manager)
 {
     s32 index;
 
@@ -4993,8 +4995,8 @@ static inline u32* lib_scene_read_links(LibScene* scene, u32* cursor)
 
 #define LIB_SCENE_SHAPE_MAGIC 0x4CF139D0
 
-extern u8 D_001B658C;
-extern u8 D_001B6590;
+extern u8 g_build_shadow_models;
+extern u8 g_allow_lod_parents;
 extern u8 D_001B6594;
 extern LibListObject* g_active_renderer;
 
@@ -5003,7 +5005,7 @@ extern LibListObject* g_active_renderer;
 // original did.
 #pragma push
 #pragma inline_depth(1)
-s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdateList* list, LibLightList* lights,
+s32 lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList* list, LibLightList* lights,
                                         LibDisplayManager* manager, LibRenderer* renderer, u8 flag)
 {
     FieldVec4B quaternion;
@@ -5169,7 +5171,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                     if (metadata->flags & 0x4080)
                                     {
-                                        if (!D_001B658C && !(metadata->flags & 0x4000))
+                                        if (!g_build_shadow_models && !(metadata->flags & 0x4000))
                                         {
                                             LibShadowModelCopy* copy = static_cast<LibShadowModelCopy*>(scene->create_object(8));
                                             model = copy;
@@ -5261,7 +5263,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                     if (metadata->flags & 0x4080)
                                     {
-                                        if ((D_001B6590 || allow_lod_parents) && (D_001B658C || (metadata->flags & 0x4000)))
+                                        if ((g_allow_lod_parents || allow_lod_parents) && (g_build_shadow_models || (metadata->flags & 0x4000)))
                                         {
                                             if (lod_parent)
                                             {
@@ -5302,7 +5304,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                     static_cast<LibTransform*>(scene->entries[i].handle)->draw_flags |= (metadata->flags & 0x1000) ? 0x1000 : 0;
                                     LIB_SCENE_SET_MODEL_FLAGS(scene, i, metadata, model)
                                     lib_scene_set_layer_mask(model, metadata->layer_mask);
-                                    func_004DA050(model, metadata->unk20);
+                                    lib_transform_set_visibility(model, metadata->unk20);
                                     model->light_mask = metadata->unk10;
                                     scene->func_0046C3F0(model, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     model->create_render_channels();
@@ -5365,7 +5367,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                         ->func_004790D0(reinterpret_cast<LibQuadword*>(vector.func_004790E0(metadata->translation[0], metadata->translation[1],
                                                                                                             metadata->translation[2], metadata->unk40)));
                                     scene->func_0046C3F0(model, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
-                                    func_004DA050(model, metadata->unk20);
+                                    lib_transform_set_visibility(model, metadata->unk20);
                                     model->light_mask = metadata->unk10;
                                     model->create_render_channels();
 
@@ -5419,7 +5421,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                     light->color.w = data->intensity;
                                     light->mask = data->mask;
                                     light->cone_angle = data->cone_angle;
-                                    func_004C9BA0(light);
+                                    lib_light_update_cone(light);
                                     light->unk288 = data->unk01;
                                     light->unk289 = data->unk02;
                                     light->unk28a = data->unk03;
@@ -5429,9 +5431,9 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                     lib_light_update_attenuation(light);
                                     light->unk274 = data->unk2c;
                                     light->cone_angle = data->cone_angle;
-                                    func_004C9BA0(light);
-                                    light->unk278 = data->unk1c;
-                                    func_004C9BA0(light);
+                                    lib_light_update_cone(light);
+                                    light->outer_cone_angle = data->unk1c;
+                                    lib_light_update_cone(light);
                                     lib_light_set_cone_terms(light, data->unk24, data->unk28);
                                     light->unk28c = data->unk39;
                                     light->has_cutoff = data->unk3a;
@@ -5477,11 +5479,11 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                     if (data->unk14)
                                     {
-                                        camera->unk3d2 = 0;
+                                        camera->near_from_projection = 0;
                                         lib_camera_set_clip_depths(camera, data->near_clip, data->far_clip);
                                     }
 
-                                    camera->unk270 = data->unk10;
+                                    camera->centre_depth_scale = data->unk10;
                                     u32 target = data->target;
                                     camera->look_at_target = reinterpret_cast<LibTransform*>(target);
 
@@ -5807,7 +5809,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                     sprite->func_00451AD0(&position.x);
                                     FieldVec4B values(data->values[0], data->values[1], data->values[2], 1.0f);
                                     sprite->func_00451B20(&values.x);
-                                    lib_sprite_set_style(sprite, data->unk20, data->unk24, first_color, second_color, D_004ED320[data->blend_mode]);
+                                    lib_sprite_set_style(sprite, data->unk20, data->unk24, first_color, second_color, g_blend_mode_alphas[data->blend_mode]);
 
                                     if (data->unk03)
                                     {
@@ -5842,7 +5844,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                     lib_grid_set_row_wave(grid, data->amplitude, data->frequency, 3.1415927f * (2.0f * data->phase));
                                     lib_grid_set_column_wave(grid, data->amplitude, data->frequency, 3.1415927f * (2.0f * data->phase));
                                     lib_grid_set_extent(grid, data->half_width, data->half_height);
-                                    lib_grid_set_color(grid, color, D_004ED320[data->blend_mode]);
+                                    lib_grid_set_color(grid, color, g_blend_mode_alphas[data->blend_mode]);
 
                                     if (data->unk02)
                                     {
@@ -6811,7 +6813,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                     {
                         LibCamera* camera = static_cast<LibCamera*>(scene->entries[camera_table->index].handle);
                         lib_object_detach_owner(camera);
-                        camera->unk3d1 = 1;
+                        camera->skip_state_packet = 1;
                         LibUpdateListObject* layer = &renderer->unk4470[k - 1];
                         layer->append_node(camera, LibUpdateList::DEFAULT_NODE_KIND);
                         layer->current_display = camera;

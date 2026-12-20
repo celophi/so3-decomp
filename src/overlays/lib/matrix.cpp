@@ -92,7 +92,7 @@ extern LibScalarTrigQuotient D_0050CCC0;
  * @param y Second angle in radians.
  * @param z Third angle in radians.
  */
-void func_004CA090(FieldVec4A* output, float x, float y, float z)
+void lib_sine3(FieldVec4A* output, float x, float y, float z)
 {
     // TODO: Same shape as func_004CD2C0 (signs as float bit patterns, `!!` odd tests).
     union
@@ -1442,7 +1442,7 @@ float LibVector4::lib_dot_point_offset(const LibVector4* direction, const LibVec
  * @param first Second point.
  * @param second Third point.
  */
-void func_004CC7A0(float* plane, const float* origin, const float* first, const float* second)
+void lib_plane_from_points(float* plane, const float* origin, const float* first, const float* second)
 {
     float u[3];
     float v[3];

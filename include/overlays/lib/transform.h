@@ -68,11 +68,14 @@ extern LibDisplayManager* g_display_manager;
 u16 func_004DA2B0(const LibTransform* object);
 
 /**
- * @brief Store the local scalar and update its threshold flag.
+ * @brief Set the transform's visibility factor, the value animation channel kinds 22 to 24 drive.
+ *
+ * With LIB_DRAW_FLAG_0020 set, a factor below one half sets LIB_DRAW_FLAG_0040, which keeps the object from being
+ * drawn; under a parent the factor is first multiplied by the chain's combined factor (which already includes it).
  * @param object Transform receiver.
- * @param value Local scalar value.
+ * @param value Visibility factor, one for visible.
  */
-void func_004DA050(LibTransform* object, float value);
+void lib_transform_set_visibility(LibTransform* object, float value);
 
 /**
  * @brief Rebuild the offset matrix from the stored translation, quaternion and scale.
@@ -158,7 +161,7 @@ public:
     /**
      * @brief Invert the transform's transposed matrix into its inverse transform.
      */
-    void func_004D9E70();
+    void update_inverse();
 
     /**
      * @brief Return the parent transform's base matrix, updating it first if it isn't ready.
@@ -195,13 +198,13 @@ public:
     LibVector4 offset_rotation;
     LibVector4 offset_scale;
     float unk200;
-    float unk204;
+    float max_scale;
     LibTransform* parent_transform;
     u16 unk20c;
     u8 unk20e_0 : 1;
     u8 unk20e_1 : 1;
-    u8 unk20e_2 : 1;
-    u8 unk20e_3 : 1;
+    u8 inverse_current : 1;
+    u8 max_scale_current : 1;
     u8 unk20e_4 : 1;
     u8 unk20e_5_7 : 3;
     u8 unk20f;

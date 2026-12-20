@@ -11,7 +11,7 @@ class FieldRisingMessageWindow;
 class FieldTreasureChest;
 struct FieldVec4A;
 struct FieldVec4B;
-struct ResidentCheckedRecord;
+struct LibSystemSettings;
 
 /** Callback the chest's message windows report to when they close, with vtable D_1539B0 in main data. */
 class FieldChestMessageCallback : public FieldCallback
@@ -201,16 +201,16 @@ static inline void field_set_finish(FieldMotionList* player, FieldCallback* call
  * @param record Checked resident record.
  * @param value Fol to store.
  */
-static inline void set_checked_fol(ResidentCheckedRecord* record, s32 value)
+static inline void set_checked_fol(LibSystemSettings* record, s32 value)
 {
     u16 checksum = record->checksum;
 
-    if (checksum == lib_compute_checksum(record->checksum_seed, record->checksummed, (u8*)&record->checksum - record->checksummed))
+    if (checksum == lib_compute_checksum(record->key, &record->checksum_start, (u8*)&record->checksum - &record->checksum_start))
     {
         value = clamp_biased(value, 99999999);
         record->encoded_fol = value ^ LIB_RECORD_XOR_WORD;
-        record->checksum_seed = resident_next_random_word();
-        record->checksum = lib_compute_checksum(record->checksum_seed, record->checksummed, (u8*)&record->checksum - record->checksummed);
+        record->key = resident_next_random_word();
+        record->checksum = lib_compute_checksum(record->key, &record->checksum_start, (u8*)&record->checksum - &record->checksum_start);
     }
 }
 

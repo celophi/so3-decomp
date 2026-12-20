@@ -14,11 +14,12 @@ struct FieldVec4A;
 /** Four aligned floating-point components; C++ copies them as one 128-bit word. */
 typedef FieldVec4A FieldVector2624;
 
-/** Header for the script data block whose word at +8 points to its records. */
+/** Header of a field script's data: the offsets of its resource data and its record table; the code follows at 0x20. */
 typedef struct FieldScriptData
 {
-    u8 unk00[8];
-    u32 unk08;
+    u32 unk00;
+    u32 resource_offset;
+    u32 record_offset;
 } FieldScriptData;
 
 /**
@@ -93,10 +94,10 @@ public:
     {
         unk2c = 0x80;
         request_capacity = 0;
-        unk28 = 0x34BC0;
+        request_priority = FIELD_RESOURCE_PRIORITY;
         requests = 0;
         callback_ready = 0;
-        unk30_0 = 0;
+        uses_current_heap = 0;
         reset_requests();
     }
 
@@ -250,17 +251,17 @@ public:
     FieldSceneResourceRequest* requests;
     FieldCallback* completion_callback;
     s32 request_capacity;
-    s32 unk28;
+    s32 request_priority;
     u8 unk2c;
     u8 request_count;
     u8 current_request;
     u8 keep_buffer;
-    u8 unk30_0 : 1;
+    u8 uses_current_heap : 1;
     u8 callback_ready : 1;
     u8 unk30_2_7 : 6;
 };
 
-/** Partial queue object with the native 1507A0 virtual interface. */
+/** Object a script keeps in its own update list, found again by its key (find_attached_object). */
 class FieldScriptAttachment : public FieldListObject
 {
 public:
@@ -294,7 +295,7 @@ public:
     u32 key;
 };
 
-/** Partial queue object whose callback examines resident entries. */
+/** Script attachment that holds the script while any actor still has queued commands. */
 class FieldWaitActorCommandsTask : public FieldScriptAttachment
 {
 public:
@@ -346,8 +347,6 @@ public:
     u8 unk1a;
     s32 level;
 };
-
-/** Partial objects used by field helpers. */
 
 /**
  * @brief Wrap a value into one period, keeping its sign.

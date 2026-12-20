@@ -22,19 +22,19 @@ void LibGridEmitter::func_00481AC0(const LibGridEmitter* other)
     cell_count = other->cell_count;
     columns = other->columns;
     resize(cell_count, columns);
-    unk28 = other->unk28;
-    unk30 = other->unk30;
-    unk34 = other->unk34;
-    unk38 = other->unk38;
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
     primary_emitter = other->primary_emitter;
-    unk4C = other->unk4C;
-    unk4D = other->unk4D;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
     primary_emission_flags = other->primary_emission_flags;
     primary_emission_count = other->primary_emission_count;
     secondary_emitter = other->secondary_emitter;
     secondary_emission_flags = other->secondary_emission_flags;
     secondary_emission_count = other->secondary_emission_count;
-    unk3C = other->unk3C;
+    secondary_emission_interval = other->secondary_emission_interval;
     frame_header = other->frame_header;
     frame_records = other->frame_records;
 }
@@ -47,12 +47,12 @@ void LibGridEmitter::func_00481AC0(const LibGridEmitter* other)
  */
 void GridOwner00481B90::func_00481B90(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
 {
-    s32 columns = unk10;
-    s32 index = unk2C;
-    s32 cells = unk0C;
-    u64* words = unk1C->unk08;
-    u64 mask = (u64)1 << (index & 63);
-    s32 word_index = index / 64;
+    s32 column_count = columns;
+    s32 cursor = index;
+    s32 cell_limit = cell_count;
+    u64* words = active->bits;
+    u64 mask = (u64)1 << (cursor & 63);
+    s32 word_index = cursor / 64;
     u64 active_word = words[word_index++];
 
     if (skip_frame_playback != 0)
@@ -60,9 +60,9 @@ void GridOwner00481B90::func_00481B90(s32 capacity, GridOutputRecord* output, s3
         s32 consumed = 0;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
-        if (columns == 1)
+        if (column_count == 1)
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
                 u64 active = active_word & mask;
                 GridFrameMotion* state;
@@ -77,24 +77,24 @@ void GridOwner00481B90::func_00481B90(s32 capacity, GridOutputRecord* output, s3
 
                 if (active == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00481B90(&unk14[index]);
+                state = grid_cell_motion_00481B90(&cells[cursor]);
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
         else
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
                 u64 active = active_word & mask;
                 GridFrameMotion* state;
@@ -110,12 +110,12 @@ void GridOwner00481B90::func_00481B90(s32 capacity, GridOutputRecord* output, s3
 
                 if (active == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00481B90(&unk14[index]);
-                previous = &unk20[index * (columns - 1)].unk30;
+                state = grid_cell_motion_00481B90(&cells[cursor]);
+                previous = &rows[cursor * (column_count - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -124,13 +124,13 @@ void GridOwner00481B90::func_00481B90(s32 capacity, GridOutputRecord* output, s3
 
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 previous->components.frame_index = 0;
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
     }
@@ -139,15 +139,15 @@ void GridOwner00481B90::func_00481B90(s32 capacity, GridOutputRecord* output, s3
         s32 consumed = 0;
         s32 frame_count = frame_header->frame_count;
         s32 loop_mode = frame_header->loop_mode;
-        s32 boundary_limit = (s32)unk30;
+        s32 boundary_limit = (s32)emission_value;
         float frame_seconds = 1.0f / 60.0f;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
-        if (columns == 1)
+        if (column_count == 1)
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
-                u64 active = active_word & mask;
+                u64 live = active_word & mask;
                 GridFrameMotion* state;
                 GridFrameState* frame;
                 s32 frame_index;
@@ -160,19 +160,19 @@ void GridOwner00481B90::func_00481B90(s32 capacity, GridOutputRecord* output, s3
                     active_word = words[word_index++];
                 }
 
-                if (active == 0)
+                if (live == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00481B90(&unk14[index]);
+                state = grid_cell_motion_00481B90(&cells[cursor]);
                 frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(unk1C, index);
-                    index++;
+                    grid_clear_cell_bit(active, cursor);
+                    cursor++;
                     continue;
                 }
 
@@ -213,21 +213,21 @@ void GridOwner00481B90::func_00481B90(s32 capacity, GridOutputRecord* output, s3
                     frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 output->frame_vector.components.frame_index = frame_index;
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
         else
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
-                u64 active = active_word & mask;
+                u64 live = active_word & mask;
                 GridFrameMotion* state;
                 GridFrameState* frame;
                 GridFrameVector* previous;
@@ -241,25 +241,25 @@ void GridOwner00481B90::func_00481B90(s32 capacity, GridOutputRecord* output, s3
                     active_word = words[word_index++];
                 }
 
-                if (active == 0)
+                if (live == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00481B90(&unk14[index]);
+                state = grid_cell_motion_00481B90(&cells[cursor]);
                 frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(unk1C, index);
-                    index++;
+                    grid_clear_cell_bit(active, cursor);
+                    cursor++;
                     continue;
                 }
 
                 frame->remaining_time -= g_frame_seconds;
                 frame_index = frame->frame_index;
-                previous = &unk20[index * (columns - 1)].unk30;
+                previous = &rows[cursor * (column_count - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -302,14 +302,14 @@ void GridOwner00481B90::func_00481B90(s32 capacity, GridOutputRecord* output, s3
                     frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 output->frame_vector.components.frame_index = frame_index;
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
     }
@@ -326,7 +326,7 @@ void HistoryReceiver60::func_004822B0(s32 capacity, HistoryOutput* output, u32 s
     s32 samples = this->samples;
     s32 index = this->index;
     s32 limit = this->limit;
-    const u64* masks = this->mask->unk08;
+    const u64* masks = this->mask->bits;
     u64 bit = (u64)1 << (index & 63);
     s32 mask_index = index / 64;
     s32 processed = 0;
@@ -1905,19 +1905,19 @@ void LibGridEmitter::func_00484D80(const LibGridEmitter* other)
     cell_count = other->cell_count;
     columns = other->columns;
     resize(cell_count, columns);
-    unk28 = other->unk28;
-    unk30 = other->unk30;
-    unk34 = other->unk34;
-    unk38 = other->unk38;
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
     primary_emitter = other->primary_emitter;
-    unk4C = other->unk4C;
-    unk4D = other->unk4D;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
     primary_emission_flags = other->primary_emission_flags;
     primary_emission_count = other->primary_emission_count;
     secondary_emitter = other->secondary_emitter;
     secondary_emission_flags = other->secondary_emission_flags;
     secondary_emission_count = other->secondary_emission_count;
-    unk3C = other->unk3C;
+    secondary_emission_interval = other->secondary_emission_interval;
     frame_header = other->frame_header;
     frame_records = other->frame_records;
 }
@@ -1940,17 +1940,17 @@ typedef struct GridOwner00484E50
     void func_00484E50(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
 
     u8 unk00[0xC];
-    s32 unk0C;
-    s32 unk10;
-    GridCell00484E50* unk14;
+    s32 cell_count;
+    s32 columns;
+    GridCell00484E50* cells;
     u8 unk18[4];
-    GridBitset* unk1C;
-    GridRowElement* unk20;
+    GridBitset* active;
+    GridRowElement* rows;
     u8 unk24[8];
-    s32 unk2C;
-    float unk30;
+    s32 index;
+    float emission_value;
     u8 unk34[0x18];
-    u8 unk4C;
+    u8 emission_kind;
     u8 unk4d[0xA];
     u8 skip_frame_playback;
     u8 unk58[0x48];
@@ -1983,12 +1983,12 @@ static inline GridFrameMotion* grid_cell_motion_00484E50(GridCell00484E50* cell)
  */
 void GridOwner00484E50::func_00484E50(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
 {
-    s32 columns = unk10;
-    s32 index = unk2C;
-    s32 cells = unk0C;
-    u64* words = unk1C->unk08;
-    u64 mask = (u64)1 << (index & 63);
-    s32 word_index = index / 64;
+    s32 column_count = columns;
+    s32 cursor = index;
+    s32 cell_limit = cell_count;
+    u64* words = active->bits;
+    u64 mask = (u64)1 << (cursor & 63);
+    s32 word_index = cursor / 64;
     u64 active_word = words[word_index++];
 
     if (skip_frame_playback != 0)
@@ -1996,9 +1996,9 @@ void GridOwner00484E50::func_00484E50(s32 capacity, GridOutputRecord* output, s3
         s32 consumed = 0;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
-        if (columns == 1)
+        if (column_count == 1)
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
                 u64 active = active_word & mask;
                 GridFrameMotion* state;
@@ -2013,24 +2013,24 @@ void GridOwner00484E50::func_00484E50(s32 capacity, GridOutputRecord* output, s3
 
                 if (active == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00484E50(&unk14[index]);
+                state = grid_cell_motion_00484E50(&cells[cursor]);
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
         else
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
                 u64 active = active_word & mask;
                 GridFrameMotion* state;
@@ -2046,12 +2046,12 @@ void GridOwner00484E50::func_00484E50(s32 capacity, GridOutputRecord* output, s3
 
                 if (active == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00484E50(&unk14[index]);
-                previous = &unk20[index * (columns - 1)].unk30;
+                state = grid_cell_motion_00484E50(&cells[cursor]);
+                previous = &rows[cursor * (column_count - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -2060,13 +2060,13 @@ void GridOwner00484E50::func_00484E50(s32 capacity, GridOutputRecord* output, s3
 
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 previous->components.frame_index = 0;
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
     }
@@ -2075,15 +2075,15 @@ void GridOwner00484E50::func_00484E50(s32 capacity, GridOutputRecord* output, s3
         s32 consumed = 0;
         s32 frame_count = frame_header->frame_count;
         s32 loop_mode = frame_header->loop_mode;
-        s32 boundary_limit = (s32)unk30;
+        s32 boundary_limit = (s32)emission_value;
         float frame_seconds = 1.0f / 60.0f;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
-        if (columns == 1)
+        if (column_count == 1)
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
-                u64 active = active_word & mask;
+                u64 live = active_word & mask;
                 GridFrameMotion* state;
                 GridFrameState* frame;
                 s32 frame_index;
@@ -2096,19 +2096,19 @@ void GridOwner00484E50::func_00484E50(s32 capacity, GridOutputRecord* output, s3
                     active_word = words[word_index++];
                 }
 
-                if (active == 0)
+                if (live == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00484E50(&unk14[index]);
+                state = grid_cell_motion_00484E50(&cells[cursor]);
                 frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(unk1C, index);
-                    index++;
+                    grid_clear_cell_bit(active, cursor);
+                    cursor++;
                     continue;
                 }
 
@@ -2149,21 +2149,21 @@ void GridOwner00484E50::func_00484E50(s32 capacity, GridOutputRecord* output, s3
                     frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 output->frame_vector.components.frame_index = frame_index;
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
         else
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
-                u64 active = active_word & mask;
+                u64 live = active_word & mask;
                 GridFrameMotion* state;
                 GridFrameState* frame;
                 GridFrameVector* previous;
@@ -2177,25 +2177,25 @@ void GridOwner00484E50::func_00484E50(s32 capacity, GridOutputRecord* output, s3
                     active_word = words[word_index++];
                 }
 
-                if (active == 0)
+                if (live == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00484E50(&unk14[index]);
+                state = grid_cell_motion_00484E50(&cells[cursor]);
                 frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(unk1C, index);
-                    index++;
+                    grid_clear_cell_bit(active, cursor);
+                    cursor++;
                     continue;
                 }
 
                 frame->remaining_time -= g_frame_seconds;
                 frame_index = frame->frame_index;
-                previous = &unk20[index * (columns - 1)].unk30;
+                previous = &rows[cursor * (column_count - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -2238,14 +2238,14 @@ void GridOwner00484E50::func_00484E50(s32 capacity, GridOutputRecord* output, s3
                     frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 output->frame_vector.components.frame_index = frame_index;
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
     }
@@ -2262,7 +2262,7 @@ void HistoryReceiver60::func_00485570(s32 capacity, HistoryOutput* output, u32 s
     s32 samples = this->samples;
     s32 index = this->index;
     s32 limit = this->limit;
-    const u64* masks = this->mask->unk08;
+    const u64* masks = this->mask->bits;
     u64 bit = (u64)1 << (index & 63);
     s32 mask_index = index / 64;
     s32 processed = 0;
@@ -3841,19 +3841,19 @@ void LibGridEmitter::func_00488040(const LibGridEmitter* other)
     cell_count = other->cell_count;
     columns = other->columns;
     resize(cell_count, columns);
-    unk28 = other->unk28;
-    unk30 = other->unk30;
-    unk34 = other->unk34;
-    unk38 = other->unk38;
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
     primary_emitter = other->primary_emitter;
-    unk4C = other->unk4C;
-    unk4D = other->unk4D;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
     primary_emission_flags = other->primary_emission_flags;
     primary_emission_count = other->primary_emission_count;
     secondary_emitter = other->secondary_emitter;
     secondary_emission_flags = other->secondary_emission_flags;
     secondary_emission_count = other->secondary_emission_count;
-    unk3C = other->unk3C;
+    secondary_emission_interval = other->secondary_emission_interval;
     frame_header = other->frame_header;
     frame_records = other->frame_records;
 }
@@ -3866,12 +3866,12 @@ void LibGridEmitter::func_00488040(const LibGridEmitter* other)
  */
 void GridOwner00488110::func_00488110(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
 {
-    s32 columns = unk10;
-    s32 index = unk2C;
-    s32 cells = unk0C;
-    u64* words = unk1C->unk08;
-    u64 mask = (u64)1 << (index & 63);
-    s32 word_index = index / 64;
+    s32 column_count = columns;
+    s32 cursor = index;
+    s32 cell_limit = cell_count;
+    u64* words = active->bits;
+    u64 mask = (u64)1 << (cursor & 63);
+    s32 word_index = cursor / 64;
     u64 active_word = words[word_index++];
 
     if (skip_frame_playback != 0)
@@ -3879,9 +3879,9 @@ void GridOwner00488110::func_00488110(s32 capacity, GridOutputRecord* output, s3
         s32 consumed = 0;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
-        if (columns == 1)
+        if (column_count == 1)
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
                 u64 active = active_word & mask;
                 GridFrameMotion* state;
@@ -3896,24 +3896,24 @@ void GridOwner00488110::func_00488110(s32 capacity, GridOutputRecord* output, s3
 
                 if (active == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00488110(&unk14[index]);
+                state = grid_cell_motion_00488110(&cells[cursor]);
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
         else
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
                 u64 active = active_word & mask;
                 GridFrameMotion* state;
@@ -3929,12 +3929,12 @@ void GridOwner00488110::func_00488110(s32 capacity, GridOutputRecord* output, s3
 
                 if (active == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00488110(&unk14[index]);
-                previous = &unk20[index * (columns - 1)].unk30;
+                state = grid_cell_motion_00488110(&cells[cursor]);
+                previous = &rows[cursor * (column_count - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -3943,13 +3943,13 @@ void GridOwner00488110::func_00488110(s32 capacity, GridOutputRecord* output, s3
 
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 previous->components.frame_index = 0;
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
     }
@@ -3958,15 +3958,15 @@ void GridOwner00488110::func_00488110(s32 capacity, GridOutputRecord* output, s3
         s32 consumed = 0;
         s32 frame_count = frame_header->frame_count;
         s32 loop_mode = frame_header->loop_mode;
-        s32 boundary_limit = (s32)unk30;
+        s32 boundary_limit = (s32)emission_value;
         float frame_seconds = 1.0f / 60.0f;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
-        if (columns == 1)
+        if (column_count == 1)
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
-                u64 active = active_word & mask;
+                u64 live = active_word & mask;
                 GridFrameMotion* state;
                 GridFrameState* frame;
                 s32 frame_index;
@@ -3979,19 +3979,19 @@ void GridOwner00488110::func_00488110(s32 capacity, GridOutputRecord* output, s3
                     active_word = words[word_index++];
                 }
 
-                if (active == 0)
+                if (live == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00488110(&unk14[index]);
+                state = grid_cell_motion_00488110(&cells[cursor]);
                 frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(unk1C, index);
-                    index++;
+                    grid_clear_cell_bit(active, cursor);
+                    cursor++;
                     continue;
                 }
 
@@ -4032,21 +4032,21 @@ void GridOwner00488110::func_00488110(s32 capacity, GridOutputRecord* output, s3
                     frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 output->frame_vector.components.frame_index = frame_index;
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
         else
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
-                u64 active = active_word & mask;
+                u64 live = active_word & mask;
                 GridFrameMotion* state;
                 GridFrameState* frame;
                 GridFrameVector* previous;
@@ -4060,25 +4060,25 @@ void GridOwner00488110::func_00488110(s32 capacity, GridOutputRecord* output, s3
                     active_word = words[word_index++];
                 }
 
-                if (active == 0)
+                if (live == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00488110(&unk14[index]);
+                state = grid_cell_motion_00488110(&cells[cursor]);
                 frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(unk1C, index);
-                    index++;
+                    grid_clear_cell_bit(active, cursor);
+                    cursor++;
                     continue;
                 }
 
                 frame->remaining_time -= g_frame_seconds;
                 frame_index = frame->frame_index;
-                previous = &unk20[index * (columns - 1)].unk30;
+                previous = &rows[cursor * (column_count - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -4121,14 +4121,14 @@ void GridOwner00488110::func_00488110(s32 capacity, GridOutputRecord* output, s3
                     frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 output->frame_vector.components.frame_index = frame_index;
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
     }
@@ -4145,7 +4145,7 @@ void HistoryReceiver90::func_00488830(s32 capacity, HistoryOutput* output, u32 s
     s32 samples = this->samples;
     s32 index = this->index;
     s32 limit = this->limit;
-    const u64* masks = this->mask->unk08;
+    const u64* masks = this->mask->bits;
     u64 bit = (u64)1 << (index & 63);
     s32 mask_index = index / 64;
     s32 processed = 0;
@@ -5724,19 +5724,19 @@ void LibGridEmitter::func_0048B300(const LibGridEmitter* other)
     cell_count = other->cell_count;
     columns = other->columns;
     resize(cell_count, columns);
-    unk28 = other->unk28;
-    unk30 = other->unk30;
-    unk34 = other->unk34;
-    unk38 = other->unk38;
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
     primary_emitter = other->primary_emitter;
-    unk4C = other->unk4C;
-    unk4D = other->unk4D;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
     primary_emission_flags = other->primary_emission_flags;
     primary_emission_count = other->primary_emission_count;
     secondary_emitter = other->secondary_emitter;
     secondary_emission_flags = other->secondary_emission_flags;
     secondary_emission_count = other->secondary_emission_count;
-    unk3C = other->unk3C;
+    secondary_emission_interval = other->secondary_emission_interval;
     frame_header = other->frame_header;
     frame_records = other->frame_records;
 }
@@ -5749,12 +5749,12 @@ void LibGridEmitter::func_0048B300(const LibGridEmitter* other)
  */
 void GridOwner0048B3D0::func_0048B3D0(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
 {
-    s32 columns = unk10;
-    s32 index = unk2C;
-    s32 cells = unk0C;
-    u64* words = unk1C->unk08;
-    u64 mask = (u64)1 << (index & 63);
-    s32 word_index = index / 64;
+    s32 column_count = columns;
+    s32 cursor = index;
+    s32 cell_limit = cell_count;
+    u64* words = active->bits;
+    u64 mask = (u64)1 << (cursor & 63);
+    s32 word_index = cursor / 64;
     u64 active_word = words[word_index++];
 
     if (skip_frame_playback != 0)
@@ -5762,9 +5762,9 @@ void GridOwner0048B3D0::func_0048B3D0(s32 capacity, GridOutputRecord* output, s3
         s32 consumed = 0;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
-        if (columns == 1)
+        if (column_count == 1)
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
                 u64 active = active_word & mask;
                 GridFrameMotion* state;
@@ -5779,24 +5779,24 @@ void GridOwner0048B3D0::func_0048B3D0(s32 capacity, GridOutputRecord* output, s3
 
                 if (active == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_0048B3D0(&unk14[index]);
+                state = grid_cell_motion_0048B3D0(&cells[cursor]);
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
         else
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
                 u64 active = active_word & mask;
                 GridFrameMotion* state;
@@ -5812,12 +5812,12 @@ void GridOwner0048B3D0::func_0048B3D0(s32 capacity, GridOutputRecord* output, s3
 
                 if (active == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_0048B3D0(&unk14[index]);
-                previous = &unk20[index * (columns - 1)].unk30;
+                state = grid_cell_motion_0048B3D0(&cells[cursor]);
+                previous = &rows[cursor * (column_count - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -5826,13 +5826,13 @@ void GridOwner0048B3D0::func_0048B3D0(s32 capacity, GridOutputRecord* output, s3
 
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 previous->components.frame_index = 0;
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
     }
@@ -5841,15 +5841,15 @@ void GridOwner0048B3D0::func_0048B3D0(s32 capacity, GridOutputRecord* output, s3
         s32 consumed = 0;
         s32 frame_count = frame_header->frame_count;
         s32 loop_mode = frame_header->loop_mode;
-        s32 boundary_limit = (s32)unk30;
+        s32 boundary_limit = (s32)emission_value;
         float frame_seconds = 1.0f / 60.0f;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
-        if (columns == 1)
+        if (column_count == 1)
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
-                u64 active = active_word & mask;
+                u64 live = active_word & mask;
                 GridFrameMotion* state;
                 GridFrameState* frame;
                 s32 frame_index;
@@ -5862,19 +5862,19 @@ void GridOwner0048B3D0::func_0048B3D0(s32 capacity, GridOutputRecord* output, s3
                     active_word = words[word_index++];
                 }
 
-                if (active == 0)
+                if (live == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_0048B3D0(&unk14[index]);
+                state = grid_cell_motion_0048B3D0(&cells[cursor]);
                 frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(unk1C, index);
-                    index++;
+                    grid_clear_cell_bit(active, cursor);
+                    cursor++;
                     continue;
                 }
 
@@ -5915,21 +5915,21 @@ void GridOwner0048B3D0::func_0048B3D0(s32 capacity, GridOutputRecord* output, s3
                     frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 output->frame_vector.components.frame_index = frame_index;
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
         else
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
-                u64 active = active_word & mask;
+                u64 live = active_word & mask;
                 GridFrameMotion* state;
                 GridFrameState* frame;
                 GridFrameVector* previous;
@@ -5943,25 +5943,25 @@ void GridOwner0048B3D0::func_0048B3D0(s32 capacity, GridOutputRecord* output, s3
                     active_word = words[word_index++];
                 }
 
-                if (active == 0)
+                if (live == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_0048B3D0(&unk14[index]);
+                state = grid_cell_motion_0048B3D0(&cells[cursor]);
                 frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(unk1C, index);
-                    index++;
+                    grid_clear_cell_bit(active, cursor);
+                    cursor++;
                     continue;
                 }
 
                 frame->remaining_time -= g_frame_seconds;
                 frame_index = frame->frame_index;
-                previous = &unk20[index * (columns - 1)].unk30;
+                previous = &rows[cursor * (column_count - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -6004,14 +6004,14 @@ void GridOwner0048B3D0::func_0048B3D0(s32 capacity, GridOutputRecord* output, s3
                     frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 output->frame_vector.components.frame_index = frame_index;
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
     }
@@ -7607,19 +7607,19 @@ void LibGridEmitter::func_0048E480(const LibGridEmitter* other)
     cell_count = other->cell_count;
     columns = other->columns;
     resize(cell_count, columns);
-    unk28 = other->unk28;
-    unk30 = other->unk30;
-    unk34 = other->unk34;
-    unk38 = other->unk38;
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
     primary_emitter = other->primary_emitter;
-    unk4C = other->unk4C;
-    unk4D = other->unk4D;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
     primary_emission_flags = other->primary_emission_flags;
     primary_emission_count = other->primary_emission_count;
     secondary_emitter = other->secondary_emitter;
     secondary_emission_flags = other->secondary_emission_flags;
     secondary_emission_count = other->secondary_emission_count;
-    unk3C = other->unk3C;
+    secondary_emission_interval = other->secondary_emission_interval;
     frame_header = other->frame_header;
     frame_records = other->frame_records;
 }
@@ -7630,7 +7630,7 @@ void LibGridEmitter::func_0048E480(const LibGridEmitter* other)
  * @param output Output records, with each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to retain the saved xyz components in the first secondary element.
  */
-void LibGridReceiver48E550::func_0048E550(s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector)
+void LibGridB0FrameView::func_0048E550(s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector)
 {
     s32 columns = this->columns;
     s32 index = this->index;
@@ -7697,7 +7697,7 @@ void LibGridReceiver48E550::func_0048E550(s32 capacity, LibGridOutputRecord* out
 
                 LibGridFrameMotion* state = &this->cells[index];
 
-                LibGridFrameVector* previous = &rows[index * (columns - 1)].unk30;
+                LibGridFrameVector* previous = &rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -7721,7 +7721,7 @@ void LibGridReceiver48E550::func_0048E550(s32 capacity, LibGridOutputRecord* out
         s32 consumed = 0;
         s32 frame_count = frame_header->frame_count;
         s32 loop_mode = frame_header->loop_mode;
-        s32 boundary_limit = (s32)unk30;
+        s32 boundary_limit = (s32)emission_value;
         float frame_seconds = 1.0f / 60.0f;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
@@ -7748,7 +7748,7 @@ void LibGridReceiver48E550::func_0048E550(s32 capacity, LibGridOutputRecord* out
 
                 LibGridFrameState* frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
                     lib_clear_grid_cell_bit(this->active, index);
                     index++;
@@ -7826,7 +7826,7 @@ void LibGridReceiver48E550::func_0048E550(s32 capacity, LibGridOutputRecord* out
 
                 LibGridFrameState* frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
                     lib_clear_grid_cell_bit(this->active, index);
                     index++;
@@ -7836,7 +7836,7 @@ void LibGridReceiver48E550::func_0048E550(s32 capacity, LibGridOutputRecord* out
                 frame->remaining_time -= g_frame_seconds;
 
                 s32 frame_index = frame->frame_index;
-                LibGridFrameVector* previous = &rows[index * (columns - 1)].unk30;
+                LibGridFrameVector* previous = &rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -7898,7 +7898,7 @@ void LibGridReceiver48E550::func_0048E550(s32 capacity, LibGridOutputRecord* out
  * @param output Destination array of three-vector records.
  * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
  */
-void LibHistoryReceiver48ECB0::func_0048ECB0(s32 capacity, LibHistoryOutput30* output, u32 stamp)
+void LibGridB0TrailView::func_0048ECB0(s32 capacity, LibHistoryOutput30* output, u32 stamp)
 {
     s32 samples = this->samples;
     s32 index = this->index;
@@ -9482,19 +9482,19 @@ void LibGridEmitter::func_00491820(const LibGridEmitter* other)
     cell_count = other->cell_count;
     columns = other->columns;
     resize(cell_count, columns);
-    unk28 = other->unk28;
-    unk30 = other->unk30;
-    unk34 = other->unk34;
-    unk38 = other->unk38;
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
     primary_emitter = other->primary_emitter;
-    unk4C = other->unk4C;
-    unk4D = other->unk4D;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
     primary_emission_flags = other->primary_emission_flags;
     primary_emission_count = other->primary_emission_count;
     secondary_emitter = other->secondary_emitter;
     secondary_emission_flags = other->secondary_emission_flags;
     secondary_emission_count = other->secondary_emission_count;
-    unk3C = other->unk3C;
+    secondary_emission_interval = other->secondary_emission_interval;
     frame_header = other->frame_header;
     frame_records = other->frame_records;
 }
@@ -9507,12 +9507,12 @@ void LibGridEmitter::func_00491820(const LibGridEmitter* other)
  */
 void GridOwner004918F0::func_004918F0(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
 {
-    s32 columns = unk10;
-    s32 index = unk2C;
-    s32 cells = unk0C;
-    u64* words = unk1C->unk08;
-    u64 mask = (u64)1 << (index & 63);
-    s32 word_index = index / 64;
+    s32 column_count = columns;
+    s32 cursor = index;
+    s32 cell_limit = cell_count;
+    u64* words = active->bits;
+    u64 mask = (u64)1 << (cursor & 63);
+    s32 word_index = cursor / 64;
     u64 active_word = words[word_index++];
 
     if (skip_frame_playback != 0)
@@ -9520,9 +9520,9 @@ void GridOwner004918F0::func_004918F0(s32 capacity, GridOutputRecord* output, s3
         s32 consumed = 0;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
-        if (columns == 1)
+        if (column_count == 1)
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
                 u64 active = active_word & mask;
                 GridFrameMotion* state;
@@ -9537,24 +9537,24 @@ void GridOwner004918F0::func_004918F0(s32 capacity, GridOutputRecord* output, s3
 
                 if (active == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_004918F0(&unk14[index]);
+                state = grid_cell_motion_004918F0(&cells[cursor]);
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
         else
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
                 u64 active = active_word & mask;
                 GridFrameMotion* state;
@@ -9570,12 +9570,12 @@ void GridOwner004918F0::func_004918F0(s32 capacity, GridOutputRecord* output, s3
 
                 if (active == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_004918F0(&unk14[index]);
-                previous = &unk20[index * (columns - 1)].unk30;
+                state = grid_cell_motion_004918F0(&cells[cursor]);
+                previous = &rows[cursor * (column_count - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -9584,13 +9584,13 @@ void GridOwner004918F0::func_004918F0(s32 capacity, GridOutputRecord* output, s3
 
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 previous->components.frame_index = 0;
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
     }
@@ -9599,15 +9599,15 @@ void GridOwner004918F0::func_004918F0(s32 capacity, GridOutputRecord* output, s3
         s32 consumed = 0;
         s32 frame_count = frame_header->frame_count;
         s32 loop_mode = frame_header->loop_mode;
-        s32 boundary_limit = (s32)unk30;
+        s32 boundary_limit = (s32)emission_value;
         float frame_seconds = 1.0f / 60.0f;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
-        if (columns == 1)
+        if (column_count == 1)
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
-                u64 active = active_word & mask;
+                u64 live = active_word & mask;
                 GridFrameMotion* state;
                 GridFrameState* frame;
                 s32 frame_index;
@@ -9620,19 +9620,19 @@ void GridOwner004918F0::func_004918F0(s32 capacity, GridOutputRecord* output, s3
                     active_word = words[word_index++];
                 }
 
-                if (active == 0)
+                if (live == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_004918F0(&unk14[index]);
+                state = grid_cell_motion_004918F0(&cells[cursor]);
                 frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(unk1C, index);
-                    index++;
+                    grid_clear_cell_bit(active, cursor);
+                    cursor++;
                     continue;
                 }
 
@@ -9673,21 +9673,21 @@ void GridOwner004918F0::func_004918F0(s32 capacity, GridOutputRecord* output, s3
                     frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 output->frame_vector.components.frame_index = frame_index;
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
         else
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
-                u64 active = active_word & mask;
+                u64 live = active_word & mask;
                 GridFrameMotion* state;
                 GridFrameState* frame;
                 GridFrameVector* previous;
@@ -9701,25 +9701,25 @@ void GridOwner004918F0::func_004918F0(s32 capacity, GridOutputRecord* output, s3
                     active_word = words[word_index++];
                 }
 
-                if (active == 0)
+                if (live == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_004918F0(&unk14[index]);
+                state = grid_cell_motion_004918F0(&cells[cursor]);
                 frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(unk1C, index);
-                    index++;
+                    grid_clear_cell_bit(active, cursor);
+                    cursor++;
                     continue;
                 }
 
                 frame->remaining_time -= g_frame_seconds;
                 frame_index = frame->frame_index;
-                previous = &unk20[index * (columns - 1)].unk30;
+                previous = &rows[cursor * (column_count - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -9762,14 +9762,14 @@ void GridOwner004918F0::func_004918F0(s32 capacity, GridOutputRecord* output, s3
                     frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 output->frame_vector.components.frame_index = frame_index;
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
     }
@@ -11365,19 +11365,19 @@ void LibGridEmitter::func_00494AE0(const LibGridEmitter* other)
     cell_count = other->cell_count;
     columns = other->columns;
     resize(cell_count, columns);
-    unk28 = other->unk28;
-    unk30 = other->unk30;
-    unk34 = other->unk34;
-    unk38 = other->unk38;
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
     primary_emitter = other->primary_emitter;
-    unk4C = other->unk4C;
-    unk4D = other->unk4D;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
     primary_emission_flags = other->primary_emission_flags;
     primary_emission_count = other->primary_emission_count;
     secondary_emitter = other->secondary_emitter;
     secondary_emission_flags = other->secondary_emission_flags;
     secondary_emission_count = other->secondary_emission_count;
-    unk3C = other->unk3C;
+    secondary_emission_interval = other->secondary_emission_interval;
     frame_header = other->frame_header;
     frame_records = other->frame_records;
 }
@@ -11390,12 +11390,12 @@ void LibGridEmitter::func_00494AE0(const LibGridEmitter* other)
  */
 void GridOwner00494BB0::func_00494BB0(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
 {
-    s32 columns = unk10;
-    s32 index = unk2C;
-    s32 cells = unk0C;
-    u64* words = unk1C->unk08;
-    u64 mask = (u64)1 << (index & 63);
-    s32 word_index = index / 64;
+    s32 column_count = columns;
+    s32 cursor = index;
+    s32 cell_limit = cell_count;
+    u64* words = active->bits;
+    u64 mask = (u64)1 << (cursor & 63);
+    s32 word_index = cursor / 64;
     u64 active_word = words[word_index++];
 
     if (skip_frame_playback != 0)
@@ -11403,9 +11403,9 @@ void GridOwner00494BB0::func_00494BB0(s32 capacity, GridOutputRecord* output, s3
         s32 consumed = 0;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
-        if (columns == 1)
+        if (column_count == 1)
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
                 u64 active = active_word & mask;
                 GridFrameMotion* state;
@@ -11420,24 +11420,24 @@ void GridOwner00494BB0::func_00494BB0(s32 capacity, GridOutputRecord* output, s3
 
                 if (active == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00494BB0(&unk14[index]);
+                state = grid_cell_motion_00494BB0(&cells[cursor]);
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
         else
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
                 u64 active = active_word & mask;
                 GridFrameMotion* state;
@@ -11453,12 +11453,12 @@ void GridOwner00494BB0::func_00494BB0(s32 capacity, GridOutputRecord* output, s3
 
                 if (active == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00494BB0(&unk14[index]);
-                previous = &unk20[index * (columns - 1)].unk30;
+                state = grid_cell_motion_00494BB0(&cells[cursor]);
+                previous = &rows[cursor * (column_count - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -11467,13 +11467,13 @@ void GridOwner00494BB0::func_00494BB0(s32 capacity, GridOutputRecord* output, s3
 
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 previous->components.frame_index = 0;
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
     }
@@ -11482,15 +11482,15 @@ void GridOwner00494BB0::func_00494BB0(s32 capacity, GridOutputRecord* output, s3
         s32 consumed = 0;
         s32 frame_count = frame_header->frame_count;
         s32 loop_mode = frame_header->loop_mode;
-        s32 boundary_limit = (s32)unk30;
+        s32 boundary_limit = (s32)emission_value;
         float frame_seconds = 1.0f / 60.0f;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
-        if (columns == 1)
+        if (column_count == 1)
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
-                u64 active = active_word & mask;
+                u64 live = active_word & mask;
                 GridFrameMotion* state;
                 GridFrameState* frame;
                 s32 frame_index;
@@ -11503,19 +11503,19 @@ void GridOwner00494BB0::func_00494BB0(s32 capacity, GridOutputRecord* output, s3
                     active_word = words[word_index++];
                 }
 
-                if (active == 0)
+                if (live == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00494BB0(&unk14[index]);
+                state = grid_cell_motion_00494BB0(&cells[cursor]);
                 frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(unk1C, index);
-                    index++;
+                    grid_clear_cell_bit(active, cursor);
+                    cursor++;
                     continue;
                 }
 
@@ -11556,21 +11556,21 @@ void GridOwner00494BB0::func_00494BB0(s32 capacity, GridOutputRecord* output, s3
                     frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 output->frame_vector.components.frame_index = frame_index;
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
         else
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
-                u64 active = active_word & mask;
+                u64 live = active_word & mask;
                 GridFrameMotion* state;
                 GridFrameState* frame;
                 GridFrameVector* previous;
@@ -11584,25 +11584,25 @@ void GridOwner00494BB0::func_00494BB0(s32 capacity, GridOutputRecord* output, s3
                     active_word = words[word_index++];
                 }
 
-                if (active == 0)
+                if (live == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00494BB0(&unk14[index]);
+                state = grid_cell_motion_00494BB0(&cells[cursor]);
                 frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(unk1C, index);
-                    index++;
+                    grid_clear_cell_bit(active, cursor);
+                    cursor++;
                     continue;
                 }
 
                 frame->remaining_time -= g_frame_seconds;
                 frame_index = frame->frame_index;
-                previous = &unk20[index * (columns - 1)].unk30;
+                previous = &rows[cursor * (column_count - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -11645,14 +11645,14 @@ void GridOwner00494BB0::func_00494BB0(s32 capacity, GridOutputRecord* output, s3
                     frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 output->frame_vector.components.frame_index = frame_index;
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
     }
@@ -11664,7 +11664,7 @@ void GridOwner00494BB0::func_00494BB0(s32 capacity, GridOutputRecord* output, s3
  * @param output Destination array of three-vector records.
  * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
  */
-void LibHistoryReceiver4952D0::func_004952D0(s32 capacity, LibHistoryOutput30* output, u32 stamp)
+void LibGrid120TrailView::func_004952D0(s32 capacity, LibHistoryOutput30* output, u32 stamp)
 {
     s32 samples = this->samples;
     s32 index = this->index;
@@ -13245,12 +13245,12 @@ void LibHistoryReceiver4952D0::func_004952D0(s32 capacity, LibHistoryOutput30* o
  */
 void GridOwner00497DA0::func_00497DA0(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
 {
-    s32 columns = unk10;
-    s32 index = unk2C;
-    s32 cells = unk0C;
-    u64* words = unk1C->unk08;
-    u64 mask = (u64)1 << (index & 63);
-    s32 word_index = index / 64;
+    s32 column_count = columns;
+    s32 cursor = index;
+    s32 cell_limit = cell_count;
+    u64* words = active->bits;
+    u64 mask = (u64)1 << (cursor & 63);
+    s32 word_index = cursor / 64;
     u64 active_word = words[word_index++];
 
     if (skip_frame_playback != 0)
@@ -13258,9 +13258,9 @@ void GridOwner00497DA0::func_00497DA0(s32 capacity, GridOutputRecord* output, s3
         s32 consumed = 0;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
-        if (columns == 1)
+        if (column_count == 1)
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
                 u64 active = active_word & mask;
                 GridFrameMotion* state;
@@ -13275,24 +13275,24 @@ void GridOwner00497DA0::func_00497DA0(s32 capacity, GridOutputRecord* output, s3
 
                 if (active == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00497DA0(&unk14[index]);
+                state = grid_cell_motion_00497DA0(&cells[cursor]);
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
         else
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
                 u64 active = active_word & mask;
                 GridFrameMotion* state;
@@ -13308,12 +13308,12 @@ void GridOwner00497DA0::func_00497DA0(s32 capacity, GridOutputRecord* output, s3
 
                 if (active == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00497DA0(&unk14[index]);
-                previous = &unk20[index * (columns - 1)].unk30;
+                state = grid_cell_motion_00497DA0(&cells[cursor]);
+                previous = &rows[cursor * (column_count - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -13322,13 +13322,13 @@ void GridOwner00497DA0::func_00497DA0(s32 capacity, GridOutputRecord* output, s3
 
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 previous->components.frame_index = 0;
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
     }
@@ -13337,15 +13337,15 @@ void GridOwner00497DA0::func_00497DA0(s32 capacity, GridOutputRecord* output, s3
         s32 consumed = 0;
         s32 frame_count = frame_header->frame_count;
         s32 loop_mode = frame_header->loop_mode;
-        s32 boundary_limit = (s32)unk30;
+        s32 boundary_limit = (s32)emission_value;
         float frame_seconds = 1.0f / 60.0f;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
-        if (columns == 1)
+        if (column_count == 1)
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
-                u64 active = active_word & mask;
+                u64 live = active_word & mask;
                 GridFrameMotion* state;
                 GridFrameState* frame;
                 s32 frame_index;
@@ -13358,19 +13358,19 @@ void GridOwner00497DA0::func_00497DA0(s32 capacity, GridOutputRecord* output, s3
                     active_word = words[word_index++];
                 }
 
-                if (active == 0)
+                if (live == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00497DA0(&unk14[index]);
+                state = grid_cell_motion_00497DA0(&cells[cursor]);
                 frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(unk1C, index);
-                    index++;
+                    grid_clear_cell_bit(active, cursor);
+                    cursor++;
                     continue;
                 }
 
@@ -13411,21 +13411,21 @@ void GridOwner00497DA0::func_00497DA0(s32 capacity, GridOutputRecord* output, s3
                     frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 output->frame_vector.components.frame_index = frame_index;
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
         else
         {
-            while (consumed < capacity && index < cells)
+            while (consumed < capacity && cursor < cell_limit)
             {
-                u64 active = active_word & mask;
+                u64 live = active_word & mask;
                 GridFrameMotion* state;
                 GridFrameState* frame;
                 GridFrameVector* previous;
@@ -13439,25 +13439,25 @@ void GridOwner00497DA0::func_00497DA0(s32 capacity, GridOutputRecord* output, s3
                     active_word = words[word_index++];
                 }
 
-                if (active == 0)
+                if (live == 0)
                 {
-                    index++;
+                    cursor++;
                     continue;
                 }
 
-                state = grid_cell_motion_00497DA0(&unk14[index]);
+                state = grid_cell_motion_00497DA0(&cells[cursor]);
                 frame = &state->frame;
 
-                if (unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == 4 && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(unk1C, index);
-                    index++;
+                    grid_clear_cell_bit(active, cursor);
+                    cursor++;
                     continue;
                 }
 
                 frame->remaining_time -= g_frame_seconds;
                 frame_index = frame->frame_index;
-                previous = &unk20[index * (columns - 1)].unk30;
+                previous = &rows[cursor * (column_count - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -13500,14 +13500,14 @@ void GridOwner00497DA0::func_00497DA0(s32 capacity, GridOutputRecord* output, s3
                     frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
-                index++;
-                ee_prefetch(&unk14[index]);
+                cursor++;
+                ee_prefetch(&cells[cursor]);
                 vu0_advance_grid_frame_vector();
-                consumed += columns;
+                consumed += column_count;
                 vu0_store_grid_frame_vector(&output->frame_vector);
                 output->frame_vector.components.frame_index = frame_index;
                 vu0_store_grid_frame_vector(&state->value);
-                output += columns;
+                output += column_count;
             }
         }
     }
@@ -15098,7 +15098,7 @@ void LibHistoryReceiver4984C0::func_004984C0(s32 capacity, LibHistoryOutput30* o
  * @param output Output records, one per sample.
  * @return Entries used.
  */
-s32 LibHistoryReceiver43EA10::func_0049AF90(s32 capacity, LibHistoryOutput30* output)
+s32 LibGrid30View::func_0049AF90(s32 capacity, LibHistoryOutput30* output)
 {
     s32 processed = 0;
 
@@ -15129,7 +15129,7 @@ s32 LibHistoryReceiver43EA10::func_0049AF90(s32 capacity, LibHistoryOutput30* ou
  * @param output Output records, one per sample.
  * @return Entries used.
  */
-s32 LibHistoryReceiver43EA10::func_0049B060(s32 capacity, LibHistoryOutput30* output)
+s32 LibGrid30View::func_0049B060(s32 capacity, LibHistoryOutput30* output)
 {
     s32 processed = 0;
 
@@ -15160,7 +15160,7 @@ s32 LibHistoryReceiver43EA10::func_0049B060(s32 capacity, LibHistoryOutput30* ou
  * @param output Output records, one per sample.
  * @return Entries used.
  */
-s32 LibHistoryReceiver43EA10::func_0049B130(s32 capacity, LibHistoryOutput30* output)
+s32 LibGrid30View::func_0049B130(s32 capacity, LibHistoryOutput30* output)
 {
     s32 processed = 0;
 
@@ -15192,7 +15192,7 @@ s32 LibHistoryReceiver43EA10::func_0049B130(s32 capacity, LibHistoryOutput30* ou
  * @param output Output records, one per sample.
  * @return Entries used.
  */
-s32 LibHistoryReceiver43EA10::func_0049B200(s32 capacity, LibHistoryOutput30* output)
+s32 LibGrid30View::func_0049B200(s32 capacity, LibHistoryOutput30* output)
 {
     s32 processed = 0;
 

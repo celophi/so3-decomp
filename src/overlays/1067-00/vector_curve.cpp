@@ -163,7 +163,7 @@ FieldVec4A FieldHermiteVectorTrack::evaluate(float key)
             }
         }
 
-        result = func_4B1640(&segment, wrapped_key);
+        result = lib_vector_segment_interpolate(&segment, wrapped_key);
 
         if (state.cycle_count && ((state.before_mode == LIB_TRACK_END_OFFSET_CYCLE && state.cycle_count < 0) ||
             (state.after_mode == LIB_TRACK_END_OFFSET_CYCLE && state.cycle_count > 0)))

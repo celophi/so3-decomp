@@ -63,7 +63,7 @@ public:
      */
     virtual s32 test(const FieldVec4A* point, float* height, float* depth);
 
-    float unk44;
+    float sync_load_ticks;
     u32 map_image;
 };
 
@@ -95,7 +95,7 @@ public:
     /** @brief Detach this object and add it to the resident release queue. */
     virtual void release();
 
-    /** @brief Update the registered field context. */
+    /** @brief Run the loader: preload the map behind the nearest map-exit shape, and fade the light colour. */
     virtual void update();
 
     /**

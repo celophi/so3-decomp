@@ -14,7 +14,7 @@ struct FieldVec4B;
  * @param key Evaluation key.
  * @return Value at the key.
  */
-FieldVec4B func_4B1640(FieldHermiteVectorSegment* segment, float key);
+FieldVec4B lib_vector_segment_interpolate(FieldHermiteVectorSegment* segment, float key);
 
 /**
  * Cubic Hermite segment between two vector keys, with vtable D_159970 in main data. Its vtable

@@ -18,6 +18,7 @@
 #include "main/resident_data.h"
 #include "overlays/1067-00/window_base.h"
 #include "overlays/1067-00/save_data.h"
+#include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_widgets.h"
 
 class CardTask;
@@ -584,9 +585,9 @@ public:
 
     s8 unka8;
     u8 unka9[3];
-    ItemCreationOptionResourceDisplay* unkac;
-    ItemCreationOptionResourceDisplay* unkb0;
-    ItemCreationOptionResourceDisplay* unkb4;
+    FieldImageResourceWidget* unkac;
+    FieldImageResourceWidget* unkb0;
+    FieldImageResourceWidget* unkb4;
 };
 
 /** Partial 0xAC-byte window shown while a memory card is formatted (message 0x515), with MAIN vtable at 0x18A720. */
@@ -684,7 +685,7 @@ public:
     s16 slot;
     s8 kind;
     u8 unkb7;
-    LibWidgetColors4C5590 colors;
+    LibPanelColors colors;
     LibTextWidget* first_text;
     LibTextWidget* second_text;
     u8 unkd0;
@@ -751,25 +752,7 @@ public:
     u8 locked;
 };
 
-/** Partial save entry the slot list finds by slot number. */
-struct CmcRowRecord
-{
-    u8 unk00[0x10];
-    char display_text;
-    u8 unk11[0x23];
-    s32 slot;
-    u32 elapsed_seconds;
-    u32 unk3c;
-    u32 text_resource_key;
-    u8 unk44[8];
-    s32 unk4c;
-    u8 unk50[8];
-    u32 unk58;
-    u8 unk5c[4];
-    u8 codes[8];
-    u8 unk68[0x15];
-    u8 sealed_flag;
-};
+#define CARD_SLOT_COUNT 45
 
 /** Partial 0x5E0-byte list of the save files on a memory card, with MAIN vtable at 0x189810. */
 class CardFileList : public LibRowContainer
@@ -848,20 +831,20 @@ public:
      * @param slot Slot number, counting from zero.
      * @return The entry, or null when no entry has that slot.
      */
-    CmcRowRecord* func_0034BB50(u16 slot);
+    FieldSaveHeader* func_0034BB50(u16 slot);
 
     /**
      * @brief Get the save entry for a slot index.
      * @param index Slot index.
      * @return The entry, or null when the index is out of range.
      */
-    CmcRowRecord* entry(s32 index)
+    FieldSaveHeader* entry(s32 index)
     {
         if (index < 0)
         {
             return 0;
         }
-        else if (index > 0x2D)
+        else if (index > CARD_SLOT_COUNT)
         {
             return 0;
         }
@@ -876,7 +859,7 @@ public:
      */
     bool in_state(s32 state)
     {
-        return unk4a4 == state;
+        return list_state == state;
     }
 
     /**
@@ -891,7 +874,7 @@ public:
     /** @brief Cancel the running selection. */
     void cancel()
     {
-        unk4a4 = 3;
+        list_state = 3;
         chosen_entry = -1;
         selected_entry = -1;
         chosen_button = -1;
@@ -900,13 +883,13 @@ public:
     u32 resource_source;
     CardMenuController* controller;
     CardTask* card;
-    CmcRowRecord* found;
+    FieldSaveHeader* found;
     u16 unk4c0;
     u8 unk4c2;
     u16 unk4c4;
-    u8 unk4c6[45];
-    CmcRowRecord* entries[45];
-    s8 unk5a8[45];
+    u8 unk4c6[CARD_SLOT_COUNT];
+    FieldSaveHeader* entries[CARD_SLOT_COUNT];
+    s8 unk5a8[CARD_SLOT_COUNT];
     u8 unk5d5;
     u8 unk5d6;
     u8 unk5d7[9];
@@ -1721,7 +1704,7 @@ public:
      */
     s32 func_0034F3F0(const u8* codes, u8 show);
 
-    ItemCreationOptionResourceDisplay* displays[8];
+    FieldImageResourceWidget* displays[8];
     LibTextWidget* unkc8;
 };
 
@@ -1890,47 +1873,6 @@ public:
     u8 unkb9[2];
     u8 unkbb;
     FieldTextUnderline* marker;
-};
-
-/** Active window receiver directory reached through the Field runtime. */
-struct FieldWindowCallbacks
-{
-    u8 unk00[0x14];
-    FieldMenuController* unk14;
-    u8 unk18[2];
-    u16 unk1a;
-};
-
-/** Partial menu state the card windows signal when they close. */
-struct CmcMenuState
-{
-    /**
-     * @brief Check whether the menu is closing.
-     * @return True when the closing flag is set.
-     */
-    bool is_closing()
-    {
-        return unk2d != 0;
-    }
-
-    u8 unk00[0x2D];
-    u8 unk2d;
-    u8 unk2e[0x6D];
-    u8 unk9b;
-    u8 unk9c;
-    u8 unk9d;
-    u8 unk9e;
-};
-
-/** Field runtime prefix containing the active window directory. */
-struct FieldWindowRuntime
-{
-    ResidentCheckedRecord* unk00;
-    u8 unk04[8];
-    CmcMenuState* unk0c;
-    FieldWindowCallbacks* unk10;
-    u8 unk14[0xC];
-    FieldBufferSlots* slots;
 };
 
 typedef struct CmcDrawParameters CmcDrawParameters;

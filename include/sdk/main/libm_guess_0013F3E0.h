@@ -17,14 +17,14 @@ float atanf(float value);
  * @param angle Angle in radians.
  * @return Cosine of the angle.
  */
-float cosf_guess(float angle);
+float cosf(float angle);
 
 /**
  * @brief Compute the single-precision sine.
  * @param angle Angle in radians.
  * @return Sine of the angle.
  */
-float sinf_guess(float angle);
+float sinf(float angle);
 
 /**
  * @brief Compute the single-precision absolute value.
@@ -74,7 +74,7 @@ float atan2f(float y, float x);
  * @param value Value to take the logarithm of.
  * @return Base-10 logarithm of value.
  */
-float log10f_guess(float value);
+float log10f(float value);
 
 #ifdef __cplusplus
 }

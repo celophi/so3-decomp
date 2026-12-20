@@ -214,7 +214,7 @@ struct SkillController : public LibDmaCallbacks, public FieldMenuController
     SkillStatusAttachment* status_attachment;
     u8 unk88;
     u8 unk89[3];
-    FieldRecord* entry;
+    LibCharacterRecord* entry;
     SkillCharacterEquipment* detail;
     u8 code;
     u8 unk95[3];

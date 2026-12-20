@@ -201,25 +201,25 @@ void FieldDanglingSlot::swing_under_gravity()
     {
         is_initialized = 1;
 
-        if (!static_cast<LibTransform*>(this->entry)->matrix_ready)
+        if (!this->entry->matrix_ready)
         {
-            static_cast<LibTransform*>(this->entry)->update_transform_matrix();
+            this->entry->update_transform_matrix();
         }
 
         FieldVec4A anchor;
-        LibTransform* entry = static_cast<LibTransform*>(this->entry);
+        LibTransform* entry = this->entry;
         anchor.x = entry->base_transform.m[0][3];
         anchor.y = entry->base_transform.m[1][3];
         anchor.z = entry->base_transform.m[2][3];
         anchor.w = 1.0f;
 
-        if (!static_cast<LibTransform*>(this->child)->matrix_ready)
+        if (!this->child->matrix_ready)
         {
-            static_cast<LibTransform*>(this->child)->update_transform_matrix();
+            this->child->update_transform_matrix();
         }
 
         FieldVec4A tip;
-        LibTransform* child = static_cast<LibTransform*>(this->child);
+        LibTransform* child = this->child;
         tip.x = child->transform.m[0][3];
         tip.y = child->transform.m[1][3];
         tip.z = child->transform.m[2][3];
@@ -228,7 +228,7 @@ void FieldDanglingSlot::swing_under_gravity()
         FieldDelta delta = field_delta(anchor, tip);
         rest_length = field_length(delta);
         rest_height = delta.y;
-        LibTransform* transform = static_cast<LibTransform*>(this->transform);
+        LibTransform* transform = this->transform;
         delta.x = matrix_row_vector(transform->base_transform, 0).w;
         delta.y = matrix_row_vector(transform->base_transform, 1).w;
         delta.z = matrix_row_vector(transform->base_transform, 2).w;
@@ -237,13 +237,13 @@ void FieldDanglingSlot::swing_under_gravity()
         this->tip = tip;
     }
 
-    if (!static_cast<LibTransform*>(this->entry)->matrix_ready)
+    if (!this->entry->matrix_ready)
     {
-        static_cast<LibTransform*>(this->entry)->update_transform_matrix();
+        this->entry->update_transform_matrix();
     }
 
     FieldVec4A base;
-    LibTransform* entry = static_cast<LibTransform*>(this->entry);
+    LibTransform* entry = this->entry;
     ResidentContextRef* context = g_field_context_ref;
     base.x = entry->transform.m[0][3];
     base.y = entry->transform.m[1][3];
@@ -291,12 +291,12 @@ void FieldDanglingSlot::swing_under_gravity()
     this->tip.z = base.z + offset.z;
     this->tip.w = base.w;
 
-    if (!static_cast<LibTransform*>(this->transform)->matrix_ready)
+    if (!this->transform->matrix_ready)
     {
-        static_cast<LibTransform*>(this->transform)->update_transform_matrix();
+        this->transform->update_transform_matrix();
     }
 
-    LibMatrix44Value matrix = *static_cast<LibTransform*>(this->transform)->get_transform_matrix();
+    LibMatrix44Value matrix = *this->transform->get_transform_matrix();
     matrix.m[0][3] = 0.0f;
     matrix.m[1][3] = 0.0f;
     matrix.m[2][3] = 0.0f;
@@ -315,12 +315,12 @@ void FieldDanglingSlot::swing_under_gravity()
     offset.w = 1.0f;
     lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&base), reinterpret_cast<LibVector4*>(&offset), 0.0f);
     lib_quaternion_from_euler(&rotation, &base.x);
-    static_cast<LibTransform*>(this->entry)->set_orientation(reinterpret_cast<const LibVector4*>(&rotation));
-    LibTransform* rotated = static_cast<LibTransform*>(this->entry);
+    this->entry->set_orientation(reinterpret_cast<const LibVector4*>(&rotation));
+    LibTransform* rotated = this->entry;
     rotated->transform_dirty = 1;
     rotated->matrix_ready = 0;
     rotated->unk51 = 0;
-    static_cast<LibTransform*>(this->entry)->update_transform_matrix();
+    this->entry->update_transform_matrix();
 }
 
 /**
@@ -358,14 +358,14 @@ void FieldAlternateModelNode::build_model(void* resource, u32 key)
     float green = g_light_list->ambient.y;
     float blue = g_light_list->ambient.z;
     lib_scene_use_data(model, (u8*)RESIDENT_ALIGN_RESOURCE(resource));
-    u8 saved = D_001B655C;
+    u8 saved = g_frame_capture_mode;
 
     if (!lib_scene_build_objects(model, g_display, g_update_list, g_light_list, g_display_manager, renderer, 1))
     {
         return;
     }
 
-    func_004724A0(model);
+    lib_scene_set_part_markers(model);
 
     LibListSentinel* object;
     LibListSentinel* next = renderer->sentinel.previous;
@@ -527,9 +527,9 @@ void FieldCharacterActor::apply_lit_colour()
         color = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     }
 
-    for (LibModel* entry = static_cast<LibModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0));
+    for (LibModel* entry = static_cast<LibModel*>(lib_find_renderable_entry(scene, 0));
          entry != 0;
-         entry = static_cast<LibModel*>(lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), entry)))
+         entry = static_cast<LibModel*>(lib_find_next_renderable_entry(scene, entry)))
     {
         LibListSentinel* links = &entry->children.sentinel;
 
@@ -616,7 +616,7 @@ void set_move_speed(FieldCharacterActor* object, float value)
  * @param entry Scene entry.
  * @param child Entry child.
  */
-static inline void bind_slot(FieldDanglingSlot* slot, FieldCharacterActor* owner, void* transform, void* entry, void* child)
+static inline void bind_slot(FieldDanglingSlot* slot, FieldCharacterActor* owner, LibTransform* transform, LibTransform* entry, LibTransform* child)
 {
     slot->owner = owner;
     slot->transform = transform;
@@ -637,18 +637,18 @@ void FieldCharacterActor::fill_slots_from_scene(s32 create)
     }
 
     s32 found = 0;
-    s32 count = static_cast<LibScene*>(scene)->header->count;
+    s32 count = scene->header->count;
 
     for (s32 i = 0; i < count; i++)
     {
-        void* entry = static_cast<LibScene*>(scene)->entries[i].handle;
+        LibTransform* entry = static_cast<LibTransform*>(scene->entries[i].handle);
 
         if (entry == 0)
         {
             continue;
         }
 
-        s32 children = lib_get_entry_child_count(static_cast<LibScene*>(scene), i);
+        s32 children = lib_get_entry_child_count(scene, i);
 
         if (children == 0)
         {
@@ -656,22 +656,22 @@ void FieldCharacterActor::fill_slots_from_scene(s32 create)
         }
 
         char name[32];
-        lib_copy_entry_name(static_cast<LibScene*>(scene), i, name);
+        lib_copy_entry_name(scene, i, name);
 
         if (strncmp(name, g_dangling_joint_prefix, 5) != 0)
         {
             continue;
         }
 
-        void* child = 0;
+        LibTransform* child = 0;
 
         for (s32 j = 0; j < children; j++)
         {
-            lib_copy_entry_name(static_cast<LibScene*>(scene), lib_get_entry_child_index(static_cast<LibScene*>(scene), i, j), name);
+            lib_copy_entry_name(scene, lib_get_entry_child_index(scene, i, j), name);
 
             if (strncmp(name, g_dangling_child_prefix, 7) == 0)
             {
-                child = lib_get_entry_child(static_cast<LibScene*>(scene), i, j);
+                child = static_cast<LibTransform*>(lib_get_entry_child(scene, i, j));
                 break;
             }
         }
@@ -825,13 +825,13 @@ void FieldCharacterActor::set_current_model(LibScene* model, s32 flag)
     }
 
     scene = model;
-    transform = lib_find_transform_entry(static_cast<LibEntryManager*>(scene), g_character_transform_name);
+    transform = static_cast<LibTransform*>(lib_find_transform_entry(scene, g_character_transform_name));
 
     if (transform)
     {
-        static_cast<LibTransformOwner*>(transform)->set_orientation(reinterpret_cast<const LibVector4*>(&rotation));
-        static_cast<LibTransformOwner*>(transform)->set_scale_vector(reinterpret_cast<const LibVector4*>(&scale));
-        static_cast<LibTransformOwner*>(transform)->set_translation_vector(reinterpret_cast<const LibVector4*>(&position));
+        transform->set_orientation(reinterpret_cast<const LibVector4*>(&rotation));
+        transform->set_scale_vector(reinterpret_cast<const LibVector4*>(&scale));
+        transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&position));
     }
 
     FieldMotionList* motion = motion_list;
@@ -861,7 +861,7 @@ void FieldCharacterActor::set_current_model(LibScene* model, s32 flag)
         motion_list->flags |= MOTION_SKIP_LISTED;
     }
 
-    root_entry = reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), g_character_motion_root_name));
+    root_entry = reinterpret_cast<u32>(lib_find_named_entry(scene, g_character_motion_root_name));
     bind_target(motion_list, root_entry, (motion_list->flags & MOTION_FLAG_100) != 0);
 }
 
@@ -902,9 +902,9 @@ void select_model_node(FieldCharacterActor* actor, u32 key)
 
     if (found != 0)
     {
-        lib_scene_set_hidden(static_cast<LibScene*>(actor->scene), true);
+        lib_scene_set_hidden(actor->scene, true);
         actor->set_current_model(found->model, found->is_own_model);
-        lib_scene_set_hidden(static_cast<LibScene*>(actor->scene), false);
+        lib_scene_set_hidden(actor->scene, false);
         setup_actor_helpers(actor);
         found->current = 1;
     }
@@ -1032,7 +1032,7 @@ void queue_idle_animation(FieldAnimatedActor* actor)
     FieldStartAnimationCommand* command = new FieldStartAnimationCommand(actor->motion_set | 0x2E0000, 1, 1.0f, 0.0f, -1.0f, 15.0f, 1);
     actor->idle_commands->append_node(command, -1);
 
-    start_queued_commands(static_cast<FieldIdleCommandList*>(actor->idle_commands), 2);
+    start_queued_commands(actor->idle_commands, 2);
     actor->motion_options = MOTION_OPTION_ROOT_MOTION;
     actor->key_table = actor->uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
 
@@ -1164,7 +1164,7 @@ u8 character_query_move(FieldCharacterActor* actor, FieldShapeChannel* channel, 
 {
     u8 blocked;
     LibVector4 saved[12];
-    const FieldActorContact& last = reinterpret_cast<const FieldActorContact&>(D_0050CB30);
+    const FieldActorContact& last = reinterpret_cast<const FieldActorContact&>(g_last_shape_test);
     FieldActorContact hit = last;
     FieldVec4A point;
     u32 flags;
@@ -1229,9 +1229,9 @@ u8 character_query_move(FieldCharacterActor* actor, FieldShapeChannel* channel, 
                     point.y = position->y + direction.y;
                     point.z = position->z + direction.z;
                     point.w = position->w;
-                    static_cast<LibTransform*>(actor->transform)->set_translation_vector(reinterpret_cast<LibVector4*>(&point));
-                    static_cast<LibTransform*>(actor->transform)->update_transform_matrix();
-                    mark_transpose_current(static_cast<LibTransform*>(actor->transform));
+                    actor->transform->set_translation_vector(reinterpret_cast<LibVector4*>(&point));
+                    actor->transform->update_transform_matrix();
+                    mark_transpose_current(actor->transform);
                     blocked = channel->test_resource(other);
 
                     if (!blocked)
@@ -1345,9 +1345,9 @@ u8 character_query_move(FieldCharacterActor* actor, FieldShapeChannel* channel, 
                 point.y = position->y + move.y;
                 point.z = position->z + move.z;
                 point.w = position->w;
-                static_cast<LibTransform*>(actor->transform)->set_translation_vector(reinterpret_cast<LibVector4*>(&point));
-                static_cast<LibTransform*>(actor->transform)->update_transform_matrix();
-                mark_transpose_current(static_cast<LibTransform*>(actor->transform));
+                actor->transform->set_translation_vector(reinterpret_cast<LibVector4*>(&point));
+                actor->transform->update_transform_matrix();
+                mark_transpose_current(actor->transform);
                 g_shape_test_records = g_hit_shape_records;
                 g_second_shape_test_records = other->data->prefix.records;
                 blocked = shapes_touch(hit.owner, reinterpret_cast<FieldShapeDescriptor*>(other->data + 1));
@@ -1837,8 +1837,8 @@ static inline LibRenderChannel* find_model_channel(LibModel* model, u32 kind, u8
  */
 static inline LibRenderChannel* find_actor_channel(FieldCharacterActor* actor, u32 kind, u8 flag)
 {
-    for (LibModel* model = static_cast<LibModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(actor->scene), 0)); model != 0;
-         model = static_cast<LibModel*>(lib_find_next_renderable_entry(static_cast<LibEntryManager*>(actor->scene), model)))
+    for (LibModel* model = static_cast<LibModel*>(lib_find_renderable_entry(actor->scene, 0)); model != 0;
+         model = static_cast<LibModel*>(lib_find_next_renderable_entry(actor->scene, model)))
     {
         LibRenderChannel* channel = find_model_channel(model, kind, flag);
 
@@ -1917,8 +1917,8 @@ void setup_actor_helpers(void* object)
 
     LibModel* face_model = 0;
 
-    for (LibModel* model = static_cast<LibModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(actor->scene), 0)); model != 0;
-         model = static_cast<LibModel*>(lib_find_next_renderable_entry(static_cast<LibEntryManager*>(actor->scene), model)))
+    for (LibModel* model = static_cast<LibModel*>(lib_find_renderable_entry(actor->scene, 0)); model != 0;
+         model = static_cast<LibModel*>(lib_find_next_renderable_entry(actor->scene, model)))
     {
         if (!face_model)
         {
@@ -2057,7 +2057,7 @@ void setup_actor_helpers(void* object)
     }
 
     field_character_create_shadow(actor);
-    actor->head_entry = actor->scene ? reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->scene), g_head_entry_name)) : 0;
+    actor->head_entry = actor->scene ? reinterpret_cast<u32>(lib_find_named_entry(actor->scene, g_head_entry_name)) : 0;
 
     if (!actor->map_effect)
     {
@@ -2065,19 +2065,19 @@ void setup_actor_helpers(void* object)
         float cycle;
         LibModel* model;
 
-        if ((model = static_cast<LibModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->scene), g_scroll_model_name_i))))
+        if ((model = static_cast<LibModel*>(lib_find_named_entry(actor->scene, g_scroll_model_name_i))))
         {
             target = find_model_channel(model, 0x100, 0);
             cycle = 250.0f;
         }
-        else if ((model = static_cast<LibModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->scene), g_scroll_model_name_k))))
+        else if ((model = static_cast<LibModel*>(lib_find_named_entry(actor->scene, g_scroll_model_name_k))))
         {
             target = find_model_channel(model, 0x101, 0);
             cycle = 150.0f;
         }
         else
         {
-            model = static_cast<LibModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->scene), g_scroll_model_name_o));
+            model = static_cast<LibModel*>(lib_find_named_entry(actor->scene, g_scroll_model_name_o));
 
             if (model)
             {
@@ -2105,7 +2105,7 @@ void setup_actor_helpers(void* object)
             targets[i] = 0;
         }
 
-        LibModel* model = static_cast<LibModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->scene), g_scroll_pair_model_name_1));
+        LibModel* model = static_cast<LibModel*>(lib_find_named_entry(actor->scene, g_scroll_pair_model_name_1));
 
         if (model)
         {
@@ -2113,7 +2113,7 @@ void setup_actor_helpers(void* object)
             targets[1] = find_model_channel(model, 0x101, 0);
         }
 
-        model = static_cast<LibModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->scene), g_scroll_pair_model_name_2));
+        model = static_cast<LibModel*>(lib_find_named_entry(actor->scene, g_scroll_pair_model_name_2));
 
         if (model)
         {
@@ -2135,7 +2135,7 @@ void setup_actor_helpers(void* object)
 
     if (!actor->map_effect)
     {
-        LibModel* model = static_cast<LibModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->scene), g_color_pulse_model_name));
+        LibModel* model = static_cast<LibModel*>(lib_find_named_entry(actor->scene, g_color_pulse_model_name));
 
         if (model)
         {
@@ -2169,7 +2169,7 @@ void FieldLookAtState::reset_look_at()
     max_distance = 500.0f;
     head_angles.set(FieldVec4B(0.0f, 0.0f, 1.0f, 1.0f));
     look_angles.set(FieldVec4B(0.0f, 0.0f, 1.0f, 1.0f));
-    unk30.set(FieldVec4B(0.0f, 0.0f, 1.0f, 1.0f));
+    look_direction.set(FieldVec4B(0.0f, 0.0f, 1.0f, 1.0f));
     target_object = 0;
 }
 
@@ -2229,7 +2229,7 @@ s32 FieldCharacterActor::load_resource(s32 key)
         alternate_models.append_node(found, -1);
     }
 
-    LibScene* model = static_cast<LibScene*>(scene);
+    LibScene* model = scene;
     found->is_own_model = 1;
     found->model = model;
     found->current = 1;
@@ -2241,7 +2241,7 @@ s32 FieldCharacterActor::load_resource(s32 key)
 
         if (root != 0)
         {
-            static_cast<LibTransform*>(transform)->parent_transform = &root->root_transform;
+            transform->parent_transform = &root->root_transform;
         }
     }
 
@@ -2608,15 +2608,15 @@ void FieldCharacterActor::step_motion()
                     ahead.w = 1.0f;
                     lib_normalize4(&ahead.x);
                     ahead = ahead * (3.0f * actor_radius(this)) + reinterpret_cast<const FieldVec4B&>(this->position);
-                    static_cast<LibTransform*>(transform)->set_translation_vector(reinterpret_cast<const LibVector4*>(&ahead));
-                    static_cast<LibTransform*>(transform)->update_transform_matrix();
-                    mark_transpose_current(static_cast<LibTransform*>(transform));
+                    transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&ahead));
+                    transform->update_transform_matrix();
+                    mark_transpose_current(transform);
                     FieldShapeChannel* channel = static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object)->shape_channel;
 
                     if (channel && channel->test_resource(shape_channel->get_shape()))
                     {
-                        static_cast<LibTransform*>(transform)->set_translation_vector(reinterpret_cast<const LibVector4*>(&this->position));
-                        static_cast<LibTransform*>(transform)->update_transform_matrix();
+                        transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&this->position));
+                        transform->update_transform_matrix();
                         break;
                     }
 
@@ -2625,13 +2625,13 @@ void FieldCharacterActor::step_motion()
 
                     if (list->find_overlapping_object(&found))
                     {
-                        static_cast<LibTransform*>(transform)->set_translation_vector(reinterpret_cast<const LibVector4*>(&this->position));
-                        static_cast<LibTransform*>(transform)->update_transform_matrix();
+                        transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&this->position));
+                        transform->update_transform_matrix();
                         break;
                     }
 
-                    static_cast<LibTransform*>(transform)->set_translation_vector(reinterpret_cast<const LibVector4*>(&this->position));
-                    static_cast<LibTransform*>(transform)->update_transform_matrix();
+                    transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&this->position));
+                    transform->update_transform_matrix();
                     wander_target.w = -1.0f;
                 }
             }
@@ -3194,7 +3194,7 @@ static inline u8 is_positive(float value)
  */
 static inline float field_context_unk44()
 {
-    return g_field_context_ref->context->loader->ground.unk44;
+    return g_field_context_ref->context->loader->ground.sync_load_ticks;
 }
 
 /**
@@ -3443,7 +3443,7 @@ void FieldCharacterActor::unload(s32 mode)
 
     if (transform)
     {
-        static_cast<LibTransform*>(transform)->parent_transform = 0;
+        transform->parent_transform = 0;
     }
 }
 
@@ -3493,7 +3493,7 @@ void FieldCharacterActor::release()
 {
     if (transform)
     {
-        static_cast<LibTransform*>(transform)->parent_transform = 0;
+        transform->parent_transform = 0;
     }
 
     release_actor_helpers(this, 0);

@@ -190,13 +190,13 @@ void LibImageModel::bind_texture()
 
         if (g_texture_cache->func_004A6D20(image, 0, reinterpret_cast<LibTextureUser*>(current)))
         {
-            u32 address = func_004A7100(g_texture_cache, reinterpret_cast<LibTextureRequest*>(info), *reinterpret_cast<u32*>(image->name),
+            u32 address = func_004A7100(g_texture_cache, info, *reinterpret_cast<u32*>(image->name),
                                         image->id, 0, image->flags, reinterpret_cast<LibTextureUser*>(current));
 
             if (address == 1)
             {
                 g_texture_cache->release_unstamped();
-                address = func_004A7100(g_texture_cache, reinterpret_cast<LibTextureRequest*>(info), *reinterpret_cast<u32*>(image->name),
+                address = func_004A7100(g_texture_cache, info, *reinterpret_cast<u32*>(image->name),
                                         image->id, 0, image->flags, reinterpret_cast<LibTextureUser*>(current));
 
                 if (address == 1)
@@ -282,7 +282,7 @@ s32 LibImageModel::claim_cell(const LibVector4* position, LibCommonGridCell** ce
             }
 
             *cell = claimed;
-            claimed->unk10.packed = *(const unsigned __int128*)position;
+            claimed->position.packed = *(const unsigned __int128*)position;
 
             if (++next_cell >= count)
             {
@@ -429,7 +429,7 @@ void LibImageModel::set_primitive(s32 primitive, u8 value, s32 blend, float unk5
             blended = blend;
         }
 
-        uncached->alpha = D_004ED320[blend];
+        uncached->alpha = g_blend_mode_alphas[blend];
         uncached->alpha_address = GS_REGISTER_ALPHA_1;
 
         if (blend)
@@ -1157,7 +1157,7 @@ void LibImageModel::update()
         g_frame_seconds = seconds;
         unkab0[buffer] = batches;
 
-        if (reference->unk04 && unkaac)
+        if (reference->track_bounds && unkaac)
         {
             LibVector4 padding;
             padding.x = bounds_padding + reference->get_particle_size();
@@ -1440,7 +1440,7 @@ s32 LibImageModel::get_box_cull_center(void* output)
 {
     LibVector4 extent;
 
-    if (!reference->unk04)
+    if (!reference->track_bounds)
     {
         return 0;
     }
@@ -1513,7 +1513,7 @@ void LibImageModel::clear_image()
     record.storage_kind = 0;
     record.resolved_data = 0;
     reset_texture_uploads();
-    memset_guess(&setup, 0, sizeof(setup));
+    memset(&setup, 0, sizeof(setup));
     setup.unpack = VIF_UNPACK(VIF_UNPACK_V4_32, 9, 0x2E0);
     setup.unk10 = 1;
     setup.unk14 = 1;
@@ -1654,7 +1654,7 @@ void LibImageModel::allocate_packets()
 
         if (packet)
         {
-            memset_guess(packet, 0, sizeof(LibImagePacket));
+            memset(packet, 0, sizeof(LibImagePacket));
         }
 
         chains[0].tags[0][0] = DMA_TAG(0, DMA_TAG_ID_CALL, unka8c + 0x40);
@@ -1683,7 +1683,7 @@ void lib_image_model_release(LibImageModel* object)
  * @param holder Object that keeps the reference.
  * @param reference Shared object to hold.
  */
-void func_0046B480(LibImageModel* holder, LibGridBase* reference)
+void lib_image_model_hold(LibImageModel* holder, LibGridBase* reference)
 {
     holder->hold_reference(reference);
 }

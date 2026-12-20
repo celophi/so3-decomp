@@ -50,9 +50,9 @@ INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libc_guess_00137290", memalign
 
 INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libc_guess_00137290", func_00139730);
 
-INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libc_guess_00137290", malloc_guess);
+INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libc_guess_00137290", malloc);
 
-INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libc_guess_00137290", free_guess);
+INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libc_guess_00137290", free);
 
 INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libc_guess_00137290", func_00139938);
 

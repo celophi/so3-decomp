@@ -1222,9 +1222,9 @@ static inline void emit_cell_motion(LibParticleEmitter* self, LibGridBase* grid,
     {
         FieldVec4A direction = *world;
 
-        if (!self->unk20e_2)
+        if (!self->inverse_current)
         {
-            self->func_004D9E70();
+            self->update_inverse();
         }
 
         vu0_transform_emission_direction(&self->inverse_transform, &direction, &direction);
@@ -1255,14 +1255,14 @@ static inline void emit_copy_entries(LibParticleEmitter* self, LibGridBase* grid
         {
             FieldVec4A entry = *reinterpret_cast<FieldVec4A*>(&self->entries[j]);
             entry.w = color->w;
-            *reinterpret_cast<FieldVec4A*>(&rows[j].unk20) = entry;
+            *reinterpret_cast<FieldVec4A*>(&rows[j].color) = entry;
         }
     }
     else
     {
         for (s32 j = 0; j < entry_total; j++)
         {
-            *reinterpret_cast<FieldVec4A*>(&rows[j].unk20) = *reinterpret_cast<FieldVec4A*>(&self->entries[j]);
+            *reinterpret_cast<FieldVec4A*>(&rows[j].color) = *reinterpret_cast<FieldVec4A*>(&self->entries[j]);
         }
     }
 }
@@ -1304,16 +1304,16 @@ void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offs
             {
                 source->update_transform_matrix();
                 mark_transpose_current(source);
-                source->func_004D9E70();
+                source->update_inverse();
             }
             else if (!source->unk20e_0)
             {
                 transpose_transform(source);
-                source->func_004D9E70();
+                source->update_inverse();
             }
-            else if (!source->unk20e_2)
+            else if (!source->inverse_current)
             {
-                source->func_004D9E70();
+                source->update_inverse();
             }
 
             s32 i;

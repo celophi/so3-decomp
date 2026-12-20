@@ -24,7 +24,7 @@ void lib_compute_sine_cosine_pair_degree9(LibVector4* output, float angle);
  * @brief Cache the spotlight's cone falloff terms from the cosines of its two half-angles.
  * @param light Spotlight to update.
  */
-void func_004C9BA0(LibLight* light);
+void lib_light_update_cone(LibLight* light);
 
 struct LibVector4;
 
@@ -82,7 +82,7 @@ public:
     float unk26c;
     float unk270;
     float unk274;
-    float unk278;
+    float outer_cone_angle;
     float cutoff_distance;
     float cutoff_attenuation;
     float unk284;

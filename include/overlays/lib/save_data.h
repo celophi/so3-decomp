@@ -6,7 +6,7 @@
 #include "main/main.h"
 #include "overlays/lib/character.h"
 
-struct LibClass1721B0;
+struct LibSystemSaveTask;
 struct LibTrophyFlags;
 
 #define LIB_TROPHY_COUNT 300
@@ -31,12 +31,12 @@ typedef struct LibValueList
      * @brief Append a value at the tail of a list.
      * @param value Value to append.
      */
-    void func_00411CC0(void* value);
+    void append_value(void* value);
 
     /**
      * @brief Delete every node after the head node and reset the count.
      */
-    void func_00411D50();
+    void clear_values();
 
     LibValueNode* head;
     s32 count;
@@ -53,8 +53,9 @@ enum LibSealedRecordConstants
 };
 
 /**
- * @brief 0xB4-byte saved record that is kept XOR-encoded, with a checksum over the encoded bytes.
- * @note Only the encoding is known; the fields are still unnamed.
+ * @brief 0xB4-byte saved record that is kept XOR-encoded, with a checksum over the encoded bytes: whether the game was
+ *        cleared, ten script variables and an encounter count among others. A record-only load takes just this record
+ *        from a save.
  */
 typedef struct LibSealedRecord
 {
@@ -63,8 +64,8 @@ typedef struct LibSealedRecord
      */
     void lib_seal_record();
 
-    u8 unk00;
-    u16 unk02;
+    u8 game_cleared;
+    u16 variable_bits;
     u32 encoded_encounters;
     u32 unk08;
     u32 unk0C;
@@ -104,94 +105,92 @@ enum
     LIB_ENTRY_PADDING = 9
 };
 
-typedef struct ByteSetterOwnertext_004095C0
-{
-    u8 unk00[0x6];
-    u8 unk06;
-    u8 unk07[0x1];
-    u8 unk08;
-    u8 unk09;
-    u8 unk0a[0x16];
-    s16 unk20;
-    u8 unk22[0x10];
-    u8 unk32;
-    u8 unk33;
-    u8 unk34[0x8A0];
-    u8 unk8d4;
-    u8 unk8d5[0x35];
-    u8 unk90a;
-} ByteSetterOwnertext_004095C0;
-
 /**
- * @brief Follow count list links from the object's first node.
- * @return The node reached, or null if traversal ends early.
+ * @brief Get the node a number of links past a value list's first node.
+ * @param object Value list.
+ * @param count Number of links to follow.
+ * @return The node reached, or null when the list ends first.
  */
-void* func_00411DD0(void* object, s32 count);
+void* lib_value_list_node_at(void* object, s32 count);
 
 /**
- * @brief Report which memory card slots are ready.
- * @param object Save data manager.
+ * @brief Report which memory card slots hold a PS2 memory card.
+ * @param object Card task.
  * @return Bit 0 for slot 1 and bit 1 for slot 2, or zero while the card isn't ready.
  */
-u16 func_0040F0B0(LibClass1721B0* object);
+u16 lib_system_save_ready_slots(LibSystemSaveTask* object);
 
 /**
- * @brief Start a card operation in a mode on slot 0 or 1, resetting the transfer state.
- * @param object Save data manager.
+ * @brief Start a card operation on slot 0 or 1, resetting the step and the outcome. Operation 16 on the system file
+ *        right after a successful check reuses the loaded CRCs; operation 6 starts over at its check pass and 14
+ *        forgets that the slot was formatted.
+ * @param object Card task.
  * @param slot Memory card slot, 0 or 1.
- * @param mode Operation mode stored in unk878; modes 6 and 14 clear extra state.
+ * @param mode Operation to run.
  * @return One when started; zero without a memory card or for another slot.
  */
-s32 func_0040F110(LibClass1721B0* object, u16 slot, u16 mode);
+s32 lib_system_save_start(LibSystemSaveTask* object, u16 slot, u16 mode);
 
 /**
- * @brief Store unk20 and reset the transfer state; a negative value also frees the two buffers.
- * @param object Save data manager.
- * @param value New unk20.
+ * @brief Finish the running operation with an outcome; operation 6 switches to its write pass after a positive one,
+ *        and a negative one also frees the file buffers.
+ * @param object Card task.
+ * @param value Outcome: positive on success, negative for an error.
  */
-void func_0040F210(LibClass1721B0* object, s16 value);
+void lib_system_save_finish(LibSystemSaveTask* object, s16 value);
 
 /**
- * @brief Clear the two card files and point the file request at them.
- * @param object Save data manager.
+ * @brief Clear the header block and the trophy flags block, and point the file request at reading them from the
+ *        battle collection.
+ * @param object Card task.
  * @return One.
  */
-s32 func_0040F2E0(LibClass1721B0* object);
+s32 lib_system_save_request_header(LibSystemSaveTask* object);
 
 /**
- * @brief Clear the icon.sys buffer, reallocate and clear the save data buffer and point the file request at both.
- * @param object Save data manager.
+ * @brief Clear the icon.sys buffer, reallocate and clear the file data and point the file request at reading
+ *        icon.sys and the whole battle collection.
+ * @param object Card task.
  * @return One.
  */
-s32 func_0040F3E0(LibClass1721B0* object);
+s32 lib_system_save_request_collection(LibSystemSaveTask* object);
 
 /**
- * @brief Fill the icon.sys buffer: header, background, lights, title and the save's icon file for all three views.
- * @param object Save data manager.
+ * @brief Fill the icon.sys buffer: header, background, lights, the battle trophies title and the collection icon file
+ *        for all three views.
+ * @param object Card task.
  * @return One.
  */
-s32 func_0040F940(LibClass1721B0* object);
+s32 lib_system_save_fill_icon_sys(LibSystemSaveTask* object);
 
 /**
- * @brief Clear the icon.sys buffer, allocate and clear the 0xB3B0-byte buffer and the save data buffer when missing,
- * and point the file request at all three.
- * @param object Save data manager.
+ * @brief Clear the icon.sys buffer, allocate and clear the loaded icon and the file data when missing, and point the
+ *        file request at reading icon.sys, the system icon and the system file.
+ * @param object Card task.
  * @return One, or zero when an allocation fails.
  */
-s32 func_0040E7F0(LibClass1721B0* object);
-
-/** Store the byte at receiver offset 0x8D4. */
-void func_0040FAF0(void* object, u8 value);
-
-/** Store the byte at receiver offset 0x90A. */
-void func_0040FB00(void* object, u8 value);
+s32 lib_system_save_request_system_file(LibSystemSaveTask* object);
 
 /**
- * @brief Clear the byte at receiver offset 0x8D4.
- * @param object Receiver.
- * @return The halfword at receiver offset 0x20.
+ * @brief Set whether a battle collection that fails the check may be overwritten even without free space.
+ * @param object Card task.
+ * @param value Flag.
  */
-s16 func_0040FAE0(void* object);
+void lib_system_save_set_overwrite_allowed(void* object, u8 value);
+
+/**
+ * @brief Set whether a battle collection that fails the check is refused (outcome -16) instead of overwritten.
+ * @param object Card task.
+ * @param value Flag.
+ */
+void lib_system_save_set_overwrite_refused(void* object, u8 value);
+
+/**
+ * @brief Get the card task's outcome, clearing the overwrite permission.
+ * @param object Card task.
+ * @return Outcome of the last operation: positive on success, negative for an error, -1 while none finished.
+ */
+s16 lib_system_save_take_outcome(void* object);
 
 /**
  * @brief Compute the trophy flags' checksum from a seed: each flag, flipped by the seed's low bit, weighted by the
@@ -218,14 +217,14 @@ void lib_trophy_record_encode(void* record);
 u16 lib_compute_checksum(u16 seed, const void* data, s32 size);
 
 /** Value list with vtable D_001721E0 in main data. */
-class LibClass1721E0 : public LibValueList
+class LibTrophyRecordList : public LibValueList
 {
 public:
     /** @brief Allocate the head node and start empty. */
-    LibClass1721E0();
+    LibTrophyRecordList();
 
     /** @brief Delete every node, then the head node. */
-    virtual ~LibClass1721E0();
+    virtual ~LibTrophyRecordList();
 };
 /** Bit array whose bytes come before the vptr (vtable D_1721D0 in main data). */
 class LibBitArray
@@ -312,11 +311,11 @@ struct LibSystemSettings
     u16 alternate_buttons;
     u16 extra_buttons;
     u16 unk08[4];
-    u32 unk10[4];
+    u32 window_colors[4];
     u8 unk20;
     u8 unk21;
     u8 unk22;
-    u8 unk23;
+    u8 map_mode;
     u8 unk24_low : 2;
     u8 unk24_mid : 2;
     u8 unk24_bit4 : 1;
@@ -327,7 +326,7 @@ struct LibSystemSettings
     u8 unk25_bit1 : 1;
     u8 voice_mode : 2;
     u8 continue_selected : 2;
-    u8 unk25_bit6 : 1;
+    u8 collection_loaded : 1;
     u8 unk25_bit7 : 1;
     u8 checksum_start;
     u8 unk27;

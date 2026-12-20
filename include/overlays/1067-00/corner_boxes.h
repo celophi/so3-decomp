@@ -2,6 +2,7 @@
 #define SO3_OVERLAYS_1067_00_CORNER_BOXES_H
 
 #include "types.h"
+#include "overlays/lib/quaternion.h"
 #include "overlays/lib/shape.h"
 #include "overlays/1067-00/rigid_body.h"
 
@@ -29,13 +30,13 @@ public:
      * @brief Store the shape record.
      * @param source Shape record.
      */
-    virtual void set_source_record(FieldShapeExtentRecord* source);
+    virtual void set_source_record(FieldShapeRecord* source);
 
     /**
      * @brief Mark the world copy as built.
      * @param matrix Body-to-world matrix used by the overrides; ignored here.
      */
-    virtual void apply_transform(const FieldMatrix44* matrix);
+    virtual void apply_transform(const LibMatrix44Value* matrix);
 
     /** @brief Mark the world copy as stale. */
     virtual void clear_transformed_flag();
@@ -46,11 +47,11 @@ public:
      * @param matrix Optional placement matrix.
      * @param scale Radius scale; ignored by FieldBoundingBox.
      */
-    virtual void build_from_record(FieldShapeExtentRecord* source, const FieldMatrix44* matrix, float scale) = 0;
+    virtual void build_from_record(FieldShapeRecord* source, const LibMatrix44Value* matrix, float scale) = 0;
 
     u8 shape_type;
     u8 unk15[3];
-    FieldShapeExtentRecord* source_record;
+    FieldShapeRecord* source_record;
     float mass;
     u8 transformed : 1;
     u8 unk20_1 : 1;
@@ -73,7 +74,7 @@ public:
      * @brief Transform the centre into world space unless that's already done.
      * @param matrix Body-to-world matrix.
      */
-    virtual void apply_transform(const FieldMatrix44* matrix);
+    virtual void apply_transform(const LibMatrix44Value* matrix);
 
     /**
      * @brief Store the scaled radius and, with a matrix, build the dome points and put the centre at the matrix
@@ -82,7 +83,7 @@ public:
      * @param matrix Optional placement matrix.
      * @param scale Radius scale.
      */
-    virtual void build_from_record(FieldShapeExtentRecord* source, const FieldMatrix44* matrix, float scale);
+    virtual void build_from_record(FieldShapeRecord* source, const LibMatrix44Value* matrix, float scale);
 
     u8 unk24[0xC];
     FieldVec4B dome_points[25];
@@ -112,7 +113,7 @@ public:
      * @brief Transform the corners and centre into world space unless that's already done.
      * @param matrix Body-to-world matrix.
      */
-    virtual void apply_transform(const FieldMatrix44* matrix);
+    virtual void apply_transform(const LibMatrix44Value* matrix);
 
     /** @brief Mark the world copy and every face plane as stale. */
     virtual void clear_transformed_flag();
@@ -130,7 +131,7 @@ public:
      * @param matrix Optional placement matrix.
      * @param scale Unused by this class.
      */
-    virtual void build_from_record(FieldShapeExtentRecord* source, const FieldMatrix44* matrix, float scale);
+    virtual void build_from_record(FieldShapeRecord* source, const LibMatrix44Value* matrix, float scale);
 
     u8 unk24[0xC];
     FieldVec4A corners[8];

@@ -746,7 +746,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AC9
  * @param output Output records, one per sample.
  * @return Entries used.
  */
-s32 LibHistoryReceiver43EA10::func_0049B060(s32 capacity, LibHistoryOutput30* output)
+s32 LibGrid30View::func_0049B060(s32 capacity, LibHistoryOutput30* output)
 {
     s32 processed = 0;
 
@@ -777,7 +777,7 @@ s32 LibHistoryReceiver43EA10::func_0049B060(s32 capacity, LibHistoryOutput30* ou
  * @param output Output records, one per sample.
  * @return Entries used.
  */
-s32 LibHistoryReceiver43EA10::func_0049B200(s32 capacity, LibHistoryOutput30* output)
+s32 LibGrid30View::func_0049B200(s32 capacity, LibHistoryOutput30* output)
 {
     s32 processed = 0;
 
@@ -819,41 +819,41 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AEE
  * @brief Copy another grid's size, emission settings and storage settings.
  * @param source Grid to copy.
  */
-void LibClass174120::copy_settings(const LibClass173A40* source)
+void LibScriptedParticles::copy_settings(const LibClass173A40* source)
 {
-    const LibClass174120* other = static_cast<const LibClass174120*>(source);
+    const LibScriptedParticles* other = static_cast<const LibScriptedParticles*>(source);
 
-    unk0c = other->unk0c;
-    unk10 = other->unk10;
-    resize(unk0c, unk10);
-    unk28 = other->unk28;
-    unk30 = other->unk30;
-    unk34 = other->unk34;
-    unk38 = other->unk38;
-    unk48 = other->unk48;
-    unk4c = other->unk4c;
-    unk4d = other->unk4d;
-    unk4e = other->unk4e;
-    unk4f = other->unk4f;
-    unk50 = other->unk50;
-    unk54 = other->unk54;
-    unk55 = other->unk55;
-    unk3c = other->unk3c;
-    unka0 = other->unka0;
-    unka4 = other->unka4;
-    unkb8 = other->unkb8;
-    unkbc = other->unkbc;
-    unkc0 = other->unkc0;
-    unkc4 = other->unkc4;
-    unkc8 = other->unkc8;
-    // TODO: As in LibClass177090::copy_settings, the copy marks its own storage borrowed by storing the same pointers
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
+    lights = other->lights;
+    colliders = other->colliders;
+    script_capacity = other->script_capacity;
+    script_length = other->script_length;
+    swirl = other->swirl;
+    // TODO: As in LibScriptedParticles140::copy_settings, the copy marks its own storage borrowed by storing the same pointers
     // back; I haven't found a helper form that loads unkb0 and unkb4 in this order.
-    u8* first = unkb0;
-    LibVectorEntry* second = unkb4;
-    unkc9 = 1;
-    unkb0 = first;
-    unkb4 = second;
-    unkc4 = 0;
+    u8* first = script_opcodes;
+    LibVectorEntry* second = script_operands;
+    borrowed_script = 1;
+    script_opcodes = first;
+    script_operands = second;
+    script_length = 0;
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AF050);
@@ -861,12 +861,12 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AF0
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B05D0);
 
 /** @brief Free the storage unless it's borrowed, then destroy the grid. */
-LibClass174120::~LibClass174120()
+LibScriptedParticles::~LibScriptedParticles()
 {
-    if (!unkc9)
+    if (!borrowed_script)
     {
-        delete[] unkb0;
-        delete[] unkb4;
+        delete[] script_opcodes;
+        delete[] script_operands;
     }
 }
 

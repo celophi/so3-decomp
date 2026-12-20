@@ -531,7 +531,7 @@ void FieldTimedQuadController::update()
 FieldTimedQuadController::FieldTimedQuadController()
 {
     unk18 = 5;
-    memset_guess(records, 0, sizeof(records));
+    memset(records, 0, sizeof(records));
     texture_index = -1;
     record_count = 0;
     renderer = 0;

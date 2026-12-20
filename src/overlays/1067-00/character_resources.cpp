@@ -64,7 +64,7 @@ void FieldSingleBlockLoader::update_requests(s32 cancel_request)
         void* previous_heap = resident_exchange_allocation_heap(0);
         u8* copy = new (0) u8[bundle->entries[0].size + 0x80];
         resident_exchange_allocation_heap(previous_heap);
-        memcpy_guess(reinterpret_cast<void*>((reinterpret_cast<u32>(copy) + 0x7F) & ~0x7F),
+        memcpy(reinterpret_cast<void*>((reinterpret_cast<u32>(copy) + 0x7F) & ~0x7F),
                      reinterpret_cast<u8*>(bundle) + bundle->entries[0].offset,
                      bundle->entries[0].size);
         requests->release_buffer();
@@ -213,7 +213,7 @@ void FieldScriptResourceLoader::update_requests(s32 cancel_request)
                 return;
             }
 
-            memcpy_guess(copy, source, (reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index)->size);
+            memcpy(copy, source, (reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index)->size);
             add_char_block_loader(copy, 1);
             advance_block(this);
             break;
@@ -383,7 +383,7 @@ s32 point_loader_at_file(FieldRangeLoader* loader, s32 key)
 
     loader->range = range;
 
-    if (loader->unk30_0)
+    if (loader->uses_current_heap)
     {
         if (loader->requests != 0)
         {

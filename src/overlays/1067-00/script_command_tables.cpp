@@ -24,63 +24,15 @@
 #include "overlays/1067-00/retained_field.h"
 #include "overlays/1067-00/menu_camera.h"
 
-typedef struct FieldVariableCommandScript
-{
-    s32 store_language();
-
-    /**
-     * @brief Create a FieldDiscChangeScreen in the renderer's list and reset the script's scale.
-     * @return Always 1.
-     */
-    s32 add_marker_overlay();
-
-    /**
-     * @brief Lock or unlock the script's messages as the first variable says; locked message windows ignore page
-     *        presses and text speed changes.
-     * @return Always 1.
-     */
-    s32 set_locked_messages();
-
-    s32 set_fixed_frame_step();
-
-    /**
-     * @brief Light or unlight the script's owner actor as the first variable says, and have its lights refreshed.
-     * @return One, or zero (waiting a frame) while the actor has no scene.
-     */
-    s32 set_owner_lit();
-
-    u8 unk00[0x14];
-    float delay;
-    u8 unk18[0x410];
-    s32 first_variable;
-    u8 unk42c[0x171];
-    u8 halted : 1;
-    u8 locked_messages : 1;
-    u8 unk59d_2_7 : 6;
-} FieldVariableCommandScript;
-
-/** Script as the party-id command sees it: the result word, then the first three variables. */
-typedef struct FieldPartyIdsScript
-{
-    /**
-     * @brief Store the ids of the characters in the first three party slots in the first three variables (-1 for an
-     *        empty one) and their number as the script result.
-     * @return Always 1.
-     */
-    s32 store_party_ids();
-
-    u8 unk00[0x424];
-    s32 count;
-    s32 ids[3];
-} FieldPartyIdsScript;
-
-/** Table record naming a run of bit flags. */
-struct FieldFlagRun
+// TODO: Both symbols sit four bytes before the field resource descriptors they read (g_field_resources[690] and
+// [1019]), so this view stands in for FieldResourceDescriptor shifted by one word.
+/** A field's map cell range, read through a symbol one word ahead of its resource descriptor. */
+struct FieldMapCellRun
 {
     u32 unk00;
-    u32 unk04;
-    s32 first;
-    s32 count;
+    u32 byte_count;
+    s32 first_map_cell;
+    s32 map_cell_count;
     u32 unk10;
 };
 
@@ -94,56 +46,56 @@ struct FieldScriptCommandConstant
 } __attribute__((aligned(16)));
 
 extern FieldScriptCommand g_field_script_commands[33];
-extern const FieldScriptCommandConstant D_30DCF0[33];
-extern ResidentObject1B64F8* g_game_state;
-extern FieldFlagRun D_307294;
-extern FieldFlagRun D_308C48;
+extern const FieldScriptCommandConstant g_script_subcommand_constants[33];
+extern LibGameState* g_game_state;
+extern FieldMapCellRun g_revealed_field_690;
+extern FieldMapCellRun g_revealed_field_1019;
 
 /** @brief Fill the field script command table. */
 void FieldDisplayScript::fill_command_tables()
 {
-    g_field_script_commands[0] = D_30DCF0[0].command;
-    g_field_script_commands[1] = D_30DCF0[1].command;
-    g_field_script_commands[2] = D_30DCF0[2].command;
-    g_field_script_commands[3] = D_30DCF0[3].command;
-    g_field_script_commands[4] = D_30DCF0[4].command;
-    g_field_script_commands[5] = D_30DCF0[5].command;
-    g_field_script_commands[6] = D_30DCF0[6].command;
-    g_field_script_commands[7] = D_30DCF0[7].command;
-    g_field_script_commands[8] = D_30DCF0[8].command;
-    g_field_script_commands[9] = D_30DCF0[9].command;
-    g_field_script_commands[10] = D_30DCF0[10].command;
-    g_field_script_commands[11] = D_30DCF0[11].command;
-    g_field_script_commands[12] = D_30DCF0[12].command;
-    g_field_script_commands[13] = D_30DCF0[13].command;
-    g_field_script_commands[14] = D_30DCF0[14].command;
-    g_field_script_commands[15] = D_30DCF0[15].command;
-    g_field_script_commands[16] = D_30DCF0[16].command;
-    g_field_script_commands[17] = D_30DCF0[17].command;
-    g_field_script_commands[18] = D_30DCF0[18].command;
-    g_field_script_commands[19] = D_30DCF0[19].command;
-    g_field_script_commands[20] = D_30DCF0[20].command;
-    g_field_script_commands[21] = D_30DCF0[21].command;
-    g_field_script_commands[22] = D_30DCF0[22].command;
-    g_field_script_commands[23] = D_30DCF0[23].command;
-    g_field_script_commands[24] = D_30DCF0[24].command;
-    g_field_script_commands[25] = D_30DCF0[25].command;
-    g_field_script_commands[26] = D_30DCF0[26].command;
-    g_field_script_commands[27] = D_30DCF0[27].command;
-    g_field_script_commands[28] = D_30DCF0[28].command;
-    g_field_script_commands[29] = D_30DCF0[29].command;
-    g_field_script_commands[30] = D_30DCF0[30].command;
-    g_field_script_commands[31] = D_30DCF0[31].command;
-    g_field_script_commands[32] = D_30DCF0[32].command;
+    g_field_script_commands[0] = g_script_subcommand_constants[0].command;
+    g_field_script_commands[1] = g_script_subcommand_constants[1].command;
+    g_field_script_commands[2] = g_script_subcommand_constants[2].command;
+    g_field_script_commands[3] = g_script_subcommand_constants[3].command;
+    g_field_script_commands[4] = g_script_subcommand_constants[4].command;
+    g_field_script_commands[5] = g_script_subcommand_constants[5].command;
+    g_field_script_commands[6] = g_script_subcommand_constants[6].command;
+    g_field_script_commands[7] = g_script_subcommand_constants[7].command;
+    g_field_script_commands[8] = g_script_subcommand_constants[8].command;
+    g_field_script_commands[9] = g_script_subcommand_constants[9].command;
+    g_field_script_commands[10] = g_script_subcommand_constants[10].command;
+    g_field_script_commands[11] = g_script_subcommand_constants[11].command;
+    g_field_script_commands[12] = g_script_subcommand_constants[12].command;
+    g_field_script_commands[13] = g_script_subcommand_constants[13].command;
+    g_field_script_commands[14] = g_script_subcommand_constants[14].command;
+    g_field_script_commands[15] = g_script_subcommand_constants[15].command;
+    g_field_script_commands[16] = g_script_subcommand_constants[16].command;
+    g_field_script_commands[17] = g_script_subcommand_constants[17].command;
+    g_field_script_commands[18] = g_script_subcommand_constants[18].command;
+    g_field_script_commands[19] = g_script_subcommand_constants[19].command;
+    g_field_script_commands[20] = g_script_subcommand_constants[20].command;
+    g_field_script_commands[21] = g_script_subcommand_constants[21].command;
+    g_field_script_commands[22] = g_script_subcommand_constants[22].command;
+    g_field_script_commands[23] = g_script_subcommand_constants[23].command;
+    g_field_script_commands[24] = g_script_subcommand_constants[24].command;
+    g_field_script_commands[25] = g_script_subcommand_constants[25].command;
+    g_field_script_commands[26] = g_script_subcommand_constants[26].command;
+    g_field_script_commands[27] = g_script_subcommand_constants[27].command;
+    g_field_script_commands[28] = g_script_subcommand_constants[28].command;
+    g_field_script_commands[29] = g_script_subcommand_constants[29].command;
+    g_field_script_commands[30] = g_script_subcommand_constants[30].command;
+    g_field_script_commands[31] = g_script_subcommand_constants[31].command;
+    g_field_script_commands[32] = g_script_subcommand_constants[32].command;
 }
 
 /**
  * @brief Store the game's language in the first variable.
  * @return Always 1.
  */
-s32 FieldVariableCommandScript::store_language()
+s32 FieldScript::store_language()
 {
-    first_variable = g_field_context_ref->context->language;
+    variables[0] = g_field_context_ref->context->language;
     return 1;
 }
 
@@ -159,7 +111,7 @@ static inline u16 sealed_record_halfword(LibSealedRecord* record)
         return 0;
     }
 
-    return record->unk02 ^ LIB_RECORD_XOR_HALFWORD;
+    return record->variable_bits ^ LIB_RECORD_XOR_HALFWORD;
 }
 
 /**
@@ -208,7 +160,7 @@ s32 FieldScript::store_sealed_variables()
 
     if (record->checksum == lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u8*)&record->checksum - (u8*)record))
     {
-        record->unk02 = bits ^ LIB_RECORD_XOR_HALFWORD;
+        record->variable_bits = bits ^ LIB_RECORD_XOR_HALFWORD;
         record->key = resident_next_random_word();
         record->checksum = lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u8*)&record->checksum - (u8*)record);
     }
@@ -228,10 +180,10 @@ s32 override_menu_map_mode(void* object)
 }
 
 /**
- * @brief Create a FieldDiscChangeScreen in the renderer's list and reset the script's scale.
+ * @brief Create a FieldDiscChangeScreen in the renderer's list and wait a frame.
  * @return Always 1.
  */
-s32 FieldVariableCommandScript::add_marker_overlay()
+s32 FieldScript::add_marker_overlay()
 {
     static_cast<LibRenderer*>(g_renderer)->append_node(new (0) FieldDiscChangeScreen, -1);
     delay = 1.0f;
@@ -244,7 +196,7 @@ s32 FieldVariableCommandScript::add_marker_overlay()
  * @param identifier One-based instance identifier.
  * @return Allocation, or null when the identifier is out of range.
  */
-static inline ItemCreationAllocationRecord* inventory_allocation(ResidentObject1B64F8* inventory, s16 identifier)
+static inline ItemCreationAllocationRecord* inventory_allocation(LibGameState* inventory, s16 identifier)
 {
     u8 valid = identifier > 0 && identifier < 3001;
 
@@ -338,23 +290,23 @@ s32 open_save_prompt(void* object)
  *        presses and text speed changes.
  * @return Always 1.
  */
-s32 FieldVariableCommandScript::set_locked_messages()
+s32 FieldScript::set_locked_messages()
 {
-    locked_messages = first_variable != 0;
+    locked_messages = variables[0] != 0;
     return 1;
 }
 
 /**
- * @brief Set every bit flag in the two preset ranges.
+ * @brief Mark every map cell of fields 690 and 1019 as visited, revealing both maps.
  * @param object Script state; unused.
  * @return Always 1.
  */
-s32 set_preset_flag_runs(void* object)
+s32 reveal_preset_maps(void* object)
 {
     FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
-    s32 i = D_307294.first;
-    s32 end = i + D_307294.count;
+    s32 i = g_revealed_field_690.first_map_cell;
+    s32 end = i + g_revealed_field_690.map_cell_count;
 
     for (; i < end; i++)
     {
@@ -364,8 +316,8 @@ s32 set_preset_flag_runs(void* object)
         }
     }
 
-    i = D_308C48.first;
-    end = i + D_308C48.count;
+    i = g_revealed_field_1019.first_map_cell;
+    end = i + g_revealed_field_1019.map_cell_count;
 
     for (; i < end; i++)
     {
@@ -483,9 +435,9 @@ s32 exit_program(void* object)
  * @brief Turn the fixed frame step on or off with bit 0 of the first variable.
  * @return Always 1.
  */
-s32 FieldVariableCommandScript::set_fixed_frame_step()
+s32 FieldScript::set_fixed_frame_step()
 {
-    g_fixed_frame_step = (first_variable & 1) != 0;
+    g_fixed_frame_step = (variables[0] & 1) != 0;
     return 1;
 }
 
@@ -509,36 +461,23 @@ s32 unused_subcommand_11(void* object)
     return 1;
 }
 
-/** Script state whose first six variables are floats. */
-struct FieldGlowBurstVariables
-{
-    /**
-     * @brief Create a FieldGlowBurst at the position in the first three variables, facing the next three, and add it
-     *        to the update list.
-     * @return Always 1.
-     */
-    s32 add_glow_burst();
-
-    u8 unk00[0x428];
-    float values[6];
-};
-
 /**
  * @brief Create a FieldGlowBurst at the position in the first three variables, facing the next three, and add it
  *        to the update list.
  * @return Always 1.
  */
-s32 FieldGlowBurstVariables::add_glow_burst()
+s32 FieldScript::add_glow_burst()
 {
+    FieldScriptStackWord* args = reinterpret_cast<FieldScriptStackWord*>(variables);
     FieldVec4A position;
-    position.x = values[0];
-    position.y = values[1];
-    position.z = values[2];
+    position.x = args[0].number;
+    position.y = args[1].number;
+    position.z = args[2].number;
     position.w = 1.0f;
     FieldVec4A direction;
-    direction.x = values[3];
-    direction.y = values[4];
-    direction.z = values[5];
+    direction.x = args[3].number;
+    direction.y = args[4].number;
+    direction.z = args[5].number;
     direction.w = 1.0f;
     FieldGlowBurst* effect = new (0) FieldGlowBurst;
     effect->angles = direction;
@@ -552,26 +491,26 @@ s32 FieldGlowBurstVariables::add_glow_burst()
  *        one) and their number as the script result.
  * @return Always 1.
  */
-s32 FieldPartyIdsScript::store_party_ids()
+s32 FieldScript::store_party_ids()
 {
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
     s32 count;
 
-    ids[0] = -1;
-    ids[1] = -1;
-    ids[2] = -1;
+    variables[0] = -1;
+    variables[1] = -1;
+    variables[2] = -1;
     count = 0;
 
     for (s32 i = 0; i < 3; i++)
     {
         if (records[i].stat_limit_type == 0 && records[i].character_id != 0)
         {
-            ids[count] = records[i].character_id;
+            variables[count] = records[i].character_id;
             count++;
         }
     }
 
-    this->count = count;
+    result = count;
     return 1;
 }
 
@@ -641,9 +580,9 @@ s32 FieldScript::add_rotated_effect()
  * @brief Light or unlight the script's owner actor as the first variable says, and have its lights refreshed.
  * @return One, or zero (waiting a frame) while the actor has no scene.
  */
-s32 FieldVariableCommandScript::set_owner_lit()
+s32 FieldScript::set_owner_lit()
 {
-    FieldCharacterActor* actor = reinterpret_cast<FieldCharacterActor*>(reinterpret_cast<FieldScriptContext*>(this)->find_owner());
+    FieldCharacterActor* actor = reinterpret_cast<FieldCharacterActor*>(find_owner());
 
     if (!actor->scene)
     {
@@ -651,35 +590,16 @@ s32 FieldVariableCommandScript::set_owner_lit()
         return 0;
     }
 
-    actor->is_lit = first_variable != 0;
+    actor->is_lit = variables[0] != 0;
     actor->light_refresh = 1;
     return 1;
 }
 
-/** Script state holding a panel's placement, count, position, angle and colour in its variables. */
-struct FieldStreamVariables
-{
-    /**
-     * @brief Create a FieldStreamEffect from the script variables and add it to the context's list at 0x54.
-     * @return Always 1.
-     */
-    s32 add_stream();
-
-    u8 unk00[0x428];
-    float length;
-    float radius;
-    u32 spawn_interval;
-    float speed;
-    float position[3];
-    float angle;
-    u32 color;
-};
-
 /**
- * @brief Create a FieldStreamEffect from the script variables and add it to the context's list at 0x54.
+ * @brief Create a FieldStreamEffect from the script variables and add it to the context's effect list.
  * @return Always 1.
  */
-s32 FieldStreamVariables::add_stream()
+s32 FieldScript::add_stream()
 {
     FieldStreamEffect* panel = new FieldStreamEffect;
 
@@ -688,15 +608,16 @@ s32 FieldStreamVariables::add_stream()
         return 1;
     }
 
-    float x = this->length;
-    float y = this->radius;
-    u32 count = this->spawn_interval;
-    float z = this->speed;
+    FieldScriptStackWord* args = reinterpret_cast<FieldScriptStackWord*>(variables);
+    float length = args[0].number;
+    float radius = args[1].number;
+    u32 spawn_interval = args[2].word;
+    float speed = args[3].number;
     FieldVec4A position;
-    position.x = this->position[0];
-    position.y = this->position[1];
-    position.z = this->position[2];
-    panel->setup_placement(x, y, count, z, &position, angle, color);
+    position.x = args[4].number;
+    position.y = args[5].number;
+    position.z = args[6].number;
+    panel->setup_placement(length, radius, spawn_interval, speed, &position, args[7].number, args[8].word);
     g_field_context_ref->context->effects->append_node(panel, -1);
     return 1;
 }
@@ -734,7 +655,7 @@ s32 unused_subcommand_3(void* object)
  * @param object Script state; unused.
  * @return Always 1.
  */
-s32 create_effect_155610(void* object)
+s32 add_footprint_controller(void* object)
 {
     g_field_context_ref->context->controllers->append_node(new FieldFootprintController, -1);
     return 1;

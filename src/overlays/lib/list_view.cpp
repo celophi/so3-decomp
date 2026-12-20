@@ -50,7 +50,7 @@ void LibCallbackTransform::set_default_draw_bucket()
  */
 static inline void aggregate_set_rows_visible(LibRowContainer* list, u8 visible)
 {
-    for (s32 i = 0; i < list->unk4a0; i++)
+    for (s32 i = 0; i < list->row_count; i++)
     {
         static_cast<LibAggregateRow*>(list->rows[i])->set_visible(list, visible);
     }
@@ -66,31 +66,31 @@ static inline void aggregate_set_rows_visible(LibRowContainer* list, u8 visible)
 /** @brief Run the list's open, select and close states, after applying a pending index. */
 void LibRowContainer::update_state()
 {
-    if (unk318 != 0)
+    if (refresh_pending != 0)
     {
         refresh_rows(top_row);
-        unk318 = 0;
+        refresh_pending = 0;
     }
 
-    if (unk4a4 == 0)
+    if (list_state == 0)
     {
         return;
     }
 
-    switch (unk4a4)
+    switch (list_state)
     {
     case 1:
         list_frame.transition_state = 1;
-        unk4a4++;
+        list_state++;
         break;
 
     case 2:
         if (list_frame.in_transition_state(0))
         {
-            unk317 = 1;
+            rows_shown = 1;
             aggregate_set_rows_visible(this, 1);
             (&static_cast<LibWidgetAggregate&>(*this))->start_selection(top_row, cursor_cell, entry_count);
-            unk4a4++;
+            list_state++;
         }
 
         break;
@@ -102,7 +102,7 @@ void LibRowContainer::update_state()
 
             if (result > 0)
             {
-                if (!unk4a8)
+                if (!mute_confirm)
                 {
                     resident_sound_play(g_sound, 1, 0, 0, 127, 64, 0);
                 }
@@ -111,7 +111,7 @@ void LibRowContainer::update_state()
             }
             else if (result < 0)
             {
-                if (!unk4a9)
+                if (!mute_cancel)
                 {
                     resident_sound_play(g_sound, 2, 0, 0, 127, 64, 0);
                 }
@@ -121,7 +121,7 @@ void LibRowContainer::update_state()
 
             if (result != 0)
             {
-                unk4a4 = 0;
+                list_state = 0;
                 return;
             }
 
@@ -132,16 +132,16 @@ void LibRowContainer::update_state()
         break;
 
     case 4:
-        unk317 = 0;
+        rows_shown = 0;
         aggregate_set_rows_visible(this, 0);
         list_frame.transition_state = 5;
-        unk4a4++;
+        list_state++;
         break;
 
     case 5:
         if (list_frame.in_transition_state(0))
         {
-            unk4a4 = 0;
+            list_state = 0;
             visible = 0;
         }
 
@@ -166,7 +166,7 @@ void LibRowContainer::arrange_rows(float value)
 {
     float y = 16.0f + value;
 
-    for (s32 i = 0; i < unk4a0; i++)
+    for (s32 i = 0; i < row_count; i++)
     {
         static_cast<LibAggregateRow*>(rows[i])->position_row(this, 32.0f, y);
         y += row_height;
@@ -179,7 +179,7 @@ void LibRowContainer::arrange_rows(float value)
  */
 void LibRowContainer::refresh_rows(s32 index)
 {
-    for (s32 row_index = 0; row_index < unk4a0; index++, row_index++)
+    for (s32 row_index = 0; row_index < row_count; index++, row_index++)
     {
         LibAggregateRow* row = static_cast<LibAggregateRow*>(rows[row_index]);
 
@@ -220,14 +220,14 @@ void LibRowContainer::set_rows_visible(u8 visible)
 s32 LibRowContainer::init(s32 count, s32 flags, float x, float y, float width, float height, float row_height, float timing)
 {
     lib_container_init(this, 5, x, y, 0, 0.0f, 0);
-    unk490 = x;
-    unk494 = y;
-    unk498 = width;
-    unk49c = height;
+    list_x = x;
+    list_y = y;
+    list_width = width;
+    list_height = height;
     s32 visible_rows = (s32)(height - 32.0f) / row_height;
-    unk4a0 = visible_rows + 2;
+    row_count = visible_rows + 2;
 
-    if (unk4a0 <= 0 || unk4a0 > 32)
+    if (row_count <= 0 || row_count > 32)
     {
         return 0;
     }
@@ -271,7 +271,7 @@ s32 LibRowContainer::init(s32 count, s32 flags, float x, float y, float width, f
         rows[index] = 0;
     }
 
-    for (s32 index = 0; index < unk4a0; index++)
+    for (s32 index = 0; index < row_count; index++)
     {
         void* row = create_row(index);
 
@@ -305,21 +305,21 @@ s32 LibRowContainer::init(s32 count, s32 flags, float x, float y, float width, f
     lib_container_attach_widget(this, &list_cursor);
     aggregate_set_rows_visible(this, 0);
     (&static_cast<LibWidgetAggregate&>(*this))->configure_layout(count, 1, visible_rows, width - 66.0f, row_height, timing);
-    unk4a8 = (flags & 8) != 0;
-    unk4a9 = (flags & 0x10) != 0;
-    unk4aa = (flags & 1) != 0;
+    mute_confirm = (flags & 8) != 0;
+    mute_cancel = (flags & 0x10) != 0;
+    start_open = (flags & 1) != 0;
 
-    if (unk4aa)
+    if (start_open)
     {
-        list_frame.unk8c = 1;
+        list_frame.draws_itself = 1;
         list_frame.transition_state = 0;
         list_frame.needs_redraw = 1;
-        unk4a4 = 2;
+        list_state = 2;
     }
     else
     {
         visible = 0;
-        unk4a4 = 0;
+        list_state = 0;
     }
 
     return 1;
@@ -342,7 +342,7 @@ LibRowContainer::~LibRowContainer()
             break;
         }
 
-        func_004C6120(static_cast<LibWidget*>(node));
+        detach_widget(static_cast<LibWidget*>(node));
     }
 
     for (s32 i = 0; i < 32; i++)

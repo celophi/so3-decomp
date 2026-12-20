@@ -42,14 +42,30 @@ enum FieldMenuId
 };
 
 /**
- * Bits of a menu argument: no saving (the main menu away from a save point), close without fading the field back
- * in, or (from a window) keep the current argument.
+ * Bits of a menu argument: the card menu's save or load and its record-only mode (which loads just the sealed record
+ * from a save), no saving (the main menu away from a save point), close without fading the field back in, or (from a
+ * window) keep the current argument.
  */
 enum FieldMenuArgument
 {
+    FIELD_MENU_CARD_SAVE = 0x1,
+    FIELD_MENU_CARD_LOAD = 0x2,
     FIELD_MENU_NO_SAVE = 0x8,
+    FIELD_MENU_CARD_RECORD_ONLY = 0x10,
     FIELD_MENU_CLOSE_WITHOUT_FADE = 0x40,
     FIELD_MENU_KEEP_ARGUMENT = 0x80
+};
+
+/**
+ * Bits a menu owner passes its result callback once the menu is gone: the card menu was cancelled, a saved game was
+ * loaded, the record-only card menu was cancelled, or the screen stays black for whoever opened the menu.
+ */
+enum FieldMenuResult
+{
+    FIELD_MENU_RESULT_CANCELLED = 0x1,
+    FIELD_MENU_RESULT_GAME_LOADED = 0x2,
+    FIELD_MENU_RESULT_RECORD_CANCELLED = 0x4,
+    FIELD_MENU_RESULT_KEEP_BLACK = 0x8
 };
 
 /**
@@ -260,10 +276,10 @@ public:
     u32 buffer;
     u8 unk98[2];
     u8 clear_new_items;
-    u8 unk9b;
-    u8 unk9c;
-    u8 unk9d;
-    u8 unk9e;
+    u8 game_loaded;
+    u8 cancelled;
+    u8 record_cancelled;
+    u8 keep_black;
     u8 unk9f;
     s32 heap_wait_frames;
     s16 heap_step;

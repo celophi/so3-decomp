@@ -33,7 +33,7 @@ struct ResidentAllocationHeader
 
 extern "C" void resident_heap_release(void* memory);
 
-extern "C" void free_guess(void* memory);
+extern "C" void free(void* memory);
 
 /**
  * @brief Release resident heap allocations or use the default free routine.
@@ -52,7 +52,7 @@ inline void resident_delete(void* memory) throw()
         }
         else
         {
-            free_guess(memory);
+            free(memory);
         }
     }
 }

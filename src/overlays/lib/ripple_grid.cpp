@@ -115,16 +115,16 @@ s32 LibClass173490::func_0042DCE0(const LibVector4* position, s32* cell, float* 
     {
         unk3c->update_transform_matrix();
         mark_transpose_current(unk3c);
-        unk3c->func_004D9E70();
+        unk3c->update_inverse();
     }
     else if (!unk3c->unk20e_0)
     {
         transpose_transform(unk3c);
-        unk3c->func_004D9E70();
+        unk3c->update_inverse();
     }
-    else if (!unk3c->unk20e_2)
+    else if (!unk3c->inverse_current)
     {
-        unk3c->func_004D9E70();
+        unk3c->update_inverse();
     }
 
     unk3c->to_local(position, &local);

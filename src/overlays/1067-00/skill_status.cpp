@@ -19,7 +19,7 @@ public:
     /** @brief Draw the panel rectangle with a two-pixel border, building the packet once. */
     virtual void draw();
 
-    LibStorageBlock0C unk40;
+    LibStorageBlock0C storage;
 };
 
 /** Partial LibTextWidget text widget with vtable D_15A010 in main data. */
@@ -98,7 +98,7 @@ void SkillStatusAttachment::update_state()
  */
 static inline bool skill_status_panel_init(SkillStatusPanel* panel)
 {
-    u8 allocated = lib_allocate_drawing_storage(&panel->unk40, 0x12);
+    u8 allocated = lib_allocate_drawing_storage(&panel->storage, 0x12);
 
     if (!allocated)
     {
@@ -180,7 +180,7 @@ void SkillStatusPanel::draw()
         float right = left + rect.width;
         float bottom = top + rect.height;
         u64 color = (u32)alpha << 24;
-        u64* cursor = reinterpret_cast<u64*>(unk40.dma_address);
+        u64* cursor = reinterpret_cast<u64*>(storage.dma_address);
         packet = packet_tag = cursor;
         cursor[0] = 0x70000008;
         cursor[2] = GIF_TAG_NREG(14) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
@@ -223,7 +223,7 @@ void SkillStatusText::draw()
     if (packet_ready == 0)
     {
         resident_heap_do_nothing();
-        func_004C74E0();
+        layout_text();
         draw_records(reinterpret_cast<LibDrawRecord*>(unk70), record_count);
         packet_ready = 1;
     }

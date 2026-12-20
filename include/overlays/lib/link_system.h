@@ -16,14 +16,14 @@ class LibClass1730D8;
 extern u8 D_001B650C;
 
 /** Retained link shapes: objects, and the byte tag each was added with. */
-extern LibListObject* D_00507CD0[64];
+extern LibListObject* g_retained_link_shapes[64];
 extern u8 D_00507DD0[64];
 
 /** Number of slots in use in the retained link colliders; trailing empty slots are trimmed. */
 extern u8 D_001B6514;
 
 /** Retained link colliders: objects, and the byte tag each was added with. */
-extern LibListObject* D_00507E50[64];
+extern LibListObject* g_retained_link_colliders[64];
 extern u8 D_00507E10[64];
 
 /**
@@ -54,7 +54,7 @@ extern u32 D_001B6508;
 extern u32 D_001B6504;
 
 /** Flag byte new LibLinkNodeArray objects start with at 0x1B. */
-extern u8 D_001B6510;
+extern u8 g_link_arrays_use_retained;
 
 extern LibClass1730D8 D_001B6500;
 

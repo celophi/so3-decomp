@@ -234,7 +234,7 @@ void FieldRisingMessageWindow::init(FieldCallback* receiver, u32 source, s32 key
 
     y = 296.0f;
     rise = 16.0f;
-    text.unk524 = text.unk52c = 0.001f;
+    text.base_char_delay = text.char_delay = 0.001f;
     text.pad_index = 0;
     setup(source, key, 0, 48.0f, 296.0f, 544.0f, 60.0f, false);
 }
@@ -367,7 +367,7 @@ void FieldTreasureChest::on_impact(const FieldVec4A* position, const FieldVec4A*
         float strength = vector_length(vector);
         play_hit_sound(position, strength);
 
-        if (g_field_class_1563c0)
+        if (g_smoke_effect)
         {
             s32 count = (s32)(strength / 200000.0f);
 
@@ -397,7 +397,7 @@ void FieldTreasureChest::on_impact(const FieldVec4A* position, const FieldVec4A*
                     count = 6;
                 }
 
-                static_cast<FieldParticleEffect*>(g_field_class_1563c0)->launch_cells(&offset, &direction, count);
+                static_cast<FieldParticleEffect*>(g_smoke_effect)->launch_cells(&offset, &direction, count);
             }
         }
     }
@@ -412,7 +412,7 @@ void FieldTreasureChest::bind_shape_channel()
 
         if (static_cast<FieldBlobShapeChannel*>(channel)->bind_blob(static_cast<u8*>(shape_data)))
         {
-            bind_shape_transforms(channel, static_cast<LibScene*>(scene));
+            bind_shape_transforms(channel, scene);
         }
     }
 }
@@ -722,13 +722,13 @@ void FieldTreasureChest::open_chest(u8 player_opens)
 
     if (chest_flags & CHEST_FLAG_FOL)
     {
-        ResidentCheckedRecord* record = reinterpret_cast<ResidentCheckedRecord*>(
+        LibSystemSettings* record = reinterpret_cast<LibSystemSettings*>(
             resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
         u16 checksum = record->checksum;
         u32 fol;
 
-        if (checksum != lib_compute_checksum(record->checksum_seed, record->checksummed,
-                                             (u8*)&record->checksum - record->checksummed))
+        if (checksum != lib_compute_checksum(record->key, &record->checksum_start,
+                                             (u8*)&record->checksum - &record->checksum_start))
         {
             fol = 0;
         }
@@ -862,10 +862,10 @@ s32 FieldTreasureChest::copy_from(void* other)
 
     if (shape_channel)
     {
-        bind_shape_transforms(shape_channel, static_cast<LibScene*>(scene));
+        bind_shape_transforms(shape_channel, scene);
     }
 
-    lid = static_cast<LibOrientedTransform*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), g_chest_lid_name));
+    lid = static_cast<LibOrientedTransform*>(lib_find_named_entry(scene, g_chest_lid_name));
 
     if (!lid)
     {
@@ -889,7 +889,7 @@ s32 FieldTreasureChest::load_resource(s32 key)
         return 0;
     }
 
-    lid = static_cast<LibOrientedTransform*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), g_chest_lid_name));
+    lid = static_cast<LibOrientedTransform*>(lib_find_named_entry(scene, g_chest_lid_name));
 
     if (!lid)
     {

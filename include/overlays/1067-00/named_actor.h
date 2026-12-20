@@ -46,47 +46,6 @@ enum
     NAMED_ACTOR_EXPIRING = 7
 };
 
-/** FieldNamedActor as its model colour helpers see it: the transform, the blend mode and the state bits. */
-typedef struct FieldNamedActorModels
-{
-    /**
-     * @brief FieldNamedActor's blend mode handler: store a new blend mode and apply it down the model tree.
-     * @param blend_mode New blend mode, or -1 to keep the current one.
-     */
-    void apply_blend_mode(s32 blend_mode);
-
-    /**
-     * @brief Set the base colour factor of every model in a scene entry tree.
-     * @param target Scene entry handle to start from.
-     * @param color_factor Colour factor to set.
-     */
-    void set_base_color_factor(void* target, const void* color_factor);
-
-    /**
-     * @brief Set the base colour factor of the actor's models while the current field object is loaded.
-     * @param color_factor Colour factor to set.
-     */
-    void set_models_color_factor(const void* color_factor);
-
-    /**
-     * @brief Give every model in a scene entry tree the actor's blend mode and colour; the SBLOCK, SHADOW and PBDEL
-     *        models get the inverse colour.
-     * @param target Scene entry handle to start from.
-     */
-    void apply_model_colors(void* target);
-
-    u8 unk00[0x80];
-    void* transform;
-    u32 unk84;
-    s32 blend_mode;
-    u8 unk8c[0x504];
-    u8 breaking : 1;
-    u8 broken : 1;
-    u8 fading : 1;
-    u8 blinking : 1;
-    u8 unk590_4_7 : 4;
-} FieldNamedActorModels;
-
 /**
  * @brief Test one of the script's packed runtime flags.
  * @param object Field script.
@@ -141,7 +100,7 @@ public:
     {
         hit_sound_count = 0;
         type_flags |= FIELD_TYPE_NAMED_ACTOR_BASE;
-        memset_guess(name, 0, sizeof(name));
+        memset(name, 0, sizeof(name));
     }
 
     virtual ~FieldNamedActorBase();
@@ -161,7 +120,7 @@ public:
         for (s32 index = 0; index < group->prefix.shape_count; index++, entry++)
         {
             const char* source = group->prefix.entries[entry->entry_index].name.text;
-            strncpy_guess(buffer, source, 16);
+            strncpy(buffer, source, 16);
             buffer[16] = 0;
 
             if (strcmp(buffer, name) == 0)
@@ -282,6 +241,32 @@ public:
 
     /** @brief Run the actor's wake script, when it has one. */
     void run_wake_script();
+
+    /**
+     * @brief Store a new blend mode and apply it down the model tree.
+     * @param arg Blend mode, or -1 to keep the current one.
+     */
+    virtual void apply_blend_mode(void* arg);
+
+    /**
+     * @brief Set the base colour factor of every model in a scene entry tree.
+     * @param target Scene entry handle to start from.
+     * @param color_factor Colour factor to set.
+     */
+    void set_base_color_factor(void* target, const void* color_factor);
+
+    /**
+     * @brief Set the base colour factor of the actor's models while the current field object is loaded.
+     * @param color_factor Colour factor to set.
+     */
+    void set_models_color_factor(const void* color_factor);
+
+    /**
+     * @brief Give every model in a scene entry tree the actor's blend mode and colour; the SBLOCK, SHADOW and PBDEL
+     *        models get the inverse colour.
+     * @param target Scene entry handle to start from.
+     */
+    void apply_model_colors(void* target);
 
     /**
      * @brief While the current field object is fading in, bind the named scene entry, reset the motion and run the

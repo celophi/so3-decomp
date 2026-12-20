@@ -3,6 +3,7 @@
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/heap_probe.h"
 #include "main/resident_data.h"
+#include "overlays/lib/save_data.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "angle.h"
 #include "overlays/lib/quaternion.h"
@@ -196,16 +197,16 @@ FieldScriptRectShape::FieldScriptRectShape(void* owner, FieldVec4A position, Fie
 {
     u8 mode = flags;
     field_initialize_shape(this, owner, position, dimensions.z, arg, offset, EVENT_SHAPE_RECT);
-    unkb4_0 = 0;
+    skip_preload = 0;
     script_flags = 0;
 
     if (mode & EVENT_TRIGGER_SCRIPT_POSITION)
     {
         mode = (mode & ~(EVENT_TRIGGER_CHARACTER | EVENT_TRIGGER_ENEMY)) | 0x1 | EVENT_TRIGGER_PLAYER;
         u32 packed;
-        find_script_coordinates(g_field_context_ref->context->script, offset, &script_position.x, &script_word, &packed);
+        find_script_coordinates(g_field_context_ref->context->script, offset, &script_position.x, &destination_map, &packed);
         script_flags = packed;
-        unkb4_0 = (packed & 0xFF000000) != 0;
+        skip_preload = (packed & 0xFF000000) != 0;
     }
 
     triggers = mode;
@@ -311,16 +312,16 @@ FieldScriptCylinderShape::FieldScriptCylinderShape(void* owner, FieldVec4A posit
 {
     u8 mode = flags;
     field_initialize_shape(this, owner, position, dimensions.y, arg, offset, 0);
-    unk74_0 = 0;
+    skip_preload = 0;
     script_flags = 0;
 
     if (mode & EVENT_TRIGGER_SCRIPT_POSITION)
     {
         mode = (mode & ~(EVENT_TRIGGER_CHARACTER | EVENT_TRIGGER_ENEMY)) | 0x1 | EVENT_TRIGGER_PLAYER;
         u32 packed;
-        find_script_coordinates(g_field_context_ref->context->script, offset, &script_position.x, &script_word, &packed);
+        find_script_coordinates(g_field_context_ref->context->script, offset, &script_position.x, &destination_map, &packed);
         script_flags = packed;
-        unk74_0 = (packed & 0xFF000000) != 0;
+        skip_preload = (packed & 0xFF000000) != 0;
     }
 
     triggers = mode;
@@ -353,16 +354,16 @@ s32 test_angular_interval(FieldButtonCondition* condition, u32 mask, const Field
         switch (condition->buttons >> 16)
         {
         case 1:
-            bits = g_field_context_ref->settings_record->action_button;
+            bits = g_field_context_ref->settings_record->confirm_buttons;
             break;
         case 2:
-            bits = g_field_context_ref->settings_record->walk_button;
+            bits = g_field_context_ref->settings_record->cancel_buttons;
             break;
         case 3:
-            bits = g_field_context_ref->settings_record->menu_button;
+            bits = g_field_context_ref->settings_record->alternate_buttons;
             break;
         case 4:
-            bits = g_field_context_ref->settings_record->cancel_button;
+            bits = g_field_context_ref->settings_record->extra_buttons;
             break;
         }
     }

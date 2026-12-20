@@ -43,15 +43,15 @@ void forget_link_shape(LibListObject* object)
 
     for (i = 0; i < D_001B650C; i++)
     {
-        if (D_00507CD0[i] == object)
+        if (g_retained_link_shapes[i] == object)
         {
-            D_00507CD0[i] = 0;
+            g_retained_link_shapes[i] = 0;
 
             if (i == D_001B650C - 1)
             {
                 while (D_001B650C > 0)
                 {
-                    if (D_00507CD0[D_001B650C - 1] != 0)
+                    if (g_retained_link_shapes[D_001B650C - 1] != 0)
                     {
                         break;
                     }
@@ -75,15 +75,15 @@ void forget_link_collider(LibListObject* object)
 
     for (i = 0; i < D_001B6514; i++)
     {
-        if (D_00507E50[i] == object)
+        if (g_retained_link_colliders[i] == object)
         {
-            D_00507E50[i] = 0;
+            g_retained_link_colliders[i] = 0;
 
             if (i == D_001B6514 - 1)
             {
                 while (D_001B6514 > 0)
                 {
-                    if (D_00507E50[D_001B6514 - 1] != 0)
+                    if (g_retained_link_colliders[D_001B6514 - 1] != 0)
                     {
                         break;
                     }
@@ -129,7 +129,7 @@ void LibCylinderField::update()
     if (!transpose_is_current(this))
     {
         transpose_transform(this);
-        func_004D9E70();
+        update_inverse();
         vu0_transform_emission_direction(&transposed_transform, &D_00507F70, &down);
         const LibMatrix44Value* source = &inverse_transform;
         copy_matrix(&inverse, source);
@@ -156,7 +156,7 @@ void LibRectCollider::update()
     if (!transpose_is_current(this))
     {
         transpose_transform(this);
-        func_004D9E70();
+        update_inverse();
         vu0_apply_matrix(&transposed_transform, &D_00507F60, &position);
         vu0_transform_emission_direction(&transposed_transform, &D_00507F70, &down);
     }
@@ -170,7 +170,7 @@ void LibBoxCollider::update()
     if (!transpose_is_current(this))
     {
         transpose_transform(this);
-        func_004D9E70();
+        update_inverse();
     }
 }
 
@@ -1080,7 +1080,7 @@ static inline const LibMatrix44Value* lib_transform_transposed(LibTransform* tra
  */
 static inline s32 lib_base_transpose_is_current(const LibTransform* transform)
 {
-    return transform->unk20e_2;
+    return transform->inverse_current;
 }
 
 /**
@@ -1340,7 +1340,7 @@ void LibLinkNodeArray::update()
                             transform->unk20e_1 = 1;
                             transform->unk20e_0 = 0;
                             ee_transpose_matrix(&transform->transposed_transform, &transform->base_transform);
-                            node->transform->func_004D9E70();
+                            node->transform->update_inverse();
                         }
 
                         for (s32 k = 0; k < shape_count; k++)
@@ -1349,7 +1349,7 @@ void LibLinkNodeArray::update()
 
                             if (k >= unk16)
                             {
-                                shape = static_cast<LibLinkShape*>(D_00507CD0[k - unk16]);
+                                shape = static_cast<LibLinkShape*>(g_retained_link_shapes[k - unk16]);
                             }
                             else
                             {
@@ -1419,7 +1419,7 @@ void LibLinkNodeArray::update()
 
                             if (k >= unk16)
                             {
-                                shape = static_cast<LibLinkShape*>(D_00507CD0[k - unk16]);
+                                shape = static_cast<LibLinkShape*>(g_retained_link_shapes[k - unk16]);
                             }
                             else
                             {
@@ -1503,10 +1503,10 @@ void LibLinkNodeArray::update()
 
                 for (s32 k = 0; k < retained; k++)
                 {
-                    if (static_cast<LibLinkCollider*>(D_00507E50[k])->push_out_sphere(&node->position, &pushed, node->unk18))
+                    if (static_cast<LibLinkCollider*>(g_retained_link_colliders[k])->push_out_sphere(&node->position, &pushed, node->unk18))
                     {
                         copy_vector(&node->position, &pushed);
-                        node->unk1c += static_cast<LibLinkCollider*>(D_00507E50[k])->bounce;
+                        node->unk1c += static_cast<LibLinkCollider*>(g_retained_link_colliders[k])->bounce;
                         moved = 1;
 
                         if (node->group < 0xFF)
@@ -1863,17 +1863,17 @@ void release_link_colliders(u8 tag)
 
     for (i = 0; i < D_001B6514; i++)
     {
-        if (D_00507E50[i] != 0 && D_00507E10[i] == tag)
+        if (g_retained_link_colliders[i] != 0 && D_00507E10[i] == tag)
         {
-            lib_object_detach_owner(D_00507E50[i]);
-            D_00507E50[i]->destroy();
-            D_00507E50[i] = 0;
+            lib_object_detach_owner(g_retained_link_colliders[i]);
+            g_retained_link_colliders[i]->destroy();
+            g_retained_link_colliders[i] = 0;
         }
     }
 
     while (D_001B6514 > 0)
     {
-        if (D_00507E50[D_001B6514 - 1] != 0)
+        if (g_retained_link_colliders[D_001B6514 - 1] != 0)
         {
             break;
         }
@@ -1893,9 +1893,9 @@ void retain_link_collider(LibListObject* object, u8 kind)
 
     for (i = 0; i < D_001B6514; i++)
     {
-        if (D_00507E50[i] == 0)
+        if (g_retained_link_colliders[i] == 0)
         {
-            D_00507E50[i] = object;
+            g_retained_link_colliders[i] = object;
             D_00507E10[i] = kind;
             return;
         }
@@ -1904,7 +1904,7 @@ void retain_link_collider(LibListObject* object, u8 kind)
     if (D_001B6514 < 64)
     {
         D_00507E10[D_001B6514] = kind;
-        D_00507E50[D_001B6514] = object;
+        g_retained_link_colliders[D_001B6514] = object;
         D_001B6514++;
     }
 }
@@ -1920,7 +1920,7 @@ s32 count_link_colliders(void)
 
     for (i = 0; i < D_001B6514; i++)
     {
-        if (D_00507E50[i] != 0)
+        if (g_retained_link_colliders[i] != 0)
         {
             count++;
         }
@@ -1940,7 +1940,7 @@ s32 count_link_shapes(void)
 
     for (i = 0; i < D_001B650C; i++)
     {
-        if (D_00507CD0[i] != 0)
+        if (g_retained_link_shapes[i] != 0)
         {
             count++;
         }
@@ -1959,17 +1959,17 @@ void release_link_shapes(u8 tag)
 
     for (i = 0; i < D_001B650C; i++)
     {
-        if (D_00507CD0[i] != 0 && D_00507DD0[i] == tag)
+        if (g_retained_link_shapes[i] != 0 && D_00507DD0[i] == tag)
         {
-            lib_object_detach_owner(D_00507CD0[i]);
-            D_00507CD0[i]->destroy();
-            D_00507CD0[i] = 0;
+            lib_object_detach_owner(g_retained_link_shapes[i]);
+            g_retained_link_shapes[i]->destroy();
+            g_retained_link_shapes[i] = 0;
         }
     }
 
     while (D_001B650C > 0)
     {
-        if (D_00507CD0[D_001B650C - 1] != 0)
+        if (g_retained_link_shapes[D_001B650C - 1] != 0)
         {
             break;
         }
@@ -1989,9 +1989,9 @@ void retain_link_shape(LibListObject* object, u8 kind)
 
     for (i = 0; i < D_001B650C; i++)
     {
-        if (D_00507CD0[i] == 0)
+        if (g_retained_link_shapes[i] == 0)
         {
-            D_00507CD0[i] = object;
+            g_retained_link_shapes[i] = object;
             D_00507DD0[i] = kind;
             return;
         }
@@ -2000,7 +2000,7 @@ void retain_link_shape(LibListObject* object, u8 kind)
     if (D_001B650C < 64)
     {
         D_00507DD0[D_001B650C] = kind;
-        D_00507CD0[D_001B650C] = object;
+        g_retained_link_shapes[D_001B650C] = object;
         D_001B650C++;
     }
 }

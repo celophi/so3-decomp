@@ -206,34 +206,40 @@ public:
     float secondary_emission_timer;
 };
 
-/** Partial FieldGridCellBase with vtable D_158A48 in main data; it adds no fields. */
-class FieldClass158A48 : public FieldGridCellBase
+/**
+ * Grid cell whose colour fades by a colour velocity and acceleration (the kind-2 and kind-4 cells), with vtable D_158A48
+ * in main data; the leaf cells declare its fields.
+ */
+class FieldGridFadingCell : public FieldGridCellBase
 {
 public:
-    FieldClass158A48()
+    FieldGridFadingCell()
     {
     }
 
-    virtual ~FieldClass158A48()
+    virtual ~FieldGridFadingCell()
     {
     }
 };
 
-/** Partial FieldClass158A48 with vtable D_158A28 in main data; it adds no fields. */
-class FieldClass158A28 : public FieldClass158A48
+/**
+ * Swirling grid cell (angle, radius and swirl vectors with their velocities: the kind-3 and scripted cells), with vtable
+ * D_158A28 in main data; the leaf cells declare its fields.
+ */
+class FieldGridSwirlCell : public FieldGridFadingCell
 {
 public:
-    FieldClass158A28()
+    FieldGridSwirlCell()
     {
     }
 
-    virtual ~FieldClass158A28()
+    virtual ~FieldGridSwirlCell()
     {
     }
 };
 
 /** Complete 0x140-byte grid element base with vtable D_158A08 in main data. */
-class FieldGridCell140 : public FieldClass158A28
+class FieldGridCell140 : public FieldGridSwirlCell
 {
 public:
     FieldGridCell140()
@@ -266,7 +272,7 @@ public:
 };
 
 /** Complete 0xB0-byte grid element with vtable D_158A38 in main data. */
-class FieldGridCellB0 : public FieldClass158A48
+class FieldGridCellB0 : public FieldGridFadingCell
 {
 public:
     FieldGridCellB0();
@@ -277,7 +283,7 @@ public:
 };
 
 /** Complete 0x120-byte grid element with vtable D_158A18 in main data. */
-class FieldGridCell120 : public FieldClass158A28
+class FieldGridCell120 : public FieldGridSwirlCell
 {
 public:
     FieldGridCell120();

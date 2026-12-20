@@ -5,7 +5,7 @@
 #include "overlays/lib/camera_packet.h"
 
 /** Transform list used by the field context. */
-class FieldTransformList : public LibClass178FC0
+class FieldTransformList : public LibPacketList
 {
 public:
     /** @brief Initialize the transform list and its packet buffer. */

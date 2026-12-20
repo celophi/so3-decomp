@@ -30,33 +30,18 @@
 #include "main/input.h"
 
 #define LIB_GAME_DATA_RESOURCE 10
-#define LIB_GAME_STATE_RECORD0C_FIXED_ID 29
-#define LIB_RECORD0C_ITEM_TYPE_COUNT 200
 #define LIB_ENTRY_VALUE_TABLE 0x76505730
 #define LIB_VALUE_TABLE_COUNT 51
 
-typedef struct HalfwordSetterOwnertext_004095C0
-{
-    u8 unk00[0x2];
-    u16 unk02;
-    u8 unk04[0x2C];
-    u16 unk30;
-} HalfwordSetterOwnertext_004095C0;
+extern LibGameState* g_game_state;
 
-typedef struct WordSetterOwnertext_004095C0
+/** Starting facilities and line count of one workshop. */
+typedef struct LibWorkshopDefaults
 {
-    u32 unk00;
-} WordSetterOwnertext_004095C0;
-
-extern ResidentObject1B64F8* g_game_state;
-
-/** Starting halfword and byte of one LibGameStateRecord34. */
-typedef struct LibGameStateInitial34
-{
-    u16 unk00;
-    u8 unk02;
+    u16 facility_mask;
+    u8 line_count;
     u8 unk03;
-} LibGameStateInitial34;
+} LibWorkshopDefaults;
 
 /** 0xA0-byte table the game keeps in the resident entry table under LIB_ENTRY_VALUE_TABLE. */
 typedef struct LibValueTable
@@ -76,77 +61,66 @@ typedef struct LibFactorValue
 /** Starting values of LibValueTable::values, falling from 850 to 1. */
 extern const u16 D_00501D30[LIB_VALUE_TABLE_COUNT];
 
-/** Item types func_0040BF50 picks from, one row per LibGameStateRecord0C ID minus one; zero entries are skipped. */
-extern const u16 D_00501EE0[][LIB_RECORD0C_ITEM_TYPE_COUNT];
-
-/** Fol paid by func_0040C4C0, indexed by a record's place plus an offset for how few records are ranked. */
-extern const u16 D_005055D0[];
+/** Fol paid by pay_ranking_rewards, indexed by an inventor's rank plus an offset for how few inventors are ranked. */
+extern const u16 g_inventor_ranking_rewards[];
 
 /** Factor values, ended by a zero factor. */
 extern const LibFactorValue D_005055A0[];
 
-/** LibGameStateTimer::bitset_mask for each catalog category. */
-extern const u16 D_005055C0[];
+/** LibShopDeliveryTimer::shop_mask for each catalog category. */
+extern const u16 g_category_shop_masks[];
 
-/** Eleven codes; func_0040B360 maps a code to its one-based position here. */
-extern const u8 D_00505620[11];
+/** Shop IDs of the dynamic shops; lib_find_dynamic_shop maps a shop ID to its one-based dynamic shop number. */
+extern const u8 g_dynamic_shop_ids[LIB_DYNAMIC_SHOP_COUNT];
 
-/** Starting word of each LibGameStateRecord0C below LIB_GAME_STATE_RECORD0C_FIXED_ID; all zero in the shipped data. */
-extern const u16 D_00505630[];
+/** Starting invention points of each inventor met in the world; all zero in the shipped data. */
+extern const u16 g_inventor_starting_points[];
 
-/** Starting values of the LibGameStateRecord34 entries. */
-extern const LibGameStateInitial34 D_00505670[];
-
-/**
- * @brief Return the resident game state.
- * @return Game state at g_game_state.
- */
-static inline LibGameState* lib_game_state()
-{
-    return reinterpret_cast<LibGameState*>(g_game_state);
-}
+/** Starting values of the workshops. */
+extern const LibWorkshopDefaults g_workshop_defaults[];
 
 /**
- * @brief Start a game state timer.
+ * @brief Start a shop delivery timer.
  * @param timer Free timer.
  * @param item_type One-based item type ID.
- * @param mask Bitsets to mark when the timer finishes.
+ * @param mask Dynamic shops that get the item type when the timer finishes.
  */
-static inline void start_timer(LibGameStateTimer* timer, u16 item_type, u16 mask)
+static inline void start_timer(LibShopDeliveryTimer* timer, u16 item_type, u16 mask)
 {
     timer->item_type = item_type;
-    timer->bitset_mask = mask;
+    timer->shop_mask = mask;
     timer->elapsed = 0;
 }
 
 /**
- * @brief Finish a game state timer: mark its item type in the bitsets it names, flag the item type and free the timer.
+ * @brief Finish a shop delivery timer: add its item type to the dynamic shops it names, flag the item type, count the
+ * delivery and free the timer.
  * @param state Game state.
  * @param timer Running timer.
  */
-static inline void finish_timer(LibGameState* state, LibGameStateTimer* timer)
+static inline void finish_timer(LibGameState* state, LibShopDeliveryTimer* timer)
 {
     u16 item_type = timer->item_type;
-    u32 mask = timer->bitset_mask;
-    LibGameStateBitset* bitset = state->bitsets;
+    u32 mask = timer->shop_mask;
+    LibDynamicShop* shop = state->dynamic_shops;
 
-    for (s32 i = 0; i < LIB_GAME_STATE_BITSET_COUNT; i++)
+    for (s32 i = 0; i < LIB_DYNAMIC_SHOP_COUNT; i++)
     {
         if (mask & 1)
         {
             s32 index = item_type - 1;
-            bitset->bits[index / 8] |= 1 << (index & 7);
-            bitset->count++;
+            shop->item_flags[index / 8] |= 1 << (index & 7);
+            shop->item_count++;
         }
 
-        bitset++;
+        shop++;
         mask >>= 1;
     }
 
     s32 type_index = item_type - 1;
     ItemCreationCategoryRecord* record = &state->item_types[type_index];
     record->flags |= 0x10;
-    state->unk1172e++;
+    state->delivered_items++;
     timer->item_type = 0;
 }
 
@@ -297,11 +271,11 @@ static inline bool has_inventor(const ItemCreationCategoryRecord* record)
 }
 
 /**
- * @brief Check whether a game state timer has an item type.
+ * @brief Check whether a shop delivery timer has an item type.
  * @param timer Timer to check.
  * @return True when the timer is running.
  */
-static inline bool timer_active(const LibGameStateTimer* timer)
+static inline bool timer_active(const LibShopDeliveryTimer* timer)
 {
     if (timer->item_type)
     {
@@ -338,7 +312,7 @@ extern u8* D_001B64E8;
  * @brief Load and decode the game table resource at a random 16-byte offset inside a fresh allocation, then point
  *        the table globals into it.
  */
-void func_0040AFA0(void)
+void lib_load_game_tables(void)
 {
     // TODO: The game reads both of these before setting them, so whatever the registers hold feeds the offset.
     u32 noise;
@@ -346,7 +320,7 @@ void func_0040AFA0(void)
     u32 seconds = resident_input_get_seconds(resident_system_get_input(resident_get_system()));
     seed += seed + seconds;
     seed = noise + (TIMER0_COUNT + (seed + resident_next_random_word()));
-    D_001B64AC = malloc_guess(0x2442);
+    D_001B64AC = malloc(0x2442);
     D_001B64B0 = static_cast<u8*>(D_001B64AC) + (seed & 0xF) * 16;
     FlushCache(0);
     u8* data = static_cast<u8*>(memalign(0x80, resident_get_resource_size(g_resource_archive, 0x42C)));
@@ -359,7 +333,7 @@ void func_0040AFA0(void)
 
     resident_decode_resource_block(g_resident_resource_decoder, reinterpret_cast<ResidentResourceHeader*>(data),
                                    D_001B64B0, 0);
-    free_guess(data);
+    free(data);
     LibTableResource* resource = reinterpret_cast<LibTableResource*>(D_001B64B0);
     D_001B64C4 = D_001B64B0 + resource->sections[0].offset;
     D_00507C00[1] = 0;
@@ -389,7 +363,7 @@ void func_0040AFA0(void)
 }
 
 /** @brief Remove the value table from the resident entry table and free it. */
-void func_0040B1F0(void)
+void lib_free_value_table(void)
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
     void* entry = reinterpret_cast<void*>(resident_find_entry(table, LIB_ENTRY_VALUE_TABLE));
@@ -401,7 +375,7 @@ void func_0040B1F0(void)
  * @brief Create the value table and store it in the resident entry table.
  * @return One when it was stored, or zero when the table is full.
  */
-u32 func_0040B250()
+u32 lib_create_value_table()
 {
     LibValueTable* table = new (0) LibValueTable;
     table->unk00 = 0;
@@ -416,7 +390,7 @@ u32 func_0040B250()
 }
 
 /**
- * @brief Read the five-bit unk14 field of a D_00504AA0 factor record.
+ * @brief Read the five-bit unk14 field of a g_factor_records factor record.
  * @param id One-based record ID, below 0x2C0.
  * @return The field, or zero for an invalid ID.
  */
@@ -427,50 +401,50 @@ s32 func_0040B2F0(s32 id)
 
     if (index > 0 && index < 0x2C0)
     {
-        value = D_00504AA0[index - 1].unk14;
+        value = g_factor_records[index - 1].unk14;
     }
 
     return value;
 }
 
 /**
- * @brief Look up one of the eleven codes at D_00505620 by its one-based position.
- * @param id One-based position, 1 to 11.
- * @return The code, or zero for an invalid position.
+ * @brief Get the shop ID of a dynamic shop.
+ * @param shop One-based dynamic shop number, 1 to 11.
+ * @return The shop ID, or zero for an invalid number.
  */
-s32 func_0040B330(s32 id)
+s32 lib_dynamic_shop_id(s32 shop)
 {
-    s32 code = 0;
+    s32 shop_id = 0;
 
-    if (id > 0 && id < 12)
+    if (shop > 0 && shop < LIB_DYNAMIC_SHOP_COUNT + 1)
     {
-        code = D_00505620[id - 1];
+        shop_id = g_dynamic_shop_ids[shop - 1];
     }
 
-    return code;
+    return shop_id;
 }
 
 /**
- * @brief Find a code's one-based position in the eleven codes at D_00505620.
- * @param code Code to look for.
- * @return The last matching position, or zero when the code isn't listed.
+ * @brief Find a shop's dynamic shop number.
+ * @param shop_id Shop ID to look for.
+ * @return One-based dynamic shop number (the last match), or zero when the shop isn't a dynamic shop.
  */
-s32 func_0040B360(s32 code)
+s32 lib_find_dynamic_shop(s32 shop_id)
 {
-    s32 id = 0;
-    const u8* entry = D_00505620;
+    s32 shop = 0;
+    const u8* entry = g_dynamic_shop_ids;
 
-    for (s32 i = 0; i < 11; i++)
+    for (s32 i = 0; i < LIB_DYNAMIC_SHOP_COUNT; i++)
     {
-        if (*entry == code)
+        if (*entry == shop_id)
         {
-            id = i + 1;
+            shop = i + 1;
         }
 
         entry++;
     }
 
-    return id;
+    return shop;
 }
 
 /**
@@ -502,24 +476,24 @@ s32 lib_reset_game_state(u8* data)
         data = buffer;
     }
 
-    if (!resident_decode_resource_block(resident_system_get_decoder(resident_get_system()), reinterpret_cast<ResidentResourceHeader*>(data), D_001B64F0, 0))
+    if (!resident_decode_resource_block(resident_system_get_decoder(resident_get_system()), reinterpret_cast<ResidentResourceHeader*>(data), g_item_catalog, 0))
     {
         return 0;
     }
 
     if (buffer != 0)
     {
-        free_guess(buffer);
+        free(buffer);
         FlushCache(0);
     }
 
-    LibGameState* state = lib_game_state();
-    memset_guess(state, 0, sizeof(LibGameState));
+    LibGameState* state = g_game_state;
+    memset(state, 0, sizeof(LibGameState));
     LibAllocationEquipmentView* allocation = state->allocations;
 
     for (s32 i = 0; i < LIB_ALLOCATION_COUNT; i++)
     {
-        func_0040B6D0(allocation);
+        lib_allocation_clear(allocation);
         allocation++;
     }
 
@@ -527,119 +501,146 @@ s32 lib_reset_game_state(u8* data)
 
     for (s32 i = 0; i < ITEM_TYPE_COUNT; i++)
     {
-        func_0040B6C0(item_type, i);
+        lib_item_type_set_catalog_index(item_type, i);
         item_type++;
     }
 
-    const u16* value = D_00505630;
-    LibGameStateRecord0C* record = state->unk10d88;
+    const u16* value = g_inventor_starting_points;
+    LibInventorRecord* record = state->inventors;
 
-    for (s32 i = 0; i < LIB_GAME_STATE_RECORD0C_COUNT; i++)
+    for (s32 i = 0; i < LIB_INVENTOR_COUNT; i++)
     {
-        func_0040B6B0(record, i + 1);
+        lib_inventor_set_id(record, i + 1);
 
-        if (!func_0040B6A0(record))
+        if (!lib_inventor_is_party_member(record))
         {
-            func_0040B690(record, *value);
-            func_0040B680(record, 1);
+            lib_inventor_set_points(record, *value);
+            lib_inventor_set_invents_alone(record, 1);
         }
-        else if (i + 1 == LIB_GAME_STATE_RECORD0C_FIXED_ID)
+        else if (i + 1 == LIB_FIRST_PARTY_INVENTOR)
         {
-            func_0040B670(record, 3);
+            lib_inventor_set_contract(record, LIB_INVENTOR_PARTY_MEMBER);
         }
 
         value++;
         record++;
     }
 
-    const LibGameStateInitial34* initial = D_00505670;
-    LibGameStateRecord34* entry = state->unk10f50;
+    const LibWorkshopDefaults* initial = g_workshop_defaults;
+    LibWorkshopRecord* workshop = state->workshops;
 
-    for (s32 i = 0; i < LIB_GAME_STATE_RECORD34_COUNT; i++)
+    for (s32 i = 0; i < LIB_WORKSHOP_COUNT; i++)
     {
-        func_0040B660(entry, i + 1);
-        func_0040B650(entry, initial->unk00);
-        func_0040B640(entry, initial->unk02);
+        lib_workshop_set_id(workshop, i + 1);
+        lib_workshop_set_facilities(workshop, initial->facility_mask);
+        lib_workshop_set_line_count(workshop, initial->line_count);
         initial++;
-        entry++;
+        workshop++;
     }
 
-    state->unk116a0 = 18000;
-    state->unk116a4 = 36000;
-    state->unk116ac = 108000;
-    state->timer_limit = 18000;
+    state->invention_interval = 18000;
+    state->invention_interval_range = 36000;
+    state->payout_interval = 108000;
+    state->delivery_time = 18000;
     FlushCache(0);
     return 1;
 }
 
-/** Store the byte at receiver offset 0x33. */
-void func_0040B640(void* object, u8 value)
+/**
+ * @brief Set a workshop's number of development lines.
+ * @param object Workshop record.
+ * @param value Line count.
+ */
+void lib_workshop_set_line_count(void* object, u8 value)
 {
-    ByteSetterOwnertext_004095C0* receiver = static_cast<ByteSetterOwnertext_004095C0*>(object);
-    receiver->unk33 = value;
+    static_cast<LibWorkshopRecord*>(object)->line_count = value;
 }
 
-/** Store the low halfword at receiver offset 0x30. */
-void func_0040B650(void* object, u32 value)
+/**
+ * @brief Set a workshop's facilities.
+ * @param object Workshop record.
+ * @param value Facility bits.
+ */
+void lib_workshop_set_facilities(void* object, u32 value)
 {
-    HalfwordSetterOwnertext_004095C0* receiver = static_cast<HalfwordSetterOwnertext_004095C0*>(object);
-    receiver->unk30 = value;
+    static_cast<LibWorkshopRecord*>(object)->facility_mask = value;
 }
 
-/** Store the byte at receiver offset 0x32. */
-void func_0040B660(void* object, u8 value)
+/**
+ * @brief Set a workshop's ID.
+ * @param object Workshop record.
+ * @param value One-based workshop ID.
+ */
+void lib_workshop_set_id(void* object, u8 value)
 {
-    ByteSetterOwnertext_004095C0* receiver = static_cast<ByteSetterOwnertext_004095C0*>(object);
-    receiver->unk32 = value;
+    static_cast<LibWorkshopRecord*>(object)->id = value;
 }
 
-/** Store the byte at receiver offset 0x8. */
-void func_0040B670(void* object, u8 value)
+/**
+ * @brief Set an inventor's contract status.
+ * @param object Inventor record.
+ * @param value LibInventorContract value.
+ */
+void lib_inventor_set_contract(void* object, u8 value)
 {
-    ByteSetterOwnertext_004095C0* receiver = static_cast<ByteSetterOwnertext_004095C0*>(object);
-    receiver->unk08 = value;
+    static_cast<LibInventorRecord*>(object)->contract_status = value;
 }
 
-/** Store the byte at receiver offset 0x9. */
-void func_0040B680(void* object, u8 value)
+/**
+ * @brief Set whether an inventor invents on their own.
+ * @param object Inventor record.
+ * @param value Nonzero when the inventor invents on their own.
+ */
+void lib_inventor_set_invents_alone(void* object, u8 value)
 {
-    ByteSetterOwnertext_004095C0* receiver = static_cast<ByteSetterOwnertext_004095C0*>(object);
-    receiver->unk09 = value;
+    static_cast<LibInventorRecord*>(object)->invents_alone = value;
 }
 
-/** Store the word at receiver offset 0x0. */
-void func_0040B690(void* object, u32 value)
+/**
+ * @brief Set an inventor's invention points.
+ * @param object Inventor record.
+ * @param value Invention points.
+ */
+void lib_inventor_set_points(void* object, u32 value)
 {
-    WordSetterOwnertext_004095C0* receiver = static_cast<WordSetterOwnertext_004095C0*>(object);
-    receiver->unk00 = value;
+    static_cast<LibInventorRecord*>(object)->points = value;
 }
 
-/** Return whether the byte at receiver offset 0x6 is at least 0x1D. */
-s32 func_0040B6A0(void* object)
+/**
+ * @brief Test whether an inventor is a party character.
+ * @param object Inventor record.
+ * @return One for a party character's inventor ID; otherwise zero.
+ */
+s32 lib_inventor_is_party_member(void* object)
 {
-    ByteSetterOwnertext_004095C0* receiver = static_cast<ByteSetterOwnertext_004095C0*>(object);
-    return (receiver->unk06 < 0x1D) ^ 1;
+    return (static_cast<LibInventorRecord*>(object)->id < LIB_FIRST_PARTY_INVENTOR) ^ 1;
 }
 
-/** Store the byte at receiver offset 0x6. */
-void func_0040B6B0(void* object, u8 value)
+/**
+ * @brief Set an inventor's ID.
+ * @param object Inventor record.
+ * @param value One-based inventor ID.
+ */
+void lib_inventor_set_id(void* object, u8 value)
 {
-    ByteSetterOwnertext_004095C0* receiver = static_cast<ByteSetterOwnertext_004095C0*>(object);
-    receiver->unk06 = value;
+    static_cast<LibInventorRecord*>(object)->id = value;
 }
 
-/** Store the low halfword at receiver offset 0x2. */
-void func_0040B6C0(void* object, u16 value)
+/**
+ * @brief Set an item type's catalog index.
+ * @param object Item type record.
+ * @param value Zero-based catalog index.
+ */
+void lib_item_type_set_catalog_index(void* object, u16 value)
 {
-    HalfwordSetterOwnertext_004095C0* receiver = static_cast<HalfwordSetterOwnertext_004095C0*>(object);
-    receiver->unk02 = value;
+    static_cast<ItemCreationCategoryRecord*>(object)->catalog_index = value;
 }
 
 /**
  * @brief Clear an allocation record, give it a random checksum shift and store its checksum.
  * @param record Allocation record.
  */
-void func_0040B6D0(void* record)
+void lib_allocation_clear(void* record)
 {
     ItemCreationAllocationRecord* allocation = static_cast<ItemCreationAllocationRecord*>(record);
     *(unsigned __int128*)allocation = 0;
@@ -651,7 +652,7 @@ void func_0040B6D0(void* record)
  * @brief Allocate the item catalog buffer and the resident game state.
  * @return One when the game state was allocated; zero when either allocation fails.
  */
-s32 func_0040B760()
+s32 lib_allocate_game_state()
 {
     u8* buffer = new (0) u8[0x5E7C];
 
@@ -661,128 +662,119 @@ s32 func_0040B760()
     }
 
     D_001B64EC = buffer;
-    D_001B64F0 = reinterpret_cast<ItemCreationCategoryDefinition*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
+    g_item_catalog = reinterpret_cast<ItemCreationCategoryDefinition*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
     // The catalog's byte size is added as an element count, so this points far past the buffer.
-    D_001B64F4 = D_001B64F0 + sizeof(ItemCreationCategoryDefinition) * ITEM_TYPE_COUNT;
-    g_game_state = reinterpret_cast<ResidentObject1B64F8*>(new (0) LibGameState);
+    D_001B64F4 = g_item_catalog + sizeof(ItemCreationCategoryDefinition) * ITEM_TYPE_COUNT;
+    g_game_state = new (0) LibGameState;
     return g_game_state != 0;
 }
 
 /**
- * @brief Run the game state's func_0040BB00 and func_0040C690 updates and restart its random countdown.
+ * @brief Finish the current invention round now: let the working inventors invent, rank the inventors and make the
+ * next frame start a new round.
  */
-void LibGameState::func_0040B7E0()
+void LibGameState::finish_invention_round()
 {
-    if (func_0040BB00())
+    if (run_inventions())
     {
-        unk117a4 = 1;
+        state_changed = 1;
     }
 
-    func_0040C690(this);
-    unk116a8 = 0;
-    unk117a5 = 1;
+    lib_rank_inventors(this);
+    invention_countdown = 0;
+    invention_round_done = 1;
 }
 
 /**
- * @brief Advance the game state by one frame: its two countdowns and every running LibGameStateTimer.
- * @return Nonzero when an update or a finished timer changed the state this frame.
+ * @brief Advance the game state by one frame: the invention round and ranking payout countdowns and every running
+ * LibShopDeliveryTimer.
+ * @return Nonzero when an invention or a finished timer changed the state this frame.
  */
-u8 LibGameState::func_0040B840()
+u8 LibGameState::advance_time()
 {
-    unk117a4 = 0;
+    state_changed = 0;
 
-    if (--unk116a8 <= 0)
+    if (--invention_countdown <= 0)
     {
-        if (!unk117a5)
+        if (!invention_round_done)
         {
-            if (func_0040BB00())
+            if (run_inventions())
             {
-                unk117a4 = 1;
+                state_changed = 1;
             }
 
-            func_0040C690(this);
+            lib_rank_inventors(this);
         }
 
-        for (s32 i = 0; i < unk117a2; i++)
+        for (s32 i = 0; i < working_inventor_count; i++)
         {
-            s32 index = unk11760[i] - 1;
-            unk10d88[index].unk0a = 0;
+            s32 index = working_inventors[i] - 1;
+            inventors[index].work_state = LIB_INVENTOR_STANDBY;
         }
 
-        func_0040BF50();
-        unk116a8 = unk116a0 + resident_random_below(unk116a4);
-        unk117a5 = 0;
+        start_invention_round();
+        invention_countdown = invention_interval + resident_random_below(invention_interval_range);
+        invention_round_done = 0;
     }
 
-    if (--unk116b0 <= 0)
+    if (--payout_countdown <= 0)
     {
-        func_0040C4C0();
-        unk116b0 = unk116ac;
+        pay_ranking_rewards();
+        payout_countdown = payout_interval;
     }
 
-    LibGameStateTimer* timer = timers;
+    LibShopDeliveryTimer* timer = timers;
 
-    for (s32 i = 0; i < LIB_GAME_STATE_TIMER_COUNT; i++)
+    for (s32 i = 0; i < LIB_DELIVERY_TIMER_COUNT; i++)
     {
         if (timer_active(timer))
         {
-            if (++timer->elapsed >= timer_limit)
+            if (++timer->elapsed >= delivery_time)
             {
                 finish_timer(this, timer);
-                unk117a4 = 1;
+                state_changed = 1;
             }
         }
 
         timer++;
     }
 
-    return unk117a4;
+    return state_changed;
 }
 
-/** One 6-byte inventor record of D_00501DA0. */
-struct LibInventorEntry
-{
-    u8 unk00[2];
-    u8 skill;
-    u8 unk03;
-    s8 cost_bonus;
-    u8 unk05;
-};
-
-extern LibInventorEntry D_00501DA0[];
-
 /**
- * @brief Let each working inventor try to create its item: on a skill roll it pays its cost (for paid work), adds the
- * item's difficulty to its progress and either creates the item or raises the item's shop stock.
- * @return One when an item was created.
+ * @brief Let each inventor inventing on their own try to invent their item: on a talent roll a signed inventor's cost
+ * comes out of the player's Fol, the item's creation difficulty is added to the inventor's points and the item is
+ * either invented or has its shop stock raised.
+ * @return One when an item was invented.
  */
-u8 LibGameState::func_0040BB00()
+u8 LibGameState::run_inventions()
 {
     u8 created = 0;
     LibSystemSettings* settings =
         reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
     s32 fol = settings_fol(settings);
 
-    for (s32 i = 0; i < unk117a2; i++)
+    for (s32 i = 0; i < working_inventor_count; i++)
     {
-        u8 inventor = unk11760[i];
-        LibGameStateRecord0C* record = &unk10d88[inventor - 1];
+        u8 inventor = working_inventors[i];
+        LibInventorRecord* record = &inventors[inventor - 1];
 
-        if (record->unk0a == 1)
+        if (record->work_state == LIB_INVENTOR_INVENTING_ALONE)
         {
             // TODO: paid is declared ahead of its assignment only for the game's spill slot and load order.
             u8 paid;
-            LibInventorEntry* entry = &D_00501DA0[inventor - 1];
-            u16 item_type = record->unk04;
-            paid = record->unk08 == 2;
-            s32 skill = entry->skill;
-            s32 bonus = entry->cost_bonus;
+            const LibInventorProfile* entry = &g_inventor_profiles[inventor - 1];
+            u16 item_type = record->item_type;
+            paid = record->contract_status == LIB_INVENTOR_SIGNED;
+            s32 talent = entry->talent;
+            s32 bonus = entry->cost_percent;
             u32 price = lib_item_catalog_price(&this->item_types[item_type - 1]) / 10;
             s32 percent = bonus + (resident_random_below(11) + 0x5F);
             s32 cost = 0.5f + price * (float)percent / 100.0f;
             cost = cost > 0 ? cost : 1;
-            u32 points = D_001B64F0[item_type - 1].creation_difficulty;
-            bool success = (s32)resident_random_below(100) < skill + 45 - (s32)points;
+            u32 points = g_item_catalog[item_type - 1].creation_difficulty;
+            bool success = (s32)resident_random_below(100) < talent + 45 - (s32)points;
 
             if (success)
             {
@@ -796,18 +788,18 @@ u8 LibGameState::func_0040BB00()
                     fol -= cost;
                 }
 
-                points += record->unk00;
+                points += record->points;
                 points = points < 100000000 ? points : 99999999;
-                record->unk00 = points;
+                record->points = points;
 
-                if (func_0040C300(item_type, inventor, paid, 1))
+                if (record_invention(item_type, inventor, paid, 1))
                 {
-                    func_0040C180(item_type);
+                    start_shop_delivery(item_type);
                     created = 1;
                 }
                 else
                 {
-                    s32 range = 100 - D_001B64F0[item_type - 1].creation_difficulty;
+                    s32 range = 100 - g_item_catalog[item_type - 1].creation_difficulty;
                     s32 gain = (range / 20 + resident_random_below(range / 2)) / 6 + 1;
                     ItemCreationCategoryRecord* category = &this->item_types[item_type - 1];
                     s32 stock = gain + category->shop_stock;
@@ -832,22 +824,22 @@ u8 LibGameState::func_0040BB00()
 }
 
 /**
- * @brief Pick 11 to 15 random LibGameStateRecord0C entries with unk08 and unk09 set and unk0a clear, give each a random
- * listed item type from its D_00501EE0 row and list their IDs in unk11760.
+ * @brief Start a new invention round: pick 11 to 15 random inventors who have been met, invent on their own and are on
+ * standby, give each a random item type from their g_inventor_recipes row and list them in working_inventors.
  */
-void LibGameState::func_0040BF50()
+void LibGameState::start_invention_round()
 {
-    u8 candidates[LIB_GAME_STATE_RECORD0C_FIXED_ID - 1];
-    u16 items[LIB_RECORD0C_ITEM_TYPE_COUNT];
+    u8 candidates[LIB_FIRST_PARTY_INVENTOR - 1];
+    u16 items[LIB_INVENTOR_RECIPE_COUNT];
     s32 count = 0;
     u8* candidate = candidates;
-    LibGameStateRecord0C* record = unk10d88;
+    LibInventorRecord* record = inventors;
 
-    for (s32 i = 0; i < LIB_GAME_STATE_RECORD0C_FIXED_ID - 1; i++)
+    for (s32 i = 0; i < LIB_FIRST_PARTY_INVENTOR - 1; i++)
     {
-        if (record->unk08 && record->unk09 && !record->unk0a)
+        if (record->contract_status && record->invents_alone && !record->work_state)
         {
-            *candidate++ = record->unk06;
+            *candidate++ = record->id;
             count++;
         }
 
@@ -865,7 +857,7 @@ void LibGameState::func_0040BF50()
             limit = count;
         }
 
-        u8* slot = unk11760;
+        u8* slot = working_inventors;
 
         do
         {
@@ -873,15 +865,15 @@ void LibGameState::func_0040BF50()
             u8* entry = &candidates[pick];
             u8 id = *entry;
             s32 index = id - 1;
-            const u16* source = D_00501EE0[index];
+            const u16* source = g_inventor_recipes[index];
             s32 item_count = 0;
             u16* item = items;
 
-            for (s32 j = 0; j < LIB_RECORD0C_ITEM_TYPE_COUNT; j++)
+            for (s32 j = 0; j < LIB_INVENTOR_RECIPE_COUNT; j++)
             {
                 u16 item_type = *source;
 
-                if (item_type > 0 && !D_001B64F0[item_type - 1].unused)
+                if (item_type > 0 && !g_item_catalog[item_type - 1].unused)
                 {
                     *item++ = item_type;
                     item_count++;
@@ -891,9 +883,9 @@ void LibGameState::func_0040BF50()
             }
 
             u16 chosen = items[resident_random_below(item_count)];
-            LibGameStateRecord0C* chosen_record = &unk10d88[index];
-            chosen_record->unk0a = 1;
-            chosen_record->unk04 = chosen;
+            LibInventorRecord* chosen_record = &inventors[index];
+            chosen_record->work_state = LIB_INVENTOR_INVENTING_ALONE;
+            chosen_record->item_type = chosen;
             count--;
             picked++;
             *slot++ = id;
@@ -906,21 +898,22 @@ void LibGameState::func_0040BF50()
         } while (picked < limit);
     }
 
-    unk117a2 = picked;
+    working_inventor_count = picked;
 }
 
 /**
- * @brief Start a game state timer for an item type, finishing the most recently started timer when none is free.
+ * @brief Start a shop delivery timer for a newly invented item type, finishing the most recently started timer when
+ * none is free.
  * @param item_type One-based item type ID.
  */
-void LibGameState::func_0040C180(u16 item_type)
+void LibGameState::start_shop_delivery(u16 item_type)
 {
-    LibGameStateTimer* free_timer = 0;
+    LibShopDeliveryTimer* free_timer = 0;
     u32 newest = 0xFFFFFFFF;
-    LibGameStateTimer* newest_timer;
-    LibGameStateTimer* timer = timers;
+    LibShopDeliveryTimer* newest_timer;
+    LibShopDeliveryTimer* timer = timers;
 
-    for (s32 i = 0; i < LIB_GAME_STATE_TIMER_COUNT; i++)
+    for (s32 i = 0; i < LIB_DELIVERY_TIMER_COUNT; i++)
     {
         if (timer_active(timer))
         {
@@ -945,22 +938,23 @@ void LibGameState::func_0040C180(u16 item_type)
         free_timer = newest_timer;
     }
 
-    start_timer(free_timer, item_type, D_005055C0[D_001B64F0[item_type - 1].category]);
+    start_timer(free_timer, item_type, g_category_shop_masks[g_item_catalog[item_type - 1].category]);
 }
 
 /**
  * @brief Give an item type its inventor, set its flags and add a random amount to its shop stock.
  * @param item_type One-based item type ID.
  * @param inventor_id Inventor to record.
- * @param set_flag04 Nonzero to set flag 0x04 on the item type.
- * @param set_flag08 Nonzero to set flag 0x08 and count the item type in unk11726 (flag 0x04 set) or unk1172a.
+ * @param set_flag04 Nonzero to set flag 0x04 on the item type (a signed inventor invented it).
+ * @param set_flag08 Nonzero to set flag 0x08 and count the item type in signed_inventions (flag 0x04 set) or
+ *        unsigned_inventions.
  * @return One when the inventor was recorded; zero for an unlimited-stock item type or one that already has an inventor.
  */
-s32 LibGameState::func_0040C300(u16 item_type, u8 inventor_id, u8 set_flag04, s32 set_flag08)
+s32 LibGameState::record_invention(u16 item_type, u8 inventor_id, u8 set_flag04, s32 set_flag08)
 {
     ItemCreationCategoryRecord* record = &item_types[item_type - 1];
 
-    if (D_001B64F0[record->catalog_index].unlimited_stock || has_inventor(record))
+    if (g_item_catalog[record->catalog_index].unlimited_stock || has_inventor(record))
     {
         return 0;
     }
@@ -979,16 +973,16 @@ s32 LibGameState::func_0040C300(u16 item_type, u8 inventor_id, u8 set_flag04, s3
 
         if (flag04)
         {
-            unk11726++;
+            signed_inventions++;
         }
         else
         {
-            unk1172a++;
+            unsigned_inventions++;
         }
     }
 
     record->flags &= ~0x2;
-    s32 range = 100 - D_001B64F0[item_type - 1].creation_difficulty;
+    s32 range = 100 - g_item_catalog[item_type - 1].creation_difficulty;
     s32 stock = (range / 20 + resident_random_below(range / 2)) / 6 + 1;
     stock += record->shop_stock;
 
@@ -1006,28 +1000,28 @@ s32 LibGameState::func_0040C300(u16 item_type, u8 inventor_id, u8 set_flag04, s3
 }
 
 /**
- * @brief Add a D_005055D0 payout for each ranked LibGameStateRecord0C with unk08 of at least 2 to the stored Fol.
+ * @brief Pay the player the g_inventor_ranking_rewards ranking reward of each ranked inventor who is signed or in the party.
  */
-void LibGameState::func_0040C4C0()
+void LibGameState::pay_ranking_rewards()
 {
     s32 total = 0;
-    s32 offset = 30 - record0c_order_count;
+    s32 offset = 30 - ranked_inventor_count;
 
     if (offset < 0)
     {
         offset = 0;
     }
 
-    u8* order = record0c_order;
+    u8* order = inventor_ranking;
 
-    for (s32 i = 0; i < record0c_order_count; i++, order++)
+    for (s32 i = 0; i < ranked_inventor_count; i++, order++)
     {
         s32 index = *order - 1;
-        LibGameStateRecord0C* record = &unk10d88[index];
+        LibInventorRecord* record = &inventors[index];
 
-        if (record->unk08 >= 2)
+        if (record->contract_status >= LIB_INVENTOR_SIGNED)
         {
-            total += D_005055D0[offset + (record->unk07 - 1)];
+            total += g_inventor_ranking_rewards[offset + (record->rank - 1)];
         }
     }
 
@@ -1040,7 +1034,7 @@ void LibGameState::func_0040C4C0()
     }
 }
 
-/** A LibGameStateRecord0C's ID and unk00 while the records are ranked. */
+/** An inventor's ID and points while the inventors are ranked. */
 typedef struct LibGameStateRank
 {
     s32 id;
@@ -1063,37 +1057,37 @@ static inline void swap_ranks(LibGameStateRank* first, LibGameStateRank* second)
 }
 
 /**
- * @brief Rank the used LibGameStateRecord0C entries by unk00, highest first: list their IDs in record0c_order, give
- * each its place in unk07 (equal values share one) and count them in record0c_order_count.
+ * @brief Rank the inventors who have been met by their invention points, highest first: list their IDs in
+ * inventor_ranking, give each their place in rank (equal points share one) and count them in ranked_inventor_count.
  * @param state Game state.
  */
-void func_0040C690(LibGameState* state)
+void lib_rank_inventors(LibGameState* state)
 {
-    LibGameStateRank ranks[LIB_GAME_STATE_RECORD0C_COUNT];
-    LibGameStateRecord0C* record = state->unk10d88;
+    LibGameStateRank ranks[LIB_INVENTOR_COUNT];
+    LibInventorRecord* record = state->inventors;
     LibGameStateRank* rank = ranks;
 
-    for (s32 i = 0; i < LIB_GAME_STATE_RECORD0C_COUNT; i++)
+    for (s32 i = 0; i < LIB_INVENTOR_COUNT; i++)
     {
         s32 id = 0;
         s32 value = -1;
 
-        if (record->unk08)
+        if (record->contract_status)
         {
-            id = record->unk06;
-            value = record->unk00;
+            id = record->id;
+            value = record->points;
         }
 
         rank->id = id;
         rank->value = value;
-        record->unk07 = 0;
+        record->rank = 0;
         rank++;
         record++;
     }
 
-    for (s32 i = 0; i <= LIB_GAME_STATE_RECORD0C_COUNT - 2; i++)
+    for (s32 i = 0; i <= LIB_INVENTOR_COUNT - 2; i++)
     {
-        for (s32 j = LIB_GAME_STATE_RECORD0C_COUNT - 1; j >= i + 1; j--)
+        for (s32 j = LIB_INVENTOR_COUNT - 1; j >= i + 1; j--)
         {
             LibGameStateRank* current = &ranks[j];
             LibGameStateRank* previous = current - 1;
@@ -1109,9 +1103,9 @@ void func_0040C690(LibGameState* state)
     s32 place = 0;
     s32 previous = 0;
     LibGameStateRank* entry = ranks;
-    u8* order = state->record0c_order;
+    u8* order = state->inventor_ranking;
 
-    for (s32 i = 0; i < LIB_GAME_STATE_RECORD0C_COUNT; i++)
+    for (s32 i = 0; i < LIB_INVENTOR_COUNT; i++)
     {
         s32 id = entry->id;
         *order = id;
@@ -1125,7 +1119,7 @@ void func_0040C690(LibGameState* state)
             }
 
             s32 index = (u8)id - 1;
-            state->unk10d88[index].unk07 = place;
+            state->inventors[index].rank = place;
             count++;
         }
 
@@ -1133,19 +1127,18 @@ void func_0040C690(LibGameState* state)
         order++;
     }
 
-    state->record0c_order_count = count;
+    state->ranked_inventor_count = count;
 }
 
 /**
  * @brief Record which character has an allocation equipped and update its item type's counts.
- * @param inventory Resident game state.
+ * @param state Game state.
  * @param identifier One-based allocation ID.
  * @param owner One-based character number, or zero to unequip.
  * @return One when the allocation is in use; zero for an invalid ID or a free allocation.
  */
-s32 lib_allocation_set_equipped_owner(ResidentObject1B64F8* inventory, s16 identifier, s32 owner)
+s32 lib_allocation_set_equipped_owner(LibGameState* state, s16 identifier, s32 owner)
 {
-    LibGameState* state = reinterpret_cast<LibGameState*>(inventory);
     bool valid = false;
 
     if (identifier > 0 && identifier <= LIB_ALLOCATION_COUNT)
@@ -1175,9 +1168,9 @@ s32 lib_allocation_set_equipped_owner(ResidentObject1B64F8* inventory, s16 ident
 }
 
 /**
- * @brief Remove the first unequipped allocation of an item type through func_0040C9F0.
+ * @brief Remove the first unequipped allocation of an item type through lib_remove_allocation.
  * @param item_type One-based item type ID.
- * @return func_0040C9F0's result, or zero when the item type has no unequipped allocation.
+ * @return lib_remove_allocation's result, or zero when the item type has no unequipped allocation.
  */
 s32 LibGameState::remove_unequipped_item(u16 item_type)
 {
@@ -1188,7 +1181,7 @@ s32 LibGameState::remove_unequipped_item(u16 item_type)
         return 0;
     }
 
-    return func_0040C9F0(this, lib_allocation_get_identifier(records[0]));
+    return lib_remove_allocation(this, lib_allocation_get_identifier(records[0]));
 }
 
 /**
@@ -1207,7 +1200,7 @@ static inline u16 allocation_item_type(ItemCreationAllocationRecord* record)
  * @param identifier One-based allocation ID.
  * @return One on success, or zero when the ID is invalid or the allocation is free.
  */
-s32 func_0040C9F0(void* object, s16 identifier)
+s32 lib_remove_allocation(void* object, s16 identifier)
 {
     LibGameState* state = static_cast<LibGameState*>(object);
     bool valid = false;
@@ -1231,13 +1224,13 @@ s32 func_0040C9F0(void* object, s16 identifier)
 
     s32 type_index = item_type - 1;
 
-    if (D_001B64F0[type_index].unsellable)
+    if (g_item_catalog[type_index].unsellable)
     {
-        state->unk11722--;
+        state->unsellable_count--;
     }
     else
     {
-        state->unk11724--;
+        state->sellable_count--;
     }
 
     LibInventoryAllocationLinks* link = &state->links[identifier - 1];
@@ -1290,7 +1283,7 @@ s16 LibGameState::create_item(u16 item_type, u8 modification_number, u8 creator_
         return 0;
     }
 
-    u8 unsellable = D_001B64F0[item_type - 1].unsellable;
+    u8 unsellable = g_item_catalog[item_type - 1].unsellable;
     s16 identifier = 0;
     s16 candidate;
     s32 count;
@@ -1352,7 +1345,7 @@ s16 LibGameState::create_item(u16 item_type, u8 modification_number, u8 creator_
         record->flags |= 0x1;
     }
 
-    if (!D_001B64F0[record->catalog_index].unlimited_stock && !has_inventor(record))
+    if (!g_item_catalog[record->catalog_index].unlimited_stock && !has_inventor(record))
     {
         record->flags |= 0x2;
     }
@@ -1375,11 +1368,11 @@ s16 LibGameState::create_item(u16 item_type, u8 modification_number, u8 creator_
 
     if (unsellable)
     {
-        unk11722++;
+        unsellable_count++;
     }
     else
     {
-        unk11724++;
+        sellable_count++;
     }
 
     return identifier;
@@ -1464,7 +1457,7 @@ void LibGameState::recount_item_type(u16 item_type)
         record->flags &= ~0x20;
     }
 
-    if (!D_001B64F0[record->catalog_index].unlimited_stock && !has_inventor(record) && inventory_count > 0)
+    if (!g_item_catalog[record->catalog_index].unlimited_stock && !has_inventor(record) && inventory_count > 0)
     {
         record->flags |= 0x2;
     }
@@ -1533,13 +1526,13 @@ static inline void copy_factor_codes(u16* destination, const u16* source)
 }
 
 /**
- * @brief Look up a factor's D_00504AA0 record.
+ * @brief Look up a factor's g_factor_records record.
  * @param factor One-based factor code.
  * @return Factor record.
  */
-static inline const LibRecord504AA0* factor_record(u16 factor)
+static inline const LibFactorRecord* factor_record(u16 factor)
 {
-    return &D_00504AA0[factor - 1];
+    return &g_factor_records[factor - 1];
 }
 
 /**
@@ -1574,7 +1567,7 @@ void lib_allocation_initialize(ItemCreationAllocationRecord* record, u16 item_co
 
     if (factors == 0)
     {
-        const ItemCreationCategoryDefinition* definition = &D_001B64F0[item_code - 1];
+        const ItemCreationCategoryDefinition* definition = &g_item_catalog[item_code - 1];
         codes[0] = definition->initial_factor;
         codes[1] = definition->factor1;
         codes[2] = definition->factor2;
@@ -1597,7 +1590,7 @@ void lib_allocation_initialize(ItemCreationAllocationRecord* record, u16 item_co
 
         if (factor != 0)
         {
-            const LibRecord504AA0* entry = factor_record(factor);
+            const LibFactorRecord* entry = factor_record(factor);
 
             if (entry->dropped)
             {
@@ -1668,7 +1661,7 @@ s32 func_0040D680(const ItemCreationAllocationRecord* record)
  */
 u32 lib_allocation_price(ItemCreationAllocationRecord* record)
 {
-    u32 price = D_001B64F0[record->definition_index()].base_price;
+    u32 price = g_item_catalog[record->definition_index()].base_price;
 
     for (s32 i = 0; i < 8; i++)
     {
@@ -1676,7 +1669,7 @@ u32 lib_allocation_price(ItemCreationAllocationRecord* record)
 
         if (factor)
         {
-            price += D_00504AA0[factor - 1].price;
+            price += g_factor_records[factor - 1].price;
         }
     }
 

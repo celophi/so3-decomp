@@ -113,11 +113,11 @@ void setup_object_sound(FieldSoundObject* object, u32 id, const FieldObject* sou
 
     if (name != 0)
     {
-        memcpy_guess(object->entry_name, name, sizeof(object->entry_name));
+        memcpy(object->entry_name, name, sizeof(object->entry_name));
     }
     else
     {
-        memset_guess(object->entry_name, 0, sizeof(object->entry_name));
+        memset(object->entry_name, 0, sizeof(object->entry_name));
     }
 
     object->entry_name_end = 0;
@@ -190,11 +190,11 @@ void setup_scene_entry_sound(FieldSceneEntrySound* object, u32 id, u32 emitter, 
 
     if (name != 0)
     {
-        memcpy_guess(object->entry_name, name, sizeof(object->entry_name));
+        memcpy(object->entry_name, name, sizeof(object->entry_name));
     }
     else
     {
-        memset_guess(object->entry_name, 0, sizeof(object->entry_name));
+        memset(object->entry_name, 0, sizeof(object->entry_name));
     }
 
     object->entry_name_end = 0;

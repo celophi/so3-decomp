@@ -24,7 +24,7 @@ static inline u8 script_settings_sealed_flag(LibSystemSettings* settings)
         return 0;
     }
 
-    return (settings->sealed_record.unk00 ^ LIB_RECORD_XOR_BYTE) != 0;
+    return (settings->sealed_record.game_cleared ^ LIB_RECORD_XOR_BYTE) != 0;
 }
 
 /**
@@ -144,9 +144,9 @@ void FieldScript::add_to_party(s32 character_id)
         if (saved_records[i].character_id == character_id && saved_records[i].stat_limit_type == 0)
         {
             LibCharacterRecord* record = &saved_records[i];
-            memcpy_guess(&records[free_index], record, sizeof(LibCharacterRecord));
+            memcpy(&records[free_index], record, sizeof(LibCharacterRecord));
             LibCharacterEquipment* saved_equipment = &((LibCharacterEquipment*)((u8*)reserve + 0xCF90))[i];
-            memcpy_guess(&equipment[free_index], saved_equipment, sizeof(LibCharacterEquipment));
+            memcpy(&equipment[free_index], saved_equipment, sizeof(LibCharacterEquipment));
             lib_init_character(record, saved_equipment, 0);
             break;
         }
@@ -176,7 +176,7 @@ void FieldScript::add_to_party(s32 character_id)
 }
 
 /**
- * @brief Add the character in the next script word (1 to 10) to the party and set its inventor state to three.
+ * @brief Add the character in the next script word (1 to 10) to the party and make them a party member inventor.
  * @param count Number of command operand words.
  * @return Always 1.
  */
@@ -190,7 +190,7 @@ s32 FieldScript::add_character_to_party(u32 count)
     }
 
     add_to_party(character_id);
-    script_set_inventor_state(party_inventor_id(character_id), 3);
+    script_set_inventor_contract(party_inventor_id(character_id), LIB_INVENTOR_PARTY_MEMBER);
     return 1;
 }
 
@@ -350,13 +350,13 @@ s32 FieldScript::switch_music(u32 count)
 }
 
 /**
- * @brief Set the state of the inventor in the next script word to two.
+ * @brief Sign a contract with the inventor in the next script word.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScript::set_inventor_state_two(u32 count)
+s32 FieldScript::sign_inventor(u32 count)
 {
-    script_set_inventor_state(*current, 2);
+    script_set_inventor_contract(*current, LIB_INVENTOR_SIGNED);
     return 1;
 }
 

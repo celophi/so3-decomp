@@ -11,18 +11,18 @@
 s32 override_menu_map_mode(void* object);
 
 /**
- * @brief Set every bit flag in the two preset ranges.
+ * @brief Mark every map cell of fields 690 and 1019 as visited, revealing both maps.
  * @param object Script state; unused.
  * @return Always 1.
  */
-s32 set_preset_flag_runs(void* object);
+s32 reveal_preset_maps(void* object);
 
 /**
  * @brief Create a FieldFootprintController and add it to the context's object list.
  * @param object Script state; unused.
  * @return Always 1.
  */
-s32 create_effect_155610(void* object);
+s32 add_footprint_controller(void* object);
 
 /**
  * @brief Create a FieldCreditsScene and add it to the update list.

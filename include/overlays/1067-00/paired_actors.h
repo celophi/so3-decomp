@@ -14,7 +14,7 @@ class FieldVec4B;
 /** A 16-byte script-resource record with a signed key and opaque payload. */
 typedef struct FieldScriptRecord
 {
-    s32 unk00;
+    s32 key;
     u32 offset;
     u32 packet;
     u8 unk0c[4];
@@ -397,7 +397,7 @@ inline FieldAnimatedCaptureSmokeParticleBatch::~FieldAnimatedCaptureSmokeParticl
 {
 }
 
-/** Partial FieldAnimatedCaptureSmokeParticleBatch with vtable D_15A800 in main data. */
+/** Particle grid of the capture smoke, whose cells rise and fade; vtable D_15A800 in main data. */
 class FieldCaptureSmokeGrid : public FieldAnimatedCaptureSmokeParticleBatch
 {
 public:
@@ -818,7 +818,7 @@ public:
     FieldBoardPieceState state;
 };
 
-/** Named actor with vtable D_15A6B0 in main data. Partial. */
+/** Named actor for one model part of a shattered board piece; vtable D_15A6B0 in main data. */
 class FieldPieceFragment : public FieldNamedActorBase
 {
 public:
@@ -844,7 +844,7 @@ public:
      */
     FieldShapeDescriptor* find_named_record(FieldShapeAttributes** group_ptr);
 
-    u8 relative_matrix[0x40];
+    LibMatrix44Value relative_matrix;
     FieldActor* owner_object;
     LibTransform* bound_transform;
 };

@@ -7,9 +7,9 @@
 
 
 /**
- * @brief Return 8 when bit 1 of the resident context byte at 0xDF is clear.
+ * @brief Report the main menu's argument, which allows saving only near a save point.
  * @param camera Camera controller; unused.
- * @return 8 if the bit is clear, otherwise zero.
+ * @return Zero near a save point, otherwise FIELD_MENU_NO_SAVE.
  */
 s32 get_menu_flags(void* camera);
 
@@ -40,8 +40,9 @@ public:
     virtual void update();
 
     /**
-     * @brief Handle the FieldCallback request.
-     * @param arg Request argument.
+     * @brief Close the menu and restore the field: leave the field program when the startup load was cancelled, restart
+     *        the field state after a load, and fade the field back in unless the screen should stay black.
+     * @param arg FieldMenuResult bits.
      */
     virtual void on_notify(void* arg);
 
@@ -61,9 +62,9 @@ public:
     u8 menu_locked : 1;
     u8 invention_info_open : 1;
     u8 open_requested : 1;
-    u8 unk51_3 : 1;
+    u8 menu_opened : 1;
     u8 fading : 1;
-    u8 unk51_5 : 1;
+    u8 menu_closed : 1;
     u8 keep_menu_active : 1;
     u8 screen_passes_cleared : 1;
     u8 override_map_mode : 1;

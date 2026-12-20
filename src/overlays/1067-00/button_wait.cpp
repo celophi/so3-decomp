@@ -6,10 +6,21 @@
 #include "overlays/1067-00/menu_camera.h"
 #include "overlays/1067-00/script_object.h"
 #include "main/resident_data.h"
+#include "overlays/lib/save_data.h"
 #include "main/sound.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/1067-00/field_loader.h"
 #include "overlays/1067-00/field_runtime.h"
+
+/** Steps of FieldInventionInfoWait::update. */
+enum
+{
+    INVENTION_WAIT_BUTTON = 0,
+    INVENTION_WAIT_CLEAR_OBJECTS = 1,
+    INVENTION_WAIT_HAND_OVER = 2,
+    INVENTION_WAIT_RETURN = 3,
+    INVENTION_WAIT_FINISH = 4
+};
 
 /** Partial resident entry 4 with the field's busy and menu flags. */
 static inline FieldRuntimeValues* field_resident_flags()
@@ -17,6 +28,10 @@ static inline FieldRuntimeValues* field_resident_flags()
     return (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 }
 
+/**
+ * @brief Get the field's display script.
+ * @return The script.
+ */
 static inline FieldDisplayScript* field_display()
 {
     return g_field_context_ref->context->script;
@@ -85,12 +100,12 @@ void FieldInventionInfoWait::update()
 
     switch (state)
     {
-    case 0:
+    case INVENTION_WAIT_BUTTON:
         if (test_script_flag(script, 0x1A) && !script->effects.transition
-            && (g_field_context_ref->context->input->pressed[0] & g_field_context_ref->settings_record->walk_button))
+            && (g_field_context_ref->context->input->pressed[0] & g_field_context_ref->settings_record->cancel_buttons))
         {
             timer = 25.0f;
-            state = 1;
+            state = INVENTION_WAIT_CLEAR_OBJECTS;
             load_delay = 5.0f;
             load_started = 0;
             script->stop_voices(-1, 1);
@@ -113,7 +128,7 @@ void FieldInventionInfoWait::update()
         }
 
         break;
-    case 1:
+    case INVENTION_WAIT_CLEAR_OBJECTS:
         timer -= g_frame_ticks;
 
         if (timer <= 0.0f)
@@ -146,11 +161,11 @@ void FieldInventionInfoWait::update()
             }
 
             timer = 2.0f;
-            state = 2;
+            state = INVENTION_WAIT_HAND_OVER;
         }
 
         break;
-    case 2:
+    case INVENTION_WAIT_HAND_OVER:
         timer -= g_frame_ticks;
 
         if (timer <= 0.0f)
@@ -162,19 +177,19 @@ void FieldInventionInfoWait::update()
             restore->done_callback = this;
             g_update_list->append_node(restore, -1);
             g_field_context_ref->context->state_flags.exit_pending = 0;
-            state = 3;
+            state = INVENTION_WAIT_RETURN;
         }
 
         break;
-    case 3:
+    case INVENTION_WAIT_RETURN:
         if (load_started && return_done)
         {
             timer = 2.0f;
-            state = 4;
+            state = INVENTION_WAIT_FINISH;
         }
 
         break;
-    case 4:
+    case INVENTION_WAIT_FINISH:
         timer -= g_frame_ticks;
 
         if (timer <= 0.0f)
@@ -200,7 +215,7 @@ void FieldInventionInfoWait::set_saved_state(FieldSavedState* saved_state)
 /** @brief Start in state 0 with a five-tick delay before the field's load, and mark the script as busy. */
 FieldInventionInfoWait::FieldInventionInfoWait()
 {
-    state = 0;
+    state = INVENTION_WAIT_BUTTON;
     load_delay = 5.0f;
     return_done = 0;
     load_started = 1;

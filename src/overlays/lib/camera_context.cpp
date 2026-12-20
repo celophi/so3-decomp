@@ -130,7 +130,7 @@ void lib_free(void* memory)
         }
         else
         {
-            free_guess(memory);
+            free(memory);
         }
     }
 }
@@ -150,7 +150,7 @@ void* lib_allocate(u32 size)
     }
     else
     {
-        memory = malloc_guess(size);
+        memory = malloc(size);
     }
 
     if (memory == 0)
@@ -175,7 +175,7 @@ void* lib_allocate(u32 size)
  * @param alpha Alpha component.
  * @param depth Depth the cleared pixels get.
  */
-void LibCameraContext::func_004DB600(LibScreenClear* clear, s16 depth_method, s16 x, s16 y, s16 width, s16 height, u8 red,
+void LibDisplay::func_004DB600(LibScreenClear* clear, s16 depth_method, s16 x, s16 y, s16 width, s16 height, u8 red,
                                      u8 green, u8 blue, u8 alpha, u32 depth)
 {
     clear->test.address = GS_REGISTER_TEST_2;
@@ -240,7 +240,7 @@ void LibCameraContext::func_004DB600(LibScreenClear* clear, s16 depth_method, s1
  * @param alpha Alpha component.
  * @param depth Depth the cleared pixels get.
  */
-void LibCameraContext::build_clear(LibScreenClear* clear, s16 depth_method, s16 x, s16 y, s16 width, s16 height, u8 red,
+void LibDisplay::build_clear(LibScreenClear* clear, s16 depth_method, s16 x, s16 y, s16 width, s16 height, u8 red,
                                    u8 green, u8 blue, u8 alpha, u32 depth)
 {
     clear->test.address = GS_REGISTER_TEST_1;
@@ -296,7 +296,7 @@ void LibCameraContext::build_clear(LibScreenClear* clear, s16 depth_method, s16 
  * @param height Rectangle height.
  * @return Nonzero when the packets were queued; zero when all six pairs are in use or the rectangle is empty.
  */
-s32 LibCameraContext::func_004DB9E0(s32 x, s32 y, s32 width, s32 height)
+s32 LibDisplay::queue_rect_copy(s32 x, s32 y, s32 width, s32 height)
 {
     if (unk3E78 >= 6)
     {
@@ -325,7 +325,7 @@ s32 LibCameraContext::func_004DB9E0(s32 x, s32 y, s32 width, s32 height)
     {
         s32 index = unk3E78 * 2 + i + 6;
         packet_sizes[set][index] = func_004DEA70(packets[set][index] + 0x40, i != 0,
-            buffers[0].environment.context2.frame.base_pointer, display_area.unk10,
+            buffers[0].environment.context2.frame.base_pointer, display_area.pixel_format,
             display_area.width, display_area.height, display_area.base_width,
             display_area.base_height, depth_mask, 0, 0x80, 0, 0, 0, 1, x, y, width, height);
     }
@@ -335,7 +335,11 @@ s32 LibCameraContext::func_004DB9E0(s32 x, s32 y, s32 width, s32 height)
     return 1;
 }
 
-void func_004DBB70(LibCameraContext* display)
+/**
+ * @brief Forget the rectangles LibDisplay::queue_rect_copy queued and switch to the other packet set.
+ * @param display Display to update.
+ */
+void lib_display_reset_rect_copies(LibDisplay* display)
 {
     display->unk3E78 = 0;
     display->unk3E7A ^= 1;
@@ -347,7 +351,7 @@ void func_004DBB70(LibCameraContext* display)
  * @param x Receives the horizontal scale.
  * @param y Receives the vertical scale.
  */
-void LibCameraContext::get_area_scale(float* x, float* y)
+void LibDisplay::get_area_scale(float* x, float* y)
 {
     *x = (float)display_area.width / display_area.base_width;
     ResidentSystem* system = resident_get_system();
@@ -359,7 +363,7 @@ void LibCameraContext::get_area_scale(float* x, float* y)
  * @brief Return the frame buffer page of the draw buffer the display is on.
  * @return FRAME base pointer of the second drawing context of draw buffer 0 or 1.
  */
-s32 LibCameraContext::func_004DBC70()
+s32 LibDisplay::func_004DBC70()
 {
     return current_buffer == 0 ? (s32)buffers[0].environment.context2.frame.base_pointer :
                                           (s32)buffers[1].environment.context2.frame.base_pointer;
@@ -370,7 +374,7 @@ s32 LibCameraContext::func_004DBC70()
  * @param index 0 FRAME, 1 ZBUF, 2 XYOFFSET, 3 SCISSOR, 4 TEST.
  * @return The register, or zero for another index.
  */
-u64 LibCameraContext::func_004DBCA0(s32 index)
+u64 LibDisplay::func_004DBCA0(s32 index)
 {
     if (current_buffer == 0)
     {
@@ -764,11 +768,11 @@ LibPacketQueue::LibPacketQueue(s16 capacity)
 }
 
 /**
- * @brief Measure how far the allocator's unk14 address is past its base address.
+ * @brief Count the VRAM words left between the allocator's next free address and its end.
  * @param vram VRAM allocator.
- * @return Distance in words.
+ * @return Free words.
  */
-u32 func_004DC7F0(LibVramAllocator* vram)
+u32 lib_vram_free_words(LibVramAllocator* vram)
 {
     return vram->unk14 - vram->base_address;
 }
@@ -1009,7 +1013,7 @@ LibVramAllocator::LibVramAllocator(s16 first_capacity, s16 allocation_capacity)
  * @brief Store a new unk3E40 and rewrite the word the context's unk3E38 points at from its top half and unk3E44.
  * @param value New unk3E40.
  */
-void LibCameraContext::func_004DCDA0(s32 value)
+void LibDisplay::func_004DCDA0(s32 value)
 {
     if (unk3E34)
     {
@@ -1034,7 +1038,7 @@ void LibCameraContext::func_004DCDA0(s32 value)
  * @param first_scale First scale.
  * @param second_scale Second scale.
  */
-void LibCameraContext::func_004DCDE0(bool enabled, bool first_flag, bool second_flag, s32 level, u32 mask, float first_scale, float second_scale)
+void LibDisplay::func_004DCDE0(bool enabled, bool first_flag, bool second_flag, s32 level, u32 mask, float first_scale, float second_scale)
 {
     if (level == 0)
     {
@@ -1075,7 +1079,7 @@ void LibCameraContext::func_004DCDE0(bool enabled, bool first_flag, bool second_
  * @param enabled Show read circuit 2.
  * @param circuit1 Also show read circuit 1.
  */
-void LibCameraContext::set_output(bool enabled, bool circuit1)
+void LibDisplay::set_output(bool enabled, bool circuit1)
 {
     s32 i;
 
@@ -1109,7 +1113,7 @@ void LibCameraContext::set_output(bool enabled, bool circuit1)
 }
 
 /** @brief Rebuild the scaled display's packets, if it's scaled and has a draw area. */
-void LibCameraContext::refresh_scaled_packets()
+void LibDisplay::refresh_scaled_packets()
 {
     if (display_area.scaled && display_area.width > 0 && display_area.height > 0)
     {
@@ -1133,7 +1137,7 @@ static inline void set_half_offset(LibDrawEnvironment* environment, u32 field)
  * @param frame Render iteration, which picks the draw buffer.
  * @return Field the frame is drawn for (always 0 for progressive output).
  */
-u32 LibCameraContext::wait_for_field(s32 frame)
+u32 LibDisplay::wait_for_field(s32 frame)
 {
     ResidentInputSystem* input = resident_system_get_input(&g_system);
     u32 field;
@@ -1225,7 +1229,7 @@ u32 LibCameraContext::wait_for_field(s32 frame)
  * @param blue Blue component.
  * @param alpha Alpha component.
  */
-void lib_set_screen_clear_color(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha)
+void lib_set_screen_clear_color(LibDisplay* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha)
 {
     s16 width = display->screens[index].width;
     s16 height = display->screens[index].height;
@@ -1270,16 +1274,16 @@ static inline s32 lib_buffer_pages(s16 pixel_format, s16 width, s16 height)
  *        screen is left alone there.
  * @param index Screen index.
  * @param enabled Nonzero to show the screen.
- * @param unk3 Stored at 0xA53.
+ * @param from_own_buffer Nonzero to copy the screen from its own second buffer instead of the display's first buffer.
  * @param circuit1 Show the screen on read circuit 1.
  * @param circuit2 Show the screen on read circuit 2.
- * @param unk6 Stored at 0xA56.
+ * @param reserve_vram Nonzero to reserve VRAM pages for the screen's first buffer when the display is sized.
  * @param field Interlaced field the screen is shown in.
  * @param pixel_format Pixel format of the screen's buffers.
  * @param width Screen width in pixels.
  * @param height Screen height in pixels.
  */
-void LibCameraContext::configure_screen(s32 index, u8 enabled, u8 unk3, u8 circuit1, u8 circuit2, u8 unk6, u8 field, s16 pixel_format, s16 width, s16 height)
+void LibDisplay::configure_screen(s32 index, u8 enabled, u8 from_own_buffer, u8 circuit1, u8 circuit2, u8 reserve_vram, u8 field, s16 pixel_format, s16 width, s16 height)
 {
     if (resident_get_system()->progressive && circuit2)
     {
@@ -1289,10 +1293,10 @@ void LibCameraContext::configure_screen(s32 index, u8 enabled, u8 unk3, u8 circu
     screens[index].unkA51 = 0;
     screens[index].unkA57 = 0;
     screens[index].enabled = enabled;
-    screens[index].unkA53 = unk3;
+    screens[index].from_own_buffer = from_own_buffer;
     screens[index].circuit1 = circuit1;
     screens[index].circuit2 = circuit2;
-    screens[index].unkA56 = unk6;
+    screens[index].reserve_vram = reserve_vram;
     screens[index].pixel_format = pixel_format;
     screens[index].width = width;
     screens[index].height = height;
@@ -1304,7 +1308,7 @@ void LibCameraContext::configure_screen(s32 index, u8 enabled, u8 unk3, u8 circu
  *        is scaled and no screen is on circuit 2, send the packets that draw the scaled area.
  * @param field Interlaced field (0 or 1) from GS CSR.
  */
-void LibCameraContext::vblank(s32 field)
+void LibDisplay::vblank(s32 field)
 {
     bool circuit2_screen;
     s32 i;
@@ -1404,7 +1408,7 @@ static inline bool lib_screen_off_field(const LibDisplayScreen* screen, s32 fiel
  * @param frame Render iteration.
  * @param queue Packet queue the frame's packets go to.
  */
-void LibCameraContext::flip(s32 frame, LibPacketQueue* queue)
+void LibDisplay::flip(s32 frame, LibPacketQueue* queue)
 {
     s32 field;
 
@@ -1657,7 +1661,7 @@ void LibCameraContext::flip(s32 frame, LibPacketQueue* queue)
  * @param field Interlaced field whose list is sent.
  * @param per_screen Put back the environments of the field's circuit-2 screens instead of buffers[1]'s.
  */
-void LibCameraContext::send_packet_list(s32 field, bool per_screen)
+void LibDisplay::send_packet_list(s32 field, bool per_screen)
 {
     s32 list = send_list_set * 2 + field;
     s32 count;
@@ -1708,7 +1712,7 @@ void LibCameraContext::send_packet_list(s32 field, bool per_screen)
 }
 
 /** @brief Send the ready packet, once, if there is one and a packet queue to send it to. */
-void LibCameraContext::send_ready_packet()
+void LibDisplay::send_ready_packet()
 {
     if (packet_queue != 0 && ready_sizes[ready_index] != 0 && ready_packets[ready_index] != 0)
     {
@@ -1725,7 +1729,7 @@ void LibCameraContext::send_ready_packet()
  * @param width Width in pixels.
  * @param height Height in pixels.
  */
-void LibCameraContext::set_screen_view(s32 index, s32 x, s32 y, s32 width, s32 height)
+void LibDisplay::set_screen_view(s32 index, s32 x, s32 y, s32 width, s32 height)
 {
     screens[index].view_x = x;
     screens[index].view_y = y;
@@ -1734,7 +1738,7 @@ void LibCameraContext::set_screen_view(s32 index, s32 x, s32 y, s32 width, s32 h
 }
 
 /** @brief Build the packets that draw the scaled draw area onto each screen. */
-void LibCameraContext::build_scaled_packets()
+void LibDisplay::build_scaled_packets()
 {
     s32 set = packet_set ^ 1;
     u32 depth_mask = 0xFFFF;
@@ -1751,7 +1755,7 @@ void LibCameraContext::build_scaled_packets()
     for (s32 i = 0; i < 2; i++)
     {
         packet_sizes[set][i] = func_004DEA70(packets[set][i] + 0x40, i != 0, buffers[0].environment.context2.frame.base_pointer,
-            display_area.unk10, display_area.width, display_area.height, display_area.base_width,
+            display_area.pixel_format, display_area.width, display_area.height, display_area.base_width,
             display_area.base_height, depth_mask, blend_enabled, (s32)(128.0f * blend_alpha), 0, 0, 0, 1, 0, 0, -1, -1);
     }
 
@@ -1766,7 +1770,7 @@ void LibCameraContext::build_scaled_packets()
 
         u8* packet = packets[set][i + 2] + 0x40;
 
-        if (screen->unkA53)
+        if (screen->from_own_buffer)
         {
             packet_sizes[set][i + 2] = func_004DEA70(packet, screen->field,
                 screen->buffers[1].environment.context2.frame.base_pointer, screen->pixel_format, screen->view_width,
@@ -1776,7 +1780,7 @@ void LibCameraContext::build_scaled_packets()
         else
         {
             packet_sizes[set][i + 2] = func_004DEA70(packet, screen->field, buffers[0].environment.context2.frame.base_pointer,
-                display_area.unk10, screen->view_width, screen->view_height, screen->width, screen->height,
+                display_area.pixel_format, screen->view_width, screen->view_height, screen->width, screen->height,
                 depth_mask, blend_enabled, (s32)(128.0f * blend_alpha), 0, 0, 0, 1, 0, 0, -1, -1);
         }
     }
@@ -1810,7 +1814,7 @@ struct LibAlphaFillTail
  * @brief Build the display effect's packet in the next effect buffer: for each level, an alpha fill and a copy of the
  * frame offset around a circle, a first pass and an optional second pass with its own depths.
  */
-void LibCameraContext::func_004DE500()
+void LibDisplay::func_004DE500()
 {
     if (!effect_enabled && effect_level != 0)
     {
@@ -1851,8 +1855,8 @@ void LibCameraContext::func_004DE500()
         float radius = effect_first_scale +
             i * (effect_second_scale - effect_first_scale) / (effect_level - 1);
         float angle = TWO_PI * i;
-        s32 x = radius * (16.0f * cosf_guess(angle / effect_level));
-        s32 y = radius * (16.0f * sinf_guess(angle / effect_level));
+        s32 x = radius * (16.0f * cosf(angle / effect_level));
+        s32 y = radius * (16.0f * sinf(angle / effect_level));
         u32 count;
 
         if (effect_first_flag)
@@ -1862,7 +1866,7 @@ void LibCameraContext::func_004DE500()
             packet += count * 16;
             size += count;
             count = func_004DEA70(packet, 0, buffers[0].environment.context2.frame.base_pointer,
-                                  display_area.unk10, display_area.width, display_area.height,
+                                  display_area.pixel_format, display_area.width, display_area.height,
                                   display_area.width, display_area.height,
                                   effect_first_depths[i], 1, 0x80, x, y, i + 0x40,
                                   i == effect_level - 1 && !effect_second_flag, 0, 0, -1, -1);
@@ -1870,7 +1874,7 @@ void LibCameraContext::func_004DE500()
         else
         {
             count = func_004DEA70(packet, 0, buffers[0].environment.context2.frame.base_pointer,
-                                  display_area.unk10, display_area.width, display_area.height,
+                                  display_area.pixel_format, display_area.width, display_area.height,
                                   display_area.width, display_area.height,
                                   effect_first_depths[i], 1, 0x40, x, y, 0,
                                   i == effect_level - 1 && !effect_second_flag, 0, 0, -1, -1);
@@ -1900,7 +1904,7 @@ void LibCameraContext::func_004DE500()
             packet += count * 16;
             size += count;
             count = func_004DEA70(packet, 0, buffers[0].environment.context2.frame.base_pointer,
-                                  display_area.unk10, display_area.width, display_area.height,
+                                  display_area.pixel_format, display_area.width, display_area.height,
                                   display_area.width, display_area.height, depth_mask, 1,
                                   (s32)(128.0f * alpha), x, y, 1, i == effect_level - 1 ? 1 : 0, 0, 0, -1, -1);
             packet += count * 16;
@@ -1951,18 +1955,18 @@ struct LibCopyRectHead
  * @param depth_mask Depth the sprites are drawn at.
  * @param blend Nonzero to blend with the texture's alpha.
  * @param alpha Blend alpha, 0x80 for one.
- * @param unk12 Horizontal offset in 1/16 pixels.
- * @param unk13 Vertical offset in 1/16 pixels, halved.
- * @param unk14 Alpha test reference, or zero for no alpha test.
- * @param unk15 Nonzero to end the packet with an EOP tag.
+ * @param offset_x Horizontal offset in 1/16 pixels.
+ * @param offset_y Vertical offset in 1/16 pixels, halved.
+ * @param alpha_reference Alpha test reference, or zero for no alpha test.
+ * @param end_packet Nonzero to end the packet with an EOP tag.
  * @param x Rectangle left edge.
  * @param y Rectangle top edge.
  * @param rect_width Rectangle width, or -1 for the draw width.
  * @param rect_height Rectangle height, or -1 for the draw height.
  * @return Packet size in quadwords.
  */
-u32 LibCameraContext::func_004DEA70(u8* packet, u8 field, u32 frame_base, s16 pixel_format, s16 width, s16 height, s16 base_width, s16 base_height,
-                                    u32 depth_mask, u8 blend, s32 alpha, s32 unk12, s32 unk13, s32 unk14, u8 unk15, s32 x, s32 y, s32 rect_width,
+u32 LibDisplay::func_004DEA70(u8* packet, u8 field, u32 frame_base, s16 pixel_format, s16 width, s16 height, s16 base_width, s16 base_height,
+                                    u32 depth_mask, u8 blend, s32 alpha, s32 offset_x, s32 offset_y, s32 alpha_reference, u8 end_packet, s32 x, s32 y, s32 rect_width,
                                     s32 rect_height)
 {
     u64* cursor = reinterpret_cast<u64*>(packet);
@@ -1990,7 +1994,7 @@ u32 LibCameraContext::func_004DEA70(u8* packet, u8 field, u32 frame_base, s16 pi
     head->setup_tag.fields.register0 = GIF_REGISTER_AD;
     head->frame_alpha.data = 0;
     head->frame_alpha.address = GS_REGISTER_FBA_2;
-    head->texture1.data = display_area.unk17 ? (u64)0x61 : (u64)1;
+    head->texture1.data = display_area.filtered ? (u64)0x61 : (u64)1;
     head->texture1.address = GS_REGISTER_TEX1_2;
     head->clamp.data = 5;
     head->clamp.address = GS_REGISTER_CLAMP_2;
@@ -1999,9 +2003,9 @@ u32 LibCameraContext::func_004DEA70(u8* packet, u8 field, u32 frame_base, s16 pi
     head->depth_buffer.data = *reinterpret_cast<const u32*>(&buffers[0].environment.context1.depth_buffer) | ((u64)1 << 32);
     head->depth_buffer.address = GS_REGISTER_ZBUF_2;
 
-    if (unk14 != 0)
+    if (alpha_reference != 0)
     {
-        head->test.data = (s32)(unk14 << 4 | 0x5000B);
+        head->test.data = (s32)(alpha_reference << 4 | 0x5000B);
         head->test.address = GS_REGISTER_TEST_2;
         cursor += sizeof(LibCopyRectHead) / sizeof(u64);
     }
@@ -2015,7 +2019,7 @@ u32 LibCameraContext::func_004DEA70(u8* packet, u8 field, u32 frame_base, s16 pi
     *cursor++ = (s32)((blend ? 0x40 : 0) | 0x316);
     *cursor++ = GS_REGISTER_PRIM;
 
-    if (blend && unk14 == 0)
+    if (blend && alpha_reference == 0)
     {
         *cursor++ = (s32)(format << 20 | (texture_base | (width / 64) << 14) | 10 << 26) | GS_TEX0_TH(10);
     }
@@ -2031,9 +2035,9 @@ u32 LibCameraContext::func_004DEA70(u8* packet, u8 field, u32 frame_base, s16 pi
     *cursor++ = GS_REGISTER_RGBAQ;
     s32 field_offset = field * 8 * height / base_height;
     s32 left = GS_COORDINATE_CENTRE - (base_width >> 1);
-    float position = (left << 4) + unk12;
+    float position = (left << 4) + offset_x;
     s32 top = GS_COORDINATE_CENTRE - (base_height >> 1);
-    top = (top << 4) + unk13 / 2;
+    top = (top << 4) + offset_y / 2;
     GsGifTag* tag = reinterpret_cast<GsGifTag*>(cursor);
     tag->tag = strips | GIF_TAG_NREG(4) | GIF_TAG_FLG_REGLIST;
     tag->registers = 0;
@@ -2043,7 +2047,7 @@ u32 LibCameraContext::func_004DEA70(u8* packet, u8 field, u32 frame_base, s16 pi
     tag->fields.register3 = GIF_REGISTER_XYZ2;
     cursor += 2;
 
-    if (unk12 != 0 || unk13 != 0)
+    if (offset_x != 0 || offset_y != 0)
     {
         for (s32 i = 0; i < strips; i++)
         {
@@ -2104,7 +2108,7 @@ u32 LibCameraContext::func_004DEA70(u8* packet, u8 field, u32 frame_base, s16 pi
     *cursor++ = 0x5000B;
     *cursor++ = GS_REGISTER_TEST_2;
 
-    if (unk15)
+    if (end_packet)
     {
         *cursor++ = GIF_TAG_EOP;
         *cursor++ = 0;
@@ -2123,7 +2127,7 @@ u32 LibCameraContext::func_004DEA70(u8* packet, u8 field, u32 frame_base, s16 pi
  * @param depth Depth the sprites are drawn at.
  * @return Packet size in quadwords.
  */
-u32 LibCameraContext::func_004DF270(LibAlphaFillHead* head, s32 width, s32 height, s32 alpha, u32 depth)
+u32 LibDisplay::func_004DF270(LibAlphaFillHead* head, s32 width, s32 height, s32 alpha, u32 depth)
 {
     u64* vertex = reinterpret_cast<u64*>(head);
     head->setup_tag.tag = GIF_TAG_NREG(1) | 6;
@@ -2176,7 +2180,7 @@ u32 LibCameraContext::func_004DF270(LibAlphaFillHead* head, s32 width, s32 heigh
  * @param blue Blue component.
  * @param alpha Alpha component.
  */
-void LibCameraContext::set_clear_color(u8 red, u8 green, u8 blue, u8 alpha)
+void LibDisplay::set_clear_color(u8 red, u8 green, u8 blue, u8 alpha)
 {
     s32 width = buffers[0].environment.context1.scissor.x1 + 1;
     s32 height = buffers[0].environment.context1.scissor.y1 + 1;
@@ -2199,7 +2203,7 @@ void LibCameraContext::set_clear_color(u8 red, u8 green, u8 blue, u8 alpha)
  * @param depth_test Depth test method; 0 for no depth buffer.
  * @param depth_format Depth buffer pixel format.
  */
-void LibCameraContext::configure_buffers(s16 pixel_format, s16 width, s16 height, s16 depth_test, s16 depth_format)
+void LibDisplay::configure_buffers(s16 pixel_format, s16 width, s16 height, s16 depth_test, s16 depth_format)
 {
     s16 y;
     s32 fields;
@@ -2230,17 +2234,17 @@ void LibCameraContext::configure_buffers(s16 pixel_format, s16 width, s16 height
     display_area.depth_test = depth_test;
     display_area.depth_format = depth_format;
 
-    if (display_area.unk10 == -1)
+    if (display_area.pixel_format == -1)
     {
-        display_area.unk10 = pixel_format;
+        display_area.pixel_format = pixel_format;
     }
 
     resize_display_area();
 
     if (display_area.scaled)
     {
-        sceGsSetDefDrawEnv(&buffers[0].environment.context1, display_area.unk10, display_area.width, display_area.height, depth_test, depth_format);
-        sceGsSetDefDrawEnv2(&buffers[0].environment.context2, display_area.unk10, display_area.width, display_area.height, depth_test, depth_format);
+        sceGsSetDefDrawEnv(&buffers[0].environment.context1, display_area.pixel_format, display_area.width, display_area.height, depth_test, depth_format);
+        sceGsSetDefDrawEnv2(&buffers[0].environment.context2, display_area.pixel_format, display_area.width, display_area.height, depth_test, depth_format);
     }
     else
     {
@@ -2258,7 +2262,7 @@ void LibCameraContext::configure_buffers(s16 pixel_format, s16 width, s16 height
         buffers[1].environment.context1.depth_buffer.base_pointer = buffers[1].environment.context2.depth_buffer.base_pointer =
             buffers[0].environment.context1.depth_buffer.base_pointer = buffers[0].environment.context2.depth_buffer.base_pointer = vram_base_page;
         // TODO: This is overwritten before anything reads it, but the target still tests the area's format here.
-        depth_bytes = display_area.unk10 == GS_PSMCT16 || display_area.unk10 == GS_PSMCT16S ? 2 : 4;
+        depth_bytes = display_area.pixel_format == GS_PSMCT16 || display_area.pixel_format == GS_PSMCT16S ? 2 : 4;
     }
     else
     {
@@ -2283,7 +2287,7 @@ void LibCameraContext::configure_buffers(s16 pixel_format, s16 width, s16 height
         depth_buffer_pages = pages;
 
         vram_free_page = vram_base_page + depth_buffer_pages + lib_buffer_pages(pixel_format, width, field_height) +
-                         lib_buffer_pages(display_area.unk10, display_area.width, display_area.height);
+                         lib_buffer_pages(display_area.pixel_format, display_area.width, display_area.height);
 
         for (i = 0; i < LIB_DISPLAY_SCREEN_COUNT; i++)
         {
@@ -2309,7 +2313,7 @@ void LibCameraContext::configure_buffers(s16 pixel_format, s16 width, s16 height
                 screens[i].buffers[1].environment.context1.frame.base_pointer = screens[i].buffers[1].environment.context2.frame.base_pointer =
                     vram_base_page + depth_buffer_pages + lib_buffer_pages(pixel_format, width, height);
 
-                if (screens[i].unkA56)
+                if (screens[i].reserve_vram)
                 {
                     vram_free_page += lib_buffer_pages(screens[i].pixel_format, screens[i].width, screens[i].height);
                 }
@@ -2353,7 +2357,7 @@ void LibCameraContext::configure_buffers(s16 pixel_format, s16 width, s16 height
  * @param display Camera context.
  * @param alpha Alpha from zero to one.
  */
-void func_004E02C0(LibCameraContext* display, float alpha)
+void lib_display_set_output_alpha(LibDisplay* display, float alpha)
 {
     s32 value = (s32)(255.0f * alpha);
 
@@ -2386,7 +2390,7 @@ void func_004E02C0(LibCameraContext* display, float alpha)
  * @param width Frame width in pixels.
  * @param height Frame height in pixels.
  */
-void LibCameraContext::configure_display(s16 pixel_format, s16 width, s16 height)
+void LibDisplay::configure_display(s16 pixel_format, s16 width, s16 height)
 {
     s16 y;
     s32 i;
@@ -2450,7 +2454,7 @@ void LibCameraContext::configure_display(s16 pixel_format, s16 width, s16 height
  * @brief Set up the display's GIF tags and default state, size the draw area and allocate its buffers.
  * @param frame_buffer_count Frame buffers the display cycles through.
  */
-void LibCameraContext::initialize(s32 frame_buffer_count)
+void LibDisplay::initialize(s32 frame_buffer_count)
 {
     s32 i;
 
@@ -2482,14 +2486,14 @@ void LibCameraContext::initialize(s32 frame_buffer_count)
 
 /**
  * @brief Set the draw area's scale and resize it. A scaled display draws its second buffer's environment on its own.
- * @param unk3C77 Stored at 0x3C77.
+ * @param filtered Nonzero to copy the scaled area back with bilinear filtering.
  * @param scale_x Horizontal scale.
  * @param scale_y Vertical scale.
- * @param unk3C70 Stored at 0x3C70.
+ * @param pixel_format Pixel format of the scaled area.
  */
-void LibCameraContext::set_scale(u8 unk3C77, float scale_x, float scale_y, s16 unk3C70)
+void LibDisplay::set_scale(u8 filtered, float scale_x, float scale_y, s16 pixel_format)
 {
-    apply_scale(unk3C77, scale_x, scale_y, unk3C70);
+    apply_scale(filtered, scale_x, scale_y, pixel_format);
 }
 
 /**
@@ -2505,7 +2509,7 @@ static inline void lib_release_allocation(void* allocation)
 }
 
 /** @brief Destroy the display. */
-LibCameraContext::~LibCameraContext()
+LibDisplay::~LibDisplay()
 {
     for (s32 i = 0; i < LIB_DISPLAY_PACKET_COUNT; i++)
     {
@@ -2531,16 +2535,16 @@ LibCameraContext::~LibCameraContext()
 }
 
 /** @brief Initialize the display. */
-LibCameraContext::LibCameraContext()
+LibDisplay::LibDisplay()
 {
-    display_area.unk10 = -1;
+    display_area.pixel_format = -1;
     unk3E6A = 0;
     unk3E6B = 0;
     packet_queue = 0;
 
     for (s32 i = 0; i < LIB_DISPLAY_SCREEN_COUNT; i++)
     {
-        memset_guess(&screens[i], 0, sizeof(LibDisplayScreen));
+        memset(&screens[i], 0, sizeof(LibDisplayScreen));
     }
 
     current_buffer = 0;

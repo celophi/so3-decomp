@@ -42,7 +42,7 @@ void FieldBlobShapeChannel::copy_channel(FieldShapeChannel* other)
 
     if (blob_copy)
     {
-        memcpy_guess(reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)), blob, blob->size);
+        memcpy(reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)), blob, blob->size);
         bind_shape_resource(this, reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)));
     }
 }
@@ -65,6 +65,6 @@ s32 FieldBlobShapeChannel::bind_blob(u8* data)
         return 0;
     }
 
-    memcpy_guess(reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)), blob, blob->size);
+    memcpy(reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)), blob, blob->size);
     return bind_shape_resource(this, reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)));
 }

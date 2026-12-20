@@ -14,7 +14,7 @@ struct FieldVec4A;
 struct FieldVec4B;
 struct LibUpdateList;
 
-/** Bits of FieldEventShape::unk1c. */
+/** Bits of FieldEventShape::shape_kind. */
 enum
 {
     /** Fires on a button press inside the shape (FieldMaskedRectShape, FieldMaskedCylinderShape). */
@@ -32,7 +32,7 @@ enum
     EVENT_TRIGGER_SCRIPT_POSITION = 0x10
 };
 
-/** Bits of FieldButtonCondition::unk0c. */
+/** Bits of FieldButtonCondition::flags. */
 enum
 {
     /** Push the actor a little toward the shape's centre when it fires. */
@@ -194,8 +194,8 @@ public:
     u8 triggers;
     u8 script_flags;
     FieldVec4A script_position;
-    u32 script_word;
-    u8 unkb4_0 : 1;
+    u32 destination_map;
+    u8 skip_preload : 1;
     u8 unkb4_1_7 : 7;
 };
 
@@ -239,8 +239,8 @@ public:
     u8 triggers;
     u8 script_flags;
     FieldVec4A script_position;
-    u32 script_word;
-    u8 unk74_0 : 1;
+    u32 destination_map;
+    u8 skip_preload : 1;
     u8 unk74_1_7 : 7;
 };
 

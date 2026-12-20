@@ -838,13 +838,13 @@ public:
     static void operator delete(void* object);
 
     /**
-     * @brief Claim up to count grid cells at a position and give each a random grey colour, the strength and a random
-     * scale.
+     * @brief Claim up to count dust cells at a position and give each a random grey colour, the floor height and a random
+     * size.
      * @param position Position of the cells.
      * @param count Cells to claim.
-     * @param strength Value stored on each claimed cell.
+     * @param floor Height below which the cells are dropped.
      */
-    void claim_grey_cells(const LibVector4* position, s32 count, float strength);
+    void claim_grey_cells(const LibVector4* position, s32 count, float floor);
 
     /**
      * @brief Claim count particle cells at a position, each resting on the ground below it with a random scale and a

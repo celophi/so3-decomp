@@ -34,7 +34,7 @@ void FieldProxyActor::restore_visibility()
  */
 static inline void field_release_bound(FieldProxyActor* object)
 {
-    LibTransform* bound = static_cast<LibTransform*>(object->transform);
+    LibTransform* bound = object->transform;
 
     if (bound)
     {
@@ -52,7 +52,7 @@ static inline void field_release_bound(FieldProxyActor* object)
 
         if (object->transform)
         {
-            static_cast<LibTransform*>(object->transform)->destroy();
+            object->transform->destroy();
             object->transform = 0;
         }
     }
@@ -86,7 +86,7 @@ void FieldProxyActor::set_draw_layers(u32 flags)
  */
 void FieldProxyActor::unload(s32 value)
 {
-    void* bound = transform;
+    LibTransform* bound = transform;
     FieldActor::unload(value);
     transform = bound;
     field_release_bound(this);
@@ -102,11 +102,11 @@ void FieldProxyActor::unload(s32 value)
  */
 s32 FieldProxyActor::bind_named_node(const char* name)
 {
-    strncpy_guess(node_name, name, 0x10);
+    strncpy(node_name, name, 0x10);
     FieldObject* current = g_field_context_ref->context->loader->current_object;
     node_scene = current->scene;
     node_animation = static_cast<FieldMapObject*>(current)->animations->animation;
-    LibTransform* target = static_cast<LibTransform*>(lib_find_named_entry(static_cast<const LibEntryManager*>(node_scene), node_name));
+    LibTransform* target = static_cast<LibTransform*>(lib_find_named_entry(node_scene, node_name));
 
     if (!target)
     {
@@ -145,9 +145,9 @@ static inline void field_show_node(LibTransformOwner* node, u8 enable)
  */
 void FieldProxyActor::set_node_tree_visible(LibTransform* node, u8 enable)
 {
-    s32 index = lib_find_entry_index(static_cast<const LibEntryManager*>(node_scene), node);
+    s32 index = lib_find_entry_index(node_scene, node);
 
-    if (!static_cast<LibEntryManager*>(node_scene)->entries[index].unk00)
+    if (!node_scene->entries[index].unk00)
     {
         switch (node->type_id)
         {
@@ -161,11 +161,11 @@ void FieldProxyActor::set_node_tree_visible(LibTransform* node, u8 enable)
         }
     }
 
-    s32 count = lib_get_entry_child_count(static_cast<LibEntryManager*>(node_scene), index);
+    s32 count = lib_get_entry_child_count(node_scene, index);
 
     for (s32 i = 0; i < count; i++)
     {
-        set_node_tree_visible(static_cast<LibTransform*>(lib_get_entry_child(static_cast<LibEntryManager*>(node_scene), index, i)), enable);
+        set_node_tree_visible(static_cast<LibTransform*>(lib_get_entry_child(node_scene, index, i)), enable);
     }
 }
 
@@ -212,7 +212,7 @@ void FieldProxyActor::apply_motion()
     {
         FieldVec4B translation;
         translation = reinterpret_cast<const FieldVec4B&>(position) - reinterpret_cast<const FieldVec4B&>(node_origin);
-        static_cast<LibTransform*>(transform)->set_translation_vector(reinterpret_cast<const LibVector4*>(&translation));
+        transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&translation));
 
         LibTransform* offset_transform = bound_node;
         reinterpret_cast<FieldVec4A&>(offset_transform->offset_rotation) = rotation;
@@ -239,7 +239,7 @@ s32 FieldProxyActor::reload()
         return 0;
     }
 
-    void* scene = current->scene;
+    LibScene* scene = current->scene;
 
     if (!scene)
     {
@@ -255,7 +255,7 @@ s32 FieldProxyActor::reload()
     }
 
     node_animation = shapes->animation;
-    bind_transform(static_cast<LibTransform*>(lib_find_named_entry(static_cast<const LibEntryManager*>(node_scene), node_name)));
+    bind_transform(static_cast<LibTransform*>(lib_find_named_entry(node_scene, node_name)));
     pose_node_tree(bound_node);
     apply_blend_mode((void*)blend_mode);
     set_visible(!is_hidden, 0);
@@ -273,7 +273,7 @@ void FieldProxyActor::bind_transform(LibTransform* target)
 {
     if (transform)
     {
-        lib_object_detach_owner(static_cast<LibListObject*>(transform));
+        lib_object_detach_owner(transform);
         resident_enqueue_object(g_resident_release_queues, transform);
     }
 
@@ -282,18 +282,18 @@ void FieldProxyActor::bind_transform(LibTransform* target)
     if (bound_node)
     {
         transform = new (0) LibTransform;
-        static_cast<LibTransform*>(transform)->copy_offset_transform_state(bound_node);
-        bound_node->parent_transform = static_cast<LibTransform*>(transform);
-        g_update_list->append_node(static_cast<LibTransform*>(transform), -1);
+        transform->copy_offset_transform_state(bound_node);
+        bound_node->parent_transform = transform;
+        g_update_list->append_node(transform, -1);
         LibVector4 translation;
         set_vector(&translation, 0.0f, 0.0f, 0.0f, 0.0f);
-        copy_vector(&static_cast<LibTransform*>(transform)->translation, &translation);
-        LibTransform* bound = static_cast<LibTransform*>(transform);
+        copy_vector(&transform->translation, &translation);
+        LibTransform* bound = transform;
         clear_vector(&bound->orientation);
         bound->orientation.w = 1.0f;
         LibVector4 scale;
         set_vector(&scale, 1.0f, 1.0f, 1.0f, 1.0f);
-        copy_vector(&static_cast<LibTransform*>(transform)->scale, &scale);
+        copy_vector(&transform->scale, &scale);
 
         if (!motion_track)
         {
@@ -321,9 +321,9 @@ static inline void field_apply_color(FieldProxyActor* object, LibColorModel* mod
  */
 void FieldProxyActor::apply_node_tree_color(LibTransform* node)
 {
-    s32 index = lib_find_entry_index(static_cast<const LibEntryManager*>(node_scene), node);
+    s32 index = lib_find_entry_index(node_scene, node);
 
-    if (!static_cast<LibEntryManager*>(node_scene)->entries[index].unk00)
+    if (!node_scene->entries[index].unk00)
     {
         switch (node->type_id)
         {
@@ -345,11 +345,11 @@ void FieldProxyActor::apply_node_tree_color(LibTransform* node)
         }
     }
 
-    s32 count = lib_get_entry_child_count(static_cast<LibEntryManager*>(node_scene), index);
+    s32 count = lib_get_entry_child_count(node_scene, index);
 
     for (s32 i = 0; i < count; i++)
     {
-        apply_node_tree_color(static_cast<LibTransform*>(lib_get_entry_child(static_cast<LibEntryManager*>(node_scene), index, i)));
+        apply_node_tree_color(static_cast<LibTransform*>(lib_get_entry_child(node_scene, index, i)));
     }
 }
 
@@ -381,15 +381,15 @@ void FieldProxyActor::apply_blend_mode(void* arg)
  */
 void FieldProxyActor::pose_node_tree(LibTransform* node)
 {
-    static_cast<LibAnimation*>(node_animation)->set_target_skipped(node, 0);
-    lib_animation_apply_target(static_cast<LibAnimation*>(node_animation), reinterpret_cast<LibAnimationTarget*>(node), animation_time, 0);
-    static_cast<LibAnimation*>(node_animation)->set_target_skipped(node, 1);
-    s32 index = lib_find_entry_index(static_cast<const LibEntryManager*>(node_scene), node);
-    s32 count = lib_get_entry_child_count(static_cast<LibEntryManager*>(node_scene), index);
+    node_animation->set_target_skipped(node, 0);
+    lib_animation_apply_target(node_animation, reinterpret_cast<LibAnimationTarget*>(node), animation_time, 0);
+    node_animation->set_target_skipped(node, 1);
+    s32 index = lib_find_entry_index(node_scene, node);
+    s32 count = lib_get_entry_child_count(node_scene, index);
 
     for (s32 i = 0; i < count; i++)
     {
-        pose_node_tree(static_cast<LibTransform*>(lib_get_entry_child(static_cast<LibEntryManager*>(node_scene), index, i)));
+        pose_node_tree(static_cast<LibTransform*>(lib_get_entry_child(node_scene, index, i)));
     }
 }
 #pragma pop
@@ -409,13 +409,13 @@ void FieldProxyActor::set_node_tree_skipped(LibTransform* node, bool stop)
 {
     bool enabled = !stop;
     s32 skipped = !enabled;
-    static_cast<LibAnimation*>(node_animation)->set_target_skipped(node, skipped & 1);
-    s32 index = lib_find_entry_index(static_cast<const LibEntryManager*>(node_scene), node);
-    s32 count = lib_get_entry_child_count(static_cast<LibEntryManager*>(node_scene), index);
+    node_animation->set_target_skipped(node, skipped & 1);
+    s32 index = lib_find_entry_index(node_scene, node);
+    s32 count = lib_get_entry_child_count(node_scene, index);
 
     for (s32 i = 0; i < count; i++)
     {
-        set_node_tree_skipped(static_cast<LibTransform*>(lib_get_entry_child(static_cast<LibEntryManager*>(node_scene), index, i)), stop);
+        set_node_tree_skipped(static_cast<LibTransform*>(lib_get_entry_child(node_scene, index, i)), stop);
     }
 }
 #pragma pop
@@ -605,7 +605,7 @@ FieldProxyActor::FieldProxyActor()
     actor_flags |= ACTOR_FLAG_FLYING;
     node_scene = 0;
     node_animation = 0;
-    memset_guess(node_name, 0, sizeof(node_name));
+    memset(node_name, 0, sizeof(node_name));
     state = 0;
     previous_state = 0;
     track_finished = 0;
@@ -614,6 +614,6 @@ FieldProxyActor::FieldProxyActor()
     shown_on_map = 0;
     pose_frozen = 0;
     node_origin = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    unk300 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    map_box = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     bound_node = 0;
 }

@@ -46,7 +46,7 @@ enum LibDifficulty
 void lib_free_system_data(void);
 
 /**
- * @brief Allocate the system settings, the two record arrays and func_0040B760's data in a random order, after a
+ * @brief Allocate the system settings, the two record arrays and lib_allocate_game_state's data in a random order, after a
  *        random-sized padding block, register them in the resident entry table and initialize them.
  */
 void lib_allocate_system_data(void);
@@ -96,7 +96,7 @@ bool lib_trophy_record_decode(void* record);
  * @brief Apply the saved sound output mode, speaker angles and vibration setting.
  * @param settings System settings.
  */
-void func_004587C0(LibSystemSettings* settings);
+void lib_apply_system_settings(LibSystemSettings* settings);
 
 /**
  * @brief Store one character's relationship value toward another in the settings' 10 by 10 grid, limited to 0

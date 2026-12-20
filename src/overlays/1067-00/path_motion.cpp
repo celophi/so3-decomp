@@ -5,48 +5,13 @@
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/1067-00/path_motion.h"
 
-extern FieldTrackPool<FieldPooledHermiteVectorTrack>* g_vector_curve_track_pool;
+extern LibTrackPool<FieldPooledHermiteVectorTrack>* g_vector_curve_track_pool;
 
-extern FieldTrackPool<FieldPooledHermiteTrack>* g_float_curve_track_pool;
+extern LibTrackPool<FieldPooledHermiteTrack>* g_float_curve_track_pool;
 
-FieldPooledHermiteTrack* field_take_hermite_track(FieldTrackPool<FieldPooledHermiteTrack>* pool);
+FieldPooledHermiteTrack* field_take_hermite_track(LibTrackPool<FieldPooledHermiteTrack>* pool);
 
-FieldPooledHermiteVectorTrack* field_take_hermite_vector_track(FieldTrackPool<FieldPooledHermiteVectorTrack>* pool);
-
-struct FieldHermiteVectorTrackCursor
-{
-    u8 unused_00[0x40];
-    s32 cycle_count;
-    u8 unused_44[4];
-    s16 key_count;
-    u8 unused_4a[2];
-    s16 search_index;
-    s16 segment_lower;
-    s16 segment_upper;
-};
-
-struct FieldHermiteTrackCursor
-{
-    u8 unused_00[0x18];
-    s32 cycle_count;
-    u8 unused_1c[4];
-    s16 key_count;
-    u8 unused_22[2];
-    s16 search_index;
-    s16 segment_lower;
-    s16 segment_upper;
-};
-
-struct FieldCameraTrackTiming
-{
-    u8 unused_00[0x90];
-    float duration;
-    s32 track_key;
-    float length_scale;
-    s32 travelled;
-    void* timing_pairs;
-    s32 timing_count;
-};
+FieldPooledHermiteVectorTrack* field_take_hermite_vector_track(LibTrackPool<FieldPooledHermiteVectorTrack>* pool);
 
 /**
  * @brief Subtract a point's x, y and z from a vector in place.
@@ -109,7 +74,7 @@ void FieldActorMotionTrack::restore_keys()
         return;
     }
 
-    field_hermite_vector_track_reset_cursor(reinterpret_cast<FieldHermiteVectorTrackCursor*>(track));
+    track->reset_cursor();
     track->allocate_keys(saved_key_count);
     speed_track = field_take_hermite_track(g_float_curve_track_pool);
 
@@ -118,7 +83,7 @@ void FieldActorMotionTrack::restore_keys()
         return;
     }
 
-    field_hermite_track_reset_cursor(reinterpret_cast<FieldHermiteTrackCursor*>(speed_track));
+    speed_track->reset_cursor();
     speed_track->allocate_keys(saved_key_count);
 
     for (s32 i = 0; i < saved_key_count; i++)
@@ -297,7 +262,7 @@ void FieldActorMotionTrack::rebuild(const float* first, s32 reuse)
                         return;
                     }
 
-                    field_hermite_vector_track_reset_cursor(reinterpret_cast<FieldHermiteVectorTrackCursor*>(track));
+                    track->reset_cursor();
                     track->allocate_keys(remaining + (node_count + 1));
                     track->append_key(reinterpret_cast<const FieldVec4A*>(first), 0, 0, 0.0f);
 
@@ -332,7 +297,7 @@ void FieldActorMotionTrack::rebuild(const float* first, s32 reuse)
             return;
         }
 
-        field_hermite_vector_track_reset_cursor(reinterpret_cast<FieldHermiteVectorTrackCursor*>(track));
+        track->reset_cursor();
         track->allocate_keys(node_count + 1);
 
         LibListSentinel* node = sentinel.next;
@@ -376,7 +341,7 @@ void FieldActorMotionTrack::build_track(float* key)
         return;
     }
 
-    field_hermite_track_reset_cursor(reinterpret_cast<FieldHermiteTrackCursor*>(speed_track));
+    speed_track->reset_cursor();
     speed_track->allocate_keys(node_count + 1);
     FieldListLinks* list = list_head();
     FieldListLinks* current;
@@ -557,30 +522,24 @@ void FieldListObject::queue_object_release()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-/**
- * @brief Reset a vector track's key cursor.
- * @param object Track to reset.
- */
-void field_hermite_vector_track_reset_cursor(FieldHermiteVectorTrackCursor* object)
+/** @brief Forget the keys and the cached segment: no keys, no search position and cycle zero. */
+void FieldHermiteVectorTrackBase::reset_cursor()
 {
-    object->key_count = 0;
-    object->search_index = -1;
-    object->cycle_count = 0;
-    object->segment_lower = -1;
-    object->segment_upper = -1;
+    state.key_count = 0;
+    state.search_index = -1;
+    state.cycle_count = 0;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
 }
 
-/**
- * @brief Reset a float track's key cursor.
- * @param object Track to reset.
- */
-void field_hermite_track_reset_cursor(FieldHermiteTrackCursor* object)
+/** @brief Forget the keys and the cached segment: no keys, no search position and cycle zero. */
+void FieldPooledHermiteTrack::reset_cursor()
 {
-    object->key_count = 0;
-    object->search_index = -1;
-    object->cycle_count = 0;
-    object->segment_lower = -1;
-    object->segment_upper = -1;
+    key_count = 0;
+    search_index = -1;
+    cycle_count = 0;
+    segment_lower = -1;
+    segment_upper = -1;
 }
 
 /**
@@ -602,18 +561,52 @@ static inline void reset_pooled_track(FieldPooledHermiteVectorTrack& track)
 }
 
 /**
+ * @brief Take a free track like LibTrackPool::allocate, but reset it with the field track's own reset.
+ * @param pool Pool to take from.
+ * @return The track with its state reset, or null when every slot is used.
+ */
+template <class T> static inline T* take_free_track(LibTrackPool<T>* pool)
+{
+    s32 index = pool->search_index;
+    s32 track_count = pool->count;
+
+    if (index >= track_count)
+    {
+        index = 0;
+    }
+
+    for (s32 i = 0; i < track_count; i++)
+    {
+        if (!((pool->slots.bits[(u32)index >> 6] >> (index & 0x3F)) & 1))
+        {
+            pool->search_index = index;
+            reset_pooled_track(pool->items[index]);
+            pool->slots.bits[(u32)index >> 6] |= 1LL << (index & 0x3F);
+            return &pool->items[index];
+        }
+
+        if (++index >= track_count)
+        {
+            index = 0;
+        }
+    }
+
+    return 0;
+}
+
+/**
  * @brief Take a free float curve track from a pool.
  * @param pool Pool to take from; may be null.
  * @return The track with its state reset, or null when there is no pool or every slot is used.
  */
-FieldPooledHermiteTrack* field_take_hermite_track(FieldTrackPool<FieldPooledHermiteTrack>* pool)
+FieldPooledHermiteTrack* field_take_hermite_track(LibTrackPool<FieldPooledHermiteTrack>* pool)
 {
     if (pool == 0)
     {
         return 0;
     }
 
-    return pool->allocate();
+    return take_free_track(pool);
 }
 
 /**
@@ -621,32 +614,31 @@ FieldPooledHermiteTrack* field_take_hermite_track(FieldTrackPool<FieldPooledHerm
  * @param pool Pool to take from; may be null.
  * @return The track with its state reset, or null when there is no pool or every slot is used.
  */
-FieldPooledHermiteVectorTrack* field_take_hermite_vector_track(FieldTrackPool<FieldPooledHermiteVectorTrack>* pool)
+FieldPooledHermiteVectorTrack* field_take_hermite_vector_track(LibTrackPool<FieldPooledHermiteVectorTrack>* pool)
 {
     if (pool == 0)
     {
         return 0;
     }
 
-    return pool->allocate();
+    return take_free_track(pool);
 }
 
 /**
- * @brief Give a camera track its timing curve points, duration and length, and start it from the beginning.
- * @param object Camera track to set up.
+ * @brief Give the track its timing curve points, duration and length, and start it from the beginning.
  * @param pairs Timing curve points between (0, 0) and (1, 1), kept by reference.
  * @param count Number of points.
  * @param duration Time the motion takes.
  * @param length Track length covered over the duration.
  */
-void field_camera_track_set_timing(FieldCameraTrackTiming* object, void* pairs, s32 count, float duration, float length)
+void FieldCameraMotionTrack::set_timing(void* pairs, s32 count, float duration, float length)
 {
-    object->duration = duration;
-    object->length_scale = length / duration;
-    object->travelled = 0;
-    object->track_key = 0;
-    object->timing_count = count;
-    object->timing_pairs = pairs;
+    this->duration = duration;
+    length_scale = length / duration;
+    travelled = 0;
+    track_key = 0;
+    timing_count = count;
+    timing_pairs = static_cast<FieldTimingPoint*>(pairs);
 }
 
 /** @brief Release the owned vector array and component allocation. */
@@ -858,7 +850,7 @@ void FieldCameraMotionTrack::rebuild(const float* first, s32 reuse)
         return;
     }
 
-    field_hermite_vector_track_reset_cursor(reinterpret_cast<FieldHermiteVectorTrackCursor*>(track));
+    track->reset_cursor();
     track->allocate_keys(node_count + 1);
     time = 0.0f;
     cycles = 0;
@@ -994,7 +986,7 @@ void FieldMotionTrack::rebuild(const float* first, s32 reuse)
         return;
     }
 
-    field_hermite_vector_track_reset_cursor(reinterpret_cast<FieldHermiteVectorTrackCursor*>(track));
+    track->reset_cursor();
     track->allocate_keys(node_count + 1);
 
     LibListSentinel* node = sentinel.next;

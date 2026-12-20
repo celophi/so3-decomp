@@ -398,7 +398,7 @@ void FieldSaveData::find_largest_save_count()
     {
         for (s32 index = 0; index < count; index++)
         {
-            FieldClass15B9C0Entry* entry = *(FieldClass15B9C0Entry**)counted_list_node_at(&headers, index);
+            FieldSaveHeader* entry = *(FieldSaveHeader**)counted_list_node_at(&headers, index);
 
             if (entry && entry->save_count > save_count)
             {

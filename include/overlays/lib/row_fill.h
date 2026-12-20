@@ -235,13 +235,13 @@ struct RowFillOwner
                       const RowFillVector* axis_radii, const RowFillVector* angle_step, const RowFillVector* radius_step);
 
     u8 unk00[0x10];
-    s32 unk10;
+    s32 columns;
     u8 unk14[0x14];
     float particle_size;
     u8 unk2c[0x10];
-    float unk3c;
+    float secondary_emission_interval;
     u8 unk40[0xD];
-    u8 unk4d;
+    u8 trail_color_mode;
     u8 unk4e[2];
     LibParticleEmitter* secondary_emitter;
 };
@@ -260,18 +260,18 @@ struct RowFillCell
 
     u8 unk00[0x10];
     RowFillVector unk10;
-    RowFillVector unk20;
+    RowFillVector color;
     u8 unk30[0xC];
-    float unk3c;
+    float secondary_emission_timer;
 };
 
 /** Partial view of a 64-byte secondary row element. */
 struct RowFillElement
 {
     u8 unk00[0x10];
-    RowFillVector unk10;
-    RowFillVector unk20;
-    RowFillVector unk30;
+    RowFillVector position;
+    RowFillVector color;
+    RowFillVector frame_vector;
 };
 
 #endif

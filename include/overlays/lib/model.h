@@ -85,14 +85,14 @@ void func_004A4510(void* receiver);
  * @brief Clear the 0x2E part markers of a model flagged for it, in every payload it draws, and reset its state.
  * @param object Model.
  */
-void func_004A2370(void* object);
+void lib_model_clear_part_markers(void* object);
 
 /**
  * @brief Write the 0x2E part markers of a model that doesn't have them yet, in every payload it draws, and flag it.
  * @param object Model.
  * @return One when the markers were written, zero when the model was skipped.
  */
-s32 func_004A29D0(void* object);
+s32 lib_model_set_part_markers(void* object);
 
 /** Return the floating-point value 1.0f. */
 float func_004A22B0(void* object);
@@ -120,7 +120,7 @@ extern u8 D_678[];
  * @return VRAM word address of the texture, 0 when no spare block record is left, or 1 when no block is large
  *         enough.
  */
-u32 func_004A7100(LibTextureCache* cache, LibTextureRequest* request, u32 tag, s32 id, s32 slot, u16 flags,
+u32 func_004A7100(LibTextureCache* cache, LibImageInfo* request, u32 tag, s32 id, s32 slot, u16 flags,
                              LibTextureUser* user);
 
 /** Resident hit-test flags; bit 0 is set when a hit-test node is removed. */

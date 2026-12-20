@@ -52,7 +52,7 @@ inline FieldMenuRuntime::FieldMenuRuntime(FieldMenuManager* manager)
 }
 
 extern u8 g_single_payload_lists;
-extern ResidentObject1B64F8* g_game_state;
+extern LibGameState* g_game_state;
 
 /** FieldMenuDisplayCamera::move: the camera move update runs each frame. */
 enum FieldMenuCameraMove
@@ -352,11 +352,11 @@ void FieldMenuDisplayCamera::step_orbit()
     rotation = multiply_rotations(spin, tilt);
     lib_normalize_quaternion(&rotation);
     LibMatrix44Value matrix = lib_quaternion_to_scaled_matrix(rotation);
-    func_004CECD0(matrix);
+    lib_transpose_matrix(matrix);
     vu0_start_microprogram_830_matrix(&matrix);
     vu0_wait_microprogram();
     vu0_store_vf1_vf4(&matrix);
-    offset = translate(func_004CF830(offset, matrix), look_at_point);
+    offset = translate(lib_multiply_vector_matrix(offset, matrix), look_at_point);
     transform_dirty = 1;
     copy_vector(&translation, &offset);
 
@@ -386,11 +386,11 @@ void FieldMenuDisplayCamera::step_turn()
     move_elapsed += 1.0f;
     lib_quaternion_from_euler(&rotation, &angles.x);
     LibMatrix44Value matrix = lib_quaternion_to_scaled_matrix(rotation);
-    func_004CECD0(matrix);
+    lib_transpose_matrix(matrix);
     vu0_start_microprogram_830_matrix(&matrix);
     vu0_wait_microprogram();
     vu0_store_vf1_vf4(&matrix);
-    offset = translate(func_004CF830(offset, matrix), look_at_point);
+    offset = translate(lib_multiply_vector_matrix(offset, matrix), look_at_point);
     target_translation.set(offset);
     target_orientation.set(rotation);
     approach(&offset.x, &target_translation.x, 0.1f);
@@ -1070,24 +1070,24 @@ void FieldMenuOwner::step_menu_owner()
         {
             u32 flags = 0;
 
-            if (unk9b)
+            if (game_loaded)
             {
-                flags |= 2;
+                flags |= FIELD_MENU_RESULT_GAME_LOADED;
             }
 
-            if (unk9c)
+            if (cancelled)
             {
-                flags |= 1;
+                flags |= FIELD_MENU_RESULT_CANCELLED;
             }
 
-            if (unk9d)
+            if (record_cancelled)
             {
-                flags |= 4;
+                flags |= FIELD_MENU_RESULT_RECORD_CANCELLED;
             }
 
-            if (unk9e)
+            if (keep_black)
             {
-                flags |= 8;
+                flags |= FIELD_MENU_RESULT_KEEP_BLACK;
             }
 
             result_callback->on_notify(reinterpret_cast<void*>(flags));
@@ -1176,59 +1176,59 @@ s32 field_menu_heap_has_room(void* owner)
     void* third;
     void* second;
     void* first;
-    void* whole = malloc_guess(2 * MENU_HEAP_PROBE_SIZE);
+    void* whole = malloc(2 * MENU_HEAP_PROBE_SIZE);
 
     if (whole)
     {
-        free_guess(whole);
+        free(whole);
         return 1;
     }
 
-    first = malloc_guess(MENU_HEAP_PROBE_SIZE);
-    second = malloc_guess(MENU_HEAP_PROBE_SIZE);
+    first = malloc(MENU_HEAP_PROBE_SIZE);
+    second = malloc(MENU_HEAP_PROBE_SIZE);
 
     if (first && second)
     {
-        free_guess(first);
-        free_guess(second);
+        free(first);
+        free(second);
         return 1;
     }
 
     if (first)
     {
-        free_guess(first);
+        free(first);
     }
 
     if (second)
     {
-        free_guess(second);
+        free(second);
     }
 
-    first = malloc_guess(MENU_HEAP_PROBE_SIZE);
-    second = malloc_guess(MENU_HEAP_PROBE_SIZE * 2 / 3);
-    third = malloc_guess(MENU_HEAP_PROBE_SIZE * 2 / 3);
+    first = malloc(MENU_HEAP_PROBE_SIZE);
+    second = malloc(MENU_HEAP_PROBE_SIZE * 2 / 3);
+    third = malloc(MENU_HEAP_PROBE_SIZE * 2 / 3);
 
     if (first && second && third)
     {
-        free_guess(first);
-        free_guess(second);
-        free_guess(third);
+        free(first);
+        free(second);
+        free(third);
         return 1;
     }
 
     if (first)
     {
-        free_guess(first);
+        free(first);
     }
 
     if (second)
     {
-        free_guess(second);
+        free(second);
     }
 
     if (third)
     {
-        free_guess(third);
+        free(third);
     }
 
     return 0;
@@ -1282,7 +1282,7 @@ void FieldMenuOwner::set_pixel_aspect(LibListObject* target)
 /** @brief Create the owner's camera, aimed through a new transform, fit it to the screen and make it current. */
 void FieldMenuOwner::create_display()
 {
-    LibCameraContext* context = g_display;
+    LibDisplay* context = g_display;
 
     if (!context)
     {
@@ -1313,10 +1313,10 @@ void FieldMenuOwner::create_display()
     float far_depth = 16777000.0f;
     this->display->set_depth_range(10, far_depth);
     this->display->horizontal_fov = 0.76794493f;
-    this->display->unk3d2 = 1;
+    this->display->near_from_projection = 1;
     this->display->set_centre(2048.0f, 2048.0f);
     this->display->width_scale = 1.0f;
-    this->display->unk270 = 0.5f;
+    this->display->centre_depth_scale = 0.5f;
     set_pixel_aspect(this->display);
     this->display->save_screen_bounds();
     g_display_manager->append_node(this->display, -1);
@@ -1459,7 +1459,7 @@ inline LibLight::LibLight() : color(1.0f)
     packed_intensity = 0.0f;
     range = 480.0f;
     unk274 = 0.0f;
-    unk278 = 44.0f;
+    outer_cone_angle = 44.0f;
     cutoff_distance = 1.0f;
     unk288 = 0;
     unk289 = 0;
@@ -1635,7 +1635,7 @@ void FieldMenuOwner::close_menu()
 
     if (clear_new_items)
     {
-        ResidentObject1B64F8* state = g_game_state;
+        LibGameState* state = g_game_state;
         ItemCreationAllocationRecord* allocation = reinterpret_cast<ItemCreationAllocationRecord*>(state);
 
         for (s32 i = 0; i < 3000; i++)
@@ -1894,10 +1894,10 @@ void FieldMenuOwner::prepare(s32 requested_menu, u32 argument)
     heap_step = MENU_HEAP_FREE_PRELOADS;
     heap_wait_frames = 0;
     clear_new_items = 0;
-    unk9b = 0;
-    unk9c = 0;
-    unk9d = 0;
-    unk9e = 0;
+    game_loaded = 0;
+    cancelled = 0;
+    record_cancelled = 0;
+    keep_black = 0;
     unk88 = 0;
     unk8c = 0;
     unk90 = 0;

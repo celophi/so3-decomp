@@ -71,27 +71,30 @@ enum FieldActorFlags
     ACTOR_FLAG_INSTANT_STATE_CHANGE = 0x40000000
 };
 
+// TODO: The first 0x34 bytes are a LibShapeTestResult, but deriving from it or holding one turns the game's
+// member-by-member copies of a contact into block copies.
 /**
- * Shape contact kept by an actor: a copy of the Lib shape test result's members, then a vector and a word of its
- * own.
+ * Shape contact kept by an actor: a 0x60-byte copy of the Lib shape test's last result (the test kind, the shapes,
+ * records and transforms that met, the probe), followed by the segment test's clip fractions and the sphere or box
+ * test's matrix that the Lib keeps right after it.
  */
 struct FieldActorContact
 {
-    u32 unk00;
+    u32 test_kind;
     FieldShapeDescriptor* owner;
-    void* other_owner;
+    FieldShapeDescriptor* other_owner;
     FieldShapeRecord* record;
-    void* other_record;
-    struct LibTransformOwner* unk14;
-    struct LibTransformOwner* unk18;
-    const void* unk1c;
-    const void* unk20;
-    const void* unk24;
-    const void* unk28;
-    const void* unk2c;
-    const void* unk30;
-    FieldVec4B unk40;
-    u32 unk50;
+    FieldShapeRecord* other_record;
+    LibTransform* transform;
+    LibTransform* other_transform;
+    const void* test_box;
+    const void* test_sphere;
+    const void* test_ray;
+    const void* test_point;
+    const void* segment_start;
+    const void* segment_end;
+    FieldVec4B segment_fractions;
+    u32 test_matrix;
 };
 
 class FieldObject;
@@ -307,7 +310,7 @@ public:
     u8 unkc0[4];
     FieldActorCommandList commands;
     FieldMotionTrack* motion_track;
-    void* parent;
+    FieldObject* parent;
     LibTransform* saved_parent_transform;
     char parent_entry_name[0x20];
     FieldVec4A previous_position;
@@ -330,7 +333,7 @@ public:
     float move_heading;
     u8 unk218[8];
     FieldActorContact ground_contact;
-    u8 wall_contact[0x60];
+    FieldActorContact wall_contact;
     u8 actor_kind;
     s8 owns_shape_resource;
     u8 parent_stored_only : 1;

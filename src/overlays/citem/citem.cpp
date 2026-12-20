@@ -527,14 +527,14 @@ struct ItemGaugePacket
     ItemGaugeBarPacket bar;
 };
 
-extern ResidentObject1B64F8* g_game_state;
+extern LibGameState* g_game_state;
 extern ItemMenuRef* g_menu_runtime;
 extern u16 g_item_valuable_models[];
 extern LibVector4 g_default_bounding_sphere;
-extern u64 D_004ED330[];
-extern LibWidgetColors4C5590 g_item_drop_title_colors;
+extern u64 g_normal_blend_alpha[];
+extern LibPanelColors g_item_drop_title_colors;
 extern const char g_item_empty_name[];
-extern LibCameraContext* g_display;
+extern LibDisplay* g_display;
 extern u32 D_354C00[];
 extern u32 D_354C10[][4];
 
@@ -692,7 +692,7 @@ static inline void set_text_bounds(LibTextWidget* display, float x, float y, flo
  */
 static inline ItemCreationCategoryRecord* item_category_record(s32 value)
 {
-    ResidentObject1B64F8* base = g_game_state;
+    LibGameState* base = g_game_state;
     u16 index = value;
     bool valid = false;
 
@@ -763,7 +763,7 @@ static inline u16 item_allocation_value(ItemCreationAllocationRecord* record)
  * @param object Resource display.
  * @param value Brightness.
  */
-static inline void set_display_brightness(ItemCreationOptionResourceDisplay* object, float value)
+static inline void set_display_brightness(FieldImageResourceWidget* object, float value)
 {
     object->animation.red = value;
     object->animation.green = value;
@@ -1548,7 +1548,7 @@ void ItemHpMpGaugeDrawer::draw_packet(u32 first, u32 depth, float value)
         packet->unk08 = packet->unk00 + 64;
         packet->unk0c = packet->unk08;
         packet->unk15 = 0;
-        resident_packet_set_alpha_2(packet, D_004ED330[0]);
+        resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
         build_packet();
     }
 }
@@ -1640,7 +1640,7 @@ void ItemEquipWindow::update()
             continue;
         }
 
-        u16 equipment_mask = D_001B64F0[item_allocation_value(allocation)].equipment_mask;
+        u16 equipment_mask = g_item_catalog[item_allocation_value(allocation)].equipment_mask;
 
         if (equipment_mask & (1 << (slot - 1)))
         {
@@ -1660,7 +1660,7 @@ void ItemEquipWindow::update()
         ItemCharacterStats character_copy = *character;
         ItemCharacterEquipment equipment_copy = *equipment;
 
-        switch (static_cast<u8>(D_001B64F0[item_allocation_value(allocation)].category))
+        switch (static_cast<u8>(g_item_catalog[item_allocation_value(allocation)].category))
         {
         case ITEM_CATEGORY_WEAPONS:
             equipment_copy.set_equipment_id(0, lib_allocation_get_identifier(allocation));
@@ -1748,7 +1748,7 @@ s32 ItemEquipWindow::on_l1()
     {
         u16 identifier = allocation->definition_index();
 
-        if ((u8)D_001B64F0[identifier].category == ITEM_CATEGORY_ACCESSORIES)
+        if ((u8)g_item_catalog[identifier].category == ITEM_CATEGORY_ACCESSORIES)
         {
             accessory_slot = accessory_slot == 2 ? 3 : 2;
 
@@ -1946,14 +1946,14 @@ u8 ItemEquipWindow::on_confirm()
             return 3;
         }
 
-        u16 equipment_mask = D_001B64F0[allocation->definition_index()].equipment_mask;
+        u16 equipment_mask = g_item_catalog[allocation->definition_index()].equipment_mask;
 
         if ((equipment_mask & (1 << (slot - 1))) == 0)
         {
             return 3;
         }
 
-        switch (static_cast<u8>(D_001B64F0[allocation->definition_index()].category))
+        switch (static_cast<u8>(g_item_catalog[allocation->definition_index()].category))
         {
         case ITEM_CATEGORY_WEAPONS:
             lib_allocation_set_equipped_owner(g_game_state, equipment->get_equipment_id(0), 0);
@@ -2070,7 +2070,7 @@ s32 ItemEquipWindow::create_widgets(u32 associated)
                 name->set_scale(0.8f, 0.8f);
             }
 
-            this->portraits[row] = new (0) ItemCreationOptionResourceDisplay;
+            this->portraits[row] = new (0) FieldImageResourceWidget;
             u8 character = slot;
             void* resource = field_get_aligned_allocation(g_menu_runtime->resources, character);
             FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 4);
@@ -2080,7 +2080,7 @@ s32 ItemEquipWindow::create_widgets(u32 associated)
             if (row < 3)
             {
                 this->portraits[row]->init_image_display(14.0f + panel_x, 48.0f + panel_y, record);
-                ItemCreationOptionResourceDisplay* portrait = this->portraits[row];
+                FieldImageResourceWidget* portrait = this->portraits[row];
                 portrait->animation.scale_y = 0.8f;
                 portrait->animation.scale_x = 0.8f;
                 portrait->needs_redraw = 1;
@@ -2088,7 +2088,7 @@ s32 ItemEquipWindow::create_widgets(u32 associated)
             else
             {
                 this->portraits[row]->init_image_display(14.0f + panel_x, 12.0f + panel_y, record);
-                ItemCreationOptionResourceDisplay* portrait = this->portraits[row];
+                FieldImageResourceWidget* portrait = this->portraits[row];
                 portrait->animation.scale_y = 0.65f;
                 portrait->animation.scale_x = 0.65f;
                 portrait->needs_redraw = 1;
@@ -2178,19 +2178,19 @@ s32 ItemEquipWindow::create_widgets(u32 associated)
 
     if (allocation != 0)
     {
-        if (static_cast<u8>(D_001B64F0[item_allocation_value(allocation)].category) == ITEM_CATEGORY_WEAPONS)
+        if (static_cast<u8>(g_item_catalog[item_allocation_value(allocation)].category) == ITEM_CATEGORY_WEAPONS)
         {
             set_item_window_message(owner->help_window, ITEM_MSG_EQUIP_WEAPON_HELP);
             this->message_changed = 1;
         }
 
-        if (static_cast<u8>(D_001B64F0[item_allocation_value(allocation)].category) == ITEM_CATEGORY_ARMOR)
+        if (static_cast<u8>(g_item_catalog[item_allocation_value(allocation)].category) == ITEM_CATEGORY_ARMOR)
         {
             set_item_window_message(owner->help_window, ITEM_MSG_EQUIP_ARMOR_HELP);
             this->message_changed = 1;
         }
 
-        if (static_cast<u8>(D_001B64F0[item_allocation_value(allocation)].category) == ITEM_CATEGORY_ACCESSORIES)
+        if (static_cast<u8>(g_item_catalog[item_allocation_value(allocation)].category) == ITEM_CATEGORY_ACCESSORIES)
         {
             set_item_window_message(owner->help_window, ITEM_MSG_EQUIP_ACCESSORY_1_HELP);
             this->message_changed = 1;
@@ -2443,7 +2443,7 @@ u8 ItemUseWindow::on_confirm()
         case 0:
             return 3;
         case 1:
-            func_0040C9F0(g_game_state, lib_allocation_get_identifier(owner->selected_allocation));
+            lib_remove_allocation(g_game_state, lib_allocation_get_identifier(owner->selected_allocation));
             resident_sound_play(g_sound, 0x1B4, 0, 0, 0x7F, 0x40, 0);
             break;
         case 2:
@@ -2624,7 +2624,7 @@ s32 ItemUseWindow::create_widgets(u32 associated)
                 lib_container_attach_widget(this->window_container, this->max_mp_values[row]);
             }
 
-            this->portraits[row] = new (0) ItemCreationOptionResourceDisplay;
+            this->portraits[row] = new (0) FieldImageResourceWidget;
             u8 character = slot;
             void* resource = field_get_aligned_allocation(g_menu_runtime->resources, character);
             FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 4);
@@ -2635,7 +2635,7 @@ s32 ItemUseWindow::create_widgets(u32 associated)
             {
                 portrait_x = 14.0f + panel_x;
                 this->portraits[row]->init_image_display(portrait_x, 48.0f + panel_y, record);
-                ItemCreationOptionResourceDisplay* portrait = this->portraits[row];
+                FieldImageResourceWidget* portrait = this->portraits[row];
                 portrait->animation.scale_y = 0.8f;
                 portrait->animation.scale_x = 0.8f;
                 portrait->needs_redraw = 1;
@@ -2644,7 +2644,7 @@ s32 ItemUseWindow::create_widgets(u32 associated)
             {
                 portrait_x = 14.0f + panel_x;
                 this->portraits[row]->init_image_display(portrait_x, 12.0f + panel_y, record);
-                ItemCreationOptionResourceDisplay* portrait = this->portraits[row];
+                FieldImageResourceWidget* portrait = this->portraits[row];
                 portrait->animation.scale_y = 0.65f;
                 portrait->animation.scale_x = 0.65f;
                 portrait->needs_redraw = 1;
@@ -2653,10 +2653,10 @@ s32 ItemUseWindow::create_widgets(u32 associated)
             lib_container_attach_widget(this->window_container, this->portraits[row]);
             resource = field_get_aligned_allocation(g_menu_runtime->resources, 0);
             record = field_find_resource_record(g_menu_runtime->resources, 40);
-            this->status_badges[row][0] = new (0) ItemCreationOptionResourceDisplay;
+            this->status_badges[row][0] = new (0) FieldImageResourceWidget;
             this->status_badges[row][0]->image_buffer = resource;
             this->status_badges[row][0]->image_slot = 0;
-            ItemCreationOptionResourceDisplay* badge = this->status_badges[row][0];
+            FieldImageResourceWidget* badge = this->status_badges[row][0];
             badge->animation.scale_y = 0.8f;
             badge->animation.scale_x = 0.8f;
             badge->needs_redraw = 1;
@@ -2664,7 +2664,7 @@ s32 ItemUseWindow::create_widgets(u32 associated)
             this->status_badges[row][0]->visible = 0;
             lib_container_attach_widget(this->window_container, this->status_badges[row][0]);
             record = field_find_resource_record(g_menu_runtime->resources, 39);
-            this->status_badges[row][1] = new (0) ItemCreationOptionResourceDisplay;
+            this->status_badges[row][1] = new (0) FieldImageResourceWidget;
             this->status_badges[row][1]->image_buffer = resource;
             this->status_badges[row][1]->image_slot = 0;
             badge = this->status_badges[row][1];
@@ -2684,7 +2684,7 @@ s32 ItemUseWindow::create_widgets(u32 associated)
             this->status_badges[row][1]->visible = 0;
             lib_container_attach_widget(this->window_container, this->status_badges[row][1]);
             record = field_find_resource_record(g_menu_runtime->resources, 38);
-            this->status_badges[row][2] = new (0) ItemCreationOptionResourceDisplay;
+            this->status_badges[row][2] = new (0) FieldImageResourceWidget;
             this->status_badges[row][2]->image_buffer = resource;
             this->status_badges[row][2]->image_slot = 0;
             badge = this->status_badges[row][2];
@@ -2705,7 +2705,7 @@ s32 ItemUseWindow::create_widgets(u32 associated)
             lib_container_attach_widget(this->window_container, this->status_badges[row][2]);
             resource = field_get_aligned_allocation(g_menu_runtime->resources, (u8)(slot + 0x30));
             record = field_find_resource_record(g_menu_runtime->resources, 4);
-            this->status_badges[row][3] = new (0) ItemCreationOptionResourceDisplay;
+            this->status_badges[row][3] = new (0) FieldImageResourceWidget;
             this->status_badges[row][3]->image_buffer = resource;
             this->status_badges[row][3]->image_slot = 0;
 
@@ -2731,7 +2731,7 @@ s32 ItemUseWindow::create_widgets(u32 associated)
             ItemHpMpGauge* gauge = new (0) ItemHpMpGauge;
             gauge->character_id = slot;
             gauge->characters = g_menu_runtime->characters;
-            LibCameraContext* context = g_display;
+            LibDisplay* context = g_display;
             gauge->FieldPacketBuilder::screen_left = 0x800 - context->display_area.width / 2;
             gauge->FieldPacketBuilder::screen_top = 0x800 - context->display_area.height / 2;
             gauge->FieldPacketBuilder::screen_right = 0x800 + context->display_area.width / 2;
@@ -2856,7 +2856,7 @@ u8 ItemInstanceListWindow::on_confirm()
     {
         u16 identifier = records[0]->definition_index();
 
-        switch ((u8)D_001B64F0[identifier].category)
+        switch ((u8)g_item_catalog[identifier].category)
         {
         case ITEM_CATEGORY_WEAPONS:
         case ITEM_CATEGORY_ARMOR:
@@ -2879,7 +2879,7 @@ u8 ItemInstanceListWindow::on_confirm()
         {
             u16 identifier = records[selected]->definition_index();
 
-            if (((u8)D_001B64F0[identifier].usage_flags & ITEM_USE_IN_MENU) == 0)
+            if (((u8)g_item_catalog[identifier].usage_flags & ITEM_USE_IN_MENU) == 0)
             {
                 return 3;
             }
@@ -3103,7 +3103,7 @@ void ItemTypeListWindow::rebuild_list(s32 reset, s32 category)
 
         for (s32 index = 0; index < ITEM_TYPE_COUNT; index++, entry++)
         {
-            if ((static_cast<u8>(D_001B64F0[entry->catalog_index].usage_flags) & ITEM_USE_IN_BATTLE) && entry->inventory_count > 0)
+            if ((static_cast<u8>(g_item_catalog[entry->catalog_index].usage_flags) & ITEM_USE_IN_BATTLE) && entry->inventory_count > 0)
             {
                 item_types.append(entry);
                 list_entry_count++;
@@ -3122,7 +3122,7 @@ void ItemTypeListWindow::rebuild_list(s32 reset, s32 category)
         {
             ItemCreationCategoryRecord* entry = item_category_record(index);
 
-            if (entry != 0 && category == static_cast<u8>(D_001B64F0[entry->catalog_index].category) && entry->inventory_count != 0)
+            if (entry != 0 && category == static_cast<u8>(g_item_catalog[entry->catalog_index].category) && entry->inventory_count != 0)
             {
                 ItemCreationAllocationRecord* records[100];
                 u16 identifier;
@@ -3251,8 +3251,8 @@ s32 item_compare_sort_order(const ItemListNode* left, const ItemListNode* right,
 {
     const ItemCreationCategoryRecord* first = static_cast<const ItemCreationCategoryRecord*>(left->value);
     const ItemCreationCategoryRecord* second = static_cast<const ItemCreationCategoryRecord*>(right->value);
-    const ItemCreationCategoryDefinition* first_definition = &D_001B64F0[first->catalog_index];
-    const ItemCreationCategoryDefinition* second_definition = &D_001B64F0[second->catalog_index];
+    const ItemCreationCategoryDefinition* first_definition = &g_item_catalog[first->catalog_index];
+    const ItemCreationCategoryDefinition* second_definition = &g_item_catalog[second->catalog_index];
     return first_definition->sort_order - second_definition->sort_order;
 }
 
@@ -3281,12 +3281,12 @@ s32 ItemInstanceListWindow::create_list_widgets(u32 associated)
     for (s32 index = 0; index < 6; index++)
     {
         FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 60);
-        factor_marks[index] = new (0) ItemCreationOptionResourceDisplay;
+        factor_marks[index] = new (0) FieldImageResourceWidget;
         factor_marks[index]->image_buffer = allocation;
         factor_marks[index]->image_slot = 14;
         float y = 16.0f + 28.0f * static_cast<float>(index);
         factor_marks[index]->init_image_display(30.0f, y, record);
-        ItemCreationOptionResourceDisplay* mark = factor_marks[index];
+        FieldImageResourceWidget* mark = factor_marks[index];
         mark->animation.scale_y = 0.95f;
         mark->animation.scale_x = 0.95f;
         mark->needs_redraw = 1;
@@ -3539,7 +3539,7 @@ u8 ItemDropConfirmWindow::on_confirm()
     }
 
     ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
-    func_0040C9F0(g_game_state, lib_allocation_get_identifier(owner->selected_allocation));
+    lib_remove_allocation(g_game_state, lib_allocation_get_identifier(owner->selected_allocation));
     ItemCreationAllocationRecord* records[99];
     u16 identifier = owner->selected_allocation->definition_index();
 
@@ -3587,7 +3587,7 @@ s32 ItemDropConfirmWindow::create_widgets(u32 associated)
     LibPanel* panel;
     LibTextWidget* text;
     FieldGridSelector* grid;
-    LibWidgetColors4C5590 colors;
+    LibPanelColors colors;
     FieldMenuWindow::create_container(associated, 145.0f, 170.0f, 13);
     panel = allocate_panel();
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 350.0f, 176.0f, 88.0f);
@@ -3657,7 +3657,7 @@ u8 ItemInstanceListWindow::on_square()
         ItemCreationAllocationRecord* allocation = records[selected];
         u16 identifier = allocation->definition_index();
 
-        if (item_definition_unsellable(&D_001B64F0[identifier]) == 0)
+        if (item_definition_unsellable(&g_item_catalog[identifier]) == 0)
         {
             ItemDropConfirmWindow* window = new (0) ItemDropConfirmWindow;
             window->create_widgets(owner->get_resource_slot());
@@ -3824,7 +3824,7 @@ void ItemInstanceListWindow::refresh_rows(s32 start)
     {
         u32 item_type = owner->selected_item_type;
         s32 index;
-        memset_guess(records, 0, sizeof(records));
+        memset(records, 0, sizeof(records));
         list_entry_count = lib_collect_unequipped_allocations(g_game_state, records, (u16)item_type);
 
         for (index = 0; index < 6; index++)
@@ -3895,7 +3895,7 @@ u8 ItemInstanceListWindow::on_triangle()
         if (count != 0 && selected >= 0)
         {
             u16 identifier = records[selected]->definition_index();
-            s32 key = (u16)D_001B64F0[identifier].model_index + 0x88;
+            s32 key = (u16)g_item_catalog[identifier].model_index + 0x88;
 
             if (model == 0)
             {
@@ -4508,7 +4508,7 @@ s32 ItemCategoryWindow::create_widgets(u32 associated)
         lib_container_attach_widget(window_container, label);
         texts.append(label);
 
-        ItemCreationOptionResourceDisplay* icon = new (0) ItemCreationOptionResourceDisplay;
+        FieldImageResourceWidget* icon = new (0) FieldImageResourceWidget;
         void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 14);
         FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, index + 50);
         icon->image_buffer = allocation;
@@ -4667,9 +4667,9 @@ ItemHelpWindow::~ItemHelpWindow()
 s32 ItemResourceWindow::create_widgets(u32 associated)
 {
     FieldMenuWindow::create_placed_container(associated, 0, 9, 0x4B0, 16.0f, 16.0f, 0.0f);
-    left_tile = new (0) ItemCreationOptionResourceDisplay;
-    middle_tile = new (0) ItemCreationOptionResourceDisplay;
-    right_tile = new (0) ItemCreationOptionResourceDisplay;
+    left_tile = new (0) FieldImageResourceWidget;
+    middle_tile = new (0) FieldImageResourceWidget;
+    right_tile = new (0) FieldImageResourceWidget;
 
     void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 11);
     left_tile->image_buffer = allocation;
@@ -4834,7 +4834,7 @@ ItemController::~ItemController()
 
             if (identifier != 0)
             {
-                func_0040C9F0(g_game_state, identifier);
+                lib_remove_allocation(g_game_state, identifier);
             }
         }
     }

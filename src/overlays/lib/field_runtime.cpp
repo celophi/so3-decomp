@@ -72,7 +72,7 @@ void FieldRuntime::read_pads()
     }
     else
     {
-        memset_guess(inputs, 0, sizeof(inputs));
+        memset(inputs, 0, sizeof(inputs));
     }
 }
 
@@ -454,7 +454,7 @@ u16 func_00465520(void* manager, void* data)
     }
 
     void* aligned = reinterpret_cast<void*>((reinterpret_cast<u32>(allocation) + 127) & ~127);
-    memcpy_guess(aligned, header, header->size);
+    memcpy(aligned, header, header->size);
     func_00465610(manager, slot, aligned, allocation);
     FlushCache(0);
     return slot->identifier;
@@ -588,9 +588,9 @@ s32 lib_load_resource_slot(FieldRuntime* runtime, void* data)
     if (allocation == 0)
         return 0;
     source = (LibResourceHeader*)RESIDENT_ALIGN_RESOURCE(allocation);
-    memcpy_guess(source, data, prefix);
+    memcpy(source, data, prefix);
     if (remainder_size != 0)
-        memcpy_guess((u8*)source + prefix, remainder, remainder_size);
+        memcpy((u8*)source + prefix, remainder, remainder_size);
     slot->allocation = allocation;
     slot->data = source;
     slot->sections[0] = (u8*)source + source->offsets[0];
@@ -1034,29 +1034,29 @@ LibTextWidget* LibTextLinesContainer::add_item(s32 slot, u32 key)
  */
 void LibTextLinesContainer::update_state()
 {
-    if (unk13f8 == 0)
+    if (list_state == 0)
     {
         return;
     }
 
-    switch (unk13f8)
+    switch (list_state)
     {
     case 1:
         if (show_frame)
         {
-            unk16c.transition_state = 1;
-            unk13f8++;
+            frame.transition_state = 1;
+            list_state++;
         }
         else
         {
-            unk13f8 = 3;
+            list_state = 3;
         }
 
         break;
     case 2:
-        if (unk16c.in_transition_state(0))
+        if (frame.in_transition_state(0))
         {
-            unk13f8++;
+            list_state++;
         }
 
         break;
@@ -1069,30 +1069,30 @@ void LibTextLinesContainer::update_state()
             item->enabled = 1;
         }
 
-        unk1fc.enabled = 1;
-        unk250.enabled = 1;
-        unkf0.enabled = 1;
-        s32 index = unk13f0 < 0 ? 0 : unk13f0 - 1;
+        selection_box.enabled = 1;
+        underline.enabled = 1;
+        cursor.enabled = 1;
+        s32 index = selected_item < 0 ? 0 : selected_item - 1;
         float y = index * 28;
         LibTextWidget* selected = &items[index];
-        unk1fc.rect.y = 16.0f + y;
-        unk1fc.needs_redraw = 1;
-        unk250.rect.y = 40.0f + y;
-        unk250.needs_redraw = 1;
-        unkf0.position.y = 30.0f + y;
-        unkf0.needs_redraw = 1;
+        selection_box.rect.y = 16.0f + y;
+        selection_box.needs_redraw = 1;
+        underline.rect.y = 40.0f + y;
+        underline.needs_redraw = 1;
+        cursor.position.y = 30.0f + y;
+        cursor.needs_redraw = 1;
         float width = selected->extent.width;
-        unk1fc.rect.width = 2.0f + width;
-        unk250.rect.width = width;
+        selection_box.rect.width = 2.0f + width;
+        underline.rect.width = width;
 
         if (show_frame)
         {
-            unk13f8 = 5;
+            list_state = 5;
         }
         else
         {
             alpha = 0.0f;
-            unk13f8++;
+            list_state++;
         }
 
         break;
@@ -1106,7 +1106,7 @@ void LibTextLinesContainer::update_state()
         if (!(faded < 128.0f))
         {
             faded = 128.0f;
-            unk13f8++;
+            list_state++;
         }
 
         alpha = faded;
@@ -1114,59 +1114,59 @@ void LibTextLinesContainer::update_state()
         break;
     }
     case 5:
-        if (unk13f0 < 0)
+        if (selected_item < 0)
         {
-            unk13f0 = 1;
+            selected_item = 1;
         }
 
-        unk13f4 = -1;
-        unk13f8++;
+        result = -1;
+        list_state++;
         break;
     case 6:
     {
-        if (!unkf0.arrived)
+        if (!cursor.arrived)
         {
             break;
         }
 
-        s32 index = unk13f0 < 0 ? 0 : unk13f0 - 1;
+        s32 index = selected_item < 0 ? 0 : selected_item - 1;
         float y = index * 28;
         LibTextWidget* selected = &items[index];
-        unk1fc.rect.y = 16.0f + y;
-        unk1fc.needs_redraw = 1;
-        unk250.rect.y = 40.0f + y;
-        unk250.needs_redraw = 1;
-        unkf0.position.y = 30.0f + y;
-        unkf0.needs_redraw = 1;
+        selection_box.rect.y = 16.0f + y;
+        selection_box.needs_redraw = 1;
+        underline.rect.y = 40.0f + y;
+        underline.needs_redraw = 1;
+        cursor.position.y = 30.0f + y;
+        cursor.needs_redraw = 1;
         float width = selected->extent.width;
-        unk1fc.rect.width = 2.0f + width;
-        unk250.rect.width = width;
+        selection_box.rect.width = 2.0f + width;
+        underline.rect.width = width;
 
-        u16 repeat = g_field_runtime->inputs[unk13fc].repeated;
+        u16 repeat = g_field_runtime->inputs[pad_port].repeated;
         bool moved = false;
 
         if (repeat & 0x10)
         {
-            if (unk13f0 > 1)
+            if (selected_item > 1)
             {
-                unk13f0--;
+                selected_item--;
             }
             else
             {
-                unk13f0 = item_capacity;
+                selected_item = item_capacity;
             }
 
             moved = true;
         }
         else if (repeat & 0x40)
         {
-            if (unk13f0 < item_capacity)
+            if (selected_item < item_capacity)
             {
-                unk13f0++;
+                selected_item++;
             }
             else
             {
-                unk13f0 = 1;
+                selected_item = 1;
             }
 
             moved = true;
@@ -1178,34 +1178,34 @@ void LibTextLinesContainer::update_state()
 
             if (show_cursor)
             {
-                unkf0.set_move_target(36.0f, (unk13f0 - 1) * 28 + 30, 0.05f);
+                cursor.set_move_target(36.0f, (selected_item - 1) * 28 + 30, 0.05f);
             }
 
             break;
         }
 
-        u16 pressed = g_field_runtime->inputs[unk13fc].pressed;
+        u16 pressed = g_field_runtime->inputs[pad_port].pressed;
 
         if (pressed & g_field_runtime->button_map->buttons[0])
         {
             resident_sound_play(g_sound, 1, 0, 0, 127, 64, 0);
-            unk13f4 = unk13f0;
+            result = selected_item;
         }
-        else if (unk13fe && (pressed & g_field_runtime->button_map->buttons[1]))
+        else if (can_cancel && (pressed & g_field_runtime->button_map->buttons[1]))
         {
             resident_sound_play(g_sound, 2, 0, 0, 127, 64, 0);
-            unk13f4 = 0;
+            result = 0;
         }
 
-        if (unk13f4 >= 0)
+        if (result >= 0)
         {
-            if (unk13ff)
+            if (keep_open)
             {
-                unk13f8 = 0;
+                list_state = 0;
             }
             else
             {
-                unk13f8++;
+                list_state++;
             }
         }
 
@@ -1214,11 +1214,11 @@ void LibTextLinesContainer::update_state()
     case 7:
         if (show_frame)
         {
-            unk13f8 = 9;
+            list_state = 9;
         }
         else
         {
-            unk13f8++;
+            list_state++;
         }
 
         break;
@@ -1231,7 +1231,7 @@ void LibTextLinesContainer::update_state()
         if (faded <= 0.0f)
         {
             faded = 0.0f;
-            unk13f8++;
+            list_state++;
         }
 
         alpha = faded;
@@ -1246,34 +1246,34 @@ void LibTextLinesContainer::update_state()
             item->enabled = 0;
         }
 
-        unk1fc.enabled = 0;
-        unk250.enabled = 0;
-        unkf0.enabled = 0;
+        selection_box.enabled = 0;
+        underline.enabled = 0;
+        cursor.enabled = 0;
 
         if (show_frame)
         {
-            unk16c.transition_state = 5;
-            unk13f8++;
+            frame.transition_state = 5;
+            list_state++;
         }
         else
         {
-            unk13f8 = 11;
+            list_state = 11;
         }
 
         break;
     case 10:
-        if (unk16c.in_transition_state(0))
+        if (frame.in_transition_state(0))
         {
-            unk13f8++;
+            list_state++;
         }
 
         break;
     case 11:
-        unk13f8 = 0;
+        list_state = 0;
         visible = 0;
-        on_list_closed(unk13f4);
+        on_list_closed(result);
 
-        if (unk1404)
+        if (destroy_on_close)
         {
             destroy();
         }
@@ -1303,15 +1303,15 @@ s32 LibTextLinesContainer::init(float x, float y, float width, float height, s32
 
     item_capacity = capacity;
     item_count = 0;
-    unk13f4 = -1;
-    unk13f0 = -1;
-    unk13fc = 0;
+    result = -1;
+    selected_item = -1;
+    pad_port = 0;
     this->text_flag = text_flag;
-    unk13fe = (flags & 0x1) != 0;
-    unk13ff = (flags & 0x10) != 0;
+    can_cancel = (flags & 0x1) != 0;
+    keep_open = (flags & 0x10) != 0;
     show_frame = (flags & 0x10000) == 0;
     show_cursor = (flags & 0x4) == 0;
-    unk1404 = (flags & 0x80000000) != 0;
+    destroy_on_close = (flags & 0x80000000) != 0;
     bool marker = false;
     bool markers = false;
 
@@ -1331,34 +1331,34 @@ s32 LibTextLinesContainer::init(float x, float y, float width, float height, s32
     show_markers = markers;
     lib_container_init(this, 3, x, y, 0, 0.0f, 0);
 
-    if (!unk16c.init_frame(width, height))
+    if (!frame.init_frame(width, height))
     {
         return 0;
     }
 
     if (show_frame)
     {
-        lib_container_attach_widget(this, &unk16c);
+        lib_container_attach_widget(this, &frame);
     }
 
-    if (!lib_selection_box_init(&unk1fc, 40.0f, 16.0f, 0.0f, 28.0f))
+    if (!lib_selection_box_init(&selection_box, 40.0f, 16.0f, 0.0f, 28.0f))
     {
         return 0;
     }
 
     if (show_markers)
     {
-        lib_container_attach_widget(this, &unk1fc);
+        lib_container_attach_widget(this, &selection_box);
     }
 
-    if (!lib_marker_init_rectangle(&unk250, 40.0f, 40.0f, 0.0f, 2.25f))
+    if (!lib_marker_init_rectangle(&underline, 40.0f, 40.0f, 0.0f, 2.25f))
     {
         return 0;
     }
 
     if (show_marker)
     {
-        lib_container_attach_widget(this, &unk250);
+        lib_container_attach_widget(this, &underline);
     }
 
     LibTextWidget* item = items;
@@ -1376,14 +1376,14 @@ s32 LibTextLinesContainer::init(float x, float y, float width, float height, s32
         lib_container_attach_widget(this, item);
     }
 
-    if (!lib_moving_widget_init_position(&unkf0, 36.0f, 30.0f))
+    if (!lib_moving_widget_init_position(&cursor, 36.0f, 30.0f))
     {
         return 0;
     }
 
     if (show_cursor)
     {
-        lib_container_attach_widget(this, &unkf0);
+        lib_container_attach_widget(this, &cursor);
     }
 
     LibTextWidget* hidden = items;
@@ -1393,18 +1393,18 @@ s32 LibTextLinesContainer::init(float x, float y, float width, float height, s32
         hidden->enabled = 0;
     }
 
-    unk1fc.enabled = 0;
-    unk250.enabled = 0;
-    unkf0.enabled = 0;
+    selection_box.enabled = 0;
+    underline.enabled = 0;
+    cursor.enabled = 0;
 
     if (flags & 0x20)
     {
-        unk13f8 = 0;
+        list_state = 0;
         visible = 0;
     }
     else
     {
-        unk13f8 = 1;
+        list_state = 1;
     }
 
     return 1;

@@ -69,7 +69,7 @@ public:
             return false;
         }
 
-        unk8c = 0;
+        draws_itself = 0;
         return true;
     }
 };
@@ -113,8 +113,8 @@ public:
     s8 scroll_state;
     s8 pad_port;
     s8 chosen_button;
-    u8 unk317;
-    u8 unk318;
+    u8 rows_shown;
+    u8 refresh_pending;
     u8 unk319[3];
 
     ~LibWidgetAggregate()
@@ -250,8 +250,8 @@ public:
     /**
      * @brief Set the list up: its frame, scissors, markers, indicator, cursor and rows.
      * @param count Number of entries.
-     * @param flags Bit 0 opens the list with its transition, bits 1 and 2 show the two markers, bits 3 and 4 mute
-     *              the confirm and cancel sounds.
+     * @param flags Bit 0 starts the list open without its transition (otherwise it starts hidden), bits 1 and 2 show
+     *              the two markers, bits 3 and 4 mute the confirm and cancel sounds.
      * @param x Horizontal position.
      * @param y Vertical position.
      * @param width List width.
@@ -263,19 +263,52 @@ public:
     s32 init(s32 count, s32 flags, float x, float y, float width, float height, float row_height, float timing);
 
     void* rows[32];
-    float unk490;
-    float unk494;
-    float unk498;
-    float unk49c;
-    s32 unk4a0;
-    s32 unk4a4;
-    u8 unk4a8;
-    u8 unk4a9;
-    u8 unk4aa;
+    float list_x;
+    float list_y;
+    float list_width;
+    float list_height;
+    s32 row_count;
+    s32 list_state;
+    u8 mute_confirm;
+    u8 mute_cancel;
+    u8 start_open;
     u8 unk4ab[5];
 };
 
-/** Container showing up to sixteen lines of text over a frame, with vtable D_174F70 in main data. */
+/** LibTextLinesContainer::init flags. */
+enum LibTextLinesFlag
+{
+    LIB_TEXT_LINES_CANCELLABLE = 0x1,
+    LIB_TEXT_LINES_UNDERLINE_ONLY = 0x2,
+    LIB_TEXT_LINES_NO_CURSOR = 0x4,
+    LIB_TEXT_LINES_NO_MARKERS = 0x8,
+    LIB_TEXT_LINES_KEEP_OPEN = 0x10,
+    LIB_TEXT_LINES_START_CLOSED = 0x20,
+    LIB_TEXT_LINES_NO_FRAME = 0x10000,
+    LIB_TEXT_LINES_DESTROY_ON_CLOSE = 0x80000000
+};
+
+/** LibTextLinesContainer list states, in the order update_state runs them; idle stops the list. */
+enum LibTextLinesState
+{
+    LIB_TEXT_LINES_IDLE = 0,
+    LIB_TEXT_LINES_OPEN_FRAME = 1,
+    LIB_TEXT_LINES_WAIT_FRAME_OPEN = 2,
+    LIB_TEXT_LINES_SHOW_ITEMS = 3,
+    LIB_TEXT_LINES_FADE_IN = 4,
+    LIB_TEXT_LINES_START_SELECTION = 5,
+    LIB_TEXT_LINES_SELECT = 6,
+    LIB_TEXT_LINES_END_SELECTION = 7,
+    LIB_TEXT_LINES_FADE_OUT = 8,
+    LIB_TEXT_LINES_HIDE_ITEMS = 9,
+    LIB_TEXT_LINES_WAIT_FRAME_CLOSE = 10,
+    LIB_TEXT_LINES_CLOSE = 11
+};
+
+/**
+ * Container showing up to sixteen lines of text over a frame, with a cursor and markers to pick one; vtable D_174F70
+ * in main data.
+ */
 class LibTextLinesContainer : public LibContainer
 {
 public:
@@ -311,32 +344,32 @@ public:
      * @param width Frame width.
      * @param height Frame height.
      * @param capacity Number of items, at most 16.
-     * @param flags Bit 0x10000 hides the frame, 0x4 the cursor, 0x8 both markers; 0x2 picks the single marker over
-     *        the pair; 0x20 clears unk13f8 and unkab; 0x1, 0x10 and 0x80000000 are kept as flags.
+     * @param flags LibTextLinesFlag bits: no frame, cursor or markers, the underline alone, cancellable, staying open
+     *        on a choice, starting closed and hidden, destroying the list once it closes.
      * @param text_flag Flag passed to each item's text setup.
      * @return 1 on success, 0 when a part can't be set up or the capacity is too large.
      */
     s32 init(float x, float y, float width, float height, s32 capacity, u32 flags, u8 text_flag);
 
-    LibMovingWidget unkf0;
-    LibAggregateFrame unk16c;
-    LibSelectionBox unk1fc;
-    LibMarker unk250;
+    LibMovingWidget cursor;
+    LibAggregateFrame frame;
+    LibSelectionBox selection_box;
+    LibMarker underline;
     LibTextWidget items[16];
     s32 item_capacity;
     s32 item_count;
-    s32 unk13f0;
-    s32 unk13f4;
-    s32 unk13f8;
-    u8 unk13fc;
+    s32 selected_item;
+    s32 result;
+    s32 list_state;
+    u8 pad_port;
     u8 text_flag;
-    u8 unk13fe;
-    u8 unk13ff;
+    u8 can_cancel;
+    u8 keep_open;
     u8 show_frame;
     u8 show_cursor;
     u8 show_marker;
     u8 show_markers;
-    u8 unk1404;
+    u8 destroy_on_close;
 };
 
 #endif

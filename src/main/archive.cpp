@@ -243,8 +243,8 @@ void resident_archive_worker_set_system_files(ResidentArchiveWorker* worker, Res
     worker->system_files[1] = second;
     worker->system_files[2] = third;
     worker->system_files[3] = fourth;
-    memset_guess(worker->icon_header, 0, sizeof(ResidentHddIconHeader));
-    strcpy_guess(worker->icon_header->magic, g_hdd_icon_magic);
+    memset(worker->icon_header, 0, sizeof(ResidentHddIconHeader));
+    strcpy(worker->icon_header->magic, g_hdd_icon_magic);
     worker->icon_header->files[0].offset = sizeof(ResidentHddIconHeader);
     worker->icon_header->files[0].size = first_size;
     worker->icon_header->files[1].offset =
@@ -603,7 +603,7 @@ void ResidentArchiveWorker::run()
 
     if (unk14 == 0)
     {
-        strcpy_guess(path, g_hdd_partition_name);
+        strcpy(path, g_hdd_partition_name);
         append_decoded_name(path, g_hdd_partition_suffix);
         append_decoded_name(path, g_hdd_partition_suffix);
         (void)unk3c.wait();
@@ -685,7 +685,7 @@ void ResidentArchiveWorker::run()
         {
             case 1:
             {
-                strcpy_guess(path, g_hdd_partition_name);
+                strcpy(path, g_hdd_partition_name);
                 append_decoded_name(path, g_hdd_partition_suffix);
                 append_decoded_name(path, g_hdd_partition_suffix);
                 strcat(path, g_hdd_partition_options);
@@ -818,7 +818,7 @@ void ResidentArchiveWorker::run()
 
                 s32 zone_size = 0x2000;
 
-                strcpy_guess(path, g_hdd_partition_name);
+                strcpy(path, g_hdd_partition_name);
                 append_decoded_name(path, g_hdd_partition_suffix);
                 (void)unk3c.wait();
                 result = sceFormat(g_pfs_device, path, &zone_size, 4);
@@ -843,7 +843,7 @@ void ResidentArchiveWorker::run()
 
             case 2:
             {
-                strcpy_guess(path, g_hdd_partition_name);
+                strcpy(path, g_hdd_partition_name);
                 append_decoded_name(path, g_hdd_partition_suffix);
                 append_decoded_name(path, g_hdd_partition_suffix);
                 strcat(path, g_hdd_partition_options);
@@ -937,7 +937,7 @@ void ResidentArchiveWorker::run()
 
             case 3:
             {
-                strcpy_guess(path, g_hdd_partition_name);
+                strcpy(path, g_hdd_partition_name);
                 append_decoded_name(path, g_hdd_partition_suffix);
                 append_decoded_name(path, g_hdd_partition_suffix);
                 (void)unk3c.wait();
@@ -1018,7 +1018,7 @@ void ResidentArchiveWorker::run()
                 sceMkdir(g_pfs_resource_directory, 0x1ED);
                 (void)unk3c.signal();
 
-                strcpy_guess(path, g_pfs_mount);
+                strcpy(path, g_pfs_mount);
                 append_decoded_name(path, g_navigator_file_name_1);
                 (void)unk3c.wait();
                 s32 fd = sceOpen(path, 0x602, 0x1ED);
@@ -1049,7 +1049,7 @@ void ResidentArchiveWorker::run()
                 sceClose(fd);
                 (void)unk3c.signal();
 
-                strcpy_guess(path, g_pfs_mount);
+                strcpy(path, g_pfs_mount);
                 append_decoded_name(path, g_navigator_file_name_2);
                 (void)unk3c.wait();
                 fd = sceOpen(path, 0x602, 0x1ED);
@@ -1080,7 +1080,7 @@ void ResidentArchiveWorker::run()
                 sceClose(fd);
                 (void)unk3c.signal();
 
-                strcpy_guess(path, g_pfs_mount);
+                strcpy(path, g_pfs_mount);
                 append_decoded_name(path, g_navigator_file_name_3);
                 (void)unk3c.wait();
                 fd = sceOpen(path, 0x602, 0x1ED);
@@ -1282,7 +1282,7 @@ void ResidentArchiveWorker::run()
                     break;
                 }
 
-                strcpy_guess(path, g_hdd_partition_name);
+                strcpy(path, g_hdd_partition_name);
                 append_decoded_name(path, g_hdd_partition_suffix);
                 append_decoded_name(path, g_hdd_partition_suffix);
                 strcat(path, g_hdd_partition_options);
@@ -3203,7 +3203,7 @@ s32 resident_archive_get_clock(ResidentArchive* archive, ResidentClock* clock)
 void resident_archive_start_disc(ResidentArchive* archive)
 {
     sceCdInit(0);
-    void* stack = malloc_guess(0x1000);
+    void* stack = malloc(0x1000);
     sceCdInitEeCB(0x24, stack, 0x1000);
     archive->cd_callback_stack = stack;
     sceCdMmode(2);

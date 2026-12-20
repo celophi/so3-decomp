@@ -15,11 +15,11 @@
 
 /**
  * @brief Find an item type's category record by its one-based item type.
- * @param state Resident item inventory.
+ * @param state Game state.
  * @param item_type One-based item type.
  * @return Record, or null when the item type is out of range.
  */
-static inline ItemCreationCategoryRecord* script_item_type_record(ResidentObject1B64F8* state, u16 item_type)
+static inline ItemCreationCategoryRecord* script_item_type_record(LibGameState* state, u16 item_type)
 {
     u8 valid = item_type > 0 && item_type < 751;
 
@@ -87,13 +87,13 @@ s32 FieldScript::store_party_size(u32 count)
 
 /**
  * @brief Find an item allocation by its one-based ID.
- * @param state Resident item inventory.
+ * @param state Game state.
  * @param identifier Allocation ID.
  * @return Allocation, or null when the ID is out of range.
  */
-static inline ItemCreationAllocationRecord* script_allocation(ResidentObject1B64F8* state, s16 identifier)
+static inline ItemCreationAllocationRecord* script_allocation(LibGameState* state, s16 identifier)
 {
-    u8 valid = identifier > 0 && identifier < 3001;
+    u8 valid = identifier > 0 && identifier < LIB_ALLOCATION_COUNT + 1;
 
     if (valid)
     {
@@ -831,12 +831,12 @@ s32 FieldScript::swap_party_slot(s32 slot, s32 character_id)
         if (records[i].stat_limit_type == 0 && records[i].character_id == character_id)
         {
             resident_heap_do_nothing();
-            memcpy_guess((void*)(EE_SCRATCHPAD + 0xC4), &records[slot], sizeof(LibCharacterRecord));
-            memcpy_guess((void*)(EE_SCRATCHPAD + 0x188), &equipment[slot], sizeof(LibCharacterEquipment));
-            memcpy_guess(&records[slot], &records[i], sizeof(LibCharacterRecord));
-            memcpy_guess(&equipment[slot], &equipment[i], sizeof(LibCharacterEquipment));
-            memcpy_guess(&records[i], (void*)(EE_SCRATCHPAD + 0xC4), sizeof(LibCharacterRecord));
-            memcpy_guess(&equipment[i], (void*)(EE_SCRATCHPAD + 0x188), sizeof(LibCharacterEquipment));
+            memcpy((void*)(EE_SCRATCHPAD + 0xC4), &records[slot], sizeof(LibCharacterRecord));
+            memcpy((void*)(EE_SCRATCHPAD + 0x188), &equipment[slot], sizeof(LibCharacterEquipment));
+            memcpy(&records[slot], &records[i], sizeof(LibCharacterRecord));
+            memcpy(&equipment[slot], &equipment[i], sizeof(LibCharacterEquipment));
+            memcpy(&records[i], (void*)(EE_SCRATCHPAD + 0xC4), sizeof(LibCharacterRecord));
+            memcpy(&equipment[i], (void*)(EE_SCRATCHPAD + 0x188), sizeof(LibCharacterEquipment));
             return 1;
         }
     }
@@ -849,14 +849,14 @@ s32 FieldScript::swap_party_slot(s32 slot, s32 character_id)
         if (saved_records[i].stat_limit_type == 0 && saved_records[i].character_id == character_id)
         {
             resident_heap_do_nothing();
-            memcpy_guess((void*)(EE_SCRATCHPAD + 0xC4), &records[slot], sizeof(LibCharacterRecord));
-            memcpy_guess((void*)(EE_SCRATCHPAD + 0x188), &equipment[slot], sizeof(LibCharacterEquipment));
-            memcpy_guess(&records[slot], &saved_records[i], sizeof(LibCharacterRecord));
+            memcpy((void*)(EE_SCRATCHPAD + 0xC4), &records[slot], sizeof(LibCharacterRecord));
+            memcpy((void*)(EE_SCRATCHPAD + 0x188), &equipment[slot], sizeof(LibCharacterEquipment));
+            memcpy(&records[slot], &saved_records[i], sizeof(LibCharacterRecord));
             // TODO: reserve->reserve_equipment[i] adds the base before the index; only the byte offset adds it after.
-            memcpy_guess(&equipment[slot], &((LibCharacterEquipment*)((u8*)reserve + 0xCF90))[i],
+            memcpy(&equipment[slot], &((LibCharacterEquipment*)((u8*)reserve + 0xCF90))[i],
                          sizeof(LibCharacterEquipment));
-            memcpy_guess(&saved_records[i], (void*)(EE_SCRATCHPAD + 0xC4), sizeof(LibCharacterRecord));
-            memcpy_guess(&((LibCharacterEquipment*)((u8*)reserve + 0xCF90))[i], (void*)(EE_SCRATCHPAD + 0x188),
+            memcpy(&saved_records[i], (void*)(EE_SCRATCHPAD + 0xC4), sizeof(LibCharacterRecord));
+            memcpy(&((LibCharacterEquipment*)((u8*)reserve + 0xCF90))[i], (void*)(EE_SCRATCHPAD + 0x188),
                          sizeof(LibCharacterEquipment));
             return 1;
         }
@@ -963,8 +963,8 @@ void FieldScript::remove_from_party(s32 character_id)
                 return;
             }
 
-            memcpy_guess(&saved_records[free_index], &records[i], sizeof(LibCharacterRecord));
-            memcpy_guess(&saved_equipment[free_index], &equipment[i], sizeof(LibCharacterEquipment));
+            memcpy(&saved_records[free_index], &records[i], sizeof(LibCharacterRecord));
+            memcpy(&saved_equipment[free_index], &equipment[i], sizeof(LibCharacterEquipment));
             lib_init_character(&records[i], &equipment[i], 0);
             break;
         }
@@ -987,8 +987,8 @@ void FieldScript::remove_from_party(s32 character_id)
         {
             if (records[i].character_id == 1)
             {
-                memcpy_guess(records, &records[i], sizeof(LibCharacterRecord));
-                memcpy_guess(equipment, &equipment[i], sizeof(LibCharacterEquipment));
+                memcpy(records, &records[i], sizeof(LibCharacterRecord));
+                memcpy(equipment, &equipment[i], sizeof(LibCharacterEquipment));
                 lib_init_character(&records[i], &equipment[i], 0);
                 found = true;
                 break;
@@ -1003,8 +1003,8 @@ void FieldScript::remove_from_party(s32 character_id)
 
     if (!found)
     {
-        memcpy_guess(records, &records[replacement], sizeof(LibCharacterRecord));
-        memcpy_guess(equipment, &equipment[replacement], sizeof(LibCharacterEquipment));
+        memcpy(records, &records[replacement], sizeof(LibCharacterRecord));
+        memcpy(equipment, &equipment[replacement], sizeof(LibCharacterEquipment));
         lib_init_character(&records[replacement], &equipment[replacement], 0);
     }
 
@@ -1012,7 +1012,7 @@ void FieldScript::remove_from_party(s32 character_id)
 }
 
 /**
- * @brief Take the character in the next script word (1 to 10) out of the party and clear its inventor state.
+ * @brief Take the character in the next script word (1 to 10) out of the party and of the inventor list.
  * @param count Number of command operand words.
  * @return Always 1.
  */
@@ -1026,6 +1026,6 @@ s32 FieldScript::remove_character_from_party(u32 count)
     }
 
     remove_from_party(character_id);
-    script_set_inventor_state(party_inventor_id(character_id), 0);
+    script_set_inventor_contract(party_inventor_id(character_id), LIB_INVENTOR_NOT_MET);
     return 1;
 }

@@ -13,7 +13,7 @@
 
 extern FieldMenuRuntime* g_menu_runtime;
 
-void func_466E40(void* point, float x, float y, float scale);
+void lib_set_move_target(void* point, float x, float y, float scale);
 
 static const float CURSOR_GLIDE_SECONDS = 0.05f;
 
@@ -48,7 +48,7 @@ s32 select_coordinate_node(FieldCoordinateSelection* object, s32 index, s32 dire
     }
     else
     {
-        func_466E40(object->point40, node->x, node->y, CURSOR_GLIDE_SECONDS);
+        lib_set_move_target(object->point40, node->x, node->y, CURSOR_GLIDE_SECONDS);
         field_play_menu_sound(g_menu_runtime->manager, MENU_SOUND_CURSOR);
     }
 

@@ -18,7 +18,7 @@
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "sdk/main/libc_guess_0013C948.h"
 
-extern ResidentObject1B64F8* g_game_state;
+extern LibGameState* g_game_state;
 
 /** Per-level rows of six learned codes, picked by a slot's row index. */
 extern const u8* D_004EC22C[];
@@ -269,7 +269,7 @@ void LibBattleSetup::func_003F4BF0()
         out->file_key = entry->file_key;
     }
 
-    memcpy_guess(buffer, sorted, sizeof(sorted));
+    memcpy(buffer, sorted, sizeof(sorted));
 }
 
 /** @brief Copy the buffer's three records into resident entries 2 and 3. */
@@ -281,8 +281,8 @@ void LibBattleSetup::func_003F4DE0()
 
     for (s32 i = 0; i < 3; i++)
     {
-        memcpy_guess(first, buffer->unk0E0[i], 0xC4);
-        memcpy_guess(second, buffer->unk32C[i], 0x114);
+        memcpy(first, buffer->unk0E0[i], 0xC4);
+        memcpy(second, buffer->unk32C[i], 0x114);
         first += 0xC4;
         second += 0x114;
     }
@@ -377,8 +377,8 @@ void LibBattleSetup::prepare(s32 id, s32 kind, s32 area, u8 flags)
 
             for (s32 i = 0; i < 3; i++)
             {
-                memcpy_guess(data->unk0E0[i], records, 0xC4);
-                memcpy_guess(data->unk32C[i], equipment, 0x114);
+                memcpy(data->unk0E0[i], records, 0xC4);
+                memcpy(data->unk32C[i], equipment, 0x114);
 
                 if (i < members)
                 {
@@ -399,18 +399,18 @@ void LibBattleSetup::prepare(s32 id, s32 kind, s32 area, u8 flags)
             {
                 if (i < 3)
                 {
-                    memcpy_guess(data->unk0E0[i], records, 0xC4);
-                    memcpy_guess(data->unk32C[i], equipment, 0x114);
+                    memcpy(data->unk0E0[i], records, 0xC4);
+                    memcpy(data->unk32C[i], equipment, 0x114);
                     func_003F9860(party, i, (s32)records, (s32)equipment);
                 }
 
                 if (records->character_id == 1)
                 {
-                    strcpy_guess(names[0], equipment->character_name);
+                    strcpy(names[0], equipment->character_name);
                 }
                 else if (records->character_id == 2)
                 {
-                    strcpy_guess(names[1], equipment->character_name);
+                    strcpy(names[1], equipment->character_name);
                 }
 
                 records++;
@@ -479,7 +479,7 @@ void LibBattleSetup::prepare(s32 id, s32 kind, s32 area, u8 flags)
             if (record != 0)
             {
                 u16 index = record->definition_index();
-                weapon = (u16)D_001B64F0[index].weapon_variant;
+                weapon = (u16)g_item_catalog[index].weapon_variant;
 
                 if (!(weapon < count) || weapon <= -1)
                 {
@@ -721,7 +721,7 @@ void LibBattleSetup::prepare(s32 id, s32 kind, s32 area, u8 flags)
 static inline void reset_buffer(LibBattleSetup* object)
 {
     object->buffer = reinterpret_cast<LibBattleSetupData*>(object->unk00 + ((TIMER0_COUNT + resident_next_random_word()) & 0xF) * 16);
-    memset_guess(object->buffer, 0, sizeof(LibBattleSetupData));
+    memset(object->buffer, 0, sizeof(LibBattleSetupData));
     LibBattleFile* entry = object->buffer->entries;
 
     for (s32 i = 0; i < 0x1A; i++, entry++)

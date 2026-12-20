@@ -48,63 +48,63 @@ s32 LibMemoryCard::func_slot1C()
     return 4;
 }
 
-/** @brief Set unk54 and every unk2c entry to -1. */
-void LibMemoryCard::func_00431730()
+/** @brief Forget every recorded read size and stop recording. */
+void LibMemoryCard::reset_read_sizes()
 {
-    unk54 = -1;
+    read_size_index = -1;
 
-    for (s32 i = 0; i < 10; i++)
+    for (s32 i = 0; i < LIB_MEMORY_CARD_READ_SIZE_COUNT; i++)
     {
-        unk2c[i] = -1;
+        read_sizes[i] = -1;
     }
 }
 
 /**
- * @brief Read an unk2c entry.
- * @param index Entry index; the check lets 10 through, which reads unk54.
- * @return The entry, or -1 when the index is out of range.
+ * @brief Get a recorded read size.
+ * @param index Index the size was recorded under; the check lets 10 through, which reads the record index.
+ * @return Byte count of that read, or -1 when the index is out of range or nothing was recorded.
  */
-s32 LibMemoryCard::func_00431770(s32 index)
+s32 LibMemoryCard::get_read_size(s32 index)
 {
     if (index < 0)
     {
         return -1;
     }
 
-    if (index > 10)
+    if (index > LIB_MEMORY_CARD_READ_SIZE_COUNT)
     {
         return -1;
     }
 
-    return unk2c[index];
+    return read_sizes[index];
 }
 
 /**
- * @brief Store a value from 0 to 10 in unk54.
- * @param value Value to store.
- * @return 1 once stored, 0 when the value is out of range.
+ * @brief Record the byte count of the next file read under an index.
+ * @param index Index from 0 to 10; zero records nothing.
+ * @return 1 once set, 0 when the index is out of range.
  */
-s32 LibMemoryCard::func_004317B0(s32 value)
+s32 LibMemoryCard::record_next_read_size(s32 index)
 {
-    if (value < 0)
+    if (index < 0)
     {
         return 0;
     }
 
-    if (value > 10)
+    if (index > LIB_MEMORY_CARD_READ_SIZE_COUNT)
     {
         return 0;
     }
 
-    unk54 = value;
+    read_size_index = index;
     return 1;
 }
 
 /** Separator between a card directory and a file name. */
-extern char D_00505930[];
+extern char g_lib_card_path_separator[];
 
 /**
- * @brief Move a slot to its next step when its card command succeeded, or to status 0x10 when it failed.
+ * @brief Move a slot to its next step when its card command succeeded, or back to its card check when it failed.
  * @param record Slot record.
  */
 static inline void lib_card_step(LibMemoryCardSlot* record)
@@ -115,26 +115,26 @@ static inline void lib_card_step(LibMemoryCardSlot* record)
     }
     else
     {
-        record->status = 0x10;
+        record->status = LIB_MEMORY_CARD_STATUS_DONE;
     }
 }
 
 /**
- * @brief Advance a slot's file read: open, seek, read, close, then the next file of the request.
+ * @brief Advance a slot's file read: open, seek, read, close each file of the request.
  * @param record Slot record to advance.
  */
-void LibMemoryCard::func_004317F0(LibMemoryCardSlot* record)
+void LibMemoryCard::update_read(LibMemoryCardSlot* record)
 {
-    LibCardFileBuffer* file = &record->request->files[record->unk44];
+    LibCardFileBuffer* file = &record->request->files[record->file_index];
     s32 config = record->config;
     s32 slot = config & 0xF;
 
     switch (record->status & 0xF)
     {
     case 0:
-        memset_guess(record->name, 0, sizeof(record->name));
-        strcpy_guess(record->name, record->request->directory);
-        strcat(record->name, D_00505930);
+        memset(record->name, 0, sizeof(record->name));
+        strcpy(record->name, record->request->directory);
+        strcat(record->name, g_lib_card_path_separator);
         strcat(record->name, file->name);
         record->result = sceMcOpen(config >> 4, slot, record->name, SCE_RDONLY);
         lib_card_step(record);
@@ -169,10 +169,10 @@ void LibMemoryCard::func_004317F0(LibMemoryCardSlot* record)
         {
             if (record->result >= 0)
             {
-                if (unk54 > 0)
+                if (read_size_index > 0)
                 {
-                    unk2c[unk54] = record->result;
-                    unk54 = 0;
+                    read_sizes[read_size_index] = record->result;
+                    read_size_index = 0;
                 }
 
                 record->result = sceMcClose(record->fd);
@@ -185,14 +185,14 @@ void LibMemoryCard::func_004317F0(LibMemoryCardSlot* record)
     case 4:
         if (sceMcSync(1, 0, &record->result))
         {
-            if (record->unk44 == record->request->file_count - 1)
+            if (record->file_index == record->request->file_count - 1)
             {
-                record->status = 0x18;
+                record->status = LIB_MEMORY_CARD_STATUS_FINISHING;
             }
             else
             {
-                record->unk44++;
-                record->status = 0x30;
+                record->file_index++;
+                record->status = LIB_MEMORY_CARD_OP_READ;
             }
         }
 
@@ -205,9 +205,9 @@ void LibMemoryCard::func_004317F0(LibMemoryCardSlot* record)
  *        file; a file without data only has its size reserved by seeking.
  * @param record Slot record to advance.
  */
-void LibMemoryCard::func_00431AB0(LibMemoryCardSlot* record)
+void LibMemoryCard::update_write(LibMemoryCardSlot* record)
 {
-    LibCardFileBuffer* file = &record->request->files[record->unk44];
+    LibCardFileBuffer* file = &record->request->files[record->file_index];
     s32 config = record->config;
     s32 slot = config & 0xF;
 
@@ -225,7 +225,7 @@ void LibMemoryCard::func_00431AB0(LibMemoryCardSlot* record)
         {
             if (record->result >= 0)
             {
-                record->result = sceMcChdir(config >> 4, slot, D_00505930, 0);
+                record->result = sceMcChdir(config >> 4, slot, g_lib_card_path_separator, 0);
             }
             else if (record->result == -4)
             {
@@ -241,9 +241,9 @@ void LibMemoryCard::func_00431AB0(LibMemoryCardSlot* record)
         {
             if (record->result >= 0)
             {
-                memset_guess(record->name, 0, sizeof(record->name));
-                strcpy_guess(record->name, record->request->directory);
-                strcat(record->name, D_00505930);
+                memset(record->name, 0, sizeof(record->name));
+                strcpy(record->name, record->request->directory);
+                strcat(record->name, g_lib_card_path_separator);
                 strcat(record->name, file->name);
                 record->result = sceMcOpen(config >> 4, slot, record->name, open_mode);
             }
@@ -299,15 +299,15 @@ void LibMemoryCard::func_00431AB0(LibMemoryCardSlot* record)
     case 6:
         if (sceMcSync(1, 0, &record->result))
         {
-            if (record->unk44 == record->request->file_count - 1)
+            if (record->file_index == record->request->file_count - 1)
             {
-                record->status = 0x18;
-                unk28 = 1;
+                record->status = LIB_MEMORY_CARD_STATUS_FINISHING;
+                write_finished = 1;
             }
             else
             {
-                record->unk44++;
-                record->status = 0x42;
+                record->file_index++;
+                record->status = LIB_MEMORY_CARD_OP_WRITE + 2;
             }
         }
 
@@ -315,42 +315,42 @@ void LibMemoryCard::func_00431AB0(LibMemoryCardSlot* record)
     }
 }
 
-/** @brief Advance the current slot's command; a card command that fails to start sets the slot's status to 0x18. */
+/** @brief Advance the current slot's command; a card command that fails to start finishes the operation at once. */
 void LibMemoryCard::update()
 {
-    LibMemoryCardSlot* record = &slots[unk1e];
+    LibMemoryCardSlot* record = &slots[polled_slot];
     s32 slot = record->config & 0xF;
 
     switch (record->status & ~0xF)
     {
-    case 0x10:
-        func_00432090(record);
+    case LIB_MEMORY_CARD_STATUS_DONE:
+        update_card_check(record);
         break;
-    case 0x20:
+    case LIB_MEMORY_CARD_OP_FORMAT:
         if (sceMcFormat(record->config >> 4, slot) == 0)
         {
-            record->status = 0x18;
+            record->status = LIB_MEMORY_CARD_STATUS_FINISHING;
         }
 
         break;
-    case 0x30:
-        func_004317F0(record);
+    case LIB_MEMORY_CARD_OP_READ:
+        update_read(record);
         break;
-    case 0x40:
-        func_00431AB0(record);
+    case LIB_MEMORY_CARD_OP_WRITE:
+        update_write(record);
         break;
-    case 0x60:
-        if (sceMcGetDir(record->config >> 4, slot, record->name, record->unk7C, record->unk78,
-                        reinterpret_cast<void*>((reinterpret_cast<u32>(record->buffer) + 0x3F) & ~0x3F)) == 0)
+    case LIB_MEMORY_CARD_OP_GET_DIR:
+        if (sceMcGetDir(record->config >> 4, slot, record->name, record->directory_mode, record->count_or_flags,
+                        reinterpret_cast<void*>((reinterpret_cast<u32>(record->entries) + 0x3F) & ~0x3F)) == 0)
         {
-            record->status = 0x18;
+            record->status = LIB_MEMORY_CARD_STATUS_FINISHING;
         }
 
         break;
-    case 0xC0:
-        if (sceMcSetFileInfo(record->config >> 4, slot, record->name, record->buffer, record->unk78) == 0)
+    case LIB_MEMORY_CARD_OP_SET_FILE_INFO:
+        if (sceMcSetFileInfo(record->config >> 4, slot, record->name, record->entries, record->count_or_flags) == 0)
         {
-            record->status = 0x18;
+            record->status = LIB_MEMORY_CARD_STATUS_FINISHING;
         }
 
         break;
@@ -375,7 +375,7 @@ static inline LibMemoryCardSlot* lib_memory_card_idle_slot(LibMemoryCard* card, 
 
     record = &card->slots[slot];
 
-    if (record->card_state != LIB_MEMORY_CARD_STATE_READY)
+    if (record->card_type != LIB_MEMORY_CARD_TYPE_PS2)
     {
         return 0;
     }
@@ -411,15 +411,16 @@ static inline void lib_memory_card_start_operation(LibMemoryCardSlot* record, u8
 }
 
 /**
- * @brief Start looking for a file on the card in a slot.
+ * @brief Start listing the card directory entries that match a name (sceMcGetDir) in a slot; the result is the number
+ *        of entries read.
  * @param slot Slot index.
- * @param name File to look for.
- * @param unk7C Stored in the slot at 0x7C.
- * @param unk78 Stored in the slot at 0x78.
- * @param buffer Buffer the probe reads into; it is aligned to 64 bytes first.
+ * @param pattern Directory or file name pattern.
+ * @param mode Zero to start a listing, nonzero to continue it.
+ * @param max_entries Most entries to read.
+ * @param entries Entry table the listing goes to; it is aligned to 64 bytes first.
  * @return 0 once started, -1 when the slot can't start an operation.
  */
-s32 LibMemoryCard::probe_file(u32 slot, const char* name, s32 unk7C, s32 unk78, u8* buffer)
+s32 LibMemoryCard::start_list_directory(u32 slot, const char* pattern, s32 mode, s32 max_entries, u8* entries)
 {
     LibMemoryCardSlot* record = lib_memory_card_idle_slot(this, slot);
 
@@ -428,12 +429,12 @@ s32 LibMemoryCard::probe_file(u32 slot, const char* name, s32 unk7C, s32 unk78, 
         return -1;
     }
 
-    lib_memory_card_start_operation(record, LIB_MEMORY_CARD_OP_PROBE_FILE);
+    lib_memory_card_start_operation(record, LIB_MEMORY_CARD_OP_GET_DIR);
     record->result = 0;
-    record->buffer = reinterpret_cast<u8*>((reinterpret_cast<u32>(buffer) + 63) & ~63);
-    record->unk78 = unk78;
-    record->unk7C = unk7C;
-    strncpy_guess(record->name, name, sizeof(record->name));
+    record->entries = reinterpret_cast<u8*>((reinterpret_cast<u32>(entries) + 63) & ~63);
+    record->count_or_flags = max_entries;
+    record->directory_mode = mode;
+    strncpy(record->name, pattern, sizeof(record->name));
     return 0;
 }
 
@@ -441,32 +442,32 @@ s32 LibMemoryCard::probe_file(u32 slot, const char* name, s32 unk7C, s32 unk78, 
  * @brief Advance a slot's card check: start reading the card info, wait for it, or wait for the running command.
  * @param record Slot record to advance.
  */
-void LibMemoryCard::func_00432090(LibMemoryCardSlot* record)
+void LibMemoryCard::update_card_check(LibMemoryCardSlot* record)
 {
     s32 result = -1;
     s32 config = record->config;
-    s32 port = config & 0xF;
+    s32 slot = config & 0xF;
 
     switch (record->status & 0xF)
     {
         case 0:
             if (!(record->state_flags & 1))
             {
-                if (!(record->state_flags & 4))
+                if (!(record->state_flags & LIB_MEMORY_CARD_SLOT_SAME_CARD))
                 {
-                    if (sceMcGetInfo(config >> 4, port, &record->card_state, &record->free_space, &record->formatted) == 0)
+                    if (sceMcGetInfo(config >> 4, slot, &record->card_type, &record->free_space, &record->formatted) == 0)
                     {
                         record->status++;
                     }
                 }
-                else if (sceMcGetInfo(config >> 4, port, &record->card_state, 0, 0) == 0)
+                else if (sceMcGetInfo(config >> 4, slot, &record->card_type, 0, 0) == 0)
                 {
                     record->status++;
                 }
             }
             else
             {
-                memset_guess(record, 0, sizeof(LibMemoryCardSlot));
+                memset(record, 0, sizeof(LibMemoryCardSlot));
             }
 
             break;
@@ -476,11 +477,11 @@ void LibMemoryCard::func_00432090(LibMemoryCardSlot* record)
             {
                 if (result == 0)
                 {
-                    record->state_flags |= 4;
+                    record->state_flags |= LIB_MEMORY_CARD_SLOT_SAME_CARD;
                 }
                 else
                 {
-                    record->state_flags &= ~4;
+                    record->state_flags &= ~LIB_MEMORY_CARD_SLOT_SAME_CARD;
                 }
 
                 if (!record->busy)
@@ -493,16 +494,16 @@ void LibMemoryCard::func_00432090(LibMemoryCardSlot* record)
                     record->busy = 0;
                 }
 
-                if (unk1e == 1 && !ready)
+                if (polled_slot == 1 && !ready)
                 {
                     ready = 1;
                 }
 
-                unk1e++;
+                polled_slot++;
 
-                if (unk1e >= 2)
+                if (polled_slot >= 2)
                 {
-                    unk1e = 0;
+                    polled_slot = 0;
                 }
             }
 
@@ -511,7 +512,7 @@ void LibMemoryCard::func_00432090(LibMemoryCardSlot* record)
         case 8:
             if (sceMcSync(1, 0, &record->result))
             {
-                record->state_flags &= ~4;
+                record->state_flags &= ~LIB_MEMORY_CARD_SLOT_SAME_CARD;
                 record->status = LIB_MEMORY_CARD_STATUS_DONE;
             }
 
@@ -559,12 +560,12 @@ s32 LibMemoryCard::get_result(s32 slot, s32* result)
 }
 
 /**
- * @brief Start a file transfer on the card in a slot.
+ * @brief Start reading a file request's files from the card in a slot.
  * @param slot Slot index.
- * @param request Files to transfer; the slot keeps the pointer until it finishes.
+ * @param request Files to read; the slot keeps the pointer until it finishes.
  * @return 0 once started, -1 when the slot can't start an operation.
  */
-s32 LibMemoryCard::start_transfer(u32 slot, LibCardFileRequest* request)
+s32 LibMemoryCard::start_read(u32 slot, LibCardFileRequest* request)
 {
     LibMemoryCardSlot* record = lib_memory_card_idle_slot(this, slot);
 
@@ -573,22 +574,22 @@ s32 LibMemoryCard::start_transfer(u32 slot, LibCardFileRequest* request)
         return -1;
     }
 
-    lib_memory_card_start_operation(record, LIB_MEMORY_CARD_OP_TRANSFER);
+    lib_memory_card_start_operation(record, LIB_MEMORY_CARD_OP_READ);
     record->result = 0;
-    record->unk44 = 0;
+    record->file_index = 0;
     record->request = request;
     return 0;
 }
 
 /**
- * @brief Start operation 0xC0 on the card in a slot for a named file.
+ * @brief Start changing a file's information (sceMcSetFileInfo) on the card in a slot.
  * @param slot Slot index.
  * @param name File name, copied into the slot.
- * @param unk78 Stored in the slot at 0x78.
- * @param buffer Stored as the slot's buffer, without aligning it.
+ * @param flags Which parts of the information to change.
+ * @param info New information, a directory entry; not aligned.
  * @return 0 once started, -1 when the slot can't start an operation.
  */
-s32 LibMemoryCard::func_004323E0(u32 slot, const char* name, s32 unk78, u8* buffer)
+s32 LibMemoryCard::start_set_file_info(u32 slot, const char* name, s32 flags, u8* info)
 {
     LibMemoryCardSlot* record = lib_memory_card_idle_slot(this, slot);
 
@@ -597,11 +598,11 @@ s32 LibMemoryCard::func_004323E0(u32 slot, const char* name, s32 unk78, u8* buff
         return -1;
     }
 
-    lib_memory_card_start_operation(record, LIB_MEMORY_CARD_OP_C0);
+    lib_memory_card_start_operation(record, LIB_MEMORY_CARD_OP_SET_FILE_INFO);
     record->result = 0;
-    record->buffer = buffer;
-    record->unk78 = unk78;
-    strncpy_guess(record->name, name, sizeof(record->name));
+    record->entries = info;
+    record->count_or_flags = flags;
+    strncpy(record->name, name, sizeof(record->name));
     return 0;
 }
 
@@ -622,17 +623,17 @@ s32 LibMemoryCard::start_write(u32 slot, LibCardFileRequest* request)
 
     lib_memory_card_start_operation(record, LIB_MEMORY_CARD_OP_WRITE);
     record->result = 0;
-    record->unk44 = 0;
+    record->file_index = 0;
     record->request = request;
     return 0;
 }
 
 /**
- * @brief Start operation 0x20 on the card in a slot.
+ * @brief Start formatting the card in a slot.
  * @param slot Slot index.
  * @return 0 once started, -1 when the slot can't start an operation.
  */
-s32 LibMemoryCard::func_004325A0(u32 slot)
+s32 LibMemoryCard::start_format(u32 slot)
 {
     LibMemoryCardSlot* record = lib_memory_card_idle_slot(this, slot);
 
@@ -641,7 +642,7 @@ s32 LibMemoryCard::func_004325A0(u32 slot)
         return -1;
     }
 
-    lib_memory_card_start_operation(record, LIB_MEMORY_CARD_OP_20);
+    lib_memory_card_start_operation(record, LIB_MEMORY_CARD_OP_FORMAT);
     record->result = 0;
     return 0;
 }
@@ -649,10 +650,10 @@ s32 LibMemoryCard::func_004325A0(u32 slot)
 /**
  * @brief Open a slot that isn't running anything: clear its record and mark it open.
  * @param slot Slot index.
- * @param enabled Low bit goes to bit 4 of the slot's config.
- * @param flags Low two bits go to bits 0-1 of the slot's config.
+ * @param port Card port; its low bit goes to bit 4 of the slot's config.
+ * @param card_slot Card slot on that port; its low two bits go to bits 0-1 of the slot's config.
  */
-void LibMemoryCard::open_slot(s32 slot, u32 enabled, u32 flags)
+void LibMemoryCard::open_slot(s32 slot, u32 port, u32 card_slot)
 {
     LibMemoryCardSlot* record;
 
@@ -668,8 +669,8 @@ void LibMemoryCard::open_slot(s32 slot, u32 enabled, u32 flags)
         return;
     }
 
-    memset_guess(record, 0, sizeof(LibMemoryCardSlot));
-    record->config = ((enabled & 1) << 4) | (flags & 3);
+    memset(record, 0, sizeof(LibMemoryCardSlot));
+    record->config = ((port & 1) << 4) | (card_slot & 3);
     record->status = LIB_MEMORY_CARD_STATUS_DONE;
     record->state_flags = LIB_MEMORY_CARD_SLOT_OPEN;
 }
@@ -705,10 +706,10 @@ s32 LibMemoryCard::init(LibUpdateList* list)
         return 0;
     }
 
-    memset_guess(slot_storage, 0, LIB_MEMORY_CARD_SLOT_COUNT * sizeof(LibMemoryCardSlot) + 64);
+    memset(slot_storage, 0, LIB_MEMORY_CARD_SLOT_COUNT * sizeof(LibMemoryCardSlot) + 64);
     slots = reinterpret_cast<LibMemoryCardSlot*>((reinterpret_cast<u32>(slot_storage) + 63) & ~63);
     initialized = 1;
-    unk1e = 0;
+    polled_slot = 0;
 
     if (list)
     {
@@ -747,14 +748,14 @@ LibMemoryCard::LibMemoryCard()
     slots = 0;
     slot_storage = 0;
     initialized = 0;
-    unk1e = 0;
+    polled_slot = 0;
     ready = 0;
     open_mode = SCE_CREAT | SCE_WRONLY;
-    unk28 = 0;
-    unk54 = -1;
+    write_finished = 0;
+    read_size_index = -1;
 
-    for (s32 i = 0; i < 10; i++)
+    for (s32 i = 0; i < LIB_MEMORY_CARD_READ_SIZE_COUNT; i++)
     {
-        unk2c[i] = -1;
+        read_sizes[i] = -1;
     }
 }

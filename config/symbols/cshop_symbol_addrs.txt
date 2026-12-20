@@ -197,7 +197,7 @@ position_grid = 0x0023CF50; // type:func allow_duplicated:True
 __dt__13LibTextWidgetFv = 0x004C8040; // type:func absolute:True allow_duplicated:True
 func_004C8040 = 0x004C8040; // type:func allow_duplicated:True
 D_00351FB0 = 0x00351FB0; // size:0x10
-lib_panel_set_colors__FP8LibPanelPC21LibWidgetColors4C5590 = 0x004C5590; // type:func allow_duplicated:True
+lib_panel_set_colors__FP8LibPanelPC14LibPanelColors = 0x004C5590; // type:func allow_duplicated:True
 __ct__9LibWidgetFv = 0x004C4960; // type:func absolute:True allow_duplicated:True
 __ct__13LibDrawWidgetFv = 0x00464B10; // type:func absolute:True allow_duplicated:True
 __ct__17FieldGridSelectorFv = 0x0023D170; // type:func absolute:True allow_duplicated:True
@@ -338,13 +338,13 @@ __vt__12LibContainer = 0x00178660; // absolute:True size:0xB4
 
 add_child__19FieldMenuControllerFPv = 0x00263FD0; // type:func absolute:True allow_duplicated:True
 
-__vt__33ItemCreationOptionResourceDisplay = 0x0015B240; // absolute:True allow_duplicated:True
+__vt__24FieldImageResourceWidget = 0x0015B240; // absolute:True allow_duplicated:True
 
-__dt__33ItemCreationOptionResourceDisplayFv = 0x002D65E0; // type:func absolute:True allow_duplicated:True
+__dt__24FieldImageResourceWidgetFv = 0x002D65E0; // type:func absolute:True allow_duplicated:True
 
-update_widget__33ItemCreationOptionResourceDisplayFv = 0x002D63F0; // type:func absolute:True allow_duplicated:True
+update_widget__24FieldImageResourceWidgetFv = 0x002D63F0; // type:func absolute:True allow_duplicated:True
 
-draw__33ItemCreationOptionResourceDisplayFv = 0x002D5DA0; // type:func absolute:True allow_duplicated:True
+draw__24FieldImageResourceWidgetFv = 0x002D5DA0; // type:func absolute:True allow_duplicated:True
 
 __vt__16LibMultilineText = 0x00174D90; // absolute:True allow_duplicated:True
 
@@ -357,12 +357,12 @@ draw__16LibMultilineTextFv = 0x0045F6B0; // type:func absolute:True allow_duplic
 __dla__FPv = 0x00100BE0; // type:func absolute:True allow_duplicated:True
 init_multiline_resource_rectangle__16LibMultilineTextFffffiiUiUi = 0x00461720; // type:func allow_duplicated:True
 
-clear_resources__33ItemCreationOptionResourceDisplayFv = 0x002D6410; // type:func absolute:True allow_duplicated:True
+clear_resources__24FieldImageResourceWidgetFv = 0x002D6410; // type:func absolute:True allow_duplicated:True
 replace_image = 0x002D5CF0; // type:func absolute:True allow_duplicated:True
 func_002D6410 = 0x002D6410; // type:func absolute:True allow_duplicated:True
 init_image_display = 0x002D6440; // type:func absolute:True allow_duplicated:True
 init_numeric_resource_rectangle__15LibNumberWidgetFffffUiiUc = 0x00464D90; // type:func absolute:True allow_duplicated:True
-init_image_display__33ItemCreationOptionResourceDisplayFffP19FieldResourceRecord = 0x002D6440; // type:func absolute:True allow_duplicated:True
+init_image_display__24FieldImageResourceWidgetFffP19FieldResourceRecord = 0x002D6440; // type:func absolute:True allow_duplicated:True
 
 __ct__9ShopStateFv = 0x00351570; // type:func
 func_00351570 = 0x00351570; // type:func absolute:True
@@ -566,3 +566,4 @@ set_windows_visible__19FieldMenuControllerFUi = 0x00263E20; // type:func absolut
 unused_slot_88__19FieldMenuControllerFv = 0x00263E80; // type:func absolute:True
 update_windows__19FieldMenuControllerFv = 0x00263E90; // type:func absolute:True
 delete_children__19FieldMenuControllerFv = 0x00264080; // type:func absolute:True
+g_item_catalog = 0x001B64F0; // type:func absolute:True

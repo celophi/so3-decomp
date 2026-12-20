@@ -162,9 +162,9 @@ void LibClass1727E0::build_packet(const void* matrix, void* context)
     {
         if (unk98)
         {
-            LibTextureRequest request;
+            LibImageInfo request;
             request.psm = psm;
-            request.size = (unk9d == 0 ? 4 : 2) * ((1 << width_log2) * (1 << height_log2));
+            request.data_size = (unk9d == 0 ? 4 : 2) * ((1 << width_log2) * (1 << height_log2));
             request.width = 1 << width_log2;
             request.height = 1 << height_log2;
             request.width_log2 = width_log2;
@@ -287,7 +287,7 @@ void LibClass1727E0::build_packet(const void* matrix, void* context)
     reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register0 = GIF_REGISTER_AD;
     cursor++;
     u32 base = (u32)(display->func_004DBC70() << 13) >> 8;
-    *cursor++ = (s64)(s32)(area->unk10 << 20 | (base | (area->width / 64) << 14) | 0x28000000) | (0x8000ULL << 16 | 6ULL << 32);
+    *cursor++ = (s64)(s32)(area->pixel_format << 20 | (base | (area->width / 64) << 14) | 0x28000000) | (0x8000ULL << 16 | 6ULL << 32);
     *cursor++ = GS_REGISTER_TEX0_1;
     *cursor++ = unkb4;
     *cursor++ = GS_REGISTER_RGBAQ;

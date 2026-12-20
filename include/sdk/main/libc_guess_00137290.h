@@ -51,13 +51,13 @@ void* memalign(u32 alignment, u32 size);
  * @param size Requested buffer size in bytes.
  * @return Allocated buffer, or null when allocation fails.
  */
-void* malloc_guess(u32 size);
+void* malloc(u32 size);
 
 /**
  * @brief newlib's free: release a C heap allocation.
  * @param ptr Allocation to release.
  */
-void free_guess(void* ptr);
+void free(void* ptr);
 
 /**
  * @brief newlib's memcmp: compare two byte ranges.

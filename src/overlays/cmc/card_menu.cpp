@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "overlays/cmc/cmc.h"
+#include "overlays/1067-00/field_settings.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "sdk/main/libc_guess_0013C948.h"
 #include "overlays/1067-00/field_duration.h"
@@ -29,7 +30,7 @@ static inline FieldDisplayScript* field_display()
     return g_field_context_ref->context->script;
 }
 
-extern FieldWindowRuntime* g_menu_runtime;
+extern FieldMenuRuntime* g_menu_runtime;
 
 extern LibVector4 g_default_bounding_sphere;
 
@@ -37,16 +38,6 @@ extern const char g_cmc_row_placeholder_text[];
 extern const char g_cmc_field_camera_name[];
 
 void func_420D20(LibMarker* object, u32 color);
-
-CmcRowRecord* get_save_header(FieldSaveData* object, s16 index);
-
-void set_save_number(FieldSaveData* object, s16 value, u8 flag);
-
-s32 set_owner(FieldSaveData* object, void* value);
-
-void is_header_valid(FieldSaveData* object, FieldSaveHeader* record);
-
-void add_save_header(FieldSaveData* object, FieldSaveHeader* record);
 
 
 extern LibUpdateList* g_update_list;
@@ -66,7 +57,7 @@ void func_4138E0(LibWidgetAggregate* object, s32 first, s32 second, s32 count);
  * @param slot Slot number, counting from zero.
  * @return The entry, or null when no entry has that slot.
  */
-CmcRowRecord* CardFileList::func_0034BB50(u16 slot)
+FieldSaveHeader* CardFileList::func_0034BB50(u16 slot)
 {
     s32 wanted = slot;
     u8 matched = 0;
@@ -78,14 +69,14 @@ CmcRowRecord* CardFileList::func_0034BB50(u16 slot)
 
         if (found != 0)
         {
-            if (found->unk4c != 0x65)
+            if (found->valid_mark != SAVE_HEADER_VALID_MARK)
             {
-                if (found->slot > 0 && found->slot < 0x2E)
+                if (found->save_number > 0 && found->save_number <= CARD_SLOT_COUNT)
                 {
                     found = 0;
                 }
             }
-            else if (wanted == found->slot - 1)
+            else if (wanted == found->save_number - 1)
             {
                 matched = 1;
                 break;
@@ -104,7 +95,7 @@ CmcRowRecord* CardFileList::func_0034BB50(u16 slot)
 /** @brief While a selection runs, finish it with the chosen index or a cancel, otherwise apply a pending index. */
 void CardFileList::update_state()
 {
-    if (unk4a4 != 0)
+    if (list_state != 0)
     {
         if (func_4135D0(&static_cast<LibWidgetAggregate&>(*this)))
         {
@@ -122,7 +113,7 @@ void CardFileList::update_state()
 
             if (result != 0)
             {
-                unk4a4 = 0;
+                list_state = 0;
                 return;
             }
 
@@ -138,10 +129,10 @@ void CardFileList::update_state()
         return;
     }
 
-    if (unk318 != 0)
+    if (refresh_pending != 0)
     {
         refresh_rows(top_row);
-        unk318 = 0;
+        refresh_pending = 0;
     }
 }
 
@@ -203,7 +194,7 @@ void CardFileList::notify_index(s32 index)
  */
 void CardFileList::arrange_rows(float value)
 {
-    for (s32 index = 0; index < unk4a0; index++)
+    for (s32 index = 0; index < row_count; index++)
     {
         static_cast<CardListRow*>(rows[index])->position_row(this, 0.0f, value);
         value += 64.0f;
@@ -216,7 +207,7 @@ void CardFileList::arrange_rows(float value)
  */
 void CardFileList::refresh_rows(s32 index)
 {
-    for (s32 row_index = 0; row_index < unk4a0; index++, row_index++)
+    for (s32 row_index = 0; row_index < row_count; index++, row_index++)
     {
         CardListRow* row = static_cast<CardListRow*>(rows[row_index]);
 
@@ -352,11 +343,11 @@ s32 CardFileList::func_0034C460()
 
         if (found != 0)
         {
-            if (found->unk4c != 0x65)
+            if (found->valid_mark != SAVE_HEADER_VALID_MARK)
             {
-                s32 slot = found->slot;
+                s32 slot = found->save_number;
 
-                if (slot > 0 && slot < 0x2E)
+                if (slot > 0 && slot <= CARD_SLOT_COUNT)
                 {
                     unk4c6[slot - 1] = 5;
                     entries[slot - 1] = 0;
@@ -365,7 +356,7 @@ s32 CardFileList::func_0034C460()
             }
             else
             {
-                s32 slot = found->slot;
+                s32 slot = found->save_number;
                 unk4c6[slot - 1] = 3;
                 entries[slot - 1] = found;
                 unk5a8[index] = slot;
@@ -375,7 +366,7 @@ s32 CardFileList::func_0034C460()
 
     s32 remaining = unk4c4 - unk4c0;
 
-    for (s32 index = 0; index < 45; index++)
+    for (s32 index = 0; index < CARD_SLOT_COUNT; index++)
     {
         u8* state = &unk4c6[index];
 
@@ -406,7 +397,7 @@ s32 CardFileList::func_0034C460()
  */
 s32 CardFileList::func_0034C5D0(u32 associated, s32 count, s32 unused)
 {
-    controller = static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14);
+    controller = static_cast<CardMenuController*>(g_menu_runtime->manager->controller);
 
     if (controller == 0)
     {
@@ -421,14 +412,14 @@ s32 CardFileList::func_0034C5D0(u32 associated, s32 count, s32 unused)
     resource_source = associated;
     lib_container_init(this, 0x12, 40.0f, 140.0f, 0, 0.0f, 0);
     type_id = 0x6FF6;
-    unk490 = 40.0f;
-    unk494 = 140.0f;
-    unk498 = 574.0f;
-    unk49c = 256.0f;
-    s32 visible_rows = unk49c / 64.0f;
-    unk4a0 = visible_rows + 2;
+    list_x = 40.0f;
+    list_y = 140.0f;
+    list_width = 574.0f;
+    list_height = 256.0f;
+    s32 visible_rows = list_height / 64.0f;
+    row_count = visible_rows + 2;
 
-    if (unk4a0 <= 0 || unk4a0 > 0x2D)
+    if (row_count <= 0 || row_count > CARD_SLOT_COUNT)
     {
         return 0;
     }
@@ -445,7 +436,7 @@ s32 CardFileList::func_0034C5D0(u32 associated, s32 count, s32 unused)
         rows[index] = 0;
     }
 
-    for (s32 index = 0; index < unk4a0; index++)
+    for (s32 index = 0; index < row_count; index++)
     {
         void* row = create_row(index);
 
@@ -505,7 +496,7 @@ s32 CardFileList::func_0034C5D0(u32 associated, s32 count, s32 unused)
         func_4138E0(&static_cast<LibWidgetAggregate&>(*this), 0, 0, entry_count);
     }
 
-    unk4a4 = 3;
+    list_state = 3;
     func_0034C460();
     return 1;
 }
@@ -521,7 +512,7 @@ void CardFileList::func_0034C970()
     unk4c2 = 0;
     unk4c4 = 0;
 
-    for (s32 index = 0; index < 45; index++)
+    for (s32 index = 0; index < CARD_SLOT_COUNT; index++)
     {
         unk4c6[index] = 6;
         entries[index] = 0;
@@ -736,16 +727,16 @@ void CardFileRow::refresh_row(void* owner, s32 index)
 {
     FieldDuration duration;
     CardFileList* list = static_cast<CardFileList*>(owner);
-    CmcRowRecord* record;
+    FieldSaveHeader* record;
     u32 source = list->resource_source;
     lib_text_set_resource(&first_text, source, index + 2801, 0);
     record = list->func_0034BB50(static_cast<u16>(index));
 
     if (unk04 == 3)
     {
-        string_widget.text = &record->display_text;
+        string_widget.text = record->name;
         string_widget.needs_redraw = 1;
-        duration.set_seconds(record->elapsed_seconds);
+        duration.set_seconds(record->play_seconds);
         numbers[0].numeric_value = duration.hour_digit(0);
         numbers[0].needs_redraw = 1;
         numbers[1].numeric_value = duration.minute_digit(2);
@@ -756,9 +747,9 @@ void CardFileRow::refresh_row(void* owner, s32 index)
         numbers[3].needs_redraw = 1;
         numbers[4].numeric_value = duration.second_digit(1);
         numbers[4].needs_redraw = 1;
-        lib_text_set_resource(&second_text, source, record->text_resource_key + 1, 0);
+        lib_text_set_resource(&second_text, source, record->map_index + 1, 0);
 
-        if (record->sealed_flag == 1)
+        if (record->game_cleared == 1)
         {
             third_text.enabled = 1;
         }
@@ -805,7 +796,7 @@ void CardFileRow::refresh_row(void* owner, s32 index)
         array_text[1].enabled = 1;
         second_text.enabled = 1;
 
-        if (record->sealed_flag == 1)
+        if (record->game_cleared == 1)
         {
             third_text.enabled = 1;
         }
@@ -888,11 +879,11 @@ u8 CardSlotEmptyWindow::on_cancel()
 u8 CardSlotEmptyWindow::on_confirm()
 {
     FieldMenuWindow::set_lists_visible(0, 0x7F);
-    FieldMenuController* callbacks = g_menu_runtime->unk10->unk14;
+    FieldMenuController* callbacks = g_menu_runtime->manager->controller;
     callbacks->set_focus_window(get_parent_window());
     static_cast<FieldMenuWindow*>(get_parent_window())->set_lists_visible(1, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(9001);
+    field_queue_window_removal(g_menu_runtime->manager, this);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(9001);
     return 1;
 }
 
@@ -943,11 +934,11 @@ u8 CardErrorWindow::on_cancel()
 u8 CardErrorWindow::on_confirm()
 {
     set_lists_visible(0, 0x7F);
-    FieldMenuController* callbacks = g_menu_runtime->unk10->unk14;
+    FieldMenuController* callbacks = g_menu_runtime->manager->controller;
     callbacks->set_focus_window(get_parent_window());
     static_cast<FieldMenuWindow*>(get_parent_window())->set_lists_visible(1, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(9001);
+    field_queue_window_removal(g_menu_runtime->manager, this);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(9001);
     return 1;
 }
 
@@ -993,9 +984,9 @@ void CardVerifyWindow::func_0034E230()
 
     window->create_widgets(get_resource_slot());
     window->set_parent_window(get_parent_window());
-    g_menu_runtime->unk10->unk14->add_child(window);
-    g_menu_runtime->unk10->unk14->set_focus_window(window);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232C);
+    g_menu_runtime->manager->controller->add_child(window);
+    g_menu_runtime->manager->controller->set_focus_window(window);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232C);
 
     if (unka8 != 0)
     {
@@ -1036,12 +1027,12 @@ s32 CardVerifyWindow::func_0034E3B0()
             break;
         }
 
-        static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232E);
+        static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232E);
     }
 
     window->set_parent_window(static_cast<FieldMenuWindow*>(get_parent_window())->get_parent_window());
-    g_menu_runtime->unk10->unk14->set_focus_window(window);
-    g_menu_runtime->unk10->unk14->add_child(window);
+    g_menu_runtime->manager->controller->set_focus_window(window);
+    g_menu_runtime->manager->controller->add_child(window);
     static_cast<FieldMenuWindow*>(get_parent_window())->set_lists_visible(0, 0x7F);
 
     switch (kind)
@@ -1076,9 +1067,9 @@ s32 CardVerifyWindow::func_0034E3B0()
     }
     }
 
-    FieldMenuManager* manager = reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10);
+    FieldMenuManager* manager = g_menu_runtime->manager;
     field_queue_window_removal(manager, static_cast<FieldMenuWindow*>(get_parent_window()));
-    CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14);
+    CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->manager->controller);
 
     if (controller != 0)
     {
@@ -1086,14 +1077,14 @@ s32 CardVerifyWindow::func_0034E3B0()
     }
 
     set_lists_visible(0, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+    field_queue_window_removal(g_menu_runtime->manager, this);
     return 1;
 }
 
 /** @brief Once this is the focused window, recolour the choices for the grid's cursor and finish when the card handler is done. */
 void CardVerifyWindow::update()
 {
-    if (g_menu_runtime->unk10->unk14->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
@@ -1168,10 +1159,10 @@ u8 CardVerifyWindow::on_cancel()
     }
 
     set_lists_visible(0, 0x7F);
-    FieldMenuController* callbacks = g_menu_runtime->unk10->unk14;
+    FieldMenuController* callbacks = g_menu_runtime->manager->controller;
     callbacks->set_focus_window(get_parent_window());
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232B);
+    field_queue_window_removal(g_menu_runtime->manager, this);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232B);
     unka8->func_0035ADA0(0, 1);
     return 2;
 }
@@ -1179,7 +1170,7 @@ u8 CardVerifyWindow::on_cancel()
 /** @brief Start with no card handler and the runtime's controller. */
 inline CardLoadingWindow::CardLoadingWindow() : unka8(0), unkac(0)
 {
-    unkac = static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14);
+    unkac = static_cast<CardMenuController*>(g_menu_runtime->manager->controller);
 }
 
 /**
@@ -1218,9 +1209,9 @@ u8 CardVerifyWindow::on_confirm()
 
             window->create_widgets(get_resource_slot());
             window->set_parent_window(get_parent_window());
-            g_menu_runtime->unk10->unk14->add_child(window);
-            g_menu_runtime->unk10->unk14->set_focus_window(window);
-            static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232D);
+            g_menu_runtime->manager->controller->add_child(window);
+            g_menu_runtime->manager->controller->set_focus_window(window);
+            static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232D);
 
             if (unka8 != 0)
             {
@@ -1235,7 +1226,7 @@ u8 CardVerifyWindow::on_confirm()
         }
 
         set_lists_visible(0, 0x7F);
-        field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+        field_queue_window_removal(g_menu_runtime->manager, this);
     }
     else
     {
@@ -1264,7 +1255,7 @@ u8 CardVerifyWindow::on_confirm()
  */
 s32 CardVerifyWindow::func_slotf8(u32 associated)
 {
-    unka8 = reinterpret_cast<CardTask*>(g_menu_runtime->unk10->unk14->get_card_task());
+    unka8 = reinterpret_cast<CardTask*>(g_menu_runtime->manager->controller->get_card_task());
 
     if (mode == 5 || kind == 5 || unka8 == 0)
     {
@@ -1344,7 +1335,7 @@ s32 CardVerifyWindow::func_slotf8(u32 associated)
     marker = new (0) FieldTextUnderline;
     marker->init_text_underline(second_text, 0x288080);
     lib_container_attach_widget(window_container, marker);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2337);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2337);
     return 1;
 }
 
@@ -1467,15 +1458,15 @@ s32 CmcClass189C20::func_0034F3F0(const u8* codes, u8 show)
 
             if (code < 0x10)
             {
-                allocation = field_get_aligned_allocation(g_menu_runtime->slots, code);
+                allocation = field_get_aligned_allocation(g_menu_runtime->buffers, code);
             }
             else
             {
                 code = static_cast<u8>(code + 0x20);
-                allocation = field_get_aligned_allocation(g_menu_runtime->slots, code);
+                allocation = field_get_aligned_allocation(g_menu_runtime->buffers, code);
             }
 
-            FieldResourceRecord* record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->slots, static_cast<u8>(code)));
+            FieldResourceRecord* record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->buffers, static_cast<u8>(code)));
             displays[shown]->replace_image(allocation, record, code);
             displays[shown]->visible = 1;
             shown++;
@@ -1493,12 +1484,12 @@ s32 CmcClass189C20::func_0034F3F0(const u8* codes, u8 show)
 s32 CmcClass189C20::create_widgets(u32 associated)
 {
     FieldMenuWindow::create_container(associated, 40.0f, 76.0f, 17);
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->slots, 1);
-    FieldResourceRecord* record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->slots, 1));
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->buffers, 1);
+    FieldResourceRecord* record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->buffers, 1));
 
     for (s32 index = 0; index < 8; index++)
     {
-        displays[index] = new (0) ItemCreationOptionResourceDisplay;
+        displays[index] = new (0) FieldImageResourceWidget;
         displays[index]->image_buffer = allocation;
         displays[index]->image_slot = 1;
         displays[index]->init_image_display(72.0f * index - 8.0f, 326.0f, record);
@@ -1534,8 +1525,8 @@ void CardSaveListWindow::func_0034F830()
     }
 
     set_lists_visible(0, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232E);
+    field_queue_window_removal(g_menu_runtime->manager, this);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232E);
     CardSlotEmptyWindow* window = new (0) CardSlotEmptyWindow;
 
     if (window == 0)
@@ -1559,11 +1550,11 @@ void CardSaveListWindow::func_0034F830()
             break;
         }
 
-        static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232E);
+        static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232E);
     }
 
-    g_menu_runtime->unk10->unk14->set_focus_window(window);
-    g_menu_runtime->unk10->unk14->add_child(window);
+    g_menu_runtime->manager->controller->set_focus_window(window);
+    g_menu_runtime->manager->controller->add_child(window);
 
     if (unka8 != 0 && unka8->unk44 != 0)
     {
@@ -1577,7 +1568,7 @@ void CardSaveListWindow::func_0034F830()
 /** @brief Once this is the focused window, follow the memory card handler's progress. */
 void CardSaveListWindow::update()
 {
-    if (g_menu_runtime->unk10->unk14->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
@@ -1625,11 +1616,11 @@ void CardSaveListWindow::update()
 
             if (codes != 0 && list != 0)
             {
-                CmcRowRecord* record = list->entry(static_cast<u16>(index));
+                FieldSaveHeader* record = list->entry(static_cast<u16>(index));
 
                 if (record != 0)
                 {
-                    codes->func_0034F3F0(record->codes, 1);
+                    codes->func_0034F3F0(record->party_codes, 1);
                 }
                 else
                 {
@@ -1679,9 +1670,9 @@ void CardSaveListWindow::update()
                         window->unkb8 = position;
                         window->create_widgets(get_resource_slot());
                         window->set_parent_window(this);
-                        g_menu_runtime->unk10->unk14->set_focus_window(window);
-                        g_menu_runtime->unk10->unk14->add_child(window);
-                        static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2337);
+                        g_menu_runtime->manager->controller->set_focus_window(window);
+                        g_menu_runtime->manager->controller->add_child(window);
+                        static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2337);
                         unkac->func_0035ADA0(0, 1);
                         break;
                     }
@@ -1704,8 +1695,8 @@ void CardSaveListWindow::update()
                     if (window != 0 && created != 0)
                     {
                         window->set_parent_window(this);
-                        g_menu_runtime->unk10->unk14->add_child(window);
-                        g_menu_runtime->unk10->unk14->set_focus_window(window);
+                        g_menu_runtime->manager->controller->add_child(window);
+                        g_menu_runtime->manager->controller->set_focus_window(window);
                     }
 
                     break;
@@ -1730,11 +1721,11 @@ void CardSaveListWindow::update()
         }
 
         unka8->unk4c->unkD5 = 0;
-        static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2329);
+        static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2329);
         static_cast<FieldMenuWindow*>(get_parent_window())->set_lists_visible(1, 0x7F);
-        FieldMenuController* callbacks = g_menu_runtime->unk10->unk14;
+        FieldMenuController* callbacks = g_menu_runtime->manager->controller;
         callbacks->set_focus_window(get_parent_window());
-        field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+        field_queue_window_removal(g_menu_runtime->manager, this);
         unkb6 = 3;
         break;
     case 3:
@@ -1749,14 +1740,14 @@ void CardSaveListWindow::update()
  */
 s32 CardSaveListWindow::create_widgets(u32 associated)
 {
-    unka8 = static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14);
+    unka8 = static_cast<CardMenuController*>(g_menu_runtime->manager->controller);
 
     if (unka8 == 0)
     {
         return 0;
     }
 
-    unkac = reinterpret_cast<CardTask*>(g_menu_runtime->unk10->unk14->get_card_task());
+    unkac = reinterpret_cast<CardTask*>(g_menu_runtime->manager->controller->get_card_task());
 
     if (unkac == 0)
     {
@@ -1780,7 +1771,7 @@ s32 CardSaveListWindow::create_widgets(u32 associated)
         list = new (0) CardFileList(unkac);
         list->unk4c2 = 1;
         list->set_slot_limit(unkb4, unkc2);
-        list->func_0034C5D0(associated, 0x2D, 0);
+        list->func_0034C5D0(associated, CARD_SLOT_COUNT, 0);
         lib_queue_display_object(g_field_runtime, list);
         unkb6 = 1;
     }
@@ -1810,8 +1801,8 @@ void CardLoadListWindow::func_00350260()
 
     set_visible(0);
     set_lists_visible(0, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232E);
+    field_queue_window_removal(g_menu_runtime->manager, this);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232E);
 
     if (unka8 != 0 && unka8->unk44 != 0)
     {
@@ -1841,12 +1832,12 @@ void CardLoadListWindow::func_00350260()
             break;
         }
 
-        static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232E);
+        static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232E);
     }
 
     window->set_parent_window(get_parent_window());
-    g_menu_runtime->unk10->unk14->set_focus_window(window);
-    g_menu_runtime->unk10->unk14->add_child(window);
+    g_menu_runtime->manager->controller->set_focus_window(window);
+    g_menu_runtime->manager->controller->add_child(window);
     unkb6 = 3;
     unkc0 = 1;
 }
@@ -1854,7 +1845,7 @@ void CardLoadListWindow::func_00350260()
 /** @brief Once this is the focused window, follow the memory card handler's progress. */
 void CardLoadListWindow::update()
 {
-    if (g_menu_runtime->unk10->unk14->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
@@ -1903,11 +1894,11 @@ void CardLoadListWindow::update()
 
             if (codes != 0 && list != 0)
             {
-                CmcRowRecord* record = list->entry(static_cast<u16>(index));
+                FieldSaveHeader* record = list->entry(static_cast<u16>(index));
 
                 if (record != 0)
                 {
-                    codes->func_0034F3F0(record->codes, 1);
+                    codes->func_0034F3F0(record->party_codes, 1);
                 }
                 else
                 {
@@ -1949,7 +1940,7 @@ void CardLoadListWindow::update()
                     s32 wanted = static_cast<u16>(position);
                     s32 result = -1;
 
-                    for (; index < 0x2D; index++)
+                    for (; index < CARD_SLOT_COUNT; index++)
                     {
                         if (slots->unk5a8[index] == wanted)
                         {
@@ -1969,8 +1960,8 @@ void CardLoadListWindow::update()
                         {
                             window->set_parent_window(this);
                             window->slot = found;
-                            g_menu_runtime->unk10->unk14->add_child(window);
-                            g_menu_runtime->unk10->unk14->set_focus_window(window);
+                            g_menu_runtime->manager->controller->add_child(window);
+                            g_menu_runtime->manager->controller->set_focus_window(window);
                         }
                     }
 
@@ -1996,11 +1987,11 @@ void CardLoadListWindow::update()
         }
 
         unka8->unk4c->unkD5 = 0;
-        static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2329);
+        static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2329);
         static_cast<FieldMenuWindow*>(get_parent_window())->set_lists_visible(1, 0x7F);
-        FieldMenuController* callbacks = g_menu_runtime->unk10->unk14;
+        FieldMenuController* callbacks = g_menu_runtime->manager->controller;
         callbacks->set_focus_window(get_parent_window());
-        field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+        field_queue_window_removal(g_menu_runtime->manager, this);
         unkb6 = 3;
         break;
     case 3:
@@ -2015,14 +2006,14 @@ void CardLoadListWindow::update()
  */
 s32 CardLoadListWindow::create_widgets(u32 associated)
 {
-    unka8 = static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14);
+    unka8 = static_cast<CardMenuController*>(g_menu_runtime->manager->controller);
 
     if (unka8 == 0)
     {
         return 0;
     }
 
-    unkac = reinterpret_cast<CardTask*>(g_menu_runtime->unk10->unk14->get_card_task());
+    unkac = reinterpret_cast<CardTask*>(g_menu_runtime->manager->controller->get_card_task());
 
     if (unkac == 0)
     {
@@ -2046,7 +2037,7 @@ s32 CardLoadListWindow::create_widgets(u32 associated)
         list = new (0) CardFileList(unkac);
         list->unk4c2 = 0;
         list->set_slot_limit(unkb4, unkc2);
-        list->func_0034C5D0(associated, 0x2D, 0);
+        list->func_0034C5D0(associated, CARD_SLOT_COUNT, 0);
         lib_queue_display_object(g_field_runtime, list);
         unkb6 = 1;
     }
@@ -2081,11 +2072,11 @@ u8 CardNoDataWindow::on_cancel()
 u8 CardNoDataWindow::on_confirm()
 {
     static_cast<FieldMenuWindow*>(get_parent_window())->set_lists_visible(1, 0x7F);
-    FieldMenuController* callbacks = g_menu_runtime->unk10->unk14;
+    FieldMenuController* callbacks = g_menu_runtime->manager->controller;
     callbacks->set_focus_window(get_parent_window());
     FieldMenuWindow::set_lists_visible(0, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(9001);
+    field_queue_window_removal(g_menu_runtime->manager, this);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(9001);
     return 1;
 }
 
@@ -2134,11 +2125,11 @@ u8 CardLoadFailedWindow::on_cancel()
 u8 CardLoadFailedWindow::on_confirm()
 {
     static_cast<FieldMenuWindow*>(get_parent_window())->set_lists_visible(1, 0x7F);
-    FieldMenuController* callbacks = g_menu_runtime->unk10->unk14;
+    FieldMenuController* callbacks = g_menu_runtime->manager->controller;
     callbacks->set_focus_window(get_parent_window());
     FieldMenuWindow::set_lists_visible(0, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(9001);
+    field_queue_window_removal(g_menu_runtime->manager, this);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(9001);
     return 1;
 }
 
@@ -2189,8 +2180,8 @@ u8 CardLoadedWindow::on_cancel()
 u8 CardLoadedWindow::on_confirm()
 {
     FieldMenuWindow::set_lists_visible(0, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2335);
+    field_queue_window_removal(g_menu_runtime->manager, this);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2335);
 
     if (unka8->unk54 == 0)
     {
@@ -2205,10 +2196,10 @@ u8 CardLoadedWindow::on_confirm()
         }
 
         parent->set_input_locked(1);
-        parent->set_state(0xFF, 0x40);
+        parent->set_state(FIELD_MENU_CLOSE, FIELD_MENU_CLOSE_WITHOUT_FADE);
         parent->set_visible(0);
         parent->unkb6 = 3;
-        g_menu_runtime->unk10->unk14->set_focus_window(parent);
+        g_menu_runtime->manager->controller->set_focus_window(parent);
         CardMenuController* controller = unka8;
 
         if (controller != 0)
@@ -2223,9 +2214,9 @@ u8 CardLoadedWindow::on_confirm()
                 FieldColorTransition* transition;
                 (transition = field_display()->effects.transition)->depth = g_screen_overlay_depth;
                 transition->draw_bucket_default = 10;
-                CmcMenuState* menu = g_menu_runtime->unk0c;
-                menu->unk9d = 0;
-                menu->unk9e = 1;
+                FieldMenuOwner* menu = g_menu_runtime->owner;
+                menu->record_cancelled = 0;
+                menu->keep_black = 1;
             }
         }
     }
@@ -2243,7 +2234,7 @@ u8 CardLoadedWindow::on_confirm()
 
         parent->set_visible(0);
         parent->unkb6 = 3;
-        static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2332);
+        static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2332);
         unka8->dispatch_window_request();
     }
 
@@ -2277,8 +2268,8 @@ u8 CardLoadedWindow::on_confirm()
  */
 s32 CardLoadedWindow::create_widgets(u32 associated)
 {
-    unka8 = static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14);
-    unkac = reinterpret_cast<void*>(g_menu_runtime->unk10->unk14->get_save_data());
+    unka8 = static_cast<CardMenuController*>(g_menu_runtime->manager->controller);
+    unkac = reinterpret_cast<void*>(g_menu_runtime->manager->controller->get_save_data());
 
     if (unkac == 0 || unka8 == 0)
     {
@@ -2326,11 +2317,11 @@ u8 CardSaveFailedWindow::on_cancel()
 u8 CardSaveFailedWindow::on_confirm()
 {
     static_cast<FieldMenuWindow*>(get_parent_window())->set_lists_visible(1, 0x7F);
-    FieldMenuController* callbacks = g_menu_runtime->unk10->unk14;
+    FieldMenuController* callbacks = g_menu_runtime->manager->controller;
     callbacks->set_focus_window(get_parent_window());
     FieldMenuWindow::set_lists_visible(0, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(9001);
+    field_queue_window_removal(g_menu_runtime->manager, this);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(9001);
     return 1;
 }
 
@@ -2367,7 +2358,7 @@ CardSaveFailedWindow::~CardSaveFailedWindow()
 /** @brief Open the result window for the selected card slot, then close the slot list and its window and this window. */
 void CardSavedWindow::func_003519B0()
 {
-    FieldMenuController* callbacks = g_menu_runtime->unk10->unk14;
+    FieldMenuController* callbacks = g_menu_runtime->manager->controller;
 
     if (callbacks != 0)
     {
@@ -2390,13 +2381,13 @@ void CardSavedWindow::func_003519B0()
                     break;
                 }
 
-                static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232E);
+                static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232E);
             }
 
             window->set_parent_window(static_cast<FieldMenuWindow*>(get_parent_window())->get_parent_window());
-            g_menu_runtime->unk10->unk14->add_child(window);
-            static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232E);
-            g_menu_runtime->unk10->unk14->set_focus_window(window);
+            g_menu_runtime->manager->controller->add_child(window);
+            static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232E);
+            g_menu_runtime->manager->controller->set_focus_window(window);
         }
     }
 
@@ -2416,19 +2407,19 @@ void CardSavedWindow::func_003519B0()
     }
 
     static_cast<FieldMenuWindow*>(get_parent_window())->set_lists_visible(0, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), parent);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+    field_queue_window_removal(g_menu_runtime->manager, parent);
+    field_queue_window_removal(g_menu_runtime->manager, this);
 }
 
 /** @brief Once this is the focused window and the card handler finished, lock the window and finish it. */
 void CardSavedWindow::update()
 {
-    if (g_menu_runtime->unk10->unk14->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
 
-    if (reinterpret_cast<CardTask*>(g_menu_runtime->unk10->unk14->get_card_task())->unk38 == 1)
+    if (reinterpret_cast<CardTask*>(g_menu_runtime->manager->controller->get_card_task())->unk38 == 1)
     {
         unkac = 1;
         func_003519B0();
@@ -2462,7 +2453,7 @@ u8 CardSavedWindow::on_confirm()
         return 0;
     }
 
-    CardTask* card = reinterpret_cast<CardTask*>(g_menu_runtime->unk10->unk14->get_card_task());
+    CardTask* card = reinterpret_cast<CardTask*>(g_menu_runtime->manager->controller->get_card_task());
     FieldSaveData* field = 0;
 
     if (card != 0)
@@ -2480,8 +2471,8 @@ u8 CardSavedWindow::on_confirm()
         {
             is_header_valid(field, record);
             copy = new (0) FieldSaveHeader;
-            memset_guess(copy, 0, 0x80);
-            memcpy_guess(copy, record, 0x80);
+            memset(copy, 0, sizeof(FieldSaveHeader));
+            memcpy(copy, record, 0x80);
             add_save_header(field, copy);
             field->clear_file_header();
             unka8->unk48 = get_header_count(field);
@@ -2490,7 +2481,7 @@ u8 CardSavedWindow::on_confirm()
         }
     }
 
-    FieldMenuController* callbacks = g_menu_runtime->unk10->unk14;
+    FieldMenuController* callbacks = g_menu_runtime->manager->controller;
     callbacks->set_focus_window(get_parent_window());
     u8 closed = 0;
 
@@ -2512,21 +2503,21 @@ u8 CardSavedWindow::on_confirm()
         }
 
         parent->unka8->unk4c->unkD5 = 0;
-        static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2329);
+        static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2329);
         static_cast<FieldMenuWindow*>(parent->get_parent_window())->set_lists_visible(1, 0x7F);
-        FieldMenuController* parent_callbacks = g_menu_runtime->unk10->unk14;
+        FieldMenuController* parent_callbacks = g_menu_runtime->manager->controller;
         parent_callbacks->set_focus_window(parent->get_parent_window());
-        field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), parent);
+        field_queue_window_removal(g_menu_runtime->manager, parent);
         parent->unkb6 = 3;
         closed = 1;
     }
 
     FieldMenuWindow::set_lists_visible(0, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+    field_queue_window_removal(g_menu_runtime->manager, this);
 
     if (closed == 0)
     {
-        static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232B);
+        static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232B);
     }
 
     return 1;
@@ -2539,7 +2530,7 @@ u8 CardSavedWindow::on_confirm()
  */
 s32 CardSavedWindow::create_widgets(u32 associated)
 {
-    unka8 = static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14);
+    unka8 = static_cast<CardMenuController*>(g_menu_runtime->manager->controller);
 
     if (unka8 == 0)
     {
@@ -2578,7 +2569,7 @@ CardSavedWindow::~CardSavedWindow()
 s32 CardLoadingWindow::func_00352230(u8 close_parent)
 {
     CardLoadFailedWindow* window = new (0) CardLoadFailedWindow;
-    CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14);
+    CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->manager->controller);
 
     if (close_parent == 1)
     {
@@ -2596,7 +2587,7 @@ s32 CardLoadingWindow::func_00352230(u8 close_parent)
 
             parent->set_visible(0);
             parent->unkb6 = 3;
-            field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), parent);
+            field_queue_window_removal(g_menu_runtime->manager, parent);
         }
 
         if (controller != 0)
@@ -2610,11 +2601,11 @@ s32 CardLoadingWindow::func_00352230(u8 close_parent)
     }
 
     FieldMenuWindow::set_lists_visible(0, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+    field_queue_window_removal(g_menu_runtime->manager, this);
     window->create_widgets(get_resource_slot());
-    g_menu_runtime->unk10->unk14->add_child(window);
-    g_menu_runtime->unk10->unk14->set_focus_window(window);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2336);
+    g_menu_runtime->manager->controller->add_child(window);
+    g_menu_runtime->manager->controller->set_focus_window(window);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2336);
 
     if (controller != 0)
     {
@@ -2627,7 +2618,7 @@ s32 CardLoadingWindow::func_00352230(u8 close_parent)
 /** @brief Once this is the focused window, act on the memory card handler's result. */
 void CardLoadingWindow::update()
 {
-    if (g_menu_runtime->unk10->unk14->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
@@ -2663,12 +2654,12 @@ void CardLoadingWindow::update()
             {
                 window->create_widgets(get_resource_slot());
                 window->set_parent_window(get_parent_window());
-                static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2336);
-                g_menu_runtime->unk10->unk14->add_child(window);
-                g_menu_runtime->unk10->unk14->set_focus_window(window);
+                static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2336);
+                g_menu_runtime->manager->controller->add_child(window);
+                g_menu_runtime->manager->controller->set_focus_window(window);
                 FieldMenuWindow::set_lists_visible(0, 0x7F);
-                field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-                CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14);
+                field_queue_window_removal(g_menu_runtime->manager, this);
+                CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->manager->controller);
 
                 if (controller != 0)
                 {
@@ -2711,12 +2702,12 @@ void CardLoadingWindow::update()
         {
             window->create_widgets(get_resource_slot());
             window->set_parent_window(get_parent_window());
-            static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2336);
-            g_menu_runtime->unk10->unk14->add_child(window);
-            g_menu_runtime->unk10->unk14->set_focus_window(window);
+            static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2336);
+            g_menu_runtime->manager->controller->add_child(window);
+            g_menu_runtime->manager->controller->set_focus_window(window);
             FieldMenuWindow::set_lists_visible(0, 0x7F);
-            field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-            CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14);
+            field_queue_window_removal(g_menu_runtime->manager, this);
+            CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->manager->controller);
 
             if (controller != 0)
             {
@@ -2743,12 +2734,12 @@ void CardLoadingWindow::update()
             {
                 window->create_widgets(get_resource_slot());
                 window->set_parent_window(get_parent_window());
-                static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2336);
-                g_menu_runtime->unk10->unk14->add_child(window);
-                g_menu_runtime->unk10->unk14->set_focus_window(window);
+                static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2336);
+                g_menu_runtime->manager->controller->add_child(window);
+                g_menu_runtime->manager->controller->set_focus_window(window);
                 FieldMenuWindow::set_lists_visible(0, 0x7F);
-                field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-                CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14);
+                field_queue_window_removal(g_menu_runtime->manager, this);
+                CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->manager->controller);
 
                 if (controller != 0)
                 {
@@ -2782,7 +2773,7 @@ void CardLoadingWindow::update()
  */
 s32 CardLoadingWindow::create_widgets(u32 associated)
 {
-    unka8 = reinterpret_cast<CardTask*>(g_menu_runtime->unk10->unk14->get_card_task());
+    unka8 = reinterpret_cast<CardTask*>(g_menu_runtime->manager->controller->get_card_task());
 
     if (unka8 == 0)
     {
@@ -2820,7 +2811,7 @@ void CardSavingWindow::func_00352D40()
 {
     CardSaveFailedWindow* window = new (0) CardSaveFailedWindow;
     window->create_widgets(get_resource_slot());
-    CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14);
+    CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->manager->controller);
     FieldMenuWindow* slots = 0;
 
     if (controller != 0)
@@ -2830,8 +2821,8 @@ void CardSavingWindow::func_00352D40()
     }
 
     window->set_parent_window(slots);
-    g_menu_runtime->unk10->unk14->add_child(window);
-    g_menu_runtime->unk10->unk14->set_focus_window(window);
+    g_menu_runtime->manager->controller->add_child(window);
+    g_menu_runtime->manager->controller->set_focus_window(window);
     // TODO: the parent could be CardLoadListWindow as well; both keep their slot list at 0xB0.
     CardSaveListWindow* parent = static_cast<CardSaveListWindow*>(get_parent_window());
 
@@ -2844,7 +2835,7 @@ void CardSavingWindow::func_00352D40()
             parent->list = 0;
         }
 
-        field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), parent);
+        field_queue_window_removal(g_menu_runtime->manager, parent);
     }
 
     lib_panel_detach(unkac);
@@ -2857,14 +2848,14 @@ void CardSavingWindow::func_00352D40()
     }
 
     FieldMenuWindow::set_lists_visible(0, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2336);
+    field_queue_window_removal(g_menu_runtime->manager, this);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2336);
 }
 
 /** @brief Once this is the focused window, follow the memory card handler's progress. */
 void CardSavingWindow::update()
 {
-    if (g_menu_runtime->unk10->unk14->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
@@ -2926,8 +2917,8 @@ void CardSavingWindow::update()
 
         window->create_widgets(get_resource_slot());
         window->set_parent_window(get_parent_window());
-        g_menu_runtime->unk10->unk14->add_child(window);
-        g_menu_runtime->unk10->unk14->set_focus_window(window);
+        g_menu_runtime->manager->controller->add_child(window);
+        g_menu_runtime->manager->controller->set_focus_window(window);
         unka8->func_0035ADA0(0, 1);
         lib_panel_detach(unkac);
 
@@ -2939,8 +2930,8 @@ void CardSavingWindow::update()
         }
 
         FieldMenuWindow::set_lists_visible(0, 0x7F);
-        field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-        static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2336);
+        field_queue_window_removal(g_menu_runtime->manager, this);
+        static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2336);
     }
     else if (unka8->unk30 < 0)
     {
@@ -2957,8 +2948,8 @@ void CardSavingWindow::update()
 
         window->create_widgets(get_resource_slot());
         window->set_parent_window(get_parent_window());
-        g_menu_runtime->unk10->unk14->add_child(window);
-        g_menu_runtime->unk10->unk14->set_focus_window(window);
+        g_menu_runtime->manager->controller->add_child(window);
+        g_menu_runtime->manager->controller->set_focus_window(window);
         lib_panel_detach(unkac);
 
         if (unkb0 != 0)
@@ -2969,8 +2960,8 @@ void CardSavingWindow::update()
         }
 
         FieldMenuWindow::set_lists_visible(0, 0x7F);
-        field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-        static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2336);
+        field_queue_window_removal(g_menu_runtime->manager, this);
+        static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2336);
     }
 }
 
@@ -2981,7 +2972,7 @@ void CardSavingWindow::update()
  */
 s32 CardSavingWindow::create_widgets(u32 associated)
 {
-    unka8 = reinterpret_cast<CardTask*>(g_menu_runtime->unk10->unk14->get_card_task());
+    unka8 = reinterpret_cast<CardTask*>(g_menu_runtime->manager->controller->get_card_task());
 
     if (unka8 == 0)
     {
@@ -3046,7 +3037,7 @@ CardSavingWindow::~CardSavingWindow()
 /** @brief Check whether this is the focused window; nothing else happens either way. */
 void CardFormatFailedWindow::update()
 {
-    if (g_menu_runtime->unk10->unk14->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
@@ -3068,7 +3059,7 @@ u8 CardFormatFailedWindow::on_cancel()
  */
 u8 CardFormatFailedWindow::on_confirm()
 {
-    CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14);
+    CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->manager->controller);
 
     if (controller != 0)
     {
@@ -3077,8 +3068,8 @@ u8 CardFormatFailedWindow::on_confirm()
         if (window != 0)
         {
             window->set_lists_visible(1, 0x7F);
-            g_menu_runtime->unk10->unk14->set_focus_window(window);
-            static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2329);
+            g_menu_runtime->manager->controller->set_focus_window(window);
+            static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2329);
         }
     }
 
@@ -3097,8 +3088,8 @@ u8 CardFormatFailedWindow::on_confirm()
         parent->list = 0;
     }
 
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), parent);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+    field_queue_window_removal(g_menu_runtime->manager, parent);
+    field_queue_window_removal(g_menu_runtime->manager, this);
     return 1;
 }
 
@@ -3144,9 +3135,9 @@ void CardFormattingWindow::func_00353B60()
 
     window->create_widgets(get_resource_slot());
     window->set_parent_window(get_parent_window());
-    g_menu_runtime->unk10->unk14->add_child(window);
-    g_menu_runtime->unk10->unk14->set_focus_window(window);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232C);
+    g_menu_runtime->manager->controller->add_child(window);
+    g_menu_runtime->manager->controller->set_focus_window(window);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232C);
 
     if (unka8 != 0)
     {
@@ -3157,13 +3148,13 @@ void CardFormattingWindow::func_00353B60()
     }
 
     set_lists_visible(0, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+    field_queue_window_removal(g_menu_runtime->manager, this);
 }
 
 /** @brief Once this is the focused window, act on the memory card handler's result. */
 void CardFormattingWindow::update()
 {
-    if (g_menu_runtime->unk10->unk14->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
@@ -3190,16 +3181,16 @@ void CardFormattingWindow::update()
 
     window->create_widgets(get_resource_slot());
     window->set_parent_window(get_parent_window());
-    g_menu_runtime->unk10->unk14->add_child(window);
-    g_menu_runtime->unk10->unk14->set_focus_window(window);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2336);
+    g_menu_runtime->manager->controller->add_child(window);
+    g_menu_runtime->manager->controller->set_focus_window(window);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2336);
     // TODO: the parent could be CardLoadListWindow as well; both keep their slot list at 0xB0.
     CardSaveListWindow* parent = static_cast<CardSaveListWindow*>(get_parent_window());
     CardFileList* list = parent->list;
     parent->set_lists_visible(0, 0x7F);
     list->visible = 0;
     set_lists_visible(0, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+    field_queue_window_removal(g_menu_runtime->manager, this);
 }
 
 /**
@@ -3209,7 +3200,7 @@ void CardFormattingWindow::update()
  */
 s32 CardFormattingWindow::create_widgets(u32 associated)
 {
-    unka8 = reinterpret_cast<CardTask*>(g_menu_runtime->unk10->unk14->get_card_task());
+    unka8 = reinterpret_cast<CardTask*>(g_menu_runtime->manager->controller->get_card_task());
 
     if (unka8 == 0)
     {
@@ -3261,9 +3252,9 @@ u8 CardNoSpaceWindow::on_cancel()
 u8 CardNoSpaceWindow::on_confirm()
 {
     static_cast<FieldMenuWindow*>(get_parent_window())->set_lists_visible(1, 0x7F);
-    FieldMenuController* callbacks = g_menu_runtime->unk10->unk14;
+    FieldMenuController* callbacks = g_menu_runtime->manager->controller;
     callbacks->set_focus_window(get_parent_window());
-    CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14);
+    CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->manager->controller);
 
     if (controller != 0)
     {
@@ -3273,18 +3264,18 @@ u8 CardNoSpaceWindow::on_confirm()
     switch (text_key)
     {
     case 0x2329:
-        static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2329);
+        static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2329);
         break;
     case 0x232A:
-        static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232A);
+        static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232A);
         break;
     case 0x232B:
-        static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232B);
+        static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232B);
         break;
     }
 
     FieldMenuWindow::set_lists_visible(0, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+    field_queue_window_removal(g_menu_runtime->manager, this);
     return 1;
 }
 
@@ -3295,7 +3286,7 @@ u8 CardNoSpaceWindow::on_confirm()
  */
 s32 CardNoSpaceWindow::create_widgets(u32 associated)
 {
-    unka8 = reinterpret_cast<CardTask*>(g_menu_runtime->unk10->unk14->get_card_task());
+    unka8 = reinterpret_cast<CardTask*>(g_menu_runtime->manager->controller->get_card_task());
 
     if (unka8 == 0)
     {
@@ -3352,18 +3343,18 @@ void CardFormatPromptWindow::func_003545C0()
 
     window->create_widgets(get_resource_slot());
     window->set_parent_window(static_cast<FieldMenuWindow*>(get_parent_window())->get_parent_window());
-    g_menu_runtime->unk10->unk14->add_child(window);
-    g_menu_runtime->unk10->unk14->set_focus_window(window);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-    FieldMenuManager* manager = reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10);
+    g_menu_runtime->manager->controller->add_child(window);
+    g_menu_runtime->manager->controller->set_focus_window(window);
+    field_queue_window_removal(g_menu_runtime->manager, this);
+    FieldMenuManager* manager = g_menu_runtime->manager;
     field_queue_window_removal(manager, static_cast<FieldMenuWindow*>(get_parent_window()));
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232E);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232E);
 }
 
 /** @brief Once this is the focused window, lock it when the card handler finished, otherwise recolour the choices for the grid's cursor. */
 void CardFormatPromptWindow::update()
 {
-    if (g_menu_runtime->unk10->unk14->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
@@ -3427,11 +3418,11 @@ u8 CardFormatPromptWindow::on_cancel()
     }
 
     FieldMenuWindow::set_lists_visible(0, 0x7F);
-    FieldMenuController* callbacks = g_menu_runtime->unk10->unk14;
+    FieldMenuController* callbacks = g_menu_runtime->manager->controller;
     callbacks->set_focus_window(get_parent_window());
     static_cast<FieldMenuWindow*>(get_parent_window())->set_lists_visible(1, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232B);
+    field_queue_window_removal(g_menu_runtime->manager, this);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232B);
     return 2;
 }
 
@@ -3470,11 +3461,11 @@ u8 CardFormatPromptWindow::on_confirm()
         window->unkac = unkb8;
         window->create_widgets(get_resource_slot());
         window->set_parent_window(get_parent_window());
-        g_menu_runtime->unk10->unk14->add_child(window);
-        g_menu_runtime->unk10->unk14->set_focus_window(window);
-        static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2330);
+        g_menu_runtime->manager->controller->add_child(window);
+        g_menu_runtime->manager->controller->set_focus_window(window);
+        static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2330);
         set_lists_visible(0, 0x7F);
-        field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+        field_queue_window_removal(g_menu_runtime->manager, this);
     }
     else
     {
@@ -3502,7 +3493,7 @@ u8 CardFormatPromptWindow::on_confirm()
  */
 s32 CardFormatPromptWindow::create_widgets(u32 associated)
 {
-    unka8 = reinterpret_cast<CardTask*>(g_menu_runtime->unk10->unk14->get_card_task());
+    unka8 = reinterpret_cast<CardTask*>(g_menu_runtime->manager->controller->get_card_task());
 
     if (unka8 == 0)
     {
@@ -3565,7 +3556,7 @@ void CardCheckingWindow::func_00355080(s32 count, u8 flag)
         return;
     }
 
-    if (count >= 0 && count < 0x2E)
+    if (count >= 0 && count <= CARD_SLOT_COUNT)
     {
         window->unkb4 = count;
         window->unkc2 = flag;
@@ -3574,11 +3565,11 @@ void CardCheckingWindow::func_00355080(s32 count, u8 flag)
     window->create_widgets(get_resource_slot());
     window->set_parent_window(get_parent_window());
     static_cast<FieldMenuWindow*>(get_parent_window())->set_lists_visible(0, 0x7F);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232B);
-    g_menu_runtime->unk10->unk14->add_child(window);
-    g_menu_runtime->unk10->unk14->set_focus_window(window);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232B);
+    g_menu_runtime->manager->controller->add_child(window);
+    g_menu_runtime->manager->controller->set_focus_window(window);
     FieldMenuWindow::set_lists_visible(0, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+    field_queue_window_removal(g_menu_runtime->manager, this);
     unka8->func_0035ADA0(0, 1);
 }
 
@@ -3596,7 +3587,7 @@ void CardCheckingWindow::func_00355240(s32 count, u8 flag)
         return;
     }
 
-    if (count >= 0 && count < 0x2E)
+    if (count >= 0 && count <= CARD_SLOT_COUNT)
     {
         window->unkb4 = count;
         window->unkc2 = flag;
@@ -3609,27 +3600,27 @@ void CardCheckingWindow::func_00355240(s32 count, u8 flag)
         return;
     }
 
-    g_menu_runtime->unk10->unk14->add_child(window);
-    g_menu_runtime->unk10->unk14->set_focus_window(window);
+    g_menu_runtime->manager->controller->add_child(window);
+    g_menu_runtime->manager->controller->set_focus_window(window);
     window->set_parent_window(get_parent_window());
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232B);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232B);
     static_cast<FieldMenuWindow*>(get_parent_window())->set_lists_visible(0, 0x7F);
     FieldMenuWindow::set_lists_visible(0, 0x7F);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+    field_queue_window_removal(g_menu_runtime->manager, this);
     unka8->func_0035ADA0(0, 1);
 }
 
 /** @brief Once this is the focused window, act on the memory card handler's result and open the window that follows it. */
 void CardCheckingWindow::update()
 {
-    if (g_menu_runtime->unk10->unk14->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
 
     if (unka8->unk38 == 1)
     {
-        FieldMenuController* callbacks = g_menu_runtime->unk10->unk14;
+        FieldMenuController* callbacks = g_menu_runtime->manager->controller;
 
         if (callbacks != 0)
         {
@@ -3652,17 +3643,17 @@ void CardCheckingWindow::update()
                         break;
                     }
 
-                    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232E);
+                    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232E);
                 }
 
                 window->set_parent_window(get_parent_window());
-                g_menu_runtime->unk10->unk14->add_child(window);
-                static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232E);
-                g_menu_runtime->unk10->unk14->set_focus_window(window);
+                g_menu_runtime->manager->controller->add_child(window);
+                static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232E);
+                g_menu_runtime->manager->controller->set_focus_window(window);
             }
         }
 
-        field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+        field_queue_window_removal(g_menu_runtime->manager, this);
         return;
     }
 
@@ -3677,7 +3668,7 @@ void CardCheckingWindow::update()
     {
         if (unka8->unk30 < -10)
         {
-            FieldMenuController* callbacks = g_menu_runtime->unk10->unk14;
+            FieldMenuController* callbacks = g_menu_runtime->manager->controller;
 
             if (callbacks != 0)
             {
@@ -3700,17 +3691,17 @@ void CardCheckingWindow::update()
                             break;
                         }
 
-                        static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232E);
+                        static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232E);
                     }
 
                     window->set_parent_window(get_parent_window());
-                    g_menu_runtime->unk10->unk14->add_child(window);
-                    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232E);
-                    g_menu_runtime->unk10->unk14->set_focus_window(window);
+                    g_menu_runtime->manager->controller->add_child(window);
+                    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232E);
+                    g_menu_runtime->manager->controller->set_focus_window(window);
                 }
             }
 
-            field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+            field_queue_window_removal(g_menu_runtime->manager, this);
             return;
         }
         else
@@ -3721,11 +3712,11 @@ void CardCheckingWindow::update()
             {
                 window->create_widgets(get_resource_slot());
                 window->set_parent_window(get_parent_window());
-                g_menu_runtime->unk10->unk14->set_focus_window(window);
-                g_menu_runtime->unk10->unk14->add_child(window);
+                g_menu_runtime->manager->controller->set_focus_window(window);
+                g_menu_runtime->manager->controller->add_child(window);
                 FieldMenuWindow::set_lists_visible(0, 3);
                 static_cast<FieldMenuWindow*>(get_parent_window())->set_lists_visible(0, 0x7F);
-                field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
+                field_queue_window_removal(g_menu_runtime->manager, this);
             }
         }
 
@@ -3749,12 +3740,12 @@ void CardCheckingWindow::update()
     }
 
     count = slot + slots_used;
-    CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14);
+    CardMenuController* controller = static_cast<CardMenuController*>(g_menu_runtime->manager->controller);
     controller->unk48 = slot;
 
-    if (0x2D < count)
+    if (CARD_SLOT_COUNT < count)
     {
-        count = 0x2D;
+        count = CARD_SLOT_COUNT;
     }
 
     controller->unk80 = 0;
@@ -3771,7 +3762,7 @@ void CardCheckingWindow::update()
         {
             if (unka8->func_0035AF80() == 0)
             {
-                func_00355240(0x2D, 1);
+                func_00355240(CARD_SLOT_COUNT, 1);
                 unkb0 = 1;
                 return;
             }
@@ -3788,12 +3779,12 @@ void CardCheckingWindow::update()
                 window->create_widgets(get_resource_slot());
                 window->set_parent_window(get_parent_window());
                 window->text_key = 0x2329;
-                g_menu_runtime->unk10->unk14->set_focus_window(window);
-                g_menu_runtime->unk10->unk14->add_child(window);
+                g_menu_runtime->manager->controller->set_focus_window(window);
+                g_menu_runtime->manager->controller->add_child(window);
                 static_cast<FieldMenuWindow*>(get_parent_window())->set_lists_visible(0, 0x7F);
                 FieldMenuWindow::set_lists_visible(0, 3);
-                field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-                static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2336);
+                field_queue_window_removal(g_menu_runtime->manager, this);
+                static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2336);
                 unka8->func_0035ADA0(0, 1);
                 break;
             }
@@ -3816,12 +3807,12 @@ void CardCheckingWindow::update()
             {
                 window->create_widgets(get_resource_slot());
                 window->set_parent_window(get_parent_window());
-                g_menu_runtime->unk10->unk14->add_child(window);
-                g_menu_runtime->unk10->unk14->set_focus_window(window);
+                g_menu_runtime->manager->controller->add_child(window);
+                g_menu_runtime->manager->controller->set_focus_window(window);
                 static_cast<FieldMenuWindow*>(get_parent_window())->set_lists_visible(0, 0x7F);
                 FieldMenuWindow::set_lists_visible(0, 0x7F);
-                field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-                static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2336);
+                field_queue_window_removal(g_menu_runtime->manager, this);
+                static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2336);
             }
 
             unkb0 = 1;
@@ -3856,7 +3847,7 @@ void CardCheckingWindow::set_lists_visible(u32 flag, u32 list_mask)
  */
 s32 CardCheckingWindow::create_widgets(u32 associated)
 {
-    unka8 = reinterpret_cast<CardTask*>(g_menu_runtime->unk10->unk14->get_card_task());
+    unka8 = reinterpret_cast<CardTask*>(g_menu_runtime->manager->controller->get_card_task());
 
     if (unka8 == 0)
     {
@@ -3878,7 +3869,7 @@ s32 CardCheckingWindow::create_widgets(u32 associated)
     lib_text_init_resource_rectangle(text, static_cast<s32>(associated), 0x51A, 0, 24.0f, 24.0f, 0.0f, 0.0f);
     lib_container_attach_widget(window_container, text);
     texts.append(text);
-    unkac = g_menu_runtime->unk10->unk1a;
+    unkac = g_menu_runtime->manager->argument;
 
     if (unkac & 1)
     {
@@ -3916,12 +3907,12 @@ u8 CardNoCardWindow::on_cancel()
 {
     FieldMenuWindow::set_lists_visible(0, 3);
     CardSlotSelectWindow* parent = static_cast<CardSlotSelectWindow*>(get_parent_window());
-    g_menu_runtime->unk10->unk14->set_focus_window(parent);
+    g_menu_runtime->manager->controller->set_focus_window(parent);
     parent->set_lists_visible(1, 0x7F);
     parent->unkb0->set_tint(0x505050);
     parent->unkb4->set_tint(0x505050);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2329);
+    field_queue_window_removal(g_menu_runtime->manager, this);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2329);
     return 2;
 }
 
@@ -3933,12 +3924,12 @@ u8 CardNoCardWindow::on_confirm()
 {
     FieldMenuWindow::set_lists_visible(0, 3);
     CardSlotSelectWindow* parent = static_cast<CardSlotSelectWindow*>(get_parent_window());
-    g_menu_runtime->unk10->unk14->set_focus_window(parent);
+    g_menu_runtime->manager->controller->set_focus_window(parent);
     parent->set_lists_visible(1, 0x7F);
     parent->unkb0->set_tint(0x505050);
     parent->unkb4->set_tint(0x505050);
-    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), this);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x2329);
+    field_queue_window_removal(g_menu_runtime->manager, this);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x2329);
     return 1;
 }
 
@@ -3949,7 +3940,7 @@ u8 CardNoCardWindow::on_confirm()
  */
 s32 CardNoCardWindow::create_widgets(u32 associated)
 {
-    unka8 = static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14);
+    unka8 = static_cast<CardMenuController*>(g_menu_runtime->manager->controller);
 
     if (unka8 == 0)
     {
@@ -4029,7 +4020,7 @@ void CardSlotSelectWindow::on_up_repeat()
 /** @brief While this is the focused window, colour both card slots by readiness, move the marker, and close the menu once confirmed. */
 void CardSlotSelectWindow::update()
 {
-    if (g_menu_runtime->unk10->unk14->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
@@ -4124,34 +4115,34 @@ void CardSlotSelectWindow::update()
         return;
     }
 
-    CmcMenuState* menu = g_menu_runtime->unk0c;
+    FieldMenuOwner* menu = g_menu_runtime->owner;
 
     if (menu == 0)
     {
         return;
     }
 
-    if (menu->is_closing() == true)
+    if (menu->opened_main_menu() == true)
     {
-        set_state(1, 0x80);
+        set_state(FIELD_MENU_MAIN, FIELD_MENU_KEEP_ARGUMENT);
         return;
     }
 
-    if (static_cast<CardMenuController*>(g_menu_runtime->unk10->unk14)->unk50 != 0)
+    if (static_cast<CardMenuController*>(g_menu_runtime->manager->controller)->unk50 != 0)
     {
-        set_state(0xFF, 0x80);
+        set_state(FIELD_MENU_CLOSE, FIELD_MENU_KEEP_ARGUMENT);
         start_screen_transition(field_display(), 0, 0, 0x80000000, 0, 0, 0, 10.0f, 0.0f, 0.0f);
         FieldColorTransition* transition;
         (transition = field_display()->effects.transition)->depth = g_screen_overlay_depth;
         transition->draw_bucket_default = 10;
-        CmcMenuState* closing = g_menu_runtime->unk0c;
-        closing->unk9d = 1;
-        closing->unk9e = 1;
+        FieldMenuOwner* closing = g_menu_runtime->owner;
+        closing->record_cancelled = 1;
+        closing->keep_black = 1;
     }
     else
     {
-        set_state(0xFF, 0x80);
-        g_menu_runtime->unk0c->unk9c = 1;
+        set_state(FIELD_MENU_CLOSE, FIELD_MENU_KEEP_ARGUMENT);
+        g_menu_runtime->owner->cancelled = 1;
     }
 }
 
@@ -4197,9 +4188,9 @@ void CardSlotSelectWindow::func_003568C0(s16 slot)
     set_lists_visible(0, 0x7F);
     window->create_widgets(get_resource_slot());
     window->set_parent_window(this);
-    g_menu_runtime->unk10->unk14->add_child(window);
-    g_menu_runtime->unk10->unk14->set_focus_window(window);
-    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232A);
+    g_menu_runtime->manager->controller->add_child(window);
+    g_menu_runtime->manager->controller->set_focus_window(window);
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232A);
     CardMessageWindow* parent = static_cast<CardMessageWindow*>(get_parent_window());
     parent->unkB8 = slot;
     parent->unkB9 = 1;
@@ -4248,9 +4239,9 @@ u8 CardSlotSelectWindow::on_confirm()
             {
                 window->create_widgets(get_resource_slot());
                 window->set_parent_window(this);
-                g_menu_runtime->unk10->unk14->add_child(window);
-                g_menu_runtime->unk10->unk14->set_focus_window(window);
-                static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window())->show_help(0x232E);
+                g_menu_runtime->manager->controller->add_child(window);
+                g_menu_runtime->manager->controller->set_focus_window(window);
+                static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window())->show_help(0x232E);
             }
 
             return 3;
@@ -4267,7 +4258,7 @@ u8 CardSlotSelectWindow::on_confirm()
  */
 s32 CardSlotSelectWindow::create_widgets(u32 associated)
 {
-    unka8 = reinterpret_cast<CardTask*>(g_menu_runtime->unk10->unk14->get_card_task());
+    unka8 = reinterpret_cast<CardTask*>(g_menu_runtime->manager->controller->get_card_task());
 
     if (unka8 == 0)
     {
@@ -4305,7 +4296,7 @@ s32 CardSlotSelectWindow::create_widgets(u32 associated)
     marker->init_text_underline(unkb0, 0x288080);
     lib_container_attach_widget(window_container, marker);
 
-    if (g_menu_runtime->unk10->unk1a & 8)
+    if (g_menu_runtime->manager->argument & 8)
     {
         unkb8 = 0;
     }
@@ -4321,7 +4312,7 @@ CardSlotSelectWindow::~CardSlotSelectWindow()
 /** @brief Update widget state and advance the text rectangle animation. */
 void CardMessageWindow::update()
 {
-    if (g_menu_runtime->unk10->unk1a & 8)
+    if (g_menu_runtime->manager->argument & 8)
     {
         show_help(0x232F);
     }
@@ -4503,7 +4494,7 @@ s32 CardMessageWindow::create_widgets(u32 associated)
         return 0;
     }
 
-    u16 flags = g_menu_runtime->unk10->unk1a;
+    u16 flags = g_menu_runtime->manager->argument;
 
     if (flags & 1)
     {
@@ -4639,23 +4630,23 @@ CardMessageWindow::CardMessageWindow()
 s32 CmcClass18AE20::create_widgets(u32 associated)
 {
     FieldMenuWindow::create_container(associated, 16.0f, 16.0f, 20);
-    unkac = new (0) ItemCreationOptionResourceDisplay;
-    unkb0 = new (0) ItemCreationOptionResourceDisplay;
-    unkb4 = new (0) ItemCreationOptionResourceDisplay;
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->slots, 11);
+    unkac = new (0) FieldImageResourceWidget;
+    unkb0 = new (0) FieldImageResourceWidget;
+    unkb4 = new (0) FieldImageResourceWidget;
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->buffers, 11);
     unkac->image_buffer = allocation;
     unkb0->image_buffer = allocation;
     unkb4->image_buffer = allocation;
     unkac->image_slot = 11;
     unkb0->image_slot = 11;
     unkb4->image_slot = 11;
-    unkac->init_image_display(0.0f, 0.0f, field_find_resource_record(g_menu_runtime->slots, 5));
-    unkb0->init_image_display(256.0f, 0.0f, field_find_resource_record(g_menu_runtime->slots, 6));
-    unkb4->init_image_display(512.0f, 0.0f, field_find_resource_record(g_menu_runtime->slots, 7));
+    unkac->init_image_display(0.0f, 0.0f, field_find_resource_record(g_menu_runtime->buffers, 5));
+    unkb0->init_image_display(256.0f, 0.0f, field_find_resource_record(g_menu_runtime->buffers, 6));
+    unkb4->init_image_display(512.0f, 0.0f, field_find_resource_record(g_menu_runtime->buffers, 7));
     lib_container_attach_widget(window_container, unkac);
     lib_container_attach_widget(window_container, unkb0);
     lib_container_attach_widget(window_container, unkb4);
-    u16 flags = g_menu_runtime->unk10->unk1a;
+    u16 flags = g_menu_runtime->manager->argument;
 
     if (flags & 1)
     {
@@ -4692,44 +4683,44 @@ void CardMenuController::dispatch_window_request()
         TrophyNoCardWindow* window = unk70;
         lib_text_set_resource(window->unkac, window->get_resource_slot(), 0x519, 0);
         unk4c->show_help(0x232E);
-        g_menu_runtime->unk10->unk14->set_focus_window(unk70);
+        g_menu_runtime->manager->controller->set_focus_window(unk70);
         unk70->set_visible(1);
         break;
     }
     case 0x73:
         unk4c->show_help(0x2338);
-        g_menu_runtime->unk10->unk14->set_focus_window(unk58);
+        g_menu_runtime->manager->controller->set_focus_window(unk58);
         unk58->set_visible(1);
         break;
     case 0x74:
         unk4c->show_help(0x2336);
-        g_menu_runtime->unk10->unk14->set_focus_window(unk5c);
+        g_menu_runtime->manager->controller->set_focus_window(unk5c);
         unk5c->set_visible(1);
         break;
     case 0x75:
         unk4c->show_help(0x2336);
-        g_menu_runtime->unk10->unk14->set_focus_window(unk60);
+        g_menu_runtime->manager->controller->set_focus_window(unk60);
         unk60->set_visible(1);
         break;
     case 0x76:
         unk4c->show_help(0x2332);
-        g_menu_runtime->unk10->unk14->set_focus_window(unk64);
+        g_menu_runtime->manager->controller->set_focus_window(unk64);
         unk64->set_visible(1);
         break;
     case 0x78:
         unk4c->show_help(0x2336);
-        g_menu_runtime->unk10->unk14->set_focus_window(unk68);
+        g_menu_runtime->manager->controller->set_focus_window(unk68);
         unk68->set_visible(1);
         break;
     case 0x79:
         unk4c->show_help(0x2334);
-        g_menu_runtime->unk10->unk14->set_focus_window(unk6c);
+        g_menu_runtime->manager->controller->set_focus_window(unk6c);
         unk6c->set_visible(1);
         break;
     case 0x7A:
     {
         unk4c->show_help(0x2332);
-        g_menu_runtime->unk10->unk14->set_focus_window(unk74);
+        g_menu_runtime->manager->controller->set_focus_window(unk74);
         TrophySkipConfirmWindow* dialog = unk74;
         dialog->set_visible(1);
         dialog->unkb4->set_tint(0x288080);
@@ -4740,7 +4731,7 @@ void CardMenuController::dispatch_window_request()
     case 0x7B:
     {
         unk4c->show_help(0x2336);
-        g_menu_runtime->unk10->unk14->set_focus_window(unk78);
+        g_menu_runtime->manager->controller->set_focus_window(unk78);
         TrophyNoDataWindow* window = unk78;
 
         if (window->unkac != 0)
@@ -4790,11 +4781,11 @@ void CardMenuController::func_003583B0()
     camera->heading = angle;
     camera->scene_value = height;
     camera->map_mode = value;
-    strcpy_guess(camera->camera_name, g_cmc_field_camera_name);
+    strcpy(camera->camera_name, g_cmc_field_camera_name);
     camera->after_movie = 1;
-    camera->disc_index = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->map_mode;
+    camera->disc_index = field_system_settings()->map_mode;
     static_cast<LibUpdateList*>(g_renderer)->append_node(camera, -1);
-    g_menu_runtime->unk0c->unk9b = 1;
+    g_menu_runtime->owner->game_loaded = 1;
     LibProtectedValues* values = reinterpret_cast<LibProtectedValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 7));
 
     if (values != 0)
@@ -4858,7 +4849,7 @@ s32 CardMenuController::init_windows()
     FieldMenuController::add_child(unk7c);
     unk44->create_widgets(resource_slot);
     FieldMenuController::add_child(unk44);
-    g_menu_runtime->unk10->unk14->set_focus_window(unk7c);
+    g_menu_runtime->manager->controller->set_focus_window(unk7c);
     unk70->create_widgets(resource_slot);
     unk70->set_visible(0);
     FieldMenuController::add_child(unk70);
@@ -4935,7 +4926,7 @@ u8 CardMenuController::setup()
     g_field_runtime->message_arguments[0] = 0xAF;
     unk50 = 0;
 
-    if (g_menu_runtime->unk10->unk1a & 0x10)
+    if (g_menu_runtime->manager->argument & 0x10)
     {
         unk50 = 1;
     }

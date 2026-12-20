@@ -186,11 +186,11 @@ void FieldShapeResource::func_0045AF10(FieldShapeDescriptor* shape, u16 id, s32 
 }
 
 /**
- * @brief Set the flag of the record with the given identifier anywhere in the shape data.
+ * @brief Set the every-third-frame flag of the record with the given identifier anywhere in the shape data.
  * @param id Record identifier.
  * @param flag New flag value.
  */
-void FieldShapeResource::func_0045B0E0(s32 id, s32 flag)
+void FieldShapeResource::set_record_every_third_frame(s32 id, s32 flag)
 {
     func_0045AF10(reinterpret_cast<FieldShapeDescriptor*>(data + 1), id, flag);
 }
@@ -287,7 +287,7 @@ s32 count_shape_children(FieldShapeDescriptor* shape)
 }
 
 /** Fractions along the segment where the last segment test found it enters and leaves a record. */
-extern float D_0050CB70[];
+extern float g_shape_test_segment_fractions[];
 
 /**
  * @brief Test whether a shape transform's transpose of its base matrix is current.
@@ -328,14 +328,14 @@ bool LibVector4::func_0045B360(const void* half_extents, const LibVector4* start
     LibVector4 direction;
 
     vu0_box_segment_offset(this, start, end, half_extents);
-    D_0050CB70[0] = -LIB_FLOAT_INFINITY;
-    D_0050CB70[1] = LIB_FLOAT_INFINITY;
+    g_shape_test_segment_fractions[0] = -LIB_FLOAT_INFINITY;
+    g_shape_test_segment_fractions[1] = LIB_FLOAT_INFINITY;
     vu0_store_vf17(&extents);
     vu0_segment_direction();
     vu0_box_ray_project();
     vu0_store_box_ray_projection(&offset, &direction);
-    float start_near = D_0050CB70[0];
-    float start_far = D_0050CB70[1];
+    float start_near = g_shape_test_segment_fractions[0];
+    float start_far = g_shape_test_segment_fractions[1];
 
     bool clip_z = false;
     bool clip_z_low = false;
@@ -343,52 +343,52 @@ bool LibVector4::func_0045B360(const void* half_extents, const LibVector4* start
     bool clip_y_low = false;
     bool clip_x = false;
 
-    if (clip_ray_to_slab(&D_0050CB70[0], &D_0050CB70[1], direction.x, -offset.x - extents.x) &&
-        clip_ray_to_slab(&D_0050CB70[0], &D_0050CB70[1], -direction.x, offset.x - extents.x))
+    if (clip_ray_to_slab(&g_shape_test_segment_fractions[0], &g_shape_test_segment_fractions[1], direction.x, -offset.x - extents.x) &&
+        clip_ray_to_slab(&g_shape_test_segment_fractions[0], &g_shape_test_segment_fractions[1], -direction.x, offset.x - extents.x))
     {
         clip_x = true;
     }
 
-    if (clip_x && clip_ray_to_slab(&D_0050CB70[0], &D_0050CB70[1], direction.y, -offset.y - extents.y))
+    if (clip_x && clip_ray_to_slab(&g_shape_test_segment_fractions[0], &g_shape_test_segment_fractions[1], direction.y, -offset.y - extents.y))
     {
         clip_y_low = true;
     }
 
-    if (clip_y_low && clip_ray_to_slab(&D_0050CB70[0], &D_0050CB70[1], -direction.y, offset.y - extents.y))
+    if (clip_y_low && clip_ray_to_slab(&g_shape_test_segment_fractions[0], &g_shape_test_segment_fractions[1], -direction.y, offset.y - extents.y))
     {
         clip_y = true;
     }
 
-    if (clip_y && clip_ray_to_slab(&D_0050CB70[0], &D_0050CB70[1], direction.z, -offset.z - extents.z))
+    if (clip_y && clip_ray_to_slab(&g_shape_test_segment_fractions[0], &g_shape_test_segment_fractions[1], direction.z, -offset.z - extents.z))
     {
         clip_z_low = true;
     }
 
-    if (clip_z_low && clip_ray_to_slab(&D_0050CB70[0], &D_0050CB70[1], -direction.z, offset.z - extents.z))
+    if (clip_z_low && clip_ray_to_slab(&g_shape_test_segment_fractions[0], &g_shape_test_segment_fractions[1], -direction.z, offset.z - extents.z))
     {
         clip_z = true;
     }
 
-    bool hit = clip_z != false && (D_0050CB70[0] != start_near || D_0050CB70[1] != start_far);
+    bool hit = clip_z != false && (g_shape_test_segment_fractions[0] != start_near || g_shape_test_segment_fractions[1] != start_far);
 
     if (hit)
     {
-        if (!(D_0050CB70[0] <= 0.0f) && D_0050CB70[0] < 1.0f)
+        if (!(g_shape_test_segment_fractions[0] <= 0.0f) && g_shape_test_segment_fractions[0] < 1.0f)
         {
             return true;
         }
 
-        if (!(D_0050CB70[1] <= 0.0f) && D_0050CB70[1] < 1.0f)
+        if (!(g_shape_test_segment_fractions[1] <= 0.0f) && g_shape_test_segment_fractions[1] < 1.0f)
         {
             return true;
         }
 
-        if (D_0050CB70[0] <= 0.0f && !(D_0050CB70[1] < 1.0f))
+        if (g_shape_test_segment_fractions[0] <= 0.0f && !(g_shape_test_segment_fractions[1] < 1.0f))
         {
             return true;
         }
 
-        if (!(D_0050CB70[0] < 1.0f) && D_0050CB70[1] <= 0.0f)
+        if (!(g_shape_test_segment_fractions[0] < 1.0f) && g_shape_test_segment_fractions[1] <= 0.0f)
         {
             return true;
         }
@@ -432,8 +432,8 @@ bool LibVector4::func_0045B740(const LibVector4* start, const LibVector4* end) c
         return false;
     }
 
-    D_0050CB70[0] = enter.x;
-    D_0050CB70[1] = leave.x;
+    g_shape_test_segment_fractions[0] = enter.x;
+    g_shape_test_segment_fractions[1] = leave.x;
     return true;
 }
 
@@ -492,7 +492,7 @@ s32 shape_hits_segment(FieldShapeDescriptor* shape, const LibVector4* start, con
     refresh_shape_transpose(transform);
     refresh_shape_scale(transform);
     const LibVector4* bound = (const LibVector4*)&shape->bounding_sphere;
-    scale.x = transform->unk204;
+    scale.x = transform->max_scale;
     scale.y = D_001B6568;
     vu0_load_matrix_and_scale(&transform->transposed_transform, &scale);
 
@@ -520,12 +520,12 @@ s32 shape_hits_segment(FieldShapeDescriptor* shape, const LibVector4* start, con
         {
             if (segment_hits_record(record, start, end))
             {
-                D_0050CB30.unk04 = shape;
-                D_0050CB30.unk00 = 5;
-                D_0050CB30.unk0c = record;
-                D_0050CB30.unk2c = start;
-                D_0050CB30.unk30 = end;
-                D_0050CB30.unk14 = g_shape_test_transform;
+                g_last_shape_test.owner = shape;
+                g_last_shape_test.test_kind = LIB_SHAPE_TEST_SEGMENT;
+                g_last_shape_test.record = record;
+                g_last_shape_test.segment_start = start;
+                g_last_shape_test.segment_end = end;
+                g_last_shape_test.transform = g_shape_test_transform;
                 return 1;
             }
 
@@ -656,13 +656,13 @@ bool FieldShapeRecord::contains_point(const LibVector4* point)
     switch (info.shape_type)
     {
     case LIB_SHAPE_KIND_BOX:
-        if (!g_shape_test_transform->unk20e_2)
+        if (!g_shape_test_transform->inverse_current)
         {
             // TODO: only two quadwords are saved, but the frame only matches with room for four.
             LibVector4 registers[4];
 
             vu0_save_vf6_vf8(registers);
-            g_shape_test_transform->func_004D9E70();
+            g_shape_test_transform->update_inverse();
             vu0_restore_vf6_vf8(registers);
         }
 
@@ -683,7 +683,7 @@ bool FieldShapeRecord::contains_point(const LibVector4* point)
  * @param query Aligned point to test.
  * @return One when a record contains the point, otherwise zero.
  */
-s32 func_0045BFB0(FieldShapeDescriptor* shape, const LibVector4* query)
+s32 shape_hits_point(FieldShapeDescriptor* shape, const LibVector4* query)
 {
     if (!(g_shape_test_mask & shape->shape_masks[1]))
     {
@@ -712,7 +712,7 @@ s32 func_0045BFB0(FieldShapeDescriptor* shape, const LibVector4* query)
 
     refresh_shape_scale(transform);
 
-    scale.x = transform->unk204;
+    scale.x = transform->max_scale;
     vu0_sphere_point_margin_with(&transform->transposed_transform, &shape->bounding_sphere, &scale, query);
     vu0_store_vf10(&margin);
 
@@ -740,11 +740,11 @@ s32 func_0045BFB0(FieldShapeDescriptor* shape, const LibVector4* query)
         {
             if (record->contains_point(query))
             {
-                D_0050CB30.unk04 = shape;
-                D_0050CB30.unk00 = 4;
-                D_0050CB30.unk0c = record;
-                D_0050CB30.unk28 = query;
-                D_0050CB30.unk14 = g_shape_test_transform;
+                g_last_shape_test.owner = shape;
+                g_last_shape_test.test_kind = LIB_SHAPE_TEST_POINT;
+                g_last_shape_test.record = record;
+                g_last_shape_test.test_point = query;
+                g_last_shape_test.transform = g_shape_test_transform;
                 return 1;
             }
 
@@ -767,7 +767,7 @@ s32 func_0045BFB0(FieldShapeDescriptor* shape, const LibVector4* query)
 
     for (;;)
     {
-        if (func_0045BFB0(child, query))
+        if (shape_hits_point(child, query))
         {
             return 1;
         }
@@ -1121,7 +1121,7 @@ s32 shape_hits_ray(FieldShapeDescriptor* shape, const LibVector4* ray)
 
     refresh_shape_scale(transform);
 
-    scale.x = transform->unk204;
+    scale.x = transform->max_scale;
     vu0_sphere_ray_gap_with(&transform->transposed_transform, &shape->bounding_sphere, &scale, ray, ray + 1);
     vu0_store_vf10(&gap);
 
@@ -1149,11 +1149,11 @@ s32 shape_hits_ray(FieldShapeDescriptor* shape, const LibVector4* ray)
         {
             if (ray_hits_record(record, ray))
             {
-                D_0050CB30.unk04 = shape;
-                D_0050CB30.unk00 = 3;
-                D_0050CB30.unk0c = record;
-                D_0050CB30.unk24 = ray;
-                D_0050CB30.unk14 = g_shape_test_transform;
+                g_last_shape_test.owner = shape;
+                g_last_shape_test.test_kind = LIB_SHAPE_TEST_RAY;
+                g_last_shape_test.record = record;
+                g_last_shape_test.test_ray = ray;
+                g_last_shape_test.transform = g_shape_test_transform;
                 return 1;
             }
 
@@ -1216,13 +1216,13 @@ bool sphere_hits_record(FieldShapeRecord* shape, const LibVector4* sphere, const
     switch (shape->info.shape_type)
     {
     case LIB_SHAPE_KIND_BOX:
-        if (!g_shape_test_transform->unk20e_2)
+        if (!g_shape_test_transform->inverse_current)
         {
             // TODO: only two quadwords are saved, but the frame only matches with room for four.
             LibVector4 registers[4];
 
             vu0_save_vf6_vf8(registers);
-            g_shape_test_transform->func_004D9E70();
+            g_shape_test_transform->update_inverse();
             vu0_restore_vf6_vf8(registers);
         }
 
@@ -1234,8 +1234,8 @@ bool sphere_hits_record(FieldShapeRecord* shape, const LibVector4* sphere, const
     }
 }
 
-/** Matrix of the sphere in the last hit shape_hits_sphere recorded, in its first word. */
-extern const void* D_0050CB80[];
+/** Matrix of the box or sphere the last box or sphere test hit, in its first word. */
+extern const void* g_shape_test_probe_matrix[];
 
 /**
  * @brief Test a sphere against a shape, its records and its children, recording the first record it touches.
@@ -1277,7 +1277,7 @@ s32 shape_hits_sphere(FieldShapeDescriptor* shape, const LibVector4* sphere, con
 
     refresh_shape_scale(transform);
 
-    scales.x = transform->unk204;
+    scales.x = transform->max_scale;
     scales.y = scale;
     vu0_sphere_sphere_gap_with(&shape->bounding_sphere, &scales, &transform->transposed_transform, sphere, matrix);
     vu0_store_vf12(&gap);
@@ -1306,12 +1306,12 @@ s32 shape_hits_sphere(FieldShapeDescriptor* shape, const LibVector4* sphere, con
         {
             if (sphere_hits_record(record, sphere, matrix))
             {
-                D_0050CB30.unk04 = shape;
-                D_0050CB30.unk00 = 2;
-                D_0050CB30.unk0c = record;
-                D_0050CB30.unk20 = sphere;
-                D_0050CB80[0] = matrix;
-                D_0050CB30.unk14 = g_shape_test_transform;
+                g_last_shape_test.owner = shape;
+                g_last_shape_test.test_kind = LIB_SHAPE_TEST_SPHERE;
+                g_last_shape_test.record = record;
+                g_last_shape_test.test_sphere = sphere;
+                g_shape_test_probe_matrix[0] = matrix;
+                g_last_shape_test.transform = g_shape_test_transform;
                 return 1;
             }
 
@@ -1429,7 +1429,7 @@ s32 FieldShapeDescriptor::func_0045D5C0(const LibVector4* box, const void* matri
 
     refresh_shape_transpose(transform);
     refresh_shape_scale(transform);
-    scales.x = transform->unk204;
+    scales.x = transform->max_scale;
     scales.y = scale;
     vu0_sphere_sphere_gap_with(&bounding_sphere, &scales, &transform->transposed_transform, box + 2, matrix);
     vu0_store_vf12(&gap);
@@ -1458,12 +1458,12 @@ s32 FieldShapeDescriptor::func_0045D5C0(const LibVector4* box, const void* matri
         {
             if (box_hits_record(record, box, inverse))
             {
-                D_0050CB30.unk04 = this;
-                D_0050CB30.unk0c = record;
-                D_0050CB30.unk1c = box;
-                D_0050CB80[0] = matrix;
-                D_0050CB30.unk00 = 1;
-                D_0050CB30.unk14 = g_shape_test_transform;
+                g_last_shape_test.owner = this;
+                g_last_shape_test.record = record;
+                g_last_shape_test.test_box = box;
+                g_shape_test_probe_matrix[0] = matrix;
+                g_last_shape_test.test_kind = LIB_SHAPE_TEST_BOX;
+                g_last_shape_test.transform = g_shape_test_transform;
                 return 1;
             }
 
@@ -1526,14 +1526,14 @@ float shape_transform_matrices(LibTransform* transform, LibMatrix44Value* transp
     refresh_shape_transpose(transform);
     *transposed = transform->transposed_transform;
 
-    if (!transform->unk20e_2)
+    if (!transform->inverse_current)
     {
-        transform->func_004D9E70();
+        transform->update_inverse();
     }
 
     *inverse = transform->inverse_transform;
     refresh_shape_scale(transform);
-    return transform->unk204;
+    return transform->max_scale;
 }
 
 /**
@@ -1544,48 +1544,48 @@ float shape_transform_matrices(LibTransform* transform, LibMatrix44Value* transp
  * @param points Receives the contact points.
  * @return How many points were stored.
  */
-s32 func_0045DCC0(LibVector4* points)
+s32 shape_hit_contact_points(LibVector4* points)
 {
-    FieldShapeRecord* first = (FieldShapeRecord*)D_0050CB30.unk0c;
-    FieldShapeRecord* second = (FieldShapeRecord*)D_0050CB30.unk10;
+    FieldShapeRecord* first = g_last_shape_test.record;
+    FieldShapeRecord* second = g_last_shape_test.other_record;
     FieldShapeRecordInfo& first_info = first->info;
     FieldShapeRecordInfo& second_info = second->info;
 
-    if (D_0050CB30.unk00 == 3)
+    if (g_last_shape_test.test_kind == LIB_SHAPE_TEST_RAY)
     {
         switch (first_info.shape_type)
         {
         case LIB_SHAPE_KIND_BOX:
             return ((const LibVector4*)&first->centre)->func_0045C420((const float*)first,
-                                 (const LibVector4*)D_0050CB30.unk24, points);
+                                 (const LibVector4*)g_last_shape_test.test_ray, points);
         case LIB_SHAPE_KIND_SPHERE:
-            return ((const LibVector4*)&first->centre)->func_0045C770((const LibVector4*)D_0050CB30.unk24, points);
+            return ((const LibVector4*)&first->centre)->func_0045C770((const LibVector4*)g_last_shape_test.test_ray, points);
         }
     }
-    else if (D_0050CB30.unk00 == 4)
+    else if (g_last_shape_test.test_kind == LIB_SHAPE_TEST_POINT)
     {
-        *(FieldVec4B*)points = *(const FieldVec4B*)D_0050CB30.unk28;
+        *(FieldVec4B*)points = *(const FieldVec4B*)g_last_shape_test.test_point;
         return 1;
     }
-    else if (D_0050CB30.unk00 == 5)
+    else if (g_last_shape_test.test_kind == LIB_SHAPE_TEST_SEGMENT)
     {
         s32 count = 0;
 
-        const float* fractions = D_0050CB70;
-        const void* start = D_0050CB30.unk2c;
-        const void* end = D_0050CB30.unk30;
+        const float* fractions = g_shape_test_segment_fractions;
+        const void* start = g_last_shape_test.segment_start;
+        const void* end = g_last_shape_test.segment_end;
         vu0_segment_load(fractions, start, end);
 
-        if ((!(D_0050CB70[0] <= 0.0f) && D_0050CB70[0] < 1.0f) ||
-            (D_0050CB70[0] <= 0.0f && !(D_0050CB70[1] < 1.0f)) || (!(D_0050CB70[0] < 1.0f) && D_0050CB70[1] <= 0.0f))
+        if ((!(g_shape_test_segment_fractions[0] <= 0.0f) && g_shape_test_segment_fractions[0] < 1.0f) ||
+            (g_shape_test_segment_fractions[0] <= 0.0f && !(g_shape_test_segment_fractions[1] < 1.0f)) || (!(g_shape_test_segment_fractions[0] < 1.0f) && g_shape_test_segment_fractions[1] <= 0.0f))
         {
             vu0_segment_point_x();
             vu0_store_vf16(&points[count]);
             count++;
         }
 
-        if ((!(D_0050CB70[1] <= 0.0f) && D_0050CB70[1] < 1.0f) ||
-            (D_0050CB70[0] <= 0.0f && !(D_0050CB70[1] < 1.0f)) || (!(D_0050CB70[0] < 1.0f) && D_0050CB70[1] <= 0.0f))
+        if ((!(g_shape_test_segment_fractions[1] <= 0.0f) && g_shape_test_segment_fractions[1] < 1.0f) ||
+            (g_shape_test_segment_fractions[0] <= 0.0f && !(g_shape_test_segment_fractions[1] < 1.0f)) || (!(g_shape_test_segment_fractions[0] < 1.0f) && g_shape_test_segment_fractions[1] <= 0.0f))
         {
             vu0_segment_point_y();
             vu0_store_vf16(&points[count]);
@@ -1619,12 +1619,12 @@ s32 func_0045DCC0(LibVector4* points)
     }
     }
 
-    switch (D_0050CB30.unk00)
+    switch (g_last_shape_test.test_kind)
     {
-    case 0:
+    case LIB_SHAPE_TEST_SHAPES:
     {
         second_position = &second->centre;
-        LibTransform* second_transform = static_cast<LibTransform*>(D_0050CB30.unk18);
+        LibTransform* second_transform = g_last_shape_test.other_transform;
         second_matrix = &second_transform->transposed_transform;
 
         switch (second_info.shape_type)
@@ -1644,29 +1644,28 @@ s32 func_0045DCC0(LibVector4* points)
 
         break;
     }
-    case 1:
+    case LIB_SHAPE_TEST_BOX:
     {
-        const LibVector4* box = (const LibVector4*)D_0050CB30.unk1c;
+        const LibVector4* box = (const LibVector4*)g_last_shape_test.test_box;
         second_position = box + 2;
         second_extents = *(const FieldVec4B*)(box + 3);
-        second_matrix = D_0050CB80[0];
+        second_matrix = g_shape_test_probe_matrix[0];
         break;
     }
-    case 2:
+    case LIB_SHAPE_TEST_SPHERE:
     {
-        const LibVector4* sphere = (const LibVector4*)D_0050CB30.unk20;
+        const LibVector4* sphere = (const LibVector4*)g_last_shape_test.test_sphere;
         second_extents.x = sphere->w;
         second_extents.y = sphere->w;
         second_extents.z = sphere->w;
         second_position = sphere;
-        second_matrix = D_0050CB80[0];
+        second_matrix = g_shape_test_probe_matrix[0];
         break;
     }
     }
 
-    vu0_move_box_pair(&first_extents, &second_extents, &first->centre,
-                      &static_cast<LibTransform*>(D_0050CB30.unk14)->transposed_transform, second_position,
-                      second_matrix);
+    vu0_move_box_pair(&first_extents, &second_extents, &first->centre, &g_last_shape_test.transform->transposed_transform,
+                      second_position, second_matrix);
     vu0_store_box_pair(&first_centre, &second_centre, &first_size, &second_size);
 
     if (first_centre.x < second_centre.x)
@@ -1949,13 +1948,13 @@ bool records_touch(FieldShapeRecord* first, FieldShapeRecord* second)
             return first_centre->func_0045E400(first, second_centre, second);
         }
         case LIB_SHAPE_KIND_SPHERE:
-            if (!g_shape_test_transform->unk20e_2)
+            if (!g_shape_test_transform->inverse_current)
             {
                 // TODO: only two quadwords are saved, but the frame only matches with room for four.
                 LibVector4 registers[4];
 
                 vu0_save_vf6_vf8(registers);
-                g_shape_test_transform->func_004D9E70();
+                g_shape_test_transform->update_inverse();
                 vu0_restore_vf6_vf8(registers);
             }
 
@@ -1968,12 +1967,12 @@ bool records_touch(FieldShapeRecord* first, FieldShapeRecord* second)
         switch (second_info.shape_type)
         {
         case LIB_SHAPE_KIND_BOX:
-            if (!g_second_shape_test_transform->unk20e_2)
+            if (!g_second_shape_test_transform->inverse_current)
             {
                 LibVector4 registers[4];
 
                 vu0_save_vf6_vf8(registers);
-                g_second_shape_test_transform->func_004D9E70();
+                g_second_shape_test_transform->update_inverse();
                 vu0_restore_vf6_vf8(registers);
             }
 
@@ -2043,8 +2042,8 @@ s32 shapes_touch(FieldShapeDescriptor* first, FieldShapeDescriptor* second)
     refresh_shape_scale(first_transform);
     refresh_shape_scale(second_transform);
 
-    scales.x = first_transform->unk204;
-    scales.y = second_transform->unk204;
+    scales.x = first_transform->max_scale;
+    scales.y = second_transform->max_scale;
     vu0_sphere_sphere_gap_with(&first->bounding_sphere, &scales, &first_transform->transposed_transform, &second->bounding_sphere,
                                &second_transform->transposed_transform);
     vu0_store_vf12(&gap);
@@ -2079,13 +2078,13 @@ s32 shapes_touch(FieldShapeDescriptor* first, FieldShapeDescriptor* second)
             {
                 if (records_touch(first_record, second_record))
                 {
-                    D_0050CB30.unk04 = first;
-                    D_0050CB30.unk08 = second;
-                    D_0050CB30.unk0c = first_record;
-                    D_0050CB30.unk10 = second_record;
-                    D_0050CB30.unk00 = 0;
-                    D_0050CB30.unk14 = g_shape_test_transform;
-                    D_0050CB30.unk18 = g_second_shape_test_transform;
+                    g_last_shape_test.owner = first;
+                    g_last_shape_test.other_owner = second;
+                    g_last_shape_test.record = first_record;
+                    g_last_shape_test.other_record = second_record;
+                    g_last_shape_test.test_kind = LIB_SHAPE_TEST_SHAPES;
+                    g_last_shape_test.transform = g_shape_test_transform;
+                    g_last_shape_test.other_transform = g_second_shape_test_transform;
                     return 1;
                 }
 
@@ -2208,7 +2207,7 @@ static inline void refresh_transform_transpose(LibTransform* transform)
  * @brief Load two shapes' matrices into vf1-vf4 and vf5-vf8 and their largest axis scales into vf9.
  * @param second Second shape.
  */
-void FieldShapeDescriptor::func_0045F2B0(FieldShapeDescriptor* second)
+void FieldShapeDescriptor::load_shape_pair(FieldShapeDescriptor* second)
 {
     LibTransform* first_transform = (LibTransform*)transform;
     LibTransform* second_transform = (LibTransform*)second->transform;
@@ -2231,8 +2230,8 @@ void FieldShapeDescriptor::func_0045F2B0(FieldShapeDescriptor* second)
         refresh_transform_transpose(second_transform);
         refresh_shape_scale(first_transform);
         refresh_shape_scale(second_transform);
-        scales.x = first_transform->unk204;
-        scales.y = second_transform->unk204;
+        scales.x = first_transform->max_scale;
+        scales.y = second_transform->max_scale;
         vu0_load_shape_pair(&first_transform->transposed_transform, &second_transform->transposed_transform, &scales);
     }
 }

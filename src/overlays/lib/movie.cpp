@@ -426,9 +426,9 @@ static inline s32 lib_ring_copy(u8* first, s32 first_size, u8* second, s32 secon
 
     if (head_size >= first_size)
     {
-        memcpy_guess(first, head, first_size);
-        memcpy_guess(second, head + first_size, head_size - first_size);
-        memcpy_guess(second + head_size - first_size, body, body_size);
+        memcpy(first, head, first_size);
+        memcpy(second, head + first_size, head_size - first_size);
+        memcpy(second + head_size - first_size, body, body_size);
     }
     else
     {
@@ -436,14 +436,14 @@ static inline s32 lib_ring_copy(u8* first, s32 first_size, u8* second, s32 secon
 
         if (body_size >= remaining)
         {
-            memcpy_guess(first, head, head_size);
-            memcpy_guess(first + head_size, body, remaining);
-            memcpy_guess(second, body + first_size - head_size, body_size - remaining);
+            memcpy(first, head, head_size);
+            memcpy(first + head_size, body, remaining);
+            memcpy(second, body + first_size - head_size, body_size - remaining);
         }
         else
         {
-            memcpy_guess(first, head, head_size);
-            memcpy_guess(first + head_size, body, body_size);
+            memcpy(first, head, head_size);
+            memcpy(first + head_size, body, body_size);
         }
     }
 
@@ -873,20 +873,20 @@ inline s32 func_00415D30(u8* first, s32 first_size, u8* second, s32 second_size,
 
     if (head_size >= first_size)
     {
-        memcpy_guess(first, head, first_size);
-        memcpy_guess(second, head + first_size, head_size - first_size);
-        memcpy_guess(second + head_size - first_size, body, body_size);
+        memcpy(first, head, first_size);
+        memcpy(second, head + first_size, head_size - first_size);
+        memcpy(second + head_size - first_size, body, body_size);
     }
     else if (body_size >= first_size - head_size)
     {
-        memcpy_guess(first, head, head_size);
-        memcpy_guess(first + head_size, body, first_size - head_size);
-        memcpy_guess(second, body + first_size - head_size, body_size - (first_size - head_size));
+        memcpy(first, head, head_size);
+        memcpy(first + head_size, body, first_size - head_size);
+        memcpy(second, body + first_size - head_size, body_size - (first_size - head_size));
     }
     else
     {
-        memcpy_guess(first, head, head_size);
-        memcpy_guess(first + head_size, body, body_size);
+        memcpy(first, head, head_size);
+        memcpy(first + head_size, body, body_size);
     }
 
     return head_size + body_size;
@@ -1654,10 +1654,10 @@ s32 func_00418540(LibMovieState* state)
 
     s32 strips = state->width / 16;
     u64* packet = reinterpret_cast<u64*>(reinterpret_cast<u32>(state->unk50) | 0x20000000);
-    LibTextureRequest request;
+    LibImageInfo request;
     request.width = 0x40;
     request.height = state->height;
-    request.size = ((state->height + 63) & ~63) << 8;
+    request.data_size = ((state->height + 63) & ~63) << 8;
     request.width_log2 = 6;
     request.height_log2 = 10;
     request.psm = 0;

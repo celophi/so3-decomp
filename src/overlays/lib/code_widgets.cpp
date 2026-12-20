@@ -28,7 +28,7 @@
 #include "main/input.h"
 #include "overlays/lib/draw_widget.h"
 
-extern ResidentObject1B64F8* g_game_state;
+extern LibGameState* g_game_state;
 
 /** Opaque 0x50-byte runtime resource slot. */
 typedef struct LibCodeResourceSlot
@@ -57,17 +57,6 @@ typedef struct LibCodeWidgetState
     u16 code;
     u8 variation;
 } LibCodeWidgetState;
-
-/**
- * @brief Return the resident game state.
- * @return Game state at g_game_state.
- */
-static inline LibGameState* lib_game_state()
-{
-    return reinterpret_cast<LibGameState*>(g_game_state);
-}
-
-s32 func_0040B330(s32 id);
 
 /** @brief Destroy the widget. */
 LibItemCodeWidget::~LibItemCodeWidget()
@@ -191,14 +180,14 @@ s32 lib_item_code_init_rectangle(LibItemCodeWidget* object, float x, float y, fl
 }
 
 /**
- * @brief Collect the codes of the game state bitsets an item type is marked in, one bit per code.
+ * @brief Collect the shop IDs of the dynamic shops that sell an item type, one bit per shop ID minus one.
  * @param record Item type's category record.
- * @param mask Receives the 64-bit code mask as two words.
+ * @param mask Receives the 64-bit shop mask as two words.
  */
-void func_00414010(const ItemCreationCategoryRecord* record, u32* mask)
+void lib_collect_item_shops(const ItemCreationCategoryRecord* record, u32* mask)
 {
     u32 codes[2];
-    LibGameStateBitset* bitset;
+    LibDynamicShop* shop;
     s32 i;
     u32* low;
     u32* high;
@@ -208,16 +197,16 @@ void func_00414010(const ItemCreationCategoryRecord* record, u32* mask)
     high = &codes[1];
     *high = 0;
     *low = 0;
-    bitset = lib_game_state()->bitsets;
+    shop = g_game_state->dynamic_shops;
 
-    for (i = 0; i < LIB_GAME_STATE_BITSET_COUNT; i++)
+    for (i = 0; i < LIB_DYNAMIC_SHOP_COUNT; i++)
     {
         u16 item_type = record->catalog_index + 1;
         s32 index = item_type - 1;
 
-        if ((u8)(bitset->bits[index / 8] & (1 << (index & 7))))
+        if ((u8)(shop->item_flags[index / 8] & (1 << (index & 7))))
         {
-            s32 code = func_0040B330(i + 1);
+            s32 code = lib_dynamic_shop_id(i + 1);
 
             if (code)
             {
@@ -226,7 +215,7 @@ void func_00414010(const ItemCreationCategoryRecord* record, u32* mask)
             }
         }
 
-        bitset++;
+        shop++;
     }
 
     mask[0] = *low;
@@ -281,7 +270,7 @@ static inline u16 definition_factor(const ItemCreationCategoryDefinition* defini
  */
 u32 lib_item_catalog_price(const ItemCreationCategoryRecord* record)
 {
-    const ItemCreationCategoryDefinition* definition = &D_001B64F0[record->catalog_index];
+    const ItemCreationCategoryDefinition* definition = &g_item_catalog[record->catalog_index];
     u32 price = definition->base_price;
 
     for (s32 i = 0; i < 8; i++)
@@ -290,7 +279,7 @@ u32 lib_item_catalog_price(const ItemCreationCategoryRecord* record)
 
         if (factor)
         {
-            price += D_00504AA0[factor - 1].price;
+            price += g_factor_records[factor - 1].price;
         }
     }
 

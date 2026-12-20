@@ -2,6 +2,7 @@
 #define SO3_OVERLAYS_LIB_TRANSITIONS_H
 
 #include "types.h"
+#include "overlays/lib/image_header.h"
 #include "main/object.h"
 #include "main/packet.h"
 #include "main/main.h"
@@ -17,7 +18,7 @@
 #include "overlays/lib/character.h"
 #include "overlays/lib/clip_region.h"
 
-class LibCameraContext;
+class LibDisplay;
 class LibPacketTransform;
 struct LibPacketQueue;
 struct LibScreenVertex;
@@ -66,11 +67,11 @@ void* func_003F3EF0(void* object);
  */
 void func_003F3F00(void* object, u32 value);
 
-/** Release the resident category storage and clear its counters. */
-void func_003EF860(void);
+/** @brief Free the resident game state and the item catalog buffer lib_allocate_game_state allocated, and clear their pointers. */
+void lib_free_game_state(void);
 
-/** Remove and free the keyed Lib resource. */
-void func_003EF8A0(void);
+/** @brief Remove the field block entry from the resident entry table and free it. */
+void lib_free_field_block_entry(void);
 
 /**
  * @brief Allocate an aligned buffer by selecting among temporary allocations.
@@ -81,7 +82,7 @@ void func_003EF8A0(void);
 void* lib_allocate_highest(u32 size, u32 alignment);
 
 /** Mode byte the screen-space drawing reads; LibExpandingRings's quads scale texture v by 16/13 for 1 and 8/13 for 2. */
-extern u8 D_001B655C;
+extern u8 g_frame_capture_mode;
 
 /**
  * @brief Add a textured triangle strip or fan, in screen coordinates relative to the display's centre, to the
@@ -115,7 +116,7 @@ float lib_sine(float angle);
 extern LibTextureCache* g_texture_cache;
 
 /** Display Lib draws on. */
-extern LibCameraContext* g_display;
+extern LibDisplay* g_display;
 
 /** The game's VRAM allocator. */
 extern LibVramAllocator* g_vram_allocator;
@@ -124,14 +125,14 @@ extern LibVramAllocator* g_vram_allocator;
 extern LibPacketQueue* g_packet_queue;
 
 /** GS ALPHA register values; the first is the usual (Cs - Cd) * As + Cd blend. */
-extern u64 D_004ED330[];
+extern u64 g_normal_blend_alpha[];
 
 /**
  * @brief Rebuild Lib's frame packet, which resets the context-2 drawing state, and send it.
  */
 void lib_begin_frame_packet(void);
 
-/** Buffer func_0040B760 allocates for the item catalog at D_001B64F0. */
+/** Buffer lib_allocate_game_state allocates for the item catalog at g_item_catalog. */
 extern u8* D_001B64EC;
 
 extern ItemCreationCategoryDefinition* D_001B64F4;
@@ -160,18 +161,6 @@ struct LibScreenVertex
     float v;
     float x;
     float y;
-};
-
-/** VRAM area a texture cache miss asks for. */
-struct LibTextureRequest
-{
-    u16 width;
-    s16 height;
-    s32 size;
-    u8 unk08[4];
-    u16 psm;
-    u8 width_log2;
-    u8 height_log2;
 };
 
 /** Two-callback DMA interface, with vtable D_171FF0 in main data. */

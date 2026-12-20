@@ -32,7 +32,7 @@ void quaternion_track_find_key_value(FieldVec4A* out, LibQuaternionTrackBase* tr
  * @param key Sort value.
  * @return Interpolated value.
  */
-float func_4B16C0(FieldHermiteCoefficients* span, float key);
+float lib_float_segment_interpolate(FieldHermiteCoefficients* span, float key);
 
 /** Fixed pool of tracks with a bitmap of used slots; its data comes before the vptr. */
 template <class T> class LibTrackPool
@@ -54,7 +54,7 @@ template <class T> class LibTrackPool
          */
         T* allocate()
         {
-            s32 index = unk04;
+            s32 index = search_index;
             s32 track_count = count;
 
             if (index >= track_count)
@@ -66,7 +66,7 @@ template <class T> class LibTrackPool
             {
                 if (!((slots.bits[(u32)index >> 6] >> (index & 0x3F)) & 1))
                 {
-                    unk04 = index;
+                    search_index = index;
                     items[index].reset_state();
                     slots.bits[(u32)index >> 6] |= 1LL << (index & 0x3F);
                     return &items[index];
@@ -108,7 +108,7 @@ template <class T> class LibTrackPool
         LibTrackPool();
 
         s32 count;
-        s32 unk04;
+        s32 search_index;
         T* items;
         LibGridBitset slots;
 

@@ -20,7 +20,7 @@ enum
 };
 
 /**
- * @brief Read the five-bit unk14 field of a D_00504AA0 factor record.
+ * @brief Read the five-bit unk14 field of a g_factor_records factor record.
  * @param id One-based record ID, below 0x2C0.
  * @return The field, or zero for an invalid ID.
  */
@@ -31,7 +31,7 @@ s32 func_0040B2F0(s32 id);
  * @param object Numeric widget to measure.
  * @return Extent of the laid-out number.
  */
-LibTextExtent* func_00464C20(LibNumberWidget* object);
+LibTextExtent* lib_measure_number_widget(LibNumberWidget* object);
 
 /**
  * @brief Initialize the numeric widget rectangle, resource slot, and displayed value.

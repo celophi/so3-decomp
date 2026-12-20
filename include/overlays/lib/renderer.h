@@ -16,7 +16,7 @@ class LibRenderer;
 #define LIB_RENDERER_BUFFER_SIZE 0x2000
 
 /** Second copy of the draw display that LibRenderer::set_display keeps; Lib's image code reads it. */
-extern LibCameraContext* D_001B6520;
+extern LibDisplay* D_001B6520;
 
 /**
  * @brief First of the renderer's light steps.
@@ -25,7 +25,7 @@ extern LibCameraContext* D_001B6520;
 /** Reciprocal of g_frame_ticks, refreshed each frame. */
 extern float g_inverse_frame_ticks;
 
-extern LibBusyObject* D_001B65FC;
+extern LibBusyObject* g_vif0_channel;
 extern u64 D_001B65C8;
 
 /**
@@ -34,7 +34,7 @@ extern u64 D_001B65C8;
  * @param count Number of entries.
  * @param entries Entry handles.
  */
-void func_004D4010(void* manager, s32 count, void** entries);
+void lib_renderer_cull_objects(void* manager, s32 count, void** entries);
 
 /**
  * Partial renderer pass that draws to the display at 0x94; the fields from 0xA0 on are the settings the blur and glow
@@ -43,7 +43,7 @@ void func_004D4010(void* manager, s32 count, void** entries);
 struct LibRendererPass : public LibTransformOwner
 {
     u8 unk90[4];
-    LibCameraContext* display;
+    LibDisplay* display;
     u8 unk98[4];
     u8 unk9c;
     u8 unk9d;
@@ -63,7 +63,7 @@ struct LibRendererExtra : public LibTransformOwner
     u8 unk90[6];
     u8 enabled;
     u8 unk97[0x91];
-    LibCameraContext* display;
+    LibDisplay* display;
 };
 
 /** Transform owner that is also a DMA submission (vtables D_00178C00 and D_00178C74 in main data); only its destructor is known. */
@@ -236,7 +236,7 @@ struct LibDrawEnvPacket
     GsRegisterValue scissor;
 };
 
-class LibCameraContext;
+class LibDisplay;
 class LibDisplayManager;
 
 /** Partial Lib renderer (g_renderer); it alternates between two packet buffers each frame. */
@@ -247,7 +247,7 @@ public:
      * @brief Build the renderer's members, passes and per-layer cameras, then draw on a display.
      * @param target Display to draw on.
      */
-    LibRenderer(LibCameraContext* target);
+    LibRenderer(LibDisplay* target);
 
     /** @brief Destroy the renderer. */
     virtual ~LibRenderer();
@@ -256,7 +256,7 @@ public:
      * @brief Draw everything on a display: the renderer, its manager's effect, its passes, g_display and D_001B6520.
      * @param target Display to draw on.
      */
-    void set_display(LibCameraContext* target)
+    void set_display(LibDisplay* target)
     {
         display = target;
         g_display = target;
@@ -364,14 +364,14 @@ public:
      * @brief Make the renderer, its passes and the global display pointers draw on a display.
      * @param display Display to draw on.
      */
-    void func_003F3EA0(LibCameraContext* display);
+    void func_003F3EA0(LibDisplay* display);
 
     u8* cursor;
     u8* unk7c;
     u8 buffers[2][LIB_RENDERER_BUFFER_SIZE];
     LibDisplayManager* manager;
     LibLightList* light_list;
-    LibCameraContext* display;
+    LibDisplay* display;
     u32 unk408c;
     s32 unk4090;
     s32 current_count;

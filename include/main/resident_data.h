@@ -9,18 +9,16 @@
 #include "main/sound.h"
 #include "main/item_category.h"
 
+struct LibSystemSettings;
+
 typedef struct FieldRuntime FieldRuntime;
 
 struct FieldObject;
 
 struct FieldMapChange;
 
-/** Partial resident resource storage containing the category entries. */
-typedef struct ResidentObject1B64F8
-{
-    u8 unk00[0xEA60];
-    ItemCreationCategoryRecord item_types[ITEM_TYPE_COUNT];
-} ResidentObject1B64F8;
+struct LibGameState;
+
 /** Record at field context offset 0xB0; script command func_0021E0B0 fills it from its operands. */
 typedef struct ResidentScriptedBattle
 {
@@ -96,7 +94,7 @@ typedef struct ResidentContext
     u8 unk00[4];
     class FieldObjectManager* object_manager;
     class FieldLoader* loader;
-    struct LibCameraContext* display;
+    struct LibDisplay* display;
     class FieldInputState* input;
     class FieldCamera* camera;
     class FieldPlayerActor* player;
@@ -149,7 +147,7 @@ typedef struct ResidentContext
     u8 transition_active : 1;
     u8 action_prompt_active : 1;
     u8 action_prompt_disabled : 1;
-    u8 unkde_5 : 1;
+    u8 script_map_flag : 1;
     u8 skip_render : 1;
     u8 exit_requested_by_button : 1;
     u8 single_payload_lists : 1;
@@ -158,32 +156,11 @@ typedef struct ResidentContext
     u8 unkdf_3_7 : 5;
 } ResidentContext;
 
-/** Partial resident record containing condition masks and checked Fol. */
-typedef struct ResidentCheckedRecord
-{
-    u16 action_button;
-    u16 walk_button;
-    u16 menu_button;
-    u16 cancel_button;
-    u8 unk08[0x1B];
-    u8 map_mode;
-    u8 unk24;
-    u8 unk25_0_3 : 4;
-    u8 unk25_4_5 : 2;
-    u8 unk25_6 : 1;
-    u8 unk25_7 : 1;
-    u8 checksummed[0xE];
-    u32 encoded_fol;
-    u8 unk38[0x6C];
-    u16 checksum;
-    u16 checksum_seed;
-} ResidentCheckedRecord;
-
-/** Partial holder of the current field context and its condition masks. */
+/** Partial holder of the current field context and the system settings. */
 typedef struct ResidentContextRef
 {
     ResidentContext* context;
-    ResidentCheckedRecord* settings_record;
+    LibSystemSettings* settings_record;
 } ResidentContextRef;
 
 #ifdef __cplusplus
@@ -199,9 +176,9 @@ extern ResidentSound* g_sound;
 extern ResidentContextRef* g_field_context_ref;
 extern FieldRuntime* g_field_runtime;
 extern u8 g_fixed_frame_step;
-extern void* g_field_class_1565a0;
-extern void* g_field_class_1563c0;
-extern void* g_field_class_155f30;
+extern void* g_debris_effect;
+extern void* g_smoke_effect;
+extern void* g_falling_dust_effect;
 extern void* g_renderer;
 extern void* g_field_allocation_heap;
 extern float g_frame_ticks;

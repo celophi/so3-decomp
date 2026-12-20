@@ -9,6 +9,7 @@
 class FieldMapAnimationList;
 class FieldMapObject;
 struct FieldHeightEntry;
+struct FieldDoorSetting;
 struct FieldVec4A;
 struct LibAnimation;
 
@@ -233,7 +234,7 @@ public:
     FieldMapAnimationList* animations;
     FieldUpdateList doors;
     FieldUpdateList light_flickers;
-    u32 door_settings;
+    FieldDoorSetting* door_settings;
     u32 map_data;
     void* animation_data;
     u32 script_data;

@@ -392,7 +392,7 @@ void LibClass173C40::func_slot84(const LibMatrix44Value* matrix, const LibMatrix
  * @param out_position Receives the corrected position.
  * @return Whether any collider was hit.
  */
-bool func_0043CBF0(LibColliderList* list, const LibVector4* previous, const LibVector4* position,
+bool lib_collide_moving_point(LibColliderList* list, const LibVector4* previous, const LibVector4* position,
                    const LibVector4* velocity, LibVector4* out_velocity, LibVector4* out_position)
 {
     bool hit = false;
@@ -424,18 +424,18 @@ void LibColliderList::run_against(LibTransform* source)
         source->unk20e_0 = true;
         source->unk20e_1 = 0;
         ee_transpose_matrix(&source->transposed_transform, &source->transform);
-        source->func_004D9E70();
+        source->update_inverse();
     }
     else if (!source->unk20e_0)
     {
         source->unk20e_0 = 1;
         source->unk20e_1 = 0;
         ee_transpose_matrix(&source->transposed_transform, &source->transform);
-        source->func_004D9E70();
+        source->update_inverse();
     }
-    else if (!source->unk20e_2)
+    else if (!source->inverse_current)
     {
-        source->func_004D9E70();
+        source->update_inverse();
     }
 
     const LibMatrix44Value* inverse = &source->inverse_transform;

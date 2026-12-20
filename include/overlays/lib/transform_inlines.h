@@ -58,11 +58,11 @@ static inline const LibMatrix44Value* get_transposed_transform(LibTransform* tra
  */
 static inline void refresh_shape_scale(LibTransform* transform)
 {
-    if (!transform->unk20e_3)
+    if (!transform->max_scale_current)
     {
         LibVector4 scales;
 
-        transform->unk20e_3 = 1;
+        transform->max_scale_current = 1;
         vu0_start_microprogram_7f0_rows(&transform->transform);
         vu0_wait_microprogram();
         vu0_read_vf6(&scales);
@@ -70,7 +70,7 @@ static inline void refresh_shape_scale(LibTransform* transform)
         largest = scales.x;
         largest = ee_max(largest, scales.y);
         largest = ee_max(largest, scales.z);
-        transform->unk204 = largest;
+        transform->max_scale = largest;
     }
 }
 

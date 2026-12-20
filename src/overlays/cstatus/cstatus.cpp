@@ -681,7 +681,7 @@ static inline void set_status_record_rectangle(LibTextWidget* target, float x, f
  * @param x Horizontal position.
  * @param y Vertical position.
  */
-static inline void initialize_status_resource(ItemCreationOptionResourceDisplay* display, FieldResourceRecord* record, float x, float y)
+static inline void initialize_status_resource(FieldImageResourceWidget* display, FieldResourceRecord* record, float x, float y)
 {
     init_image_display(display, x, y, record);
 }
@@ -797,7 +797,7 @@ static inline s8 status_selected_index(FieldRecordSelection* selection)
  * @param selection Current record selection.
  * @return Record table.
  */
-static inline FieldRecord* status_record_table(FieldRecordSelection* selection)
+static inline LibCharacterRecord* status_record_table(FieldRecordSelection* selection)
 {
     return selection->records;
 }
@@ -1257,9 +1257,9 @@ void StatusResourceState::set_focus_window(void* value)
 
 void status_initialize_name_maps(StatusNameWindow* object)
 {
-    memset_guess(object->hiragana_bytes, 0, 90);
-    memset_guess(object->katakana_bytes, 0, 90);
-    memset_guess(object->alphanumeric_bytes, 0, 80);
+    memset(object->hiragana_bytes, 0, 90);
+    memset(object->katakana_bytes, 0, 90);
+    memset(object->alphanumeric_bytes, 0, 80);
     StatusGlyphMap90 first = g_status_hiragana_bytes;
 
     for (s32 i = 0; i < 90; ++i)
@@ -1936,7 +1936,7 @@ u8 StatusNameWindow::on_confirm()
 
             FieldRuntimeValues* section = reinterpret_cast<FieldRuntimeValues*>(
                 resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
-            memcpy_guess(section->names[selection->slots[selection->current] - 1], name_bytes, 24);
+            memcpy(section->names[selection->slots[selection->current] - 1], name_bytes, 24);
             close_status_selection(this);
         }
         else
@@ -2166,7 +2166,7 @@ s32 StatusNameWindow::create_widgets(void* associated)
     lib_selection_box_init(static_cast<LibSelectionBox*>(name_cursor), name_x + 36.0f * selected_name_glyph, name_y, 24.0f, 24.0f);
     lib_container_attach_widget(window_container, name_cursor);
     portrait_resource_slot = selection->slots[selection->current];
-    portrait = new (0) ItemCreationOptionResourceDisplay;
+    portrait = new (0) FieldImageResourceWidget;
     void* allocation = field_get_aligned_allocation(g_menu_runtime->slots, portrait_resource_slot);
     FieldResourceRecord* resource = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->slots, portrait_resource_slot));
     portrait->image_buffer = allocation;
@@ -2265,16 +2265,16 @@ StatusNameWindow::StatusNameWindow()
     row_height = 0;
     glyph_scale = 0;
     glyph_width = 0;
-    strcpy_guess(reinterpret_cast<char*>(default_names[0]), g_status_default_fayt_name);
-    strcpy_guess(reinterpret_cast<char*>(default_names[1]), g_status_default_sophia_name);
-    strcpy_guess(reinterpret_cast<char*>(default_names[2]), g_status_default_maria_name);
-    strcpy_guess(reinterpret_cast<char*>(default_names[3]), g_status_default_cliff_name);
-    strcpy_guess(reinterpret_cast<char*>(default_names[4]), g_status_default_nel_name);
-    strcpy_guess(reinterpret_cast<char*>(default_names[5]), g_status_default_albel_name);
-    strcpy_guess(reinterpret_cast<char*>(default_names[6]), g_status_default_roger_name);
-    strcpy_guess(reinterpret_cast<char*>(default_names[7]), g_status_default_peppita_name);
-    strcpy_guess(reinterpret_cast<char*>(default_names[8]), g_status_default_adray_name);
-    strcpy_guess(reinterpret_cast<char*>(default_names[9]), g_status_default_mirage_name);
+    strcpy(reinterpret_cast<char*>(default_names[0]), g_status_default_fayt_name);
+    strcpy(reinterpret_cast<char*>(default_names[1]), g_status_default_sophia_name);
+    strcpy(reinterpret_cast<char*>(default_names[2]), g_status_default_maria_name);
+    strcpy(reinterpret_cast<char*>(default_names[3]), g_status_default_cliff_name);
+    strcpy(reinterpret_cast<char*>(default_names[4]), g_status_default_nel_name);
+    strcpy(reinterpret_cast<char*>(default_names[5]), g_status_default_albel_name);
+    strcpy(reinterpret_cast<char*>(default_names[6]), g_status_default_roger_name);
+    strcpy(reinterpret_cast<char*>(default_names[7]), g_status_default_peppita_name);
+    strcpy(reinterpret_cast<char*>(default_names[8]), g_status_default_adray_name);
+    strcpy(reinterpret_cast<char*>(default_names[9]), g_status_default_mirage_name);
     portrait = 0;
     portrait_resource_slot = 0;
     selected_grid_cell = STATUS_NAME_COMMAND_BACKSPACE;
@@ -2842,7 +2842,7 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
     lib_container_attach_widget(window_container, scissor);
     portrait_x = 316.0f;
     portrait_y = 52.0f;
-    portrait = new (0) ItemCreationOptionResourceDisplay;
+    portrait = new (0) FieldImageResourceWidget;
     u16 resource_key;
 
     if (alternate_portrait_group)
@@ -3430,9 +3430,9 @@ s32 StatusBackgroundWindow::create_widgets(u32 associated)
 {
     StatusBackgroundWindow* object = this;
     object->FieldMenuWindow::create_placed_container(associated, 0, 9, 1200, 16.0f, 16.0f, 0.0f);
-    ItemCreationOptionResourceDisplay* first = new (0) ItemCreationOptionResourceDisplay;
-    ItemCreationOptionResourceDisplay* second = new (0) ItemCreationOptionResourceDisplay;
-    ItemCreationOptionResourceDisplay* third = new (0) ItemCreationOptionResourceDisplay;
+    FieldImageResourceWidget* first = new (0) FieldImageResourceWidget;
+    FieldImageResourceWidget* second = new (0) FieldImageResourceWidget;
+    FieldImageResourceWidget* third = new (0) FieldImageResourceWidget;
     void* allocation = field_get_aligned_allocation(g_menu_runtime->slots, 11);
     first->image_buffer = allocation;
     second->image_buffer = allocation;

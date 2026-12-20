@@ -49,7 +49,7 @@ void lib_release_shared_font(void)
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
     void* font = (void*)resident_find_entry(table, LIB_ENTRY_SHARED_FONT);
     resident_remove_entry(table, LIB_ENTRY_SHARED_FONT);
-    free_guess(font);
+    free(font);
 }
 
 /**
@@ -84,7 +84,7 @@ static inline void lib_free_block(void* block)
 {
     if (block)
     {
-        free_guess(block);
+        free(block);
     }
 }
 
@@ -103,7 +103,7 @@ void* func_00433790(s32 reserve)
 
     do
     {
-        void* block = malloc_guess(size);
+        void* block = malloc(size);
 
         if (block == 0)
         {
@@ -125,12 +125,12 @@ void* func_00433790(s32 reserve)
         return 0;
     }
 
-    void* block = malloc_guess(size);
+    void* block = malloc(size);
 
     if ((u32)(reserve + ((u32)block + size)) > 0x1EFD000)
     {
         lib_free_block(block);
-        block = malloc_guess(size - 0x1400);
+        block = malloc(size - 0x1400);
     }
 
     return block;
@@ -193,7 +193,7 @@ void* lib_allocate_highest(u32 size, u32 alignment)
         }
     }
 
-    blocks[0] = malloc_guess(0x1400);
+    blocks[0] = malloc(0x1400);
     lib_free_block(blocks[0]);
     return result;
 }
@@ -209,13 +209,13 @@ s32 lib_largest_free_block(void)
 
     do
     {
-        void* block = malloc_guess(size);
+        void* block = malloc(size);
 
         if (block == 0 || (u32)block >= 0x1FE0000)
         {
             if (block)
             {
-                free_guess(block);
+                free(block);
             }
 
             step /= 2;
@@ -225,7 +225,7 @@ s32 lib_largest_free_block(void)
         {
             if (block)
             {
-                free_guess(block);
+                free(block);
             }
 
             step /= 2;
@@ -248,7 +248,7 @@ void lib_settle_c_heap(void)
 
     for (count = 0; count < 0x100; count++)
     {
-        blocks[count] = malloc_guess(size);
+        blocks[count] = malloc(size);
 
         if (blocks[count] == 0)
         {
@@ -285,4 +285,10 @@ void lib_settle_c_heap(void)
     lib_free_block(blocks[best]);
 }
 
-void* func_00433BE0(u32 alignment, u32 size) { return memalign(alignment, size); }
+/**
+ * @brief Allocate an aligned buffer from the C heap.
+ * @param alignment Buffer alignment in bytes.
+ * @param size Buffer size in bytes.
+ * @return The buffer, or null when the heap is full.
+ */
+void* lib_memalign(u32 alignment, u32 size) { return memalign(alignment, size); }

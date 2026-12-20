@@ -15,7 +15,7 @@ typedef struct ConfigControlReceiver ConfigControlReceiver;
 typedef struct ConfigMessageWindow ConfigMessageWindow;
 typedef struct ConfigFrameWindow ConfigFrameWindow;
 typedef struct LibListIndicator LibListIndicator;
-typedef struct ItemCreationOptionResourceDisplay ItemCreationOptionResourceDisplay;
+typedef struct FieldImageResourceWidget FieldImageResourceWidget;
 typedef struct ConfigPreviewWindow ConfigPreviewWindow;
 typedef struct FieldMenuWindow FieldMenuWindow;
 
@@ -131,7 +131,7 @@ struct ConfigOptions : public FieldMenuWindow
     u16 unkb6;
     s32 unkb8;
     float positions[14];
-    ItemCreationOptionResourceDisplay* unkf4;
+    FieldImageResourceWidget* unkf4;
     s32 unkf8;
     s32 unkfc;
     u8 unk100;

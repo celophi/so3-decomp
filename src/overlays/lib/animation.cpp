@@ -2415,7 +2415,7 @@ s32 lib_animation_bind_channels(LibAnimation* object, void* scene, void* slots)
  * @param target Scene whose named entries the tracks drive; also registered as the animation's binding owner.
  * @return 1 when bound (or already bound), 0 when the resource has no usable track chunk.
  */
-s32 func_004BFE10(void* object, void* target)
+s32 lib_animation_bind_targets(void* object, void* target)
 {
     LibAnimation* animation = static_cast<LibAnimation*>(object);
     LibAnimationBindingOwner* owner = static_cast<LibAnimationBindingOwner*>(target);
@@ -3783,7 +3783,7 @@ static inline FieldVec4B quaternion_product(const FieldVec4B& first, const Field
  * @brief Add the channel pose to the changes kept at the last update and renormalize the rotation change.
  * @param object Animation target.
  */
-void func_004C2CD0(LibAnimationTarget* object)
+void lib_target_add_channel_pose(LibAnimationTarget* object)
 {
     object->translation_delta += object->channel_translation;
     object->scale_delta += object->channel_scale;

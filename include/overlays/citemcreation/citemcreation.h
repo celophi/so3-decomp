@@ -65,7 +65,7 @@ typedef struct ItemCreationClass186770
 
     ItemCreationSelectedDisplayState* unka8;
     struct FieldBevelPanel* unkac[12];
-    struct ItemCreationOptionResourceDisplay* unkdc[9];
+    struct FieldImageResourceWidget* unkdc[9];
     u8 unk100[9];
     s8 unk109;
     u8 unk10a[2];
@@ -81,7 +81,7 @@ typedef struct ItemCreationClass186770
     struct LibTextWidget* unk158[3];
     struct LibNumberWidget* unk164[3];
     u8 unk170[4];
-    struct ItemCreationOptionResourceDisplay* unk174[12];
+    struct FieldImageResourceWidget* unk174[12];
     u8 unk1a4[0x18];
     u8 unk1bc;
     struct AbortDevelopmentDialog* unk1c0;
@@ -193,7 +193,7 @@ public:
     u8 unka8;
     u8 unka9;
     u8 unkaa[2];
-    struct ItemCreationOptionResourceDisplay* unkac[6];
+    struct FieldImageResourceWidget* unkac[6];
     ItemCreationSelectedDisplayState* unkc4;
     struct FieldGridSelector* unkc8;
     InventorTransferWindow* unkcc;
@@ -450,7 +450,7 @@ public:
     virtual void on_right_repeat();
 
     FieldGridSelector* unka8;
-    ItemCreationOptionResourceDisplay* unkac;
+    FieldImageResourceWidget* unkac;
     LibTextWidget* unkb0;
     LibTextWidget* unkb4;
     LibTextWidget* unkb8;
@@ -538,7 +538,7 @@ public:
     virtual s32 create_widgets(u32 associated);
 
     ItemCreationSelectedDisplayState* selection_state;
-    ItemCreationOptionResourceDisplay* inventor_portraits[6];
+    FieldImageResourceWidget* inventor_portraits[6];
     FieldGridSelector* inventor_grid;
     u8 inventor_count;
     u8 workshop_id;

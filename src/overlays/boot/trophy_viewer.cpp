@@ -144,11 +144,11 @@ void BootBattleTrophyViewer::sort_trophies(u8 newest_first)
  */
 void BootBattleTrophyViewer::build_trophy_texture(const BootTrophyRecord* record, LibImageResource* texture, s32 index)
 {
-    memcpy_guess(texture, (void*)RESIDENT_ALIGN_RESOURCE(image_blocks[2]), 0x4600);
+    memcpy(texture, (void*)RESIDENT_ALIGN_RESOURCE(image_blocks[2]), 0x4600);
     LibImageHeader* header = &texture->header;
     u32* palette = (u32*)((u8*)header + header->palette_offset + 0x80);
     u8* pixels = (u8*)header + ((LibImageInfo*)((u8*)header + header->image_offset))->pixel_offset + 0x80;
-    strncpy_guess(header->name, g_trophy_texture_name, 4);
+    strncpy(header->name, g_trophy_texture_name, 4);
     header->id = index + 1;
 
     for (s32 i = 0; i < 32; i++)
@@ -246,11 +246,11 @@ void BootBattleTrophyViewer::update_grid()
 
     if (selected >= LIB_TROPHY_COUNT)
     {
-        strcpy_guess(number_text, g_no_trophy_number);
+        strcpy(number_text, g_no_trophy_number);
     }
     else
     {
-        sprintf_guess(number_text, g_trophy_number_format, order[selected] + 1);
+        sprintf(number_text, g_trophy_number_format, order[selected] + 1);
     }
 
     if (number_label != 0)

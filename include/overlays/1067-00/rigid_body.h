@@ -27,10 +27,10 @@ struct FieldBoxTest
     /** @brief Clear the done flags and touch counts, and empty the touch lists. */
     FieldBoxTest()
     {
-        memset_guess(corners_done, 0, sizeof(corners_done));
-        memset_guess(faces_done, 0, sizeof(faces_done));
-        memset_guess(face_counts, 0, sizeof(face_counts));
-        memset_guess(face_touches, 0xFF, sizeof(face_touches));
+        memset(corners_done, 0, sizeof(corners_done));
+        memset(faces_done, 0, sizeof(faces_done));
+        memset(face_counts, 0, sizeof(face_counts));
+        memset(face_touches, 0xFF, sizeof(face_touches));
     }
 
     /**
@@ -68,14 +68,14 @@ struct LibVector4;
 extern FieldActionPrompt* g_action_prompt;
 
 /**
- * @brief Find a specialized node passing the shape test and its vertical offset.
- * @param object Shape list and resource owner.
- * @param other Other descriptor to test.
- * @param data Resource supplying the other descriptor's records.
- * @param height Receives the transformed record's vertical offset.
- * @return Matching specialized node, or null.
+ * @brief Find the first water shape a shape tree touches, and the height of its surface.
+ * @param object Map shape channel holding the water nodes.
+ * @param other Shape tree to test.
+ * @param data Shape data supplying the tree's records.
+ * @param height Receives the top of the water shape's record in world space.
+ * @return The touched water node, or null.
  */
-struct FieldShapeNode* find_node_with_offset(struct FieldMapShapeChannel* object,
+class FieldWaterShapeNode* find_water_surface(struct FieldMapShapeChannel* object,
     struct FieldShapeDescriptor* other, struct FieldShapeHeader* data, float* height);
 
 extern struct FieldShapeRecord* g_second_shape_test_records;
@@ -115,22 +115,6 @@ void triangle_plane(const FieldVec4A* triangle, FieldVec4A* plane);
 /** Nonzero while hits on the current object are ignored. */
 extern u8 g_ignore_object_hits;
 
-/** 16-byte aligned 4x4 float matrix stored as four rows; column 3 of the first three rows holds the translation. */
-struct FieldMatrix44
-{
-    float m[4][4];
-} __attribute__((aligned(16)));
-
-/** Partial source record for FieldBoundingShape: three floats followed by a vector at offset 0x10. */
-struct FieldShapeExtentRecord
-{
-    float extent_x;
-    float extent_y;
-    float extent_z;
-    u8 unk0c[4];
-    FieldVec4A center;
-};
-
 enum
 {
     FIELD_CONTACT_COUNT = 8,
@@ -147,6 +131,14 @@ enum
     FIELD_CONTACT_NUDGE = 0x20
 };
 
+/** Motion sample kept per step in the contact table: scaled spin, speed and the position change. */
+struct FieldMotionSample
+{
+    float spin;
+    float speed;
+    float movement;
+};
+
 /** 0x30-byte contact record in a body's contact table. */
 struct FieldContact
 {
@@ -161,7 +153,7 @@ struct FieldContact
 
     FieldVec4A position;
     FieldVec4B correction;
-    u32 other_body;
+    FieldRigidBody* other_body;
     u8 kind;
     u8 active : 1;
     u8 unk25_1_7 : 7;
@@ -172,7 +164,7 @@ struct FieldContact
 struct FieldContactTable
 {
     FieldVec4A average_correction;
-    u8 motion_samples[0xC0];
+    FieldMotionSample motion_samples[FIELD_MOTION_SAMPLE_COUNT];
     FieldContact records[FIELD_CONTACT_COUNT];
 };
 
@@ -515,8 +507,8 @@ public:
     FieldVec4A angular_velocity;
     FieldVec4A impulse;
     FieldVec4A angular_impulse;
-    u8 inverse_inertia[0x40];
-    u8 world_inverse_inertia[0x40];
+    LibMatrix44Value inverse_inertia;
+    LibMatrix44Value world_inverse_inertia;
     FieldUpdateList shapes;
     FieldShapeDescriptor* shape_root;
     FieldShapeHeader* body_shapes;

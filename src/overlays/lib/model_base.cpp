@@ -395,14 +395,14 @@ u32 LibModelBase::payload_size()
 static inline void lib_model_take_resident_mask(LibTransformOwner* object, const LibMeshHeader* mesh)
 {
     u32 mask = mesh->resident_mask;
-    u32 previous = D_001B65BC;
-    D_001B65BC &= ~object->unk8c;
+    u32 previous = g_active_layer_mask;
+    g_active_layer_mask &= ~object->unk8c;
     object->unk8c = mask;
-    D_001B65BC |= mask;
+    g_active_layer_mask |= mask;
 
-    if (previous != D_001B65BC)
+    if (previous != g_active_layer_mask)
     {
-        D_001B65C0 = 1;
+        g_layer_mask_changed = 1;
     }
 }
 

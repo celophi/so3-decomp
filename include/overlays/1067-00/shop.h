@@ -122,21 +122,19 @@ s32 shop_get_buy_price(ShopTransaction* transaction, u32 code);
  */
 s32 shop_init_transaction(ShopTransaction* transaction, u8 shop_id, u8 discount_percent);
 
-s32 func_40C9F0(ResidentObject1B64F8* inventory, s16 identifier);
-
 /**
  * @brief Find an allocation by its one-based instance identifier.
- * @param inventory Resident item inventory.
+ * @param state Game state.
  * @param identifier One-based instance identifier.
  * @return Allocation, or null when the identifier is out of range.
  */
-static inline ItemCreationAllocationRecord* transaction_allocation(ResidentObject1B64F8* inventory, s16 identifier)
+static inline ItemCreationAllocationRecord* transaction_allocation(LibGameState* state, s16 identifier)
 {
-    u8 valid = identifier > 0 && identifier < 3001;
+    u8 valid = identifier > 0 && identifier < LIB_ALLOCATION_COUNT + 1;
 
     if (valid)
     {
-        return &reinterpret_cast<ItemCreationAllocationRecord*>(inventory)[identifier - 1];
+        return &reinterpret_cast<ItemCreationAllocationRecord*>(state)[identifier - 1];
     }
 
     return 0;

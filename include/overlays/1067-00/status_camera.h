@@ -69,7 +69,7 @@ class FieldDiscChangeScreen : public LibTransformOwner, public DmaSubmission
 public:
     FieldDiscChangeScreen();
 
-    /** @brief Free the buffers and the packet buffer, and clear the context's camera flag. */
+    /** @brief Free the buffers and the packet buffer, and clear the context's exit-pending flag. */
     virtual ~FieldDiscChangeScreen();
 
     /**

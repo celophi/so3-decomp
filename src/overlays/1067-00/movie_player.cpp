@@ -145,10 +145,10 @@ s32 build_movie_frame_packet(LibMovieState* state, const void* matrix, const flo
 
     s32 strips = state->width / 16;
     u64* packet = reinterpret_cast<u64*>(reinterpret_cast<u32>(static_cast<FieldMovieState*>(state)->packet) | 0x20000000);
-    LibTextureRequest request;
+    LibImageInfo request;
     request.width = 0x40;
     request.height = state->height;
-    request.size = ((state->height + 63) & ~63) << 8;
+    request.data_size = ((state->height + 63) & ~63) << 8;
     request.width_log2 = 6;
     request.height_log2 = 10;
     request.psm = 0;
@@ -284,7 +284,7 @@ s32 build_movie_frame_packet(LibMovieState* state, const void* matrix, const flo
         *packet++ = GS_REGISTER_TEX0_2;
         *packet++ = prim;
         *packet++ = GS_REGISTER_PRIM;
-        *packet++ = D_4ED330[0];
+        *packet++ = g_normal_blend_alpha[0];
         *packet++ = GS_REGISTER_ALPHA_2;
         *packet++ = colour;
         *packet++ = GS_REGISTER_RGBAQ;
@@ -599,7 +599,7 @@ u32 FieldChangeMovie::create_heaps()
     return 1;
 }
 
-void lib_set_screen_clear_color(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
+void lib_set_screen_clear_color(LibDisplay* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
 
 /**
  * @brief Run the movie: stop the field and request the next scene, build the player once the resources are free, play

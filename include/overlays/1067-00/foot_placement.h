@@ -8,7 +8,7 @@ struct FieldVec4B;
 class LibTrackRoot;
 class LibTransform;
 
-/** Partial 0xB0-byte foot placement helper: an actor's foot, toe and step-marker transforms. */
+/** 0xB0-byte foot placement helper: an actor's foot, toe and step-marker transforms. */
 class FieldFootPlacement
 {
 public:

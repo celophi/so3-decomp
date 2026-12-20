@@ -50,10 +50,10 @@ public:
     u32 qwc;
 };
 
-/** Whether the display manager builds the current camera's stepped matrices each frame. */
+/** Whether the display manager builds the current camera's stepped matrices each frame, for the shadow models. */
 extern u8 g_screen_step_enabled;
 
-/** Pixels the stepped camera matrices add to the screen width; field scripts set it. */
+/** Z-buffer units the stepped camera matrices add to the far-plane depth value; field scripts set it. */
 extern s32 g_screen_step;
 
 /** Part of a camera's uncached packet that build_stepped_matrices fills: the projection and the clip matrix. */
@@ -67,10 +67,10 @@ struct LibCameraStepPacket
 };
 
 /**
- * VU packet the camera keeps at 0x5C0 and writes through the uncached segment: its matrices and screen terms. The
- * word at 0x120 is what LibClass178FC0 writes to register 0x4F.
+ * VU packet the camera keeps at 0x5C0 and writes through the uncached segment: its matrices, screen terms and two A+D
+ * entries that set ZBUF_1 to the depth buffer, with depth writes on and with them masked.
  */
-struct LibCameraPacket5C0
+struct LibCameraVuPacket
 {
     u32 vif[4];
     LibMatrix44Value view;
@@ -80,15 +80,15 @@ struct LibCameraPacket5C0
     float scaled_distance;
     u8 unk0d8[4];
     float centre_depth;
-    LibMatrix44Value unk0e0;
-    u32 unk120;
-    u32 unk124;
-    u32 unk128;
-    u32 unk12c;
-    u32 unk130;
-    u32 unk134;
-    u32 unk138;
-    u32 unk13c;
+    LibMatrix44Value clip;
+    u32 zbuf;
+    u32 zbuf_mask;
+    u32 zbuf_register;
+    u32 zbuf_register_high;
+    u32 masked_zbuf;
+    u32 masked_zbuf_mask;
+    u32 masked_zbuf_register;
+    u32 masked_zbuf_register_high;
     GsGifTag unk140;
     u8 unk150[4];
     float roll;
@@ -123,7 +123,7 @@ public:
      * @brief Initialize viewport bounds and default projection settings.
      * @param context Resident viewport context.
      */
-    void initialize_projection(const LibCameraContext* context);
+    void initialize_projection(const LibDisplay* context);
 
     /**
      * @brief Build the local perspective volume for visibility tests.
@@ -161,11 +161,14 @@ public:
      */
     s32 enqueue_submission();
 
-    /** @brief Store unk530 in the packet at unk558 and queue the packet at unk860 for VIF1 DMA. */
-    void func_004E1E70();
+    /** @brief Write the fog colour into the state packet's FOGCOL entry and queue the packet on VIF1. */
+    void send_state_packet();
 
-    /** @brief Write the camera's matrices into its uncached packet. */
-    void func_004E2120();
+    /**
+     * @brief Write the camera's matrices, roll and fog terms into its uncached VU packet, then send the state packet
+     * with the fog colour unless skip_state_packet is set.
+     */
+    void write_vu_packet();
 
     /**
      * @brief Copy view and projection state from another camera.
@@ -180,14 +183,15 @@ public:
     void copy_view_and_fog(const LibCamera* source);
 
     /**
-     * @brief Set the integer depth range.
-     * @param near_depth Depth at the near end.
-     * @param far_depth Depth at the far end.
+     * @brief Set the Z-buffer values the projection maps the far and near planes to. The GS tests depth GEQUAL, so the
+     * near value is the larger one.
+     * @param far_z Z-buffer value at the far plane.
+     * @param near_z Z-buffer value at the near plane.
      */
-    void set_depth_range(s32 near_depth, s32 far_depth)
+    void set_depth_range(s32 far_z, s32 near_z)
     {
-        unk3c8 = near_depth;
-        unk3cc = far_depth;
+        far_plane_z = far_z;
+        near_plane_z = near_z;
     }
 
     /**
@@ -253,14 +257,15 @@ public:
     /**
      * @brief Load the camera's transform into VU0 (microprogram 0x1F0) and build its screen clip data.
      */
-    void func_004E1670();
+    void build_clip_geometry();
 
     /**
-     * @brief Build the projection and clip matrices for a screen grown by a step, keeping its aspect, and write the
-     * camera's projection and clip matrices into its uncached step packet.
-     * @param step Pixels added to the screen width.
-     * @param projection Receives the stepped projection matrix, converted by func_004CECD0.
-     * @param clip Receives the stepped clip matrix, converted by func_004CECD0.
+     * @brief Build projection and clip matrices whose depth range is stretched by a step (the far-plane value grows by
+     * the step and the near-plane value in proportion), and write the camera's own projection and clip matrices into
+     * its uncached step packet.
+     * @param step Z-buffer units added to the far-plane value.
+     * @param projection Receives the stepped projection matrix, converted by lib_transpose_matrix.
+     * @param clip Receives the stepped clip matrix, converted by lib_transpose_matrix.
      */
     void build_stepped_matrices(s32 step, LibMatrix44Value* projection, LibMatrix44Value* clip);
 private:
@@ -287,11 +292,11 @@ public:
     float unk254;
     u32 unk258;
     float horizontal_fov;
-    float unk260;
-    float unk264;
-    float unk268;
+    float light_tint_red;
+    float light_tint_green;
+    float light_tint_blue;
     float unk26c;
-    float unk270;
+    float centre_depth_scale;
     float projection_distance;
     float pixel_aspect;
     float roll;
@@ -304,19 +309,19 @@ public:
     LibMatrix44Value view_matrix;
     LibMatrix44Value projection_matrix;
     LibMatrix44Value unk340;
-    LibMatrix44Value unk380;
+    LibMatrix44Value clip_matrix;
     u32 test;
     float centre_depth;
-    s32 unk3c8;
-    s32 unk3cc;
+    s32 far_plane_z;
+    s32 near_plane_z;
     u8 mode;
-    u8 unk3d1;
-    u8 unk3d2;
-    u8 unk3d3;
+    u8 skip_state_packet;
+    u8 near_from_projection;
+    u8 track_focus_distance;
     LibTransform* anchor;
     u8 unk3d8[8];
-    float unk3e0;
-    float unk3e4;
+    float screen_shift_x;
+    float screen_shift_y;
     u8 unk3e8[8];
     FieldVec4A clip_points[10];
     FieldVec4A clip_normals[10];
@@ -331,12 +336,12 @@ public:
     float near_fog_distance;
     float near_fog_factor;
     float far_fog_factor;
-    u8* unk558;
+    u8* state_tag;
     u8 unk55c[4];
     float rotation_angles[3];
     u8 unk56c[0x54];
-    LibCameraPacket5C0 unk5c0;
-    LibVif1Packet* unk860;
+    LibCameraVuPacket vu_packet;
+    LibVif1Packet* state_packet;
     u8 unk864[0x1C];
 };
 

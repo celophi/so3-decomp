@@ -83,9 +83,9 @@ enum FieldParticleWait
     PARTICLE_WAIT_COLLISION = 9
 };
 
-void func_441660(FieldGrid* object, s32 capacity, void* output, s32 preserve_row_vector);
+void lib_update_grid_frame_vectors(FieldGrid* object, s32 capacity, void* output, s32 preserve_row_vector);
 
-void update_grid_frame_vectors(LibGridReceiver48E550* object, s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector);
+void update_grid_frame_vectors(LibGridB0FrameView* object, s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector);
 
 void update_grid_frame_vectors(GridOwner00494BB0* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
 
@@ -576,7 +576,7 @@ LibLinkNodeArray::LibLinkNodeArray()
     unk48 = 0;
     unk4c = 0;
     unk1c = D_001B6504;
-    unk1b = D_001B6510;
+    unk1b = g_link_arrays_use_retained;
     object_kind |= 4;
 }
 
@@ -642,7 +642,7 @@ FieldSceneScriptedParticles::~FieldSceneScriptedParticles()
  */
 void FieldSceneScriptedParticles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
-    func_441660(this, capacity, output, preserve_row_vector);
+    lib_update_grid_frame_vectors(this, capacity, output, preserve_row_vector);
     scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
 }
 
@@ -670,7 +670,7 @@ FieldSceneKind4Particles::~FieldSceneKind4Particles()
  */
 void FieldSceneKind4Particles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
-    update_grid_frame_vectors(reinterpret_cast<LibGridReceiver48E550*>(this), capacity, static_cast<LibGridOutputRecord*>(output), preserve_row_vector);
+    update_grid_frame_vectors(reinterpret_cast<LibGridB0FrameView*>(this), capacity, static_cast<LibGridOutputRecord*>(output), preserve_row_vector);
     scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
 }
 
@@ -726,7 +726,7 @@ FieldSceneKind2Particles::~FieldSceneKind2Particles()
  */
 void FieldSceneKind2Particles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
-    update_grid_frame_vectors(reinterpret_cast<LibGridReceiver48E550*>(this), capacity, static_cast<LibGridOutputRecord*>(output), preserve_row_vector);
+    update_grid_frame_vectors(reinterpret_cast<LibGridB0FrameView*>(this), capacity, static_cast<LibGridOutputRecord*>(output), preserve_row_vector);
     scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
 }
 
@@ -975,7 +975,7 @@ bool FieldKind0Particles::rebuilds_every_frame()
  * @param output Destination array of three-vector records.
  * @param stamp Nonzero to write the grid's particle size into the control records.
  */
-void fill_trail_samples(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOutput30* output, u32 stamp)
+void fill_trail_samples(LibGrid170TrailView* object, s32 capacity, LibHistoryOutput30* output, u32 stamp)
 {
     s32 samples = object->samples;
     s32 index = object->index;
@@ -2810,7 +2810,7 @@ void FieldGridEmitter120::after_rebuild()
  * @param output Destination array of three-vector records.
  * @param stamp Nonzero to write the grid's particle size into the control records.
  */
-void fill_trail_samples(LibHistoryReceiver4952D0* object, s32 capacity, LibHistoryOutput30* output, u32 stamp)
+void fill_trail_samples(LibGrid120TrailView* object, s32 capacity, LibHistoryOutput30* output, u32 stamp)
 {
     s32 samples = object->samples;
     s32 index = object->index;
@@ -4429,12 +4429,12 @@ void position_secondary_row(RowFillOwner* object, RowFillCell* cell, RowFillElem
 {
     if (object->secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->secondary_emission_timer = object->secondary_emission_interval;
     }
 
     bool copy_color = false;
 
-    if (object->unk4d != FIELD_TRAIL_COLOR_KEEP && object->unk4d != FIELD_TRAIL_COLOR_ALPHA_FADING)
+    if (object->trail_color_mode != FIELD_TRAIL_COLOR_KEEP && object->trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
     {
         copy_color = true;
     }
@@ -4449,7 +4449,7 @@ void position_secondary_row(RowFillOwner* object, RowFillCell* cell, RowFillElem
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = object->unk10 - 1;
+            s32 count = object->columns - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -4481,18 +4481,18 @@ void position_secondary_row(RowFillOwner* object, RowFillCell* cell, RowFillElem
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_color)
                 {
-                    row->unk20 = source_cell->unk20;
+                    row->color = source_cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->particle_size;
+                    row->frame_vector.floats[0] = object->particle_size;
                 }
 
                 row++;
@@ -4500,7 +4500,7 @@ void position_secondary_row(RowFillOwner* object, RowFillCell* cell, RowFillElem
         }
         else
         {
-            s32 count = object->unk10 - 1;
+            s32 count = object->columns - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -4509,18 +4509,18 @@ void position_secondary_row(RowFillOwner* object, RowFillCell* cell, RowFillElem
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_color)
                 {
-                    row->unk20 = cell->unk20;
+                    row->color = cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->particle_size;
+                    row->frame_vector.floats[0] = object->particle_size;
                 }
 
                 row++;
@@ -4529,18 +4529,18 @@ void position_secondary_row(RowFillOwner* object, RowFillCell* cell, RowFillElem
     }
     else
     {
-        s32 count = object->unk10 - 1;
+        s32 count = object->columns - 1;
 
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (copy_color)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -4889,7 +4889,7 @@ void FieldGridEmitterB0::after_rebuild()
  * @param output Destination array of three-vector records.
  * @param stamp Nonzero to write the grid's particle size into the control records.
  */
-void fill_trail_samples(LibHistoryReceiver48ECB0* object, s32 capacity, LibHistoryOutput30* output, u32 stamp)
+void fill_trail_samples(LibGridB0TrailView* object, s32 capacity, LibHistoryOutput30* output, u32 stamp)
 {
     s32 samples = object->samples;
     s32 index = object->index;
@@ -6998,7 +6998,7 @@ void fill_trail_samples(HistoryReceiver90* object, s32 capacity, HistoryOutput* 
     s32 samples = object->samples;
     s32 index = object->index;
     s32 limit = object->limit;
-    const u64* masks = object->mask->unk08;
+    const u64* masks = object->mask->bits;
     u64 bit = (u64)1 << (index & 63);
     s32 mask_index = index / 64;
     s32 processed = 0;
@@ -9102,7 +9102,7 @@ void fill_trail_samples(HistoryReceiver60* object, s32 capacity, HistoryOutput* 
     s32 samples = object->samples;
     s32 index = object->index;
     s32 limit = object->limit;
-    const u64* masks = object->mask->unk08;
+    const u64* masks = object->mask->bits;
     u64 bit = (u64)1 << (index & 63);
     s32 mask_index = index / 64;
     s32 processed = 0;
@@ -12153,10 +12153,10 @@ void FieldGridEmitter60::copy_settings(const FieldGridEmitter60* other)
  */
 void update_grid_frame_vectors(GridOwner00481B90* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
 {
-    s32 columns = object->unk10;
-    s32 index = object->unk2C;
-    s32 cells = object->unk0C;
-    u64* words = object->unk1C->unk08;
+    s32 columns = object->columns;
+    s32 index = object->index;
+    s32 cells = object->cell_count;
+    u64* words = object->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word = words[word_index++];
@@ -12187,10 +12187,10 @@ void update_grid_frame_vectors(GridOwner00481B90* object, s32 capacity, GridOutp
                     continue;
                 }
 
-                state = grid_cell_motion_00481B90(&object->unk14[index]);
+                state = grid_cell_motion_00481B90(&object->cells[index]);
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -12220,8 +12220,8 @@ void update_grid_frame_vectors(GridOwner00481B90* object, s32 capacity, GridOutp
                     continue;
                 }
 
-                state = grid_cell_motion_00481B90(&object->unk14[index]);
-                previous = &object->unk20[index * (columns - 1)].unk30;
+                state = grid_cell_motion_00481B90(&object->cells[index]);
+                previous = &object->rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -12231,7 +12231,7 @@ void update_grid_frame_vectors(GridOwner00481B90* object, s32 capacity, GridOutp
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 previous->components.frame_index = 0;
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -12245,7 +12245,7 @@ void update_grid_frame_vectors(GridOwner00481B90* object, s32 capacity, GridOutp
         s32 consumed = 0;
         s32 frame_count = object->frame_header->frame_count;
         s32 loop_mode = object->frame_header->loop_mode;
-        s32 boundary_limit = (s32)object->unk30;
+        s32 boundary_limit = (s32)object->emission_value;
         float frame_seconds = FIXED_FRAME_SECONDS;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
@@ -12272,12 +12272,12 @@ void update_grid_frame_vectors(GridOwner00481B90* object, s32 capacity, GridOutp
                     continue;
                 }
 
-                state = grid_cell_motion_00481B90(&object->unk14[index]);
+                state = grid_cell_motion_00481B90(&object->cells[index]);
                 frame = &state->frame;
 
-                if (object->unk4C == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(object->unk1C, index);
+                    grid_clear_cell_bit(object->active, index);
                     index++;
                     continue;
                 }
@@ -12320,7 +12320,7 @@ void update_grid_frame_vectors(GridOwner00481B90* object, s32 capacity, GridOutp
                 }
 
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -12353,19 +12353,19 @@ void update_grid_frame_vectors(GridOwner00481B90* object, s32 capacity, GridOutp
                     continue;
                 }
 
-                state = grid_cell_motion_00481B90(&object->unk14[index]);
+                state = grid_cell_motion_00481B90(&object->cells[index]);
                 frame = &state->frame;
 
-                if (object->unk4C == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(object->unk1C, index);
+                    grid_clear_cell_bit(object->active, index);
                     index++;
                     continue;
                 }
 
                 frame->remaining_time -= g_frame_seconds;
                 frame_index = frame->frame_index;
-                previous = &object->unk20[index * (columns - 1)].unk30;
+                previous = &object->rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -12409,7 +12409,7 @@ void update_grid_frame_vectors(GridOwner00481B90* object, s32 capacity, GridOutp
                 }
 
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -12456,10 +12456,10 @@ void FieldGridEmitter90::copy_settings(const FieldGridEmitter90* other)
  */
 void update_grid_frame_vectors(GridOwner00488110* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
 {
-    s32 columns = object->unk10;
-    s32 index = object->unk2C;
-    s32 cells = object->unk0C;
-    u64* words = object->unk1C->unk08;
+    s32 columns = object->columns;
+    s32 index = object->index;
+    s32 cells = object->cell_count;
+    u64* words = object->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word = words[word_index++];
@@ -12490,10 +12490,10 @@ void update_grid_frame_vectors(GridOwner00488110* object, s32 capacity, GridOutp
                     continue;
                 }
 
-                state = grid_cell_motion_00488110(&object->unk14[index]);
+                state = grid_cell_motion_00488110(&object->cells[index]);
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -12523,8 +12523,8 @@ void update_grid_frame_vectors(GridOwner00488110* object, s32 capacity, GridOutp
                     continue;
                 }
 
-                state = grid_cell_motion_00488110(&object->unk14[index]);
-                previous = &object->unk20[index * (columns - 1)].unk30;
+                state = grid_cell_motion_00488110(&object->cells[index]);
+                previous = &object->rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -12534,7 +12534,7 @@ void update_grid_frame_vectors(GridOwner00488110* object, s32 capacity, GridOutp
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 previous->components.frame_index = 0;
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -12548,7 +12548,7 @@ void update_grid_frame_vectors(GridOwner00488110* object, s32 capacity, GridOutp
         s32 consumed = 0;
         s32 frame_count = object->frame_header->frame_count;
         s32 loop_mode = object->frame_header->loop_mode;
-        s32 boundary_limit = (s32)object->unk30;
+        s32 boundary_limit = (s32)object->emission_value;
         float frame_seconds = FIXED_FRAME_SECONDS;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
@@ -12575,12 +12575,12 @@ void update_grid_frame_vectors(GridOwner00488110* object, s32 capacity, GridOutp
                     continue;
                 }
 
-                state = grid_cell_motion_00488110(&object->unk14[index]);
+                state = grid_cell_motion_00488110(&object->cells[index]);
                 frame = &state->frame;
 
-                if (object->unk4C == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(object->unk1C, index);
+                    grid_clear_cell_bit(object->active, index);
                     index++;
                     continue;
                 }
@@ -12623,7 +12623,7 @@ void update_grid_frame_vectors(GridOwner00488110* object, s32 capacity, GridOutp
                 }
 
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -12656,19 +12656,19 @@ void update_grid_frame_vectors(GridOwner00488110* object, s32 capacity, GridOutp
                     continue;
                 }
 
-                state = grid_cell_motion_00488110(&object->unk14[index]);
+                state = grid_cell_motion_00488110(&object->cells[index]);
                 frame = &state->frame;
 
-                if (object->unk4C == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(object->unk1C, index);
+                    grid_clear_cell_bit(object->active, index);
                     index++;
                     continue;
                 }
 
                 frame->remaining_time -= g_frame_seconds;
                 frame_index = frame->frame_index;
-                previous = &object->unk20[index * (columns - 1)].unk30;
+                previous = &object->rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -12712,7 +12712,7 @@ void update_grid_frame_vectors(GridOwner00488110* object, s32 capacity, GridOutp
                 }
 
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -12757,7 +12757,7 @@ void FieldGridEmitterB0::copy_settings(const FieldGridEmitterB0* other)
  * @param output Output records, with each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to retain the saved xyz components in the first secondary element.
  */
-void update_grid_frame_vectors(LibGridReceiver48E550* object, s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector)
+void update_grid_frame_vectors(LibGridB0FrameView* object, s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector)
 {
     s32 columns = object->columns;
     s32 index = object->index;
@@ -12824,7 +12824,7 @@ void update_grid_frame_vectors(LibGridReceiver48E550* object, s32 capacity, LibG
 
                 LibGridFrameMotion* state = &object->cells[index];
 
-                LibGridFrameVector* previous = &object->rows[index * (columns - 1)].unk30;
+                LibGridFrameVector* previous = &object->rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -12848,7 +12848,7 @@ void update_grid_frame_vectors(LibGridReceiver48E550* object, s32 capacity, LibG
         s32 consumed = 0;
         s32 frame_count = object->frame_header->frame_count;
         s32 loop_mode = object->frame_header->loop_mode;
-        s32 boundary_limit = (s32)object->unk30;
+        s32 boundary_limit = (s32)object->emission_value;
         float frame_seconds = FIXED_FRAME_SECONDS;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
@@ -12875,7 +12875,7 @@ void update_grid_frame_vectors(LibGridReceiver48E550* object, s32 capacity, LibG
 
                 LibGridFrameState* frame = &state->frame;
 
-                if (object->unk4C == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
                     lib_clear_grid_cell_bit(object->active, index);
                     index++;
@@ -12953,7 +12953,7 @@ void update_grid_frame_vectors(LibGridReceiver48E550* object, s32 capacity, LibG
 
                 LibGridFrameState* frame = &state->frame;
 
-                if (object->unk4C == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
                     lib_clear_grid_cell_bit(object->active, index);
                     index++;
@@ -12963,7 +12963,7 @@ void update_grid_frame_vectors(LibGridReceiver48E550* object, s32 capacity, LibG
                 frame->remaining_time -= g_frame_seconds;
 
                 s32 frame_index = frame->frame_index;
-                LibGridFrameVector* previous = &object->rows[index * (columns - 1)].unk30;
+                LibGridFrameVector* previous = &object->rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -13054,10 +13054,10 @@ void FieldGridEmitter120::copy_settings(const FieldGridEmitter120* other)
  */
 void update_grid_frame_vectors(GridOwner00494BB0* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
 {
-    s32 columns = object->unk10;
-    s32 index = object->unk2C;
-    s32 cells = object->unk0C;
-    u64* words = object->unk1C->unk08;
+    s32 columns = object->columns;
+    s32 index = object->index;
+    s32 cells = object->cell_count;
+    u64* words = object->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word = words[word_index++];
@@ -13088,10 +13088,10 @@ void update_grid_frame_vectors(GridOwner00494BB0* object, s32 capacity, GridOutp
                     continue;
                 }
 
-                state = grid_cell_motion_00494BB0(&object->unk14[index]);
+                state = grid_cell_motion_00494BB0(&object->cells[index]);
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -13121,8 +13121,8 @@ void update_grid_frame_vectors(GridOwner00494BB0* object, s32 capacity, GridOutp
                     continue;
                 }
 
-                state = grid_cell_motion_00494BB0(&object->unk14[index]);
-                previous = &object->unk20[index * (columns - 1)].unk30;
+                state = grid_cell_motion_00494BB0(&object->cells[index]);
+                previous = &object->rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -13132,7 +13132,7 @@ void update_grid_frame_vectors(GridOwner00494BB0* object, s32 capacity, GridOutp
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 previous->components.frame_index = 0;
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -13146,7 +13146,7 @@ void update_grid_frame_vectors(GridOwner00494BB0* object, s32 capacity, GridOutp
         s32 consumed = 0;
         s32 frame_count = object->frame_header->frame_count;
         s32 loop_mode = object->frame_header->loop_mode;
-        s32 boundary_limit = (s32)object->unk30;
+        s32 boundary_limit = (s32)object->emission_value;
         float frame_seconds = FIXED_FRAME_SECONDS;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
@@ -13173,12 +13173,12 @@ void update_grid_frame_vectors(GridOwner00494BB0* object, s32 capacity, GridOutp
                     continue;
                 }
 
-                state = grid_cell_motion_00494BB0(&object->unk14[index]);
+                state = grid_cell_motion_00494BB0(&object->cells[index]);
                 frame = &state->frame;
 
-                if (object->unk4C == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(object->unk1C, index);
+                    grid_clear_cell_bit(object->active, index);
                     index++;
                     continue;
                 }
@@ -13221,7 +13221,7 @@ void update_grid_frame_vectors(GridOwner00494BB0* object, s32 capacity, GridOutp
                 }
 
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -13254,19 +13254,19 @@ void update_grid_frame_vectors(GridOwner00494BB0* object, s32 capacity, GridOutp
                     continue;
                 }
 
-                state = grid_cell_motion_00494BB0(&object->unk14[index]);
+                state = grid_cell_motion_00494BB0(&object->cells[index]);
                 frame = &state->frame;
 
-                if (object->unk4C == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(object->unk1C, index);
+                    grid_clear_cell_bit(object->active, index);
                     index++;
                     continue;
                 }
 
                 frame->remaining_time -= g_frame_seconds;
                 frame_index = frame->frame_index;
-                previous = &object->unk20[index * (columns - 1)].unk30;
+                previous = &object->rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -13310,7 +13310,7 @@ void update_grid_frame_vectors(GridOwner00494BB0* object, s32 capacity, GridOutp
                 }
 
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -13329,7 +13329,7 @@ void update_grid_frame_vectors(GridOwner00494BB0* object, s32 capacity, GridOutp
  * @param output Output records, one per sample.
  * @return Entries used.
  */
-s32 step_kind0_particles(LibHistoryReceiver43EA10* object, s32 capacity, LibHistoryOutput30* output)
+s32 step_kind0_particles(LibGrid30View* object, s32 capacity, LibHistoryOutput30* output)
 {
     s32 processed = 0;
 
@@ -13361,7 +13361,7 @@ s32 step_kind0_particles(LibHistoryReceiver43EA10* object, s32 capacity, LibHist
  * @param output Output records, one per sample.
  * @return Entries used.
  */
-s32 step_kind0_shape4_particles(LibHistoryReceiver43EA10* object, s32 capacity, LibHistoryOutput30* output)
+s32 step_kind0_shape4_particles(LibGrid30View* object, s32 capacity, LibHistoryOutput30* output)
 {
     s32 processed = 0;
 
@@ -13406,9 +13406,9 @@ s32 step_kind1_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOu
     u64 active_word;
     s32 cells = object->cell_count;
     active_word = words[word_index++];
-    float limit = object->unk30;
+    float limit = object->emission_value;
     vu0_set_emission_delta(g_frame_seconds);
-    bool trail = object->unk38 != 1.0f ? true : false;
+    bool trail = object->trail_spacing != 1.0f ? true : false;
 
     while (consumed < capacity && index < cells)
     {
@@ -13444,7 +13444,7 @@ s32 step_kind1_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOu
         output += columns;
         consumed += columns;
 
-        switch (object->unk4C)
+        switch (object->emission_kind)
         {
             case FIELD_PARTICLE_END_AGE:
                 vu0_particle_store_motion(travel, position, velocity);
@@ -13522,7 +13522,7 @@ s32 step_kind1_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOu
             LibGridParticleOutput20* first = output - columns;
 
             vu0_particle_load_position(first);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(object->trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -13561,7 +13561,7 @@ s32 step_kind2_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOu
     u64 active_word;
     s32 cells = object->cell_count;
     active_word = words[word_index++];
-    float limit = object->unk30;
+    float limit = object->emission_value;
     vu0_set_emission_delta(g_frame_seconds);
     LibVector4 ceiling;
     ceiling.x = COLOR_CEILING;
@@ -13570,7 +13570,7 @@ s32 step_kind2_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOu
     ceiling.w = COLOR_CEILING;
     vu0_clear_grid_vf30();
     vu0_load_grid_color_limit(&ceiling);
-    bool trail = object->unk38 != 1.0f ? true : false;
+    bool trail = object->trail_spacing != 1.0f ? true : false;
 
     while (consumed < capacity && index < cells)
     {
@@ -13608,7 +13608,7 @@ s32 step_kind2_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOu
         output += columns;
         consumed += columns;
 
-        switch (object->unk4C)
+        switch (object->emission_kind)
         {
             case FIELD_PARTICLE_END_AGE:
                 vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
@@ -13702,7 +13702,7 @@ s32 step_kind2_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOu
             LibGridParticleOutput20* first = output - columns;
 
             vu0_particle_load_position(first);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(object->trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -13742,7 +13742,7 @@ s32 step_kind3_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOu
     s32 cells;
     active_word = words[word_index++];
     cells = object->cell_count;
-    float limit = object->unk30;
+    float limit = object->emission_value;
     vu0_set_emission_delta(g_frame_seconds);
     LibVector4 ceiling;
     ceiling.x = COLOR_CEILING;
@@ -13751,7 +13751,7 @@ s32 step_kind3_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOu
     ceiling.w = COLOR_CEILING;
     vu0_clear_grid_vf30();
     vu0_load_grid_color_limit(&ceiling);
-    bool trail = object->unk38 != 1.0f ? true : false;
+    bool trail = object->trail_spacing != 1.0f ? true : false;
 
     while (consumed < capacity && index < cells)
     {
@@ -13822,7 +13822,7 @@ s32 step_kind3_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOu
         output += columns;
         consumed += columns;
 
-        switch (object->unk4C)
+        switch (object->emission_kind)
         {
             case FIELD_PARTICLE_END_AGE:
                 vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
@@ -13923,7 +13923,7 @@ s32 step_kind3_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOu
             LibGridParticleOutput20* first_point = output - columns;
 
             vu0_particle_load_position(first_point);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(object->trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -13945,7 +13945,7 @@ s32 step_kind3_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOu
 
 /**
  * @brief Copy another grid's size, emission settings, frame data and the two words at 0xB0: the settings copy of
- *        LibClass175900 (vtable slot 0xB4, also inherited by LibClass175830).
+ *        LibKind4Particles80 (vtable slot 0xB4, also inherited by LibSceneKind4Particles80).
  * @param object Grid to update.
  * @param other Grid to copy.
  */
@@ -13954,23 +13954,23 @@ void copy_kind4_settings(LibGridEmitterB0* object, const LibGridEmitterB0* other
     object->cell_count = other->cell_count;
     object->columns = other->columns;
     object->resize(object->cell_count, object->columns);
-    object->unk28 = other->unk28;
-    object->unk30 = other->unk30;
-    object->unk34 = other->unk34;
-    object->unk38 = other->unk38;
+    object->particle_size = other->particle_size;
+    object->emission_value = other->emission_value;
+    object->trail_alpha_step = other->trail_alpha_step;
+    object->trail_spacing = other->trail_spacing;
     object->primary_emitter = other->primary_emitter;
-    object->unk4C = other->unk4C;
-    object->unk4D = other->unk4D;
+    object->emission_kind = other->emission_kind;
+    object->trail_color_mode = other->trail_color_mode;
     object->primary_emission_flags = other->primary_emission_flags;
     object->primary_emission_count = other->primary_emission_count;
     object->secondary_emitter = other->secondary_emitter;
     object->secondary_emission_flags = other->secondary_emission_flags;
     object->secondary_emission_count = other->secondary_emission_count;
-    object->unk3C = other->unk3C;
+    object->secondary_emission_interval = other->secondary_emission_interval;
     object->frame_header = other->frame_header;
     object->frame_records = other->frame_records;
-    object->unkb0 = other->unkb0;
-    object->unkb4 = other->unkb4;
+    object->lights = other->lights;
+    object->colliders = other->colliders;
 }
 
 /**
@@ -13992,8 +13992,8 @@ s32 step_kind4_particles(LibGridEmitterB0* object, s32 capacity, LibGridParticle
     s32 cells;
     active_word = words[word_index++];
     cells = object->cell_count;
-    float limit = object->unk30;
-    bool trail = object->unk38 != 1.0f ? true : false;
+    float limit = object->emission_value;
+    bool trail = object->trail_spacing != 1.0f ? true : false;
     LibVector4 scratch;
     LibVector4 corrected;
 
@@ -14030,20 +14030,20 @@ s32 step_kind4_particles(LibGridEmitterB0* object, s32 capacity, LibGridParticle
         void* color_acceleration = &cell->color_acceleration;
         vu0_particle_load_color_acceleration(color_acceleration);
 
-        if (object->unkb0 && reinterpret_cast<LibLightPointerList*>(object->unkb0)->has_positional)
+        if (object->lights && object->lights->has_positional)
         {
-            reinterpret_cast<LibLightPointerList*>(object->unkb0)->sum_lights((LibVector4*)position, (LibVector4*)velocity, &scratch);
+            object->lights->sum_lights((LibVector4*)position, (LibVector4*)velocity, &scratch);
             vu0_particle_load_force(&scratch);
         }
 
         vu0_particle_step_with_force(color_acceleration);
         vu0_particle_store_position(output);
 
-        if (object->unkb4)
+        if (object->colliders)
         {
             vu0_particle_store_velocity(velocity);
 
-            if (func_0043CBF0(static_cast<LibColliderList*>(object->unkb4), (LibVector4*)position, (LibVector4*)output,
+            if (lib_collide_moving_point(object->colliders, (LibVector4*)position, (LibVector4*)output,
                              (LibVector4*)velocity, &scratch, &corrected))
             {
                 vu0_particle_load_bounce(&scratch);
@@ -14057,7 +14057,7 @@ s32 step_kind4_particles(LibGridEmitterB0* object, s32 capacity, LibGridParticle
         output += columns;
         consumed += columns;
 
-        switch (object->unk4C)
+        switch (object->emission_kind)
         {
             case FIELD_PARTICLE_END_AGE:
                 vu0_particle_store_state(travel, position, velocity, acceleration, color, color_velocity);
@@ -14150,7 +14150,7 @@ s32 step_kind4_particles(LibGridEmitterB0* object, s32 capacity, LibGridParticle
             LibGridParticleOutput20* first = output - columns;
 
             vu0_particle_load_position(first);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(object->trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -14184,15 +14184,15 @@ void begin_kind4_pass(LibGridEmitterB0* object, LibTransform* source)
     object->unk80.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
     object->unk90.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
 
-    if (object->unkb4)
+    if (object->colliders)
     {
-        (static_cast<LibColliderList*>(object->unkb4))->run_against(source);
+        object->colliders->run_against(source);
     }
 
-    if (object->unkb0)
+    if (object->lights)
     {
-        reinterpret_cast<LibLightPointerList*>(object->unkb0)->transform_into(source);
-        vu0_load_grid_force(&reinterpret_cast<LibLightPointerList*>(object->unkb0)->ambient);
+        object->lights->transform_into(source);
+        vu0_load_grid_force(&object->lights->ambient);
     }
     else
     {
@@ -14254,22 +14254,22 @@ void FieldScriptedParticles::copy_settings(const FieldScriptedParticles* other)
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-s32 step_scripted_particles(LibClass174120* object, s32 capacity, LibGridParticleOutput20* output)
+s32 step_scripted_particles(LibScriptedParticles* object, s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
     LibVector4 scratch;
     LibVector4 corrected;
-    s32 index = object->unk2c;
-    s32 columns = object->unk10;
-    u64* words = object->unk1c->bits;
+    s32 index = object->index;
+    s32 columns = object->columns;
+    u64* words = object->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word;
     s32 cells;
     active_word = words[word_index++];
-    cells = object->unk0c;
-    float limit = object->unk30;
-    bool trail = object->unk38 != 0.0f ? true : false;
+    cells = object->cell_count;
+    float limit = object->emission_value;
+    bool trail = object->trail_spacing != 0.0f ? true : false;
 
     while (consumed < capacity && index < cells)
     {
@@ -14292,7 +14292,7 @@ s32 step_scripted_particles(LibClass174120* object, s32 capacity, LibGridParticl
         LibVector4 first;
         LibVector4 delta;
         u8 stop_on_hit = 0;
-        LibGridCell170* element = &object->unk14[index];
+        LibGridCell170* element = &object->cells[index];
         LibGridParticleCell* cell = reinterpret_cast<LibGridParticleCell*>(element);
         void* acceleration = &cell->acceleration;
         void* position = &cell->position;
@@ -14311,9 +14311,9 @@ s32 step_scripted_particles(LibClass174120* object, s32 capacity, LibGridParticl
 
                 while (state == 0)
                 {
-                    LibVectorEntry* arg = &object->unkb4[pc];
+                    LibVectorEntry* arg = &object->script_operands[pc];
 
-                    switch (object->unkb0[pc])
+                    switch (object->script_opcodes[pc])
                     {
                     case PARTICLE_OP_SET_VELOCITY:
                         cell->velocity.packed = *(unsigned __int128*)arg;
@@ -14430,9 +14430,9 @@ s32 step_scripted_particles(LibClass174120* object, s32 capacity, LibGridParticl
                         cell->wait_value = arg->w;
                         break;
                     case PARTICLE_OP_EMIT:
-                        if (object->unk48)
+                        if (object->primary_emitter)
                         {
-                            object->unk4f = (s32)arg->w;
+                            object->primary_emission_count = (s32)arg->w;
                             reinterpret_cast<FieldGridEmitter170*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity,
                                           (LibVector4*)acceleration, (LibVector4*)color);
                         }
@@ -14533,7 +14533,7 @@ s32 step_scripted_particles(LibClass174120* object, s32 capacity, LibGridParticl
 
                     if (state == 2)
                     {
-                        object->unk1c->clear_bit(index);
+                        object->active->clear_bit(index);
                     }
                     else
                     {
@@ -14607,7 +14607,7 @@ s32 step_scripted_particles(LibClass174120* object, s32 capacity, LibGridParticl
                 case PARTICLE_WAIT_GROUND:
                 {
                     LibVector4 local;
-                    vu0_particle_point_through(position, object->unk60, &local);
+                    vu0_particle_point_through(position, object->transform_rows, &local);
 
                     if (g_particle_step_ground->height(&local, 0) <= local.y)
                     {
@@ -14620,7 +14620,7 @@ s32 step_scripted_particles(LibClass174120* object, s32 capacity, LibGridParticl
                 case PARTICLE_WAIT_HEIGHT:
                 {
                     LibVector4 local;
-                    vu0_particle_point_through(position, object->unk60, &local);
+                    vu0_particle_point_through(position, object->transform_rows, &local);
 
                     if (!(local.y < cell->wait_value))
                     {
@@ -14632,7 +14632,7 @@ s32 step_scripted_particles(LibClass174120* object, s32 capacity, LibGridParticl
                 }
                 case PARTICLE_WAIT_COLLISION:
                     if (g_grid_collider &&
-                        g_grid_collider->collide(object->unk60, reinterpret_cast<const LibVector4*>(position), lib_grid_particle_color(cell), travel, limit))
+                        g_grid_collider->collide(object->transform_rows, reinterpret_cast<const LibVector4*>(position), lib_grid_particle_color(cell), travel, limit))
                     {
                         wait = PARTICLE_WAIT_NONE;
                     }
@@ -14649,7 +14649,7 @@ s32 step_scripted_particles(LibClass174120* object, s32 capacity, LibGridParticl
             }
         }
 
-        if (object->unkc8)
+        if (object->swirl)
         {
             LibGridVector4* radius = &cell->radius;
             LibGridVector4* angle = &cell->angle;
@@ -14711,7 +14711,7 @@ s32 step_scripted_particles(LibClass174120* object, s32 capacity, LibGridParticl
                 LibGridVector4* angles = &cell->unk120;
                 vu0_particle_load_spin_angles(angles);
                 vu0_particle_save_swirl_delta(&saved);
-                func_004CA090((FieldVec4A*)&rotation, angles->floats[0], angles->floats[1], angles->floats[2]);
+                lib_sine3((FieldVec4A*)&rotation, angles->floats[0], angles->floats[1], angles->floats[2]);
                 rotation.w = lib_sine_degree9(angles->floats[3]);
                 vu0_particle_load_swirl_delta(&saved);
                 vu0_particle_clear_script_force();
@@ -14740,20 +14740,20 @@ s32 step_scripted_particles(LibClass174120* object, s32 capacity, LibGridParticl
         void* color_acceleration = &cell->color_acceleration;
         vu0_particle_load_color_acceleration(color_acceleration);
 
-        if (object->unkb8 && static_cast<LibLightPointerList*>(object->unkb8)->has_positional)
+        if (object->lights && static_cast<LibLightPointerList*>(object->lights)->has_positional)
         {
-            static_cast<LibLightPointerList*>(object->unkb8)->sum_lights((LibVector4*)position, (LibVector4*)velocity, &scratch);
+            static_cast<LibLightPointerList*>(object->lights)->sum_lights((LibVector4*)position, (LibVector4*)velocity, &scratch);
             vu0_particle_load_script_force(&scratch);
         }
 
         vu0_particle_step_scripted(color_acceleration);
         vu0_particle_store_position(output);
 
-        if (object->unkbc)
+        if (object->colliders)
         {
             vu0_particle_store_velocity(velocity);
 
-            if (func_0043CBF0(static_cast<LibColliderList*>(object->unkbc), (LibVector4*)position, (LibVector4*)output,
+            if (lib_collide_moving_point(static_cast<LibColliderList*>(object->colliders), (LibVector4*)position, (LibVector4*)output,
                               (LibVector4*)velocity, &scratch, &corrected))
             {
                 if (stop_on_hit)
@@ -14779,7 +14779,7 @@ s32 step_scripted_particles(LibClass174120* object, s32 capacity, LibGridParticl
         if (trail)
         {
             vu0_particle_load_position(output);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(object->trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -14787,7 +14787,7 @@ s32 step_scripted_particles(LibClass174120* object, s32 capacity, LibGridParticl
             }
         }
 
-        if (object->unk50 && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
             reinterpret_cast<FieldGridEmitter170*>(object)->emit_secondary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
@@ -14797,34 +14797,34 @@ s32 step_scripted_particles(LibClass174120* object, s32 capacity, LibGridParticl
         index++;
     }
 
-    object->unk2c = index;
+    object->index = index;
     return consumed;
 }
 
 /**
  * @brief Set up a grid's particle pass: restart its index, copy the source's transposed matrix, refresh its colliders
  *        and force field (vf18 from the force, else zero), and load the pass constants (vf17, the frame delta in vf5,
- *        vf30 and the 255 colour limit in vf29). Vtable slot 0x0C of LibClass174120 and LibClass173F80.
+ *        vf30 and the 255 colour limit in vf29). Vtable slot 0x0C of LibScriptedParticles and LibSceneScriptedParticles.
  * @param object Grid.
  * @param source Transform the grid is attached to.
  */
-void begin_scripted_pass(LibClass174120* object, LibTransform* source)
+void begin_scripted_pass(LibScriptedParticles* object, LibTransform* source)
 {
-    object->unk2c = 0;
-    *(unsigned __int128*)&object->unk60[0] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
-    *(unsigned __int128*)&object->unk60[1] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
-    *(unsigned __int128*)&object->unk60[2] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
-    *(unsigned __int128*)&object->unk60[3] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
+    object->index = 0;
+    *(unsigned __int128*)&object->transform_rows[0] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
+    *(unsigned __int128*)&object->transform_rows[1] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
+    *(unsigned __int128*)&object->transform_rows[2] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
+    *(unsigned __int128*)&object->transform_rows[3] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
 
-    if (object->unkbc)
+    if (object->colliders)
     {
-        (static_cast<LibColliderList*>(object->unkbc))->run_against(source);
+        (static_cast<LibColliderList*>(object->colliders))->run_against(source);
     }
 
-    if (object->unkb8)
+    if (object->lights)
     {
-        static_cast<LibLightPointerList*>(object->unkb8)->transform_into(source);
-        vu0_load_grid_force_vf18(&static_cast<LibLightPointerList*>(object->unkb8)->ambient);
+        static_cast<LibLightPointerList*>(object->lights)->transform_into(source);
+        vu0_load_grid_force_vf18(&static_cast<LibLightPointerList*>(object->lights)->ambient);
     }
     else
     {

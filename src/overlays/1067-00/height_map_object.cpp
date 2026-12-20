@@ -19,6 +19,7 @@
 #include "overlays/1067-00/map_object_inlines.h"
 #include "main/decode.h"
 #include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/retained_field.h"
 
 /** Width and depth of a cell in a map object's height cell grid. */
 static const float HEIGHT_CELL_SIZE = 1000.0f;
@@ -46,7 +47,7 @@ public:
     /** @brief Count the delay down, then release the target and this object. */
     virtual void update();
 
-    FieldListObject* target;
+    LibListObject* target;
     float delay;
 };
 
@@ -130,7 +131,7 @@ bool FieldHeightEntry::query_height(const FieldVec4A* point, float* height, s16 
         }
     }
 
-    float ground = func_004E7250(grid, reinterpret_cast<const LibVector4*>(point));
+    float ground = lib_height_grid_sample(grid, reinterpret_cast<const LibVector4*>(point));
 
     if (grid->out_of_range)
     {
@@ -213,7 +214,7 @@ void FieldLightFlicker::update()
  */
 void FieldObject::enable_model_lights()
 {
-    LibEntryManager* table = static_cast<LibEntryManager*>(scene);
+    LibEntryManager* table = scene;
 
     if (!table)
     {
@@ -240,7 +241,7 @@ void FieldMapObject::unload(s32 value)
     if (scene)
     {
         FieldDelayedRelease* fader = new (0) FieldDelayedRelease;
-        fader->target = static_cast<FieldListObject*>(scene);
+        fader->target = scene;
         fader->delay = 2.0f;
         g_update_list->append_node(fader, -1);
         scene = 0;
@@ -288,16 +289,16 @@ void add_light_flickers(FieldMapObject* actor)
         return;
     }
 
-    s32 count = static_cast<LibEntryManager*>(actor->scene)->header->count;
+    s32 count = actor->scene->header->count;
 
     for (s32 i = 0; i < count; i++)
     {
-        if (static_cast<LibEntryManager*>(actor->scene)->entries[i].metadata->kind != 2)
+        if (actor->scene->entries[i].metadata->kind != 2)
         {
             continue;
         }
 
-        lib_copy_entry_name(static_cast<LibEntryManager*>(actor->scene), i, name);
+        lib_copy_entry_name(actor->scene, i, name);
 
         if (lib_compare_bounded_strings(name, g_random_light_prefix, 8) != 0)
         {
@@ -305,7 +306,7 @@ void add_light_flickers(FieldMapObject* actor)
         }
 
         FieldLightFlicker* flicker = new (0) FieldLightFlicker;
-        flicker->light = static_cast<LibLight*>(static_cast<LibEntryManager*>(actor->scene)->entries[i].handle);
+        flicker->light = static_cast<LibLight*>(actor->scene->entries[i].handle);
         flicker->intensity = flicker->base = flicker->light->color.w;
         flicker->scale = flicker->base;
         flicker->timer = resident_random_range(4, 20);
@@ -693,15 +694,6 @@ extern const char g_door_normal_prefix[];
 extern const char g_door_slide_prefix[];
 extern const char g_door_auto_prefix[];
 
-/** Per-door setting matched by name: the door's starting frame and state. */
-struct FieldDoorSetting
-{
-    float frame;
-    char name[0x11];
-    s8 state;
-    u8 unk16[2];
-};
-
 /**
  * @brief Create a door state for each door node, apply its named settings, then free the settings table.
  */
@@ -709,10 +701,10 @@ void FieldMapObject::create_door_states()
 {
     char name[32];
 
-    for (void* node = lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0); node != 0;
-         node = lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), node))
+    for (void* node = lib_find_renderable_entry(scene, 0); node != 0;
+         node = lib_find_next_renderable_entry(scene, node))
     {
-        lib_copy_handle_entry_name(static_cast<LibEntryManager*>(scene), node, name);
+        lib_copy_handle_entry_name(scene, node, name);
         bool door = false;
 
         if (lib_compare_bounded_strings(name, g_door_normal_prefix, 10) == 0)
@@ -735,18 +727,18 @@ void FieldMapObject::create_door_states()
 
         FieldDoor* object = new (0) FieldDoor;
 
-        if (bind_door_node(object, node, static_cast<LibEntryManager*>(scene), animations->animation))
+        if (bind_door_node(object, node, scene, animations->animation))
         {
             doors.append_node(object, -1);
 
             if (door_settings)
             {
-                for (s32 i = 0; i < 16; i++)
+                for (s32 i = 0; i < FIELD_SAVED_DOOR_COUNT; i++)
                 {
-                    if (strcmp(name, reinterpret_cast<FieldDoorSetting*>(door_settings)[i].name) == 0)
+                    if (strcmp(name, door_settings[i].name) == 0)
                     {
-                        object->frame = reinterpret_cast<FieldDoorSetting*>(door_settings)[i].frame;
-                        object->state = reinterpret_cast<FieldDoorSetting*>(door_settings)[i].state;
+                        object->frame = door_settings[i].frame;
+                        object->state = door_settings[i].state;
                         break;
                     }
                 }
@@ -758,7 +750,7 @@ void FieldMapObject::create_door_states()
         }
     }
 
-    delete[] reinterpret_cast<FieldDoorSetting*>(door_settings);
+    delete[] door_settings;
     door_settings = 0;
 }
 
@@ -810,7 +802,7 @@ void FieldMapObject::bind_shape_channel()
     FieldMapShapeChannel* channel = static_cast<FieldMapShapeChannel*>(shape_channel);
     FieldMapAnimationList* animation_list;
     bind_shape_resource(channel, shape_data);
-    bind_shape_transforms(channel, static_cast<LibScene*>(scene));
+    bind_shape_transforms(channel, scene);
     animation_list = animations;
 
     if (animation_list->animation != 0)
@@ -841,10 +833,10 @@ s32 FieldMapObject::allocate_shape_channel()
 void FieldMapObject::set_colour_modulation(const LibVector4* color)
 {
     for (LibColorModel* entry =
-             static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0));
+             static_cast<LibColorModel*>(lib_find_renderable_entry(scene, 0));
          entry != 0;
          entry = static_cast<LibColorModel*>(
-             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), entry)))
+             lib_find_next_renderable_entry(scene, entry)))
     {
         copy_vector(&entry->color_modulation, color);
         entry->update_combined_color_factor();
@@ -853,7 +845,7 @@ void FieldMapObject::set_colour_modulation(const LibVector4* color)
     copy_vector(reinterpret_cast<LibVector4*>(&color_modulation), color);
 }
 
-s32 func_0045DCC0(LibVector4* points);
+s32 shape_hit_contact_points(LibVector4* points);
 
 /**
  * @brief Find a point's cell in a grid of 1000-unit cells.
@@ -967,7 +959,7 @@ shapes:
             }
 
             LibVector4 points[2];
-            s32 found = func_0045DCC0(points);
+            s32 found = shape_hit_contact_points(points);
 
             if (!found)
             {
@@ -1027,7 +1019,7 @@ void FieldMapObject::update()
     if (show_scene_pending && is_active())
     {
         show_scene_pending = false;
-        lib_scene_set_hidden(static_cast<LibEntryManager*>(scene), false);
+        lib_scene_set_hidden(scene, false);
     }
 
     FieldShapedObject::update();
@@ -1038,21 +1030,11 @@ void FieldMapObject::update()
 extern u8 g_single_payload_lists;
 extern const char g_map_object_root_name[];
 
-void func_00472570(LibEntryManager* manager, s32 check);
+void lib_scene_enable_box_cull(LibEntryManager* manager, s32 check);
 
-void* func_00472C90(const LibEntryManager* manager, void* handle);
+void* lib_scene_next_height_grid(const LibEntryManager* manager, void* handle);
 
-void* func_004731A0(const LibEntryManager* manager);
-
-/** Partial height grid flags. */
-struct FieldHeightGridFlags
-{
-    u8 unk00[0x50];
-    u8 unk50;
-    u8 unk51;
-    u8 unk52[0xF];
-    u8 unk61;
-};
+void* lib_scene_first_height_grid(const LibEntryManager* manager);
 
 /**
  * @brief Set a bit in every cell mask of a rectangle of the object's cell grid.
@@ -1089,24 +1071,24 @@ void FieldMapObject::load_scene_and_heights()
     }
 
     g_single_payload_lists = g_field_context_ref->context->single_payload_lists != 0;
-    func_00472570(static_cast<LibEntryManager*>(scene), 0);
+    lib_scene_enable_box_cull(scene, 0);
 
     if (map_flags & 8)
     {
-        func_004724A0(static_cast<LibEntryManager*>(scene));
+        lib_scene_set_part_markers(scene);
     }
 
-    transform = lib_find_transform_entry(static_cast<LibEntryManager*>(scene), g_map_object_root_name);
+    transform = static_cast<LibTransform*>(lib_find_transform_entry(scene, g_map_object_root_name));
     set_shadow_alpha_write(1);
-    lib_scene_set_hidden(static_cast<LibEntryManager*>(scene), 1);
-    s32 count = static_cast<LibEntryManager*>(scene)->header->count;
+    lib_scene_set_hidden(scene, 1);
+    s32 count = scene->header->count;
 
     for (s32 i = 0; i < count; i++)
     {
 
-        if (static_cast<LibEntryManager*>(scene)->entries[i].metadata->kind == 8)
+        if (scene->entries[i].metadata->kind == 8)
         {
-            LibModel* model = static_cast<LibModel*>(static_cast<LibEntryManager*>(scene)->entries[i].handle);
+            LibModel* model = static_cast<LibModel*>(scene->entries[i].handle);
             LibModelEntryList* children = &model->children;
 
             if (children)
@@ -1118,19 +1100,19 @@ void FieldMapObject::load_scene_and_heights()
         }
     }
 
-    LibHeightGridTransform* grid = static_cast<LibHeightGridTransform*>(func_004731A0(static_cast<LibEntryManager*>(scene)));
+    LibHeightGridTransform* grid = static_cast<LibHeightGridTransform*>(lib_scene_first_height_grid(scene));
     height_entry_count = 0;
 
     while (grid)
     {
         height_entry_count++;
-        grid = static_cast<LibHeightGridTransform*>(func_00472C90(static_cast<LibEntryManager*>(scene), grid));
+        grid = static_cast<LibHeightGridTransform*>(lib_scene_next_height_grid(scene, grid));
     }
 
     if (height_entry_count)
     {
         height_entries = new (0) FieldHeightEntry[height_entry_count];
-        grid = static_cast<LibHeightGridTransform*>(func_004731A0(static_cast<LibEntryManager*>(scene)));
+        grid = static_cast<LibHeightGridTransform*>(lib_scene_first_height_grid(scene));
         s32 found = 0;
         FieldHeightBounds total;
         total.min_x = 3.4028235e38f;
@@ -1196,11 +1178,11 @@ void FieldMapObject::load_scene_and_heights()
             }
 
             bounds[found] = box;
-            reinterpret_cast<FieldHeightGridFlags*>(grid)->unk50 = 1;
-            reinterpret_cast<FieldHeightGridFlags*>(grid)->unk61 = 0;
-            reinterpret_cast<FieldHeightGridFlags*>(grid)->unk51 = 0;
+            grid->transform_dirty = 1;
+            grid->matrix_ready = 0;
+            grid->unk51 = 0;
             found++;
-            grid = static_cast<LibHeightGridTransform*>(func_00472C90(static_cast<LibEntryManager*>(scene), grid));
+            grid = static_cast<LibHeightGridTransform*>(lib_scene_next_height_grid(scene, grid));
         }
 
         if (height_entry_count <= 32)
@@ -1223,7 +1205,7 @@ void FieldMapObject::load_scene_and_heights()
 
             if (cell_masks)
             {
-                memset_guess(cell_masks, 0, cell_columns * sizeof(u32) * cell_rows);
+                memset(cell_masks, 0, cell_columns * sizeof(u32) * cell_rows);
 
                 for (s32 j = 0; j < found; j++)
                 {
@@ -1290,7 +1272,7 @@ void set_map_data(FieldMapObject* object, u32 map_data, u32 flags)
 void setup_map_object(FieldMapObject* object, s32 mode, s32 skip_script)
 {
     object->scene = new (0) FieldScene;
-    lib_scene_use_data(static_cast<LibScene*>(object->scene), (u8*)RESIDENT_ALIGN_RESOURCE(object->map_data));
+    lib_scene_use_data(object->scene, (u8*)RESIDENT_ALIGN_RESOURCE(object->map_data));
     object->load_scene_and_heights();
 
     if (!skip_script)
@@ -1375,11 +1357,11 @@ FieldMapObject::~FieldMapObject()
 
     if (scene)
     {
-        static_cast<LibEntryManager*>(scene)->destroy();
+        scene->destroy();
         scene = 0;
     }
 
-    delete[] reinterpret_cast<u8*>(door_settings);
+    delete[] door_settings;
     door_settings = 0;
 
     if (!keeps_map_data && map_data)
@@ -1445,7 +1427,7 @@ void FieldDelayedRelease::update()
     {
         if (target)
         {
-            target->release();
+            target->destroy();
         }
 
         lib_object_detach_owner(this);

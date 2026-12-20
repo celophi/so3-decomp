@@ -97,7 +97,7 @@ static inline void vu0_load_grid_color_limit(const void* limit)
 /**
  * @brief Load a grid's per-frame force vector into vf18 (the grids whose emitters keep it there).
  * @param force Aligned force vector.
- * @see The grid emission setup slot in Lib 0x4A02D0 (LibClass177090).
+ * @see The grid emission setup slot in Lib 0x4A02D0 (LibScriptedParticles140).
  */
 static inline void vu0_load_grid_force_vf18(const void* force)
 {
@@ -106,7 +106,7 @@ static inline void vu0_load_grid_force_vf18(const void* force)
 
 /**
  * @brief Clear vf18's xyz when the grid has no force.
- * @see The grid emission setup slot in Lib 0x4A02D0 (LibClass177090).
+ * @see The grid emission setup slot in Lib 0x4A02D0 (LibScriptedParticles140).
  */
 static inline void vu0_clear_grid_force_vf18()
 {
@@ -115,7 +115,7 @@ static inline void vu0_clear_grid_force_vf18()
 
 /**
  * @brief Clear vf17's xyz.
- * @see The grid emission setup slot in Lib 0x4A02D0 (LibClass177090).
+ * @see The grid emission setup slot in Lib 0x4A02D0 (LibScriptedParticles140).
  */
 static inline void vu0_clear_grid_vf17()
 {

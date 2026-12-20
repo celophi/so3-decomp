@@ -170,13 +170,13 @@ void lib_quaternion_slerp(FieldVec4B* output, const FieldVec4B* first, const Fie
     else if (negative)
     {
         FieldVec4A sines;
-        func_004CA090(&sines, angle * (1.0f - fraction), angle * fraction, angle);
+        lib_sine3(&sines, angle * (1.0f - fraction), angle * fraction, angle);
         vu0_quaternion_spherical_negative(first, second);
     }
     else
     {
         FieldVec4A sines;
-        func_004CA090(&sines, angle * (1.0f - fraction), angle * fraction, angle);
+        lib_sine3(&sines, angle * (1.0f - fraction), angle * fraction, angle);
         vu0_quaternion_spherical_positive(first, second);
     }
 
@@ -525,7 +525,7 @@ void func_004CEBA0(float* angles, const LibMatrix44Value* matrix)
  * @param input Source matrix.
  * @return Transposed matrix.
  */
-LibMatrix44Value func_004CECD0(const LibMatrix44Value& input)
+LibMatrix44Value lib_transpose_matrix(const LibMatrix44Value& input)
 {
     LibMatrix44Value result;
     ee_transpose_matrix(&result, &input);
@@ -711,7 +711,7 @@ LibMatrix44Value func_004CF0B0(const LibMatrix44Value& input)
  * @param input Source matrix.
  * @param output Destination matrix, which may alias input.
  */
-void func_004CF1C0(const LibMatrix44Value* input, LibMatrix44Value* output)
+void lib_invert_matrix(const LibMatrix44Value* input, LibMatrix44Value* output)
 {
     s32 permutation[4];
     LibMatrix44Value work;
@@ -897,7 +897,7 @@ LibMatrix44Value lib_multiply_matrices(const LibMatrix44Value& left, const LibMa
  * @param matrix Source matrix.
  * @return Transformed vector.
  */
-FieldVec4A func_004CF830(const FieldVec4B& value, const LibMatrix44Value& matrix)
+FieldVec4A lib_multiply_vector_matrix(const FieldVec4B& value, const LibMatrix44Value& matrix)
 {
     FieldVec4A result;
     result.x = value.x * matrix.m[0][0] + value.y * matrix.m[1][0] + value.z * matrix.m[2][0] + value.w * matrix.m[3][0];
@@ -1088,12 +1088,12 @@ void LibMatrix44Value::func_004CFD80(float x_scale, float y_scale_factor, float 
  */
 void LibMatrix44Value::func_004CFDE0(const float* angles)
 {
-    float cosine_x = cosf_guess(angles[0]);
-    float sine_x = sinf_guess(angles[0]);
-    float cosine_y = cosf_guess(angles[1]);
-    float sine_y = sinf_guess(angles[1]);
-    float cosine_z = cosf_guess(angles[2]);
-    float sine_z = sinf_guess(angles[2]);
+    float cosine_x = cosf(angles[0]);
+    float sine_x = sinf(angles[0]);
+    float cosine_y = cosf(angles[1]);
+    float sine_y = sinf(angles[1]);
+    float cosine_z = cosf(angles[2]);
+    float sine_z = sinf(angles[2]);
     float sine_x_sine_y = sine_x * sine_y;
     m[0][0] = cosine_y * cosine_z - sine_z * sine_x_sine_y;
     m[1][0] = -cosine_x * sine_z;
@@ -1113,8 +1113,8 @@ void LibMatrix44Value::func_004CFDE0(const float* angles)
  */
 void LibMatrix44Value::func_004CFEE0(float angle)
 {
-    float cosine = cosf_guess(angle);
-    float sine = sinf_guess(angle);
+    float cosine = cosf(angle);
+    float sine = sinf(angle);
     m[0][0] = cosine;
     m[1][0] = 0.0f;
     m[2][0] = -sine;
@@ -1143,7 +1143,7 @@ void LibMatrix44Value::set_identity()
  * @brief Clear all sixteen matrix components.
  * @param matrix Matrix to clear.
  */
-void func_004CFF80(LibMatrix44Value* matrix)
+void lib_clear_matrix(LibMatrix44Value* matrix)
 {
     ((unsigned __int128*)matrix)[0] = 0;
     ((unsigned __int128*)matrix)[1] = 0;

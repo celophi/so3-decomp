@@ -82,12 +82,12 @@ s32 FieldSetZoomCommand::execute()
 s32 FieldSetOffsetLengthCommand::execute()
 {
     FieldCamera* camera = g_field_context_ref->context->camera;
-    FieldMotion2* motion = reinterpret_cast<FieldMotion2*>(&camera->motion);
-    float angle = atan2f(motion->unkf4, motion->current);
+    FieldCameraMotion* motion = &camera->motion;
+    float angle = atan2f(motion->offset.y, motion->offset.z);
     float distance = length * lib_cosine(angle);
     float height = length * lib_sine_degree9(angle);
     motion->set_distance_target(distance, duration);
-    reinterpret_cast<FieldTransformMotion*>(motion)->set_height_target(height, duration);
+    static_cast<FieldTransformMotion*>(motion)->set_height_target(height, duration);
     camera->mode = 0;
     return 1;
 }
@@ -114,7 +114,7 @@ s32 FieldWaitMotionCommand::execute()
 s32 FieldSetDistanceCommand::execute()
 {
     FieldCamera* camera = field_camera();
-    reinterpret_cast<FieldMotion2*>(&camera->motion)->set_distance_target(distance, duration);
+    camera->motion.set_distance_target(distance, duration);
     camera->mode = 0;
     return 1;
 }
@@ -254,7 +254,7 @@ s32 FieldSetMotionTrackCommand::execute()
 
         if (timing_pairs)
         {
-            field_camera_track_set_timing(reinterpret_cast<FieldCameraTrackTiming*>(track), timing_pairs, timing_pair_count, timing_first, timing_second);
+            track->set_timing(timing_pairs, timing_pair_count, timing_first, timing_second);
         }
 
         return 1;

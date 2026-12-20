@@ -513,8 +513,8 @@ public:
     {
         code = 0x100EC;
         this->enable = enable;
-        memcpy_guess(entry_name, words, sizeof(entry_name));
-        unk2c = 0;
+        memcpy(entry_name, words, sizeof(entry_name));
+        name_terminator = 0;
     }
 
     virtual ~FieldEnableSceneEntryCommand();
@@ -526,7 +526,7 @@ public:
     virtual s32 execute();
 
     u8 entry_name[16];
-    u8 unk2c;
+    u8 name_terminator;
     u8 enable : 1;
     u8 unk2d_1_7 : 7;
 };
@@ -816,11 +816,11 @@ public:
 
         if (source == 0)
         {
-            memset_guess(name, 0, sizeof(name));
+            memset(name, 0, sizeof(name));
         }
         else
         {
-            memcpy_guess(name, source, sizeof(name));
+            memcpy(name, source, sizeof(name));
         }
     }
 
@@ -1010,12 +1010,12 @@ public:
 
         if (source)
         {
-            memcpy_guess(name, source, 16);
+            memcpy(name, source, 16);
             name[16] = 0;
         }
         else
         {
-            memset_guess(name, 0, sizeof(name));
+            memset(name, 0, sizeof(name));
         }
     }
 
@@ -1856,7 +1856,7 @@ public:
         code = 0x1001C;
         this->mode = mode;
         move_speed = speed;
-        // TODO: The game keeps a copy of the assignment's result, which only FieldVec4B's operator= returns; unk20 is probably a FieldVec4B.
+        // TODO: The game keeps a copy of the assignment's result, which only FieldVec4B's operator= returns; wander_center is probably a FieldVec4B.
         reinterpret_cast<FieldVec4B&>(wander_center) = FieldVec4A(x, y, z, w);
         wander_drop = drop;
         wander_ground_offset = ground_offset;
@@ -1914,7 +1914,7 @@ public:
     {
         code = 0x1001B;
         this->flags = flags;
-        unk20_0 = 0;
+        started = 0;
     }
 
     virtual ~FieldWaitMovementCommand();
@@ -1926,7 +1926,7 @@ public:
     virtual s32 execute();
 
     u32 flags;
-    u8 unk20_0 : 1;
+    u8 started : 1;
     u8 started_in_event : 1;
     u8 unk20_2_7 : 6;
 };

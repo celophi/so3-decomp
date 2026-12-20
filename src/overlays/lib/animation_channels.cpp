@@ -932,7 +932,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
     {
         LibFloatTrackBase* track = static_cast<LibFloatTrackBase*>(entry->channel);
         float value = track->sample(frame);
-        func_004DA050(static_cast<LibTransform*>(target), value);
+        lib_transform_set_visibility(static_cast<LibTransform*>(target), value);
         break;
     }
     case 23:
@@ -952,7 +952,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
             }
         }
 
-        func_004DA050(static_cast<LibTransform*>(target), value);
+        lib_transform_set_visibility(static_cast<LibTransform*>(target), value);
         break;
     }
     case 24:
@@ -972,7 +972,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
             }
         }
 
-        func_004DA050(static_cast<LibTransform*>(target), value);
+        lib_transform_set_visibility(static_cast<LibTransform*>(target), value);
         break;
     }
     case 25:
@@ -2000,7 +2000,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         LibFloatTrackBase* track = static_cast<LibFloatTrackBase*>(entry->channel);
         float value = track->sample(frame);
         light->cone_angle = value;
-        func_004C9BA0(light);
+        lib_light_update_cone(light);
         break;
     }
     case 57:
@@ -2022,7 +2022,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         }
 
         light->cone_angle = value;
-        func_004C9BA0(light);
+        lib_light_update_cone(light);
         break;
     }
     case 58:
@@ -2044,7 +2044,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         }
 
         light->cone_angle = value;
-        func_004C9BA0(light);
+        lib_light_update_cone(light);
         break;
     }
     case 59:
@@ -2052,8 +2052,8 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         LibLight* light = static_cast<LibLight*>(target);
         LibFloatTrackBase* track = static_cast<LibFloatTrackBase*>(entry->channel);
         float value = track->sample(frame);
-        light->unk278 = value;
-        func_004C9BA0(light);
+        light->outer_cone_angle = value;
+        lib_light_update_cone(light);
         break;
     }
     case 60:
@@ -2074,8 +2074,8 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
             }
         }
 
-        light->unk278 = value;
-        func_004C9BA0(light);
+        light->outer_cone_angle = value;
+        lib_light_update_cone(light);
         break;
     }
     case 61:
@@ -2096,8 +2096,8 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
             }
         }
 
-        light->unk278 = value;
-        func_004C9BA0(light);
+        light->outer_cone_angle = value;
+        lib_light_update_cone(light);
         break;
     }
     case 62:

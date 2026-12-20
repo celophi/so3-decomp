@@ -949,9 +949,9 @@ s32 FieldDisplayScript::create_light_actor(u32 count)
     float range = *(const float*)current++;
     light->unk284 = *(const float*)current++;
     light->cone_angle = *(const float*)current++;
-    func_004C9BA0(light);
-    light->unk278 = *(const float*)current++;
-    func_004C9BA0(light);
+    lib_light_update_cone(light);
+    light->outer_cone_angle = *(const float*)current++;
+    lib_light_update_cone(light);
     light->unk274 = near;
     light->cutoff_distance = range;
     field_light_update_attenuation(light);
@@ -1013,7 +1013,7 @@ inline LibLight::LibLight() : color(1.0f)
     packed_intensity = 0.0f;
     range = 480.0f;
     unk274 = 0.0f;
-    unk278 = 44.0f;
+    outer_cone_angle = 44.0f;
     cutoff_distance = 1.0f;
     unk288 = 0;
     unk289 = 0;
@@ -2083,7 +2083,7 @@ s32 FieldDisplayScript::queue_append_track_keys(u32 count)
 
     if (command->records != 0)
     {
-        memcpy_guess(command->records, source, byte_count);
+        memcpy(command->records, source, byte_count);
         command->record_count = (s32)count / 10;
     }
 
@@ -2332,7 +2332,7 @@ s32 FieldDisplayScript::create_named_actor_when_timer_allows(u32 count)
     {
         u32 key = *current++;
         char name[17];
-        strncpy_guess(name, (const char*)current, 16);
+        strncpy(name, (const char*)current, 16);
         name[16] = 0;
         FieldLightActor* actor = new FieldLightActor;
         actor->object_id = key;
@@ -2400,7 +2400,7 @@ s32 FieldDisplayScript::create_actor_when_timer_allows(u32 count)
         u32 key = *current++;
         char name[17];
         u32 flags = 0;
-        strncpy_guess(name, (const char*)current, 16);
+        strncpy(name, (const char*)current, 16);
         name[16] = 0;
 
         if (count > 5)
@@ -2458,16 +2458,16 @@ s32 FieldDisplayScript::init_actor_from_script(FieldCharacterActor* actor, u32 c
 
         if (flags & 0x20)
         {
-            D_001B6510 = 1;
+            g_link_arrays_use_retained = 1;
         }
 
         if (!actor->load_resource(key))
         {
-            D_001B6510 = 0;
+            g_link_arrays_use_retained = 0;
             return 0;
         }
 
-        D_001B6510 = 0;
+        g_link_arrays_use_retained = 0;
         actor->play_idle_motion();
     }
 
@@ -2653,10 +2653,10 @@ void FieldSceneResourceLoader::start_current_read()
     {
         FieldCallback* owner = this;
         u32 submitted_byte_count = record->byte_capacity;
-        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), 0x80000000, unk28, owner, submitted_byte_count, 0, 1);
+        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, owner, submitted_byte_count, 0, 1);
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
-        record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+        record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
         request_state = 1;
         callback_ready = 0;
     }
@@ -2707,7 +2707,7 @@ s32 FieldSceneResourceLoader::request_removal()
             {
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = request_buffer_address(record);
-                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
         }
 
@@ -2774,7 +2774,7 @@ s32 FieldSceneResourceLoader::poll_request_release()
             {
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = record->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
         }
 
@@ -2862,7 +2862,7 @@ void FieldSceneResourceLoader::update_requests(s32 cancel_request)
                 FieldSceneResourceRequest* record = &requests[i];
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = record->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
 
             request_state = 9;
@@ -2873,7 +2873,7 @@ void FieldSceneResourceLoader::update_requests(s32 cancel_request)
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
 
-            if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0) && !field_records_blocked())
+            if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0) && !field_records_blocked())
             {
                 on_notify(0);
             }
@@ -2897,7 +2897,7 @@ void FieldSceneResourceLoader::update_requests(s32 cancel_request)
             FieldSceneResourceRequest* record = &records[i];
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
-            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
 
             if (record->request_address)
             {
@@ -2933,7 +2933,7 @@ void FieldSceneResourceLoader::update_requests(s32 cancel_request)
         {
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
-            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
 
             if (record->request_address)
             {
@@ -2977,7 +2977,7 @@ void FieldSceneResourceLoader::advance_requests()
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
 
-        if (resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0))
+        if (resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0))
         {
             return;
         }

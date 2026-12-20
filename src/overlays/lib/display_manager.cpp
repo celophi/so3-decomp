@@ -69,7 +69,7 @@ s32 LibUpdateListObject::get_default_list_kind()
  * @param level Effect level; it picks the two scales passed to the display.
  * @param mask Passed to the display unchanged.
  */
-void LibDisplayManager::set_display_effect(LibCameraContext* display, bool enabled, bool first_flag, bool second_flag, s32 level, u32 mask)
+void LibDisplayManager::set_display_effect(LibDisplay* display, bool enabled, bool first_flag, bool second_flag, s32 level, u32 mask)
 {
     float first_scale;
     float second_scale;
@@ -116,12 +116,12 @@ void LibDisplayManager::set_display_effect(LibCameraContext* display, bool enabl
     }
 }
 
-/** @brief Run LibCamera::func_004E1E70 on the current camera, if there is one. */
+/** @brief Run LibCamera::send_state_packet on the current camera, if there is one. */
 void LibDisplayManager::func_004DB0F0()
 {
     if (current_display != 0)
     {
-        static_cast<LibCamera*>(current_display)->func_004E1E70();
+        static_cast<LibCamera*>(current_display)->send_state_packet();
     }
 }
 
@@ -141,7 +141,7 @@ void LibDisplayManager::prepare_camera()
 
     if (current_display != 0)
     {
-        static_cast<LibCamera*>(current_display)->func_004E2120();
+        static_cast<LibCamera*>(current_display)->write_vu_packet();
     }
 }
 

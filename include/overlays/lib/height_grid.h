@@ -46,6 +46,6 @@ public:
  * @param position World position.
  * @return World height at the position, or the transform's height when the position is off the grid or on a hole.
  */
-float func_004E7250(LibHeightGridTransform* object, const LibVector4* position);
+float lib_height_grid_sample(LibHeightGridTransform* object, const LibVector4* position);
 
 #endif

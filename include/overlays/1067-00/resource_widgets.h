@@ -5,7 +5,7 @@
 #include "overlays/1067-00/buffer_slots.h"
 
 class FieldBevelPanel;
-struct ItemCreationOptionResourceDisplay;
+struct FieldImageResourceWidget;
 class LibContainer;
 
 /**
@@ -28,7 +28,7 @@ void set_bevel_panel_fill_size(FieldBevelPanel* object, float width, float heigh
  * @param height Panel height.
  * @return One once the panel is set up, or zero without a container.
  */
-s32 create_coloured_panel(FieldBevelPanel* object, u8 light_level, u8 dark_level, const LibWidgetColors4C5590* colors,
+s32 create_coloured_panel(FieldBevelPanel* object, u8 light_level, u8 dark_level, const LibPanelColors* colors,
                              float x, float y, float width, float height);
 
 /**
@@ -38,7 +38,7 @@ s32 create_coloured_panel(FieldBevelPanel* object, u8 light_level, u8 dark_level
  * @param record Resource record, or null to keep the current one.
  * @param slot Allocation slot, or zero to keep the current one.
  */
-void replace_image(ItemCreationOptionResourceDisplay* object, void* image, FieldResourceRecord* record, u32 slot);
+void replace_image(FieldImageResourceWidget* object, void* image, FieldResourceRecord* record, u32 slot);
 
 /**
  * @brief Allocate the display's drawing storage and set its record and position.
@@ -48,7 +48,7 @@ void replace_image(ItemCreationOptionResourceDisplay* object, void* image, Field
  * @param record Resource record to display.
  * @return One on success, or zero when allocation fails.
  */
-s32 init_image_display(ItemCreationOptionResourceDisplay* object, float x, float y, FieldResourceRecord* record);
+s32 init_image_display(FieldImageResourceWidget* object, float x, float y, FieldResourceRecord* record);
 
 /** Filled panel with optional light and dark bevel edges; MAIN vtable at 0x15B200. */
 class FieldBevelPanel
@@ -62,7 +62,7 @@ public:
     u8 light_level;
     u8 dark_level;
     u8 unk16[2];
-    LibWidgetColors4C5590 edge_colors;
+    LibPanelColors edge_colors;
     u8 bevelled;
     u8 unk29[3];
     float edge_alpha;
@@ -79,10 +79,10 @@ public:
 };
 
 /** Widget that uploads an image resource's texture and palette and draws a frame of it; resident table 0x15B240. */
-struct ItemCreationOptionResourceDisplay : public LibImageWidget
+struct FieldImageResourceWidget : public LibImageWidget
 {
     /** @brief Initialize the resource widget and clear its trailing state. */
-    ItemCreationOptionResourceDisplay()
+    FieldImageResourceWidget()
     {
         unk124 = 0;
         unk120 = 0;
@@ -111,7 +111,7 @@ struct ItemCreationOptionResourceDisplay : public LibImageWidget
      */
     s32 init_image_display(float x, float y, FieldResourceRecord* record);
 
-    virtual ~ItemCreationOptionResourceDisplay();
+    virtual ~FieldImageResourceWidget();
 
     /** @brief Mark the widget for redraw and refresh its base drawing state. */
     virtual void update_widget();

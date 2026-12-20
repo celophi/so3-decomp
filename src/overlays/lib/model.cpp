@@ -130,7 +130,7 @@ static inline void lib_clear_part_marker(void* record)
  * @brief Clear the 0x2E part markers of a model flagged for it, in every payload it draws, and reset its state.
  * @param object Model.
  */
-void func_004A2370(void* object)
+void lib_model_clear_part_markers(void* object)
 {
     LibModel* model = static_cast<LibModel*>(object);
 
@@ -278,7 +278,7 @@ static inline void lib_set_part_marker(void* record)
  * @param object Model.
  * @return One when the markers were written, zero when the model was skipped.
  */
-s32 func_004A29D0(void* object)
+s32 lib_model_set_part_markers(void* object)
 {
     LibModel* model = static_cast<LibModel*>(object);
 
@@ -485,26 +485,26 @@ s32 LibModel::func_004A3140(ResidentImageObject* source)
             if (stale)
             {
                 *reinterpret_cast<u32*>(unk784) = ~stale;
-                u32 previous = D_001B65BC;
+                u32 previous = g_active_layer_mask;
                 unk8c &= ~stale;
-                D_001B65BC &= ~stale;
+                g_active_layer_mask &= ~stale;
 
-                if (previous != D_001B65BC)
+                if (previous != g_active_layer_mask)
                 {
-                    D_001B65C0 = 1;
+                    g_layer_mask_changed = 1;
                 }
             }
 
             if (!(bit & unk8c))
             {
                 *reinterpret_cast<u32*>(unk784) |= bit;
-                u32 previous = D_001B65BC;
+                u32 previous = g_active_layer_mask;
                 unk8c |= bit;
-                D_001B65BC |= bit;
+                g_active_layer_mask |= bit;
 
-                if (previous != D_001B65BC)
+                if (previous != g_active_layer_mask)
                 {
-                    D_001B65C0 = 1;
+                    g_layer_mask_changed = 1;
                 }
             }
         }
@@ -513,7 +513,7 @@ s32 LibModel::func_004A3140(ResidentImageObject* source)
             s32 index = mesh->unk40;
             LibImageHeader* image = reinterpret_cast<LibImageHeader*>(record->data);
             LibImageInfo* info = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(image) + image->image_offset);
-            u32 address = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(info), *reinterpret_cast<u32*>(image->name),
+            u32 address = g_texture_cache->find_texture(info, *reinterpret_cast<u32*>(image->name),
                                                         image->id, 0x1F, image->flags, 0, reinterpret_cast<LibTextureUser*>(record));
 
             if (address != 0)
@@ -547,7 +547,7 @@ s32 LibModel::func_004A3140(ResidentImageObject* source)
         func_004D5C10(resource);
         u8* part = static_cast<u8*>(resource->func_004D5AC0()) + 0x40;
         u32* uncached = reinterpret_cast<u32*>(reinterpret_cast<u32>(part) | UNCACHED_SEGMENT);
-        *reinterpret_cast<u32*>(&packet->unkf4[0x1C]) = D_004ED320[source->unk2be];
+        *reinterpret_cast<u32*>(&packet->unkf4[0x1C]) = g_blend_mode_alphas[source->unk2be];
         *reinterpret_cast<u32*>(&packet->unkf4[0x20]) = uncached[0x64 / 4] | 0x80000 | (source->unk2be ? 0x200000 : 0);
         *reinterpret_cast<float*>(&packet->unk250[0xC]) = source->unk21c;
         u64 tex0 = g_texture_cache->entries[g_texture_cache->slot_entries[0x1F]].tex0 | (4ULL << 32);
@@ -949,7 +949,7 @@ void LibModel::load_payload(void* payload, u8 set)
         }
         else
         {
-            override_packets[set] = malloc_guess(size * 16);
+            override_packets[set] = malloc(size * 16);
         }
 
         u64* call_tag = &packet_chains[set].tags[1][0];
@@ -1235,7 +1235,7 @@ s32 LibModel::func_004A4710(const void* matrix, s32 first)
             }
             else
             {
-                unk768 = malloc_guess(size);
+                unk768 = malloc(size);
             }
         }
 
@@ -1337,7 +1337,7 @@ s32 LibModel::func_004A4710(const void* matrix, s32 first)
             }
             else
             {
-                unk76c = malloc_guess(size);
+                unk76c = malloc(size);
             }
 
             if (unk76c == 0)
@@ -1402,7 +1402,7 @@ s32 LibModel::func_004A4710(const void* matrix, s32 first)
         }
         else
         {
-            unk770 = static_cast<LibModelPartSetting*>(malloc_guess(unk774 * 12));
+            unk770 = static_cast<LibModelPartSetting*>(malloc(unk774 * 12));
         }
 
         if (unk770 == 0)
@@ -1415,7 +1415,7 @@ s32 LibModel::func_004A4710(const void* matrix, s32 first)
         }
 
         unk211 = blend_mode;
-        u32 alpha = D_004ED320[blend_mode];
+        u32 alpha = g_blend_mode_alphas[blend_mode];
 
         for (s32 k = front; k < part_count; k++)
         {
@@ -2356,7 +2356,7 @@ void LibModel::func_004A62D0(s32 count)
 
                     if (*flags & 1)
                     {
-                        u32 address = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(info), *reinterpret_cast<u32*>(header->name),
+                        u32 address = g_texture_cache->find_texture(info, *reinterpret_cast<u32*>(header->name),
                                                                     header->id, slot, header->flags, 0, reinterpret_cast<LibTextureUser*>(source));
 
                         if (address == 1)
@@ -2365,7 +2365,7 @@ void LibModel::func_004A62D0(s32 count)
                             break;
                         }
 
-                        address = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(info), 0x54655873, D_001B6290, slot + 0x80, header->flags,
+                        address = g_texture_cache->find_texture(info, 0x54655873, D_001B6290, slot + 0x80, header->flags,
                                                                 0, reinterpret_cast<LibTextureUser*>(source));
 
                         if (address != 0)
@@ -2388,7 +2388,7 @@ void LibModel::func_004A62D0(s32 count)
                     }
                     else if (g_texture_cache->func_004A6D20(header, slot, reinterpret_cast<LibTextureUser*>(source)) && info)
                     {
-                        u32 address = func_004A7100(g_texture_cache, reinterpret_cast<LibTextureRequest*>(info), *reinterpret_cast<u32*>(header->name),
+                        u32 address = func_004A7100(g_texture_cache, info, *reinterpret_cast<u32*>(header->name),
                                                     header->id, slot, header->flags, reinterpret_cast<LibTextureUser*>(source));
 
                         if (address == 1)
@@ -2680,7 +2680,7 @@ void LibTextureCache::clear_stamps()
  * @param flags Loader flags.
  * @return Buffer width in pixels.
  */
-static inline s32 lib_texture_buffer_width(const LibTextureRequest* request, u16 flags)
+static inline s32 lib_texture_buffer_width(const LibImageInfo* request, u16 flags)
 {
     s32 width = request->width;
 
@@ -2717,18 +2717,18 @@ static inline s32 lib_texture_buffer_width(const LibTextureRequest* request, u16
  * @return VRAM word address of the texture, 0 when no spare block record is left, or 1 when no block is large
  *         enough.
  */
-u32 func_004A7100(LibTextureCache* cache, LibTextureRequest* request, u32 tag, s32 id, s32 slot, u16 flags, LibTextureUser* user)
+u32 func_004A7100(LibTextureCache* cache, LibImageInfo* request, u32 tag, s32 id, s32 slot, u16 flags, LibTextureUser* user)
 {
     u32 index;
     s32 need;
 
     if (request->psm == GS_PSMCT24)
     {
-        need = (request->size / 3 + GS_VRAM_PAGE_WORDS - 1) & ~(GS_VRAM_PAGE_WORDS - 1);
+        need = (request->data_size / 3 + GS_VRAM_PAGE_WORDS - 1) & ~(GS_VRAM_PAGE_WORDS - 1);
     }
     else
     {
-        need = (request->size / 4 + GS_VRAM_PAGE_WORDS - 1) & ~(GS_VRAM_PAGE_WORDS - 1);
+        need = (request->data_size / 4 + GS_VRAM_PAGE_WORDS - 1) & ~(GS_VRAM_PAGE_WORDS - 1);
     }
 
     u32 found = 0;
@@ -3212,7 +3212,7 @@ void LibModel::build_packets()
     }
     else
     {
-        packet = malloc_guess(size * 16);
+        packet = malloc(size * 16);
     }
 
     if (packet == 0)
@@ -3243,7 +3243,7 @@ void LibModel::build_packets()
     }
     else
     {
-        base_packet = malloc_guess(base_size * 16);
+        base_packet = malloc(base_size * 16);
     }
 
     if (base_packet != 0)
@@ -3262,7 +3262,7 @@ void LibModel::build_packets()
             }
             else
             {
-                unk720 = malloc_guess((static_cast<u32>(item_count * LIB_MODEL_PART_SIZE) / 16 + LIB_MODEL_TABLE_HEADER_QWORDS) * 16);
+                unk720 = malloc((static_cast<u32>(item_count * LIB_MODEL_PART_SIZE) / 16 + LIB_MODEL_TABLE_HEADER_QWORDS) * 16);
             }
 
             if (unk720 == 0)
@@ -3283,7 +3283,7 @@ void LibModel::build_packets()
         }
         else
         {
-            texture_uploads = static_cast<LibTextureUpload*>(malloc_guess((mesh->unk40 * 2 + 8) * sizeof(LibTextureUpload)));
+            texture_uploads = static_cast<LibTextureUpload*>(malloc((mesh->unk40 * 2 + 8) * sizeof(LibTextureUpload)));
         }
 
         if (texture_uploads != 0)
@@ -3326,7 +3326,7 @@ void LibModel::build_packets()
                 }
                 else
                 {
-                    before_packet = malloc_guess((before_packet_size + LIB_MODEL_EXTRA_BLOCK_QWORDS) * 16);
+                    before_packet = malloc((before_packet_size + LIB_MODEL_EXTRA_BLOCK_QWORDS) * 16);
                 }
 
                 if (before_packet == 0)
@@ -3352,7 +3352,7 @@ void LibModel::build_packets()
                 }
                 else
                 {
-                    after_packet = malloc_guess((after_packet_size + LIB_MODEL_EXTRA_BLOCK_QWORDS) * 16);
+                    after_packet = malloc((after_packet_size + LIB_MODEL_EXTRA_BLOCK_QWORDS) * 16);
                 }
 
                 if (after_packet == 0)

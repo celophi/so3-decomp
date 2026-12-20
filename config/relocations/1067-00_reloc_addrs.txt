@@ -31,23 +31,23 @@ rom:0x7B7D0 reloc:MIPS_HI16 symbol:__vt__28FieldBattleResourcePreloader addend:0
 rom:0x7B7D8 reloc:MIPS_LO16 symbol:__vt__28FieldBattleResourcePreloader addend:0x2C
 rom:0x9C000 reloc:MIPS_HI16 symbol:__vt__28FieldBattleResourcePreloader addend:0x2C
 rom:0x9C008 reloc:MIPS_LO16 symbol:__vt__28FieldBattleResourcePreloader addend:0x2C
-// FieldWireframeSet::func_001EAC90 loads D_4ED330 through $at.
-rom:0xD958 reloc:MIPS_HI16 symbol:D_4ED330
-rom:0xD95C reloc:MIPS_LO16 symbol:D_4ED330
-// func_0024E8B0 loads D_4ED330 through $at.
-rom:0x71534 reloc:MIPS_HI16 symbol:D_4ED330
-rom:0x71564 reloc:MIPS_LO16 symbol:D_4ED330
-// FieldStatusGaugeBuilder::func_002BC4F0 loads D_4ED330 through $at.
-rom:0xE0A10 reloc:MIPS_HI16 symbol:D_4ED330
-rom:0xE0A28 reloc:MIPS_LO16 symbol:D_4ED330
-// FieldTextureTransition::build_packet loads D_4ED330 through $at.
-rom:0x4C18C reloc:MIPS_HI16 symbol:D_4ED330
-rom:0x4C1A4 reloc:MIPS_LO16 symbol:D_4ED330
-// func_00250920 loads D_4ED330 through $at, and the descriptor's word at +0x4.
-rom:0x73BCC reloc:MIPS_HI16 symbol:D_4ED330
-rom:0x73BD0 reloc:MIPS_LO16 symbol:D_4ED330
-rom:0x73D70 reloc:MIPS_HI16 symbol:D_4ED330
-rom:0x73D74 reloc:MIPS_LO16 symbol:D_4ED330
+// FieldWireframeSet::func_001EAC90 loads g_normal_blend_alpha through $at.
+rom:0xD958 reloc:MIPS_HI16 symbol:g_normal_blend_alpha
+rom:0xD95C reloc:MIPS_LO16 symbol:g_normal_blend_alpha
+// func_0024E8B0 loads g_normal_blend_alpha through $at.
+rom:0x71534 reloc:MIPS_HI16 symbol:g_normal_blend_alpha
+rom:0x71564 reloc:MIPS_LO16 symbol:g_normal_blend_alpha
+// FieldStatusGaugeBuilder::func_002BC4F0 loads g_normal_blend_alpha through $at.
+rom:0xE0A10 reloc:MIPS_HI16 symbol:g_normal_blend_alpha
+rom:0xE0A28 reloc:MIPS_LO16 symbol:g_normal_blend_alpha
+// FieldTextureTransition::build_packet loads g_normal_blend_alpha through $at.
+rom:0x4C18C reloc:MIPS_HI16 symbol:g_normal_blend_alpha
+rom:0x4C1A4 reloc:MIPS_LO16 symbol:g_normal_blend_alpha
+// func_00250920 loads g_normal_blend_alpha through $at, and the descriptor's word at +0x4.
+rom:0x73BCC reloc:MIPS_HI16 symbol:g_normal_blend_alpha
+rom:0x73BD0 reloc:MIPS_LO16 symbol:g_normal_blend_alpha
+rom:0x73D70 reloc:MIPS_HI16 symbol:g_normal_blend_alpha
+rom:0x73D74 reloc:MIPS_LO16 symbol:g_normal_blend_alpha
 rom:0x73904 reloc:MIPS_HI16 symbol:g_field_resources addend:0x4
 rom:0x73908 reloc:MIPS_LO16 symbol:g_field_resources addend:0x4
 // FieldResourceLoader's FieldCallback vtable part in the loader constructor and base destructor.
@@ -62,8 +62,8 @@ rom:0x8410 reloc:MIPS_HI16 symbol:__vt__24FieldKeyedResourceLoader addend:0x2C
 rom:0x8418 reloc:MIPS_LO16 symbol:__vt__24FieldKeyedResourceLoader addend:0x2C
 
 // The callback reads the first pointer in the resident destination table.
-rom:0x7BE0 reloc:MIPS_HI16 symbol:D_001B5FC0
-rom:0x7BE4 reloc:MIPS_LO16 symbol:D_001B5FC0
+rom:0x7BE0 reloc:MIPS_HI16 symbol:g_menu_overlay_slot
+rom:0x7BE4 reloc:MIPS_LO16 symbol:g_menu_overlay_slot
 
 // LibContainer secondary transform and callback tables in the Field constructor.
 rom:0x10614 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
@@ -88,12 +88,12 @@ rom:0x92CDC reloc:MIPS_HI16 symbol:__vt__20FieldMapShapeChannel addend:0x1C
 rom:0x92CE4 reloc:MIPS_LO16 symbol:__vt__20FieldMapShapeChannel addend:0x1C
 
 // Selected records and transform in the Lib shape predicate result.
-rom:0x2F858 reloc:MIPS_HI16 symbol:D_0050CB30 addend:0xC
-rom:0x2F85C reloc:MIPS_LO16 symbol:D_0050CB30 addend:0xC
-rom:0x2F860 reloc:MIPS_HI16 symbol:D_0050CB30 addend:0x14
-rom:0x2F864 reloc:MIPS_LO16 symbol:D_0050CB30 addend:0x14
-rom:0x2F888 reloc:MIPS_HI16 symbol:D_0050CB30 addend:0xC
-rom:0x2F890 reloc:MIPS_LO16 symbol:D_0050CB30 addend:0xC
+rom:0x2F858 reloc:MIPS_HI16 symbol:g_last_shape_test addend:0xC
+rom:0x2F85C reloc:MIPS_LO16 symbol:g_last_shape_test addend:0xC
+rom:0x2F860 reloc:MIPS_HI16 symbol:g_last_shape_test addend:0x14
+rom:0x2F864 reloc:MIPS_LO16 symbol:g_last_shape_test addend:0x14
+rom:0x2F888 reloc:MIPS_HI16 symbol:g_last_shape_test addend:0xC
+rom:0x2F890 reloc:MIPS_LO16 symbol:g_last_shape_test addend:0xC
 
 // Byte-buffer loader secondary callback table.
 rom:0x157B4 reloc:MIPS_HI16 symbol:__vt__25FieldScriptResourceLoader addend:0x2C
@@ -1257,21 +1257,21 @@ rom:0x65DAC reloc:MIPS_HI16 symbol:g_box_edge_corners addend:0x1
 rom:0x65DB0 reloc:MIPS_LO16 symbol:g_box_edge_corners addend:0x1
 rom:0x65E10 reloc:MIPS_HI16 symbol:g_box_edge_faces addend:0x1
 rom:0x65E14 reloc:MIPS_LO16 symbol:g_box_edge_faces addend:0x1
-// build_movie_frame_packet loads D_4ED330 through $at; the packet increment after the 0x20000000 tag is a plain 8.
-rom:0xAF164 reloc:MIPS_HI16 symbol:D_4ED330
-rom:0xAF1FC reloc:MIPS_LO16 symbol:D_4ED330
+// build_movie_frame_packet loads g_normal_blend_alpha through $at; the packet increment after the 0x20000000 tag is a plain 8.
+rom:0xAF164 reloc:MIPS_HI16 symbol:g_normal_blend_alpha
+rom:0xAF1FC reloc:MIPS_LO16 symbol:g_normal_blend_alpha
 rom:0xAF01C reloc:MIPS_NONE symbol:0x8
-// FieldDiscChangeScreen::build_packet loads the shadow's and the prompt's blend from D_4ED330 through $at.
-rom:0x12256C reloc:MIPS_HI16 symbol:D_4ED330 addend:0x8
-rom:0x122578 reloc:MIPS_LO16 symbol:D_4ED330 addend:0x8
-rom:0x12273C reloc:MIPS_HI16 symbol:D_4ED330
-rom:0x122740 reloc:MIPS_LO16 symbol:D_4ED330
-// FieldItemPanel::update copies the panel's normal from D_0050CAD0 through $at.
-rom:0xF62A8 reloc:MIPS_HI16 symbol:D_0050CAD0
-rom:0xF62E4 reloc:MIPS_LO16 symbol:D_0050CAD0
-rom:0xF62EC reloc:MIPS_HI16 symbol:D_0050CAD0
-rom:0xF635C reloc:MIPS_LO16 symbol:D_0050CAD0
-rom:0xF6364 reloc:MIPS_HI16 symbol:D_0050CAD0
-rom:0xF63D4 reloc:MIPS_LO16 symbol:D_0050CAD0
-rom:0xF63DC reloc:MIPS_HI16 symbol:D_0050CAD0
-rom:0xF644C reloc:MIPS_LO16 symbol:D_0050CAD0
+// FieldDiscChangeScreen::build_packet loads the shadow's and the prompt's blend from g_normal_blend_alpha through $at.
+rom:0x12256C reloc:MIPS_HI16 symbol:g_normal_blend_alpha addend:0x8
+rom:0x122578 reloc:MIPS_LO16 symbol:g_normal_blend_alpha addend:0x8
+rom:0x12273C reloc:MIPS_HI16 symbol:g_normal_blend_alpha
+rom:0x122740 reloc:MIPS_LO16 symbol:g_normal_blend_alpha
+// FieldItemPanel::update copies the panel's normal from g_lib_negative_z_normal through $at.
+rom:0xF62A8 reloc:MIPS_HI16 symbol:g_lib_negative_z_normal
+rom:0xF62E4 reloc:MIPS_LO16 symbol:g_lib_negative_z_normal
+rom:0xF62EC reloc:MIPS_HI16 symbol:g_lib_negative_z_normal
+rom:0xF635C reloc:MIPS_LO16 symbol:g_lib_negative_z_normal
+rom:0xF6364 reloc:MIPS_HI16 symbol:g_lib_negative_z_normal
+rom:0xF63D4 reloc:MIPS_LO16 symbol:g_lib_negative_z_normal
+rom:0xF63DC reloc:MIPS_HI16 symbol:g_lib_negative_z_normal
+rom:0xF644C reloc:MIPS_LO16 symbol:g_lib_negative_z_normal

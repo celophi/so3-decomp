@@ -34,8 +34,8 @@ enum FieldPromptFlag
     FIELD_FLAG_PROMPT_HAMMER = 0x810
 };
 
-extern u32 D_001B65BC;
-extern u8 D_001B65C0;
+extern u32 g_active_layer_mask;
+extern u8 g_layer_mask_changed;
 
 /**
  * @brief Step to a shape's next sibling.
@@ -411,13 +411,13 @@ public:
     virtual ~FieldTransformOwner()
     {
         u32 mask = ~unk8c;
-        u32 previous = D_001B65BC;
+        u32 previous = g_active_layer_mask;
         unk8c &= mask;
-        D_001B65BC &= mask;
+        g_active_layer_mask &= mask;
 
-        if (previous != D_001B65BC)
+        if (previous != g_active_layer_mask)
         {
-            D_001B65C0 = 1;
+            g_layer_mask_changed = 1;
         }
     }
 
@@ -425,11 +425,14 @@ public:
     u32 unk8c;
 };
 
-/** Field transform with MAIN vtable D_1503A0 and global storage release. */
-class FieldClass1503A0 : public FieldTransformOwner
+/**
+ * The field's copy of LibSecondPassTransform, seen only through its destructor; its vtable D_1503A0 in main data is
+ * the one the map also gives LibSecondPassTransform.
+ */
+class FieldSecondPassTransform : public FieldTransformOwner
 {
 public:
-    virtual ~FieldClass1503A0();
+    virtual ~FieldSecondPassTransform();
 };
 
 /** Position transform that draws through GS register writes, with vtable D_150490 in main data. */

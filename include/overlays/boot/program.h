@@ -275,7 +275,7 @@ class BootProgram : public BootResidentProgram
             return input;
         }
 
-        LibCameraContext* display;
+        LibDisplay* display;
         LibCamera* projection;
         BootInput* input;
         u8* message_block;
@@ -302,7 +302,7 @@ class BootProgram : public BootResidentProgram
 struct BootResidentDisplay
 {
     void* vtable;
-    LibCameraContext* display;
+    LibDisplay* display;
 };
 
 #endif

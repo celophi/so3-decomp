@@ -97,7 +97,7 @@ void lib_shutdown(void)
     delete D_001B6608;
     delete D_001B6604;
     ::operator delete(g_microcode_loader);
-    delete D_001B65FC;
+    delete g_vif0_channel;
     g_screen_text = 0;
     g_texture_upload_ring = 0;
     g_image_registry = 0;
@@ -108,7 +108,7 @@ void lib_shutdown(void)
     D_001B6608 = 0;
     D_001B6604 = 0;
     g_microcode_loader = 0;
-    D_001B65FC = 0;
+    g_vif0_channel = 0;
 
     lib_detach(*g_scene_camera);
     lib_detach(*D_001B664C);
@@ -201,7 +201,7 @@ class LibClass1791E0 : public LibListObject
  * @param first First extra renderer argument; with second, both nonzero turn the extra renderer state on.
  * @param second Second extra renderer argument.
  */
-void lib_initialize(LibCameraContext* display, s32 depth_far, s32 texture_cache_size, s32 texture_cache_blocks,
+void lib_initialize(LibDisplay* display, s32 depth_far, s32 texture_cache_size, s32 texture_cache_blocks,
                                s32 node_count, s32 first, s32 second)
 {
     ResidentSystem* system = resident_get_system();
@@ -221,13 +221,13 @@ void lib_initialize(LibCameraContext* display, s32 depth_far, s32 texture_cache_
     D_001B6608 = new (0) ResidentDmaQueue(9);
     D_001B660C = new (0) ResidentDmaQueue(0);
     g_vif1_dma_queue = new (0) ResidentDmaQueue(1);
-    D_001B65FC = reinterpret_cast<LibBusyObject*>(new (0) LibVif0Channel);
+    g_vif0_channel = reinterpret_cast<LibBusyObject*>(new (0) LibVif0Channel);
     g_microcode_loader = new (0) LibMicrocodeLoader;
     g_microcode_loader->start_upload();
-    func_004D9AB0(D_001B65FC, 0);
+    lib_busy_object_set_channel(g_vif0_channel, 0);
     g_packet_queue = new (0) LibPacketQueue(0x400);
     g_vram_allocator = new (0) LibVramAllocator(0x20, 0x20);
-    func_004D99B0(D_001B65FC);
+    lib_busy_object_wait(g_vif0_channel);
     g_renderer = new (0) LibRenderer(display);
     lib_vram_reset(g_vram_allocator, display->vram_free_page);
     D_001B6620 = new (0) LibFramePassList(static_cast<LibRenderer*>(g_renderer));
@@ -270,7 +270,7 @@ void lib_initialize(LibCameraContext* display, s32 depth_far, s32 texture_cache_
     camera->screen_max.w = 1.0f;
     static_cast<LibCamera*>(g_scene_camera)->set_depth_range(depth_far - 100, depth_far);
     static_cast<LibCamera*>(g_scene_camera)->pixel_aspect = 1.3333334f * (1.0714285f * display->display_area.height) / display->display_area.width;
-    static_cast<LibCamera*>(g_scene_camera)->unk3d1 = 1;
+    static_cast<LibCamera*>(g_scene_camera)->skip_state_packet = 1;
     g_scene_display_manager->append_node(g_scene_camera, -1);
     g_scene_display_manager->current_display = g_scene_camera;
     static_cast<LibCameraCopier*>(D_001B6634)->managers[0] = g_display_manager;

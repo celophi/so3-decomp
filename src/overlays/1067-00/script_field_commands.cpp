@@ -65,17 +65,17 @@ void FieldDisplayScript::set_event_camera(u32 flags)
 
     if (enable)
     {
-        motion->unk210_2 = 0;
+        motion->script_flag = 0;
         motion->set_range_target(0.0f, 0.0f);
         owner->saved_mode = owner->mode;
         owner->aperture_goal = 22.4f;
         owner->aperture_step = (22.4f - owner->aperture) / 15.0f;
         owner->aperture_ticks = 15.0f;
-        owner->unk370_0 = 1;
+        owner->track_focus_distance = 1;
 
         if (owner->active_camera)
         {
-            owner->active_camera->unk3d3 = 1;
+            owner->active_camera->track_focus_distance = 1;
         }
 
         set_depth_range(owner, 0, 40.0f, 1000000.0f);
@@ -123,11 +123,11 @@ void FieldDisplayScript::set_event_camera(u32 flags)
     owner->aperture_goal = 22.4f;
     owner->aperture_step = (22.4f - owner->aperture) / 15.0f;
     owner->aperture_ticks = 15.0f;
-    owner->unk370_0 = 1;
+    owner->track_focus_distance = 1;
 
     if (owner->active_camera)
     {
-        owner->active_camera->unk3d3 = 1;
+        owner->active_camera->track_focus_distance = 1;
     }
 
     if (owner->depth_of_field)
@@ -151,7 +151,7 @@ void FieldDisplayScript::set_event_camera(u32 flags)
 
     motion->motion_flags &= ~0x81;
     motion->turn_duration = 10.0f;
-    motion->unk210_2 = 1;
+    motion->script_flag = 1;
     motion->commands->release_nodes();
     motion->commands->delay = 0.0f;
     u8 previous = motion->lean_mode;
@@ -179,7 +179,7 @@ void FieldDisplayScript::set_event_camera(u32 flags)
 
     if (player->idle_commands)
     {
-        reinterpret_cast<FieldIdleCommandList*>(player->idle_commands)->restart_idle_animation();
+        player->idle_commands->restart_idle_animation();
     }
 
     player->clear_commands();
@@ -194,7 +194,7 @@ void FieldDisplayScript::set_event_camera(u32 flags)
 
     if (player->look_at)
     {
-        static_cast<FieldLookAtState*>(player->look_at)->apply_look_at_settings(0, 0, 0, 0.0f, 1.0f, 1.0f);
+        player->look_at->apply_look_at_settings(0, 0, 0, 0.0f, 1.0f, 1.0f);
     }
 
     g_field_context_ref->context->time_scale = 1.0f;
@@ -296,7 +296,7 @@ s32 FieldDisplayScript::remove_shapes_by_owner(u32 count)
 
         for (s32 i = 0; i < 64; i++)
         {
-            LibLinkCollider* collider = static_cast<LibLinkCollider*>(D_00507E50[i]);
+            LibLinkCollider* collider = static_cast<LibLinkCollider*>(g_retained_link_colliders[i]);
 
             if (collider)
             {
@@ -328,7 +328,7 @@ s32 FieldDisplayScript::remove_shapes_by_owner(u32 count)
     {
         for (s32 i = 0; i < 64; i++)
         {
-            LibLinkShape* shape = static_cast<LibLinkShape*>(D_00507CD0[i]);
+            LibLinkShape* shape = static_cast<LibLinkShape*>(g_retained_link_shapes[i]);
 
             if (shape && shape->type_id == FIELD_SHAPE_CAPSULE && key == static_cast<FieldDelayedCapsule*>(shape)->owner_id)
             {
@@ -363,7 +363,7 @@ s32 FieldDisplayScript::move_shapes_by_owner(u32 count)
 
         for (s32 i = 0; i < shape_count; i++)
         {
-            LibListObject* object = D_00507E50[i];
+            LibListObject* object = g_retained_link_colliders[i];
 
             switch (static_cast<LibTransformOwner*>(object)->type_id)
             {
@@ -390,7 +390,7 @@ s32 FieldDisplayScript::move_shapes_by_owner(u32 count)
 
         for (s32 i = 0; i < shape_count; i++)
         {
-            LibListObject* object = D_00507CD0[i];
+            LibListObject* object = g_retained_link_shapes[i];
 
             if (static_cast<LibTransformOwner*>(object)->type_id == FIELD_SHAPE_CAPSULE &&
                 owner == static_cast<FieldDelayedCapsule*>(object)->owner_id)
@@ -423,7 +423,7 @@ s32 FieldDisplayScript::add_box_shape(u32 count)
     orientation.w = *(const float*)current++;
     float extent_x = *(const float*)current++;
     float extent_z = *(const float*)current++;
-    float unk214 = *(const float*)current++;
+    float bounce = *(const float*)current++;
     s32 owner = -1;
 
     if (count > 10)
@@ -436,7 +436,7 @@ s32 FieldDisplayScript::add_box_shape(u32 count)
         FieldDelayedPlane* shape = new (0) FieldDelayedPlane;
         shape->set_translation_vector(&position);
         shape->set_orientation(&orientation);
-        shape->bounce = unk214;
+        shape->bounce = bounce;
         shape->owner_id = owner;
         retain_link_collider(shape, 1);
         g_update_list->append_node(shape, -1);
@@ -446,7 +446,7 @@ s32 FieldDisplayScript::add_box_shape(u32 count)
         FieldDelayedRect* shape = new (0) FieldDelayedRect;
         shape->set_translation_vector(&position);
         shape->set_orientation(&orientation);
-        shape->bounce = unk214;
+        shape->bounce = bounce;
         shape->extent_x = extent_x;
         shape->extent_z = extent_z;
         shape->owner_id = owner;
@@ -485,7 +485,7 @@ s32 FieldDisplayScript::add_capsule_shape(u32 count)
     orientation.w = *(const float*)current++;
     float radius = *(const float*)current++;
     float length = *(const float*)current++;
-    float unk214 = *(const float*)current++;
+    float bounce = *(const float*)current++;
     s32 owner = -1;
 
     if (count > 10)
@@ -501,7 +501,7 @@ s32 FieldDisplayScript::add_capsule_shape(u32 count)
     shape->owner_id = owner;
     shape->set_translation_vector(&position);
     shape->set_orientation(&orientation);
-    shape->bounce = unk214;
+    shape->bounce = bounce;
     shape->radius = radius;
     copy_vector_with_y(axis, &shape->local_axis, length);
     shape->transform_dirty = 1;
@@ -589,7 +589,7 @@ public:
     /** @brief Destroy the effect and its Lib bases. */
     virtual ~FieldFadingCylinderField();
 
-    /** @brief Update the effect, then advance the fade on unk270 and remove the effect when it ends. */
+    /** @brief Update the effect, then fade its minimum push out and remove it when the fade ends. */
     virtual void update();
 };
 
@@ -998,7 +998,7 @@ s32 FieldDisplayScript::add_map_flags(u32 count)
 
     if (!(old_flags & 0x8) && (flags & 0x8))
     {
-        func_004724A0(static_cast<LibEntryManager*>(field->scene));
+        lib_scene_set_part_markers(static_cast<LibEntryManager*>(field->scene));
     }
 
     if (!(old_flags & 0x10) && (flags & 0x10))
@@ -1019,7 +1019,7 @@ s32 FieldDisplayScript::add_map_flags(u32 count)
 
             if ((actor->type_flags & FIELD_TYPE_CHARACTER) && !(actor->type_flags & FIELD_TYPE_PLAYER) && actor->is_active() && actor->scene)
             {
-                func_004724A0(static_cast<LibEntryManager*>(actor->scene));
+                lib_scene_set_part_markers(static_cast<LibEntryManager*>(actor->scene));
             }
         }
     }
@@ -1088,11 +1088,14 @@ s32 FieldDisplayScript::fade_light_scale(u32 count)
     float duration = *(const u32*)current++;
     FieldVec4A target;
 
-    if (count > 1) {
+    if (count > 1)
+    {
         target.x = *(const float*)current++;
         target.y = *(const float*)current++;
         target.z = *(const float*)current;
-    } else {
+    }
+    else
+    {
         target = *reinterpret_cast<FieldVec4A*>(&loader->base_light_scale);
     }
 
@@ -1224,10 +1227,16 @@ void FieldMapTint::start_tint(u32 colour, float duration)
     this->duration = duration;
 }
 
-/** @brief Use key 0x39 and copy the ambient colour and the field object's colour. */
+/** Script attachment key of the map tint. */
+enum
+{
+    MAP_TINT_KEY = 0x39
+};
+
+/** @brief Use the map tint key and copy the ambient colour and the field object's colour. */
 inline FieldMapTint::FieldMapTint()
 {
-    key = 0x39;
+    key = MAP_TINT_KEY;
     FieldMapObject* field = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);
 
     if (field)
@@ -1246,7 +1255,7 @@ inline FieldMapTint::FieldMapTint()
  */
 s32 FieldDisplayScript::tint_map(u32 count)
 {
-    FieldMapTint* object = static_cast<FieldMapTint*>(find_attached_object(this, 0x39));
+    FieldMapTint* object = static_cast<FieldMapTint*>(find_attached_object(this, MAP_TINT_KEY));
 
     if (!object)
     {
@@ -1430,11 +1439,11 @@ void FieldMapChange::start_map_change(s32 map_index, const FieldVec4B* position,
 
     if (camera_name)
     {
-        strncpy_guess(this->camera_name, static_cast<const char*>(camera_name), 0x10);
+        strncpy(this->camera_name, static_cast<const char*>(camera_name), 0x10);
     }
     else
     {
-        strcpy_guess(this->camera_name, D_31A810);
+        strcpy(this->camera_name, D_31A810);
     }
 
     if (after_movie)
@@ -1497,8 +1506,8 @@ void FieldMapChange::start_map_change(s32 map_index, const FieldVec4B* position,
 
     if (!(this->mode & 0x8000))
     {
-        memset_guess(storage->commands, 0, sizeof(storage->commands));
-        memset_guess(storage->positions, 0, sizeof(storage->positions));
+        memset(storage->commands, 0, sizeof(storage->commands));
+        memset(storage->positions, 0, sizeof(storage->positions));
         storage->position_count = 0;
         storage->command_count = 0;
         storage->battle_result = 0;
@@ -1561,7 +1570,7 @@ void FieldDisplayScript::load_script(void* data, void* fallback_resources, s32 k
     return_position = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     return_rotation = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     return_camera_heading = 0.0f;
-    unk5d8 = 0;
+    event_call_flags = 0;
     rising_message_open = 0;
     release_script_label(this);
 }
@@ -1755,7 +1764,7 @@ s32 FieldDisplayScript::add_map_shape(u32 count)
     record->half_z = extent.z;
     // TODO: Same FieldVec4B copy as the FieldShapeEntry constructor.
     reinterpret_cast<FieldVec4B&>(shape->bounding_sphere) = position;
-    strncpy_guess(label->name, reinterpret_cast<const char*>(current), 0x10);
+    strncpy(label->name, reinterpret_cast<const char*>(current), 0x10);
     label->name[0x10] = 0;
     bind_entry_transform(entry, reinterpret_cast<const char*>(current));
     shape->children = 0;
@@ -1876,7 +1885,7 @@ FieldFadingCylinderField::~FieldFadingCylinderField()
 {
 }
 
-/** @brief Update the effect, then advance the fade on unk270 and remove the effect when it ends. */
+/** @brief Update the effect, then fade its minimum push out and remove it when the fade ends. */
 void FieldFadingCylinderField::update()
 {
     LibCylinderField::update();
@@ -2278,13 +2287,14 @@ s32 FieldDisplayScript::add_save_point(u32 count)
 }
 
 /**
- * @brief Script command: set the field context's flag bit 5 at 0xDE from the operand.
+ * @brief Script command: set the context's script map flag from the operand. Nothing in the field reads it; a
+ *        retained map keeps it and a fresh map load clears it.
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldDisplayScript::func_001FE230(u32 count)
+s32 FieldDisplayScript::set_script_map_flag(u32 count)
 {
-    g_field_context_ref->context->unkde_5 = *current != 0;
+    g_field_context_ref->context->script_map_flag = *current != 0;
     return 1;
 }
 
@@ -2565,7 +2575,7 @@ void FieldDisplayScript::select_packet(u32 offset, u32 packet)
 
     if ((packet & 0xFF) == 3)
     {
-        unk5d8 |= 1;
+        event_call_flags |= 1;
     }
 
     FieldScript::select_packet(offset, packet);
@@ -2583,7 +2593,7 @@ s32 FieldDisplayScript::pop_call_frame(u32 count)
 
     if ((call & 0xFF) == 3 && (u8)active_packet != 3)
     {
-        unk5d8 &= ~1;
+        event_call_flags &= ~1;
         FieldActor* object =
             static_cast<FieldActor*>(g_field_context_ref->context->object_manager->find_object_by_id((call >> 16) & 0xFFFF, 2));
 

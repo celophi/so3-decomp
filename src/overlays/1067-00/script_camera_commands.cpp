@@ -19,11 +19,11 @@ extern const char D_31A7E0[];
  */
 static inline void field_range_flag(FieldCamera* object, u8 value)
 {
-    object->unk370_0 = value;
+    object->track_focus_distance = value;
 
     if (object->active_camera)
     {
-        object->active_camera->unk3d3 = value;
+        object->active_camera->track_focus_distance = value;
     }
 }
 
@@ -333,13 +333,13 @@ s32 FieldDisplayScript::set_aperture(u32 count)
 }
 
 /**
- * @brief Set flag bit 2 at 0x210 of the camera motion from the operand's bit 0.
+ * @brief Set the camera motion's script flag from the operand's bit 0; the field code never reads it.
  * @param count Argument count (unused).
  * @return One.
  */
-s32 FieldDisplayScript::func_001F0B40(u32 count)
+s32 FieldDisplayScript::set_camera_script_flag(u32 count)
 {
-    g_field_context_ref->context->camera->motion.unk210_2 = (*current & 1) != 0;
+    g_field_context_ref->context->camera->motion.script_flag = (*current & 1) != 0;
     return 1;
 }
 
@@ -609,7 +609,7 @@ s32 FieldDisplayScript::queue_camera_track(u32 count)
 
     if (command->records != 0)
     {
-        memcpy_guess(command->records, source, byte_count);
+        memcpy(command->records, source, byte_count);
         command->record_count = word_count / 10;
     }
 
@@ -628,7 +628,7 @@ s32 FieldDisplayScript::queue_camera_track(u32 count)
 
         if (command->timing_pairs != 0)
         {
-            memcpy_guess(command->timing_pairs, pairs, pair_byte_count);
+            memcpy(command->timing_pairs, pairs, pair_byte_count);
             command->timing_pair_count = pair_word_count / 2;
             command->timing_first = first;
             command->timing_second = second;

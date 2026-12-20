@@ -246,7 +246,7 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float ste
                 this->frame = start_frame;
                 residual = start_frame;
                 lib_animation_apply(animation, residual, 2);
-                func_004C2CD0(animation_target);
+                lib_target_add_channel_pose(animation_target);
                 break;
             case -2:
                 if (end_frame != -1.0f)
@@ -464,7 +464,7 @@ s32 FieldMotionList::load_animation(s32 key)
 
     anim->resource_is_borrowed = 1;
     anim->resource_data = (void*)RESIDENT_ALIGN_RESOURCE(data);
-    func_004BFE10(item->animation, item->actor->scene);
+    lib_animation_bind_targets(item->animation, item->actor->scene);
     append_node(item, -1);
     return 1;
 }
@@ -579,7 +579,7 @@ static inline FieldMotionNode* field_find_animation(FieldMotionList* list, u32 k
  */
 static inline bool field_bind_animation(FieldMotionNode* item)
 {
-    if (!func_004BFE10(item->animation, item->actor->scene))
+    if (!lib_animation_bind_targets(item->animation, item->actor->scene))
     {
         return false;
     }

@@ -97,7 +97,7 @@ __dt__24FieldSceneResourceLoaderFv = 0x0025EF40;
 @192@__dt__17FieldStatusGaugesFv = 0x002BE090;
 // FieldTransformList (vtable D_1534B0); kept copy ends transform_list.
 @144@__dt__18FieldTransformListFv = 0x0024C490;
-@264@on_packet_complete__14LibClass178FC0FUi = 0x0024C4A0;
+@264@on_packet_complete__13LibPacketListFUi = 0x0024C4A0;
 @144@on_packet_complete__18LibSelectionCursorFUi = 0x23D360;
 @176@__dt__24FieldSteppedGridSelectorFv = 0x23D370;
 @64@__dt__20FieldSelectionWidgetFv = 0x23D380;

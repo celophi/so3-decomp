@@ -241,7 +241,7 @@ typedef struct LibHistorySource30
 } LibHistorySource30;
 
 /** Receiver prefix the history copier at 0x43EA10 reads; its sources are 0x30-byte records. */
-typedef struct LibHistoryReceiver43EA10
+typedef struct LibGrid30View
 {
     /**
      * @brief Copy selected group histories and extend the caller's VU0 bounds.
@@ -305,10 +305,10 @@ typedef struct LibHistoryReceiver43EA10
     u8 mode;
     u8 unk4e[8];
     u8 policy;
-} LibHistoryReceiver43EA10;
+} LibGrid30View;
 
 /** Receiver prefix the history copier at 0x441C40 reads; its sources are 0x170-byte records. */
-typedef struct LibHistoryReceiver441C40
+typedef struct LibGrid170TrailView
 {
     /**
      * @brief Copy selected group histories and extend the caller's VU0 bounds.
@@ -340,10 +340,10 @@ typedef struct LibHistoryReceiver441C40
     u8 mode;
     u8 unk4e[8];
     u8 policy;
-} LibHistoryReceiver441C40;
+} LibGrid170TrailView;
 
 /** Receiver prefix the history copier at 0x48ECB0 reads; its sources are 0xB0-byte records. */
-typedef struct LibHistoryReceiver48ECB0
+typedef struct LibGridB0TrailView
 {
     /**
      * @brief Copy selected group histories and extend the caller's VU0 bounds.
@@ -375,10 +375,10 @@ typedef struct LibHistoryReceiver48ECB0
     u8 mode;
     u8 unk4e[8];
     u8 policy;
-} LibHistoryReceiver48ECB0;
+} LibGridB0TrailView;
 
 /** Receiver prefix the history copier at 0x4952D0 reads; its sources are 0x120-byte records. */
-typedef struct LibHistoryReceiver4952D0
+typedef struct LibGrid120TrailView
 {
     /**
      * @brief Copy selected group histories and extend the caller's VU0 bounds.
@@ -410,7 +410,7 @@ typedef struct LibHistoryReceiver4952D0
     u8 mode;
     u8 unk4e[8];
     u8 policy;
-} LibHistoryReceiver4952D0;
+} LibGrid120TrailView;
 
 /**
  * @brief Test a history source's bit.
@@ -481,7 +481,7 @@ typedef struct HistoryOutput
 typedef struct HistoryMask
 {
     u8 unk00[8];
-    const u64* unk08;
+    const u64* bits;
 } HistoryMask;
 
 /** Source record of size 0x60 with position and attribute vectors. */

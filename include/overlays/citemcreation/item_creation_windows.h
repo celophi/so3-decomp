@@ -101,7 +101,7 @@ public:
     virtual void set_scroll_position(float start);
 
     struct LibItemCodeWidget* unk138[6];
-    struct ItemCreationOptionResourceDisplay* unk150[6];
+    struct FieldImageResourceWidget* unk150[6];
     struct LibDetailCodeWidget* unk168[8];
     struct LibMarker* unk188;
     struct LibPanel* unk18c;
@@ -208,7 +208,7 @@ public:
 };
 
 struct LibStringLabel;
-struct ItemCreationOptionResourceDisplay;
+struct FieldImageResourceWidget;
 
 /** @brief Inventor information window showing eight creation-skill talents. */
 class InventorInformationWindow : public FieldMenuWindow
@@ -264,7 +264,7 @@ public:
     void func_00358850();
 
     ItemCreationSelectedDisplayState* selection_state;
-    ItemCreationOptionResourceDisplay* portrait_display;
+    FieldImageResourceWidget* portrait_display;
     LibStringLabel* name_text_display;
     LibTextWidget* name_message_display;
     LibTextWidget* skill_labels[9];
@@ -278,7 +278,7 @@ struct LibWidget;
 struct LibPanel;
 struct LibTextWidget;
 struct LibNumberWidget;
-struct ItemCreationOptionResourceDisplay;
+struct FieldImageResourceWidget;
 
 /** @brief Control-help window for item creation and active development. */
 class ItemCreationControlHelp : public FieldMenuWindow
@@ -357,9 +357,9 @@ public:
     LibTextWidget* unkc0;
     LibTextWidget* unkc4;
     LibTextWidget* unkc8;
-    ItemCreationOptionResourceDisplay* unkcc;
+    FieldImageResourceWidget* unkcc;
     LibNumberWidget* unkd0;
-    ItemCreationOptionResourceDisplay* unkd4;
+    FieldImageResourceWidget* unkd4;
     LibNumberWidget* unkd8;
     float panel_width;
     float unke0;
@@ -411,7 +411,7 @@ public:
     LibScissorWidget* unkd0;
 };
 
-struct ItemCreationOptionResourceDisplay;
+struct FieldImageResourceWidget;
 
 /** @brief Background image window for item creation. */
 class ItemCreationBackground : public FieldMenuWindow
@@ -431,9 +431,9 @@ public:
      */
     virtual s32 create_widgets(u32 associated);
 
-    ItemCreationOptionResourceDisplay* left_display;
-    ItemCreationOptionResourceDisplay* middle_display;
-    ItemCreationOptionResourceDisplay* right_display;
+    FieldImageResourceWidget* left_display;
+    FieldImageResourceWidget* middle_display;
+    FieldImageResourceWidget* right_display;
 };
 
 struct FieldGridSelector;
@@ -617,7 +617,7 @@ public:
     LibPanel* unkc0;
     LibPanel* unkc4;
     LibTextWidget* unkc8[6];
-    ItemCreationOptionResourceDisplay* unke0[6];
+    FieldImageResourceWidget* unke0[6];
     LibTextWidget* unkf8;
     float unkfc[4];
     s16 unk10c;
@@ -854,10 +854,10 @@ public:
     FieldGridSelector* unkac;
     FieldGridSelector* unkb0;
     FieldGridSelector* unkb4;
-    struct ItemCreationOptionResourceDisplay* unkb8[9];
-    ItemCreationOptionResourceDisplay* unkdc[12];
-    ItemCreationOptionResourceDisplay* unk10c[12];
-    ItemCreationOptionResourceDisplay* unk13c[9];
+    struct FieldImageResourceWidget* unkb8[9];
+    FieldImageResourceWidget* unkdc[12];
+    FieldImageResourceWidget* unk10c[12];
+    FieldImageResourceWidget* unk13c[9];
     FieldBevelPanel* unk160[12];
     u8 unk190;
     u8 unk191[3];
@@ -964,8 +964,8 @@ public:
      */
     virtual s32 create_widgets(u32 associated);
 
-    struct ItemCreationOptionResourceDisplay* unka8[9];
-    struct ItemCreationOptionResourceDisplay* unkcc[14];
+    struct FieldImageResourceWidget* unka8[9];
+    struct FieldImageResourceWidget* unkcc[14];
     FieldBevelPanel* unk104[7];
     ItemCreationSelectedDisplayState* unk120;
     u8 unk124;
@@ -1040,8 +1040,8 @@ public:
     FieldGridSelector* unkac;
     FieldGridSelector* unkb0;
     FieldGridSelector* unkb4;
-    ItemCreationOptionResourceDisplay* unkb8[14];
-    ItemCreationOptionResourceDisplay* unkf0[14];
+    FieldImageResourceWidget* unkb8[14];
+    FieldImageResourceWidget* unkf0[14];
     FieldBevelPanel* unk128;
 };
 

@@ -2,16 +2,9 @@
 #define SO3_OVERLAYS_1067_00_RECORD_SELECTION_H
 
 #include "types.h"
+#include "overlays/lib/character.h"
 
 struct FieldRecordSelection;
-
-/** Partial view of a 0xC4-byte LibCharacterRecord. */
-typedef struct FieldRecord
-{
-    s16 character_id;
-    s16 stat_limit_type;
-    u8 pad[0xC0];
-} FieldRecord;
 
 /**
  * @brief Advance an inactive selection to the next positive slot, wrapping at either end.
@@ -42,7 +35,7 @@ s32 find_record_by_byte(FieldRecordSelection* selection, s8 value);
  */
 struct FieldRecordSelection
 {
-    FieldRecord* records;
+    LibCharacterRecord* records;
     void* equipment;
     s8 slots[8];
     s8 count;

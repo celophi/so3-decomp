@@ -7,6 +7,10 @@
 #include "overlays/lib/moving_widget.h"
 #include "overlays/lib/text_widget.h"
 
+/** Every button but the direction pad and Select, Start, L3 and R3; holding one stops a list that asks for it. */
+static const u16 LIST_BLOCKING_BUTTONS =
+    PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1 | PAD_TRIANGLE | PAD_CIRCLE | PAD_CROSS | PAD_SQUARE;
+
 /** @brief Count down the page delay, then move the selection and scroll the rows, or redraw the rows when asked. */
 void FieldMenuListWindow::update()
 {
@@ -141,17 +145,17 @@ bool FieldMenuListNavigator::handle_navigation()
         u16 held = g_field_runtime->inputs[0].held;
         u16 pressed = g_field_runtime->inputs[0].pressed;
 
-        if (g_field_runtime->inputs[0].repeated & 0xFF00)
+        if (g_field_runtime->inputs[0].repeated & LIST_BLOCKING_BUTTONS)
         {
             enabled = false;
         }
 
-        if (held & 0xFF00)
+        if (held & LIST_BLOCKING_BUTTONS)
         {
             enabled = false;
         }
 
-        if (pressed & 0xFF00)
+        if (pressed & LIST_BLOCKING_BUTTONS)
         {
             enabled = false;
         }

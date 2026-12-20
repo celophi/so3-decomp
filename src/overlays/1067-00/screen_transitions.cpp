@@ -131,7 +131,7 @@ void FieldTextureTransition::build_packet(const void* matrix, void* context)
     resident_packet_rewind(packet);
     chunks[chunk_count].address = reinterpret_cast<u32>(resident_packet_reserve(packet, 0));
     packet->unk15 = 1;
-    resident_packet_set_alpha_2(packet, D_4ED330[0]);
+    resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
     u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 5));
 
     if (!cursor)
@@ -153,21 +153,21 @@ void FieldTextureTransition::build_packet(const void* matrix, void* context)
     cursor[11] = GS_REGISTER_ZBUF_2;
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 12));
     u32 texture = g_texture_cache->find_texture(
-        reinterpret_cast<LibTextureRequest*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F), 0x4A6F686E, 0x40, 0xFF,
+        reinterpret_cast<LibImageInfo*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F), 0x4A6F686E, 0x40, 0xFF,
         0, 1, 0);
 
     if (texture < 2)
     {
         g_texture_cache->release_unstamped();
         texture = g_texture_cache->find_texture(
-            reinterpret_cast<LibTextureRequest*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F), 0x4A6F686E, 0x40,
+            reinterpret_cast<LibImageInfo*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F), 0x4A6F686E, 0x40,
             0xFF, 0, 1, 0);
 
         if (texture < 2)
         {
             g_texture_cache->reset();
             texture = g_texture_cache->find_texture(
-                reinterpret_cast<LibTextureRequest*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F), 0x4A6F686E,
+                reinterpret_cast<LibImageInfo*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F), 0x4A6F686E,
                 0x40, 0xFF, 0, 1, 0);
         }
     }
@@ -310,13 +310,13 @@ void FieldTextureTransition::update()
 
             for (s32 i = 0; i < strip_count; i++)
             {
-                LibTextureRequest* request = reinterpret_cast<LibTextureRequest*>(texture);
+                LibImageInfo* request = reinterpret_cast<LibImageInfo*>(texture);
                 u64* packet = reinterpret_cast<u64*>(texture);
-                memset_guess(texture, 0, 0x80);
+                memset(texture, 0, 0x80);
                 request->width = 0x40;
                 request->height = (u32)(1.0f + 224.0f * scale_y);
                 request->psm = 0;
-                request->size = strip_size - 0x80;
+                request->data_size = strip_size - 0x80;
                 request->width_log2 = 6;
                 request->height_log2 = 9;
                 packet[2] = GIF_TAG_NREG(1) | 4;
@@ -583,7 +583,7 @@ void FieldColorTransition::build_packet(const void* matrix, void* context)
     FieldGsPacket* buffer = packet;
     buffer->unk15 = 1;
     add_drawing_state();
-    LibCameraContext* display = g_display;
+    LibDisplay* display = g_display;
     bounds.left = 0x800 - display->display_area.width / 2;
     bounds.top = 0x800 - display->display_area.height / 2;
     bounds.right = display->display_area.width / 2 + 0x800;
@@ -593,7 +593,7 @@ void FieldColorTransition::build_packet(const void* matrix, void* context)
     rect.width = bounds.right - bounds.left;
     rect.height = bounds.bottom - bounds.top;
     s8 blend = blend_mode_index(blend_mode);
-    resident_packet_set_alpha_2(packet, D_004ED320[blend]);
+    resident_packet_set_alpha_2(packet, g_blend_mode_alphas[blend]);
 
     if (mode == TRANSITION_STRIP || mode == TRANSITION_FAN)
     {

@@ -42,32 +42,32 @@ extern char g_field_default_name_mirage[];
 /** @brief Clear runtime values and restore the default character names. */
 inline FieldRuntimeValues::FieldRuntimeValues()
 {
-    memset_guess(bit_flags, 0, sizeof(bit_flags));
-    memset_guess(event_flags, 0, sizeof(event_flags));
-    memset_guess(flags, 0, sizeof(flags));
-    memset_guess(new_terms, 0, sizeof(new_terms));
+    memset(bit_flags, 0, sizeof(bit_flags));
+    memset(event_flags, 0, sizeof(event_flags));
+    memset(flags, 0, sizeof(flags));
+    memset(new_terms, 0, sizeof(new_terms));
     clear_temporary_flags();
-    memset_guess(variables, 0, sizeof(variables));
+    memset(variables, 0, sizeof(variables));
     unkC7A0 = 0;
     map_layout = 0;
     map_flags = 0;
     music_volume = 0x7FFF;
     sound_volume = 100;
     voice_volume = 100;
-    memset_guess(names, 0, sizeof(names));
-    strcpy_guess(names[0], g_field_default_name_fayt);
-    strcpy_guess(names[1], g_field_default_name_sophia);
-    strcpy_guess(names[2], g_field_default_name_maria);
-    strcpy_guess(names[3], g_field_default_name_cliff);
-    strcpy_guess(names[4], g_field_default_name_nel);
-    strcpy_guess(names[5], g_field_default_name_albel);
-    strcpy_guess(names[6], g_field_default_name_roger);
-    strcpy_guess(names[7], g_field_default_name_peppita);
-    strcpy_guess(names[8], g_field_default_name_adray);
-    strcpy_guess(names[9], g_field_default_name_mirage);
-    memset_guess(reserve_records, 0, sizeof(reserve_records));
-    memset_guess(reserve_equipment, 0, sizeof(reserve_equipment));
-    ResidentCheckedRecord* record = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+    memset(names, 0, sizeof(names));
+    strcpy(names[0], g_field_default_name_fayt);
+    strcpy(names[1], g_field_default_name_sophia);
+    strcpy(names[2], g_field_default_name_maria);
+    strcpy(names[3], g_field_default_name_cliff);
+    strcpy(names[4], g_field_default_name_nel);
+    strcpy(names[5], g_field_default_name_albel);
+    strcpy(names[6], g_field_default_name_roger);
+    strcpy(names[7], g_field_default_name_peppita);
+    strcpy(names[8], g_field_default_name_adray);
+    strcpy(names[9], g_field_default_name_mirage);
+    memset(reserve_records, 0, sizeof(reserve_records));
+    memset(reserve_equipment, 0, sizeof(reserve_equipment));
+    LibSystemSettings* record = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
 
     if (record != 0)
     {
@@ -78,24 +78,24 @@ inline FieldRuntimeValues::FieldRuntimeValues()
 extern u32 g_override_packet_heap;
 extern u32 g_payload_heap;
 extern ResidentHeap* g_lib_heap;
-extern LibListObject* g_image_registry;
+extern LibImageRegistry* g_image_registry;
 extern u8 g_scheduler[];
-extern u8 D_36FA80[];
-extern u8 D_3E6880[];
+extern u8 g_overlay_slot5_base[];
+extern u8 g_lib_overlay_base[];
 extern char g_field_default_camera_name[];
 
-extern FieldTrackPool<FieldPooledHermiteVectorTrack>* g_vector_curve_track_pool;
-extern FieldTrackPool<FieldPooledVectorTrack>* g_vector_track_pool;
+extern LibTrackPool<FieldPooledHermiteVectorTrack>* g_vector_curve_track_pool;
+extern LibTrackPool<FieldPooledVectorTrack>* g_vector_track_pool;
 extern u32 g_link_ground;
 extern LibShadowGround* g_floor_query;
 extern u32 g_shadow_caster_ground;
 extern u32 g_particle_grid_ground;
 extern u8 g_single_payload_lists;
-extern FieldTrackPool<FieldPooledScalarTrack>* g_float_track_pool;
-extern FieldTrackPool<FieldPooledHermiteTrack>* g_float_curve_track_pool;
-extern FieldTrackPool<FieldPooledKeyFirstTrack>* g_float_quaternion_track_pool;
-extern FieldTrackPool<FieldPooledWideKeyTrack>* g_quaternion_curve_track_pool;
-extern FieldTrackPool<FieldPooledPackedTrack>* g_quaternion_track_pool;
+extern LibTrackPool<FieldPooledFloatTrack>* g_float_track_pool;
+extern LibTrackPool<FieldPooledHermiteTrack>* g_float_curve_track_pool;
+extern LibTrackPool<FieldPooledFloatQuaternionTrack>* g_float_quaternion_track_pool;
+extern LibTrackPool<FieldPooledQuaternionCurveTrack>* g_quaternion_curve_track_pool;
+extern LibTrackPool<FieldPooledPackedQuaternionTrack>* g_quaternion_track_pool;
 
 /**
  * @brief Release an object through its native Field node prefix and clear its pointer.
@@ -154,7 +154,7 @@ void field_set_display_blend(ResidentContext* context, float alpha)
         }
 
         context->display_blend_node->alpha = alpha;
-        LibCameraContext* state = g_display;
+        LibDisplay* state = g_display;
         state->blend_enabled = 1;
         state->blend_alpha = alpha;
     }
@@ -298,7 +298,7 @@ void field_run_update_loop(ResidentContext* context)
         if (g_screen_text != 0)
         {
             resident_packet_submit(g_screen_text->packet, 0);
-            func_4D76C0(g_screen_text, 16, 16);
+            lib_screen_text_begin(g_screen_text, 16, 16);
         }
 
         lib_begin_frame_packet();
@@ -467,9 +467,9 @@ void field_run_shutdown_stage(ResidentContext* context, s32 stage)
                 delete buffers;
             }
 
-            func_0040AF80();
+            lib_free_game_tables();
             lib_release_shared_font();
-            func_003EF8A0();
+            lib_free_field_block_entry();
             context->object_manager->list_head()->release_objects(0);
 
             if (context->object_manager != 0)
@@ -549,14 +549,14 @@ void field_run_shutdown_stage(ResidentContext* context, s32 stage)
         field_detach_release_context_object(context->release_rings);
         delete g_field_runtime;
         g_field_runtime = 0;
-        field_scalar_track_pool_clear(g_float_track_pool);
+        field_float_track_pool_clear(g_float_track_pool);
         field_vector_track_pool_clear(g_vector_track_pool);
-        field_quaternion_track_pool_clear(reinterpret_cast<FieldTrackPool<FieldPooledQuaternionTrack>*>(g_slerp_quaternion_track_pool));
+        field_slerp_quaternion_track_pool_clear(reinterpret_cast<LibTrackPool<FieldPooledSlerpQuaternionTrack>*>(g_slerp_quaternion_track_pool));
         field_hermite_track_pool_clear(g_float_curve_track_pool);
         field_hermite_vector_track_pool_clear(g_vector_curve_track_pool);
-        field_key_first_track_pool_clear(g_float_quaternion_track_pool);
-        field_wide_key_track_pool_clear(g_quaternion_curve_track_pool);
-        field_packed_track_pool_clear(g_quaternion_track_pool);
+        field_float_quaternion_track_pool_clear(g_float_quaternion_track_pool);
+        field_quaternion_curve_track_pool_clear(g_quaternion_curve_track_pool);
+        field_packed_quaternion_track_pool_clear(g_quaternion_track_pool);
 
         if (!g_field_context_ref->context->state_flags.battle_starting)
         {
@@ -578,8 +578,8 @@ void field_run_shutdown_stage(ResidentContext* context, s32 stage)
             }
 
             g_texture_cache = 0;
-            func_003EF860();
-            func_0040B1F0();
+            lib_free_game_state();
+            lib_free_value_table();
         }
 
         delete context->spare_heap;
@@ -604,11 +604,11 @@ void field_run_shutdown_stage(ResidentContext* context, s32 stage)
             resident_sound_stop_all(g_sound, 0);
         }
 
-        ResidentCheckedRecord* resource =
-            reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
-        resource->unk25_4_5 = 0;
+        LibSystemSettings* resource =
+            reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+        resource->continue_selected = 0;
         g_program_running = 1;
-        D_001B6510 = 0;
+        g_link_arrays_use_retained = 0;
         g_single_payload_lists = 0;
         break;
     }
@@ -650,7 +650,7 @@ void field_initialize_context(ResidentContext* context)
     context->is_suspended = 0;
     context->transition_active = 0;
     context->action_prompt_active = 0;
-    context->unkde_5 = 0;
+    context->script_map_flag = 0;
     context->skip_render = 0;
     context->exit_requested_by_button = 0;
     context->single_payload_lists = 1;
@@ -693,14 +693,14 @@ void field_initialize_context(ResidentContext* context)
     context->battle_area = 0;
     g_frame_ticks = 1.0f;
     g_frame_seconds = 1.0f / 60.0f;
-    field_scalar_track_pool_clear(g_float_track_pool);
+    field_float_track_pool_clear(g_float_track_pool);
     field_vector_track_pool_clear(g_vector_track_pool);
-    field_quaternion_track_pool_clear(reinterpret_cast<FieldTrackPool<FieldPooledQuaternionTrack>*>(g_slerp_quaternion_track_pool));
+    field_slerp_quaternion_track_pool_clear(reinterpret_cast<LibTrackPool<FieldPooledSlerpQuaternionTrack>*>(g_slerp_quaternion_track_pool));
     field_hermite_track_pool_clear(g_float_curve_track_pool);
     field_hermite_vector_track_pool_clear(g_vector_curve_track_pool);
-    field_key_first_track_pool_clear(g_float_quaternion_track_pool);
-    field_wide_key_track_pool_clear(g_quaternion_curve_track_pool);
-    field_packed_track_pool_clear(g_quaternion_track_pool);
+    field_float_quaternion_track_pool_clear(g_float_quaternion_track_pool);
+    field_quaternion_curve_track_pool_clear(g_quaternion_curve_track_pool);
+    field_packed_quaternion_track_pool_clear(g_quaternion_track_pool);
     g_payload_heap = 0;
     g_single_payload_lists = 0;
     g_override_packet_heap = 0;
@@ -730,7 +730,7 @@ void field_initialize_context(ResidentContext* context)
     resident_thread_set_running(g_scheduler, 1);
     void* directory = resident_get_entry_table(resident_get_system());
     FieldSavedState* saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(directory, 5));
-    ResidentCheckedRecord* checked = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(directory, 1));
+    LibSystemSettings* checked = reinterpret_cast<LibSystemSettings*>(resident_find_entry(directory, LIB_ENTRY_SYSTEM_SETTINGS));
 
     if (saved == 0)
     {
@@ -739,10 +739,10 @@ void field_initialize_context(ResidentContext* context)
         resident_heap_create_memory(context->field_heap, 0x40C00);
         void* previous_heap = resident_exchange_allocation_heap(context->field_heap);
         LibBufferOwner* buffers = ::new (0) LibBufferOwner;
-        func_0040AFA0();
+        lib_load_game_tables();
         resident_store_entry(directory, buffers, 7);
-        LibCharacterRecord* output = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(directory, 2));
-        LibCharacterEquipment* input = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(directory, 3));
+        LibCharacterRecord* output = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(directory, LIB_ENTRY_RECORD_OUTPUTS));
+        LibCharacterEquipment* input = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(directory, LIB_ENTRY_RECORD_INPUTS));
         lib_init_character(&output[0], &input[0], 1);
         lib_init_character(&output[1], &input[1], 0);
         lib_init_character(&output[2], &input[2], 0);
@@ -752,7 +752,7 @@ void field_initialize_context(ResidentContext* context)
         lib_init_character(&output[6], &input[6], 0);
         lib_init_character(&output[7], &input[7], 0);
         context->battle_heap = ::new (0) ResidentHeap;
-        func_0040B250();
+        lib_create_value_table();
         create_field_block_entry();
         resident_exchange_allocation_heap(previous_heap);
     }
@@ -764,9 +764,9 @@ void field_initialize_context(ResidentContext* context)
 
     g_lib_heap = context->field_heap;
     void* previous_heap = resident_exchange_allocation_heap(context->field_heap);
-    LibClass178B10* temporary = ::new (0) LibClass178B10(768);
-    g_image_registry = temporary;
-    g_update_list->append_node(temporary, -1);
+    LibImageRegistry* registry = ::new (0) LibImageRegistry(768);
+    g_image_registry = registry;
+    g_update_list->append_node(registry, -1);
     resident_exchange_allocation_heap(previous_heap);
 
     if (saved == 0)
@@ -782,24 +782,24 @@ void field_initialize_context(ResidentContext* context)
     resident_exchange_allocation_heap(previous_heap);
     resident_heap_create_memory(context->resident_heap, 0x600000);
     resident_exchange_allocation_heap(context->resident_heap);
-    s32 unused_space = D_3E6880 - D_36FA80;
+    s32 unused_space = g_lib_overlay_base - g_overlay_slot5_base;
 
     if (unused_space > 0x800)
     {
         context->spare_heap = ::new (0) ResidentHeap;
-        resident_heap_set_range(context->spare_heap, reinterpret_cast<void*>(reinterpret_cast<u32>(D_36FA80) + 0x200), unused_space - 0x800);
+        resident_heap_set_range(context->spare_heap, reinterpret_cast<void*>(reinterpret_cast<u32>(g_overlay_slot5_base) + 0x200), unused_space - 0x800);
     }
 
-    field_scalar_track_pool_init(g_float_track_pool, 900);
+    field_float_track_pool_init(g_float_track_pool, 900);
     field_hermite_track_pool_init(g_float_curve_track_pool, 901);
-    field_wide_key_track_pool_init(g_quaternion_curve_track_pool, 902);
+    field_quaternion_curve_track_pool_init(g_quaternion_curve_track_pool, 902);
     field_vector_track_pool_init(g_vector_track_pool, 2300);
-    field_quaternion_track_pool_init(reinterpret_cast<FieldTrackPool<FieldPooledQuaternionTrack>*>(g_slerp_quaternion_track_pool), 2801);
+    field_slerp_quaternion_track_pool_init(reinterpret_cast<LibTrackPool<FieldPooledSlerpQuaternionTrack>*>(g_slerp_quaternion_track_pool), 2801);
     field_hermite_vector_track_pool_init(g_vector_curve_track_pool, 4702);
-    field_key_first_track_pool_init(g_float_quaternion_track_pool, 3703);
-    field_packed_track_pool_init(g_quaternion_track_pool, 2201);
+    field_float_quaternion_track_pool_init(g_float_quaternion_track_pool, 3703);
+    field_packed_quaternion_track_pool_init(g_quaternion_track_pool, 2201);
     rebuild_field_display(context, 0, 0x7F000000);
-    D_001B6510 = 0;
+    g_link_arrays_use_retained = 0;
     g_physics_substeps = 0;
     LibRenderer* display = static_cast<LibRenderer*>(g_renderer);
     display->light_list = g_light_list;
@@ -837,7 +837,7 @@ void field_initialize_context(ResidentContext* context)
     if (reference != 0)
     {
         reference->context = context;
-        reference->settings_record = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+        reference->settings_record = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
     }
 
     g_field_context_ref = reference;
@@ -1036,24 +1036,24 @@ void field_initialize_context(ResidentContext* context)
         start_screen_transition(context->script, 0, 0x80000000, 0, 0, 0, 0, 30.0f, 0.0f, 0.0f);
         void* created = 0;
 
-        s32 mode = checked->unk25_4_5;
+        s32 mode = checked->continue_selected;
 
         switch (static_cast<u8>(mode))
         {
         case 0:
         {
-            FieldDiscChangeScreen* camera = ::new (0) FieldDiscChangeScreen;
+            FieldDiscChangeScreen* disc_screen = ::new (0) FieldDiscChangeScreen;
 
             FieldVec4A origin(0.0f, 0.0f, 0.0f, 0.0f);
-            camera->map_index = 0x57;
-            camera->start_position = origin;
-            camera->heading = 0;
-            camera->scene_value = 0;
-            camera->map_mode = 0;
-            strcpy_guess(camera->camera_name, g_field_default_camera_name);
-            camera->after_movie = 1;
-            camera->disc_index = 0;
-            static_cast<LibUpdateList*>(g_renderer)->append_node(camera, -1);
+            disc_screen->map_index = 0x57;
+            disc_screen->start_position = origin;
+            disc_screen->heading = 0;
+            disc_screen->scene_value = 0;
+            disc_screen->map_mode = 0;
+            strcpy(disc_screen->camera_name, g_field_default_camera_name);
+            disc_screen->after_movie = 1;
+            disc_screen->disc_index = 0;
+            static_cast<LibUpdateList*>(g_renderer)->append_node(disc_screen, -1);
             break;
         }
         case 1:
@@ -1082,7 +1082,7 @@ void field_initialize_context(ResidentContext* context)
         {
             FieldContextResourceLoader* loader = new FieldContextResourceLoader;
 
-            if (loader->unk30_0)
+            if (loader->uses_current_heap)
             {
                 if (loader->requests != 0)
                 {
@@ -1174,20 +1174,20 @@ void field_initialize_context(ResidentContext* context)
  * @param record Checked resident record.
  * @param fol Fol value to store, limited to zero through 99,999,999.
  */
-void field_set_checked_fol(ResidentCheckedRecord* record, s32 fol)
+void field_set_checked_fol(LibSystemSettings* record, s32 fol)
 {
     u16 checksum = record->checksum;
     const u8* end = reinterpret_cast<const u8*>(&record->checksum);
-    const u8* data = record->checksummed;
+    const u8* data = &record->checksum_start;
 
-    if (checksum == lib_compute_checksum(record->checksum_seed, data, end - data))
+    if (checksum == lib_compute_checksum(record->key, data, end - data))
     {
         fol = clamp_biased(fol, 99999999);
         record->encoded_fol = fol ^ LIB_RECORD_XOR_WORD;
-        record->checksum_seed = resident_next_random_word();
+        record->key = resident_next_random_word();
         end = reinterpret_cast<const u8*>(&record->checksum);
-        data = record->checksummed;
-        record->checksum = lib_compute_checksum(record->checksum_seed, data, end - data);
+        data = &record->checksum_start;
+        record->checksum = lib_compute_checksum(record->key, data, end - data);
     }
 }
 
@@ -1196,13 +1196,13 @@ void field_set_checked_fol(ResidentCheckedRecord* record, s32 fol)
  */
 void FieldRuntimeValues::clear_temporary_flags()
 {
-    memset_guess(temporary_flags, 0, sizeof(temporary_flags));
+    memset(temporary_flags, 0, sizeof(temporary_flags));
 }
 
 /** @brief Disable display blending and restore the default alpha. */
 FieldDisplayBlendNode::~FieldDisplayBlendNode()
 {
-    LibCameraContext* state = g_display;
+    LibDisplay* state = g_display;
     state->blend_enabled = 0;
     state->blend_alpha = 0.5f;
 }

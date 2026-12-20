@@ -70,7 +70,7 @@ extern GsLoadImage g_vram_fill_image;
 void fill_vram(ResidentContext* context, u8 value)
 {
     sceGsSyncPath(0, 0);
-    LibCameraContext* display = context->display;
+    LibDisplay* display = context->display;
     s32 half_height = display->display_area.height / 2;
     s32 half_width = display->display_area.width / 2;
     s32 size = (half_width + half_width) * (half_height + half_height) * 8 + 0x118000;
@@ -78,7 +78,7 @@ void fill_vram(ResidentContext* context, u8 value)
 
     if (pixels)
     {
-        memset_guess(pixels, value, 0x40000);
+        memset(pixels, value, 0x40000);
         s32 count = size / 0x40000 + 1;
 
         for (s32 i = 0; i < count; i++)
@@ -94,7 +94,7 @@ void fill_vram(ResidentContext* context, u8 value)
     }
 }
 
-void lib_set_screen_clear_color(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
+void lib_set_screen_clear_color(LibDisplay* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
 
 extern LibCamera* g_scene_camera;
 extern LibDebugListener* g_display_callbacks;
@@ -120,7 +120,7 @@ void rebuild_field_display(ResidentContext* context, s32 full_scale, u32 clear_c
     delete g_screen_text;
     g_screen_text = 0;
     lib_settle_c_heap();
-    context->display = new (0) LibCameraContext;
+    context->display = new (0) LibDisplay;
     context->display->initialize(2);
     context->display->vram_base_page = 0;
 
@@ -170,7 +170,7 @@ void rebuild_field_display(ResidentContext* context, s32 full_scale, u32 clear_c
     context->display->refresh_scaled_packets();
     s32 size = full_scale ? 0x20000 : 0x3D000;
     g_display = context->display;
-    LibCameraContext* display = context->display;
+    LibDisplay* display = context->display;
     LibRenderer* renderer = static_cast<LibRenderer*>(g_renderer);
     renderer->set_display(display);
     g_display_manager->effect_display = context->display;

@@ -127,7 +127,7 @@ void FieldListLinks::submit_character_entries()
 
                 if (count > 0)
                 {
-                    func_004D4010(g_renderer, count, entries);
+                    lib_renderer_cull_objects(g_renderer, count, entries);
                 }
             }
         }
@@ -1728,7 +1728,7 @@ float FieldHermiteTrack::evaluate(float key)
             }
         }
 
-        result = func_4B16C0(&segment, wrapped_key);
+        result = lib_float_segment_interpolate(&segment, wrapped_key);
 
         if (this->cycle_count && ((before_mode == LIB_TRACK_END_OFFSET_CYCLE && this->cycle_count < 0) || (after_mode == LIB_TRACK_END_OFFSET_CYCLE && this->cycle_count > 0)))
         {

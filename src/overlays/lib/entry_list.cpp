@@ -512,8 +512,8 @@ static inline void lib_payload_list_allocate(LibModelEntryList* list, s32 set)
     }
     else
     {
-        free_guess(list->payload_buffers[set]);
-        list->payload_buffers[set] = malloc_guess(list->model->payload_size() + LIB_PAYLOAD_BUFFER_EXTRA);
+        free(list->payload_buffers[set]);
+        list->payload_buffers[set] = malloc(list->model->payload_size() + LIB_PAYLOAD_BUFFER_EXTRA);
     }
 
     if (list->payload_buffers[set] != 0)
@@ -584,9 +584,9 @@ static inline bool lib_bitset_differs(const LibResourceBitset* bits, const LibRe
 /** @brief Wait for the VIF0 channel object, queue it on channel 0 again and wait once more. */
 static inline void lib_payload_list_finish(void)
 {
-    func_004D99B0(D_001B65FC);
-    func_004D9AB0(D_001B65FC, 0);
-    func_004D99B0(D_001B65FC);
+    lib_busy_object_wait(g_vif0_channel);
+    lib_busy_object_set_channel(g_vif0_channel, 0);
+    lib_busy_object_wait(g_vif0_channel);
 }
 
 /**
@@ -691,7 +691,7 @@ void LibModelEntryList::update()
         return;
     }
 
-    func_004D9AB0(D_001B65FC, 1);
+    lib_busy_object_set_channel(g_vif0_channel, 1);
 
     if (single_payload)
     {
@@ -770,7 +770,7 @@ void LibModelEntryList::update()
         unk86 = 0;
         D_001B6604->stop();
         D_001B6608->wait_idle();
-        func_004D99B0(D_001B65FC);
+        lib_busy_object_wait(g_vif0_channel);
         D_001B6608->stop();
         *D9_SADR = reinterpret_cast<u32*>((&unk68)[payload_set])[2];
         *D9_QWC = 0;
@@ -857,7 +857,7 @@ void LibModelEntryList::update()
         }
     }
 
-    func_004D9AB0(D_001B65FC, 0);
+    lib_busy_object_set_channel(g_vif0_channel, 0);
 
     if (!single_payload)
     {
@@ -867,7 +867,7 @@ void LibModelEntryList::update()
     unk8d_3 = 0;
     EnableDmac(D_001B6608->channel);
     EnableDmac(D_001B6604->channel);
-    func_004D99B0(D_001B65FC);
+    lib_busy_object_wait(g_vif0_channel);
 }
 
 /**
@@ -1294,8 +1294,8 @@ void LibModelEntryList::allocate_payload(s32 set)
     }
     else
     {
-        free_guess(payload_buffers[set]);
-        payload_buffers[set] = malloc_guess(model->payload_size() + LIB_PAYLOAD_BUFFER_EXTRA);
+        free(payload_buffers[set]);
+        payload_buffers[set] = malloc(model->payload_size() + LIB_PAYLOAD_BUFFER_EXTRA);
     }
 
     if (payload_buffers[set] != 0)
@@ -1389,12 +1389,12 @@ void LibModelEntryList::func_004AB360(LibModel* model, LibUpdateList* links)
     else
     {
         u32 size = (count * 0x10 + 0x10 + count * 2) * 0x10;
-        unk5c = malloc_guess(size);
-        unk60 = malloc_guess(size);
+        unk5c = malloc(size);
+        unk60 = malloc(size);
         size = (count + 2) * 0x10;
-        unk68 = malloc_guess(size);
-        unk6c = malloc_guess(size);
-        unk70 = malloc_guess((count + 1) * 0x58);
+        unk68 = malloc(size);
+        unk6c = malloc(size);
+        unk70 = malloc((count + 1) * 0x58);
     }
 
     FlushCache(0);

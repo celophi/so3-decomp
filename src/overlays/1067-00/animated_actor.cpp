@@ -134,14 +134,14 @@ static inline void attach_motion_lists(FieldAnimatedActor* actor)
     }
 
     actor->motion_list->actor = actor;
-    actor->root_entry = reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibEntryManager*>(actor->scene), g_motion_root_name));
+    actor->root_entry = reinterpret_cast<u32>(lib_find_named_entry(actor->scene, g_motion_root_name));
     bind_motion_target(actor->motion_list, actor->root_entry);
     actor->motion_list->flags = actor->saved_motion_flags;
 
     if (!actor->idle_commands)
     {
         actor->idle_commands = new (0) FieldIdleCommandList;
-        static_cast<FieldIdleCommandList*>(actor->idle_commands)->actor = actor;
+        actor->idle_commands->actor = actor;
     }
 }
 
@@ -667,7 +667,7 @@ FieldAnimatedActor::FieldAnimatedActor()
     if (!idle_commands)
     {
         idle_commands = new (0) FieldIdleCommandList;
-        static_cast<FieldIdleCommandList*>(idle_commands)->actor = this;
+        idle_commands->actor = this;
     }
 
     set_type_bits(FIELD_TYPE_ANIMATED);

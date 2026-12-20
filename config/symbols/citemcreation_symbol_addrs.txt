@@ -34,9 +34,9 @@ lib_quaternion_from_euler__FP10FieldVec4BPCf = 0x004CE4C0; // type:func absolute
 g_default_bounding_sphere = 0x0050CD30; // absolute:True
 func_0040D890 = 0x0040D890; // type:func absolute:True
 func_0040CF90 = 0x0040CF90; // type:func absolute:True
-memset_guess = 0x0013A678; // type:func absolute:True
+memset = 0x0013A678; // type:func absolute:True
 lib_allocation_factor__FPC28ItemCreationAllocationRecordUi = 0x0040D930; // type:func absolute:True
-func_0040C9F0__FPvs = 0x0040C9F0; // type:func absolute:True
+lib_remove_allocation__FPvs = 0x0040C9F0; // type:func absolute:True
 
 // Item creation windows derived from Field's window base (destructor in Field 1067-00).
 __dl__FPv = 0x00100B40; // type:func absolute:True
@@ -212,12 +212,12 @@ __dt__24DestinationInventorStripFv = 0x0034C870; // type:func
 on_confirm__22InventorTransferWindowFv = 0x0034E840; // type:func
 on_cancel__22InventorTransferWindowFv = 0x0034E670; // type:func
 
-__vt__33ItemCreationOptionResourceDisplay = 0x0015B240; // absolute:True allow_duplicated:True
-__dt__33ItemCreationOptionResourceDisplayFv = 0x002D65E0; // type:func absolute:True allow_duplicated:True
+__vt__24FieldImageResourceWidget = 0x0015B240; // absolute:True allow_duplicated:True
+__dt__24FieldImageResourceWidgetFv = 0x002D65E0; // type:func absolute:True allow_duplicated:True
 update_widget__14LibImageWidgetFv = 0x00467750; // type:func absolute:True allow_duplicated:True
 draw__14LibImageWidgetFv = 0x00467670; // type:func absolute:True allow_duplicated:True
-update_widget__33ItemCreationOptionResourceDisplayFv = 0x002D63F0; // type:func absolute:True allow_duplicated:True
-draw__33ItemCreationOptionResourceDisplayFv = 0x002D5DA0; // type:func absolute:True allow_duplicated:True
+update_widget__24FieldImageResourceWidgetFv = 0x002D63F0; // type:func absolute:True allow_duplicated:True
+draw__24FieldImageResourceWidgetFv = 0x002D5DA0; // type:func absolute:True allow_duplicated:True
 __nw__FUii = 0x00100AC0; // type:func absolute:True
 lib_container_attach_widget__FP12LibContainerP9LibWidget = 0x004C6190; // type:func absolute:True allow_duplicated:True
 
@@ -906,9 +906,9 @@ item_creation_refresh_team_and_transfer_windows__FP32ItemCreationSelectedDisplay
 
 item_creation_build_transfer_inventor_list__FP32ItemCreationSelectedDisplayStateUsUc = 0x0036A780; // type:func
 
-replace_image__33ItemCreationOptionResourceDisplayFPvP19FieldResourceRecordUi = 0x002D5CF0; // type:func absolute:True allow_duplicated:True
-clear_resources__33ItemCreationOptionResourceDisplayFv = 0x002D6410; // type:func absolute:True allow_duplicated:True
-init_image_display__33ItemCreationOptionResourceDisplayFffP19FieldResourceRecord = 0x002D6440; // type:func absolute:True allow_duplicated:True
+replace_image__24FieldImageResourceWidgetFPvP19FieldResourceRecordUi = 0x002D5CF0; // type:func absolute:True allow_duplicated:True
+clear_resources__24FieldImageResourceWidgetFv = 0x002D6410; // type:func absolute:True allow_duplicated:True
+init_image_display__24FieldImageResourceWidgetFffP19FieldResourceRecord = 0x002D6440; // type:func absolute:True allow_duplicated:True
 
 on_down_repeat__22AbortDevelopmentDialogFv = 0x00350E00; // type:func
 on_up_repeat__22AbortDevelopmentDialogFv = 0x00350ED0; // type:func
@@ -1023,7 +1023,7 @@ field_play_menu_sound__FP16FieldMenuManagers = 0x002CFE40; // type:func absolute
 
 lib_multiline_text_init_rectangle = 0x004616D0; // type:func absolute:True allow_duplicated:True
 
-lib_panel_set_colors__FP8LibPanelPC21LibWidgetColors4C5590 = 0x004C5590; // type:func absolute:True allow_duplicated:True
+lib_panel_set_colors__FP8LibPanelPC14LibPanelColors = 0x004C5590; // type:func absolute:True allow_duplicated:True
 
 lib_list_indicator_init__FP16LibListIndicatorfffff = 0x0041A930; // type:func absolute:True allow_duplicated:True
 lib_indexed_resource_init__FP23ItemCreationClass174C40ffi = 0x004530E0; // type:func absolute:True
@@ -1117,7 +1117,7 @@ select_nonzero_entries__FP20FieldRecordSelection = 0x0028E3D0; // type:func abso
 poll_list_choice__FP18FieldMenuListState = 0x002CDFB0; // type:func absolute:True
 configure_list_layout__FP18FieldMenuListStateUcUiUsUs = 0x002CE420; // type:func absolute:True
 set_bevel_panel_fill_size__FP15FieldBevelPanelff = 0x002D5260; // type:func absolute:True
-create_coloured_panel__FP15FieldBevelPanelUcUcPC21LibWidgetColors4C5590ffff = 0x002D5290; // type:func absolute:True
+create_coloured_panel__FP15FieldBevelPanelUcUcPC14LibPanelColorsffff = 0x002D5290; // type:func absolute:True
 setup_new_item_target__FP18FieldNewItemTargetUcUcUcUcUcUc = 0x002FAF50; // type:func absolute:True
 get_inventor_state__FPC16FieldLineTargetsUc = 0x002FB510; // type:func absolute:True
 reset_inventor_states__FP16FieldLineTargets = 0x002FB560; // type:func absolute:True
@@ -1228,3 +1228,4 @@ unused_slot_88__19FieldMenuControllerFv = 0x00263E80; // type:func absolute:True
 get_root_window__15FieldMenuWindowFv = 0x002CE450; // type:func absolute:True
 g_menu_runtime = 0x001B643C; // size:0x4 absolute:True
 g_screen_overlay_depth = 0x001B6694; // size:0x4 absolute:True
+g_item_catalog = 0x001B64F0; // size:0x4 absolute:True

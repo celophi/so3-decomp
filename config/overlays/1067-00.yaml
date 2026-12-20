@@ -294,8 +294,8 @@ segments:
         name: scene_particles
         linker_section: .rodata.0031AEA0
         rodata_anchors:
-          - {function: step_scripted_particles__FP14LibClass174120iP23LibGridParticleOutput20, table: 1, offset: 0x0, size: 0x28}
-          - {function: step_scripted_particles__FP14LibClass174120iP23LibGridParticleOutput20, table: 0, offset: 0x30, size: 0xA8}
+          - {function: step_scripted_particles__FP20LibScriptedParticlesiP23LibGridParticleOutput20, table: 1, offset: 0x0, size: 0x28}
+          - {function: step_scripted_particles__FP20LibScriptedParticlesiP23LibGridParticleOutput20, table: 0, offset: 0x30, size: 0xA8}
         linker_section_order: .rodata
       - [0x13DBF8, rodatabin, rodata_31AF78]
       - start: 0x13DC70

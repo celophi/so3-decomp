@@ -124,7 +124,7 @@ void FieldMenuDisplay::clear_vram()
 
     if (pixels)
     {
-        memset_guess(pixels, 0, 0x40000);
+        memset(pixels, 0, 0x40000);
         s32 count = (g_display->vram_free_page >> 5) + 1;
 
         for (s32 i = 0; i < count; i++)
@@ -144,9 +144,9 @@ void FieldMenuDisplay::clear_vram()
     }
 }
 
-void lib_set_screen_clear_color(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
+void lib_set_screen_clear_color(LibDisplay* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
 
-void func_004E02C0(LibCameraContext* display, float alpha);
+void lib_display_set_output_alpha(LibDisplay* display, float alpha);
 
 s32 rebuild_screen_text(void* object, u16 mode);
 
@@ -163,7 +163,7 @@ u8 FieldMenuDisplay::enter_menu_display()
     ResidentContext* context = g_field_context_ref->context;
     delete context->display;
     context->display = 0;
-    this->display = new (0) LibCameraContext;
+    this->display = new (0) LibDisplay;
 
     if (!this->display)
     {
@@ -185,10 +185,10 @@ u8 FieldMenuDisplay::enter_menu_display()
     this->display->set_screen_view(0, 0, 0, area->width, area->height);
     this->display->set_screen_view(1, 0, 0, area->width, area->height);
     this->display->set_clear_color(0, 0, 0, 0x7F);
-    func_004E02C0(this->display, 0.2f);
+    lib_display_set_output_alpha(this->display, 0.2f);
     this->display->refresh_scaled_packets();
     g_display = this->display;
-    LibCameraContext* display = this->display;
+    LibDisplay* display = this->display;
     LibRenderer* renderer = static_cast<LibRenderer*>(g_renderer);
     renderer->set_display(display);
     g_display_manager->effect_display = this->display;
@@ -239,7 +239,7 @@ u8 FieldMenuDisplay::enter_menu_display()
                                    (float)this->display->display_area.width;
     g_scene_camera->set_depth_range(0xFFFF96, 0xFFFFFA);
     lib_set_color_fade_area(LibScreenRect(0, 0, 640, 224), 0xFFFFFA);
-    func_004DC7F0(g_vram_allocator);
+    lib_vram_free_words(g_vram_allocator);
 
     if (g_display)
     {

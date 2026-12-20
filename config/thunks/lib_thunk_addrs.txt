@@ -36,8 +36,8 @@
 @144@submit_dma__13LibClipRegionFUi = 0x003EF850;
 @120@update__19LibUpdateListObjectFv = 0x004DB3E0;
 @120@get_default_list_kind__19LibUpdateListObjectFv = 0x004DB3F0;
-@144@__dt__14LibClass178FC0Fv = 0x004E1450;
-@264@on_packet_complete__14LibClass178FC0FUi = 0x004E1460;
+@144@__dt__13LibPacketListFv = 0x004E1450;
+@264@on_packet_complete__13LibPacketListFUi = 0x004E1460;
 @1600@complete_dma__23LibShadowCopyLightModelFUi = 0x004C9650;
 @144@on_packet_complete__14LibClass171F40FUi = 0x003F45E0;
 @144@complete_dma__13LibScreenWarpFUi = 0x003F45A0;

@@ -167,7 +167,7 @@ struct LibTextWidget : public LibDrawWidget
      * @brief Lay the widget's text out line by line into its records, applying the style codes, and restore the style the
      *        text started with.
      */
-    void func_004C74E0();
+    void layout_text();
 
     /**
      * @brief Measure the widget's text.

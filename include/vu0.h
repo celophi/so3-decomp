@@ -527,7 +527,7 @@ static inline void vu0_store_vf8_vf11(void* matrix)
  * program 0. Every site has the same two nops.
  * @param matrix 16-byte aligned matrix.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6).
- * @see func_004D3780, func_004D4010, LibUpdateListObject::update (0x4DB190), func_0044A5F0, func_004D5870, func_004E1670 and
+ * @see func_004D3780, lib_renderer_cull_objects, LibUpdateListObject::update (0x4DB190), func_0044A5F0, func_004D5870, build_clip_geometry and
  *      LibCamera::update_projection in Lib, func_0020E9B0, resolve_field_object_display_position and
  *      build_movie_frame_packet in 1067-00, and func_00230A20 and func_00288830 in 1070-00.
  */
@@ -547,7 +547,7 @@ static inline void vu0_start_microprogram_1f0_vf5_vf8(const void* matrix)
  *
  * Lib's renderer does this right after vu0_start_microprogram_1f0_vf5_vf8, so I
  * think the sphere test at 0xB60 reads the view-projection matrix from vf20-vf23.
- * @see func_004D3780 and func_004D4010 in Lib.
+ * @see func_004D3780 and lib_renderer_cull_objects in Lib.
  */
 static inline void vu0_copy_vf1_vf4_to_vf20_vf23(void)
 {
@@ -577,7 +577,7 @@ static inline void vu0_load_vf24_vf27(const void* matrix)
  * when it's zero, so I think this is the view test for the sphere.
  * @param sphere 16-byte aligned centre (xyz) and radius (w).
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6).
- * @see func_004D3780 and func_004D4010 in Lib.
+ * @see func_004D3780 and lib_renderer_cull_objects in Lib.
  */
 static inline void vu0_start_microprogram_b60_vf5(const void* sphere)
 {
@@ -656,7 +656,7 @@ static inline void vu0_wait_microprogram(void)
  * with one to tell an unscaled matrix from a scaled one.
  * @param matrix 16-byte aligned matrix.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6). Lib starts it the same way in
- *      func_004D9E70 and func_0045F2B0, and 1067-00 in sphere_touches_record.
+ *      update_inverse and load_shape_pair, and 1067-00 in sphere_touches_record.
  */
 static inline void vu0_start_microprogram_7f0_rows(const void* matrix)
 {
@@ -671,7 +671,7 @@ static inline void vu0_start_microprogram_7f0_rows(const void* matrix)
  * @brief Turn the row scales the microprogram at 0x7F0 left in vf6 into their distance from one.
  *
  * Read the result with vu0_read_vf6.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf). Lib's func_004D9E70 uses it to tell an
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf). Lib's update_inverse uses it to tell an
  *      unscaled transform from a scaled one.
  */
 static inline void vu0_scale_error_vf6(void)

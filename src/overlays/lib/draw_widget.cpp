@@ -797,7 +797,7 @@ s32 LibDrawWidget::func_00463E60(u16* codes, u16 id, s32 variant)
                 codes[1] = 0x1F;
                 count += 2;
                 codes += 2;
-                sprintf_guess(number, D_00505CF8, (u8)variant);
+                sprintf(number, D_00505CF8, (u8)variant);
 
                 for (char* cursor = number; *cursor; cursor++)
                 {
@@ -1041,7 +1041,7 @@ s32 LibDrawWidget::format_number_codes(u16* codes, s32 value)
     char text[32];
     s32 count = 0;
 
-    sprintf_guess(text, D_00505CF8, value);
+    sprintf(text, D_00505CF8, value);
 
     for (char* cursor = text;; count++)
     {
@@ -1388,7 +1388,7 @@ LibNumberWidget::~LibNumberWidget()
  * @param object Numeric widget to measure.
  * @return Extent of the laid-out number.
  */
-LibTextExtent* func_00464C20(LibNumberWidget* object)
+LibTextExtent* lib_measure_number_widget(LibNumberWidget* object)
 {
     LibDrawRecord records[0x40];
     object->begin_layout(records, 0.0f);

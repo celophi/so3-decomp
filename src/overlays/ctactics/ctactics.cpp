@@ -413,7 +413,7 @@ static inline void set_widget_rectangle(LibWidget* object, float x, float y,
  * @param object Resource display to update.
  * @param scale Horizontal and vertical drawing scale.
  */
-static inline void set_resource_display_scale(ItemCreationOptionResourceDisplay* object, float scale)
+static inline void set_resource_display_scale(FieldImageResourceWidget* object, float scale)
 {
     object->animation.scale_y = scale;
     object->animation.scale_x = scale;
@@ -503,11 +503,11 @@ typedef struct TacticsGridSelectionRef
 
 extern TacticsGridSelectionRef* g_menu_runtime;
 
-extern LibWidgetColors4C5590 g_tactics_strategy_title_colors;
+extern LibPanelColors g_tactics_strategy_title_colors;
 
-extern LibWidgetColors4C5590 g_tactics_leader_title_colors;
+extern LibPanelColors g_tactics_leader_title_colors;
 
-extern LibWidgetColors4C5590 g_tactics_exit_confirm_title_colors;
+extern LibPanelColors g_tactics_exit_confirm_title_colors;
 
 /** "DUMMY", the initial text of the character name labels. */
 extern const char g_tactics_dummy_text[];
@@ -516,7 +516,7 @@ static inline bool tactics_selection_inactive(TacticsCoordinateSelector* selecti
 
 static inline u8 tactics_grid_empty(FieldGridSelector* grid);
 
-static inline void set_display_position(ItemCreationOptionResourceDisplay* display, float x, float y);
+static inline void set_display_position(FieldImageResourceWidget* display, float x, float y);
 
 static inline void refresh_formation(TacticsFormationWindow* object, s16 selected_entry);
 
@@ -560,7 +560,7 @@ static inline bool tactics_selection_inactive(TacticsCoordinateSelector* selecti
  * @param x Horizontal position.
  * @param y Vertical position.
  */
-static inline void set_display_position(ItemCreationOptionResourceDisplay* display, float x, float y)
+static inline void set_display_position(FieldImageResourceWidget* display, float x, float y)
 {
     display->rect.x = x;
     display->rect.y = y;
@@ -741,8 +741,8 @@ static inline bool initialize_selector_records(TacticsReplaceWindow* object)
         return false;
     }
 
-    memset_guess(object->character_record_buffer, 0, sizeof(TacticsCharacterRecord));
-    memset_guess(object->equipment_record_buffer, 0, sizeof(TacticsCharacterEquipment));
+    memset(object->character_record_buffer, 0, sizeof(TacticsCharacterRecord));
+    memset(object->equipment_record_buffer, 0, sizeof(TacticsCharacterEquipment));
     return true;
 }
 
@@ -911,7 +911,7 @@ s32 TacticsExitConfirmWindow::create_widgets(u32 associated, float x, float y,
     s32 code, s32 text_key)
 {
     FieldMenuWindow::create_container(associated, x, y, code);
-    LibWidgetColors4C5590 colors = g_tactics_exit_confirm_title_colors;
+    LibPanelColors colors = g_tactics_exit_confirm_title_colors;
     LibPanel* title_panel = new (0) LibPanel;
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 290.0f, 208.0f, 88.0f);
@@ -1059,7 +1059,7 @@ s32 TacticsLeaderWindow::create_widgets(u32 associated)
     }
 
     lib_panel_init_rectangle(title_panel, 1, 0.0f, 0.0f, 232.0f, 40.0f, 88.0f);
-    LibWidgetColors4C5590 colors = g_tactics_leader_title_colors;
+    LibPanelColors colors = g_tactics_leader_title_colors;
     lib_panel_set_colors(title_panel, &colors);
     lib_container_attach_widget(window_container, title_panel);
     append_panel_widget_node(&panels, title_panel);
@@ -1503,7 +1503,7 @@ s32 TacticsFormationWindow::create_widgets(u32 associated)
     lib_container_attach_widget(window_container, resource_heading);
     u8 saved_entry = g_menu_runtime->state->leader_character_id;
     u16 resource_index = 0;
-    memset_guess(character_ids, 0, 3);
+    memset(character_ids, 0, 3);
 
     for (s32 index = 0; index < 3; index++)
     {
@@ -1526,7 +1526,7 @@ s32 TacticsFormationWindow::create_widgets(u32 associated)
     label->init_text_rectangle(434.0f, heading_y, 0.0f, 0.0f,
                                static_cast<TacticsCharacterEquipment*>(record_selection->equipment)[static_cast<s16>(resource_index)].character_name, 0);
     lib_container_attach_widget(window_container, label);
-    ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
+    FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
     void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 0);
     FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 8);
     display->image_buffer = allocation;
@@ -1537,17 +1537,17 @@ s32 TacticsFormationWindow::create_widgets(u32 associated)
 
     if (character_ids[0] != 0)
     {
-        character_displays[0] = new (0) ItemCreationOptionResourceDisplay;
+        character_displays[0] = new (0) FieldImageResourceWidget;
     }
 
     if (character_ids[1] != 0)
     {
-        character_displays[1] = new (0) ItemCreationOptionResourceDisplay;
+        character_displays[1] = new (0) FieldImageResourceWidget;
     }
 
     if (character_ids[2] != 0)
     {
-        character_displays[2] = new (0) ItemCreationOptionResourceDisplay;
+        character_displays[2] = new (0) FieldImageResourceWidget;
     }
 
     FieldResourceRecord* default_record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->resources, 0));
@@ -1607,7 +1607,7 @@ TacticsFormationWindow::TacticsFormationWindow()
     character_displays[0] = 0;
     character_displays[1] = 0;
     character_displays[2] = 0;
-    memset_guess(character_ids, 0, 3);
+    memset(character_ids, 0, 3);
     selected = g_menu_runtime->state->formation;
     base_x = 0.0f;
     base_y = 0.0f;
@@ -1880,14 +1880,14 @@ u8 TacticsReplaceWindow::on_confirm()
         {
             if (source != destination_record_index)
             {
-                memset_guess(character_record_buffer, 0, sizeof(TacticsCharacterRecord));
-                memset_guess(equipment_record_buffer, 0, sizeof(TacticsCharacterEquipment));
-                memcpy_guess(character_record_buffer, &character_records[source_record_index], sizeof(TacticsCharacterRecord));
-                memcpy_guess(equipment_record_buffer, &equipment_records[source_record_index], sizeof(TacticsCharacterEquipment));
-                memcpy_guess(&character_records[source_record_index], &character_records[destination_record_index], sizeof(TacticsCharacterRecord));
-                memcpy_guess(&equipment_records[source_record_index], &equipment_records[destination_record_index], sizeof(TacticsCharacterEquipment));
-                memcpy_guess(&character_records[destination_record_index], character_record_buffer, sizeof(TacticsCharacterRecord));
-                memcpy_guess(&equipment_records[destination_record_index], equipment_record_buffer, sizeof(TacticsCharacterEquipment));
+                memset(character_record_buffer, 0, sizeof(TacticsCharacterRecord));
+                memset(equipment_record_buffer, 0, sizeof(TacticsCharacterEquipment));
+                memcpy(character_record_buffer, &character_records[source_record_index], sizeof(TacticsCharacterRecord));
+                memcpy(equipment_record_buffer, &equipment_records[source_record_index], sizeof(TacticsCharacterEquipment));
+                memcpy(&character_records[source_record_index], &character_records[destination_record_index], sizeof(TacticsCharacterRecord));
+                memcpy(&equipment_records[source_record_index], &equipment_records[destination_record_index], sizeof(TacticsCharacterEquipment));
+                memcpy(&character_records[destination_record_index], character_record_buffer, sizeof(TacticsCharacterRecord));
+                memcpy(&equipment_records[destination_record_index], equipment_record_buffer, sizeof(TacticsCharacterEquipment));
                 u8 rejected = 0;
                 u8 invalid[4] = {0};
 
@@ -1922,14 +1922,14 @@ u8 TacticsReplaceWindow::on_confirm()
 
                 if (rejected)
                 {
-                    memset_guess(character_record_buffer, 0, sizeof(TacticsCharacterRecord));
-                    memset_guess(equipment_record_buffer, 0, sizeof(TacticsCharacterEquipment));
-                    memcpy_guess(character_record_buffer, &character_records[source_record_index], sizeof(TacticsCharacterRecord));
-                    memcpy_guess(equipment_record_buffer, &equipment_records[source_record_index], sizeof(TacticsCharacterEquipment));
-                    memcpy_guess(&character_records[source_record_index], &character_records[destination_record_index], sizeof(TacticsCharacterRecord));
-                    memcpy_guess(&equipment_records[source_record_index], &equipment_records[destination_record_index], sizeof(TacticsCharacterEquipment));
-                    memcpy_guess(&character_records[destination_record_index], character_record_buffer, sizeof(TacticsCharacterRecord));
-                    memcpy_guess(&equipment_records[destination_record_index], equipment_record_buffer, sizeof(TacticsCharacterEquipment));
+                    memset(character_record_buffer, 0, sizeof(TacticsCharacterRecord));
+                    memset(equipment_record_buffer, 0, sizeof(TacticsCharacterEquipment));
+                    memcpy(character_record_buffer, &character_records[source_record_index], sizeof(TacticsCharacterRecord));
+                    memcpy(equipment_record_buffer, &equipment_records[source_record_index], sizeof(TacticsCharacterEquipment));
+                    memcpy(&character_records[source_record_index], &character_records[destination_record_index], sizeof(TacticsCharacterRecord));
+                    memcpy(&equipment_records[source_record_index], &equipment_records[destination_record_index], sizeof(TacticsCharacterEquipment));
+                    memcpy(&character_records[destination_record_index], character_record_buffer, sizeof(TacticsCharacterRecord));
+                    memcpy(&equipment_records[destination_record_index], equipment_record_buffer, sizeof(TacticsCharacterEquipment));
                     result = 3;
                 }
                 else
@@ -2202,7 +2202,7 @@ s32 TacticsReplaceWindow::create_widgets(u32 associated)
         LibNumberWidget* current_mp_value = new (0) LibNumberWidget;
         LibTextWidget* mp_separator = new (0) LibTextWidget;
         LibNumberWidget* max_mp_value = new (0) LibNumberWidget;
-        resource_displays[index] = new (0) ItemCreationOptionResourceDisplay;
+        resource_displays[index] = new (0) FieldImageResourceWidget;
 
         if (character_name_label == 0 || empty_marker == 0)
         {
@@ -2750,7 +2750,7 @@ s32 TacticsStrategyWindow::create_widgets(u32 associated)
         return 0;
     }
 
-    LibWidgetColors4C5590 colors = g_tactics_strategy_title_colors;
+    LibPanelColors colors = g_tactics_strategy_title_colors;
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 364.0f, 256.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
     append_panel_widget_node(&panels, panel);
@@ -3194,7 +3194,7 @@ s32 TacticsChangeWindow::create_widgets(u32 associated)
             label->visible = 1;
             empty->visible = 0;
             record_enabled[index] = 1;
-            ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
+            FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
             void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(character_id));
             FieldResourceRecord* record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->resources, 0));
             display->image_buffer = allocation;
@@ -3410,9 +3410,9 @@ TacticsHelpWindow::~TacticsHelpWindow()
 s32 TacticsResourceWindow::create_widgets(u32 associated)
 {
     FieldMenuWindow::create_container(associated, 16.0f, 16.0f, 20);
-    ItemCreationOptionResourceDisplay* first = new (0) ItemCreationOptionResourceDisplay;
-    ItemCreationOptionResourceDisplay* second = new (0) ItemCreationOptionResourceDisplay;
-    ItemCreationOptionResourceDisplay* third = new (0) ItemCreationOptionResourceDisplay;
+    FieldImageResourceWidget* first = new (0) FieldImageResourceWidget;
+    FieldImageResourceWidget* second = new (0) FieldImageResourceWidget;
+    FieldImageResourceWidget* third = new (0) FieldImageResourceWidget;
     void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 11);
     first->image_buffer = allocation;
     second->image_buffer = allocation;

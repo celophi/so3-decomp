@@ -16,13 +16,6 @@
 #include "overlays/lib/quaternion.h"
 #include "overlays/1067-00/field_loader.h"
 
-/** List object with its draw flags. */
-struct FieldFlagTarget : public FieldListObject
-{
-    u8 unk14[0x56];
-    u16 flags;
-};
-
 /** What a reflection part copies and how. */
 struct FieldReflectionPartState {
     s8 copy_kind : 2;
@@ -42,7 +35,7 @@ struct FieldReflectionPartState {
 
 /** One part of a reflection: the source scene entry and its copy. */
 struct FieldReflectionPart {
-    FieldFlagTarget* target;
+    LibTransform* target;
     void* handle;
     s32 index;
     FieldReflectionPartState state;
@@ -270,7 +263,7 @@ void FieldReflectionShadowModel::build_light_shadow(s32 index, void* matrix, voi
         first.y = ground_height(&first, this, plane_offset);
         second.y = ground_height(&second, this, plane_offset);
         third.y = ground_height(&third, this, plane_offset);
-        func_004CC7A0(&plane.x, &first.x, &second.x, &third.x);
+        lib_plane_from_points(&plane.x, &first.x, &second.x, &third.x);
 
         if (plane.y < 0.0f)
         {
@@ -388,7 +381,7 @@ void FieldReflectionObject::apply_blend_mode(void* arg)
     {
         if (items[i].state.is_model)
         {
-            LibColorModel* model = reinterpret_cast<LibColorModel*>(items[i].target);
+            LibColorModel* model = static_cast<LibColorModel*>(items[i].target);
 
             if (model->type_id == REFLECTION_SHADOW_MODEL_TYPE)
             {
@@ -414,15 +407,15 @@ void FieldReflectionObject::set_models_visible(u8 enable)
     {
         if (items[i].state.is_model && items[i].state.mode())
         {
-            FieldFlagTarget* target = items[i].target;
+            LibTransform* target = items[i].target;
 
             if (enable)
             {
-                target->flags &= ~LIB_DRAW_HIDDEN;
+                target->draw_flags &= ~LIB_DRAW_HIDDEN;
             }
             else
             {
-                target->flags |= LIB_DRAW_HIDDEN;
+                target->draw_flags |= LIB_DRAW_HIDDEN;
             }
         }
     }
@@ -443,11 +436,11 @@ void set_reflection_visible(FieldReflectionObject* object, u8 value)
         {
             if (value)
             {
-                item->target->flags &= ~LIB_DRAW_HIDDEN;
+                item->target->draw_flags &= ~LIB_DRAW_HIDDEN;
             }
             else
             {
-                item->target->flags |= LIB_DRAW_HIDDEN;
+                item->target->draw_flags |= LIB_DRAW_HIDDEN;
             }
         }
     }
@@ -483,7 +476,7 @@ s32 FieldReflectionObject::update_reflection()
     {
         FieldUpdateList* list = &static_cast<FieldMapShapeChannel*>(focus->shape_channel)->mirror_nodes;
         FieldPlaneShapeNode* node = reinterpret_cast<FieldPlaneShapeNode*>(list);
-        LibTransform* source = static_cast<LibTransform*>(source_object->transform);
+        LibTransform* source = source_object->transform;
 
         if (!source)
         {
@@ -522,7 +515,7 @@ s32 FieldReflectionObject::update_reflection()
                 {
                     if (items[i].state.is_model)
                     {
-                        items[i].target->flags &= ~LIB_DRAW_HIDDEN;
+                        items[i].target->draw_flags &= ~LIB_DRAW_HIDDEN;
                     }
                 }
 
@@ -563,11 +556,11 @@ s32 FieldReflectionObject::update_reflection()
                     break;
                 }
 
-                static_cast<LibTransformOwner*>(transform)->set_orientation(
+                transform->set_orientation(
                     reinterpret_cast<const LibVector4*>(&rotation));
-                static_cast<LibTransformOwner*>(transform)->set_translation_vector(
+                transform->set_translation_vector(
                     reinterpret_cast<const LibVector4*>(&position));
-                static_cast<LibTransformOwner*>(transform)->set_scale_vector(
+                transform->set_scale_vector(
                     reinterpret_cast<const LibVector4*>(&scale));
             }
 
@@ -584,14 +577,14 @@ s32 FieldReflectionObject::update_reflection()
                     {
                     case 1:
                         const LibMatrix44Value& matrix = hit->mirror_matrix;
-                        reinterpret_cast<FieldReflectionShadowModel*>(item->target)->mirror_matrix.set(matrix);
+                        static_cast<FieldReflectionShadowModel*>(item->target)->mirror_matrix.set(matrix);
                         break;
                     }
                 }
                 else
                 {
                     FieldExtraMatrixTransform* copy;
-                    FieldExtraMatrixTransform* target = reinterpret_cast<FieldExtraMatrixTransform*>(item->target);
+                    FieldExtraMatrixTransform* target = static_cast<FieldExtraMatrixTransform*>(item->target);
 
                     if (target)
                     {
@@ -600,7 +593,7 @@ s32 FieldReflectionObject::update_reflection()
                         if (copy && !item->state.is_physique)
                         {
                             target->unk20c = copy->unk20c;
-                            func_004DA050(target, copy->unk200);
+                            lib_transform_set_visibility(target, copy->unk200);
                             target->set_translation_vector(&copy->translation);
                             target->set_orientation(&copy->orientation);
                             target->set_scale_vector(&copy->scale);
@@ -622,7 +615,7 @@ s32 FieldReflectionObject::update_reflection()
         {
             if (items[i].state.is_model)
             {
-                items[i].target->flags |= LIB_DRAW_HIDDEN;
+                items[i].target->draw_flags |= LIB_DRAW_HIDDEN;
             }
         }
 
@@ -680,7 +673,7 @@ s32 FieldReflectionObject::add_entry_tree(LibEntryManager* manager, void* handle
     }
 
     items[count].handle = handle;
-    items[count].target = reinterpret_cast<FieldFlagTarget*>(new (0) FieldExtraMatrixTransform);
+    items[count].target = new (0) FieldExtraMatrixTransform;
     items[count].index = index;
     s32 children = lib_get_entry_child_count(manager, items[count].index);
     count++;
@@ -756,7 +749,7 @@ void FieldReflectionObject::build_items(FieldObject* source)
     s32 count_entry_descendants(void* object, LibEntryManager* manager, s32 entry);
 
     source_object = source;
-    LibEntryManager* manager = static_cast<LibEntryManager*>(source_object->scene);
+    LibEntryManager* manager = source_object->scene;
     count = count_entry_descendants(this, manager, 0) + 1;
 
     if (count == 0)
@@ -792,7 +785,7 @@ void FieldReflectionObject::build_items(FieldObject* source)
             {
                 if (items[i].target)
                 {
-                    items[i].target->release();
+                    items[i].target->destroy();
                     items[i].target = 0;
                 }
 
@@ -831,7 +824,7 @@ void FieldReflectionObject::build_items(FieldObject* source)
 
                 model->unk797_0 = 1;
                 model->header_dirty = 1;
-                items[i].target = reinterpret_cast<FieldFlagTarget*>(model);
+                items[i].target = model;
                 items[i].state.is_model = 1;
                 break;
             }
@@ -851,7 +844,7 @@ void FieldReflectionObject::build_items(FieldObject* source)
 
                 if (items[i].target)
                 {
-                    items[i].target->release();
+                    items[i].target->destroy();
                     items[i].target = 0;
                 }
             }
@@ -862,19 +855,19 @@ void FieldReflectionObject::build_items(FieldObject* source)
     {
         if (items[i].handle && items[i].target)
         {
-            LibModel* model = reinterpret_cast<LibModel*>(items[i].target);
+            LibModel* model = static_cast<LibModel*>(items[i].target);
             model->transform_dirty = 1;
             model->matrix_ready = 0;
             model->unk51 = 0;
 
             if (i == 0)
             {
-                reinterpret_cast<LibModel*>(items[0].target)->parent_transform = 0;
+                static_cast<LibModel*>(items[0].target)->parent_transform = 0;
             }
             else
             {
-                reinterpret_cast<LibModel*>(items[i].target)->parent_transform =
-                    static_cast<LibTransform*>(transform);
+                static_cast<LibModel*>(items[i].target)->parent_transform =
+                    transform;
                 s32 j;
                 LibTransform* parent = static_cast<LibModel*>(items[i].handle)->parent_transform;
 
@@ -884,8 +877,8 @@ void FieldReflectionObject::build_items(FieldObject* source)
                     {
                         if (parent == items[j].handle)
                         {
-                            reinterpret_cast<LibModel*>(items[i].target)->parent_transform =
-                                reinterpret_cast<LibModel*>(items[j].target);
+                            static_cast<LibModel*>(items[i].target)->parent_transform =
+                                static_cast<LibModel*>(items[j].target);
                             break;
                         }
                     }
@@ -906,8 +899,8 @@ void FieldReflectionObject::build_items(FieldObject* source)
                         if (items[j].handle && items[j].target &&
                             items[j].handle == static_cast<LibShadowModelCopy*>(items[i].handle)->caster)
                         {
-                            LibModel* linked = reinterpret_cast<LibModel*>(items[j].target);
-                            reinterpret_cast<LibShadowModelCopy*>(items[i].target)->caster = linked;
+                            LibModel* linked = static_cast<LibModel*>(items[j].target);
+                            static_cast<LibShadowModelCopy*>(items[i].target)->caster = linked;
                             linked->shadow_count++;
                             break;
                         }
@@ -920,8 +913,8 @@ void FieldReflectionObject::build_items(FieldObject* source)
                         if (items[j].handle && items[j].target &&
                             items[j].handle == static_cast<LibShadowModel*>(items[i].handle)->caster)
                         {
-                            LibModel* linked = reinterpret_cast<LibModel*>(items[j].target);
-                            reinterpret_cast<LibShadowModel*>(items[i].target)->caster = linked;
+                            LibModel* linked = static_cast<LibModel*>(items[j].target);
+                            static_cast<LibShadowModel*>(items[i].target)->caster = linked;
                             linked->shadow_count++;
                             break;
                         }
@@ -970,7 +963,7 @@ void FieldReflectionObject::release()
     {
         if (items[i].target)
         {
-            items[i].target->release();
+            items[i].target->destroy();
             items[i].target = 0;
         }
     }

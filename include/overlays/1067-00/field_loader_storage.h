@@ -33,8 +33,8 @@ struct FieldLoaderStorage
     /** @brief Clear the retained commands and positions and reset the battle setup. */
     FieldLoaderStorage()
     {
-        memset_guess(commands, 0, sizeof(commands));
-        memset_guess(positions, 0, sizeof(positions));
+        memset(commands, 0, sizeof(commands));
+        memset(positions, 0, sizeof(positions));
         position_count = 0;
         command_count = 0;
         battle_result = 0;
@@ -47,8 +47,8 @@ struct FieldLoaderStorage
     /** @brief Clear the commands and positions, and reset the battle setup. */
     void reset()
     {
-        memset_guess(commands, 0, sizeof(commands));
-        memset_guess(positions, 0, sizeof(positions));
+        memset(commands, 0, sizeof(commands));
+        memset(positions, 0, sizeof(positions));
         position_count = 0;
         command_count = 0;
         battle_result = 0;

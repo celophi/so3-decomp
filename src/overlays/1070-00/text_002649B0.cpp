@@ -181,9 +181,9 @@ void FieldParticleEffect::claim_grey_cells(const LibVector4* position, s32 count
         if (image_model->claim_cell(position, &cell, &index) != -1)
         {
             float shade = resident_random_range(0x80, 0xFF);
-            reinterpret_cast<FieldVec4A&>(cell->unk20) = FieldVec4A(shade, shade, shade, 24.0f);
-            static_cast<LibClass174218*>(cell)->unk60 = strength;
-            static_cast<LibClass174218*>(cell)->unk64 = 0.01f * resident_random_range(50, 100);
+            reinterpret_cast<FieldVec4A&>(cell->color) = FieldVec4A(shade, shade, shade, 24.0f);
+            static_cast<LibGridFadingCell*>(cell)->unk60 = strength;
+            static_cast<LibGridFadingCell*>(cell)->unk64 = 0.01f * resident_random_range(50, 100);
         }
     }
 }

@@ -37,7 +37,7 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/screen_strip_vu0.h"
 
-class LibCameraContext;
+class LibDisplay;
 
 extern u64 D_001B6560;
 
@@ -119,7 +119,7 @@ extern float D_001B6554;
 void LibClass174840::build_packet(const void* matrix, void* context)
 {
     const LibCamera* camera = static_cast<const LibCamera*>(matrix);
-    D_001B655C = unk9d;
+    g_frame_capture_mode = unk9d;
 
     if (!unk9c)
     {
@@ -134,23 +134,23 @@ void LibClass174840::build_packet(const void* matrix, void* context)
     words[0] = 0x06008000;
     u32* tag = words + 1;
     owner = static_cast<LibRenderer*>(g_renderer);
-    LibDisplayArea* area = &static_cast<LibCameraContext*>(unk94)->display_area;
-    LibTextureRequest request;
+    LibDisplayArea* area = &static_cast<LibDisplay*>(unk94)->display_area;
+    LibImageInfo request;
 
     switch (unk9d)
     {
     case 0:
-        request.size = area->width * ((area->height + 63) & ~63) * 2;
+        request.data_size = area->width * ((area->height + 63) & ~63) * 2;
         request.width = area->width;
         request.height = area->height;
         break;
     case 1:
-        request.size = 0x80000;
+        request.data_size = 0x80000;
         request.width = 0x200;
         request.height = 0x200;
         break;
     case 2:
-        request.size = 0x80000;
+        request.data_size = 0x80000;
         request.width = 0x200;
         request.height = 0x100;
         break;
@@ -190,7 +190,7 @@ void LibClass174840::build_packet(const void* matrix, void* context)
         break;
     }
 
-    g_texture_cache->release_area_end(request.size);
+    g_texture_cache->release_area_end(request.data_size);
     g_texture_cache->stamp = 2;
     u32 address = g_texture_cache->find_texture(&request, LIB_TEXTURE_TAG_LATF, 1, 0, 0, 1, 0);
 
@@ -223,8 +223,8 @@ void LibClass174840::build_packet(const void* matrix, void* context)
 
     if (camera != 0)
     {
-        offset_x = -16.0f * camera->unk3e0;
-        offset_y = -16.0f * camera->unk3e4;
+        offset_x = -16.0f * camera->screen_shift_x;
+        offset_y = -16.0f * camera->screen_shift_y;
     }
 
     cursor[10] = (s64)(((GS_COORDINATE_CENTRE - (area->width >> 1)) << 4) + offset_x) |
@@ -250,8 +250,8 @@ void LibClass174840::build_packet(const void* matrix, void* context)
     *cursor++ = GS_REGISTER_TEST_1;
     *cursor++ = unk9d == 0 ? 1ULL : 0x61ULL;
     *cursor++ = GS_REGISTER_TEX1_1;
-    u32 base = (u32)(static_cast<LibCameraContext*>(unk94)->func_004DBC70() << 13) >> 8;
-    *cursor++ = (s64)(s32)(area->unk10 << 20 | (base | (area->width / 64) << 14) | 0x28000000) |
+    u32 base = (u32)(static_cast<LibDisplay*>(unk94)->func_004DBC70() << 13) >> 8;
+    *cursor++ = (s64)(s32)(area->pixel_format << 20 | (base | (area->width / 64) << 14) | 0x28000000) |
                 (0x8000ULL << 16 | 2ULL << 32);
     *cursor++ = GS_REGISTER_TEX0_1;
     *cursor++ = 0x116;
@@ -334,7 +334,7 @@ void LibClass174840::build_packet(const void* matrix, void* context)
         reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register0 = GIF_REGISTER_XYZ2;
         cursor++;
         s32 right = ((0x7FF - area->width / 2) + request.width) << 4;
-        s32 bottom = ((0x7FF - area->height / 2) + (u16)request.height) << 4;
+        s32 bottom = ((0x7FF - area->height / 2) + request.height) << 4;
         u64 near_left = ((s64)left | (s64)top << 16) | (u64)1 << 32;
         u64 near_right = ((s64)right | (s64)top << 16) | (u64)1 << 32;
         cursor[0] = near_left;
@@ -353,15 +353,15 @@ void LibClass174840::build_packet(const void* matrix, void* context)
     *cursor++ = GS_REGISTER_TEX1_1;
     *cursor++ = 0;
     *cursor++ = GS_REGISTER_TEXFLUSH;
-    *cursor++ = static_cast<LibCameraContext*>(unk94)->func_004DBCA0(0);
+    *cursor++ = static_cast<LibDisplay*>(unk94)->func_004DBCA0(0);
     *cursor++ = GS_REGISTER_FRAME_1;
-    *cursor++ = static_cast<LibCameraContext*>(unk94)->func_004DBCA0(1);
+    *cursor++ = static_cast<LibDisplay*>(unk94)->func_004DBCA0(1);
     *cursor++ = GS_REGISTER_ZBUF_1;
-    *cursor++ = static_cast<LibCameraContext*>(unk94)->func_004DBCA0(2);
+    *cursor++ = static_cast<LibDisplay*>(unk94)->func_004DBCA0(2);
     *cursor++ = GS_REGISTER_XYOFFSET_1;
-    *cursor++ = static_cast<LibCameraContext*>(unk94)->func_004DBCA0(3);
+    *cursor++ = static_cast<LibDisplay*>(unk94)->func_004DBCA0(3);
     *cursor++ = GS_REGISTER_SCISSOR_1;
-    *cursor++ = static_cast<LibCameraContext*>(unk94)->func_004DBCA0(4);
+    *cursor++ = static_cast<LibDisplay*>(unk94)->func_004DBCA0(4);
     *cursor++ = GS_REGISTER_TEST_1;
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
     qwc = resident_packet_end_unmask_path3(packet);

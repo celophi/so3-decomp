@@ -5,10 +5,10 @@
 #include "overlays/lib/save_data.h"
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/selection_widgets.h"
+#include "overlays/lib/panel.h"
 
-class FieldPanelTransform;
 class LibScissorWidget;
-class LibCameraContext;
+class LibDisplay;
 class LibContainer;
 class LibDrawBuffer;
 class LibListObject;
@@ -41,14 +41,6 @@ typedef struct FieldCreditsLineFade
  * @param settings Settings record to initialize.
  */
 void reset_draw_settings(struct LibDrawSettings* settings);
-
-/**
- * @brief Attach the panel and allocate the transform's packet.
- * @param object Transform to set up.
- * @param panel Owning panel.
- * @return 1 when the packet was allocated, else 0.
- */
-s32 attach_panel(FieldPanelTransform* object, LibPanel* panel);
 
 /**
  * Field object with vtable D_15BA10 in main data: it checks both memory cards for saves, then runs the script's
@@ -139,7 +131,7 @@ public:
 class FieldCredits : public LibListObject
 {
 public:
-    FieldCredits(LibCameraContext* display);
+    FieldCredits(LibDisplay* display);
 
     virtual ~FieldCredits();
 
@@ -260,7 +252,7 @@ public:
     u8 music_version;
     u8 unk1cfd[3];
     LibSystemSettings* settings;
-    LibCameraContext* display;
+    LibDisplay* display;
     ResidentResourceHeader* resource;
     u8* text_buffer;
     u8* texture_buffer;
@@ -282,45 +274,6 @@ public:
     u8 stepped;
     u8 unk1d47;
     s32 unk1d48;
-};
-
-/** A lib panel's transform: draws the panel's packet on VIF1 and destroys itself once the panel lets go. */
-class FieldPanelTransform : public LibTransformOwner, public DmaSubmission
-{
-public:
-    FieldPanelTransform();
-
-    /** @brief Free the packet buffer. */
-    virtual ~FieldPanelTransform();
-
-    /** @brief Destroy the transform once the panel has let go of it. */
-    virtual void update();
-
-    /** @brief Queue the object's DMA submission. */
-    virtual void render();
-
-    /** @brief Draw in bucket 2. */
-    virtual void set_default_draw_bucket();
-
-    virtual void build_packet(const void* matrix, void* context);
-
-    /**
-     * @brief Finish the object's packet.
-     * @param channel DMA channel; unused.
-     */
-    virtual void complete_dma(u32 channel);
-
-    /**
-     * @brief Send the packet to channel 1 (VIF1) in normal mode.
-     * @param channel DMA channel; unused.
-     */
-    virtual void submit_dma(u32 channel);
-
-    FieldGsPacket* packet;
-    u32 quadwords;
-    LibPanel* panel;
-    u8 pending;
-    u8 unka1[0xF];
 };
 
 #endif

@@ -95,7 +95,7 @@ void LibClass171DA0::draw()
         LibContainer* owner = container;
         LibCallbackTransform& transform = *owner;
 
-        func_004535B0(&animation, &cursor, &transform.translation, transform.depth + depth_offset, owner->alpha, 0);
+        lib_write_animation_quad(&animation, &cursor, &transform.translation, transform.depth + depth_offset, owner->alpha, 0);
         *packet_tag = DMA_TAG((reinterpret_cast<u32>(cursor) - reinterpret_cast<u32>(packet_tag) - LIB_DRAW_QWORD_SIZE) / LIB_DRAW_QWORD_SIZE, DMA_TAG_ID_END, 0);
         packet_ready = 1;
         needs_redraw = 1;

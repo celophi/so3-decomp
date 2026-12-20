@@ -11,13 +11,13 @@ extern "C" {
  * @brief Accept the allocator lock request without locking.
  * @param lock Allocator lock context.
  */
-void __malloc_lock_guess(void* lock);
+void __malloc_lock(void* lock);
 
 /**
  * @brief Accept the allocator unlock request without unlocking.
  * @param lock Allocator lock context.
  */
-void __malloc_unlock_guess(void* lock);
+void __malloc_unlock(void* lock);
 
 /**
  * @brief Copy bytes between memory ranges.
@@ -26,7 +26,7 @@ void __malloc_unlock_guess(void* lock);
  * @param size Number of bytes to copy.
  * @return Destination pointer.
  */
-void* memcpy_guess(void* destination, const void* source, u32 size);
+void* memcpy(void* destination, const void* source, u32 size);
 
 /**
  * @brief Fill a destination range with the low byte of a value.
@@ -35,7 +35,7 @@ void* memcpy_guess(void* destination, const void* source, u32 size);
  * @param size Number of bytes to fill.
  * @return The original destination pointer.
  */
-void* memset_guess(void* destination, s32 value, u32 size);
+void* memset(void* destination, s32 value, u32 size);
 
 /**
  * @brief Resize an allocation through the default C allocator.
@@ -51,7 +51,7 @@ void* func_0013B858(void* memory, u32 size);
  * @param format Printf-style format string.
  * @return Result returned by the resident formatter.
  */
-s32 sprintf_guess(char* destination, const char* format, ...);
+s32 sprintf(char* destination, const char* format, ...);
 
 /**
  * @brief Print formatted text to standard output (newlib printf).

@@ -9,15 +9,18 @@
 #include "sdk/main/libdma_0012B2C8.h"
 #include "overlays/lib/model_base.h"
 
-/** Transform owner with an intrusive list and DMA notification interface. */
-class LibClass178FC0 : public LibSecondPassTransform, public LibUpdateList, public LibDmaCallbacks
+/**
+ * Second-pass transform owner that builds one packet per camera from its listed nodes: it loads the camera's screen
+ * matrix into VU0, sets ZBUF_2 to the camera's depth buffer and lets each node add its GS register data.
+ */
+class LibPacketList : public LibSecondPassTransform, public LibUpdateList, public LibDmaCallbacks
 {
 public:
     /** @brief Start with type ID 0x200 and no packet buffer. */
-    LibClass178FC0();
+    LibPacketList();
 
     /** @brief Delete the packet buffer. */
-    virtual ~LibClass178FC0();
+    virtual ~LibPacketList();
 
     /** @brief Update the listed nodes. */
     virtual void update();
@@ -51,7 +54,7 @@ public:
 
     const class LibCamera* camera;
     void* context;
-    LibPacketBuffer* unk114;
+    LibPacketBuffer* packet;
 };
 
 #endif

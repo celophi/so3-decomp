@@ -88,7 +88,7 @@ void FieldLightingTask::apply_lighting(void* target)
         {
             if (enable)
             {
-                func_004A29D0(model);
+                lib_model_set_part_markers(model);
                 model->light_mask |= 0x80000000;
 
                 if (!flag_saved)
@@ -109,7 +109,7 @@ void FieldLightingTask::apply_lighting(void* target)
             }
             else
             {
-                func_004A2370(model);
+                lib_model_clear_part_markers(model);
                 model->light_mask &= 0x7FFFFFFF;
 
                 if (!flag_saved)
@@ -194,7 +194,7 @@ void FieldNamedActor::set_model_draw_flag(void* target)
  * @param target Scene entry handle to start from.
  * @param color_factor Colour factor to set.
  */
-void FieldNamedActorModels::set_base_color_factor(void* target, const void* color_factor)
+void FieldNamedActor::set_base_color_factor(void* target, const void* color_factor)
 {
     LibScene* scene = static_cast<LibScene*>(g_field_context_ref->context->loader->current_object->scene);
     s32 index = lib_find_entry_index(scene, target);
@@ -228,7 +228,7 @@ void FieldNamedActorModels::set_base_color_factor(void* target, const void* colo
  * @param object Actor.
  * @param color_factor Colour factor to set.
  */
-static inline void apply_color_factor(FieldNamedActorModels* object, const void* color_factor)
+static inline void apply_color_factor(FieldNamedActor* object, const void* color_factor)
 {
     FieldObject* current = g_field_context_ref->context->loader->current_object;
 
@@ -242,7 +242,7 @@ static inline void apply_color_factor(FieldNamedActorModels* object, const void*
  * @brief Set the base colour factor of the actor's models while the current field object is loaded.
  * @param color_factor Colour factor to set.
  */
-void FieldNamedActorModels::set_models_color_factor(const void* color_factor)
+void FieldNamedActor::set_models_color_factor(const void* color_factor)
 {
     apply_color_factor(this, color_factor);
 }
@@ -458,9 +458,9 @@ void FieldNamedActor::run_wake_script()
  */
 void FieldNamedActor::on_water_entry(const FieldVec4A* position, float level)
 {
-    if (g_field_class_155f30 != 0)
+    if (g_falling_dust_effect != 0)
     {
-        static_cast<FieldParticleEffect*>(g_field_class_155f30)->claim_grey_cells(reinterpret_cast<const LibVector4*>(position), 1, level);
+        static_cast<FieldParticleEffect*>(g_falling_dust_effect)->claim_grey_cells(reinterpret_cast<const LibVector4*>(position), 1, level);
     }
 }
 
@@ -821,7 +821,7 @@ void FieldNamedActor::update()
             {
                 const float blink = (s32)blink_time % 32 > 16 ? 1.0f : 0.5f;
                 FieldVec4B color = FieldVec4B(1.0f, 1.0f, 1.0f, 1.0f) * blink + FieldVec4B(1.0f, 1.0f, 1.0f, 1.0f);
-                apply_color_factor(reinterpret_cast<FieldNamedActorModels*>(this), &color);
+                apply_color_factor(this, &color);
             }
         }
 
@@ -991,10 +991,9 @@ inline void* find_first_model_node(void* object, void* node)
  *        models get the inverse colour.
  * @param target Scene entry handle to start from.
  */
-void FieldNamedActorModels::apply_model_colors(void* target)
+void FieldNamedActor::apply_model_colors(void* target)
 {
     char name[32];
-    FieldNamedActor* actor = reinterpret_cast<FieldNamedActor*>(this);
     LibScene* scene = static_cast<LibScene*>(g_field_context_ref->context->loader->current_object->scene);
     s32 index = lib_find_entry_index(scene, target);
 
@@ -1009,15 +1008,14 @@ void FieldNamedActorModels::apply_model_colors(void* target)
 
             if (strncmp(name, g_sblock_name_prefix, 6) == 0 || strncmp(name, g_shadow_name_prefix, 6) == 0 || strncmp(name, g_pbdel_name_prefix, 5) == 0)
             {
-                FieldVec4A inverse(1.0f / actor->color.x, 1.0f / actor->color.y, 1.0f / actor->color.z,
-                                   1.0f / actor->color.w);
+                FieldVec4A inverse(1.0f / color.x, 1.0f / color.y, 1.0f / color.z, 1.0f / color.w);
 
                 copy_vector(&model->color_modulation, reinterpret_cast<const LibVector4*>(&inverse));
                 model->update_combined_color_factor();
             }
             else
             {
-                copy_vector(&model->color_modulation, reinterpret_cast<const LibVector4*>(&actor->color));
+                copy_vector(&model->color_modulation, reinterpret_cast<const LibVector4*>(&color));
                 model->update_combined_color_factor();
             }
         }
@@ -1032,14 +1030,14 @@ void FieldNamedActorModels::apply_model_colors(void* target)
 }
 
 /**
- * @brief FieldNamedActor's blend mode handler: store a new blend mode and apply it down the model tree.
- * @param blend_mode New blend mode, or -1 to keep the current one.
+ * @brief Store a new blend mode and apply it down the model tree.
+ * @param arg Blend mode, or -1 to keep the current one.
  */
-void FieldNamedActorModels::apply_blend_mode(s32 blend_mode)
+void FieldNamedActor::apply_blend_mode(void* arg)
 {
-    if (blend_mode != -1)
+    if ((s32)arg != -1)
     {
-        this->blend_mode = blend_mode;
+        blend_mode = (u32)arg;
     }
 
     if (transform != 0)
@@ -1113,7 +1111,7 @@ void FieldNamedActor::reset_to_initial_pose(s32 clear_commands)
     }
 
     start_color_fade(0.0f, FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f), 0);
-    apply_color_factor(reinterpret_cast<FieldNamedActorModels*>(this), &FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f));
+    apply_color_factor(this, &FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f));
     set_shape_masks(shape_root, saved_shape_mask_0, saved_shape_mask_1);
 
     if (lighting_on)
@@ -1131,7 +1129,7 @@ void FieldNamedActor::reset_to_initial_pose(s32 clear_commands)
 
     awake_draw_flag = 0;
     set_model_draw_flag(transform);
-    static_cast<LibTransformOwner*>(transform)->update_transform_matrix();
+    transform->update_transform_matrix();
     lib_transform_vector(transform_matrix, &local_centre, get_position());
     model_flag_cleared = 0;
     set_model_hidden(transform, 1, false);
@@ -1185,7 +1183,7 @@ s32 FieldNamedActor::reload()
     }
 
     LibOrientedTransform* entry =
-        static_cast<LibOrientedTransform*>(lib_find_named_entry(static_cast<LibEntryManager*>(current->scene), name));
+        static_cast<LibOrientedTransform*>(lib_find_named_entry(current->scene, name));
     FieldShapeDescriptor* record = find_name_record(reinterpret_cast<FieldShapeAttributes**>(current->shape_channel));
 
     if (entry == 0 || record == 0)
@@ -1229,7 +1227,7 @@ s32 FieldNamedActor::reload()
  */
 static inline LibOrientedTransform* find_named_transform(FieldMapObject* current, const char* name)
 {
-    return static_cast<LibOrientedTransform*>(lib_find_named_entry(static_cast<LibEntryManager*>(current->scene), name));
+    return static_cast<LibOrientedTransform*>(lib_find_named_entry(current->scene, name));
 }
 
 /**
@@ -1243,7 +1241,7 @@ static inline LibOrientedTransform* find_named_transform(FieldMapObject* current
  */
 s32 FieldNamedActor::bind_scene_entry(const char* name, float body_friction, u32 settings, float lifetime)
 {
-    strncpy_guess(this->name, name, 0x10);
+    strncpy(this->name, name, 0x10);
     this->name[16] = 0;
     FieldMapObject* current = current_map_object();
     LibOrientedTransform* entry = find_named_transform(current, this->name);
@@ -1273,12 +1271,12 @@ s32 FieldNamedActor::bind_scene_entry(const char* name, float body_friction, u32
  */
 FieldVec4B FieldNamedActor::world_bounding_sphere()
 {
-    if (!static_cast<LibTransform*>(this->transform)->matrix_ready)
+    if (!this->transform->matrix_ready)
     {
-        static_cast<LibTransform*>(this->transform)->update_transform_matrix();
+        this->transform->update_transform_matrix();
     }
 
-    LibTransform* transform = static_cast<LibTransform*>(this->transform);
+    LibTransform* transform = this->transform;
     FieldVec4B sphere;
     sphere.x = transform->base_transform.m[0][3];
     sphere.y = transform->base_transform.m[1][3];
@@ -1307,7 +1305,7 @@ FieldNamedActor::FieldNamedActor()
     initial_pose_saved = 0;
     break_flag = -1;
     lighting_task = 0;
-    memset_guess(linked_actors, 0, sizeof(linked_actors));
+    memset(linked_actors, 0, sizeof(linked_actors));
     type_flags |= FIELD_TYPE_NAMED_ACTOR;
 }
 

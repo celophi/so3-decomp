@@ -267,18 +267,18 @@ void LibLightPointerList::transform_into(LibTransform* source)
         source->unk20e_0 = true;
         source->unk20e_1 = 0;
         ee_transpose_matrix(&source->transposed_transform, &source->transform);
-        source->func_004D9E70();
+        source->update_inverse();
     }
     else if (!source->unk20e_0)
     {
         source->unk20e_0 = 1;
         source->unk20e_1 = 0;
         ee_transpose_matrix(&source->transposed_transform, &source->transform);
-        source->func_004D9E70();
+        source->update_inverse();
     }
-    else if (!source->unk20e_2)
+    else if (!source->inverse_current)
     {
-        source->func_004D9E70();
+        source->update_inverse();
     }
 
     const LibMatrix44Value* inverse = &source->inverse_transform;

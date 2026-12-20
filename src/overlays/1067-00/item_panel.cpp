@@ -244,7 +244,7 @@ static inline void reset_entry_timer(FieldItemPanel* object)
     flags &= ~DROP_CHAIN_ACTIVE;
     entry->flags[9] = flags;
     object->slide_x = PANEL_HIDDEN_X;
-    memset_guess(entry->fixed.recent_maps, 0, sizeof(entry->fixed.recent_maps));
+    memset(entry->fixed.recent_maps, 0, sizeof(entry->fixed.recent_maps));
 }
 
 void FieldItemPanel::release_lib_container()
@@ -401,7 +401,7 @@ struct FieldItemPanelPiece
 
 extern const FieldItemPanelCell g_item_panel_cells[];
 extern FieldItemPanelPiece g_item_panel_pieces[];
-extern FieldVec4A D_0050CAD0;
+extern FieldVec4A g_lib_negative_z_normal;
 
 /**
  * @brief Fill draw settings with the defaults for a triangle strip.
@@ -653,7 +653,7 @@ void FieldItemPanel::update()
 
     if (!active)
     {
-        memset_guess(history, 0, sizeof(entry->fixed.recent_maps));
+        memset(history, 0, sizeof(entry->fixed.recent_maps));
         shown_count = 0;
         map_area = -1;
         reset_entry_timer(this);
@@ -673,7 +673,7 @@ void FieldItemPanel::update()
         if (test_script_flag(script, FIELD_FLAG_DROP_PANEL) && *timer <= 0.0f)
         {
             clear_timer_flag(entry);
-            memset_guess(history, 0, sizeof(entry->fixed.recent_maps));
+            memset(history, 0, sizeof(entry->fixed.recent_maps));
             u32 reward_flag;
             s32 reward_message;
 
@@ -899,10 +899,10 @@ void FieldItemPanel::update()
     }
 
     lib_draw_buffer_begin_primitive(buffer, 4);
-    add_panel_vertex(buffer, FieldVec4A(-290.0f + slide_x, -138.0f, 0.0f, 1.0f), D_0050CAD0, 0, color);
-    add_panel_vertex(buffer, FieldVec4A(-290.0f + length + slide_x, -138.0f, 0.0f, 1.0f), D_0050CAD0, 0, color);
-    add_panel_vertex(buffer, FieldVec4A(-290.0f + slide_x, -133.0f, 0.0f, 1.0f), D_0050CAD0, 0, color);
-    add_panel_vertex(buffer, FieldVec4A(-290.0f + length + slide_x, -133.0f, 0.0f, 1.0f), D_0050CAD0, 0, color);
+    add_panel_vertex(buffer, FieldVec4A(-290.0f + slide_x, -138.0f, 0.0f, 1.0f), g_lib_negative_z_normal, 0, color);
+    add_panel_vertex(buffer, FieldVec4A(-290.0f + length + slide_x, -138.0f, 0.0f, 1.0f), g_lib_negative_z_normal, 0, color);
+    add_panel_vertex(buffer, FieldVec4A(-290.0f + slide_x, -133.0f, 0.0f, 1.0f), g_lib_negative_z_normal, 0, color);
+    add_panel_vertex(buffer, FieldVec4A(-290.0f + length + slide_x, -133.0f, 0.0f, 1.0f), g_lib_negative_z_normal, 0, color);
     LibModel* object = model;
     lib_draw_buffer_end(buffer, 1, 50000.0f, 1);
 

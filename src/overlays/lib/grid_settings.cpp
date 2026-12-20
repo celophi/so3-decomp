@@ -96,7 +96,7 @@ LibClass175690::~LibClass175690()
 }
 
 /** @brief Destroy the grid. */
-LibClass175830::~LibClass175830()
+LibSceneKind4Particles80::~LibSceneKind4Particles80()
 {
 }
 
@@ -439,12 +439,12 @@ void RowFillOwner::func_0047A130(RowFillCell* cell, RowFillElement* row, s32 ind
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool copy_secondary_vector = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         copy_secondary_vector = true;
     }
@@ -459,7 +459,7 @@ void RowFillOwner::func_0047A130(RowFillCell* cell, RowFillElement* row, s32 ind
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -491,18 +491,18 @@ void RowFillOwner::func_0047A130(RowFillCell* cell, RowFillElement* row, s32 ind
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = source_cell->unk20;
+                    row->color = source_cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -510,7 +510,7 @@ void RowFillOwner::func_0047A130(RowFillCell* cell, RowFillElement* row, s32 ind
         }
         else
         {
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -519,18 +519,18 @@ void RowFillOwner::func_0047A130(RowFillCell* cell, RowFillElement* row, s32 ind
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = cell->unk20;
+                    row->color = cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -539,18 +539,18 @@ void RowFillOwner::func_0047A130(RowFillCell* cell, RowFillElement* row, s32 ind
     }
     else
     {
-        s32 count = unk10 - 1;
+        s32 count = columns - 1;
 
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (copy_secondary_vector)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -567,30 +567,30 @@ void RowFillOwner::func_0047A540(RowFillCell* cell, RowFillElement* row, s32 ind
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool blend = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         blend = true;
     }
 
-    s32 count = unk10 - 1;
+    s32 count = columns - 1;
 
     if (source == 0)
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -598,14 +598,14 @@ void RowFillOwner::func_0047A540(RowFillCell* cell, RowFillElement* row, s32 ind
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = *source;
+            row->position = *source;
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -886,12 +886,12 @@ void RowFillOwner::func_0047A890(RowFillCell* cell, RowFillElement* row, s32 ind
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool copy_secondary_vector = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         copy_secondary_vector = true;
     }
@@ -906,7 +906,7 @@ void RowFillOwner::func_0047A890(RowFillCell* cell, RowFillElement* row, s32 ind
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -938,18 +938,18 @@ void RowFillOwner::func_0047A890(RowFillCell* cell, RowFillElement* row, s32 ind
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = source_cell->unk20;
+                    row->color = source_cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -957,7 +957,7 @@ void RowFillOwner::func_0047A890(RowFillCell* cell, RowFillElement* row, s32 ind
         }
         else
         {
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -966,18 +966,18 @@ void RowFillOwner::func_0047A890(RowFillCell* cell, RowFillElement* row, s32 ind
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = cell->unk20;
+                    row->color = cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -986,18 +986,18 @@ void RowFillOwner::func_0047A890(RowFillCell* cell, RowFillElement* row, s32 ind
     }
     else
     {
-        s32 count = unk10 - 1;
+        s32 count = columns - 1;
 
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (copy_secondary_vector)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -1014,30 +1014,30 @@ void RowFillOwner::func_0047ACA0(RowFillCell* cell, RowFillElement* row, s32 ind
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool blend = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         blend = true;
     }
 
-    s32 count = unk10 - 1;
+    s32 count = columns - 1;
 
     if (source == 0)
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -1045,14 +1045,14 @@ void RowFillOwner::func_0047ACA0(RowFillCell* cell, RowFillElement* row, s32 ind
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = *source;
+            row->position = *source;
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -1413,12 +1413,12 @@ void RowFillOwner::func_0047B030(RowFillCell* cell, RowFillElement* row, s32 ind
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool copy_secondary_vector = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         copy_secondary_vector = true;
     }
@@ -1433,7 +1433,7 @@ void RowFillOwner::func_0047B030(RowFillCell* cell, RowFillElement* row, s32 ind
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -1465,18 +1465,18 @@ void RowFillOwner::func_0047B030(RowFillCell* cell, RowFillElement* row, s32 ind
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = source_cell->unk20;
+                    row->color = source_cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -1484,7 +1484,7 @@ void RowFillOwner::func_0047B030(RowFillCell* cell, RowFillElement* row, s32 ind
         }
         else
         {
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -1493,18 +1493,18 @@ void RowFillOwner::func_0047B030(RowFillCell* cell, RowFillElement* row, s32 ind
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = cell->unk20;
+                    row->color = cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -1513,18 +1513,18 @@ void RowFillOwner::func_0047B030(RowFillCell* cell, RowFillElement* row, s32 ind
     }
     else
     {
-        s32 count = unk10 - 1;
+        s32 count = columns - 1;
 
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (copy_secondary_vector)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -1541,30 +1541,30 @@ void RowFillOwner::func_0047B440(RowFillCell* cell, RowFillElement* row, s32 ind
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool blend = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         blend = true;
     }
 
-    s32 count = unk10 - 1;
+    s32 count = columns - 1;
 
     if (source == 0)
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -1572,14 +1572,14 @@ void RowFillOwner::func_0047B440(RowFillCell* cell, RowFillElement* row, s32 ind
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = *source;
+            row->position = *source;
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -1884,12 +1884,12 @@ void RowFillOwner::func_0047B7D0(RowFillCell* cell, RowFillElement* row, s32 ind
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool copy_secondary_vector = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         copy_secondary_vector = true;
     }
@@ -1904,7 +1904,7 @@ void RowFillOwner::func_0047B7D0(RowFillCell* cell, RowFillElement* row, s32 ind
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -1936,18 +1936,18 @@ void RowFillOwner::func_0047B7D0(RowFillCell* cell, RowFillElement* row, s32 ind
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = source_cell->unk20;
+                    row->color = source_cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -1955,7 +1955,7 @@ void RowFillOwner::func_0047B7D0(RowFillCell* cell, RowFillElement* row, s32 ind
         }
         else
         {
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -1964,18 +1964,18 @@ void RowFillOwner::func_0047B7D0(RowFillCell* cell, RowFillElement* row, s32 ind
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = cell->unk20;
+                    row->color = cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -1984,18 +1984,18 @@ void RowFillOwner::func_0047B7D0(RowFillCell* cell, RowFillElement* row, s32 ind
     }
     else
     {
-        s32 count = unk10 - 1;
+        s32 count = columns - 1;
 
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (copy_secondary_vector)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -2012,30 +2012,30 @@ void RowFillOwner::func_0047BBE0(RowFillCell* cell, RowFillElement* row, s32 ind
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool blend = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         blend = true;
     }
 
-    s32 count = unk10 - 1;
+    s32 count = columns - 1;
 
     if (source == 0)
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -2043,14 +2043,14 @@ void RowFillOwner::func_0047BBE0(RowFillCell* cell, RowFillElement* row, s32 ind
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = *source;
+            row->position = *source;
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -2355,12 +2355,12 @@ void RowFillOwner::func_0047BF60(RowFillCell* cell, RowFillElement* row, s32 ind
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool copy_secondary_vector = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         copy_secondary_vector = true;
     }
@@ -2375,7 +2375,7 @@ void RowFillOwner::func_0047BF60(RowFillCell* cell, RowFillElement* row, s32 ind
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -2407,18 +2407,18 @@ void RowFillOwner::func_0047BF60(RowFillCell* cell, RowFillElement* row, s32 ind
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = source_cell->unk20;
+                    row->color = source_cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -2426,7 +2426,7 @@ void RowFillOwner::func_0047BF60(RowFillCell* cell, RowFillElement* row, s32 ind
         }
         else
         {
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -2435,18 +2435,18 @@ void RowFillOwner::func_0047BF60(RowFillCell* cell, RowFillElement* row, s32 ind
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = cell->unk20;
+                    row->color = cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -2455,18 +2455,18 @@ void RowFillOwner::func_0047BF60(RowFillCell* cell, RowFillElement* row, s32 ind
     }
     else
     {
-        s32 count = unk10 - 1;
+        s32 count = columns - 1;
 
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (copy_secondary_vector)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -2483,30 +2483,30 @@ void RowFillOwner::func_0047C370(RowFillCell* cell, RowFillElement* row, s32 ind
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool blend = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         blend = true;
     }
 
-    s32 count = unk10 - 1;
+    s32 count = columns - 1;
 
     if (source == 0)
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -2514,14 +2514,14 @@ void RowFillOwner::func_0047C370(RowFillCell* cell, RowFillElement* row, s32 ind
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = *source;
+            row->position = *source;
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -2812,12 +2812,12 @@ void RowFillOwner::func_0047C700(RowFillCell* cell, RowFillElement* row, s32 ind
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool copy_secondary_vector = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         copy_secondary_vector = true;
     }
@@ -2832,7 +2832,7 @@ void RowFillOwner::func_0047C700(RowFillCell* cell, RowFillElement* row, s32 ind
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -2864,18 +2864,18 @@ void RowFillOwner::func_0047C700(RowFillCell* cell, RowFillElement* row, s32 ind
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = source_cell->unk20;
+                    row->color = source_cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -2883,7 +2883,7 @@ void RowFillOwner::func_0047C700(RowFillCell* cell, RowFillElement* row, s32 ind
         }
         else
         {
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -2892,18 +2892,18 @@ void RowFillOwner::func_0047C700(RowFillCell* cell, RowFillElement* row, s32 ind
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = cell->unk20;
+                    row->color = cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -2912,18 +2912,18 @@ void RowFillOwner::func_0047C700(RowFillCell* cell, RowFillElement* row, s32 ind
     }
     else
     {
-        s32 count = unk10 - 1;
+        s32 count = columns - 1;
 
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (copy_secondary_vector)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -2940,30 +2940,30 @@ void RowFillOwner::func_0047CB10(RowFillCell* cell, RowFillElement* row, s32 ind
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool blend = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         blend = true;
     }
 
-    s32 count = unk10 - 1;
+    s32 count = columns - 1;
 
     if (source == 0)
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -2971,14 +2971,14 @@ void RowFillOwner::func_0047CB10(RowFillCell* cell, RowFillElement* row, s32 ind
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = *source;
+            row->position = *source;
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -3269,12 +3269,12 @@ void RowFillOwner::func_0047CEA0(RowFillCell* cell, RowFillElement* row, s32 ind
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool copy_secondary_vector = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         copy_secondary_vector = true;
     }
@@ -3289,7 +3289,7 @@ void RowFillOwner::func_0047CEA0(RowFillCell* cell, RowFillElement* row, s32 ind
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -3321,18 +3321,18 @@ void RowFillOwner::func_0047CEA0(RowFillCell* cell, RowFillElement* row, s32 ind
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = source_cell->unk20;
+                    row->color = source_cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -3340,7 +3340,7 @@ void RowFillOwner::func_0047CEA0(RowFillCell* cell, RowFillElement* row, s32 ind
         }
         else
         {
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -3349,18 +3349,18 @@ void RowFillOwner::func_0047CEA0(RowFillCell* cell, RowFillElement* row, s32 ind
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = cell->unk20;
+                    row->color = cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -3369,18 +3369,18 @@ void RowFillOwner::func_0047CEA0(RowFillCell* cell, RowFillElement* row, s32 ind
     }
     else
     {
-        s32 count = unk10 - 1;
+        s32 count = columns - 1;
 
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (copy_secondary_vector)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -3397,30 +3397,30 @@ void RowFillOwner::func_0047D2B0(RowFillCell* cell, RowFillElement* row, s32 ind
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool blend = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         blend = true;
     }
 
-    s32 count = unk10 - 1;
+    s32 count = columns - 1;
 
     if (source == 0)
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -3428,14 +3428,14 @@ void RowFillOwner::func_0047D2B0(RowFillCell* cell, RowFillElement* row, s32 ind
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = *source;
+            row->position = *source;
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -3726,12 +3726,12 @@ void RowFillOwner::func_0047D640(RowFillCell* cell, RowFillElement* row, s32 ind
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool copy_secondary_vector = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         copy_secondary_vector = true;
     }
@@ -3746,7 +3746,7 @@ void RowFillOwner::func_0047D640(RowFillCell* cell, RowFillElement* row, s32 ind
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -3778,18 +3778,18 @@ void RowFillOwner::func_0047D640(RowFillCell* cell, RowFillElement* row, s32 ind
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = source_cell->unk20;
+                    row->color = source_cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -3797,7 +3797,7 @@ void RowFillOwner::func_0047D640(RowFillCell* cell, RowFillElement* row, s32 ind
         }
         else
         {
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -3806,18 +3806,18 @@ void RowFillOwner::func_0047D640(RowFillCell* cell, RowFillElement* row, s32 ind
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
                 if (copy_secondary_vector)
                 {
-                    row->unk20 = cell->unk20;
+                    row->color = cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = particle_size;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -3826,18 +3826,18 @@ void RowFillOwner::func_0047D640(RowFillCell* cell, RowFillElement* row, s32 ind
     }
     else
     {
-        s32 count = unk10 - 1;
+        s32 count = columns - 1;
 
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (copy_secondary_vector)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -3854,30 +3854,30 @@ void RowFillOwner::func_0047DA50(RowFillCell* cell, RowFillElement* row, s32 ind
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3c = unk3c;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
     bool blend = false;
 
-    if (unk4d != 1 && unk4d != 3)
+    if (trail_color_mode != 1 && trail_color_mode != 3)
     {
         blend = true;
     }
 
-    s32 count = unk10 - 1;
+    s32 count = columns - 1;
 
     if (source == 0)
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -3885,14 +3885,14 @@ void RowFillOwner::func_0047DA50(RowFillCell* cell, RowFillElement* row, s32 ind
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = *source;
+            row->position = *source;
 
             if (blend)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }

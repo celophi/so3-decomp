@@ -40,10 +40,10 @@ public:
      * @param level Effect level; it picks the two scales passed to the display.
      * @param mask Passed to the display unchanged.
      */
-    void set_display_effect(LibCameraContext* display, bool enabled, bool first_flag, bool second_flag, s32 level,
+    void set_display_effect(LibDisplay* display, bool enabled, bool first_flag, bool second_flag, s32 level,
                             u32 mask);
 
-    /** @brief Run LibCamera::func_004E1E70 on the current camera, if there is one. */
+    /** @brief Run LibCamera::send_state_packet on the current camera, if there is one. */
     void func_004DB0F0();
 
     /** @brief Queue the current camera, if there is one, for VIF1 DMA. */
@@ -57,7 +57,7 @@ public:
      */
     void apply_screen_step();
 
-    LibCameraContext* effect_display;
+    LibDisplay* effect_display;
     LibListObject* current_display;
     u8 unk94;
     u8 effect_enabled;
@@ -83,7 +83,7 @@ public:
 
     virtual ~LibUpdateListObject();
 
-    LibCameraContext* effect_display;
+    LibDisplay* effect_display;
     LibListObject* current_display;
     u8 unk94;
     u8 effect_enabled;

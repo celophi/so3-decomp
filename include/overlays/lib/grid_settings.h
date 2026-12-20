@@ -1039,23 +1039,23 @@ void* func_0047DD80(void* object, s32 row, s32 column);
 void* func_0047DD60(void* object, s32 index);
 
 /** Partial grid emitter with vtable D_175DE0 in main data; slot 0x18 is still pure here. */
-class LibClass175DE0 : public LibClass1774E0
+class LibClass175DE0 : public LibGridB0
 {
 public:
     /** @brief Start emitting with unit scale, one particle per emission and no emitters. */
     LibClass175DE0()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
         emission_kind = 0;
-        unk4d = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
+        trail_mode = 0;
         skip_frame_playback = 0;
-        unk04 = 1;
+        track_bounds = 1;
     }
 
     virtual ~LibClass175DE0()
@@ -1130,23 +1130,23 @@ public:
 
     virtual void func_slotBC();
 
-    float unk28;
+    float particle_size;
     s32 index;
     float emission_value;
-    float unk34;
-    float unk38;
-    float unk3c;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    s32 unk44;
+    s32 trail_scale;
     LibParticleEmitter* primary_emitter;
     u8 emission_kind;
-    u8 unk4d;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
     LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
+    u8 trail_mode;
     u8 skip_frame_playback;
     u8 unk58[0x58];
 
@@ -1169,8 +1169,8 @@ public:
     /** @brief Start without either buffer. */
     LibClass175760()
     {
-        unkb0 = 0;
-        unkb4 = 0;
+        lights = 0;
+        colliders = 0;
     }
 
     virtual ~LibClass175760()
@@ -1179,8 +1179,8 @@ public:
 
     virtual void fill_batch();
 
-    void* unkb0;
-    void* unkb4;
+    LibLightPointerList* lights;
+    LibColliderList* colliders;
     u8 unkb8[8];
 };
 
@@ -1206,17 +1206,17 @@ public:
     /** @brief Start emitting with unit scale, one particle per emission and no emitters. */
     LibClass176050()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
         emission_kind = 0;
-        unk4d = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
+        trail_mode = 0;
         skip_frame_playback = 0;
-        unk04 = 1;
+        track_bounds = 1;
     }
 
     virtual ~LibClass176050()
@@ -1291,23 +1291,23 @@ public:
 
     virtual void func_slotBC();
 
-    float unk28;
+    float particle_size;
     s32 index;
     float emission_value;
-    float unk34;
-    float unk38;
-    float unk3c;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    s32 unk44;
+    s32 trail_scale;
     LibParticleEmitter* primary_emitter;
     u8 emission_kind;
-    u8 unk4d;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
     LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
+    u8 trail_mode;
     u8 skip_frame_playback;
     u8 unk58[0x58];
 
@@ -1324,24 +1324,24 @@ public:
 };
 
 /** Partial grid with vtable D_175900 in main data. */
-class LibClass175900 : public LibClass176050
+class LibKind4Particles80 : public LibClass176050
 {
 public:
     /** @brief Start without either buffer. */
-    LibClass175900()
+    LibKind4Particles80()
     {
-        unkb0 = 0;
-        unkb4 = 0;
+        lights = 0;
+        colliders = 0;
     }
 
-    virtual ~LibClass175900()
+    virtual ~LibKind4Particles80()
     {
     }
 
     virtual void fill_batch();
 
-    void* unkb0;
-    void* unkb4;
+    LibLightPointerList* lights;
+    LibColliderList* colliders;
     u8 unkb8[8];
 };
 
@@ -1367,17 +1367,17 @@ public:
     /** @brief Start emitting with unit scale, one particle per emission and no emitters. */
     LibClass175B70()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
         emission_kind = 0;
-        unk4d = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
+        trail_mode = 0;
         skip_frame_playback = 0;
-        unk04 = 1;
+        track_bounds = 1;
     }
 
     virtual ~LibClass175B70()
@@ -1452,23 +1452,23 @@ public:
 
     virtual void func_slotBC();
 
-    float unk28;
+    float particle_size;
     s32 index;
     float emission_value;
-    float unk34;
-    float unk38;
-    float unk3c;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    s32 unk44;
+    s32 trail_scale;
     LibParticleEmitter* primary_emitter;
     u8 emission_kind;
-    u8 unk4d;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
     LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
+    u8 trail_mode;
     u8 skip_frame_playback;
     u8 unk58[0x58];
 
@@ -1500,23 +1500,23 @@ public:
 };
 
 /** Partial grid emitter with vtable D_1762C0 in main data; slot 0x18 is still pure here. */
-class LibClass1762C0 : public LibClass177340
+class LibClass1762C0 : public LibGrid90
 {
 public:
     /** @brief Start emitting with unit scale, one particle per emission and no emitters. */
     LibClass1762C0()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
         emission_kind = 0;
-        unk4d = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
+        trail_mode = 0;
         skip_frame_playback = 0;
-        unk04 = 1;
+        track_bounds = 1;
     }
 
     virtual ~LibClass1762C0()
@@ -1591,23 +1591,23 @@ public:
 
     virtual void func_slotBC();
 
-    float unk28;
+    float particle_size;
     s32 index;
     float emission_value;
-    float unk34;
-    float unk38;
-    float unk3c;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    s32 unk44;
+    s32 trail_scale;
     LibParticleEmitter* primary_emitter;
     u8 emission_kind;
-    u8 unk4d;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
     LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
+    u8 trail_mode;
     u8 skip_frame_playback;
     u8 unk58[0x58];
 
@@ -1645,17 +1645,17 @@ public:
     /** @brief Start emitting with unit scale, one particle per emission and no emitters. */
     LibClass176530()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
         emission_kind = 0;
-        unk4d = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
+        trail_mode = 0;
         skip_frame_playback = 0;
-        unk04 = 1;
+        track_bounds = 1;
     }
 
     virtual ~LibClass176530()
@@ -1730,23 +1730,23 @@ public:
 
     virtual void func_slotBC();
 
-    float unk28;
+    float particle_size;
     s32 index;
     float emission_value;
-    float unk34;
-    float unk38;
-    float unk3c;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    s32 unk44;
+    s32 trail_scale;
     LibParticleEmitter* primary_emitter;
     u8 emission_kind;
-    u8 unk4d;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
     LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
+    u8 trail_mode;
     u8 skip_frame_playback;
     u8 unk58[0x58];
 
@@ -1778,23 +1778,23 @@ public:
 };
 
 /** Partial grid emitter with vtable D_176940 in main data; slot 0x18 is still pure here. */
-class LibClass176940 : public LibClass1771A0
+class LibClass176940 : public LibGrid60
 {
 public:
     /** @brief Start emitting with unit scale, one particle per emission and no emitters. */
     LibClass176940()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
         emission_kind = 0;
-        unk4d = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
+        trail_mode = 0;
         skip_frame_playback = 0;
-        unk04 = 1;
+        track_bounds = 1;
     }
 
     virtual ~LibClass176940()
@@ -1869,23 +1869,23 @@ public:
 
     virtual void func_slotBC();
 
-    float unk28;
+    float particle_size;
     s32 index;
     float emission_value;
-    float unk34;
-    float unk38;
-    float unk3c;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    s32 unk44;
+    s32 trail_scale;
     LibParticleEmitter* primary_emitter;
     u8 emission_kind;
-    u8 unk4d;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
     LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
+    u8 trail_mode;
     u8 skip_frame_playback;
     u8 unk58[0x58];
 
@@ -1962,23 +1962,23 @@ public:
 };
 
 /** Partial grid emitter with vtable D_176EF0 in main data; slot 0x18 is still pure here. */
-class LibClass176EF0 : public LibClass177680
+class LibClass176EF0 : public LibGrid120
 {
 public:
     /** @brief Start emitting with unit scale, one particle per emission and no emitters. */
     LibClass176EF0()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
         emission_kind = 0;
-        unk4d = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
+        trail_mode = 0;
         skip_frame_playback = 0;
-        unk04 = 1;
+        track_bounds = 1;
     }
 
     virtual ~LibClass176EF0()
@@ -2053,23 +2053,23 @@ public:
 
     virtual void func_slotBC();
 
-    float unk28;
+    float particle_size;
     s32 index;
     float emission_value;
-    float unk34;
-    float unk38;
-    float unk3c;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    s32 unk44;
+    s32 trail_scale;
     LibParticleEmitter* primary_emitter;
     u8 emission_kind;
-    u8 unk4d;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
     LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
+    u8 trail_mode;
     u8 skip_frame_playback;
     u8 unk58[0x58];
 
@@ -2101,7 +2101,7 @@ public:
 };
 
 /** Partial grid with vtable D_1755C0 in main data. */
-class LibClass1755C0 : public LibClass177090
+class LibClass1755C0 : public LibScriptedParticles140
 {
 public:
     LibClass1755C0()
@@ -2124,14 +2124,14 @@ public:
 };
 
 /** Partial grid with vtable D_175830 in main data. */
-class LibClass175830 : public LibClass175900
+class LibSceneKind4Particles80 : public LibKind4Particles80
 {
 public:
-    LibClass175830()
+    LibSceneKind4Particles80()
     {
     }
 
-    virtual ~LibClass175830();
+    virtual ~LibSceneKind4Particles80();
 };
 
 /** Partial grid with vtable D_1759D0 in main data. */

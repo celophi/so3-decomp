@@ -6,6 +6,7 @@
 #include "overlays/1067-00/keyed_animation.h"
 
 class FieldAnimatedActor;
+class FieldIdleCommandList;
 struct FieldVec4A;
 struct FieldVec4B;
 
@@ -209,7 +210,7 @@ public:
     u8 unk309[7];
     FieldMotionNode saved_motion;
     u32 root_entry;
-    FieldUpdateList* idle_commands;
+    FieldIdleCommandList* idle_commands;
     void* key_table;
     u8 unk38c[4];
     FieldVec4B root_rotation;

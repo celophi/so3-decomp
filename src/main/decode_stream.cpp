@@ -542,7 +542,7 @@ extern "C" s32 resident_continue_stream_decode(ResidentDecodeObject* decoder, Re
             limit = stream->remaining;
         }
 
-        memcpy_guess(stream->destination, stream->source, limit);
+        memcpy(stream->destination, stream->source, limit);
         stream->destination += limit;
         stream->source += limit;
         stream->remaining -= limit;

@@ -14,7 +14,7 @@
 #include "sdk/main/libdma_0012B2C8.h"
 #include "overlays/lib/transitions.h"
 
-class LibCameraContext;
+class LibDisplay;
 struct LibPacketQueue;
 
 #define LIB_SCREEN_CLEAR_STRIP_COUNT 30
@@ -146,11 +146,11 @@ float lib_sine_degree9(float angle);
 void lib_free(void* object);
 
 /**
- * @brief Measure how far the allocator's unk14 address is past its base address.
+ * @brief Count the VRAM words left between the allocator's next free address and its end.
  * @param vram VRAM allocator.
- * @return Distance in words.
+ * @return Free words.
  */
-u32 func_004DC7F0(LibVramAllocator* vram);
+u32 lib_vram_free_words(LibVramAllocator* vram);
 
 /**
  * @brief Empty the allocator and make it start allocating at a VRAM page.
@@ -160,10 +160,10 @@ u32 func_004DC7F0(LibVramAllocator* vram);
 void lib_vram_reset(LibVramAllocator* vram, u32 page);
 
 /**
- * @brief Clear the display's halfword at 0x3E78 and toggle the one at 0x3E7A.
+ * @brief Forget the rectangles LibDisplay::queue_rect_copy queued and switch to the other packet set.
  * @param display Display to update.
  */
-void func_004DBB70(struct LibCameraContext* display);
+void lib_display_reset_rect_copies(struct LibDisplay* display);
 
 /** The queue the DMA channel 2 interrupt handler serves; set by the newest queue's constructor. */
 extern LibPacketQueue* g_interrupt_packet_queue;
@@ -222,11 +222,11 @@ struct LibDisplayArea
     s16 base_height;
     s16 width;
     s16 height;
-    s16 unk10;
+    s16 pixel_format;
     s16 depth_test;
     s16 depth_format;
     u8 scaled;
-    u8 unk17;
+    u8 filtered;
 };
 
 /** GS drawing environment for one draw buffer: a GIF tag and both contexts' registers in A+D form. */
@@ -270,10 +270,10 @@ struct LibDisplayScreen
     u8 enabled;
     u8 unkA51;
     u8 field;
-    u8 unkA53;
+    u8 from_own_buffer;
     u8 circuit1;
     u8 circuit2;
-    u8 unkA56;
+    u8 reserve_vram;
     u8 unkA57;
     s16 pixel_format;
     s16 width;
@@ -382,28 +382,14 @@ struct LibPacketQueue
     u8 enqueue(u32 operation, u32 flags, const void* packet, u32 value, void* completion);
 };
 
-/** Temporary object-node buffer. */
-class LibClass178B10 : public LibListObject
-{
-public:
-    LibClass178B10(s32 count);
-
-    virtual ~LibClass178B10();
-
-    void** objects;
-    s32 count;
-    u32 unk1c;
-    u8 unk20[4];
-};
-
 struct LibAlphaFillHead;
 
 /** Partial 0x3F10-byte Lib display, with vtable D_178FB0 in main data; its data comes before the vptr. */
-class LibCameraContext
+class LibDisplay
 {
 public:
     /** @brief Initialize the display. */
-    LibCameraContext();
+    LibDisplay();
 
     /**
      * @brief Build a clear packet that fills a rectangle with one colour.
@@ -457,22 +443,22 @@ public:
     /**
      * @brief Set the draw area's scale and resize it. A scaled display draws its second buffer's environment on
      *        its own.
-     * @param unk3C77 Stored at 0x3C77.
+     * @param filtered Nonzero to copy the scaled area back with bilinear filtering.
      * @param scale_x Horizontal scale.
      * @param scale_y Vertical scale.
-     * @param unk3C70 Stored at 0x3C70.
+     * @param pixel_format Pixel format of the scaled area.
      */
-    void set_scale(u8 unk3C77, float scale_x, float scale_y, s16 unk3C70);
+    void set_scale(u8 filtered, float scale_x, float scale_y, s16 pixel_format);
 
 private:
     /**
      * @brief Body of set_scale, which initialize also inlines.
-     * @param unk3C77 Stored at 0x3C77.
+     * @param filtered Nonzero to copy the scaled area back with bilinear filtering.
      * @param scale_x Horizontal scale.
      * @param scale_y Vertical scale.
-     * @param unk3C70 Stored at 0x3C70.
+     * @param pixel_format Pixel format of the scaled area.
      */
-    void apply_scale(u8 unk3C77, float scale_x, float scale_y, s16 unk3C70);
+    void apply_scale(u8 filtered, float scale_x, float scale_y, s16 pixel_format);
 
     /** @brief Size the draw area from its base size and scale, rounded up to 64 by 32 pixels. */
     void resize_display_area()
@@ -542,16 +528,16 @@ public:
      *        circuit-2 screen is left alone there.
      * @param index Screen index.
      * @param enabled Nonzero to show the screen.
-     * @param unk3 Stored at 0xA53.
+     * @param from_own_buffer Nonzero to copy the screen from its own second buffer instead of the display's first buffer.
      * @param circuit1 Show the screen on read circuit 1.
      * @param circuit2 Show the screen on read circuit 2.
-     * @param unk6 Stored at 0xA56.
+     * @param reserve_vram Nonzero to reserve VRAM pages for the screen's first buffer when the display is sized.
      * @param field Interlaced field the screen is shown in.
      * @param pixel_format Pixel format of the screen's buffers.
      * @param width Screen width in pixels.
      * @param height Screen height in pixels.
      */
-    void configure_screen(s32 index, u8 enabled, u8 unk3, u8 circuit1, u8 circuit2, u8 unk6, u8 field,
+    void configure_screen(s32 index, u8 enabled, u8 from_own_buffer, u8 circuit1, u8 circuit2, u8 reserve_vram, u8 field,
                           s16 pixel_format, s16 width, s16 height);
 
     /**
@@ -697,7 +683,7 @@ public:
     u32 effect_second_depths[16];
 
     /** @brief Destroy the display. */
-    virtual ~LibCameraContext();
+    virtual ~LibDisplay();
 
     /**
      * @brief Queue the packets that draw a rectangle into both draw buffers, using the next free pair of packets.
@@ -707,7 +693,7 @@ public:
      * @param height Rectangle height.
      * @return Nonzero when the packets were queued; zero when all six pairs are in use or the rectangle is empty.
      */
-    s32 func_004DB9E0(s32 x, s32 y, s32 width, s32 height);
+    s32 queue_rect_copy(s32 x, s32 y, s32 width, s32 height);
 
     /**
      * @brief Return the frame buffer page of the draw buffer the display is on.
@@ -759,10 +745,10 @@ public:
      * @param depth_mask Depth the sprites are drawn at.
      * @param blend Nonzero to blend with the texture's alpha.
      * @param alpha Blend alpha, 0x80 for one.
-     * @param unk12 Horizontal offset in 1/16 pixels.
-     * @param unk13 Vertical offset in 1/16 pixels, halved.
-     * @param unk14 Alpha test reference, or zero for no alpha test.
-     * @param unk15 Nonzero to end the packet with an EOP tag.
+     * @param offset_x Horizontal offset in 1/16 pixels.
+     * @param offset_y Vertical offset in 1/16 pixels, halved.
+     * @param alpha_reference Alpha test reference, or zero for no alpha test.
+     * @param end_packet Nonzero to end the packet with an EOP tag.
      * @param x Rectangle left edge.
      * @param y Rectangle top edge.
      * @param rect_width Rectangle width, or -1 for the draw width.
@@ -770,7 +756,7 @@ public:
      * @return Packet size in quadwords.
      */
     u32 func_004DEA70(u8* packet, u8 field, u32 frame_base, s16 pixel_format, s16 width, s16 height, s16 base_width, s16 base_height, u32 depth_mask, u8 blend,
-                      s32 alpha, s32 unk12, s32 unk13, s32 unk14, u8 unk15, s32 x, s32 y, s32 rect_width, s32 rect_height);
+                      s32 alpha, s32 offset_x, s32 offset_y, s32 alpha_reference, u8 end_packet, s32 x, s32 y, s32 rect_width, s32 rect_height);
 
     /**
      * @brief Build a packet that writes an alpha value into the frame buffer wherever the depth test against a depth
@@ -799,7 +785,7 @@ struct LibScreenBounds
  * @param bounds Rectangle to fill.
  * @param display Display whose area to use.
  */
-static inline void lib_screen_bounds(LibScreenBounds* bounds, LibCameraContext* display)
+static inline void lib_screen_bounds(LibScreenBounds* bounds, LibDisplay* display)
 {
     bounds->left = 0x800 - display->display_area.width / 2;
     bounds->top = 0x800 - display->display_area.height / 2;

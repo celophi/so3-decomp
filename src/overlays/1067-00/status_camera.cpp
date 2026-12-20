@@ -17,6 +17,7 @@
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/field_random.h"
 #include "overlays/lib/color_fade.h"
+#include "overlays/lib/save_data.h"
 
 /** Steps of FieldDiscChangeScreen::update: tear the field down, load the disc screen, ask for the disc and check it. */
 enum DiscChangeStage
@@ -338,17 +339,17 @@ static inline u64 screen_point(s32 depth, s32 x, s32 y)
  */
 static inline u32 find_prompt_texture(LibImageInfo* image, u32 name, s32 id, s32 slot, u16 flags)
 {
-    u32 address = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image), name, id, slot, flags, 1, 0);
+    u32 address = g_texture_cache->find_texture(image, name, id, slot, flags, 1, 0);
 
     if (address < 2)
     {
         g_texture_cache->release_unstamped();
-        address = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image), name, id, slot, flags, 1, 0);
+        address = g_texture_cache->find_texture(image, name, id, slot, flags, 1, 0);
 
         if (address < 2)
         {
             g_texture_cache->reset();
-            address = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image), name, id, slot, flags, 1, 0);
+            address = g_texture_cache->find_texture(image, name, id, slot, flags, 1, 0);
         }
     }
 
@@ -410,7 +411,7 @@ void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
     LibImageHeader* header = reinterpret_cast<LibImageHeader*>(((reinterpret_cast<u32>(screen_blocks[0]) + 127) & ~127) + 0x10);
     LibImageInfo* image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
     g_texture_cache->stamp = 1;
-    u32 address = find_prompt_texture(image, 0x4A6F686E, 0x3F, 0x3F, 0);
+    u32 address = find_prompt_texture(image, 'John', 0x3F, 0x3F, 0);
     g_texture_cache->stamp = 0;
 
     if (address > 1)
@@ -434,11 +435,11 @@ void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
             u64* upload = reinterpret_cast<u64*>(reinterpret_cast<u8*>(header) + strip_image->pixel_offset);
             reinterpret_cast<u32*>(upload)[0] = VIF_FLUSH;
             reinterpret_cast<u32*>(upload)[2] = 0x06008000;
-            reinterpret_cast<u32*>(upload)[3] = VIF_DIRECTHL(((strip_image->data_size + 0x80) >> 4) - 1);
+            reinterpret_cast<u32*>(upload)[3] = VIF_DIRECTHL(((u32)(strip_image->data_size + 0x80) >> 4) - 1);
             upload[4] = (upload[4] & ~(0x3FFFULL << 32)) | ((u64)texture >> 6) << 32;
             *reinterpret_cast<u64*>(reinterpret_cast<u32>(upload + 12) | EE_UNCACHED_ACCELERATED) = 0;
             *reinterpret_cast<u64*>(reinterpret_cast<u32>(upload + 13) | EE_UNCACHED_ACCELERATED) = 0;
-            (chain_cursor++)->control = DMA_TAG((u32)(((s32)strip_image->data_size >> 4) + 8), DMA_TAG_ID_REF, reinterpret_cast<u32>(upload) & 0x0FFFFFFF);
+            (chain_cursor++)->control = DMA_TAG((u32)((strip_image->data_size >> 4) + 8), DMA_TAG_ID_REF, reinterpret_cast<u32>(upload) & 0x0FFFFFFF);
         }
 
         resident_packet_add_register(packet, GS_REGISTER_TEXFLUSH, 0);
@@ -493,17 +494,17 @@ void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
     LibImageHeader* file = reinterpret_cast<LibImageHeader*>(((reinterpret_cast<u32>(screen_blocks[5]) + 127) & ~127) + 0x10);
     LibImageInfo* prompt = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(file) + file->image_offset);
     g_texture_cache->stamp = 1;
-    address = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(prompt), *reinterpret_cast<u32*>(file->name), file->id, 1, 0, 1, 0);
+    address = g_texture_cache->find_texture(prompt, *reinterpret_cast<u32*>(file->name), file->id, 1, 0, 1, 0);
 
     if (address < 2)
     {
         g_texture_cache->release_unstamped();
-        address = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(prompt), *reinterpret_cast<u32*>(file->name), file->id, 1, 0, 1, 0);
+        address = g_texture_cache->find_texture(prompt, *reinterpret_cast<u32*>(file->name), file->id, 1, 0, 1, 0);
 
         if (address < 2)
         {
             g_texture_cache->reset();
-            address = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(prompt), *reinterpret_cast<u32*>(file->name), file->id, 1, 0, 1, 0);
+            address = g_texture_cache->find_texture(prompt, *reinterpret_cast<u32*>(file->name), file->id, 1, 0, 1, 0);
         }
     }
 
@@ -544,11 +545,11 @@ void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
         u64* upload = reinterpret_cast<u64*>(reinterpret_cast<u8*>(header) + pixel_image->pixel_offset);
         reinterpret_cast<u32*>(upload)[0] = VIF_FLUSH;
         reinterpret_cast<u32*>(upload)[2] = 0x06008000;
-        reinterpret_cast<u32*>(upload)[3] = VIF_DIRECTHL(((pixel_image->data_size + 0x80) >> 4) - 1);
+        reinterpret_cast<u32*>(upload)[3] = VIF_DIRECTHL(((u32)(pixel_image->data_size + 0x80) >> 4) - 1);
         upload[4] = (upload[4] & ~(0x3FFFULL << 32)) | ((u64)texture >> 6) << 32;
         *reinterpret_cast<u64*>(reinterpret_cast<u32>(upload + 12) | EE_UNCACHED_ACCELERATED) = 0;
         *reinterpret_cast<u64*>(reinterpret_cast<u32>(upload + 13) | EE_UNCACHED_ACCELERATED) = 0;
-        (chain_cursor++)->control = DMA_TAG((u32)(((s32)pixel_image->data_size >> 4) + 8), DMA_TAG_ID_REF, reinterpret_cast<u32>(upload) & 0x0FFFFFFF);
+        (chain_cursor++)->control = DMA_TAG((u32)((pixel_image->data_size >> 4) + 8), DMA_TAG_ID_REF, reinterpret_cast<u32>(upload) & 0x0FFFFFFF);
     }
 
     resident_packet_add_register(packet, GS_REGISTER_TEXFLUSH, 0);
@@ -585,7 +586,7 @@ void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
         float top_v = (float)(glyphs[index + 1].first >> 16) / 4096.0f;
         float right_u = (float)(glyphs[index + 1].second & 0xFFFF) / 4096.0f;
         float bottom_v = (float)(glyphs[index + 1].second >> 16) / 4096.0f;
-        resident_packet_set_alpha_2(packet, D_4ED330[1]);
+        resident_packet_set_alpha_2(packet, g_normal_blend_alpha[1]);
         cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 4));
 
         if (!cursor)
@@ -607,7 +608,7 @@ void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
         cursor[6] = texel_centre((s32)(512.0f * right_u), (s32)(512.0f * bottom_v));
         cursor[7] = screen_point(g_screen_overlay_depth, left + (x + 4 + glyphs[index + 1].width), top + (y + 4 + glyphs[index + 1].height));
         resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 8));
-        resident_packet_set_alpha_2(packet, D_4ED330[0]);
+        resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
         color = prompt_colour(markers[i].timer, 1.0f);
         left_u = (float)(glyphs[index].first & 0xFFFF) / 4096.0f;
         top_v = (float)(glyphs[index].first >> 16) / 4096.0f;
@@ -696,7 +697,7 @@ static inline void release_motions(FieldMotionList* player)
  */
 void FieldDiscChangeScreen::update()
 {
-    ResidentCheckedRecord* record = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+    LibSystemSettings* record = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
 
     for (s32 i = 0; i < 4; i++)
     {
@@ -887,7 +888,7 @@ void FieldDiscChangeScreen::update()
         }
 
         rebuild_field_display(g_field_context_ref->context, 1, 0x7F000000);
-        LibCameraContext* display = g_display;
+        LibDisplay* display = g_display;
         left = 2048 - display->display_area.width / 2;
         top = 2048 - display->display_area.height / 2;
         right = display->display_area.width / 2 + 2048;
@@ -983,7 +984,7 @@ void FieldDiscChangeScreen::update()
     }
     case DISC_STAGE_VERIFY_DISC:
     {
-        ResidentCheckedRecord* current = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+        LibSystemSettings* current = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
 
         if (resident_archive_has_resource(g_resource_archive, current->map_mode + 1) == 1)
         {
@@ -1055,7 +1056,7 @@ void FieldDiscChangeScreen::update()
 #pragma push
 #pragma inline_depth(6)
 
-/** @brief Free the buffers and the packet buffer, and clear the context's camera flag. */
+/** @brief Free the buffers and the packet buffer, and clear the context's exit-pending flag. */
 FieldDiscChangeScreen::~FieldDiscChangeScreen()
 {
     for (s32 i = 0; i < 6; i++)
@@ -1072,7 +1073,7 @@ FieldDiscChangeScreen::~FieldDiscChangeScreen()
 }
 #pragma pop
 
-/** @brief Set up the camera overlay with free marker slots, no buffers, and an origin translation. */
+/** @brief Set up the screen with free marker slots, no buffers, and an origin translation. */
 FieldDiscChangeScreen::FieldDiscChangeScreen()
 {
     stage = DISC_STAGE_START;
@@ -1089,7 +1090,7 @@ FieldDiscChangeScreen::FieldDiscChangeScreen()
     texture = 0;
     unk9fd_2 = 0;
     map_index = -1;
-    memset_guess(camera_name, 0, sizeof(camera_name));
+    memset(camera_name, 0, sizeof(camera_name));
     fade_timer = 0;
     disc_index = -1;
     build_pass = 0;

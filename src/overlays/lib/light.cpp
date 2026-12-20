@@ -81,7 +81,7 @@ void LibLight::copy_light_state(const LibLight* source)
     unk26c = source->unk26c;
     unk270 = source->unk270;
     unk274 = source->unk274;
-    unk278 = source->unk278;
+    outer_cone_angle = source->outer_cone_angle;
     cutoff_distance = source->cutoff_distance;
     cutoff_attenuation = source->cutoff_attenuation;
     unk284 = source->unk284;
@@ -103,10 +103,10 @@ void LibLight::copy_light_state(const LibLight* source)
  * @brief Cache the spotlight's cone falloff terms from the cosines of its two half-angles.
  * @param light Spotlight to update.
  */
-void func_004C9BA0(LibLight* light)
+void lib_light_update_cone(LibLight* light)
 {
     float outer = lib_cosine_degree9((DEGREES_TO_RADIANS / 2) * light->cone_angle);
-    float inner = lib_cosine_degree9((DEGREES_TO_RADIANS / 2) * light->unk278);
+    float inner = lib_cosine_degree9((DEGREES_TO_RADIANS / 2) * light->outer_cone_angle);
     outer *= outer;
     inner *= inner;
     float range = outer - inner;

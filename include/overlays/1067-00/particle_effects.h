@@ -2463,7 +2463,7 @@ public:
 
 extern FieldSparkEffect* g_spark_effect;
 
-/** Grey debris thrown from hits that falls to the ground (vtable D_1565A0); g_field_class_1565a0 holds it. */
+/** Grey debris thrown from hits that falls to the ground (vtable D_1565A0); g_debris_effect holds it. */
 class FieldDebrisEffect : public FieldParticleEffect
 {
 public:
@@ -2473,7 +2473,7 @@ public:
         key = 4;
     }
 
-    /** @brief Clear g_field_class_1565a0 if it refers to this object, then destroy the object. */
+    /** @brief Clear g_debris_effect if it refers to this object, then destroy the object. */
     virtual ~FieldDebrisEffect();
 
     /**
@@ -2489,7 +2489,7 @@ public:
     virtual void update();
 };
 
-/** Faint grey dust that sinks with a sideways jitter (vtable D_155F30 in main data); g_field_class_155f30 holds it. */
+/** Faint grey dust that sinks with a sideways jitter (vtable D_155F30 in main data); g_falling_dust_effect holds it. */
 class FieldFallingDustEffect : public FieldParticleEffect
 {
 public:
@@ -2499,7 +2499,7 @@ public:
         key = 6;
     }
 
-    /** @brief Clear g_field_class_155f30 if it refers to this object, then destroy the object. */
+    /** @brief Clear g_falling_dust_effect if it refers to this object, then destroy the object. */
     virtual ~FieldFallingDustEffect();
 
     /**
@@ -2515,7 +2515,7 @@ public:
     virtual void update();
 };
 
-/** Grey smoke puffs that grow and fade (vtable D_1563C0 in main data); g_field_class_1563c0 holds it. */
+/** Grey smoke puffs that grow and fade (vtable D_1563C0 in main data); g_smoke_effect holds it. */
 class FieldSmokeEffect : public FieldParticleEffect
 {
 public:
@@ -2525,7 +2525,7 @@ public:
         key = 5;
     }
 
-    /** @brief Clear g_field_class_1563c0 if it refers to this object, then destroy the object. */
+    /** @brief Clear g_smoke_effect if it refers to this object, then destroy the object. */
     virtual ~FieldSmokeEffect();
 
     /**

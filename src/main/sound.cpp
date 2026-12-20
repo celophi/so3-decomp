@@ -3112,7 +3112,7 @@ ResidentSound::ResidentSound()
     next_identifier = 0;
     listener = 0;
     unk351 = 0;
-    memset_guess(slots, 0, sizeof(slots));
+    memset(slots, 0, sizeof(slots));
 
     ResidentSpeakerAngles angles = g_default_speaker_angles;
     speaker_angles[0] = angles.angles[0];

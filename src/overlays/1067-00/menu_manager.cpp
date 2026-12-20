@@ -1415,7 +1415,7 @@ FieldMenuManager::FieldMenuManager()
     load_state = MENU_LOAD_IDLE;
     selected_command = 0;
     skip_transition = 0;
-    memset_guess(sounds, 0, sizeof(sounds));
+    memset(sounds, 0, sizeof(sounds));
     last_stop_result = 0;
     ready = 0;
     selected_character = 0;

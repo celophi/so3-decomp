@@ -63,7 +63,7 @@ void FieldLinkFastForwardRequest::update()
             return;
         }
 
-        LibEntryManager* manager = static_cast<LibEntryManager*>(object->scene);
+        LibEntryManager* manager = object->scene;
 
         if (manager)
         {
@@ -204,11 +204,11 @@ void FieldObject::force_model_draw_bucket(bool enabled)
         return;
     }
 
-    s32 count = static_cast<LibScene*>(scene)->header->count;
+    s32 count = scene->header->count;
 
     for (s32 index = 0; index < count; ++index)
     {
-        LibManagedEntry* entries = static_cast<LibScene*>(scene)->entries;
+        LibManagedEntry* entries = scene->entries;
         LibTransformOwner* model = static_cast<LibTransformOwner*>(entries[index].handle);
 
         if (entries[index].unk00 == 0 && entries[index].metadata->kind == 1)
@@ -232,10 +232,10 @@ void FieldObject::force_model_draw_bucket(bool enabled)
 void FieldObject::set_shadow_draw_bucket(u8 bucket)
 {
     for (LibTransformOwner* entry =
-             static_cast<LibTransformOwner*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0));
+             static_cast<LibTransformOwner*>(lib_find_renderable_entry(scene, 0));
          entry != 0;
          entry = static_cast<LibTransformOwner*>(
-             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), entry)))
+             lib_find_next_renderable_entry(scene, entry)))
     {
         if (entry->type_id == LIB_SHADOW_MODEL_TYPE)
         {
@@ -256,10 +256,10 @@ void FieldObject::set_shadow_alpha_write(u8 enabled)
     }
 
     for (LibTransformOwner* entry =
-             static_cast<LibTransformOwner*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0));
+             static_cast<LibTransformOwner*>(lib_find_renderable_entry(scene, 0));
          entry != 0;
          entry = static_cast<LibTransformOwner*>(
-             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), entry)))
+             lib_find_next_renderable_entry(scene, entry)))
     {
         if (entry->type_id == LIB_SHADOW_MODEL_TYPE)
         {
@@ -291,10 +291,10 @@ void FieldObject::set_light_mask(u32 value)
     }
 
     for (LibColorModel* entry =
-             static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0));
+             static_cast<LibColorModel*>(lib_find_renderable_entry(scene, 0));
          entry != 0;
          entry = static_cast<LibColorModel*>(
-             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), entry)))
+             lib_find_next_renderable_entry(scene, entry)))
     {
         entry->light_mask = value;
     }
@@ -309,7 +309,7 @@ void FieldObject::set_light_mask(u32 value)
 void set_physics_delay(void* object, float delay)
 {
     FieldObject* owner = static_cast<FieldObject*>(object);
-    LibEntryManager* manager = static_cast<LibEntryManager*>(owner->scene);
+    LibEntryManager* manager = owner->scene;
 
     if (!manager)
     {
@@ -377,11 +377,11 @@ void FieldObject::set_models_visible(u8 enable)
 
     if (scene)
     {
-        s32 count = static_cast<LibEntryManager*>(scene)->header->count;
+        s32 count = scene->header->count;
 
         for (s32 i = 0; i < count; i++)
         {
-            LibManagedEntry* entries = static_cast<LibEntryManager*>(scene)->entries;
+            LibManagedEntry* entries = scene->entries;
 
             if (entries[i].metadata->kind == 1)
             {
@@ -412,7 +412,7 @@ void FieldObject::set_visible(u8 enable, s32 update)
 {
     if (scene)
     {
-        lib_scene_set_hidden(static_cast<LibEntryManager*>(scene), !enable);
+        lib_scene_set_hidden(scene, !enable);
 
         if (enable)
         {
@@ -445,7 +445,7 @@ bool FieldObject::is_active()
     return !(activation_delay > 0.0f);
 }
 
-s32 func_46F910(LibEntryManager* scene, LibEntryManager* source, s32 flag);
+s32 lib_scene_copy(LibEntryManager* scene, LibEntryManager* source, s32 flag);
 
 extern const char g_root_name[];
 
@@ -476,14 +476,14 @@ static inline bool field_object_ensure_scene(FieldObject* object)
  */
 static inline bool field_object_bind_transform(FieldObject* object)
 {
-    object->transform = lib_find_transform_entry(static_cast<LibEntryManager*>(object->scene), g_root_name);
+    object->transform = static_cast<LibTransform*>(lib_find_transform_entry(object->scene, g_root_name));
 
     if (object->transform)
     {
-        static_cast<LibTransformOwner*>(object->transform)->set_orientation(
+        object->transform->set_orientation(
             reinterpret_cast<const LibVector4*>(&object->rotation));
         object->position.w = 1.0f;
-        static_cast<LibTransformOwner*>(object->transform)->set_translation_vector(
+        object->transform->set_translation_vector(
             reinterpret_cast<const LibVector4*>(&object->position));
 
         if (object->scale.x != 1.0f || object->scale.y != 1.0f || object->scale.z != 1.0f)
@@ -491,7 +491,7 @@ static inline bool field_object_bind_transform(FieldObject* object)
             object->scale_changed = 1;
         }
 
-        static_cast<LibTransformOwner*>(object->transform)->update_transform_matrix();
+        object->transform->update_transform_matrix();
     }
     else
     {
@@ -517,9 +517,9 @@ s32 FieldObject::copy_from(void* other)
 
     resource_key = source->resource_key;
     LibRenderer* renderer = new (0) LibRenderer(g_display);
-    static_cast<LibScene*>(source->scene)->renderer = renderer;
+    source->scene->renderer = renderer;
 
-    if (!func_46F910(static_cast<LibEntryManager*>(scene), static_cast<LibEntryManager*>(source->scene), 1))
+    if (!lib_scene_copy(scene, source->scene, 1))
     {
         return 0;
     }
@@ -541,15 +541,15 @@ s32 FieldObject::copy_from(void* other)
     }
 
     delete renderer;
-    static_cast<LibScene*>(scene)->renderer = static_cast<LibRenderer*>(g_renderer);
-    static_cast<LibScene*>(source->scene)->renderer = static_cast<LibRenderer*>(g_renderer);
+    scene->renderer = static_cast<LibRenderer*>(g_renderer);
+    source->scene->renderer = static_cast<LibRenderer*>(g_renderer);
 
-    s32 count = static_cast<LibEntryManager*>(scene)->header->count;
+    s32 count = scene->header->count;
 
     for (s32 i = 0; i < count; i++)
     {
         LibTransformOwner* object =
-            static_cast<LibTransformOwner*>(static_cast<LibEntryManager*>(scene)->entries[i].handle);
+            static_cast<LibTransformOwner*>(scene->entries[i].handle);
 
         if (object && object->type_id == 0x100)
         {
@@ -558,10 +558,10 @@ s32 FieldObject::copy_from(void* other)
     }
 
     for (LibTransformOwner* object = static_cast<LibTransformOwner*>(
-             lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0));
+             lib_find_renderable_entry(scene, 0));
          object != 0;
          object = static_cast<LibTransformOwner*>(
-             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), object)))
+             lib_find_next_renderable_entry(scene, object)))
     {
         static_cast<LibModel*>(object)->create_render_channels();
     }
@@ -569,7 +569,7 @@ s32 FieldObject::copy_from(void* other)
     copy_source = source;
     is_copy = 1;
     is_loaded = 1;
-    lib_scene_set_fog(static_cast<LibEntryManager*>(scene),
+    lib_scene_set_fog(scene,
                   g_field_context_ref->context->camera->active_camera->fog_enabled, 0);
 
     if (!field_object_bind_transform(this))
@@ -618,7 +618,7 @@ s32 FieldObject::build_scene_objects(bool separate, s32 flag)
 
         g_active_renderer = renderer;
 
-        if (!lib_scene_build_objects(static_cast<LibScene*>(scene), g_display, g_update_list, g_light_list,
+        if (!lib_scene_build_objects(scene, g_display, g_update_list, g_light_list,
                                      g_display_manager, renderer, flag != 0))
         {
             g_active_renderer = 0;
@@ -645,22 +645,22 @@ s32 FieldObject::build_scene_objects(bool separate, s32 flag)
             static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, entry, -1);
         }
 
-        static_cast<LibScene*>(scene)->renderer = static_cast<LibRenderer*>(g_renderer);
+        scene->renderer = static_cast<LibRenderer*>(g_renderer);
         delete renderer;
     }
-    else if (!lib_scene_build_objects(static_cast<LibScene*>(scene), g_display, g_update_list, g_light_list,
+    else if (!lib_scene_build_objects(scene, g_display, g_update_list, g_light_list,
                                       g_display_manager, static_cast<LibRenderer*>(g_renderer), flag != 0))
     {
         return 0;
     }
 
-    (static_cast<LibEntryManager*>(scene))->func_00472720(1);
+    (scene)->skip_static_model_updates(1);
 
     for (LibColorModel* model =
-             static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0));
+             static_cast<LibColorModel*>(lib_find_renderable_entry(scene, 0));
          model != 0;
          model = static_cast<LibColorModel*>(
-             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), model)))
+             lib_find_next_renderable_entry(scene, model)))
     {
         if (model->type_id == LIB_SHADOW_MODEL_TYPE)
         {
@@ -683,7 +683,7 @@ static inline void field_object_apply_fog(FieldObject* object, s32 enabled)
 {
     if (object->scene)
     {
-        lib_scene_set_fog(static_cast<LibEntryManager*>(object->scene), enabled != 0, 0);
+        lib_scene_set_fog(object->scene, enabled != 0, 0);
     }
 }
 
@@ -698,7 +698,7 @@ s32 FieldObject::load_resource(s32 key)
 {
     if (scene)
     {
-        lib_scene_release_entries(static_cast<LibEntryManager*>(scene));
+        lib_scene_release_entries(scene);
     }
 
     resource_key = key;
@@ -720,11 +720,11 @@ s32 FieldObject::load_resource(s32 key)
         return 0;
     }
 
-    lib_scene_use_data(static_cast<LibEntryManager*>(scene), (u8*)RESIDENT_ALIGN_RESOURCE(resource));
+    lib_scene_use_data(scene, (u8*)RESIDENT_ALIGN_RESOURCE(resource));
     float red = g_light_list->ambient.x;
     float green = g_light_list->ambient.y;
     float blue = g_light_list->ambient.z;
-    u8 saved_flag = D_001B655C;
+    u8 saved_flag = g_frame_capture_mode;
     s32 build_flag = (type_flags & (FIELD_TYPE_PLAYER | FIELD_TYPE_MAP_OBJECT)) != 0;
     g_building_object = this;
 
@@ -767,7 +767,7 @@ s32 FieldObject::load_resource(s32 key)
 
     if (focus && (focus->map_flags & 0x10) && !(type_flags & FIELD_TYPE_PLAYER))
     {
-        func_004724A0(static_cast<LibEntryManager*>(scene));
+        lib_scene_set_part_markers(scene);
     }
 
     ResidentContext* context = g_field_context_ref->context;
@@ -777,7 +777,7 @@ s32 FieldObject::load_resource(s32 key)
         context->wait_skip_count = 2;
     }
 
-    lib_scene_set_fog(static_cast<LibEntryManager*>(scene),
+    lib_scene_set_fog(scene,
                   g_field_context_ref->context->camera->active_camera->fog_enabled, 0);
 
     if (!field_object_bind_transform(this))
@@ -818,7 +818,7 @@ void FieldObject::unload(s32 value)
 {
     if (scene)
     {
-        static_cast<LibEntryManager*>(scene)->destroy();
+        scene->destroy();
         scene = 0;
     }
 
@@ -843,10 +843,10 @@ void FieldObject::apply_blend_mode(void* arg)
     if (scene)
     {
         for (LibColorModel* model =
-                 static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0));
+                 static_cast<LibColorModel*>(lib_find_renderable_entry(scene, 0));
              model;
              model = static_cast<LibColorModel*>(
-                 lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), model)))
+                 lib_find_next_renderable_entry(scene, model)))
         {
             if (model->type_id == LIB_SHADOW_MODEL_COPY_TYPE)
             {
@@ -875,15 +875,15 @@ void FieldObject::push_transform()
 {
     if (transform)
     {
-        static_cast<LibTransformOwner*>(transform)->set_orientation(
+        transform->set_orientation(
             reinterpret_cast<const LibVector4*>(&rotation));
         position.w = 1.0f;
-        static_cast<LibTransformOwner*>(transform)->set_translation_vector(
+        transform->set_translation_vector(
             reinterpret_cast<const LibVector4*>(&position));
 
         if (transform_locked)
         {
-            static_cast<LibTransformOwner*>(transform)->set_scale_vector(
+            transform->set_scale_vector(
                 reinterpret_cast<const LibVector4*>(&scale));
         }
         else if (scale_changed && scene)
@@ -893,11 +893,11 @@ void FieldObject::push_transform()
                 scale_changed = 0;
             }
 
-            s32 count = static_cast<LibEntryManager*>(scene)->header->count;
+            s32 count = scene->header->count;
 
             for (s32 i = 0; i < count; i++)
             {
-                LibManagedEntry* entries = static_cast<LibEntryManager*>(scene)->entries;
+                LibManagedEntry* entries = scene->entries;
 
                 if (entries[i].metadata->kind == 1)
                 {
@@ -996,7 +996,7 @@ FieldObject::~FieldObject()
 {
     if (scene)
     {
-        static_cast<LibEntryManager*>(scene)->destroy();
+        scene->destroy();
         scene = 0;
     }
 }

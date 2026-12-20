@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "scope": "Reviewed library exclusions. Each unit's evidence says what it was matched against. Units and functions named *_guess are assumptions that haven't been matched to a library yet.",
+  "scope": "Reviewed library exclusions. Each unit's evidence says what it was matched against. Units named *_guess are assumptions that haven't been matched to a library yet; their functions are named from what they do.",
   "units": [
     {
       "module": "main",
@@ -6487,7 +6487,7 @@
           "aliases": []
         },
         {
-          "name": "malloc_guess",
+          "name": "malloc",
           "offset": 237440,
           "address": 1284352,
           "size": 40,
@@ -6495,7 +6495,7 @@
           "aliases": []
         },
         {
-          "name": "free_guess",
+          "name": "free",
           "offset": 237480,
           "address": 1284392,
           "size": 16,
@@ -6573,7 +6573,7 @@
       "evidence": "functions start 8 bytes past 16-byte boundaries, which CodeWarrior never produces, so this was built with GCC; 11 functions in the surrounding region match newlib from the SDK 2.7.2 toolchain (sha256 4053f36360d5c90da8050b6eecb07c4fba449cdcf992dd177257dedc7070a440) exactly but abort does not; assumed library code pending a matching toolchain; see docs/research.md",
       "functions": [
         {
-          "name": "memcpy_guess",
+          "name": "memcpy",
           "offset": 240448,
           "address": 1287360,
           "size": 176,
@@ -6589,7 +6589,7 @@
           "aliases": []
         },
         {
-          "name": "memset_guess",
+          "name": "memset",
           "offset": 240888,
           "address": 1287800,
           "size": 192,
@@ -6597,7 +6597,7 @@
           "aliases": []
         },
         {
-          "name": "__malloc_lock_guess",
+          "name": "__malloc_lock",
           "offset": 241080,
           "address": 1287992,
           "size": 8,
@@ -6605,7 +6605,7 @@
           "aliases": []
         },
         {
-          "name": "__malloc_unlock_guess",
+          "name": "__malloc_unlock",
           "offset": 241088,
           "address": 1288000,
           "size": 8,
@@ -6933,7 +6933,7 @@
           "aliases": []
         },
         {
-          "name": "sprintf_guess",
+          "name": "sprintf",
           "offset": 248688,
           "address": 1295600,
           "size": 112,
@@ -7019,7 +7019,7 @@
       "evidence": "functions start 8 bytes past 16-byte boundaries, which CodeWarrior never produces, so this was built with GCC; 11 functions in the surrounding region match newlib from the SDK 2.7.2 toolchain (sha256 4053f36360d5c90da8050b6eecb07c4fba449cdcf992dd177257dedc7070a440) exactly but abort does not; assumed library code pending a matching toolchain; see docs/research.md",
       "functions": [
         {
-          "name": "strcpy_guess",
+          "name": "strcpy",
           "offset": 249800,
           "address": 1296712,
           "size": 280,
@@ -7073,7 +7073,7 @@
       "evidence": "functions start 8 bytes past 16-byte boundaries, which CodeWarrior never produces, so this was built with GCC; 11 functions in the surrounding region match newlib from the SDK 2.7.2 toolchain (sha256 4053f36360d5c90da8050b6eecb07c4fba449cdcf992dd177257dedc7070a440) exactly but abort does not; assumed library code pending a matching toolchain; see docs/research.md",
       "functions": [
         {
-          "name": "strncpy_guess",
+          "name": "strncpy",
           "offset": 250832,
           "address": 1297744,
           "size": 448,
@@ -7293,7 +7293,7 @@
           "aliases": []
         },
         {
-          "name": "cosf_guess",
+          "name": "cosf",
           "offset": 270944,
           "address": 1317856,
           "size": 232,
@@ -7317,7 +7317,7 @@
           "aliases": []
         },
         {
-          "name": "sinf_guess",
+          "name": "sinf",
           "offset": 271440,
           "address": 1318352,
           "size": 240,
@@ -7357,7 +7357,7 @@
           "aliases": []
         },
         {
-          "name": "log10f_guess",
+          "name": "log10f",
           "offset": 272624,
           "address": 1319536,
           "size": 336,
@@ -7515,7 +7515,7 @@
           "aliases": []
         },
         {
-          "name": "default_new_handler_guess__3stdFv",
+          "name": "default_new_handler__3stdFv",
           "offset": 276336,
           "address": 1323248,
           "size": 128,
@@ -7547,7 +7547,7 @@
           "aliases": []
         },
         {
-          "name": "__throw_catch_compare_guess",
+          "name": "__throw_catch_compare",
           "offset": 276752,
           "address": 1323664,
           "size": 640,

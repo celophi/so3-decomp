@@ -55,7 +55,7 @@ void LibImageWidget::draw()
     LibContainer* owner = container;
     LibCallbackTransform& transform = *owner;
 
-    func_004535B0(&animation, &cursor, &transform.translation, transform.depth + depth_offset, owner->alpha, 0);
+    lib_write_animation_quad(&animation, &cursor, &transform.translation, transform.depth + depth_offset, owner->alpha, 0);
     *packet_tag = DMA_TAG((reinterpret_cast<u32>(cursor) - reinterpret_cast<u32>(packet_tag) - LIB_DRAW_QWORD_SIZE) / LIB_DRAW_QWORD_SIZE, DMA_TAG_ID_END, 0);
     packet_ready = 1;
 }
@@ -280,7 +280,7 @@ void LibPageWaitIcon::draw()
     {
         if (front_cell->in_front)
         {
-            func_004535B0(front_cell, &cursor, &origin, depth, scale, 0);
+            lib_write_animation_quad(front_cell, &cursor, &origin, depth, scale, 0);
         }
     }
 
@@ -288,7 +288,7 @@ void LibPageWaitIcon::draw()
     *cursor++ = GIF_REGISTER_AD;
     *cursor++ = GS_ALPHA_NORMAL;
     *cursor++ = GS_REGISTER_ALPHA_2;
-    func_004535B0(&centre, &cursor, &origin, depth, scale, 0);
+    lib_write_animation_quad(&centre, &cursor, &origin, depth, scale, 0);
     *cursor++ = GIF_TAG_NREG(1) | GIF_TAG_EOP | 1;
     *cursor++ = GIF_REGISTER_AD;
     *cursor++ = 0x48;
@@ -299,7 +299,7 @@ void LibPageWaitIcon::draw()
     {
         if (!back_cell->in_front)
         {
-            func_004535B0(back_cell, &cursor, &origin, depth, scale, 0);
+            lib_write_animation_quad(back_cell, &cursor, &origin, depth, scale, 0);
         }
     }
 

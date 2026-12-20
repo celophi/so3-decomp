@@ -51,7 +51,7 @@ s32 LibClass1728A0::get_default_list_kind()
 void LibClass1728A0::update()
 {
     LibRenderer* renderer = static_cast<LibRenderer*>(static_cast<LibListObject*>(unk14)->owner);
-    LibCameraContext* display = renderer->display;
+    LibDisplay* display = renderer->display;
     LibDisplayArea* area = &display->display_area;
     s32 left = x - 8;
     s32 top = y - 8;
@@ -1126,7 +1126,7 @@ void LibClass172960::build_packet(const void* matrix, void* context)
     const LibMatrix44Value* camera_matrix = &camera->transform;
     inverse = func_004CF0B0(*camera_matrix);
     FieldVec4B view(0.0f, 0.0f, camera->focus_distance, 1.0f);
-    view = func_004CF830(view, inverse);
+    view = lib_multiply_vector_matrix(view, inverse);
     FieldVec4B to_object;
     axis = camera_position + view - position;
     to_object = position - camera_position;
@@ -1190,7 +1190,7 @@ void LibClass172960::build_packet(const void* matrix, void* context)
     *cursor++ = 0x30000;
     *cursor++ = GS_REGISTER_TEST_1;
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
-    LibCameraContext* display = static_cast<LibRenderer*>(owner)->display;
+    LibDisplay* display = static_cast<LibRenderer*>(owner)->display;
 
     if (unk23e)
     {

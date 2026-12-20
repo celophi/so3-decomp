@@ -133,7 +133,7 @@ static inline s32 equipment_tactical_state(LibCharacterEquipment* equipment, s32
  */
 static inline u16 item_character_mask(ItemCreationAllocationRecord* allocation)
 {
-    return D_001B64F0[catalog_index(allocation)].equipment_mask;
+    return g_item_catalog[catalog_index(allocation)].equipment_mask;
 }
 
 /**

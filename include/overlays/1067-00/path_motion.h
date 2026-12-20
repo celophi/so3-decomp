@@ -10,33 +10,8 @@
 class FieldCameraMotionTrack;
 class FieldMotionTrack;
 struct FieldTimingPoint;
-struct FieldCameraTrackTiming;
-struct FieldHermiteVectorTrackCursor;
-struct FieldHermiteTrackCursor;
 struct FieldVec4A;
 struct FieldVec4B;
-
-/**
- * @brief Reset a vector track's key cursor.
- * @param object Track to reset.
- */
-void field_hermite_vector_track_reset_cursor(FieldHermiteVectorTrackCursor* object);
-
-/**
- * @brief Reset a float track's key cursor.
- * @param object Track to reset.
- */
-void field_hermite_track_reset_cursor(FieldHermiteTrackCursor* object);
-
-/**
- * @brief Give a camera track its timing curve points, duration and length, and start it from the beginning.
- * @param object Camera track to set up.
- * @param pairs Timing curve points between (0, 0) and (1, 1), kept by reference.
- * @param count Number of points.
- * @param duration Time the motion takes.
- * @param length Track length covered over the duration.
- */
-void field_camera_track_set_timing(FieldCameraTrackTiming* object, void* pairs, s32 count, float duration, float length);
 
 /** Point of a timing curve: how far along the motion's time and how far along its track. */
 struct FieldTimingPoint
@@ -61,7 +36,10 @@ public:
     u8 unk38[8];
 };
 
-/** Partial list owner with vtable D_15B950 in main data and three track handlers. */
+/**
+ * Path an object moves along, with vtable D_15B950 in main data: keys appended to the list are built into a vector
+ * curve track, which advance samples one frame at a time.
+ */
 class FieldMotionTrack : public FieldUpdateList
 {
 public:
@@ -118,7 +96,7 @@ public:
     u8 unk8a[2];
 };
 
-/** List owner with table D_15B900 and optional interpolation storage. */
+/** Camera path with vtable D_15B900 in main data, sampled by distance travelled with an optional timing curve. */
 class FieldCameraMotionTrack : public FieldMotionTrack
 {
 public:
@@ -169,6 +147,15 @@ public:
     void release_timing();
 
     /**
+     * @brief Give the track its timing curve points, duration and length, and start it from the beginning.
+     * @param pairs Timing curve points between (0, 0) and (1, 1), kept by reference.
+     * @param count Number of points.
+     * @param duration Time the motion takes.
+     * @param length Track length covered over the duration.
+     */
+    void set_timing(void* pairs, s32 count, float duration, float length);
+
+    /**
      * @brief Sample the track at a position along it.
      * @param position Position along the track.
      * @return Sampled vector, or zero without a track.
@@ -176,7 +163,7 @@ public:
     FieldVec4A sample_at_distance(float position);
 };
 
-/** Partial 0xA0-byte list owner with a scalar track and table D_15B890. */
+/** 0xA0-byte actor path with vtable D_15B890 in main data and a float curve track for the move speed. */
 class FieldActorMotionTrack : public FieldMotionTrack
 {
 public:

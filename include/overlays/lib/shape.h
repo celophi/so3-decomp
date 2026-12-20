@@ -19,26 +19,40 @@ class LibMatrix44Value;
 
 #define LIB_FLOAT_INFINITY (1.0f / 0.0f)
 
-/** Partial result selected by Lib shape predicates. */
-typedef struct LibShapeTestResult1C
+/** What the last successful shape test was. */
+enum LibShapeTestKind
 {
-    u32 unk00;
-    void* unk04;
-    void* unk08;
-    void* unk0c;
-    void* unk10;
-    struct LibTransformOwner* unk14;
-    struct LibTransformOwner* unk18;
-    const void* unk1c;
-    const void* unk20;
-    const void* unk24;
-    const void* unk28;
-    const void* unk2c;
-    const void* unk30;
-} LibShapeTestResult1C;
+    LIB_SHAPE_TEST_SHAPES = 0,
+    LIB_SHAPE_TEST_BOX = 1,
+    LIB_SHAPE_TEST_SPHERE = 2,
+    LIB_SHAPE_TEST_RAY = 3,
+    LIB_SHAPE_TEST_POINT = 4,
+    LIB_SHAPE_TEST_SEGMENT = 5
+};
+
+/**
+ * Result of the last successful shape test: its kind, the shapes, records and transforms that met, and the probe
+ * that was tested (box, sphere, ray, point or segment).
+ */
+struct LibShapeTestResult
+{
+    u32 test_kind;
+    FieldShapeDescriptor* owner;
+    FieldShapeDescriptor* other_owner;
+    FieldShapeRecord* record;
+    FieldShapeRecord* other_record;
+    LibTransform* transform;
+    LibTransform* other_transform;
+    const void* test_box;
+    const void* test_sphere;
+    const void* test_ray;
+    const void* test_point;
+    const void* segment_start;
+    const void* segment_end;
+};
 
 /** Last result selected by the Lib shape predicates. */
-extern LibShapeTestResult1C D_0050CB30;
+extern LibShapeTestResult g_last_shape_test;
 
 /**
  * @brief Test a shape descriptor against a position query.
@@ -46,7 +60,7 @@ extern LibShapeTestResult1C D_0050CB30;
  * @param query Query position.
  * @return Predicate status.
  */
-s32 func_0045BFB0(FieldShapeDescriptor* shape, const LibVector4* query);
+s32 shape_hits_point(FieldShapeDescriptor* shape, const LibVector4* query);
 
 /**
  * @brief Publish the two bound shape record arrays for subsequent predicates.
@@ -212,7 +226,8 @@ s32 collisions_touch(void* object, void* other);
  */
 s32 shapes_touch(FieldShapeDescriptor* first, FieldShapeDescriptor* second);
 
-    void reset_shape_test_matrix();
+/** @brief Reset D_0050CAF0 to the identity matrix. */
+void reset_shape_test_matrix();
 
 /** Flags and identifier of a FieldShapeRecord, at its offset 0xC. */
 struct FieldShapeRecordInfo
@@ -272,7 +287,7 @@ struct FieldShapeDescriptor
      * @brief Load two shapes' matrices into vf1-vf4 and vf5-vf8 and their largest axis scales into vf9.
      * @param second Second shape.
      */
-    void func_0045F2B0(FieldShapeDescriptor* second);
+    void load_shape_pair(FieldShapeDescriptor* second);
 
     FieldShapeDescriptor* children;
     LibTransformOwner* transform;
@@ -355,11 +370,11 @@ public:
     void func_0045AF10(FieldShapeDescriptor* shape, u16 id, s32 flag);
 
     /**
-     * @brief Set the flag of the record with the given identifier anywhere in the shape data.
+     * @brief Set the every-third-frame flag of the record with the given identifier anywhere in the shape data.
      * @param id Record identifier.
      * @param flag New flag value.
      */
-    void func_0045B0E0(s32 id, s32 flag);
+    void set_record_every_third_frame(s32 id, s32 flag);
 
     /** @brief Initialize empty owned resource storage. */
     FieldShapeResource()

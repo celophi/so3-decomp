@@ -26,7 +26,7 @@ struct ItemCharacterStats;
 struct ItemCreationAllocationRecord;
 struct ItemCreationCategoryRecord;
 struct LibMarker;
-struct ItemCreationOptionResourceDisplay;
+struct FieldImageResourceWidget;
 class FieldSelectionWidget;
 class FieldTextUnderline;
 class FieldStatusModelWindow;
@@ -700,9 +700,9 @@ class ItemResourceWindow : public FieldMenuWindow
          */
         virtual s32 create_widgets(u32 associated);
 
-        ItemCreationOptionResourceDisplay* left_tile;
-        ItemCreationOptionResourceDisplay* middle_tile;
-        ItemCreationOptionResourceDisplay* right_tile;
+        FieldImageResourceWidget* left_tile;
+        FieldImageResourceWidget* middle_tile;
+        FieldImageResourceWidget* right_tile;
         u8 unkb4[4];
 };
 
@@ -783,7 +783,7 @@ class ItemEquipWindow : public FieldMenuWindow
         s32 accessory_slot;
         u8 message_changed;
         u8 unkc9[3];
-        ItemCreationOptionResourceDisplay* portraits[8];
+        FieldImageResourceWidget* portraits[8];
         LibTextWidget* stat_results[8][3];
 };
 
@@ -853,8 +853,8 @@ class ItemUseWindow : public FieldMenuWindow
         LibNumberWidget* max_hp_values[8];
         LibNumberWidget* max_mp_values[8];
         LibStringLabel* names[8];
-        ItemCreationOptionResourceDisplay* portraits[8];
-        ItemCreationOptionResourceDisplay* status_badges[8][4];
+        FieldImageResourceWidget* portraits[8];
+        FieldImageResourceWidget* status_badges[8][4];
         u8 message_changed;
         u8 unk209[3];
 };
@@ -958,7 +958,7 @@ class ItemInstanceListWindow : public FieldMenuListWindow
         LibPanel* panel;
         LibTextWidget* details_prompt;
         LibTextWidget* action_prompt;
-        ItemCreationOptionResourceDisplay* factor_marks[6];
+        FieldImageResourceWidget* factor_marks[6];
         LibContainer* detail_container;
         LibTextWidget* category_label;
         u8 unk1a0[4];

@@ -138,7 +138,7 @@ void lib_animation_bind_state(LibAnimation* object, LibAnimationTarget* target, 
  * @brief Normalize the vector state delta in place.
  * @param object Vector state.
  */
-void func_004C2CD0(LibAnimationTarget* object);
+void lib_target_add_channel_pose(LibAnimationTarget* object);
 
 /**
  * @brief Read and cache an indexed animation channel matching the entry's low flag nibble.
@@ -172,7 +172,7 @@ void lib_animation_release_channels(LibAnimation* object);
  * @param target Object to bind; FieldAnimatedActor passes its object at offset 0x7C.
  * @return Binding status.
  */
-s32 func_004BFE10(void* object, void* target);
+s32 lib_animation_bind_targets(void* object, void* target);
 
 /** Return the receiver address at byte offset 0x10. */
 const void* func_004BD370(const void* object);

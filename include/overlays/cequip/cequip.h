@@ -193,7 +193,7 @@ class EquipCharacterWindow : public FieldMenuWindow
         LibNumberWidget* level_value;
         ItemCreationClass174C40* left_indicator;
         ItemCreationClass174C40* right_indicator;
-        ItemCreationOptionResourceDisplay* portraits[8];
+        FieldImageResourceWidget* portraits[8];
         u8 portrait_slots[8];
         LibTextWidget* optimize_prompt;
         LibTextWidget* switch_prompt;
@@ -220,9 +220,9 @@ class EquipResourceWindow : public FieldMenuWindow
          */
         virtual s32 create_widgets(u32 associated);
 
-        ItemCreationOptionResourceDisplay* left_tile;
-        ItemCreationOptionResourceDisplay* middle_tile;
-        ItemCreationOptionResourceDisplay* right_tile;
+        FieldImageResourceWidget* left_tile;
+        FieldImageResourceWidget* middle_tile;
+        FieldImageResourceWidget* right_tile;
 };
 
 /** Background panel behind the item lists. */
@@ -866,7 +866,7 @@ class EquipItemInstanceListWindow : public FieldMenuListWindow
         /** @brief Recount the category records and clamp the visible selection. */
         void recount_rows();
 
-        ItemCreationOptionResourceDisplay* factor_marks[9];
+        FieldImageResourceWidget* factor_marks[9];
         LibItemCodeWidget* item_icons[9];
         LibPanel* panel;
         void* mark_allocation;

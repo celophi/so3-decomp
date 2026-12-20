@@ -29,7 +29,7 @@
  * @param position World position.
  * @return World height at the position, or the transform's height when the position is off the grid or on a hole.
  */
-float func_004E7250(LibHeightGridTransform* object, const LibVector4* position)
+float lib_height_grid_sample(LibHeightGridTransform* object, const LibVector4* position)
 {
     s32 column;
     s32 row;
@@ -341,7 +341,7 @@ void LibLightList::func_004E7AA0(LibVector4* sphere, LibVector4* color, FieldVec
 {
     this->unk37d = 0;
     this->unk37c = 0;
-    func_004CFF80(&this->unk240);
+    lib_clear_matrix(&this->unk240);
     LibLight* points[3];
     LibLight* spots[3];
     float point_levels[3];
@@ -790,7 +790,7 @@ void LibLightList::func_004E8510(LibVector4* color, FieldVec4B* position, u32 ma
 {
     if (unk37e || !(mask & this->mask))
     {
-        func_004CFF80(&unkd0);
+        lib_clear_matrix(&unkd0);
         unk374 = 0.0f;
         LibLight* best[4];
         LibLight* list[4];
@@ -1247,8 +1247,8 @@ void LibLightList::update()
  */
 void LibLightList::func_004E9290()
 {
-    func_004CFF80(&unk90);
-    func_004CFF80(&unkd0);
+    lib_clear_matrix(&unk90);
+    lib_clear_matrix(&unkd0);
     LibCamera* camera = static_cast<LibCamera*>(manager->current_display);
 
     if (camera == 0)
@@ -1257,9 +1257,9 @@ void LibLightList::func_004E9290()
     }
 
     float scale = 1.0f;
-    float red = camera->unk260 * scale;
-    float green = camera->unk264 * scale;
-    float blue = camera->unk268 * scale;
+    float red = camera->light_tint_red * scale;
+    float green = camera->light_tint_green * scale;
+    float blue = camera->light_tint_blue * scale;
     LibListSentinel* node = &sentinel;
     bool dirty = false;
     unk37e = 1;
@@ -1329,8 +1329,8 @@ void LibLightList::func_004E9290()
 
     if (!dirty && light_count <= 4)
     {
-        func_004CFF80((LibMatrix44Value*)directions);
-        func_004CFF80((LibMatrix44Value*)colors);
+        lib_clear_matrix((LibMatrix44Value*)directions);
+        lib_clear_matrix((LibMatrix44Value*)colors);
         unk37e = 0;
         mask = -1;
         s32 count = 0;

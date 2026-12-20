@@ -274,59 +274,59 @@ s32 func_002CC000(void* owner)
     void* third;
     void* second;
     void* first;
-    void* whole = malloc_guess(0x3E8000);
+    void* whole = malloc(0x3E8000);
 
     if (whole)
     {
-        free_guess(whole);
+        free(whole);
         return 1;
     }
 
-    first = malloc_guess(0x1F4000);
-    second = malloc_guess(0x1F4000);
+    first = malloc(0x1F4000);
+    second = malloc(0x1F4000);
 
     if (first && second)
     {
-        free_guess(first);
-        free_guess(second);
+        free(first);
+        free(second);
         return 1;
     }
 
     if (first)
     {
-        free_guess(first);
+        free(first);
     }
 
     if (second)
     {
-        free_guess(second);
+        free(second);
     }
 
-    first = malloc_guess(0x1F4000);
-    second = malloc_guess(0x14D555);
-    third = malloc_guess(0x14D555);
+    first = malloc(0x1F4000);
+    second = malloc(0x14D555);
+    third = malloc(0x14D555);
 
     if (first && second && third)
     {
-        free_guess(first);
-        free_guess(second);
-        free_guess(third);
+        free(first);
+        free(second);
+        free(third);
         return 1;
     }
 
     if (first)
     {
-        free_guess(first);
+        free(first);
     }
 
     if (second)
     {
-        free_guess(second);
+        free(second);
     }
 
     if (third)
     {
-        free_guess(third);
+        free(third);
     }
 
     return 0;
@@ -600,7 +600,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D1E
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2140);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __ct__22FieldPooledScalarTrackFv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __ct__21FieldPooledFloatTrackFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2220);
 
@@ -656,7 +656,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2B
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2EB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __ct__26FieldPooledQuaternionTrackFv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __ct__31FieldPooledSlerpQuaternionTrackFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2F80);
 

@@ -384,7 +384,7 @@ u32 resident_heap_set_range(ResidentHeap* heap, void* address, u32 size)
 u32 resident_heap_create_memory(ResidentHeap* heap, u32 size)
 {
     heap->free_anchor = &heap->head;
-    heap->memory = malloc_guess(size + heap->alignment + 0x20);
+    heap->memory = malloc(size + heap->alignment + 0x20);
 
     if (heap->memory == 0)
     {
@@ -525,7 +525,7 @@ ResidentHeap::~ResidentHeap()
 {
     if (memory)
     {
-        free_guess(memory);
+        free(memory);
     }
 
     for (s32 i = 0; i < fallback_count; i++)

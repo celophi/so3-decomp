@@ -7,7 +7,7 @@ FieldBoundingSphere::~FieldBoundingSphere()
 {
 }
 
-void FieldBoundingShape::set_source_record(FieldShapeExtentRecord* source)
+void FieldBoundingShape::set_source_record(FieldShapeRecord* source)
 {
     source_record = source;
 }
@@ -21,7 +21,7 @@ void FieldBoundingShape::clear_transformed_flag()
  * @brief Transform the centre into world space unless that's already done.
  * @param matrix Body-to-world matrix.
  */
-void FieldBoundingSphere::apply_transform(const FieldMatrix44* matrix)
+void FieldBoundingSphere::apply_transform(const LibMatrix44Value* matrix)
 {
     if (transformed)
     {
@@ -67,14 +67,14 @@ static inline void add_center(FieldVec4B& center, const FieldVec4A& offset)
  * @param matrix Optional placement matrix.
  * @param scale Radius scale.
  */
-void FieldBoundingSphere::build_from_record(FieldShapeExtentRecord* source, const FieldMatrix44* matrix, float scale)
+void FieldBoundingSphere::build_from_record(FieldShapeRecord* source, const LibMatrix44Value* matrix, float scale)
 {
     source_record = source;
-    radius = scale * source->extent_x;
+    radius = scale * source->half_x;
 
     if (matrix)
     {
-        float radius = source->extent_x;
+        float radius = source->half_x;
         float pitch = 0.3926991f;
         dome_points[0].set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
         dome_points[0].y += radius;
@@ -101,12 +101,12 @@ void FieldBoundingSphere::build_from_record(FieldShapeExtentRecord* source, cons
         center.y = matrix->m[1][3];
         center.z = matrix->m[2][3];
         center.w = 1.0f;
-        const FieldVec4A* offset = &source->center;
+        const FieldVec4A* offset = &source->centre;
         add_center(center, *offset);
     }
     else
     {
-        center.set(source->center);
+        center.set(source->centre);
         center.w = 1.0f;
     }
 }
@@ -166,7 +166,7 @@ FieldVec4A* FieldBoundingBox::face_plane(s32 face)
  * @brief Transform the corners and centre into world space unless that's already done.
  * @param matrix Body-to-world matrix.
  */
-void FieldBoundingBox::apply_transform(const FieldMatrix44* matrix)
+void FieldBoundingBox::apply_transform(const LibMatrix44Value* matrix)
 {
     s32 i;
 
@@ -192,9 +192,9 @@ void FieldBoundingBox::apply_transform(const FieldMatrix44* matrix)
  * @param matrix Optional placement matrix.
  * @param scale Unused by this class.
  */
-void FieldBoundingBox::build_from_record(FieldShapeExtentRecord* source, const FieldMatrix44* matrix, float scale)
+void FieldBoundingBox::build_from_record(FieldShapeRecord* source, const LibMatrix44Value* matrix, float scale)
 {
-    const FieldVec4A* record_center = &source->center;
+    const FieldVec4A* record_center = &source->centre;
     source_record = source;
 
     for (s32 i = 0; i < 8; i++)
@@ -203,30 +203,30 @@ void FieldBoundingBox::build_from_record(FieldShapeExtentRecord* source, const F
         corners[i].w = 1.0f;
     }
 
-    corners[0].x += source->extent_x;
-    corners[0].y -= source->extent_y;
-    corners[0].z += source->extent_z;
-    corners[1].x += source->extent_x;
-    corners[1].y -= source->extent_y;
-    corners[1].z -= source->extent_z;
-    corners[2].x += source->extent_x;
-    corners[2].y += source->extent_y;
-    corners[2].z += source->extent_z;
-    corners[3].x += source->extent_x;
-    corners[3].y += source->extent_y;
-    corners[3].z -= source->extent_z;
-    corners[4].x -= source->extent_x;
-    corners[4].y -= source->extent_y;
-    corners[4].z += source->extent_z;
-    corners[5].x -= source->extent_x;
-    corners[5].y -= source->extent_y;
-    corners[5].z -= source->extent_z;
-    corners[6].x -= source->extent_x;
-    corners[6].y += source->extent_y;
-    corners[6].z += source->extent_z;
-    corners[7].x -= source->extent_x;
-    corners[7].y += source->extent_y;
-    corners[7].z -= source->extent_z;
+    corners[0].x += source->half_x;
+    corners[0].y -= source->half_y;
+    corners[0].z += source->half_z;
+    corners[1].x += source->half_x;
+    corners[1].y -= source->half_y;
+    corners[1].z -= source->half_z;
+    corners[2].x += source->half_x;
+    corners[2].y += source->half_y;
+    corners[2].z += source->half_z;
+    corners[3].x += source->half_x;
+    corners[3].y += source->half_y;
+    corners[3].z -= source->half_z;
+    corners[4].x -= source->half_x;
+    corners[4].y -= source->half_y;
+    corners[4].z += source->half_z;
+    corners[5].x -= source->half_x;
+    corners[5].y -= source->half_y;
+    corners[5].z -= source->half_z;
+    corners[6].x -= source->half_x;
+    corners[6].y += source->half_y;
+    corners[6].z += source->half_z;
+    corners[7].x -= source->half_x;
+    corners[7].y += source->half_y;
+    corners[7].z -= source->half_z;
     center = *record_center;
 
     if (matrix)
@@ -240,7 +240,7 @@ void FieldBoundingBox::build_from_record(FieldShapeExtentRecord* source, const F
     }
 }
 
-void FieldBoundingShape::apply_transform(const FieldMatrix44* matrix)
+void FieldBoundingShape::apply_transform(const LibMatrix44Value* matrix)
 {
     transformed = 1;
 }

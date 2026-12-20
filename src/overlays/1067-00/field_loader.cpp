@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/1067-00/event_shapes.h"
 #include "overlays/1067-00/animation_entries.h"
 #include "overlays/1067-00/battle_resource_preloader.h"
 #include "overlays/1067-00/field_change.h"
@@ -37,7 +38,7 @@
 #include "overlays/1067-00/follow_camera.h"
 #include "overlays/1067-00/player_actor.h"
 
-void* func_00433BE0(u32 alignment, u32 size);
+void* lib_memalign(u32 alignment, u32 size);
 
 extern const char g_smcd_library_signature[];
 
@@ -385,7 +386,7 @@ void create_screen_text_drawer(FieldLoader* object)
             text->font_image = static_cast<u8*>(font);
             g_screen_text->load_font();
             g_screen_text->depth = g_screen_overlay_depth;
-            func_4D76C0(g_screen_text, 0x10, 0x10);
+            lib_screen_text_begin(g_screen_text, 0x10, 0x10);
         }
     }
 }
@@ -680,7 +681,7 @@ inline FieldContextResourceLoader::FieldContextResourceLoader()
  */
 static inline void allocate_requests(FieldContextResourceLoader* loader, s32 count)
 {
-    if (loader->unk30_0)
+    if (loader->uses_current_heap)
     {
         if (loader->requests != 0)
         {
@@ -1204,7 +1205,7 @@ s32 FieldLoader::install_archive_blocks(void* resource, u32 unused, u8 flag, u32
 
                     if (raw)
                     {
-                        memcpy_guess(destination, source, archive->entries[i].size);
+                        memcpy(destination, source, archive->entries[i].size);
                     }
                     else if (!resident_decode_resource_block(g_resident_resource_decoder, source,
                                                              (void*)RESIDENT_ALIGN_RESOURCE(destination), 0))
@@ -1230,7 +1231,7 @@ s32 FieldLoader::install_archive_blocks(void* resource, u32 unused, u8 flag, u32
 
                 if ((archive->entries[i].kind == 'ATRC' && !flag) || raw)
                 {
-                    memcpy_guess(destination, source, archive->entries[i].size);
+                    memcpy(destination, source, archive->entries[i].size);
                 }
                 else if (!resident_decode_resource_block(g_resident_resource_decoder, source,
                                                          (void*)RESIDENT_ALIGN_RESOURCE(destination), 0))
@@ -1261,7 +1262,7 @@ s32 FieldLoader::install_archive_blocks(void* resource, u32 unused, u8 flag, u32
         case 'MSE':
         {
             buffer = buffers[slot++];
-            memcpy_guess((void*)RESIDENT_ALIGN_RESOURCE(buffer), archive->block(i), archive->entries[i].size);
+            memcpy((void*)RESIDENT_ALIGN_RESOURCE(buffer), archive->block(i), archive->entries[i].size);
             upload_sound_file(g_field_context_ref->context->sounds, buffer, 7);
             break;
         }
@@ -1999,7 +2000,7 @@ s32 FieldLoader::read_record_buffers(FieldSceneResourceRequest* record, s8 mode,
 
     if (!buffers)
     {
-        buffers = (u8**)func_00433BE0(0x80, BUFFER_TABLE_CAPACITY * sizeof(u8*));
+        buffers = (u8**)lib_memalign(0x80, BUFFER_TABLE_CAPACITY * sizeof(u8*));
     }
 
     if (!buffers)
@@ -2007,7 +2008,7 @@ s32 FieldLoader::read_record_buffers(FieldSceneResourceRequest* record, s8 mode,
         return 0;
     }
 
-    memset_guess(buffers, 0, BUFFER_TABLE_CAPACITY * sizeof(u8*));
+    memset(buffers, 0, BUFFER_TABLE_CAPACITY * sizeof(u8*));
     buffer_count = 0;
 
     if (!allocate_block_loaders(record, mode == 0))
@@ -2040,7 +2041,7 @@ extern u8 g_shadow_model_light_limit;
 extern u8 g_shadow_caster_light_limit;
 extern void* g_shadow_caster_ground;
 extern void* g_particle_grid_ground;
-extern u32 D_001B6544;
+extern u32 g_default_grid_collider;
 
 void setup_map_object(FieldMapObject* object, s32 mode, s32 skip_script);
 
@@ -2340,14 +2341,14 @@ void FieldLoader::step_scene_load()
 
         follow->move_to_target(1);
         g_display->set_clear_color(0, 0, 0, 0x7F);
-        memset_guess(values->temporary_flags, 0, sizeof(values->temporary_flags));
+        memset(values->temporary_flags, 0, sizeof(values->temporary_flags));
         g_shadow_model_light_limit = 4;
         g_floor_query = reinterpret_cast<LibShadowGround*>(static_cast<FieldGroundQuery*>(this));
         g_shadow_caster_light_limit = 4;
         g_shadow_caster_ground = static_cast<FieldGroundQuery*>(this);
         g_field_context_ref->context->input->clear(0);
         g_field_context_ref->context->time_scale = 1.0f;
-        g_grid_collider = reinterpret_cast<LibGridCollider*>(&D_001B6544);
+        g_grid_collider = reinterpret_cast<LibGridCollider*>(&g_default_grid_collider);
         g_particle_step_ground = reinterpret_cast<LibGridGround*>(static_cast<FieldGroundQuery*>(this));
         g_particle_grid_ground = static_cast<FieldGroundQuery*>(this);
         fade_from_black = true;
@@ -2451,14 +2452,14 @@ void FieldLoader::step_scene_load()
                 step_sound_bank = saved->step_sound_bank;
                 field_display()->unk59c = saved->unk8ec;
                 object->set_colour_modulation(reinterpret_cast<const LibVector4*>(&saved->player_color_modulation));
-                object->door_settings = reinterpret_cast<u32>(saved->saved_markers);
+                object->door_settings = saved->door_settings;
                 object->shape_heights = saved->shape_heights != 0;
                 set_map_flags(object, saved->player_map_flags);
 
                 if (controller->mode == 1)
                 {
-                    reinterpret_cast<LibUpdateList*>(controller->motion.commands)->append_node(new FieldSetTargetPositionCommand(0, saved->camera_position), -1);
-                    reinterpret_cast<LibUpdateList*>(controller->focus.commands)->append_node(new FieldSetTargetPositionCommand(0, saved->focus_position), -1);
+                    controller->motion.commands->append_node(new FieldSetTargetPositionCommand(0, saved->camera_position), -1);
+                    controller->focus.commands->append_node(new FieldSetTargetPositionCommand(0, saved->focus_position), -1);
                 }
                 else if (load_options & LOAD_OPTION_RESTORED)
                 {
@@ -2466,7 +2467,7 @@ void FieldLoader::step_scene_load()
                     player->actor_flags = flags | 2;
                     player->set_position(&saved->player_position);
                     player->actor_flags = flags;
-                    memcpy_guess(player->shape_contacts, saved->player_shape_contacts, 0x40);
+                    memcpy(player->shape_contacts, saved->player_shape_contacts, 0x40);
                     controller->focus.move_to_target(1);
 
                     if (saved->camera_mode == 3)
@@ -2479,18 +2480,18 @@ void FieldLoader::step_scene_load()
                     if (saved->camera_mode == 1)
                     {
                         controller->mode = 1;
-                        reinterpret_cast<LibUpdateList*>(controller->motion.commands)->append_node(new FieldSetTargetPositionCommand(0, saved->camera_position), -1);
-                        reinterpret_cast<LibUpdateList*>(controller->focus.commands)->append_node(new FieldSetTargetPositionCommand(0, saved->focus_position), -1);
+                        controller->motion.commands->append_node(new FieldSetTargetPositionCommand(0, saved->camera_position), -1);
+                        controller->focus.commands->append_node(new FieldSetTargetPositionCommand(0, saved->focus_position), -1);
                     }
                 }
 
                 if (saved)
                 {
                     FieldDisplayScript* display = field_display();
-                    float unk600 = saved->return_camera_heading;
+                    float camera_heading = saved->return_camera_heading;
                     display->return_position = saved->return_position;
                     display->return_rotation = saved->return_rotation;
-                    display->return_camera_heading = unk600;
+                    display->return_camera_heading = camera_heading;
                     g_field_context_ref->context->action_prompt_disabled = saved->action_prompt_disabled;
                 }
 
@@ -2586,7 +2587,7 @@ void FieldLoader::step_scene_load()
         reinterpret_cast<FieldVec4A&>(light_scale) = reinterpret_cast<FieldVec4A&>(base_light_scale) =
             reinterpret_cast<FieldVec4A&>(g_light_list->ambient);
         light_scale_time = 0.0f;
-        this->ground.unk44 = 10.0f;
+        this->ground.sync_load_ticks = 10.0f;
         create_screen_text_drawer(this);
 
         if (g_field_context_ref->context->item_panel)
@@ -2673,8 +2674,8 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
         g_screen_step = saved->screen_step;
         g_field_context_ref->context->screen_step = saved->screen_step;
         g_field_context_ref->context->transition_callback = saved->transition_callback;
-        strcpy_guess(this->camera_name, g_loader_default_camera_name);
-        g_field_context_ref->context->unkde_5 = saved->unk8ed_1;
+        strcpy(this->camera_name, g_loader_default_camera_name);
+        g_field_context_ref->context->script_map_flag = saved->script_map_flag;
         g_field_context_ref->context->near_save_point = saved->near_save_point;
     }
     else
@@ -2708,7 +2709,7 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
         current->transition_callback = 0;
         g_field_context_ref->context->script->load_script(0, 0, 0);
         field_set_display_blend(g_field_context_ref->context, 0.0f);
-        g_field_context_ref->context->unkde_5 = 0;
+        g_field_context_ref->context->script_map_flag = 0;
         move_level(g_field_context_ref->context->sounds, 100.0f, 0.0f);
         g_field_context_ref->context->battle_options = 0;
         g_field_context_ref->context->action_prompt_disabled = 0;
@@ -2721,11 +2722,11 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
 
         if (name)
         {
-            strncpy_guess(this->camera_name, name, 0x10);
+            strncpy(this->camera_name, name, 0x10);
         }
         else
         {
-            strcpy_guess(this->camera_name, g_loader_default_camera_name);
+            strcpy(this->camera_name, g_loader_default_camera_name);
         }
 
         g_field_context_ref->context->near_save_point = 0;
@@ -2806,28 +2807,6 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
     load_stage = 0;
 }
 
-/** Preload settings of a field area: the scene resource to keep loaded while the player is near. */
-struct FieldPreloadRecord
-{
-    u8 unk00[0x10];
-    u8 flags;
-    u8 unk11[0x1F];
-    s32 resource_index;
-    u8 state;
-    u8 unk35[0xB];
-};
-
-/** Area in the field's shape list; extended areas keep their preload settings 0x40 bytes later. */
-struct FieldPreloadArea : public FieldListLinks
-{
-    u8 unk0c[0x10];
-    u8 kind;
-    u8 unk1d[3];
-    FieldVec4A position;
-    u8 unk30[0x10];
-    FieldPreloadRecord records[2];
-};
-
 /**
  * @brief Test whether a list walk is back at its sentinel.
  * @param list Sentinel.
@@ -2845,13 +2824,13 @@ static inline bool list_end(const void* list, const void* node)
 }
 
 /**
- * @brief Test whether a preload record is enabled.
- * @param record Record to test.
- * @return True when flag 0x10 is set.
+ * @brief Test whether an event shape's triggers include a script position, the map it leads to.
+ * @param triggers The shape's trigger flags.
+ * @return True when EVENT_TRIGGER_SCRIPT_POSITION is set.
  */
-static inline bool preload_enabled(const FieldPreloadRecord* record)
+static inline bool leads_to_map(const u8* triggers)
 {
-    if (record->flags & 0x10)
+    if (*triggers & EVENT_TRIGGER_SCRIPT_POSITION)
     {
         return true;
     }
@@ -2871,7 +2850,7 @@ static inline float field_length(const FieldVec4B& v)
     return out.x;
 }
 
-/** @brief Run the loader: track the nearest preload area and keep its scene loaded, and fade the light colour. */
+/** @brief Run the loader: preload the map behind the nearest map-exit shape, and fade the light colour. */
 void FieldLoader::update()
 {
     if (is_loading)
@@ -2885,9 +2864,9 @@ void FieldLoader::update()
         return;
     }
 
-    if (!(ground.unk44 <= 0.0f))
+    if (!(ground.sync_load_ticks <= 0.0f))
     {
-        ground.unk44 -= g_frame_ticks;
+        ground.sync_load_ticks -= g_frame_ticks;
     }
 
     shapes_hold_objects = 0;
@@ -2917,42 +2896,46 @@ void FieldLoader::update()
             FieldVec4B player = g_field_context_ref->context->player->position;
             s32 count = shapes->node_count;
             resident_heap_do_nothing();
-            FieldPreloadArea** areas = reinterpret_cast<FieldPreloadArea**>(EE_SCRATCHPAD) + count;
+            FieldEventShape** areas = reinterpret_cast<FieldEventShape**>(EE_SCRATCHPAD) + count;
             float* distances = reinterpret_cast<float*>(areas + count);
             float nearest = 3.4028235e38f;
-            FieldPreloadArea* area = reinterpret_cast<FieldPreloadArea*>(shapes);
+            FieldEventShape* area = reinterpret_cast<FieldEventShape*>(shapes);
             s32 found = 0;
 
             for (;;)
             {
-                area = static_cast<FieldPreloadArea*>(area->next);
+                area = static_cast<FieldEventShape*>(area->next);
 
                 if (list_end(shapes, area))
                 {
                     break;
                 }
 
-                if (area->kind & 1)
+                if (area->shape_kind & EVENT_SHAPE_CONDITIONAL)
                 {
                     continue;
                 }
 
-                if (area->kind & 2)
+                if (area->shape_kind & EVENT_SHAPE_RECT)
                 {
-                    if (!preload_enabled(&area->records[1]) || (area->records[1].state & 1))
+                    FieldScriptRectShape* rect = static_cast<FieldScriptRectShape*>(area);
+
+                    if (!leads_to_map(&rect->triggers) || rect->skip_preload)
                     {
                         continue;
                     }
                 }
                 else
                 {
-                    if (!preload_enabled(&area->records[0]) || (area->records[0].state & 1))
+                    FieldScriptCylinderShape* cylinder = static_cast<FieldScriptCylinderShape*>(area);
+
+                    if (!leads_to_map(&cylinder->triggers) || cylinder->skip_preload)
                     {
                         continue;
                     }
                 }
 
-                FieldVec4B offset = area->position;
+                FieldVec4B offset = area->centre;
                 offset -= player;
                 float distance = field_length(offset);
                 bool inside = false;
@@ -3015,7 +2998,7 @@ void FieldLoader::update()
                         if (!(distance <= distances[i + 1]))
                         {
                             changed = true;
-                            FieldPreloadArea* swap = areas[i];
+                            FieldEventShape* swap = areas[i];
                             areas[i] = areas[i + 1];
                             distances[i] = distances[i + 1];
                             areas[i + 1] = swap;
@@ -3026,17 +3009,17 @@ void FieldLoader::update()
 
                 changed = false;
                 FieldResourceLoaderList* loaders = g_field_context_ref->context->loader_list;
-                FieldPreloadArea* closest = areas[0];
+                FieldEventShape* closest = areas[0];
                 FieldListLinks* node = loaders->list_head();
                 s32 index;
 
-                if (closest->kind & 2)
+                if (closest->shape_kind & EVENT_SHAPE_RECT)
                 {
-                    index = closest->records[1].resource_index;
+                    index = static_cast<FieldScriptRectShape*>(closest)->destination_map;
                 }
                 else
                 {
-                    index = closest->records[0].resource_index;
+                    index = static_cast<FieldScriptCylinderShape*>(closest)->destination_map;
                 }
 
                 for (;;)
@@ -3221,7 +3204,7 @@ FieldLoader::FieldLoader()
     light_scale_time = 0;
     step_ground_kind = 0;
     step_sound_bank = 0;
-    ground.unk44 = 0;
+    ground.sync_load_ticks = 0;
     preload_pause_time = 0;
     map_object_count = 0;
     semaphore.create(1, 1);
@@ -3296,11 +3279,11 @@ void FieldSceneResourceLoader::start_current_read_copy()
     {
         FieldCallback* owner = this;
         u32 submitted_byte_count = record->byte_capacity;
-        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), 0x80000000, unk28, owner, submitted_byte_count, 0,
+        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, owner, submitted_byte_count, 0,
                                         1);
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
-        record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+        record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
         request_state = 1;
         callback_ready = 0;
     }
@@ -3346,7 +3329,7 @@ s32 FieldResourcePreloader::request_removal_copy()
             {
                 u32 byte_count = entry->byte_capacity;
                 u32 buffer_address = entry->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, entry->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, entry->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
         }
 
@@ -3407,11 +3390,11 @@ void FieldResourcePreloader::start_current_read_copy()
     {
         FieldCallback* owner = this;
         u32 submitted_byte_count = record->byte_capacity;
-        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), 0x80000000, request_priority, owner,
+        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, owner,
                                         submitted_byte_count, 0, 1);
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
-        record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+        record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
         request_state = 1;
         callback_ready = 0;
     }
@@ -3457,7 +3440,7 @@ s32 FieldResourcePreloader::request_removal_copy2()
             {
                 u32 byte_count = entry->byte_capacity;
                 u32 buffer_address = entry->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, entry->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, entry->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
         }
 
@@ -3543,7 +3526,7 @@ s32 FieldSceneResourceLoader::poll_request_release_copy()
             {
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = record->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
         }
 
@@ -3633,7 +3616,7 @@ void FieldSceneResourceLoader::update_requests_copy(s32 cancel_request)
                 FieldSceneResourceRequest* record = &requests[i];
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = record->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
 
             request_state = 9;
@@ -3644,7 +3627,7 @@ void FieldSceneResourceLoader::update_requests_copy(s32 cancel_request)
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
 
-            if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0) && !field_records_blocked())
+            if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0) && !field_records_blocked())
             {
                 on_notify(0);
             }
@@ -3668,7 +3651,7 @@ void FieldSceneResourceLoader::update_requests_copy(s32 cancel_request)
             FieldSceneResourceRequest* record = &records[i];
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
-            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
 
             if (record->request_address)
             {
@@ -3704,7 +3687,7 @@ void FieldSceneResourceLoader::update_requests_copy(s32 cancel_request)
         {
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
-            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
 
             if (record->request_address)
             {
@@ -3752,7 +3735,7 @@ void FieldSceneResourceLoader::advance_requests_copy()
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
 
-        if (resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0))
+        if (resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0))
         {
             return;
         }
@@ -3803,7 +3786,7 @@ s32 FieldResourcePreloader::poll_request_release_copy()
             {
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = record->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
         }
 
@@ -3892,7 +3875,7 @@ void FieldResourcePreloader::update_requests_copy(s32 flag)
                 FieldPreloadRequest* record = &requests[i];
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = record->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
 
             request_state = 9;
@@ -3903,7 +3886,7 @@ void FieldResourcePreloader::update_requests_copy(s32 flag)
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
 
-            if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0) && !field_records_blocked())
+            if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0) && !field_records_blocked())
             {
                 on_notify(0);
             }
@@ -3927,7 +3910,7 @@ void FieldResourcePreloader::update_requests_copy(s32 flag)
             FieldPreloadRequest* record = &records[i];
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
-            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
 
             if (record->request_address)
             {
@@ -3962,7 +3945,7 @@ void FieldResourcePreloader::update_requests_copy(s32 flag)
         {
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
-            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+            record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
 
             if (record->request_address)
             {
@@ -4010,7 +3993,7 @@ void FieldResourcePreloader::advance_requests_copy()
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
 
-        if (resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0))
+        if (resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0))
         {
             return;
         }

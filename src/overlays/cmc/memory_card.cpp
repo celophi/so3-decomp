@@ -1,45 +1,11 @@
 #include "include_asm.h"
 #include "overlays/cmc/cmc.h"
+#include "overlays/1067-00/field_settings.h"
 #include "sdk/main/libc_0013CA60.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "main/utility.h"
 
-/** Partial system record holding the last save's identifier. */
-struct CmcSystemRecord
-{
-    u8 unk000[0x188];
-    u32 unk188;
-};
-
-extern FieldWindowRuntime* g_menu_runtime;
-
-void clear_save_headers(FieldSaveData* object);
-
-u8 request_selected_save(FieldSaveData* object);
-
-LibCardFileRequest* get_file_request(FieldSaveData* object);
-
-u8 load_save_data(FieldSaveData* object);
-
-u8 pack_save_with_icons(FieldSaveData* object);
-
-u8 request_header_write(FieldSaveData* object);
-
-void append_save_header(FieldSaveData* object, CmcRowRecord* entry);
-
-u8 request_save_header(FieldSaveData* object, s16 index);
-
-void set_save_name(FieldSaveData* object, const char* game, const char* suffix);
-
-void set_directory_count(FieldSaveData* object, s16 value);
-
-u8 validate_file_header(FieldSaveData* object);
-
-u8 request_trophy_file(FieldSaveData* object);
-
-s32 check_loaded_trophies(FieldSaveData* object);
-
-void restore_trophy_flags(FieldSaveData* object);
+extern FieldMenuRuntime* g_menu_runtime;
 
 void func_431770(LibMemoryCard* card, s32 value);
 
@@ -119,24 +85,24 @@ void CardTask::func_00359970(s32 skip)
 {
     if (static_cast<u8>(skip) == 0)
     {
-        CmcRowRecord* entry = static_cast<CmcRowRecord*>(operator new(0x80, 0));
-        memset_guess(entry, 0, 0x80);
+        FieldSaveHeader* entry = new (0) FieldSaveHeader;
+        memset(entry, 0, sizeof(FieldSaveHeader));
         s32 value = cmc_parse_hex5(unk18->save_name, strlen(g_cmc_product_code) + 1);
 
-        if (0 < value && value < 0x2E)
+        if (0 < value && value <= CARD_SLOT_COUNT)
         {
-            entry->slot = value;
+            entry->save_number = value;
         }
         else
         {
-            entry->slot = 0;
+            entry->save_number = 0;
         }
 
         append_save_header(unk18, entry);
     }
 
-    card->func_00431730();
-    card->func_004317B0(3);
+    card->reset_read_sizes();
+    card->record_next_read_size(3);
     unk36++;
 
     if (unk36 == unk18->directory_count)
@@ -166,7 +132,7 @@ void CardTask::func_00359970(s32 skip)
         return;
     }
 
-    if (card->start_transfer(selected, get_file_request(unk18)) == 0)
+    if (card->start_read(selected, get_file_request(unk18)) == 0)
     {
         unk20 = 0;
         unk1e = 4;
@@ -190,7 +156,7 @@ void CardTask::func_00359970(s32 skip)
  */
 u8 CardTask::func_00359C10()
 {
-    return card->unk28;
+    return card->write_finished;
 }
 
 /**
@@ -230,7 +196,7 @@ s32 CardTask::func_00359C50()
             return -1;
         }
 
-        result = card->start_transfer(selected, get_file_request(unk18));
+        result = card->start_read(selected, get_file_request(unk18));
 
         if (result == 0)
         {
@@ -305,7 +271,7 @@ s32 CardTask::func_00359DA0()
             return -1;
         }
 
-        card->unk28 = 0;
+        card->write_finished = 0;
         result = card->start_write(selected, get_file_request(unk18));
 
         if (result == 0)
@@ -394,7 +360,7 @@ void CardTask::update()
 
     if (unk34 == 0)
     {
-        state = selected < 0 ? -1 : card->slots[selected].card_state;
+        state = selected < 0 ? -1 : card->slots[selected].card_type;
 
         if (state != previous)
         {
@@ -468,7 +434,7 @@ void CardTask::update()
     case 2:
         set_save_name(unk18, g_cmc_product_code, g_cmc_save_directory_wildcard);
 
-        if (card->probe_file(selected, unk18->save_name, 0, 0x32, unk18->directory) != -1)
+        if (card->start_list_directory(selected, unk18->save_name, 0, 0x32, unk18->directory) != -1)
         {
             clear_save_headers(unk18);
             unk1e = 3;
@@ -492,8 +458,8 @@ void CardTask::update()
             unk50 = 0;
             unk69 = 0;
             clear_save_headers(unk18);
-            card->func_00431730();
-            card->func_004317B0(3);
+            card->reset_read_sizes();
+            card->record_next_read_size(3);
         }
 
         if (result == 0)
@@ -517,7 +483,7 @@ void CardTask::update()
                 stop(0);
                 unk1e = 0;
             }
-            else if (card->start_transfer(selected, get_file_request(unk18)) == 0)
+            else if (card->start_read(selected, get_file_request(unk18)) == 0)
             {
                 unk20 = 0;
                 unk1e = 4;
@@ -565,35 +531,35 @@ void CardTask::update()
                 unk40 = 1;
             }
 
-            CmcRowRecord* copy = new (0) CmcRowRecord;
-            memset_guess(copy, 0, 0x80);
-            memcpy_guess(copy, unk18->files[0].data, 0x80);
+            FieldSaveHeader* copy = new (0) FieldSaveHeader;
+            memset(copy, 0, sizeof(FieldSaveHeader));
+            memcpy(copy, unk18->files[0].data, sizeof(FieldSaveHeader));
 
-            if (unk50 < copy->unk3c && unk69 == 0 && 0 < static_cast<u16>(copy->slot) && static_cast<u16>(copy->slot) < 0x2E)
+            if (unk50 < copy->save_count && unk69 == 0 && 0 < static_cast<u16>(copy->save_number) && static_cast<u16>(copy->save_number) <= CARD_SLOT_COUNT)
             {
-                unk50 = copy->unk3c;
-                unk54 = copy->slot;
+                unk50 = copy->save_count;
+                unk54 = copy->save_number;
             }
 
-            CmcSystemRecord* system = reinterpret_cast<CmcSystemRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+            LibSystemSettings* settings = field_system_settings();
 
-            if (system->unk188 != 0 && copy->unk58 == system->unk188 && 0 < static_cast<u16>(copy->slot) && static_cast<u16>(copy->slot) < 0x2E)
+            if (settings->save_id != 0 && copy->save_id == settings->save_id && 0 < static_cast<u16>(copy->save_number) && static_cast<u16>(copy->save_number) <= CARD_SLOT_COUNT)
             {
-                unk50 = copy->unk3c;
-                unk54 = copy->slot;
+                unk50 = copy->save_count;
+                unk54 = copy->save_number;
                 unk69 = 1;
             }
 
             func_431770(card, 3);
             s32 value = cmc_parse_hex5(unk18->save_name, strlen(g_cmc_product_code) + 1);
 
-            if (0 < value && value < 0x2E)
+            if (0 < value && value <= CARD_SLOT_COUNT)
             {
-                copy->slot = value;
+                copy->save_number = value;
             }
             else
             {
-                copy->slot = 0;
+                copy->save_number = 0;
             }
 
             append_save_header(unk18, copy);
@@ -635,7 +601,7 @@ void CardTask::update()
         {
             set_save_name(unk18, g_cmc_product_code, g_cmc_trophy_directory_suffix);
 
-            if (card->probe_file(selected, unk18->save_name, 0, 1, unk18->directory) != -1)
+            if (card->start_list_directory(selected, unk18->save_name, 0, 1, unk18->directory) != -1)
             {
                 unk1e = 7;
             }
@@ -689,7 +655,7 @@ void CardTask::update()
     case 8:
         if (unk42[0] == 0x81 && unk42[1] == 0x81)
         {
-            if (static_cast<u8>(g_menu_runtime->unk00->unk25_6) == 1)
+            if (static_cast<u8>(g_menu_runtime->settings->collection_loaded) == 1)
             {
                 unk30 = 0;
                 unk4c = 0x81;
@@ -747,7 +713,7 @@ void CardTask::update()
     case 0xA:
         set_save_name(unk18, g_cmc_product_code, g_cmc_trophy_directory_suffix);
 
-        if (card->probe_file(selected, unk18->save_name, 0, 1, unk18->directory) != -1)
+        if (card->start_list_directory(selected, unk18->save_name, 0, 1, unk18->directory) != -1)
         {
             unk1e = 0xB;
         }
@@ -789,7 +755,7 @@ void CardTask::update()
                     break;
                 }
 
-                if (card->start_transfer(selected, get_file_request(unk18)) == 0)
+                if (card->start_read(selected, get_file_request(unk18)) == 0)
                 {
                     unk1e = 0xC;
                 }
@@ -978,7 +944,7 @@ s32 CardTask::func_0035AE70()
     switch (unk20)
     {
     case 0:
-        if (card->func_004325A0(selected) == -1)
+        if (card->start_format(selected) == -1)
         {
             result = -1;
         }
@@ -1066,7 +1032,7 @@ s16 CardTask::func_0035AFC0()
  */
 s32 CardTask::func_0035AFD0(s16 index)
 {
-    return card->slots[index].card_state;
+    return card->slots[index].card_type;
 }
 
 /**

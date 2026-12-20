@@ -267,8 +267,8 @@ void FieldDisplayScript::resolve_field_object_display_position(float width, floa
 
     if (object)
     {
-        func_004D9AB0(D_001B65FC, 0);
-        func_004D99B0(D_001B65FC);
+        lib_busy_object_set_channel(g_vif0_channel, 0);
+        lib_busy_object_wait(g_vif0_channel);
         LibCamera* camera = reinterpret_cast<LibCamera*>(
             g_field_context_ref->context->camera->motion.attached_transform);
         LibMatrix44Value screen;
@@ -305,7 +305,7 @@ void FieldDisplayScript::resolve_field_object_display_position(float width, floa
 
         vu0_wait_microprogram();
         vu0_start_microprogram_vf5(&position);
-        LibCameraContext* display = g_display;
+        LibDisplay* display = g_display;
         s32 bounds[4];
         bounds[0] = GS_COORDINATE_CENTRE - display->display_area.width / 2;
         bounds[1] = GS_COORDINATE_CENTRE - display->display_area.height / 2;
@@ -713,7 +713,7 @@ FieldDisplayScript::FieldDisplayScript()
     movie = 0;
     movie_slot = 0;
     event_skip_prompt = 0;
-    unk5d8 = 0;
+    event_call_flags = 0;
     rising_message_open = false;
     fill_command_tables();
 }

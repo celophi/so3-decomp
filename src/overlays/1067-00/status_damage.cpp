@@ -72,7 +72,7 @@ void FieldStatusPanel::on_notify(void* arg)
         return;
     }
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
     {
         if (widgets[i]->enabled)
         {
@@ -148,12 +148,12 @@ struct FieldNoticeImage
     u8 unk0c[4];
 };
 
-extern const FieldNoticeImage g_notice_images[4];
-extern const s16 g_inventor_notice_flags[28];
+extern const FieldNoticeImage g_notice_images[STATUS_NOTICE_COUNT];
+extern const s16 g_inventor_notice_flags[LIB_FIRST_PARTY_INVENTOR - 1];
 extern LibGameState* g_game_state;
 
 // TODO: game_state.h returns this as a byte, but here the result is never masked, so I declare it as a word.
-s32 func_40B840(LibGameState* state);
+s32 game_state_advance_time(LibGameState* state);
 
 /**
  * @brief Test whether the actor is moving.
@@ -232,11 +232,11 @@ static inline bool game_state_running()
  * @param record Checked record.
  * @return The amount, or zero when the checksum is wrong.
  */
-static inline u32 checked_fol(ResidentCheckedRecord* record)
+static inline u32 checked_fol(LibSystemSettings* record)
 {
     u16 checksum = record->checksum;
 
-    if (checksum != lib_compute_checksum(record->checksum_seed, record->checksummed, (u8*)&record->checksum - record->checksummed))
+    if (checksum != lib_compute_checksum(record->key, &record->checksum_start, (u8*)&record->checksum - &record->checksum_start))
     {
         return 0;
     }
@@ -250,33 +250,33 @@ static inline u32 checked_fol(ResidentCheckedRecord* record)
  * @param inventor_id One-based inventor ID.
  * @return The record, or null for an invalid ID.
  */
-static inline LibGameStateRecord0C* inventor_record(LibGameState* state, u8 inventor_id)
+static inline LibInventorRecord* inventor_record(LibGameState* state, u8 inventor_id)
 {
     bool valid = false;
 
-    if (inventor_id > 0 && inventor_id < 39)
+    if (inventor_id > 0 && inventor_id < LIB_INVENTOR_COUNT + 1)
     {
         valid = true;
     }
 
-    return valid ? &state->unk10d88[inventor_id - 1] : 0;
+    return valid ? &state->inventors[inventor_id - 1] : 0;
 }
 
 /**
- * @brief Set an inventor's state byte and re-rank the inventors.
+ * @brief Set an inventor's contract status and re-rank the inventors.
  * @param state Game state.
  * @param inventor_id One-based inventor ID.
- * @param value New state byte.
+ * @param status LibInventorContract value.
  */
-static inline void set_inventor_state(LibGameState* state, u8 inventor_id, u8 value)
+static inline void set_inventor_contract(LibGameState* state, u8 inventor_id, u8 status)
 {
-    u8 valid = inventor_id >= 1 && inventor_id < 39;
+    u8 valid = inventor_id >= 1 && inventor_id < LIB_INVENTOR_COUNT + 1;
 
     if (valid)
     {
-        LibGameStateRecord0C* record = &state->unk10d88[inventor_id - 1];
-        record->unk08 = value;
-        func_0040C690(state);
+        LibInventorRecord* record = &state->inventors[inventor_id - 1];
+        record->contract_status = status;
+        lib_rank_inventors(state);
     }
 }
 
@@ -338,7 +338,7 @@ static inline bool advance_game_state(bool running)
 
     if (running)
     {
-        changed = func_40B840(g_game_state) != 0;
+        changed = game_state_advance_time(g_game_state) != 0;
     }
 
     return changed;
@@ -477,37 +477,37 @@ void FieldStatusPanel::update()
     bool sound = false;
     bool changed = advance_game_state(running);
 
-    if (!test_script_flag(script, 0x3C) && changed && g_game_state->unk1172a && !widgets[0]->enabled)
+    if (!test_script_flag(script, 0x3C) && changed && g_game_state->unsigned_inventions && !widgets[STATUS_NOTICE_INVENTION]->enabled)
     {
-        set_widget_x(widgets[0], NOTICE_PANEL_WIDTH);
-        widgets[0]->enabled = 1;
+        set_widget_x(widgets[STATUS_NOTICE_INVENTION], NOTICE_PANEL_WIDTH);
+        widgets[STATUS_NOTICE_INVENTION]->enabled = 1;
         sound = true;
-        notice_timers[0] = NOTICE_TICKS;
+        notice_timers[STATUS_NOTICE_INVENTION] = NOTICE_TICKS;
     }
 
-    if (!test_script_flag(script, 0x3D) && changed && g_game_state->unk1172e && !widgets[1]->enabled)
+    if (!test_script_flag(script, 0x3D) && changed && g_game_state->delivered_items && !widgets[STATUS_NOTICE_SHOP_DELIVERY]->enabled)
     {
-        set_widget_x(widgets[1], NOTICE_PANEL_WIDTH);
-        widgets[1]->enabled = 1;
+        set_widget_x(widgets[STATUS_NOTICE_SHOP_DELIVERY], NOTICE_PANEL_WIDTH);
+        widgets[STATUS_NOTICE_SHOP_DELIVERY]->enabled = 1;
         sound = true;
-        notice_timers[1] = NOTICE_TICKS;
+        notice_timers[STATUS_NOTICE_SHOP_DELIVERY] = NOTICE_TICKS;
     }
 
-    if (!test_script_flag(script, 0x3E) && changed && g_game_state->unk11726 && !widgets[2]->enabled)
+    if (!test_script_flag(script, 0x3E) && changed && g_game_state->signed_inventions && !widgets[STATUS_NOTICE_SIGNED_INVENTION]->enabled)
     {
-        set_widget_x(widgets[2], NOTICE_PANEL_WIDTH);
-        widgets[2]->enabled = 1;
+        set_widget_x(widgets[STATUS_NOTICE_SIGNED_INVENTION], NOTICE_PANEL_WIDTH);
+        widgets[STATUS_NOTICE_SIGNED_INVENTION]->enabled = 1;
         texts[0]->enabled = 1;
         texts[1]->enabled = 1;
         number->enabled = 1;
         show_number(number, checked_fol(g_field_context_ref->settings_record));
         sound = true;
-        notice_timers[2] = NOTICE_TICKS;
+        notice_timers[STATUS_NOTICE_SIGNED_INVENTION] = NOTICE_TICKS;
     }
 
     bool unlocked = false;
 
-    for (s32 i = 0; i < 28; i++)
+    for (s32 i = 0; i < LIB_FIRST_PARTY_INVENTOR - 1; i++)
     {
         if (!((1 << i) & section->variables[124]) && test_script_flag(script, g_inventor_notice_flags[i]))
         {
@@ -515,19 +515,19 @@ void FieldStatusPanel::update()
             section->variables[124] |= 1 << i;
             LibGameState* state = g_game_state;
 
-            if (!inventor_record(state, i + 1)->unk08)
+            if (!inventor_record(state, i + 1)->contract_status)
             {
-                set_inventor_state(state, i + 1, 1);
+                set_inventor_contract(state, i + 1, LIB_INVENTOR_UNSIGNED);
             }
         }
     }
 
-    if (!test_script_flag(script, 0x3F) && unlocked && !widgets[3]->enabled)
+    if (!test_script_flag(script, 0x3F) && unlocked && !widgets[STATUS_NOTICE_INVENTOR_MET]->enabled)
     {
-        set_widget_x(widgets[3], NOTICE_PANEL_WIDTH);
-        widgets[3]->enabled = 1;
+        set_widget_x(widgets[STATUS_NOTICE_INVENTOR_MET], NOTICE_PANEL_WIDTH);
+        widgets[STATUS_NOTICE_INVENTOR_MET]->enabled = 1;
         sound = true;
-        notice_timers[3] = NOTICE_TICKS;
+        notice_timers[STATUS_NOTICE_INVENTOR_MET] = NOTICE_TICKS;
     }
 
     if (sound)
@@ -537,7 +537,7 @@ void FieldStatusPanel::update()
 
     bool shown = false;
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
     {
         if (widgets[i]->enabled)
         {
@@ -572,12 +572,12 @@ void FieldStatusPanel::update()
     s8 order[4];
     s8 used = 0;
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
     {
         float longest = -1.0f;
         s8 best = -1;
 
-        for (s32 j = 0; j < 4; j++)
+        for (s32 j = 0; j < STATUS_NOTICE_COUNT; j++)
         {
             if (notice_timers[j] > longest && !(used & (1 << j)) && widgets[j]->enabled)
             {
@@ -600,7 +600,7 @@ void FieldStatusPanel::update()
     const FieldNoticeImage* images = g_notice_images;
     float y = 0.0f;
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
     {
         s32 index = order[i];
 
@@ -636,7 +636,7 @@ void FieldStatusPanel::update()
                     }
                 }
 
-                if (index == 2)
+                if (index == STATUS_NOTICE_SIGNED_INVENTION)
                 {
                     y += 57.0f;
                 }
@@ -648,15 +648,15 @@ void FieldStatusPanel::update()
         }
     }
 
-    if (widgets[2]->enabled)
+    if (widgets[STATUS_NOTICE_SIGNED_INVENTION]->enabled)
     {
-        const LibUiRect* rect = &widgets[2]->rect;
+        const LibUiRect* rect = &widgets[STATUS_NOTICE_SIGNED_INVENTION]->rect;
         LibTextExtent* first = lib_text_measure_bounds(texts[0]);
         LibTextExtent* second = lib_text_measure_bounds(texts[1]);
-        LibTextExtent* amount = func_00464C20(number);
+        LibTextExtent* amount = lib_measure_number_widget(number);
         float x = rect->x;
         float width = 4.0f + first->width + amount->width + second->width;
-        float limit = images[2].width - 16.0f;
+        float limit = images[STATUS_NOTICE_SIGNED_INVENTION].width - 16.0f;
 
         if (width > limit)
         {
@@ -705,7 +705,7 @@ void FieldStatusPanel::release_status_widgets()
         container = 0;
     }
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
     {
         widgets[i] = 0;
     }
@@ -841,7 +841,7 @@ void FieldStatusPanel::create_widgets()
         lib_container_attach_widget(container, number);
     }
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
     {
         if (!widgets[i])
         {
@@ -863,7 +863,7 @@ void FieldStatusPanel::create_widgets()
     needs_image_entry = 1;
     entry_index = -1;
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
     {
         notice_timers[i] = 0.0f;
     }
@@ -886,7 +886,7 @@ FieldStatusPanel::FieldStatusPanel()
     entry_index = -1;
     system_slot = 0;
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
     {
         notice_timers[i] = 0.0f;
         widgets[i] = 0;

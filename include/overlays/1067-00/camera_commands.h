@@ -6,7 +6,6 @@
 
 class FieldCameraMotion;
 class FieldTransformMotion;
-struct FieldMotion2;
 struct FieldVec4A;
 struct FieldVec4B;
 
@@ -471,23 +470,6 @@ public:
 
     float near_fog;
     float duration;
-};
-
-/** View of FieldCameraMotion's offset and distance values for set_distance_target: unkf4/current are offset.y/z. */
-struct FieldMotion2 {
-    /**
-     * @brief Ease the camera offset's ground distance to a target over a duration.
-     * @param target Distance to reach, or FLT_MAX for the followed camera's distance.
-     * @param duration Frames the change takes.
-     */
-    void set_distance_target(float target, float duration);
-
-    u8 pad00[0x70]; u32 flags;
-    u8 pad74[0x80]; float unkf4; float current;
-    u8 padFC[0xC]; float fallback;
-    u8 pad10C[0x14]; float duration;
-    float change;
-    float target;
 };
 
 #endif

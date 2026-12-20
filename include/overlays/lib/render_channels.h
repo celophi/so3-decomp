@@ -54,7 +54,7 @@ void func_004D9030(void* address, void* scratchpad);
  * @param x Left margin in screen pixels.
  * @param y Top line in screen pixels.
  */
-void func_4D76C0(void* object, u16 x, u16 y);
+void lib_screen_text_begin(void* object, u16 x, u16 y);
 
 /**
  * @brief Compare two strings for equality up to a signed character limit.
@@ -88,14 +88,14 @@ void lib_clear_vram(void);
  * @brief Wait until the object's busy flag clears.
  * @param object Object to wait on.
  */
-void func_004D99B0(LibBusyObject* object);
+void lib_busy_object_wait(LibBusyObject* object);
 
 /**
  * @brief Queue the object again when its DMA channel changes.
  * @param object Transfer object implementing the DMA callbacks.
  * @param channel Requested DMA channel.
  */
-void func_004D9AB0(LibBusyObject* object, u8 channel);
+void lib_busy_object_set_channel(LibBusyObject* object, u8 channel);
 
 /** Area new colour fades cover. */
 extern LibScreenRect D_0050CD40;
@@ -255,7 +255,7 @@ public:
      * @param user Object whose priority a hit on a user-owned texture lowers.
      * @return VRAM word address of the texture, or 0.
      */
-    u32 find_texture(LibTextureRequest* request, u32 tag, s32 id, s32 slot, u16 unk5, s32 want_address,
+    u32 find_texture(LibImageInfo* request, u32 tag, s32 id, s32 slot, u16 unk5, s32 want_address,
                      LibTextureUser* user);
 
     /**

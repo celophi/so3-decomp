@@ -124,7 +124,7 @@ u8* lib_upload_image_blocks(LibResourceHeader* source, s32 start, s32 count)
     FlushCache(0);
     g_packet_queue->enqueue(LIB_PACKET_SEND_CHAIN, 0, packet, 0, 0);
     lib_packet_queue_sync(g_packet_queue, 0);
-    free_guess(packet);
+    free(packet);
     FlushCache(0);
     return data;
 }
@@ -261,16 +261,16 @@ s32 LibWaterGrid::find_cell(const LibVector4* position, s32* cell, float* x, flo
     {
         root->update_transform_matrix();
         mark_transpose_current(root);
-        root->func_004D9E70();
+        root->update_inverse();
     }
     else if (!root->unk20e_0)
     {
         transpose_transform(root);
-        root->func_004D9E70();
+        root->update_inverse();
     }
-    else if (!root->unk20e_2)
+    else if (!root->inverse_current)
     {
-        root->func_004D9E70();
+        root->update_inverse();
     }
 
     root->to_local(position, &local);
@@ -595,14 +595,14 @@ s32 func_00453150(LibImageAnimation* animation, u64** cursor, LibImageFormat* ou
         clut = address;
     }
 
-    u32 texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image),
+    u32 texture = g_texture_cache->find_texture(image,
                                                 *reinterpret_cast<u32*>(header->name), header->id, 0xFF, header->flags,
                                                 1, 0);
 
     if (texture < 2)
     {
         g_texture_cache->release_unstamped();
-        texture = g_texture_cache->find_texture(reinterpret_cast<LibTextureRequest*>(image),
+        texture = g_texture_cache->find_texture(image,
                                                 *reinterpret_cast<u32*>(header->name), header->id, 0xFF, header->flags,
                                                 1, 0);
 
@@ -646,7 +646,7 @@ s32 func_00453150(LibImageAnimation* animation, u64** cursor, LibImageFormat* ou
     pixels = reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + image->pixel_offset);
     u16 texture_base = texture_block;
     s32 texture_width = (pixels->bitbltbuf >> GS_BITBLTBUF_DBW_SHIFT) & GS_BITBLTBUF_DBW_MASK;
-    s32 code = image->texture_code;
+    s32 code = image->psm;
     u8 format = code;
     u64 pixel_trxreg = pixels->trxreg;
     u8 buffer_width = texture_width;
@@ -736,7 +736,7 @@ static inline u64* lib_put_xyz(u64* p, float x, float y, u64 z)
  * @param scale Alpha scale, 128 for the animation's own alpha.
  * @param tint Colour scale, 128 for none, or null.
  */
-void func_004535B0(LibImageAnimation* animation, u64** cursor, const LibVector4* origin, u32 depth, float scale,
+void lib_write_animation_quad(LibImageAnimation* animation, u64** cursor, const LibVector4* origin, u32 depth, float scale,
                               const LibVector4* tint)
 {
     if (animation->resource == 0)
@@ -1201,7 +1201,7 @@ s32 LibClass174C70::func_slot1C(LibTransform* root)
         rotation = lib_multiply_matrices(rotation, D_0050CA50);
     }
 
-    rotation = func_004CECD0(rotation);
+    rotation = lib_transpose_matrix(rotation);
     LibMatrix44Value inverse = func_004CF580(*matrix);
     camera_position.x = camera->transform.m[0][3];
     camera_position.y = camera->transform.m[1][3];
@@ -1454,7 +1454,7 @@ s32 LibClass174CB0::func_slot1C(LibTransform* root)
         rotation = lib_multiply_matrices(rotation, D_0050CA90);
     }
 
-    rotation = func_004CECD0(rotation);
+    rotation = lib_transpose_matrix(rotation);
     LibMatrix44Value inverse = func_004CF580(*matrix);
     camera_position.x = camera->transform.m[0][3];
     camera_position.y = camera->transform.m[1][3];
@@ -1629,7 +1629,7 @@ s32 lib_draw_buffer_add_texture(LibDrawBuffer* buffer, const LibImageResource* r
     buffer->textures[index] = &image->header;
     buffer->texture_width_log2[index] = info->width_log2;
     buffer->texture_height_log2[index] = info->height_log2;
-    buffer->texture_codes[index] = info->texture_code;
+    buffer->texture_codes[index] = info->psm;
     buffer->texture_count++;
     return index;
 }
@@ -1666,7 +1666,7 @@ void lib_draw_buffer_apply_settings(LibDrawBuffer* buffer, LibDrawSettings* sett
 
     buffer->unkcf = 0;
     LibDrawState* state = &buffer->state_block->state;
-    memset_guess(state, 0, sizeof(LibDrawState));
+    memset(state, 0, sizeof(LibDrawState));
 
     u32 index = settings->texture_index;
     u8 width_log2 = buffer->texture_width_log2[index];
@@ -1717,7 +1717,7 @@ void lib_draw_buffer_apply_settings(LibDrawBuffer* buffer, LibDrawSettings* sett
         state->unk58 = settings->unk10;
     }
 
-    state->alpha = D_004ED320[settings->blend_mode];
+    state->alpha = g_blend_mode_alphas[settings->blend_mode];
     state->unk94 = settings->unk14;
     state->alpha_address = GS_REGISTER_ALPHA_1;
     state->blend = 0;

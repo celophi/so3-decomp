@@ -77,7 +77,7 @@ u8 setup_refinement_target(FieldRefinementTarget* object, u8 workshop, u8 line, 
 u8 setup_upgrade_target(FieldUpgradeTarget* object, u8 workshop, u8 line, u8 first, u8 second, u8 third, s16 base, s16 material);
 
 /**
- * @brief Test whether an item instance has a factor whose record has a nonzero five-bit field at bit 20.
+ * @brief Test whether an item instance has a factor that can be refined (one with a nonzero LibFactorRecord::unk14).
  * @param identifier One-based allocation identifier.
  * @return One when such a factor exists, otherwise zero (also for an invalid or free instance).
  */

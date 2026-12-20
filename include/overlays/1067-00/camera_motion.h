@@ -138,6 +138,13 @@ public:
     virtual void set_height_target(float target, float duration);
 
     /**
+     * @brief Ease the camera offset's ground distance to a target over a duration.
+     * @param target Distance to reach, or FLT_MAX for the followed camera's distance.
+     * @param duration Time the change takes.
+     */
+    void set_distance_target(float target, float duration);
+
+    /**
      * @brief Restore the saved scale, view offsets, field of view and offset, clear the motion flags, turn back to the
      * saved yaw and place the camera at the field camera's position plus its rotated offset.
      */
@@ -277,7 +284,7 @@ public:
     u8 unk1CC[4];
     LibMatrix44Value yaw_matrix;
     u8 lean_mode : 2;
-    u8 unk210_2 : 1;
+    u8 script_flag : 1;
     u8 swaying : 1;
     u8 zoom_curve_ready : 1;
     u8 unk210_5_7 : 3;

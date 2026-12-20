@@ -44,9 +44,9 @@ enum
     SAVE_SETTINGS_SIZE = 0x1A8,
     SAVE_CHARACTER_COUNT = 8,
     SAVE_CHARACTER_SIZE = 0xC4,
-    SAVE_ENTRY3_RECORD_SIZE = 0x114,
-    SAVE_ENTRY4_SIZE = 0xDAE0,
-    SAVE_ENTRY6_SIZE = 0x17F0,
+    SAVE_EQUIPMENT_SIZE = 0x114,
+    SAVE_RUNTIME_VALUES_SIZE = 0xDAE0,
+    SAVE_LOADER_STORAGE_SIZE = 0x17F0,
     SAVE_ENTRY_9525090_SIZE = 0x5C,
     SAVE_GAME_STATE_SIZE = 0x117C4,
     SAVE_ENTRY_76505730_SIZE = 0xA0
@@ -55,41 +55,9 @@ enum
 enum
 {
     SAVE_MAX_FILES = 50,
-    SAVE_HEADER_VALID_MARK = 0x65,
     SAVE_TROPHY_FILE_SIZE = 0x4E2,
     SAVE_TROPHY_BITS_OFFSET = 0x4B4
 };
-
-/**
- * @brief Get a save header from the header list.
- * @param object Save state.
- * @param index Zero-based header index.
- * @return The header, or null when the index is negative or past the count.
- */
-void* get_save_header(FieldSaveData* object, s16 index);
-
-/**
- * @brief Set up a one-file request that reads a listed save's header into the file header.
- * @param object Save state.
- * @param index Index of the save in the card directory listing.
- * @return 1 once set up, 0 when the index is out of range.
- */
-u8 request_save_header(FieldSaveData* object, s16 index);
-
-/**
- * @brief Check a save header's signature and CRC.
- * @param object Save state (unused).
- * @param record Header to check.
- * @return Whether both hold.
- */
-bool is_header_valid(FieldSaveData* object, FieldSaveHeader* record);
-
-/**
- * @brief Append a save header to the header list.
- * @param object Save state.
- * @param value Header to append.
- */
-void append_save_header(FieldSaveData* object, void* value);
 
 extern u8 setup_save_buffers(FieldSaveData* object, u8 mode);
 
@@ -225,12 +193,12 @@ u16 FieldSaveLoadTask::get_ready_slots() const
     slots = card->slots;
     mask = 0;
 
-    if (slots[0].card_state == LIB_MEMORY_CARD_STATE_READY)
+    if (slots[0].card_type == LIB_MEMORY_CARD_TYPE_PS2)
     {
         mask |= LIB_CARD_SLOT_1;
     }
 
-    if (slots[1].card_state == LIB_MEMORY_CARD_STATE_READY)
+    if (slots[1].card_type == LIB_MEMORY_CARD_TYPE_PS2)
     {
         mask |= LIB_CARD_SLOT_2;
     }
@@ -259,7 +227,7 @@ s32 FieldSaveLoadTask::advance_load()
             return -1;
         }
 
-        result = card->start_transfer(slot, get_file_request(save_data));
+        result = card->start_read(slot, get_file_request(save_data));
 
         if (result == 0)
         {
@@ -333,16 +301,16 @@ void FieldSaveLoadTask::update()
 {
     if (card && card->ready && slot != -1)
     {
-        s32 card_state = this->card_state;
+        s32 card_type = this->card_type;
 
         if (finished != 1)
         {
-            s32 previous = card_state;
-            card_state = card->slots[slot].card_state;
+            s32 previous = card_type;
+            card_type = card->slots[slot].card_type;
 
-            if (card_state != (s16)previous)
+            if (card_type != (s16)previous)
             {
-                this->card_state = card_state;
+                this->card_type = card_type;
                 step = SAVE_TASK_PROBE;
             }
         }
@@ -355,7 +323,7 @@ void FieldSaveLoadTask::update()
             break;
 
         case SAVE_TASK_PROBE:
-            if (card_state != LIB_MEMORY_CARD_STATE_READY)
+            if (card_type != LIB_MEMORY_CARD_TYPE_PS2)
             {
                 record_slot_result(slot, SAVE_RESULT_NO_CARD);
                 break;
@@ -367,7 +335,7 @@ void FieldSaveLoadTask::update()
                 break;
             }
 
-            if (card->probe_file(slot, directory_pattern, 0, SAVE_MAX_FILES, save_data->directory) != -1)
+            if (card->start_list_directory(slot, directory_pattern, 0, SAVE_MAX_FILES, save_data->directory) != -1)
             {
                 step = SAVE_TASK_LIST;
             }
@@ -409,7 +377,7 @@ void FieldSaveLoadTask::update()
                     break;
                 }
 
-                if (card->start_transfer(slot, get_file_request(save_data)) == 0)
+                if (card->start_read(slot, get_file_request(save_data)) == 0)
                 {
                     step = SAVE_TASK_READ_HEADERS;
                     break;
@@ -432,8 +400,8 @@ void FieldSaveLoadTask::update()
             if (result == 0)
             {
                 FieldSaveHeader* header = new (0) FieldSaveHeader;
-                memset_guess(header, 0, sizeof(*header));
-                memcpy_guess(header, save_data->files[0].data, sizeof(*header));
+                memset(header, 0, sizeof(*header));
+                memcpy(header, save_data->files[0].data, sizeof(*header));
                 append_save_header(save_data, header);
 
                 if (save_id == header->save_id)
@@ -453,7 +421,7 @@ void FieldSaveLoadTask::update()
                         return;
                     }
 
-                    if (card->start_transfer(slot, get_file_request(save_data)) == 0)
+                    if (card->start_read(slot, get_file_request(save_data)) == 0)
                     {
                         step = SAVE_TASK_READ_HEADERS;
                     }
@@ -470,7 +438,7 @@ void FieldSaveLoadTask::update()
                 {
                     if (found_save)
                     {
-                        if (is_header_valid(save_data, (FieldSaveHeader*)get_save_header(save_data, found_index)) != 0)
+                        if (is_header_valid(save_data, get_save_header(save_data, found_index)) != 0)
                         {
                             select_within_limit(save_data, found_index);
                             save_data->load_requested = 0;
@@ -493,7 +461,7 @@ void FieldSaveLoadTask::update()
             if (result == -4)
             {
                 FieldSaveHeader* header = new (0) FieldSaveHeader;
-                memset_guess(header, 0, sizeof(*header));
+                memset(header, 0, sizeof(*header));
                 append_save_header(save_data, header);
                 header_index++;
 
@@ -505,7 +473,7 @@ void FieldSaveLoadTask::update()
                         return;
                     }
 
-                    if (card->start_transfer(slot, get_file_request(save_data)) == 0)
+                    if (card->start_read(slot, get_file_request(save_data)) == 0)
                     {
                         step = SAVE_TASK_READ_HEADERS;
                     }
@@ -522,7 +490,7 @@ void FieldSaveLoadTask::update()
                 {
                     if (found_save)
                     {
-                        if (is_header_valid(save_data, (FieldSaveHeader*)get_save_header(save_data, found_index)) != 0)
+                        if (is_header_valid(save_data, get_save_header(save_data, found_index)) != 0)
                         {
                             select_within_limit(save_data, found_index);
                             save_data->load_requested = 0;
@@ -602,7 +570,7 @@ static inline void check_slot_results(FieldSaveLoadTask* object, s32 slot)
         if (object->slot_results[1] < 0)
         {
             object->slot = 0;
-            object->card_state = -1;
+            object->card_type = -1;
         }
         else
         {
@@ -617,7 +585,7 @@ static inline void check_slot_results(FieldSaveLoadTask* object, s32 slot)
         if (object->slot_results[0] < 0)
         {
             object->slot = 1;
-            object->card_state = -1;
+            object->card_type = -1;
         }
         else
         {
@@ -636,7 +604,7 @@ static inline void check_slot_results(FieldSaveLoadTask* object, s32 slot)
             object->slot_results[1] = -1;
             object->slot_done[1] = 0;
             object->slot = 0;
-            object->card_state = -1;
+            object->card_type = -1;
             object->retry_count++;
         }
     }
@@ -661,7 +629,7 @@ void FieldSaveLoadTask::record_slot_result(s32 slot, s16 result)
     {
         check_slot_results(this, slot);
     }
-    else if (!unk74)
+    else if (!single_slot)
     {
         check_slot_results(this, slot);
     }
@@ -718,7 +686,7 @@ u8 FieldSaveLoadTask::create_card_objects(u8 mode)
         directory_pattern[i] = 0;
     }
 
-    strcpy_guess(directory_pattern, g_save_directory_prefix);
+    strcpy(directory_pattern, g_save_directory_prefix);
     strcat(directory_pattern, g_save_directory_wildcard);
     slot = 0;
     return 1;
@@ -755,8 +723,8 @@ FieldSaveLoadTask::FieldSaveLoadTask()
     card = 0;
     step = SAVE_TASK_IDLE;
     slot = 0;
-    card_state = -1;
-    memset_guess(directory_pattern, 0, sizeof(directory_pattern));
+    card_type = -1;
+    memset(directory_pattern, 0, sizeof(directory_pattern));
     load_mode = 0;
     slot = -1;
     slot_results[0] = -1;
@@ -768,7 +736,7 @@ FieldSaveLoadTask::FieldSaveLoadTask()
     header_index = 0;
     header_count = 0;
     transfer_step = -1;
-    unk74 = 0;
+    single_slot = 0;
     settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
     save_id = settings->save_id;
     header_index = 0;
@@ -819,103 +787,103 @@ void add_save_header(FieldSaveData* object, FieldSaveHeader* entry)
  */
 void FieldSaveData::clear_file_header()
 {
-    memset_guess(file_header, 0, sizeof(FieldSaveHeader));
+    memset(file_header, 0, sizeof(FieldSaveHeader));
 }
 
-extern const char D_31B120[];
-extern const char D_31B128[];
-extern const char D_31B130[];
-extern const char D_31B138[];
-extern const char D_31B140[];
-extern const char D_31B148[];
-extern const char D_31B150[];
-extern const char D_31B158[];
-extern const char D_31B160[];
-extern const char D_31B168[];
-extern const char D_31B170[];
-extern const char D_31B178[];
-extern const char D_31B180[];
-extern const char D_31B188[];
-extern const char D_31B190[];
-extern const char D_31B198[];
-extern const char D_31B1A0[];
-extern const char D_31B1A8[];
-extern const char D_31B1B0[];
-extern const char D_31B1B8[];
-extern const char D_31B1C0[];
-extern const char D_31B1C8[];
-extern const char D_31B1D0[];
-extern const char D_31B1D8[];
-extern const char D_31B1E0[];
-extern const char D_31B1E8[];
-extern const char D_31B1F0[];
-extern const char D_31B1F8[];
-extern const char D_31B200[];
-extern const char D_31B208[];
-extern const char D_31B210[];
-extern const char D_31B218[];
-extern const char D_31B220[];
-extern const char D_31B228[];
-extern const char D_31B230[];
-extern const char D_31B238[];
-extern const char D_31B240[];
-extern const char D_31B248[];
-extern const char D_31B250[];
-extern const char D_31B258[];
-extern const char D_31B260[];
-extern const char D_31B268[];
-extern const char D_31B270[];
-extern const char D_31B278[];
-extern const char D_31B280[];
-extern const char D_31B288[];
-extern const char D_31B290[];
-extern const char D_31B298[];
-extern const char D_31B2A0[];
-extern const char D_31B2A8[];
-extern const char D_31B2B0[];
-extern const char D_31B2B8[];
-extern const char D_31B2C0[];
-extern const char D_31B2C8[];
-extern const char D_31B2D0[];
-extern const char D_31B2D8[];
-extern const char D_31B2E0[];
-extern const char D_31B2E8[];
-extern const char D_31B2F0[];
-extern const char D_31B2F8[];
-extern const char D_31B300[];
-extern const char D_31B308[];
-extern const char D_31B310[];
-extern const char D_31B318[];
-extern const char D_31B320[];
-extern const char D_31B328[];
-extern const char D_31B330[];
-extern const char D_31B338[];
-extern const char D_31B340[];
-extern const char D_31B348[];
-extern const char D_31B350[];
-extern const char D_31B358[];
-extern const char D_31B360[];
-extern const char D_31B368[];
-extern const char D_31B370[];
-extern const char D_31B378[];
-extern const char D_31B380[];
-extern const char D_31B388[];
-extern const char D_31B390[];
-extern const char D_31B398[];
-extern const char D_31B3A0[];
-extern const char D_31B3A8[];
-extern const char D_31B3B0[];
-extern const char D_31B3B8[];
-extern const char D_31B3C0[];
-extern const char D_31B3C8[];
-extern const char D_31B3D0[];
-extern const char D_31B3D8[];
-extern const char D_31B3E0[];
-extern const char D_31B3E8[];
-extern const char D_31B3F0[];
-extern const char D_31B3F8[];
-extern const char D_31B400[];
-extern const char D_31B408[];
+extern const char g_full_width_space[];
+extern const char g_full_width_exclamation[];
+extern const char g_full_width_quote[];
+extern const char g_full_width_hash[];
+extern const char g_full_width_dollar[];
+extern const char g_full_width_percent[];
+extern const char g_full_width_ampersand[];
+extern const char g_full_width_apostrophe[];
+extern const char g_full_width_left_paren[];
+extern const char g_full_width_right_paren[];
+extern const char g_full_width_asterisk[];
+extern const char g_full_width_plus[];
+extern const char g_full_width_comma[];
+extern const char g_full_width_hyphen[];
+extern const char g_full_width_period[];
+extern const char g_full_width_slash[];
+extern const char g_full_width_digit_0[];
+extern const char g_full_width_digit_1[];
+extern const char g_full_width_digit_2[];
+extern const char g_full_width_digit_3[];
+extern const char g_full_width_digit_4[];
+extern const char g_full_width_digit_5[];
+extern const char g_full_width_digit_6[];
+extern const char g_full_width_digit_7[];
+extern const char g_full_width_digit_8[];
+extern const char g_full_width_digit_9[];
+extern const char g_full_width_colon[];
+extern const char g_full_width_semicolon[];
+extern const char g_full_width_less[];
+extern const char g_full_width_equals[];
+extern const char g_full_width_greater[];
+extern const char g_full_width_question[];
+extern const char g_full_width_at[];
+extern const char g_full_width_upper_a[];
+extern const char g_full_width_upper_b[];
+extern const char g_full_width_upper_c[];
+extern const char g_full_width_upper_d[];
+extern const char g_full_width_upper_e[];
+extern const char g_full_width_upper_f[];
+extern const char g_full_width_upper_g[];
+extern const char g_full_width_upper_h[];
+extern const char g_full_width_upper_i[];
+extern const char g_full_width_upper_j[];
+extern const char g_full_width_upper_k[];
+extern const char g_full_width_upper_l[];
+extern const char g_full_width_upper_m[];
+extern const char g_full_width_upper_n[];
+extern const char g_full_width_upper_o[];
+extern const char g_full_width_upper_p[];
+extern const char g_full_width_upper_q[];
+extern const char g_full_width_upper_r[];
+extern const char g_full_width_upper_s[];
+extern const char g_full_width_upper_t[];
+extern const char g_full_width_upper_u[];
+extern const char g_full_width_upper_v[];
+extern const char g_full_width_upper_w[];
+extern const char g_full_width_upper_x[];
+extern const char g_full_width_upper_y[];
+extern const char g_full_width_upper_z[];
+extern const char g_full_width_left_bracket[];
+extern const char g_full_width_yen[];
+extern const char g_full_width_right_bracket[];
+extern const char g_full_width_caret[];
+extern const char g_full_width_underscore[];
+extern const char g_full_width_backquote[];
+extern const char g_full_width_lower_a[];
+extern const char g_full_width_lower_b[];
+extern const char g_full_width_lower_c[];
+extern const char g_full_width_lower_d[];
+extern const char g_full_width_lower_e[];
+extern const char g_full_width_lower_f[];
+extern const char g_full_width_lower_g[];
+extern const char g_full_width_lower_h[];
+extern const char g_full_width_lower_i[];
+extern const char g_full_width_lower_j[];
+extern const char g_full_width_lower_k[];
+extern const char g_full_width_lower_l[];
+extern const char g_full_width_lower_m[];
+extern const char g_full_width_lower_n[];
+extern const char g_full_width_lower_o[];
+extern const char g_full_width_lower_p[];
+extern const char g_full_width_lower_q[];
+extern const char g_full_width_lower_r[];
+extern const char g_full_width_lower_s[];
+extern const char g_full_width_lower_t[];
+extern const char g_full_width_lower_u[];
+extern const char g_full_width_lower_v[];
+extern const char g_full_width_lower_w[];
+extern const char g_full_width_lower_x[];
+extern const char g_full_width_lower_y[];
+extern const char g_full_width_lower_z[];
+extern const char g_full_width_left_brace[];
+extern const char g_full_width_bar[];
+extern const char g_full_width_right_brace[];
 
 /**
  * @brief Convert ASCII text in place to full-width Shift-JIS.
@@ -933,7 +901,7 @@ s32 FieldSaveData::ascii_to_full_width(char* text)
         return 0;
     }
 
-    memset_guess(converted, 0, strlen(text) * 2 + 1);
+    memset(converted, 0, strlen(text) * 2 + 1);
     read = text;
     write = converted;
 
@@ -942,379 +910,379 @@ s32 FieldSaveData::ascii_to_full_width(char* text)
         switch (*read)
         {
         case ' ':
-            strcpy_guess(write, D_31B120);
+            strcpy(write, g_full_width_space);
             write += 2;
             break;
         case '!':
-            strcpy_guess(write, D_31B128);
+            strcpy(write, g_full_width_exclamation);
             write += 2;
             break;
         case '"':
-            strcpy_guess(write, D_31B130);
+            strcpy(write, g_full_width_quote);
             write += 2;
             break;
         case '#':
-            strcpy_guess(write, D_31B138);
+            strcpy(write, g_full_width_hash);
             write += 2;
             break;
         case '$':
-            strcpy_guess(write, D_31B140);
+            strcpy(write, g_full_width_dollar);
             write += 2;
             break;
         case '%':
-            strcpy_guess(write, D_31B148);
+            strcpy(write, g_full_width_percent);
             write += 2;
             break;
         case '&':
-            strcpy_guess(write, D_31B150);
+            strcpy(write, g_full_width_ampersand);
             write += 2;
             break;
         case '\'':
-            strcpy_guess(write, D_31B158);
+            strcpy(write, g_full_width_apostrophe);
             write += 2;
             break;
         case '(':
-            strcpy_guess(write, D_31B160);
+            strcpy(write, g_full_width_left_paren);
             write += 2;
             break;
         case ')':
-            strcpy_guess(write, D_31B168);
+            strcpy(write, g_full_width_right_paren);
             write += 2;
             break;
         case '*':
-            strcpy_guess(write, D_31B170);
+            strcpy(write, g_full_width_asterisk);
             write += 2;
             break;
         case '+':
-            strcpy_guess(write, D_31B178);
+            strcpy(write, g_full_width_plus);
             write += 2;
             break;
         case ',':
-            strcpy_guess(write, D_31B180);
+            strcpy(write, g_full_width_comma);
             write += 2;
             break;
         case '-':
-            strcpy_guess(write, D_31B188);
+            strcpy(write, g_full_width_hyphen);
             write += 2;
             break;
         case '.':
-            strcpy_guess(write, D_31B190);
+            strcpy(write, g_full_width_period);
             write += 2;
             break;
         case '/':
-            strcpy_guess(write, D_31B198);
+            strcpy(write, g_full_width_slash);
             write += 2;
             break;
         case '0':
-            strcpy_guess(write, D_31B1A0);
+            strcpy(write, g_full_width_digit_0);
             write += 2;
             break;
         case '1':
-            strcpy_guess(write, D_31B1A8);
+            strcpy(write, g_full_width_digit_1);
             write += 2;
             break;
         case '2':
-            strcpy_guess(write, D_31B1B0);
+            strcpy(write, g_full_width_digit_2);
             write += 2;
             break;
         case '3':
-            strcpy_guess(write, D_31B1B8);
+            strcpy(write, g_full_width_digit_3);
             write += 2;
             break;
         case '4':
-            strcpy_guess(write, D_31B1C0);
+            strcpy(write, g_full_width_digit_4);
             write += 2;
             break;
         case '5':
-            strcpy_guess(write, D_31B1C8);
+            strcpy(write, g_full_width_digit_5);
             write += 2;
             break;
         case '6':
-            strcpy_guess(write, D_31B1D0);
+            strcpy(write, g_full_width_digit_6);
             write += 2;
             break;
         case '7':
-            strcpy_guess(write, D_31B1D8);
+            strcpy(write, g_full_width_digit_7);
             write += 2;
             break;
         case '8':
-            strcpy_guess(write, D_31B1E0);
+            strcpy(write, g_full_width_digit_8);
             write += 2;
             break;
         case '9':
-            strcpy_guess(write, D_31B1E8);
+            strcpy(write, g_full_width_digit_9);
             write += 2;
             break;
         case ':':
-            strcpy_guess(write, D_31B1F0);
+            strcpy(write, g_full_width_colon);
             write += 2;
             break;
         case ';':
-            strcpy_guess(write, D_31B1F8);
+            strcpy(write, g_full_width_semicolon);
             write += 2;
             break;
         case '<':
-            strcpy_guess(write, D_31B200);
+            strcpy(write, g_full_width_less);
             write += 2;
             break;
         case '=':
-            strcpy_guess(write, D_31B208);
+            strcpy(write, g_full_width_equals);
             write += 2;
             break;
         case '>':
-            strcpy_guess(write, D_31B210);
+            strcpy(write, g_full_width_greater);
             write += 2;
             break;
         case '?':
-            strcpy_guess(write, D_31B218);
+            strcpy(write, g_full_width_question);
             write += 2;
             break;
         case '@':
-            strcpy_guess(write, D_31B220);
+            strcpy(write, g_full_width_at);
             write += 2;
             break;
         case 'A':
-            strcpy_guess(write, D_31B228);
+            strcpy(write, g_full_width_upper_a);
             write += 2;
             break;
         case 'B':
-            strcpy_guess(write, D_31B230);
+            strcpy(write, g_full_width_upper_b);
             write += 2;
             break;
         case 'C':
-            strcpy_guess(write, D_31B238);
+            strcpy(write, g_full_width_upper_c);
             write += 2;
             break;
         case 'D':
-            strcpy_guess(write, D_31B240);
+            strcpy(write, g_full_width_upper_d);
             write += 2;
             break;
         case 'E':
-            strcpy_guess(write, D_31B248);
+            strcpy(write, g_full_width_upper_e);
             write += 2;
             break;
         case 'F':
-            strcpy_guess(write, D_31B250);
+            strcpy(write, g_full_width_upper_f);
             write += 2;
             break;
         case 'G':
-            strcpy_guess(write, D_31B258);
+            strcpy(write, g_full_width_upper_g);
             write += 2;
             break;
         case 'H':
-            strcpy_guess(write, D_31B260);
+            strcpy(write, g_full_width_upper_h);
             write += 2;
             break;
         case 'I':
-            strcpy_guess(write, D_31B268);
+            strcpy(write, g_full_width_upper_i);
             write += 2;
             break;
         case 'J':
-            strcpy_guess(write, D_31B270);
+            strcpy(write, g_full_width_upper_j);
             write += 2;
             break;
         case 'K':
-            strcpy_guess(write, D_31B278);
+            strcpy(write, g_full_width_upper_k);
             write += 2;
             break;
         case 'L':
-            strcpy_guess(write, D_31B280);
+            strcpy(write, g_full_width_upper_l);
             write += 2;
             break;
         case 'M':
-            strcpy_guess(write, D_31B288);
+            strcpy(write, g_full_width_upper_m);
             write += 2;
             break;
         case 'N':
-            strcpy_guess(write, D_31B290);
+            strcpy(write, g_full_width_upper_n);
             write += 2;
             break;
         case 'O':
-            strcpy_guess(write, D_31B298);
+            strcpy(write, g_full_width_upper_o);
             write += 2;
             break;
         case 'P':
-            strcpy_guess(write, D_31B2A0);
+            strcpy(write, g_full_width_upper_p);
             write += 2;
             break;
         case 'Q':
-            strcpy_guess(write, D_31B2A8);
+            strcpy(write, g_full_width_upper_q);
             write += 2;
             break;
         case 'R':
-            strcpy_guess(write, D_31B2B0);
+            strcpy(write, g_full_width_upper_r);
             write += 2;
             break;
         case 'S':
-            strcpy_guess(write, D_31B2B8);
+            strcpy(write, g_full_width_upper_s);
             write += 2;
             break;
         case 'T':
-            strcpy_guess(write, D_31B2C0);
+            strcpy(write, g_full_width_upper_t);
             write += 2;
             break;
         case 'U':
-            strcpy_guess(write, D_31B2C8);
+            strcpy(write, g_full_width_upper_u);
             write += 2;
             break;
         case 'V':
-            strcpy_guess(write, D_31B2D0);
+            strcpy(write, g_full_width_upper_v);
             write += 2;
             break;
         case 'W':
-            strcpy_guess(write, D_31B2D8);
+            strcpy(write, g_full_width_upper_w);
             write += 2;
             break;
         case 'X':
-            strcpy_guess(write, D_31B2E0);
+            strcpy(write, g_full_width_upper_x);
             write += 2;
             break;
         case 'Y':
-            strcpy_guess(write, D_31B2E8);
+            strcpy(write, g_full_width_upper_y);
             write += 2;
             break;
         case 'Z':
-            strcpy_guess(write, D_31B2F0);
+            strcpy(write, g_full_width_upper_z);
             write += 2;
             break;
         case '[':
-            strcpy_guess(write, D_31B2F8);
+            strcpy(write, g_full_width_left_bracket);
             write += 2;
             break;
         case '\\':
-            strcpy_guess(write, D_31B300);
+            strcpy(write, g_full_width_yen);
             write += 2;
             break;
         case ']':
-            strcpy_guess(write, D_31B308);
+            strcpy(write, g_full_width_right_bracket);
             write += 2;
             break;
         case '^':
-            strcpy_guess(write, D_31B310);
+            strcpy(write, g_full_width_caret);
             write += 2;
             break;
         case '_':
-            strcpy_guess(write, D_31B318);
+            strcpy(write, g_full_width_underscore);
             write += 2;
             break;
         case '`':
-            strcpy_guess(write, D_31B320);
+            strcpy(write, g_full_width_backquote);
             write += 2;
             break;
         case 'a':
-            strcpy_guess(write, D_31B328);
+            strcpy(write, g_full_width_lower_a);
             write += 2;
             break;
         case 'b':
-            strcpy_guess(write, D_31B330);
+            strcpy(write, g_full_width_lower_b);
             write += 2;
             break;
         case 'c':
-            strcpy_guess(write, D_31B338);
+            strcpy(write, g_full_width_lower_c);
             write += 2;
             break;
         case 'd':
-            strcpy_guess(write, D_31B340);
+            strcpy(write, g_full_width_lower_d);
             write += 2;
             break;
         case 'e':
-            strcpy_guess(write, D_31B348);
+            strcpy(write, g_full_width_lower_e);
             write += 2;
             break;
         case 'f':
-            strcpy_guess(write, D_31B350);
+            strcpy(write, g_full_width_lower_f);
             write += 2;
             break;
         case 'g':
-            strcpy_guess(write, D_31B358);
+            strcpy(write, g_full_width_lower_g);
             write += 2;
             break;
         case 'h':
-            strcpy_guess(write, D_31B360);
+            strcpy(write, g_full_width_lower_h);
             write += 2;
             break;
         case 'i':
-            strcpy_guess(write, D_31B368);
+            strcpy(write, g_full_width_lower_i);
             write += 2;
             break;
         case 'j':
-            strcpy_guess(write, D_31B370);
+            strcpy(write, g_full_width_lower_j);
             write += 2;
             break;
         case 'k':
-            strcpy_guess(write, D_31B378);
+            strcpy(write, g_full_width_lower_k);
             write += 2;
             break;
         case 'l':
-            strcpy_guess(write, D_31B380);
+            strcpy(write, g_full_width_lower_l);
             write += 2;
             break;
         case 'm':
-            strcpy_guess(write, D_31B388);
+            strcpy(write, g_full_width_lower_m);
             write += 2;
             break;
         case 'n':
-            strcpy_guess(write, D_31B390);
+            strcpy(write, g_full_width_lower_n);
             write += 2;
             break;
         case 'o':
-            strcpy_guess(write, D_31B398);
+            strcpy(write, g_full_width_lower_o);
             write += 2;
             break;
         case 'p':
-            strcpy_guess(write, D_31B3A0);
+            strcpy(write, g_full_width_lower_p);
             write += 2;
             break;
         case 'q':
-            strcpy_guess(write, D_31B3A8);
+            strcpy(write, g_full_width_lower_q);
             write += 2;
             break;
         case 'r':
-            strcpy_guess(write, D_31B3B0);
+            strcpy(write, g_full_width_lower_r);
             write += 2;
             break;
         case 's':
-            strcpy_guess(write, D_31B3B8);
+            strcpy(write, g_full_width_lower_s);
             write += 2;
             break;
         case 't':
-            strcpy_guess(write, D_31B3C0);
+            strcpy(write, g_full_width_lower_t);
             write += 2;
             break;
         case 'u':
-            strcpy_guess(write, D_31B3C8);
+            strcpy(write, g_full_width_lower_u);
             write += 2;
             break;
         case 'v':
-            strcpy_guess(write, D_31B3D0);
+            strcpy(write, g_full_width_lower_v);
             write += 2;
             break;
         case 'w':
-            strcpy_guess(write, D_31B3D8);
+            strcpy(write, g_full_width_lower_w);
             write += 2;
             break;
         case 'x':
-            strcpy_guess(write, D_31B3E0);
+            strcpy(write, g_full_width_lower_x);
             write += 2;
             break;
         case 'y':
-            strcpy_guess(write, D_31B3E8);
+            strcpy(write, g_full_width_lower_y);
             write += 2;
             break;
         case 'z':
-            strcpy_guess(write, D_31B3F0);
+            strcpy(write, g_full_width_lower_z);
             write += 2;
             break;
         case '{':
-            strcpy_guess(write, D_31B3F8);
+            strcpy(write, g_full_width_left_brace);
             write += 2;
             break;
         case '|':
-            strcpy_guess(write, D_31B400);
+            strcpy(write, g_full_width_bar);
             write += 2;
             break;
         case '}':
-            strcpy_guess(write, D_31B408);
+            strcpy(write, g_full_width_right_brace);
             write += 2;
             break;
         default:
@@ -1326,7 +1294,7 @@ s32 FieldSaveData::ascii_to_full_width(char* text)
         read++;
     }
 
-    strcpy_guess(text, converted);
+    strcpy(text, converted);
 
     if (converted)
     {
@@ -1347,7 +1315,8 @@ u16 get_header_count(const FieldSaveData* object)
 }
 
 /**
- * @brief Set the object that owns the save state (the card menu); loading checks its byte at 0x50.
+ * @brief Set the object that owns the save state (the card menu); loading reads the menu's record-only flag (its byte
+ *        at 0x50) to decide whether a higher colour unlock level is kept.
  * @param object Save state.
  * @param owner Owner, ignored when null.
  * @return One if stored, or zero when owner is null.
@@ -1399,8 +1368,8 @@ void restore_trophy_flags(FieldSaveData* object)
         LibTrophyFlags* flags = &object->settings->trophy_flags;
         u8 bits[0x26];
 
-        memset_guess(bits, 0, sizeof(bits));
-        memcpy_guess(bits, source, sizeof(bits));
+        memset(bits, 0, sizeof(bits));
+        memcpy(bits, source, sizeof(bits));
 
         for (s32 i = 0; i < LIB_TROPHY_COUNT; i++)
         {
@@ -1408,8 +1377,8 @@ void restore_trophy_flags(FieldSaveData* object)
         }
 
         flags->trophy_key = *(s32*)object->trophy_data;
-        memcpy_guess(&flags->checksum_seed, source + sizeof(bits), 8);
-        object->settings->unk25_bit6 = 1;
+        memcpy(&flags->checksum_seed, source + sizeof(bits), 8);
+        object->settings->collection_loaded = 1;
         object->settings->unk18D = 1;
     }
 }
@@ -1432,8 +1401,8 @@ s32 check_loaded_trophies(FieldSaveData* object)
     u8* source = object->trophy_data + SAVE_TROPHY_BITS_OFFSET;
     u8 bits[0x26];
 
-    memset_guess(bits, 0, sizeof(bits));
-    memcpy_guess(bits, source, sizeof(bits));
+    memset(bits, 0, sizeof(bits));
+    memcpy(bits, source, sizeof(bits));
 
     LibTrophyFlags* flags = &object->trophy_flags;
 
@@ -1443,7 +1412,7 @@ s32 check_loaded_trophies(FieldSaveData* object)
     }
 
     object->trophy_flags.trophy_key = *(s32*)object->trophy_data;
-    memcpy_guess(&object->trophy_flags.checksum_seed, source + sizeof(bits), 8);
+    memcpy(&object->trophy_flags.checksum_seed, source + sizeof(bits), 8);
 
     u32 seed = object->trophy_flags.checksum_seed;
     u32 checksum;
@@ -1477,7 +1446,7 @@ u8 request_trophy_file(FieldSaveData* object)
         }
     }
 
-    memset_guess(object->trophy_data, 0, SAVE_TROPHY_FILE_SIZE);
+    memset(object->trophy_data, 0, SAVE_TROPHY_FILE_SIZE);
     object->files[0].name = object->save_name;
     object->files[0].data = object->trophy_data;
     object->files[0].size = SAVE_TROPHY_FILE_SIZE;
@@ -1503,7 +1472,7 @@ u8 is_trophy_requested(const FieldSaveData* object)
  * @param index Zero-based header index.
  * @return The header, or null when the index is negative or past the count.
  */
-void* get_save_header(FieldSaveData* object, s16 index)
+FieldSaveHeader* get_save_header(FieldSaveData* object, s16 index)
 {
     s32 count = object->headers.count;
 
@@ -1512,7 +1481,7 @@ void* get_save_header(FieldSaveData* object, s16 index)
         return 0;
     }
 
-    return *(void**)counted_list_node_at(&object->headers, index);
+    return *(FieldSaveHeader**)counted_list_node_at(&object->headers, index);
 }
 
 /**
@@ -1520,7 +1489,7 @@ void* get_save_header(FieldSaveData* object, s16 index)
  * @param object Save state.
  * @param header Header to append.
  */
-void append_save_header(FieldSaveData* object, void* header)
+void append_save_header(FieldSaveData* object, FieldSaveHeader* header)
 {
     object->headers.append_save_header_node(header);
 }
@@ -1566,10 +1535,10 @@ u8 request_save_header(FieldSaveData* object, s16 index)
         return 0;
     }
 
-    memset_guess(object->save_name, 0, sizeof(object->save_name));
+    memset(object->save_name, 0, sizeof(object->save_name));
     field_save_set_name(object, listed_save_name(object, index), 0);
     field_save_clear_files(object);
-    memset_guess(object->file_header, 0, sizeof(FieldSaveHeader));
+    memset(object->file_header, 0, sizeof(FieldSaveHeader));
     object->files[0].name = object->save_name;
     object->files[0].data = object->file_header;
     object->files[0].size = sizeof(FieldSaveHeader);
@@ -1777,8 +1746,8 @@ static inline void reseal_record(LibSealedRecord* record)
     if (record->sealed == 0)
     {
         record->sealed = LIB_RECORD_SEALED;
-        record->unk00 ^= LIB_RECORD_XOR_BYTE;
-        record->unk02 ^= LIB_RECORD_XOR_HALFWORD;
+        record->game_cleared ^= LIB_RECORD_XOR_BYTE;
+        record->variable_bits ^= LIB_RECORD_XOR_HALFWORD;
         record->encoded_encounters ^= LIB_RECORD_XOR_WORD;
         record->unk08 ^= LIB_RECORD_XOR_WORD;
         record->unk0C ^= LIB_RECORD_XOR_WORD;
@@ -1812,7 +1781,7 @@ static inline void reseal_record(LibSealedRecord* record)
     }
     else if (record->sealed != LIB_RECORD_SEALED)
     {
-        memset_guess(record, 0, sizeof(LibSealedRecord));
+        memset(record, 0, sizeof(LibSealedRecord));
     }
 }
 
@@ -1895,14 +1864,14 @@ u8 load_save_data(FieldSaveData* object)
     {
         object->read_data += 0xD4;
         record = &object->settings->sealed_record;
-        memcpy_guess(record, object->read_data, sizeof(LibSealedRecord));
+        memcpy(record, object->read_data, sizeof(LibSealedRecord));
         reseal_record(record);
         u16 checksum = record->checksum;
         s32 length = (u8*)&record->checksum - (u8*)record;
 
         if (checksum == lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, length))
         {
-            record->unk00 = 0 ^ LIB_RECORD_XOR_BYTE;
+            record->game_cleared = 0 ^ LIB_RECORD_XOR_BYTE;
             record->key = resident_next_random_word();
             record->checksum = lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, length);
         }
@@ -1910,7 +1879,7 @@ u8 load_save_data(FieldSaveData* object)
     else
     {
         level = checked_color_unlock_level(object->settings);
-        memcpy_guess(object->settings, data, SAVE_SETTINGS_SIZE);
+        memcpy(object->settings, data, SAVE_SETTINGS_SIZE);
         record = &object->settings->sealed_record;
         reseal_record(record);
         resident_input_set_seconds(g_input_system, checked_seconds((LibSystemSettings*)data));
@@ -1918,18 +1887,18 @@ u8 load_save_data(FieldSaveData* object)
 
         for (i = 0, record_offset = 0; i < SAVE_CHARACTER_COUNT; i++, record_offset += SAVE_CHARACTER_SIZE)
         {
-            memcpy_guess((u8*)object->characters + record_offset, object->read_data, SAVE_CHARACTER_SIZE);
+            memcpy((u8*)object->characters + record_offset, object->read_data, SAVE_CHARACTER_SIZE);
             object->read_data += SAVE_CHARACTER_SIZE;
         }
 
-        for (j = 0, party_offset = 0; j < SAVE_CHARACTER_COUNT; j++, party_offset += SAVE_ENTRY3_RECORD_SIZE)
+        for (j = 0, party_offset = 0; j < SAVE_CHARACTER_COUNT; j++, party_offset += SAVE_EQUIPMENT_SIZE)
         {
-            memcpy_guess((u8*)object->resident_entry3 + party_offset, object->read_data, SAVE_ENTRY3_RECORD_SIZE);
-            object->read_data += SAVE_ENTRY3_RECORD_SIZE;
+            memcpy((u8*)object->equipment + party_offset, object->read_data, SAVE_EQUIPMENT_SIZE);
+            object->read_data += SAVE_EQUIPMENT_SIZE;
         }
 
         FieldRuntimeValues* world = (FieldRuntimeValues*)object->read_data;
-        memcpy_guess((void*)object->resident_entry4, world, sizeof(FieldRuntimeValues));
+        memcpy(object->runtime_values, world, sizeof(FieldRuntimeValues));
         object->read_data += sizeof(FieldRuntimeValues);
         object->loaded_map_index = object->loaded_header.map_index;
         float* position = &world->saved_position.x;
@@ -1942,12 +1911,12 @@ u8 load_save_data(FieldSaveData* object)
         object->loaded_map_flags = world->map_flags;
         restore_positions(object);
 
-        object->read_data += SAVE_ENTRY6_SIZE;
-        memcpy_guess((void*)object->resident_entry_9525090, object->read_data, SAVE_ENTRY_9525090_SIZE);
+        object->read_data += SAVE_LOADER_STORAGE_SIZE;
+        memcpy((void*)object->resident_entry_9525090, object->read_data, SAVE_ENTRY_9525090_SIZE);
         object->read_data += SAVE_ENTRY_9525090_SIZE;
-        memcpy_guess(object->game_state, object->read_data, SAVE_GAME_STATE_SIZE);
+        memcpy(object->game_state, object->read_data, SAVE_GAME_STATE_SIZE);
         object->read_data += SAVE_GAME_STATE_SIZE;
-        memcpy_guess((void*)object->resident_entry_76505730, object->read_data, SAVE_ENTRY_76505730_SIZE);
+        memcpy((void*)object->resident_entry_76505730, object->read_data, SAVE_ENTRY_76505730_SIZE);
         object->read_data += SAVE_ENTRY_76505730_SIZE;
 
         if (g_menu_runtime->owner && g_menu_runtime->owner->opened_main_menu() == false && !((u8*)object->owner)[0x50])
@@ -1969,7 +1938,7 @@ u8 load_save_data(FieldSaveData* object)
     }
 
     object->settings->save_id = object->loaded_header.save_id;
-    func_004587C0(object->settings);
+    lib_apply_system_settings(object->settings);
     return 1;
 }
 
@@ -1993,15 +1962,15 @@ u8 request_selected_save(FieldSaveData* object)
     }
 
     object->load_size = entry->data_size;
-    memset_guess(object->save_name, 0, sizeof(object->save_name));
+    memset(object->save_name, 0, sizeof(object->save_name));
     field_save_set_name(object, listed_save_name(object, object->selected_index), 0);
-    memset_guess(&object->loaded_header, 0, sizeof(object->loaded_header));
-    memset_guess(object->icon_sys_copy, 0, sizeof(LibIconSys));
-    memset_guess(object->read_data, 0, object->data_size);
+    memset(&object->loaded_header, 0, sizeof(object->loaded_header));
+    memset(object->icon_sys_copy, 0, sizeof(LibIconSys));
+    memset(object->read_data, 0, object->data_size);
 
     if (object->restore_loaded)
     {
-        memset_guess(object->loaded_buffer, 0, object->data_size);
+        memset(object->loaded_buffer, 0, object->data_size);
         object->loaded_data = object->loaded_buffer;
     }
 
@@ -2129,7 +2098,7 @@ s32 FieldSaveData::scramble_save_data(u8* data, u32 length, u8 encode)
         return -1;
     }
 
-    memset_guess(buffer, 0, data_size);
+    memset(buffer, 0, data_size);
     s32 count = 0;
     s32 size = length;
 
@@ -2176,7 +2145,7 @@ s32 FieldSaveData::scramble_save_data(u8* data, u32 length, u8 encode)
 
             if (count >= size - 8)
             {
-                memcpy_guess(buffer, data, size);
+                memcpy(buffer, data, size);
                 packed = false;
                 count = size;
                 break;
@@ -2247,7 +2216,7 @@ s32 FieldSaveData::scramble_save_data(u8* data, u32 length, u8 encode)
         }
         else
         {
-            memcpy_guess(data, buffer, size);
+            memcpy(data, buffer, size);
         }
 
         count = size;
@@ -2278,21 +2247,21 @@ bool is_header_valid(FieldSaveData* object, FieldSaveHeader* record)
  */
 s32 FieldSaveData::fill_icon_sys()
 {
-    memset_guess(icon_sys, 0, sizeof(LibIconSys));
+    memset(icon_sys, 0, sizeof(LibIconSys));
     icon_sys->magic[0] = 'P';
     icon_sys->magic[1] = 'S';
     icon_sys->magic[2] = '2';
     icon_sys->magic[3] = 'D';
     char title[sizeof(icon_sys->title)];
     char text[sizeof(icon_sys->title)];
-    memset_guess(title, 0, sizeof(title));
-    memset_guess(text, 0, sizeof(text));
-    strcpy_guess(title, g_icon_sys_title);
-    memset_guess(text, 0, sizeof(text));
-    sprintf_guess(text, g_icon_sys_number_format, save_number);
+    memset(title, 0, sizeof(title));
+    memset(text, 0, sizeof(text));
+    strcpy(title, g_icon_sys_title);
+    memset(text, 0, sizeof(text));
+    sprintf(text, g_icon_sys_number_format, save_number);
     ascii_to_full_width(text);
     strcat(title, text);
-    memset_guess(text, 0, sizeof(text));
+    memset(text, 0, sizeof(text));
     FieldDuration duration;
     u32 seconds = resident_input_get_seconds(g_input_system);
     duration.set_seconds(seconds);
@@ -2309,20 +2278,20 @@ s32 FieldSaveData::fill_icon_sys()
 
     s16 hours = duration.hour_digit(0);
     s16 minutes = duration.minute_digit(0);
-    sprintf_guess(text, g_icon_sys_time_format, hours, minutes);
+    sprintf(text, g_icon_sys_time_format, hours, minutes);
     ascii_to_full_width(text);
     strcat(title, text);
     strcat(title, g_icon_sys_area_names[(s16)g_field_context_ref->context->loader->map_index]);
-    strcpy_guess(icon_sys->title, title);
+    strcpy(icon_sys->title, title);
     icon_sys->title_line_offset = 0x1E;
     icon_sys->background_alpha = 0x40;
-    memcpy_guess(icon_sys->background_colors, g_icon_sys_background_colors, sizeof(icon_sys->background_colors));
-    memcpy_guess(icon_sys->light_directions, g_icon_sys_light_directions, sizeof(icon_sys->light_directions));
-    memcpy_guess(icon_sys->light_colors, g_icon_sys_light_colors, sizeof(icon_sys->light_colors));
-    memcpy_guess(icon_sys->ambient_color, g_icon_sys_ambient_color, sizeof(icon_sys->ambient_color));
-    memcpy_guess(icon_sys->list_icon, g_save_icon_file_name, strlen(g_save_icon_file_name));
-    memcpy_guess(icon_sys->copy_icon, g_save_icon_file_name, strlen(g_save_icon_file_name));
-    memcpy_guess(icon_sys->delete_icon, g_save_icon_file_name, strlen(g_save_icon_file_name));
+    memcpy(icon_sys->background_colors, g_icon_sys_background_colors, sizeof(icon_sys->background_colors));
+    memcpy(icon_sys->light_directions, g_icon_sys_light_directions, sizeof(icon_sys->light_directions));
+    memcpy(icon_sys->light_colors, g_icon_sys_light_colors, sizeof(icon_sys->light_colors));
+    memcpy(icon_sys->ambient_color, g_icon_sys_ambient_color, sizeof(icon_sys->ambient_color));
+    memcpy(icon_sys->list_icon, g_save_icon_file_name, strlen(g_save_icon_file_name));
+    memcpy(icon_sys->copy_icon, g_save_icon_file_name, strlen(g_save_icon_file_name));
+    memcpy(icon_sys->delete_icon, g_save_icon_file_name, strlen(g_save_icon_file_name));
     return 1;
 }
 
@@ -2363,7 +2332,7 @@ static inline u16 save_sealed_halfword(LibSealedRecord* record)
         return 0;
     }
 
-    return record->unk02 ^ LIB_RECORD_XOR_HALFWORD;
+    return record->variable_bits ^ LIB_RECORD_XOR_HALFWORD;
 }
 
 /**
@@ -2430,38 +2399,38 @@ s32 FieldSaveData::write_save_body(u8* data)
         return -1;
     }
 
-    memset_guess(block, 0, this->data_size);
+    memset(block, 0, this->data_size);
     cursor = data;
 
     if (this->restore_loaded && this->loaded_data)
     {
         sealed = save_sealed_halfword(&this->settings->sealed_record);
         LibSystemSettings* loaded = (LibSystemSettings*)this->loaded_data;
-        memcpy_guess(this->settings, loaded, SAVE_SETTINGS_SIZE);
+        memcpy(this->settings, loaded, SAVE_SETTINGS_SIZE);
         resident_input_set_seconds(g_input_system, save_settings_seconds(loaded));
         this->loaded_data += SAVE_SETTINGS_SIZE;
 
         for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
         {
-            memcpy_guess(&this->characters[i], this->loaded_data, SAVE_CHARACTER_SIZE);
+            memcpy(&this->characters[i], this->loaded_data, SAVE_CHARACTER_SIZE);
             this->loaded_data += SAVE_CHARACTER_SIZE;
         }
 
         for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
         {
-            memcpy_guess((u8*)this->resident_entry3 + i * SAVE_ENTRY3_RECORD_SIZE, this->loaded_data, SAVE_ENTRY3_RECORD_SIZE);
-            this->loaded_data += SAVE_ENTRY3_RECORD_SIZE;
+            memcpy((u8*)this->equipment + i * SAVE_EQUIPMENT_SIZE, this->loaded_data, SAVE_EQUIPMENT_SIZE);
+            this->loaded_data += SAVE_EQUIPMENT_SIZE;
         }
 
-        memcpy_guess((void*)this->resident_entry4, this->loaded_data, SAVE_ENTRY4_SIZE);
-        this->loaded_data += SAVE_ENTRY4_SIZE;
+        memcpy(this->runtime_values, this->loaded_data, SAVE_RUNTIME_VALUES_SIZE);
+        this->loaded_data += SAVE_RUNTIME_VALUES_SIZE;
         restore_saved_positions(this);
-        this->loaded_data += SAVE_ENTRY6_SIZE;
-        memcpy_guess((void*)this->resident_entry_9525090, this->loaded_data, SAVE_ENTRY_9525090_SIZE);
+        this->loaded_data += SAVE_LOADER_STORAGE_SIZE;
+        memcpy((void*)this->resident_entry_9525090, this->loaded_data, SAVE_ENTRY_9525090_SIZE);
         this->loaded_data += SAVE_ENTRY_9525090_SIZE;
-        memcpy_guess(this->game_state, this->loaded_data, SAVE_GAME_STATE_SIZE);
+        memcpy(this->game_state, this->loaded_data, SAVE_GAME_STATE_SIZE);
         this->loaded_data += SAVE_GAME_STATE_SIZE;
-        memcpy_guess((void*)this->resident_entry_76505730, this->loaded_data, SAVE_ENTRY_76505730_SIZE);
+        memcpy((void*)this->resident_entry_76505730, this->loaded_data, SAVE_ENTRY_76505730_SIZE);
         this->loaded_data += SAVE_ENTRY_76505730_SIZE;
     }
 
@@ -2477,7 +2446,7 @@ s32 FieldSaveData::write_save_body(u8* data)
         if (settings->sealed_record.checksum == lib_compute_checksum(settings->sealed_record.key * LIB_RECORD_CHECKSUM_KEY_FACTOR, &settings->sealed_record,
                                                                      (u8*)&settings->sealed_record.checksum - (u8*)&settings->sealed_record))
         {
-            settings->sealed_record.unk00 = 1 ^ LIB_RECORD_XOR_BYTE;
+            settings->sealed_record.game_cleared = 1 ^ LIB_RECORD_XOR_BYTE;
             settings->sealed_record.key = resident_next_random_word();
             settings->sealed_record.checksum = lib_compute_checksum(settings->sealed_record.key * LIB_RECORD_CHECKSUM_KEY_FACTOR, &settings->sealed_record,
                                                                     (u8*)&settings->sealed_record.checksum - (u8*)&settings->sealed_record);
@@ -2487,7 +2456,7 @@ s32 FieldSaveData::write_save_body(u8* data)
 
         if (record->checksum == lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u8*)&record->checksum - (u8*)record))
         {
-            record->unk02 = sealed ^ LIB_RECORD_XOR_HALFWORD;
+            record->variable_bits = sealed ^ LIB_RECORD_XOR_HALFWORD;
             record->key = resident_next_random_word();
             record->checksum = lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u8*)&record->checksum - (u8*)record);
         }
@@ -2505,30 +2474,30 @@ s32 FieldSaveData::write_save_body(u8* data)
         current->checksum = lib_compute_checksum(current->key, &current->checksum_start, size);
     }
 
-    memcpy_guess(cursor, this->settings, this->settings_size);
+    memcpy(cursor, this->settings, this->settings_size);
     cursor += this->settings_size;
 
     for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
     {
-        memcpy_guess(cursor, &this->characters[i], SAVE_CHARACTER_SIZE);
+        memcpy(cursor, &this->characters[i], SAVE_CHARACTER_SIZE);
         cursor += SAVE_CHARACTER_SIZE;
     }
 
     for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
     {
-        memcpy_guess(cursor, (u8*)this->resident_entry3 + i * SAVE_ENTRY3_RECORD_SIZE, SAVE_ENTRY3_RECORD_SIZE);
-        cursor += SAVE_ENTRY3_RECORD_SIZE;
+        memcpy(cursor, (u8*)this->equipment + i * SAVE_EQUIPMENT_SIZE, SAVE_EQUIPMENT_SIZE);
+        cursor += SAVE_EQUIPMENT_SIZE;
     }
 
-    memcpy_guess(cursor, (void*)this->resident_entry4, SAVE_ENTRY4_SIZE);
-    cursor += SAVE_ENTRY4_SIZE;
-    memcpy_guess(cursor, this->loader_storage, SAVE_ENTRY6_SIZE);
-    cursor += SAVE_ENTRY6_SIZE;
-    memcpy_guess(cursor, (void*)this->resident_entry_9525090, SAVE_ENTRY_9525090_SIZE);
+    memcpy(cursor, this->runtime_values, SAVE_RUNTIME_VALUES_SIZE);
+    cursor += SAVE_RUNTIME_VALUES_SIZE;
+    memcpy(cursor, this->loader_storage, SAVE_LOADER_STORAGE_SIZE);
+    cursor += SAVE_LOADER_STORAGE_SIZE;
+    memcpy(cursor, (void*)this->resident_entry_9525090, SAVE_ENTRY_9525090_SIZE);
     cursor += SAVE_ENTRY_9525090_SIZE;
-    memcpy_guess(cursor, this->game_state, SAVE_GAME_STATE_SIZE);
+    memcpy(cursor, this->game_state, SAVE_GAME_STATE_SIZE);
     cursor += SAVE_GAME_STATE_SIZE;
-    memcpy_guess(cursor, (void*)this->resident_entry_76505730, SAVE_ENTRY_76505730_SIZE);
+    memcpy(cursor, (void*)this->resident_entry_76505730, SAVE_ENTRY_76505730_SIZE);
     cursor += SAVE_ENTRY_76505730_SIZE;
     s32 written = cursor - data;
 
@@ -2550,8 +2519,8 @@ s32 FieldSaveData::write_save(u8* data)
 {
     FieldDuration duration;
     duration.load_play_time();
-    strcpy_guess(save_header.signature, (const char*)g_save_signature);
-    strcpy_guess(save_header.name, get_character_name(1));
+    strcpy(save_header.signature, (const char*)g_save_signature);
+    strcpy(save_header.name, get_character_name(1));
     save_header.header_crc = 0;
     save_header.data_crc = 0;
     save_header.body_size = 0;
@@ -2600,7 +2569,7 @@ s32 FieldSaveData::write_save(u8* data)
     {
         save_header.map_index = loaded_header.map_index;
         save_header.play_seconds = loaded_header.play_seconds;
-        memcpy_guess(save_header.name, loaded_header.name, sizeof(save_header.name));
+        memcpy(save_header.name, loaded_header.name, sizeof(save_header.name));
 
         for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
         {
@@ -2645,11 +2614,11 @@ static inline void delete_entries(FieldSaveData* object)
 }
 
 /**
- * @brief Read whether the settings' sealed record has its first byte set, when the record passes its checksum.
+ * @brief Read whether the settings' sealed record says the game was cleared, when the record passes its checksum.
  * @param settings System settings.
- * @return Whether the decoded byte is set; zero when the checksum fails.
+ * @return Whether the game was cleared; zero when the checksum fails.
  */
-static inline u8 settings_sealed_flag(LibSystemSettings* settings)
+static inline u8 settings_game_cleared(LibSystemSettings* settings)
 {
     if (settings->sealed_record.checksum != lib_compute_checksum(settings->sealed_record.key * LIB_RECORD_CHECKSUM_KEY_FACTOR,
                                                                  &settings->sealed_record,
@@ -2659,7 +2628,7 @@ static inline u8 settings_sealed_flag(LibSystemSettings* settings)
         return 0;
     }
 
-    return (settings->sealed_record.unk00 ^ LIB_RECORD_XOR_BYTE) != 0;
+    return (settings->sealed_record.game_cleared ^ LIB_RECORD_XOR_BYTE) != 0;
 }
 
 extern void* g_game_state;
@@ -2691,23 +2660,23 @@ u8 FieldSaveData::pack_save_data()
     find_largest_save_count();
     written_save_number++;
     save_count++;
-    memset_guess(&save_header, 0, sizeof(save_header));
+    memset(&save_header, 0, sizeof(save_header));
     write_save(write_data);
     s32 size = scramble_save_data(write_data, data_size, 1);
     save_header.data_size = size;
     save_header.scramble_seed = scramble_seed;
-    save_header.sealed_flag = 1;
+    save_header.game_cleared = 1;
     save_header.data_crc = save_crc32(write_data, size);
     save_header.header_crc = save_crc32((u8*)&save_header, sizeof(save_header));
-    memcpy_guess(&pending_header, &save_header, sizeof(save_header));
+    memcpy(&pending_header, &save_header, sizeof(save_header));
     pending_header.save_id = 0;
     pending_header.header_crc = 0;
-    pending_header.sealed_flag = 0;
+    pending_header.game_cleared = 0;
 
     u8 suffix[0x40];
-    memset_guess(suffix, 0, sizeof(suffix));
+    memset(suffix, 0, sizeof(suffix));
     suffix[0] = '-';
-    sprintf_guess((char*)suffix + 1, g_save_number_format, save_number);
+    sprintf((char*)suffix + 1, g_save_number_format, save_number);
     field_save_set_name(this, g_save_directory_name, (const char*)suffix);
 
     files[0].name = save_name;
@@ -2758,33 +2727,33 @@ u8 pack_save_with_icons(FieldSaveData* object)
 {
     object->written_size = 0;
     object->fill_icon_sys();
-    memcpy_guess(object->icon_sys_copy, object->icon_sys, sizeof(LibIconSys));
+    memcpy(object->icon_sys_copy, object->icon_sys, sizeof(LibIconSys));
     object->icon_data = g_menu_runtime->buffers->get_aligned_buffer_slot(0);
     object->icon_size = g_menu_runtime->buffers->get_buffer_slot_size(0);
     object->find_largest_save_count();
     object->written_save_number++;
     object->save_count++;
-    memset_guess(object->file_header, 0, sizeof(FieldSaveHeader));
-    memset_guess(&object->save_header, 0, sizeof(object->save_header));
+    memset(object->file_header, 0, sizeof(FieldSaveHeader));
+    memset(&object->save_header, 0, sizeof(object->save_header));
     object->write_save(object->write_data);
     s32 size = object->scramble_save_data(object->write_data, object->data_size, 1);
     object->save_header.data_size = size;
     object->save_header.scramble_seed = object->scramble_seed;
-    object->save_header.sealed_flag = settings_sealed_flag(object->settings);
+    object->save_header.game_cleared = settings_game_cleared(object->settings);
     object->save_header.data_crc = save_crc32(object->write_data, size);
     object->save_header.header_crc = save_crc32((u8*)&object->save_header, sizeof(object->save_header));
-    memcpy_guess(object->file_header, &object->save_header, sizeof(object->save_header));
+    memcpy(object->file_header, &object->save_header, sizeof(object->save_header));
 
     u8 suffix[0x40];
-    memset_guess(suffix, 0, sizeof(suffix));
+    memset(suffix, 0, sizeof(suffix));
     suffix[0] = '-';
-    sprintf_guess((char*)suffix + 1, g_save_number_format, object->save_number);
+    sprintf((char*)suffix + 1, g_save_number_format, object->save_number);
     field_save_set_name(object, g_save_directory_name, (const char*)suffix);
 
-    memcpy_guess(&object->pending_header, &object->save_header, sizeof(object->save_header));
+    memcpy(&object->pending_header, &object->save_header, sizeof(object->save_header));
     object->pending_header.save_id = 0;
     object->pending_header.header_crc = 0;
-    object->pending_header.sealed_flag = 0;
+    object->pending_header.game_cleared = 0;
     object->files[0].name = object->save_name;
     object->files[0].data = &object->pending_header;
     object->files[0].size = sizeof(object->pending_header);
@@ -2916,9 +2885,9 @@ u8 setup_save_buffers(FieldSaveData* object, u8 mode)
     object->settings_size = SAVE_SETTINGS_SIZE;
     object->data_size += object->settings_size;
     object->data_size += SAVE_CHARACTER_COUNT * SAVE_CHARACTER_SIZE;
-    object->data_size += SAVE_CHARACTER_COUNT * SAVE_ENTRY3_RECORD_SIZE;
-    object->data_size += SAVE_ENTRY4_SIZE;
-    object->data_size += SAVE_ENTRY6_SIZE;
+    object->data_size += SAVE_CHARACTER_COUNT * SAVE_EQUIPMENT_SIZE;
+    object->data_size += SAVE_RUNTIME_VALUES_SIZE;
+    object->data_size += SAVE_LOADER_STORAGE_SIZE;
     object->data_size += SAVE_ENTRY_9525090_SIZE;
     object->data_size += SAVE_GAME_STATE_SIZE;
     object->data_size += SAVE_ENTRY_76505730_SIZE;
@@ -2937,18 +2906,18 @@ u8 setup_save_buffers(FieldSaveData* object, u8 mode)
     {
         object->restore_loaded = 1;
         object->loaded_buffer = new (0) u8[object->data_size];
-        memset_guess(object->loaded_buffer, 0, object->data_size);
+        memset(object->loaded_buffer, 0, object->data_size);
         object->loaded_data = object->loaded_buffer;
     }
 
-    memset_guess(object->icon_sys, 0, sizeof(LibIconSys));
-    memset_guess(object->icon_sys_copy, 0, sizeof(LibIconSys));
-    memset_guess(object->data_buffer, 0, object->data_size);
+    memset(object->icon_sys, 0, sizeof(LibIconSys));
+    memset(object->icon_sys_copy, 0, sizeof(LibIconSys));
+    memset(object->data_buffer, 0, object->data_size);
     object->write_data = object->read_data = object->data_buffer;
     field_save_clear_files(object);
     delete_entries(object);
     field_save_set_name(object, g_save_directory_name, g_save_name_wildcard);
-    memset_guess(object->file_header, 0, sizeof(FieldSaveHeader));
+    memset(object->file_header, 0, sizeof(FieldSaveHeader));
     return 1;
 }
 
@@ -2962,14 +2931,14 @@ s32 FieldSaveData::look_up_resident_entries()
 
     settings = (LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS);
     characters = (LibCharacterRecord*)resident_find_entry(table, 2);
-    resident_entry3 = resident_find_entry(table, 3);
-    resident_entry4 = resident_find_entry(table, 4);
+    equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
+    runtime_values = (FieldRuntimeValues*)resident_find_entry(table, 4);
     loader_storage = (FieldLoaderStorage*)resident_find_entry(table, 6);
     resident_entry_9525090 = resident_find_entry(table, 0x9525090);
     game_state = g_game_state;
     resident_entry_76505730 = resident_find_entry(resident_get_entry_table(resident_get_system()), 0x76505730);
 
-    if (settings == 0 || characters == 0 || resident_entry3 == 0 || resident_entry4 == 0 ||
+    if (settings == 0 || characters == 0 || equipment == 0 || runtime_values == 0 ||
         loader_storage == 0 || resident_entry_9525090 == 0 || game_state == 0 || resident_entry_76505730 == 0)
     {
         return 0;
@@ -3087,11 +3056,11 @@ FieldSaveData::~FieldSaveData()
 /** @brief Clear the buffers and state, and allocate the trophy flags. */
 FieldSaveData::FieldSaveData()
 {
-    memset_guess(&save_header, 0, sizeof(save_header));
+    memset(&save_header, 0, sizeof(save_header));
     settings = 0;
     characters = 0;
-    resident_entry3 = 0;
-    resident_entry4 = 0;
+    equipment = 0;
+    runtime_values = 0;
     loader_storage = 0;
     resident_entry_9525090 = 0;
     game_state = 0;
@@ -3100,7 +3069,7 @@ FieldSaveData::FieldSaveData()
     data_buffer = 0;
     write_data = 0;
     read_data = 0;
-    memset_guess(directory_storage, 0, sizeof(directory_storage));
+    memset(directory_storage, 0, sizeof(directory_storage));
     directory = (u8*)(((u32)directory_storage + 0x3F) & ~0x3F);
     icon_sys = 0;
     icon_sys_copy = 0;
@@ -3109,7 +3078,7 @@ FieldSaveData::FieldSaveData()
     save_packed = 0;
     load_requested = 0;
     unk100a = 0;
-    memset_guess(save_name, 0, sizeof(save_name));
+    memset(save_name, 0, sizeof(save_name));
     selected_index = -1;
     directory_count = 0;
     unk105c = -1;
@@ -3131,7 +3100,7 @@ FieldSaveData::FieldSaveData()
     bit_masks[7] = 0x80;
     unk10a0 = 0;
     unk10a4 = 0;
-    memset_guess(unk10a8, 0, sizeof(unk10a8));
+    memset(unk10a8, 0, sizeof(unk10a8));
     unk1100 = 0;
     unk1104 = 0x40;
     unk1108 = 0x18;
@@ -3147,7 +3116,7 @@ FieldSaveData::FieldSaveData()
     header_requested = 0;
     unk1214 = 0;
     unk1218 = 0;
-    memset_guess(&loaded_header, 0, sizeof(loaded_header));
+    memset(&loaded_header, 0, sizeof(loaded_header));
     trophy_requested = 0;
     trophy_data = 0;
     trophy_flags.flags.resize(LIB_TROPHY_COUNT);
@@ -3156,7 +3125,7 @@ FieldSaveData::FieldSaveData()
     create_file = 0;
     load_size = 0;
     record_only = 1;
-    memset_guess(&pending_header, 0, sizeof(pending_header));
+    memset(&pending_header, 0, sizeof(pending_header));
     loaded_buffer = 0;
     loaded_data = 0;
     restore_loaded = 0;

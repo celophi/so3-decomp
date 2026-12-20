@@ -80,7 +80,7 @@ void FieldInventionInfoReturn::update()
         g_update_list->append_node(script, -1);
         g_field_runtime->character_names = script;
         FieldCamera* camera = g_field_context_ref->context->camera;
-        memcpy_guess(camera->camera_name, saved->camera_name, 0x10);
+        memcpy(camera->camera_name, saved->camera_name, 0x10);
         camera->camera_name[0x10] = 0;
         camera->mode = 0;
         loader = (g_field_context_ref->context->loader)->acquire_context_loader(resource_index, 2);

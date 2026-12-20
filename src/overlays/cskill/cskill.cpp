@@ -258,11 +258,11 @@ struct SkillSymbologyCharacterWindow : public FieldMenuWindow
     LibNumberWidget* symbology_level_value;
     ItemCreationClass174C40* left_character_icon;
     ItemCreationClass174C40* right_character_icon;
-    ItemCreationOptionResourceDisplay* condition_markers[3];
+    FieldImageResourceWidget* condition_markers[3];
     struct CharacterMarkerPair
     {
-        ItemCreationOptionResourceDisplay* available;
-        ItemCreationOptionResourceDisplay* unavailable;
+        FieldImageResourceWidget* available;
+        FieldImageResourceWidget* unavailable;
     } character_markers[8];
     u8 character_slots[8];
     u8 show_party;
@@ -817,7 +817,7 @@ typedef struct SkillCharacterWindow : public FieldMenuWindow
     SkillTacticalDetailWindow* tactical_details;
     LibWidget* first_display;
     LibWidget* second_display;
-    ItemCreationOptionResourceDisplay* icons[8];
+    FieldImageResourceWidget* icons[8];
     u8 codes[8];
     u8 active;
     u8 unk13d[3];
@@ -956,8 +956,8 @@ struct SkillOptionsWindow : public FieldMenuWindow
     LibNumberWidget* max_hp_values[8];
     LibNumberWidget* max_mp_values[8];
     LibStringLabel* labels[8];
-    ItemCreationOptionResourceDisplay* indicators[8];
-    ItemCreationOptionResourceDisplay* badges[8][4];
+    FieldImageResourceWidget* indicators[8];
+    FieldImageResourceWidget* badges[8][4];
     s32 selected_kind;
     s32 selected_index;
 };
@@ -1242,7 +1242,7 @@ typedef struct SkillSymbologyWindow : public FieldMenuWindow
     FieldRecordSelection* records;
     FieldGridSelector* selection;
     LibListIndicator* scroll_indicator;
-    ItemCreationOptionResourceDisplay* spell_icons[30];
+    FieldImageResourceWidget* spell_icons[30];
     LibTextWidget* spell_labels[30];
     FieldTextUnderline* cursor;
     s32 selected;
@@ -1594,7 +1594,7 @@ struct SkillGaugePacket
 };
 
 extern SkillRuntime* g_menu_runtime;
-extern LibCameraContext* g_display;
+extern LibDisplay* g_display;
 
 /**
  * @brief Set display flags for the selected window lists.
@@ -1604,7 +1604,7 @@ extern LibCameraContext* g_display;
  */
 void func_002CE530(FieldMenuWindow* object, u32 flag, u32 lists);
 
-extern u64 D_4ED330[];
+extern u64 g_normal_blend_alpha[];
 
 extern LibVector4 g_default_bounding_sphere;
 
@@ -1662,7 +1662,7 @@ s32 func_4C6A40(void* item);
  * @param major_hp_cost Major attack HP cost.
  * @return Nonzero for a valid skill ID.
  */
-u8 func_4095C0(s32 code, FieldRecord* entry, SkillCharacterEquipment* detail, s32* minor_mp_cost, s32* minor_hp_cost,
+u8 func_4095C0(s32 code, LibCharacterRecord* entry, SkillCharacterEquipment* detail, s32* minor_mp_cost, s32* minor_hp_cost,
                          s32* cp_cost, s32* minor_fury_cost, s32* major_damage_scale, s32* major_fury_cost,
                          s32* major_mp_cost, s32* major_hp_cost);
 
@@ -3219,7 +3219,7 @@ void skill_refresh_costs(FieldMenuWindow* receiver)
     s32 minor_mp_cost = -1, minor_hp_cost = -1, cp_cost = -1, minor_fury_cost = -1, major_damage_scale = -1, major_fury_cost = -1, major_mp_cost = -1,
         major_hp_cost = -1;
     s32 code = object->owner->message;
-    FieldRecord* entry = object->owner->entry;
+    LibCharacterRecord* entry = object->owner->entry;
     SkillCharacterEquipment* detail = object->owner->detail;
     s32 mode = object->owner->row_mode;
 
@@ -5734,7 +5734,7 @@ s32 func_00350890(SkillModeSelection* object, s16 mode)
     s32 mastery = -1;
     s32 level = -1;
     s32 remaining = -1;
-    FieldRecord* entry = &object->record_selection->records[object->record_selection->current];
+    LibCharacterRecord* entry = &object->record_selection->records[object->record_selection->current];
     SkillCharacterEquipment* detail = selected_equipment(object->record_selection);
     s32 minor_mp = 0;
     s32 minor_hp = 0;
@@ -7225,7 +7225,7 @@ s32 skill_refresh_battle_skill_rows(SkillBattleSetupWindow* object)
     s32 mastery = -1;
     s32 level = -1;
     s32 remaining = -1;
-    FieldRecord* entry = &object->record_selection->records[object->record_selection->current];
+    LibCharacterRecord* entry = &object->record_selection->records[object->record_selection->current];
     SkillCharacterEquipment* record = selected_equipment(object->record_selection);
     LibTextWidget* label;
     s32 minor_mp = 0;
@@ -8338,7 +8338,7 @@ void func_00358310(SkillCharacterWindow* object)
             FieldRecordSelection* selection = object->selection;
             s8 index = selection->current;
             SkillCharacterEquipment* detail = &static_cast<SkillCharacterEquipment*>(selection->equipment)[index];
-            FieldRecord* entry = &selection->records[index];
+            LibCharacterRecord* entry = &selection->records[index];
             record->entry = entry;
             record->detail = detail;
             record->code = code;
@@ -8493,7 +8493,7 @@ s32 SkillCharacterWindow::create_widgets(u32 associated)
         if (code != 0)
         {
             this->codes[index] = code;
-            this->icons[index] = new (0) ItemCreationOptionResourceDisplay;
+            this->icons[index] = new (0) FieldImageResourceWidget;
             void* resource = field_get_aligned_allocation(g_menu_runtime->resources, code & 0xFF);
             FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 4);
             this->icons[index]->image_buffer = resource;
@@ -8521,7 +8521,7 @@ s32 SkillCharacterWindow::create_widgets(u32 associated)
     {
         FieldRecordSelection* selection = this->selection;
         s32 current = selection->current;
-        FieldRecord* entry = &selection->records[current];
+        LibCharacterRecord* entry = &selection->records[current];
         u8 code = selection->slots[current];
         SkillCharacterEquipment* detail = &static_cast<SkillCharacterEquipment*>(selection->equipment)[current];
         owner->entry = entry;
@@ -8957,9 +8957,9 @@ s32 SkillSecondarySelection::create_widgets(u32 associated)
     func_0035C9D0(reinterpret_cast<SkillList*>(&this->texts), third);
     second->tint = 0x288080;
     second->needs_redraw = 1;
-    ItemCreationOptionResourceDisplay* icon_first = new (0) ItemCreationOptionResourceDisplay;
-    ItemCreationOptionResourceDisplay* icon_second = new (0) ItemCreationOptionResourceDisplay;
-    ItemCreationOptionResourceDisplay* icon_third = new (0) ItemCreationOptionResourceDisplay;
+    FieldImageResourceWidget* icon_first = new (0) FieldImageResourceWidget;
+    FieldImageResourceWidget* icon_second = new (0) FieldImageResourceWidget;
+    FieldImageResourceWidget* icon_third = new (0) FieldImageResourceWidget;
     void* resource = field_get_aligned_allocation(g_menu_runtime->resources, 0);
     icon_first->image_buffer = resource;
     icon_second->image_buffer = resource;
@@ -9130,9 +9130,9 @@ void SkillResourceWindow::update()
 s32 SkillResourceWindow::create_widgets(u32 associated)
 {
     this->FieldMenuWindow::create_container(associated, 16.0f, 16.0f, 20);
-    ItemCreationOptionResourceDisplay* first = new (0) ItemCreationOptionResourceDisplay;
-    ItemCreationOptionResourceDisplay* second = new (0) ItemCreationOptionResourceDisplay;
-    ItemCreationOptionResourceDisplay* third = new (0) ItemCreationOptionResourceDisplay;
+    FieldImageResourceWidget* first = new (0) FieldImageResourceWidget;
+    FieldImageResourceWidget* second = new (0) FieldImageResourceWidget;
+    FieldImageResourceWidget* third = new (0) FieldImageResourceWidget;
     void* resource = field_get_aligned_allocation(g_menu_runtime->resources, 11);
     first->image_buffer = resource;
     second->image_buffer = resource;
@@ -10546,7 +10546,7 @@ void SkillHpMpGaugeDrawer::draw_packet(u32 first, u32 depth, float value)
         packet->unk08 = packet->unk00 + 64;
         packet->unk0c = packet->unk08;
         packet->unk15 = 0;
-        resident_packet_set_alpha_2(packet, D_4ED330[0]);
+        resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
         build_packet();
     }
 }
@@ -10863,7 +10863,7 @@ u8 SkillOptionsWindow::on_confirm()
     SkillCharacterStats* caster = selected_stats(this->records);
     SkillCharacterEquipment* equipment = selected_equipment(this->records);
     s32 mp_cost = 0;
-    func_4095C0(this->selected_kind, reinterpret_cast<FieldRecord*>(caster), equipment, &mp_cost, 0, 0, 0, 0, 0, 0, 0);
+    func_4095C0(this->selected_kind, reinterpret_cast<LibCharacterRecord*>(caster), equipment, &mp_cost, 0, 0, 0, 0, 0, 0, 0);
 
     if ((s32)character_mp(caster) <= mp_cost)
     {
@@ -11203,7 +11203,7 @@ s32 SkillOptionsWindow::create_widgets(u32 associated)
                 lib_container_attach_widget(this->window_container, this->max_mp_values[row]);
             }
 
-            this->indicators[row] = new (0) ItemCreationOptionResourceDisplay;
+            this->indicators[row] = new (0) FieldImageResourceWidget;
             u8 character = slot;
             void* resource = field_get_aligned_allocation(g_menu_runtime->resources, character);
             FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 4);
@@ -11214,7 +11214,7 @@ s32 SkillOptionsWindow::create_widgets(u32 associated)
             {
                 indicator_x = 14.0f + panel_x;
                 this->indicators[row]->init_image_display(indicator_x, 48.0f + panel_y, record);
-                ItemCreationOptionResourceDisplay* indicator = this->indicators[row];
+                FieldImageResourceWidget* indicator = this->indicators[row];
                 indicator->animation.scale_y = 0.8f;
                 indicator->animation.scale_x = 0.8f;
                 indicator->needs_redraw = 1;
@@ -11223,7 +11223,7 @@ s32 SkillOptionsWindow::create_widgets(u32 associated)
             {
                 indicator_x = 14.0f + panel_x;
                 this->indicators[row]->init_image_display(indicator_x, 12.0f + panel_y, record);
-                ItemCreationOptionResourceDisplay* indicator = this->indicators[row];
+                FieldImageResourceWidget* indicator = this->indicators[row];
                 indicator->animation.scale_y = 0.65f;
                 indicator->animation.scale_x = 0.65f;
                 indicator->needs_redraw = 1;
@@ -11233,10 +11233,10 @@ s32 SkillOptionsWindow::create_widgets(u32 associated)
             lib_container_attach_widget(this->window_container, this->indicators[row]);
             resource = field_get_aligned_allocation(g_menu_runtime->resources, 0);
             record = field_find_resource_record(g_menu_runtime->resources, 40);
-            this->badges[row][0] = new (0) ItemCreationOptionResourceDisplay;
+            this->badges[row][0] = new (0) FieldImageResourceWidget;
             this->badges[row][0]->image_buffer = resource;
             this->badges[row][0]->image_slot = 0;
-            ItemCreationOptionResourceDisplay* badge = this->badges[row][0];
+            FieldImageResourceWidget* badge = this->badges[row][0];
             badge->animation.scale_y = 0.8f;
             badge->animation.scale_x = 0.8f;
             badge->needs_redraw = 1;
@@ -11244,7 +11244,7 @@ s32 SkillOptionsWindow::create_widgets(u32 associated)
             this->badges[row][0]->visible = 0;
             lib_container_attach_widget(this->window_container, this->badges[row][0]);
             record = field_find_resource_record(g_menu_runtime->resources, 39);
-            this->badges[row][1] = new (0) ItemCreationOptionResourceDisplay;
+            this->badges[row][1] = new (0) FieldImageResourceWidget;
             this->badges[row][1]->image_buffer = resource;
             this->badges[row][1]->image_slot = 0;
             badge = this->badges[row][1];
@@ -11264,7 +11264,7 @@ s32 SkillOptionsWindow::create_widgets(u32 associated)
             this->badges[row][1]->visible = 0;
             lib_container_attach_widget(this->window_container, this->badges[row][1]);
             record = field_find_resource_record(g_menu_runtime->resources, 38);
-            this->badges[row][2] = new (0) ItemCreationOptionResourceDisplay;
+            this->badges[row][2] = new (0) FieldImageResourceWidget;
             this->badges[row][2]->image_buffer = resource;
             this->badges[row][2]->image_slot = 0;
             badge = this->badges[row][2];
@@ -11285,7 +11285,7 @@ s32 SkillOptionsWindow::create_widgets(u32 associated)
             lib_container_attach_widget(this->window_container, this->badges[row][2]);
             resource = field_get_aligned_allocation(g_menu_runtime->resources, (u8)(slot + 0x30));
             record = field_find_resource_record(g_menu_runtime->resources, 4);
-            this->badges[row][3] = new (0) ItemCreationOptionResourceDisplay;
+            this->badges[row][3] = new (0) FieldImageResourceWidget;
             this->badges[row][3]->image_buffer = resource;
             this->badges[row][3]->image_slot = 0;
 
@@ -11311,7 +11311,7 @@ s32 SkillOptionsWindow::create_widgets(u32 associated)
             SkillHpMpGauge* gauge = new (0) SkillHpMpGauge;
             gauge->character_id = slot;
             gauge->characters = g_menu_runtime->characters;
-            LibCameraContext* context = g_display;
+            LibDisplay* context = g_display;
             gauge->FieldPacketBuilder::screen_left = 0x800 - context->display_area.width / 2;
             gauge->FieldPacketBuilder::screen_top = 0x800 - context->display_area.height / 2;
             gauge->FieldPacketBuilder::screen_right = 0x800 + context->display_area.width / 2;
@@ -11511,7 +11511,7 @@ void SkillSymbologyWindow::update()
             if (skill_id == 3 || skill_id == 18 || skill_id == 19 || skill_id == 20 || skill_id == 27)
             {
                 s32 mp_cost = 0;
-                func_4095C0(skill_id, reinterpret_cast<FieldRecord*>(stats), equipment, &mp_cost, 0, 0, 0, 0, 0, 0, 0);
+                func_4095C0(skill_id, reinterpret_cast<LibCharacterRecord*>(stats), equipment, &mp_cost, 0, 0, 0, 0, 0, 0, 0);
 
                 if ((s32)character_mp(stats) <= mp_cost)
                 {
@@ -12013,7 +12013,7 @@ u8 SkillSymbologyWindow::on_confirm()
     }
 
     s32 mp_cost = 0;
-    func_4095C0(skill_id, reinterpret_cast<FieldRecord*>(stats), equipment, &mp_cost, 0, 0, 0, 0, 0, 0, 0);
+    func_4095C0(skill_id, reinterpret_cast<LibCharacterRecord*>(stats), equipment, &mp_cost, 0, 0, 0, 0, 0, 0, 0);
     s32 available_mp = (s32)character_mp(stats);
 
     if (available_mp <= mp_cost)
@@ -12099,11 +12099,11 @@ s32 SkillSymbologyWindow::create_widgets(u32 associated)
         label->needs_redraw = 1;
         spell_labels[entry]->visible = 0;
         lib_container_attach_widget(window_container, spell_labels[entry]);
-        spell_icons[entry] = new (0) ItemCreationOptionResourceDisplay;
+        spell_icons[entry] = new (0) FieldImageResourceWidget;
         spell_icons[entry]->image_buffer = icon_resource;
         spell_icons[entry]->image_slot = 0;
         spell_icons[entry]->init_image_display(x - 32.0f, y, field_find_resource_record(resources, 22));
-        ItemCreationOptionResourceDisplay* icon = spell_icons[entry];
+        FieldImageResourceWidget* icon = spell_icons[entry];
         icon->animation.scale_y = 0.85f;
         icon->animation.scale_x = 0.85f;
         icon->needs_redraw = 1;
@@ -12155,7 +12155,7 @@ void skill_refresh_symbology_help(SkillSymbologyHelpWindow* object, s32 selected
 {
     SkillController* owner = static_cast<SkillController*>(g_menu_runtime->callbacks->controller);
     FieldRecordSelection* records = owner->selected_records();
-    FieldRecord* record = &records->records[records->current];
+    LibCharacterRecord* record = &records->records[records->current];
     records = owner->selected_records();
     SkillCharacterEquipment* equipment = &static_cast<SkillCharacterEquipment*>(records->equipment)[records->current];
     s32 skill_id, mastery, result_index, remainder;
@@ -12204,8 +12204,8 @@ s32 SkillSymbologyHelpWindow::create_widgets(u32 associated)
     lib_container_attach_widget(window_container, panel);
     lib_multiline_text_init_resource_rectangle(description, 50.0f, 16.0f, 330.0f, 80.0f, static_cast<s32>(associated), SKILL_MSG_BLANK, 0, 0);
     LibMultilineText* text = description;
-    text->unk52c = 0.0f;
-    text->unk524 = 0.0f;
+    text->char_delay = 0.0f;
+    text->base_char_delay = 0.0f;
     mastery_label->init_resource_rectangle(64.0f, 96.0f, 0.0f, 0.0f, static_cast<s32>(associated), SKILL_MSG_MASTERY, 0);
     lib_numeric_widget_init_rectangle(mastery_value, 9999, 0, 0, 144.0f, 96.0f, 70.0f, 24.0f);
     mp_cost_label->init_resource_rectangle(220.0f, 100.0f, 0.0f, 0.0f, static_cast<s32>(associated), SKILL_MSG_MP_EXPENDITURE, 0);
@@ -12383,7 +12383,7 @@ s32 SkillSymbologyCharacterWindow::create_widgets(u32 associated)
         if (character != 0)
         {
             character_slots[slot] = character;
-            character_markers[slot].available = new (0) ItemCreationOptionResourceDisplay;
+            character_markers[slot].available = new (0) FieldImageResourceWidget;
             marker_resource = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(character));
             marker_record = field_find_resource_record(g_menu_runtime->resources, 4);
             character_markers[slot].available->image_buffer = marker_resource;
@@ -12394,7 +12394,7 @@ s32 SkillSymbologyCharacterWindow::create_widgets(u32 associated)
 
             marker_resource = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(character + 48));
             marker_record = field_find_resource_record(g_menu_runtime->resources, 4);
-            character_markers[slot].unavailable = new (0) ItemCreationOptionResourceDisplay;
+            character_markers[slot].unavailable = new (0) FieldImageResourceWidget;
             character_markers[slot].unavailable->image_buffer = marker_resource;
             character_markers[slot].unavailable->image_slot = 0;
             character_markers[slot].unavailable->init_image_display(36.0f, 46.0f, marker_record);
@@ -12417,10 +12417,10 @@ s32 SkillSymbologyCharacterWindow::create_widgets(u32 associated)
 
     void* resource = field_get_aligned_allocation(g_menu_runtime->resources, 0);
     FieldResourceRecord* condition_record = field_find_resource_record(g_menu_runtime->resources, 40);
-    condition_markers[0] = new (0) ItemCreationOptionResourceDisplay;
+    condition_markers[0] = new (0) FieldImageResourceWidget;
     condition_markers[0]->image_buffer = resource;
     condition_markers[0]->image_slot = 0;
-    ItemCreationOptionResourceDisplay* marker0 = condition_markers[0];
+    FieldImageResourceWidget* marker0 = condition_markers[0];
     marker0->animation.scale_y = 0.8f;
     marker0->animation.scale_x = 0.8f;
     marker0->needs_redraw = 1;
@@ -12429,10 +12429,10 @@ s32 SkillSymbologyCharacterWindow::create_widgets(u32 associated)
     lib_container_attach_widget(window_container, condition_markers[0]);
 
     condition_record = field_find_resource_record(g_menu_runtime->resources, 39);
-    condition_markers[1] = new (0) ItemCreationOptionResourceDisplay;
+    condition_markers[1] = new (0) FieldImageResourceWidget;
     condition_markers[1]->image_buffer = resource;
     condition_markers[1]->image_slot = 0;
-    ItemCreationOptionResourceDisplay* marker1 = condition_markers[1];
+    FieldImageResourceWidget* marker1 = condition_markers[1];
     marker1->animation.scale_y = 0.8f;
     marker1->animation.scale_x = 0.8f;
     marker1->needs_redraw = 1;
@@ -12441,10 +12441,10 @@ s32 SkillSymbologyCharacterWindow::create_widgets(u32 associated)
     lib_container_attach_widget(window_container, condition_markers[1]);
 
     condition_record = field_find_resource_record(g_menu_runtime->resources, 38);
-    condition_markers[2] = new (0) ItemCreationOptionResourceDisplay;
+    condition_markers[2] = new (0) FieldImageResourceWidget;
     condition_markers[2]->image_buffer = resource;
     condition_markers[2]->image_slot = 0;
-    ItemCreationOptionResourceDisplay* marker2 = condition_markers[2];
+    FieldImageResourceWidget* marker2 = condition_markers[2];
     marker2->animation.scale_y = 0.8f;
     marker2->animation.scale_x = 0.8f;
     marker2->needs_redraw = 1;

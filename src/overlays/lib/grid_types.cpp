@@ -12,14 +12,14 @@
 #include "overlays/lib/grid_frame_vu0.h"
 
 /** @brief Start with no storage. */
-LibClass177680::LibClass177680()
+LibGrid120::LibGrid120()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1c = 0;
-    unk20 = 0;
-    unk24 = 0;
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
 }
 
 void* func_0047DE50(void* object, s32 index)
@@ -69,12 +69,12 @@ s32 func_0047DED0(void* receiver)
 /** @brief Start with no storage. */
 LibClass1775B0::LibClass1775B0()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1c = 0;
-    unk20 = 0;
-    unk24 = 0;
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
 }
 
 typedef struct MappedEntry0047DF40
@@ -139,14 +139,14 @@ s32 func_0047DFC0(void* receiver)
 }
 
 /** @brief Start with no storage. */
-LibClass1774E0::LibClass1774E0()
+LibGridB0::LibGridB0()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1c = 0;
-    unk20 = 0;
-    unk24 = 0;
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
 }
 
 typedef struct MappedEntry0047E030
@@ -213,12 +213,12 @@ s32 func_0047E0B0(void* receiver)
 /** @brief Start with no storage. */
 LibClass177410::LibClass177410()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1c = 0;
-    unk20 = 0;
-    unk24 = 0;
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
 }
 
 typedef struct MappedEntry0047E120
@@ -283,14 +283,14 @@ s32 func_0047E190(void* receiver)
 }
 
 /** @brief Start with no storage. */
-LibClass177340::LibClass177340()
+LibGrid90::LibGrid90()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1c = 0;
-    unk20 = 0;
-    unk24 = 0;
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
 }
 
 void* func_0047E200(void* object, s32 index)
@@ -340,12 +340,12 @@ s32 func_0047E280(void* receiver)
 /** @brief Start with no storage. */
 LibClass177270::LibClass177270()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1c = 0;
-    unk20 = 0;
-    unk24 = 0;
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
 }
 
 void* func_0047E2F0(void* object, s32 index)
@@ -393,14 +393,14 @@ s32 func_0047E370(void* receiver)
 }
 
 /** @brief Start with no storage. */
-LibClass1771A0::LibClass1771A0()
+LibGrid60::LibGrid60()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1c = 0;
-    unk20 = 0;
-    unk24 = 0;
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
 }
 
 void* func_0047E3E0(void* object, s32 index)
@@ -450,52 +450,52 @@ s32 func_0047E460(void* receiver)
 /** @brief Start with no storage. */
 LibClass173E70::LibClass173E70()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1c = 0;
-    unk20 = 0;
-    unk24 = 0;
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
  */
-void LibClass1771A0::resize(s32 rows, s32 columns)
+void LibGrid60::resize(s32 new_cell_count, s32 new_columns)
 {
-    unk14 = 0;
-    unk20 = 0;
-    delete[] unk18;
-    unk18 = new (0) LibClass177188[rows + 2];
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (0) LibGridCell60[new_cell_count + 2];
 
-    if (unk18 == 0)
+    if (cell_storage == 0)
     {
         return;
     }
 
-    delete unk1c;
+    delete active;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -504,116 +504,116 @@ void LibClass1771A0::resize(s32 rows, s32 columns)
     }
     else
     {
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
 
-    if (columns > 1)
+    if (new_columns > 1)
     {
-        delete[] unk24;
-        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
+        delete[] row_storage;
+        row_storage = new (0) LibGridRowElement[new_cell_count * (new_columns - 1) + 2];
 
-        if (unk24 == 0)
+        if (row_storage == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
     else
     {
-        delete[] unk24;
-        unk24 = 0;
+        delete[] row_storage;
+        row_storage = 0;
     }
 
-    if (unk18 != 0)
+    if (cell_storage != 0)
     {
-        unk14 = unk18 + 1;
+        cells = cell_storage + 1;
     }
 
-    if (unk24 != 0)
+    if (row_storage != 0)
     {
-        unk20 = unk24 + 1;
+        rows = row_storage + 1;
     }
 
-    unk0c = rows;
-    unk10 = columns;
-    unk1c->clear();
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
 }
 
 /** @brief Construct the cell. */
-LibClass177188::LibClass177188()
+LibGridCell60::LibGridCell60()
 {
 }
 
 /** @brief Destroy the cell. */
-LibClass177188::~LibClass177188()
+LibGridCell60::~LibGridCell60()
 {
 }
 
 /** @brief Release the cells, the bit set and the secondary elements. */
-LibClass1771A0::~LibClass1771A0()
+LibGrid60::~LibGrid60()
 {
-    delete[] unk18;
-    delete unk1c;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
  */
-void LibClass177270::resize(s32 rows, s32 columns)
+void LibClass177270::resize(s32 new_cell_count, s32 new_columns)
 {
-    unk14 = 0;
-    unk20 = 0;
-    delete[] unk18;
-    unk18 = new (0) LibCommonGridCell[rows + 2];
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (0) LibCommonGridCell[new_cell_count + 2];
 
-    if (unk18 == 0)
+    if (cell_storage == 0)
     {
         return;
     }
 
-    delete unk1c;
+    delete active;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -622,106 +622,106 @@ void LibClass177270::resize(s32 rows, s32 columns)
     }
     else
     {
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
 
-    if (columns > 1)
+    if (new_columns > 1)
     {
-        delete[] unk24;
-        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
+        delete[] row_storage;
+        row_storage = new (0) LibGridRowElement[new_cell_count * (new_columns - 1) + 2];
 
-        if (unk24 == 0)
+        if (row_storage == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
     else
     {
-        delete[] unk24;
-        unk24 = 0;
+        delete[] row_storage;
+        row_storage = 0;
     }
 
-    if (unk18 != 0)
+    if (cell_storage != 0)
     {
-        unk14 = unk18 + 1;
+        cells = cell_storage + 1;
     }
 
-    if (unk24 != 0)
+    if (row_storage != 0)
     {
-        unk20 = unk24 + 1;
+        rows = row_storage + 1;
     }
 
-    unk0c = rows;
-    unk10 = columns;
-    unk1c->clear();
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
 }
 
 /** @brief Release the cells, the bit set and the secondary elements. */
 LibClass177270::~LibClass177270()
 {
-    delete[] unk18;
-    delete unk1c;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
  */
-void LibClass177340::resize(s32 rows, s32 columns)
+void LibGrid90::resize(s32 new_cell_count, s32 new_columns)
 {
-    unk14 = 0;
-    unk20 = 0;
-    delete[] unk18;
-    unk18 = new (0) LibClass177178[rows + 2];
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (0) LibGridCell90[new_cell_count + 2];
 
-    if (unk18 == 0)
+    if (cell_storage == 0)
     {
         return;
     }
 
-    delete unk1c;
+    delete active;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -730,116 +730,116 @@ void LibClass177340::resize(s32 rows, s32 columns)
     }
     else
     {
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
 
-    if (columns > 1)
+    if (new_columns > 1)
     {
-        delete[] unk24;
-        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
+        delete[] row_storage;
+        row_storage = new (0) LibGridRowElement[new_cell_count * (new_columns - 1) + 2];
 
-        if (unk24 == 0)
+        if (row_storage == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
     else
     {
-        delete[] unk24;
-        unk24 = 0;
+        delete[] row_storage;
+        row_storage = 0;
     }
 
-    if (unk18 != 0)
+    if (cell_storage != 0)
     {
-        unk14 = unk18 + 1;
+        cells = cell_storage + 1;
     }
 
-    if (unk24 != 0)
+    if (row_storage != 0)
     {
-        unk20 = unk24 + 1;
+        rows = row_storage + 1;
     }
 
-    unk0c = rows;
-    unk10 = columns;
-    unk1c->clear();
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
 }
 
 /** @brief Construct the cell. */
-LibClass177178::LibClass177178()
+LibGridCell90::LibGridCell90()
 {
 }
 
 /** @brief Destroy the cell. */
-LibClass177178::~LibClass177178()
+LibGridCell90::~LibGridCell90()
 {
 }
 
 /** @brief Release the cells, the bit set and the secondary elements. */
-LibClass177340::~LibClass177340()
+LibGrid90::~LibGrid90()
 {
-    delete[] unk18;
-    delete unk1c;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
  */
-void LibClass177410::resize(s32 rows, s32 columns)
+void LibClass177410::resize(s32 new_cell_count, s32 new_columns)
 {
-    unk14 = 0;
-    unk20 = 0;
-    delete[] unk18;
-    unk18 = new (0) LibClass174218[rows + 2];
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (0) LibGridFadingCell[new_cell_count + 2];
 
-    if (unk18 == 0)
+    if (cell_storage == 0)
     {
         return;
     }
 
-    delete unk1c;
+    delete active;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -848,106 +848,106 @@ void LibClass177410::resize(s32 rows, s32 columns)
     }
     else
     {
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
 
-    if (columns > 1)
+    if (new_columns > 1)
     {
-        delete[] unk24;
-        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
+        delete[] row_storage;
+        row_storage = new (0) LibGridRowElement[new_cell_count * (new_columns - 1) + 2];
 
-        if (unk24 == 0)
+        if (row_storage == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
     else
     {
-        delete[] unk24;
-        unk24 = 0;
+        delete[] row_storage;
+        row_storage = 0;
     }
 
-    if (unk18 != 0)
+    if (cell_storage != 0)
     {
-        unk14 = unk18 + 1;
+        cells = cell_storage + 1;
     }
 
-    if (unk24 != 0)
+    if (row_storage != 0)
     {
-        unk20 = unk24 + 1;
+        rows = row_storage + 1;
     }
 
-    unk0c = rows;
-    unk10 = columns;
-    unk1c->clear();
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
 }
 
 /** @brief Release the cells, the bit set and the secondary elements. */
 LibClass177410::~LibClass177410()
 {
-    delete[] unk18;
-    delete unk1c;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
  */
-void LibClass1774E0::resize(s32 rows, s32 columns)
+void LibGridB0::resize(s32 new_cell_count, s32 new_columns)
 {
-    unk14 = 0;
-    unk20 = 0;
-    delete[] unk18;
-    unk18 = new (0) LibClass177168[rows + 2];
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (0) LibGridCellB0[new_cell_count + 2];
 
-    if (unk18 == 0)
+    if (cell_storage == 0)
     {
         return;
     }
 
-    delete unk1c;
+    delete active;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -956,116 +956,116 @@ void LibClass1774E0::resize(s32 rows, s32 columns)
     }
     else
     {
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
 
-    if (columns > 1)
+    if (new_columns > 1)
     {
-        delete[] unk24;
-        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
+        delete[] row_storage;
+        row_storage = new (0) LibGridRowElement[new_cell_count * (new_columns - 1) + 2];
 
-        if (unk24 == 0)
+        if (row_storage == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
     else
     {
-        delete[] unk24;
-        unk24 = 0;
+        delete[] row_storage;
+        row_storage = 0;
     }
 
-    if (unk18 != 0)
+    if (cell_storage != 0)
     {
-        unk14 = unk18 + 1;
+        cells = cell_storage + 1;
     }
 
-    if (unk24 != 0)
+    if (row_storage != 0)
     {
-        unk20 = unk24 + 1;
+        rows = row_storage + 1;
     }
 
-    unk0c = rows;
-    unk10 = columns;
-    unk1c->clear();
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
 }
 
 /** @brief Construct the cell. */
-LibClass177168::LibClass177168()
+LibGridCellB0::LibGridCellB0()
 {
 }
 
 /** @brief Destroy the cell. */
-LibClass177168::~LibClass177168()
+LibGridCellB0::~LibGridCellB0()
 {
 }
 
 /** @brief Release the cells, the bit set and the secondary elements. */
-LibClass1774E0::~LibClass1774E0()
+LibGridB0::~LibGridB0()
 {
-    delete[] unk18;
-    delete unk1c;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
  */
-void LibClass1775B0::resize(s32 rows, s32 columns)
+void LibClass1775B0::resize(s32 new_cell_count, s32 new_columns)
 {
-    unk14 = 0;
-    unk20 = 0;
-    delete[] unk18;
-    unk18 = new (0) LibClass174208[rows + 2];
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (0) LibGridSwirlCell[new_cell_count + 2];
 
-    if (unk18 == 0)
+    if (cell_storage == 0)
     {
         return;
     }
 
-    delete unk1c;
+    delete active;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -1074,106 +1074,106 @@ void LibClass1775B0::resize(s32 rows, s32 columns)
     }
     else
     {
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
 
-    if (columns > 1)
+    if (new_columns > 1)
     {
-        delete[] unk24;
-        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
+        delete[] row_storage;
+        row_storage = new (0) LibGridRowElement[new_cell_count * (new_columns - 1) + 2];
 
-        if (unk24 == 0)
+        if (row_storage == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
     else
     {
-        delete[] unk24;
-        unk24 = 0;
+        delete[] row_storage;
+        row_storage = 0;
     }
 
-    if (unk18 != 0)
+    if (cell_storage != 0)
     {
-        unk14 = unk18 + 1;
+        cells = cell_storage + 1;
     }
 
-    if (unk24 != 0)
+    if (row_storage != 0)
     {
-        unk20 = unk24 + 1;
+        rows = row_storage + 1;
     }
 
-    unk0c = rows;
-    unk10 = columns;
-    unk1c->clear();
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
 }
 
 /** @brief Release the cells, the bit set and the secondary elements. */
 LibClass1775B0::~LibClass1775B0()
 {
-    delete[] unk18;
-    delete unk1c;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
  */
-void LibClass177680::resize(s32 rows, s32 columns)
+void LibGrid120::resize(s32 new_cell_count, s32 new_columns)
 {
-    unk14 = 0;
-    unk20 = 0;
-    delete[] unk18;
-    unk18 = new (0) LibClass177158[rows + 2];
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (0) LibGridCell120[new_cell_count + 2];
 
-    if (unk18 == 0)
+    if (cell_storage == 0)
     {
         return;
     }
 
-    delete unk1c;
+    delete active;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -1182,116 +1182,116 @@ void LibClass177680::resize(s32 rows, s32 columns)
     }
     else
     {
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
 
-    if (columns > 1)
+    if (new_columns > 1)
     {
-        delete[] unk24;
-        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
+        delete[] row_storage;
+        row_storage = new (0) LibGridRowElement[new_cell_count * (new_columns - 1) + 2];
 
-        if (unk24 == 0)
+        if (row_storage == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
     else
     {
-        delete[] unk24;
-        unk24 = 0;
+        delete[] row_storage;
+        row_storage = 0;
     }
 
-    if (unk18 != 0)
+    if (cell_storage != 0)
     {
-        unk14 = unk18 + 1;
+        cells = cell_storage + 1;
     }
 
-    if (unk24 != 0)
+    if (row_storage != 0)
     {
-        unk20 = unk24 + 1;
+        rows = row_storage + 1;
     }
 
-    unk0c = rows;
-    unk10 = columns;
-    unk1c->clear();
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
 }
 
 /** @brief Construct the cell. */
-LibClass177158::LibClass177158()
+LibGridCell120::LibGridCell120()
 {
 }
 
 /** @brief Destroy the cell. */
-LibClass177158::~LibClass177158()
+LibGridCell120::~LibGridCell120()
 {
 }
 
 /** @brief Release the cells, the bit set and the secondary elements. */
-LibClass177680::~LibClass177680()
+LibGrid120::~LibGrid120()
 {
-    delete[] unk18;
-    delete unk1c;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
  */
-void LibClass177750::resize(s32 rows, s32 columns)
+void LibGrid140::resize(s32 new_cell_count, s32 new_columns)
 {
-    unk14 = 0;
-    unk20 = 0;
-    delete[] unk18;
-    unk18 = new (0) LibClass1741F8[rows + 2];
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (0) LibGridCell140[new_cell_count + 2];
 
-    if (unk18 == 0)
+    if (cell_storage == 0)
     {
         return;
     }
 
-    delete unk1c;
+    delete active;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -1300,56 +1300,56 @@ void LibClass177750::resize(s32 rows, s32 columns)
     }
     else
     {
-        unk1c = new (0) LibGridBitset(rows);
+        active = new (0) LibGridBitset(new_cell_count);
 
-        if (unk1c == 0)
+        if (active == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             return;
         }
 
-        if (unk1c->bits == 0)
+        if (active->bits == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
 
-    if (columns > 1)
+    if (new_columns > 1)
     {
-        delete[] unk24;
-        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
+        delete[] row_storage;
+        row_storage = new (0) LibGridRowElement[new_cell_count * (new_columns - 1) + 2];
 
-        if (unk24 == 0)
+        if (row_storage == 0)
         {
-            delete[] unk18;
-            unk18 = 0;
-            delete unk1c;
-            unk1c = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
     else
     {
-        delete[] unk24;
-        unk24 = 0;
+        delete[] row_storage;
+        row_storage = 0;
     }
 
-    if (unk18 != 0)
+    if (cell_storage != 0)
     {
-        unk14 = unk18 + 1;
+        cells = cell_storage + 1;
     }
 
-    if (unk24 != 0)
+    if (row_storage != 0)
     {
-        unk20 = unk24 + 1;
+        rows = row_storage + 1;
     }
 
-    unk0c = rows;
-    unk10 = columns;
-    unk1c->clear();
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
 }

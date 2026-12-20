@@ -69,7 +69,7 @@ s32 FieldEventSkipPrompt::open_list_window()
         }
 
         this->window->init(120.0f, 190.0f, 400.0f, 84.0f, 2, 0, 0);
-        this->window->unk13fc = 0;
+        this->window->pad_port = 0;
         this->window->add_item(resource_slot, 5);
         this->window->add_item(resource_slot, 4);
         FieldEventSkipWindow* window = this->window;
@@ -89,7 +89,7 @@ s32 FieldEventSkipPrompt::open_list_window()
         {
             widest += 64.0f;
             window->set_position(0.5f * (640.0f - widest), window->translation.y);
-            window->unk16c.set_width(widest);
+            window->frame.set_width(widest);
         }
 
         this->window->visible = 1;
@@ -119,7 +119,7 @@ void FieldEventSkipPrompt::update()
     {
         FieldDisplayScript* script = g_field_context_ref->context->script;
 
-        switch (list->unk13f4)
+        switch (list->result)
         {
         case -1:
             script->delay = 10.0f;
@@ -139,7 +139,7 @@ void FieldEventSkipPrompt::update()
     }
     case 2:
     {
-        u8 closed = list->unk13f8 == 0;
+        u8 closed = list->list_state == 0;
 
         if (closed)
         {

@@ -341,7 +341,7 @@ void func_00258A00(void* object)
     state->unk20_0 = 0;
 }
 
-void FieldBoundingSphere::apply_transform(const FieldMatrix44* matrix)
+void FieldBoundingSphere::apply_transform(const LibMatrix44Value* matrix)
 {
     if (transformed)
     {
@@ -356,7 +356,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00258A
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00258CC0);
 
-void FieldBoundingBox::apply_transform(const FieldMatrix44* matrix)
+void FieldBoundingBox::apply_transform(const LibMatrix44Value* matrix)
 {
     s32 i;
 
@@ -376,9 +376,9 @@ void FieldBoundingBox::apply_transform(const FieldMatrix44* matrix)
     transformed = 1;
 }
 
-void FieldBoundingBox::build_from_record(FieldShapeExtentRecord* source, const FieldMatrix44* matrix, float scale)
+void FieldBoundingBox::build_from_record(FieldShapeRecord* source, const LibMatrix44Value* matrix, float scale)
 {
-    const FieldVec4A* record_center = &source->center;
+    const FieldVec4A* record_center = &source->centre;
     source_record = source;
 
     for (s32 i = 0; i < 8; i++)
@@ -387,30 +387,30 @@ void FieldBoundingBox::build_from_record(FieldShapeExtentRecord* source, const F
         corners[i].w = 1.0f;
     }
 
-    corners[0].x += source->extent_x;
-    corners[0].y -= source->extent_y;
-    corners[0].z += source->extent_z;
-    corners[1].x += source->extent_x;
-    corners[1].y -= source->extent_y;
-    corners[1].z -= source->extent_z;
-    corners[2].x += source->extent_x;
-    corners[2].y += source->extent_y;
-    corners[2].z += source->extent_z;
-    corners[3].x += source->extent_x;
-    corners[3].y += source->extent_y;
-    corners[3].z -= source->extent_z;
-    corners[4].x -= source->extent_x;
-    corners[4].y -= source->extent_y;
-    corners[4].z += source->extent_z;
-    corners[5].x -= source->extent_x;
-    corners[5].y -= source->extent_y;
-    corners[5].z -= source->extent_z;
-    corners[6].x -= source->extent_x;
-    corners[6].y += source->extent_y;
-    corners[6].z += source->extent_z;
-    corners[7].x -= source->extent_x;
-    corners[7].y += source->extent_y;
-    corners[7].z -= source->extent_z;
+    corners[0].x += source->half_x;
+    corners[0].y -= source->half_y;
+    corners[0].z += source->half_z;
+    corners[1].x += source->half_x;
+    corners[1].y -= source->half_y;
+    corners[1].z -= source->half_z;
+    corners[2].x += source->half_x;
+    corners[2].y += source->half_y;
+    corners[2].z += source->half_z;
+    corners[3].x += source->half_x;
+    corners[3].y += source->half_y;
+    corners[3].z -= source->half_z;
+    corners[4].x -= source->half_x;
+    corners[4].y -= source->half_y;
+    corners[4].z += source->half_z;
+    corners[5].x -= source->half_x;
+    corners[5].y -= source->half_y;
+    corners[5].z -= source->half_z;
+    corners[6].x -= source->half_x;
+    corners[6].y += source->half_y;
+    corners[6].z += source->half_z;
+    corners[7].x -= source->half_x;
+    corners[7].y += source->half_y;
+    corners[7].z -= source->half_z;
     center = *record_center;
 
     if (matrix)
@@ -478,7 +478,7 @@ bool FieldHeightEntry::query_height(const FieldVec4A* point, float* height, s16 
         }
     }
 
-    float ground = func_004E7250(grid, reinterpret_cast<const LibVector4*>(point));
+    float ground = lib_height_grid_sample(grid, reinterpret_cast<const LibVector4*>(point));
 
     if (grid->out_of_range)
     {

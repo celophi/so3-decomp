@@ -36,7 +36,7 @@ typedef struct GridFrameMotion
 typedef struct GridRowElement
 {
     u8 unk00[0x30];
-    GridFrameVector unk30;
+    GridFrameVector frame_vector;
 } GridRowElement;
 
 /** Output record containing an updated vector and an optional frame index. */
@@ -49,7 +49,7 @@ typedef struct GridOutputRecord
 typedef struct GridBitset
 {
     u8 unk00[0x8];
-    u64* unk08;
+    u64* bits;
 } GridBitset;
 
 typedef struct GridFrameHeader
@@ -76,7 +76,7 @@ static inline void grid_clear_cell_bit(GridBitset* object, u32 index)
 {
     u32 word_index = index >> 6;
     u64 keep_mask = ~((u64)1 << (index & 63));
-    object->unk08[word_index] &= keep_mask;
+    object->bits[word_index] &= keep_mask;
 }
 
 typedef struct GridCell00481B90
@@ -96,17 +96,17 @@ typedef struct GridOwner00481B90
     void func_00481B90(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
 
     u8 unk00[0xC];
-    s32 unk0C;
-    s32 unk10;
-    GridCell00481B90* unk14;
+    s32 cell_count;
+    s32 columns;
+    GridCell00481B90* cells;
     u8 unk18[4];
-    GridBitset* unk1C;
-    GridRowElement* unk20;
+    GridBitset* active;
+    GridRowElement* rows;
     u8 unk24[8];
-    s32 unk2C;
-    float unk30;
+    s32 index;
+    float emission_value;
     u8 unk34[0x18];
-    u8 unk4C;
+    u8 emission_kind;
     u8 unk4d[0xA];
     u8 skip_frame_playback;
     u8 unk58[0x48];
@@ -148,17 +148,17 @@ typedef struct GridOwner00488110
     void func_00488110(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
 
     u8 unk00[0xC];
-    s32 unk0C;
-    s32 unk10;
-    GridCell00488110* unk14;
+    s32 cell_count;
+    s32 columns;
+    GridCell00488110* cells;
     u8 unk18[4];
-    GridBitset* unk1C;
-    GridRowElement* unk20;
+    GridBitset* active;
+    GridRowElement* rows;
     u8 unk24[8];
-    s32 unk2C;
-    float unk30;
+    s32 index;
+    float emission_value;
     u8 unk34[0x18];
-    u8 unk4C;
+    u8 emission_kind;
     u8 unk4d[0xA];
     u8 skip_frame_playback;
     u8 unk58[0x48];
@@ -200,17 +200,17 @@ typedef struct GridOwner00494BB0
     void func_00494BB0(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
 
     u8 unk00[0xC];
-    s32 unk0C;
-    s32 unk10;
-    GridCell00494BB0* unk14;
+    s32 cell_count;
+    s32 columns;
+    GridCell00494BB0* cells;
     u8 unk18[4];
-    GridBitset* unk1C;
-    GridRowElement* unk20;
+    GridBitset* active;
+    GridRowElement* rows;
     u8 unk24[8];
-    s32 unk2C;
-    float unk30;
+    s32 index;
+    float emission_value;
     u8 unk34[0x18];
-    u8 unk4C;
+    u8 emission_kind;
     u8 unk4d[0xA];
     u8 skip_frame_playback;
     u8 unk58[0x48];
@@ -252,17 +252,17 @@ typedef struct GridOwner00497DA0
     void func_00497DA0(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
 
     u8 unk00[0xC];
-    s32 unk0C;
-    s32 unk10;
-    GridCell00497DA0* unk14;
+    s32 cell_count;
+    s32 columns;
+    GridCell00497DA0* cells;
     u8 unk18[4];
-    GridBitset* unk1C;
-    GridRowElement* unk20;
+    GridBitset* active;
+    GridRowElement* rows;
     u8 unk24[8];
-    s32 unk2C;
-    float unk30;
+    s32 index;
+    float emission_value;
     u8 unk34[0x18];
-    u8 unk4C;
+    u8 emission_kind;
     u8 unk4d[0xA];
     u8 skip_frame_playback;
     u8 unk58[0x48];
@@ -273,7 +273,7 @@ typedef struct GridOwner00497DA0
 /**
  * @brief Get the motion state that follows a 0x140-byte cell element.
  *
- * TODO: The game steps the cells 0x140 bytes apart (LibClass1741F8) but reads the motion state at offset 0x140, past the
+ * TODO: The game steps the cells 0x140 bytes apart (LibGridCell140) but reads the motion state at offset 0x140, past the
  * element, where a 0x170-byte LibGridCell170 keeps it; I don't know why the array is typed as the base.
  * @param cell Cell to read.
  * @return The motion state, or null when the cell address is null.
@@ -307,17 +307,17 @@ typedef struct GridOwner004918F0
     void func_004918F0(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
 
     u8 unk00[0xC];
-    s32 unk0C;
-    s32 unk10;
-    GridCell004918F0* unk14;
+    s32 cell_count;
+    s32 columns;
+    GridCell004918F0* cells;
     u8 unk18[4];
-    GridBitset* unk1C;
-    GridRowElement* unk20;
+    GridBitset* active;
+    GridRowElement* rows;
     u8 unk24[8];
-    s32 unk2C;
-    float unk30;
+    s32 index;
+    float emission_value;
     u8 unk34[0x18];
-    u8 unk4C;
+    u8 emission_kind;
     u8 unk4d[0xA];
     u8 skip_frame_playback;
     u8 unk58[0x48];
@@ -328,8 +328,8 @@ typedef struct GridOwner004918F0
 /**
  * @brief Get the motion state that follows a 0xF0-byte cell element.
  *
- * TODO: The game steps the cells 0xF0 bytes apart (LibClass174208) but reads the motion state at offset 0xF0, past the
- * element, where a 0x120-byte LibClass177158 keeps it; I don't know why the array is typed as the base.
+ * TODO: The game steps the cells 0xF0 bytes apart (LibGridSwirlCell) but reads the motion state at offset 0xF0, past the
+ * element, where a 0x120-byte LibGridCell120 keeps it; I don't know why the array is typed as the base.
  * @param cell Cell to read.
  * @return The motion state, or null when the cell address is null.
  */
@@ -362,17 +362,17 @@ typedef struct GridOwner0048B3D0
     void func_0048B3D0(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
 
     u8 unk00[0xC];
-    s32 unk0C;
-    s32 unk10;
-    GridCell0048B3D0* unk14;
+    s32 cell_count;
+    s32 columns;
+    GridCell0048B3D0* cells;
     u8 unk18[4];
-    GridBitset* unk1C;
-    GridRowElement* unk20;
+    GridBitset* active;
+    GridRowElement* rows;
     u8 unk24[8];
-    s32 unk2C;
-    float unk30;
+    s32 index;
+    float emission_value;
     u8 unk34[0x18];
-    u8 unk4C;
+    u8 emission_kind;
     u8 unk4d[0xA];
     u8 skip_frame_playback;
     u8 unk58[0x48];
@@ -383,8 +383,8 @@ typedef struct GridOwner0048B3D0
 /**
  * @brief Get the motion state that follows a 0x80-byte cell element.
  *
- * TODO: The game steps the cells 0x80 bytes apart (LibClass174218) but reads the motion state at offset 0x80, past the
- * element, where a 0xB0-byte LibClass177168 keeps it; I don't know why the array is typed as the base.
+ * TODO: The game steps the cells 0x80 bytes apart (LibGridFadingCell) but reads the motion state at offset 0x80, past the
+ * element, where a 0xB0-byte LibGridCellB0 keeps it; I don't know why the array is typed as the base.
  * @param cell Cell to read.
  * @return The motion state, or null when the cell address is null.
  */
@@ -417,17 +417,17 @@ typedef struct GridOwner0043E2F0
     void func_0043E2F0(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
 
     u8 unk00[0xC];
-    s32 unk0C;
-    s32 unk10;
-    GridCell0043E2F0* unk14;
+    s32 cell_count;
+    s32 columns;
+    GridCell0043E2F0* cells;
     u8 unk18[4];
-    GridBitset* unk1C;
-    GridRowElement* unk20;
+    GridBitset* active;
+    GridRowElement* rows;
     u8 unk24[8];
-    s32 unk2C;
-    float unk30;
+    s32 index;
+    float emission_value;
     u8 unk34[0x18];
-    u8 unk4C;
+    u8 emission_kind;
     u8 unk4d[0xA];
     u8 skip_frame_playback;
     u8 unk58[0x48];
@@ -482,17 +482,17 @@ typedef struct GridOwner00441660
      * @param output Output records, with each cell written at the start of its row.
      * @param preserve_row_vector Nonzero to retain the saved xyz components in the first row element.
      */
-    void func_00441660(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
+    void update_grid_frame_vectors(s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
 
     u8 unk00[0xC];
-    s32 unk0C;
-    s32 unk10;
-    GridCell00441660* unk14;
+    s32 cell_count;
+    s32 columns;
+    GridCell00441660* cells;
     u8 unk18[4];
-    GridBitset* unk1C;
-    GridRowElement* unk20;
+    GridBitset* active;
+    GridRowElement* rows;
     u8 unk24[8];
-    s32 unk2C;
+    s32 index;
     u8 unk30[0x70];
     GridFrameHeader* frame_header;
     GridFrameRecord* frame_records;

@@ -739,7 +739,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002199
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00219C60);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", __ct__22FieldPooledScalarTrackFv);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", __ct__21FieldPooledFloatTrackFv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00219D40);
 
@@ -781,7 +781,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021A6
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021A9D0);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", __ct__26FieldPooledQuaternionTrackFv);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", __ct__31FieldPooledSlerpQuaternionTrackFv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021AAA0);
 

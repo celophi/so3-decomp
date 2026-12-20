@@ -2,23 +2,14 @@
 #define SO3_OVERLAYS_1067_00_DEVELOPMENT_LINE_TARGET_H
 
 #include "types.h"
+#include "overlays/lib/character.h"
 
 struct ItemCreationAllocationRecord;
 
-/** Partial resident inventor record. */
-typedef struct FieldInventorRecord
-{
-    u32 unk00;
-    u8 unk04[2];
-    u8 inventor_id;
-    u8 unk07[3];
-    u8 work_state;
-} FieldInventorRecord;
-
-/** One inventor taking part in a line's development, with the values read from the inventor tables. */
+/** One inventor taking part in a line's development, with the values read from the inventor profiles. */
 typedef struct FieldLineInventor
 {
-    FieldInventorRecord* inventor;
+    LibInventorRecord* inventor;
     const u16* recipes;
     s32 talent;
     s32 unk0c;
@@ -57,7 +48,7 @@ typedef struct FieldLineTargets
     void clear_and_update();
 
     /**
-     * @brief Set every inventor's work state to working.
+     * @brief Mark every inventor as working in the player's workshop.
      */
     void set_inventors_working();
 
@@ -84,7 +75,7 @@ typedef struct FieldLineTargets
      */
     void release_upgrade_target();
 
-    FieldLineInventor entries[3];
+    FieldLineInventor entries[LIB_LINE_INVENTOR_COUNT];
     s32 step_count;
     u32 base_talent;
     u32 talent;
@@ -93,7 +84,7 @@ typedef struct FieldLineTargets
     s32 cost_percent;
     s32 cost;
     s32 unk7c;
-    u8 inventor_ids[3];
+    u8 inventor_ids[LIB_LINE_INVENTOR_COUNT];
     u8 kind;
     u8 workshop;
     u8 line;

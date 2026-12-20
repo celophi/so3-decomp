@@ -15,6 +15,16 @@ struct LibTextWidget;
 
 void recover_party(FieldScript* object, u32 word, float value);
 
+/** Notices of the status panel: FieldStatusPanel::widgets and notice_timers index. */
+enum FieldStatusNotice
+{
+    STATUS_NOTICE_INVENTION = 0,
+    STATUS_NOTICE_SHOP_DELIVERY = 1,
+    STATUS_NOTICE_SIGNED_INVENTION = 2,
+    STATUS_NOTICE_INVENTOR_MET = 3,
+    STATUS_NOTICE_COUNT = 4
+};
+
 /**
  * Field status panel: runs the party's timed field effects such as poison damage while walking, and slides in up to
  * four notices, one of them with a Fol amount.
@@ -68,12 +78,12 @@ public:
     u32 unk18;
     FieldImageUploadBatch* upload_batch;
     LibContainer* container;
-    LibImageWidget* widgets[4];
+    LibImageWidget* widgets[STATUS_NOTICE_COUNT];
     LibTextWidget* texts[2];
     LibNumberWidget* number;
     LibScissorWidget* clips[2];
     s32 system_slot;
-    float notice_timers[4];
+    float notice_timers[STATUS_NOTICE_COUNT];
     float resume_delay;
     float poison_timer;
     float factor_133_timer;

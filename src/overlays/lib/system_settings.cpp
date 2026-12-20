@@ -216,7 +216,7 @@ bool LibFactorCounts::lib_factor_count_set(s32 factor, s32 count)
  */
 void LibFactorCounts::lib_factor_counts_reset()
 {
-    memset_guess(counts, 0, sizeof(counts));
+    memset(counts, 0, sizeof(counts));
     checksum = lib_factor_checksum((const u8*)counts, sizeof(counts)) ^ LIB_FACTOR_COUNTS_KEY;
     table_checksum = lib_factor_checksum((const u8*)D_004ED1B0, sizeof(D_004ED1B0)) ^ LIB_FACTOR_TABLE_KEY;
 }
@@ -600,8 +600,8 @@ void LibCharacterRecord::func_00458110(LibCharacterEquipment* equipment)
  */
 void LibResourceRecordC4::func_00458700(LibResourceRecord114* input, s32 kind)
 {
-    memset_guess(this, 0, sizeof(LibResourceRecordC4));
-    memset_guess(input, 0, sizeof(LibResourceRecord114));
+    memset(this, 0, sizeof(LibResourceRecordC4));
+    memset(input, 0, sizeof(LibResourceRecord114));
 
     switch (kind)
     {
@@ -631,7 +631,7 @@ void LibResourceRecordC4::func_00458700(LibResourceRecord114* input, s32 kind)
  * @brief Apply the saved sound output mode, speaker angles and vibration setting.
  * @param settings System settings.
  */
-void func_004587C0(LibSystemSettings* settings)
+void lib_apply_system_settings(LibSystemSettings* settings)
 {
     u8 output = settings->sound_output;
 
@@ -798,15 +798,15 @@ static inline void trophy_flags_update_checksum(LibTrophyFlags* flags)
  */
 void LibSystemSettings::func_004588E0()
 {
-    memset_guess(this, 0, 4);
+    memset(this, 0, 4);
     settings_reseal(this);
-    memset_guess(&save_id, 0, 0x20);
+    memset(&save_id, 0, 0x20);
     settings_reseal_extra(this);
     lib_options_set_unk18(&save_id, 0);
     lib_options_set_universe_unlocked(&save_id, 0);
     lib_options_set_fourth_dimension_unlocked(&save_id, 0);
     lib_options_set_color_unlock_level(&save_id, 0);
-    memset_guess(&sealed_record, 0, sizeof(LibSealedRecord));
+    memset(&sealed_record, 0, sizeof(LibSealedRecord));
     sealed_record.lib_seal_record();
     confirm_buttons = 0x4000;
     cancel_buttons = 0x2000;
@@ -836,7 +836,7 @@ void LibSystemSettings::func_004588E0()
     settings_set_encoded(this, &unk3C, 0, 9999);
     settings_set_unk2C(this, 0);
     unk22 = 1;
-    unk23 = 0;
+    map_mode = 0;
     widescreen = 0;
     unk24_bit6 = 0;
     event_skip = 0;
@@ -848,10 +848,10 @@ void LibSystemSettings::func_004588E0()
         *(float*)((u8*)this->speaker_angles + i * 4) = resident_system_get_sound(resident_get_system())->speaker_angles[i];
     }
 
-    this->unk10[0] = 0x80A0A000;
-    this->unk10[1] = 0x80505000;
-    this->unk10[2] = 0x80505000;
-    this->unk10[3] = 0x80101000;
+    this->window_colors[0] = 0x80A0A000;
+    this->window_colors[1] = 0x80505000;
+    this->window_colors[2] = 0x80505000;
+    this->window_colors[3] = 0x80101000;
     u8 invalid = 0;
 
     for (s32 row = 0; row < LIB_SETTINGS_GRID_SIZE; row++)
@@ -905,8 +905,8 @@ void LibSealedRecord::lib_seal_record()
     if (sealed == 0)
     {
         sealed = LIB_RECORD_SEALED;
-        unk00 ^= LIB_RECORD_XOR_BYTE;
-        unk02 ^= LIB_RECORD_XOR_HALFWORD;
+        game_cleared ^= LIB_RECORD_XOR_BYTE;
+        variable_bits ^= LIB_RECORD_XOR_HALFWORD;
         encoded_encounters ^= LIB_RECORD_XOR_WORD;
         unk08 ^= LIB_RECORD_XOR_WORD;
         unk0C ^= LIB_RECORD_XOR_WORD;
@@ -940,7 +940,7 @@ void LibSealedRecord::lib_seal_record()
     }
     else if (sealed != LIB_RECORD_SEALED)
     {
-        memset_guess(this, 0, sizeof(LibSealedRecord));
+        memset(this, 0, sizeof(LibSealedRecord));
     }
 }
 
@@ -1041,7 +1041,7 @@ void lib_free_system_data(void)
     resident_remove_entry(table, LIB_ENTRY_RECORD_OUTPUTS);
     resident_remove_entry(table, LIB_ENTRY_RECORD_INPUTS);
     resident_remove_entry(table, LIB_ENTRY_PADDING);
-    func_003EF860();
+    lib_free_game_state();
 }
 #pragma pop
 
@@ -1053,7 +1053,7 @@ void lib_free_system_data(void)
 #pragma optimization_level 0
 
 /**
- * @brief Allocate the system settings, the two record arrays and func_0040B760's data in a random order, after a
+ * @brief Allocate the system settings, the two record arrays and lib_allocate_game_state's data in a random order, after a
  *        random-sized padding block, register them in the resident entry table and initialize them.
  *
  * Entry 8 is allocated and cleared only when it is missing.
@@ -1090,7 +1090,7 @@ void lib_allocate_system_data(void)
     if (entry8 == 0)
     {
         entry8 = reinterpret_cast<u8*>(new (0) u64);
-        memset_guess(entry8, 0, sizeof(u64));
+        memset(entry8, 0, sizeof(u64));
         resident_store_entry(table, entry8, LIB_ENTRY_08);
     }
 
@@ -1103,18 +1103,18 @@ void lib_allocate_system_data(void)
         {
         case 0:
             settings = new (0) LibSystemSettings;
-            memset_guess(settings, 0, sizeof(LibSystemSettings));
+            memset(settings, 0, sizeof(LibSystemSettings));
             break;
         case 1:
             outputs = new (0) LibResourceRecordC4[LIB_RESOURCE_RECORD_COUNT];
-            memset_guess(outputs, 0, sizeof(LibResourceRecordC4));
+            memset(outputs, 0, sizeof(LibResourceRecordC4));
             break;
         case 2:
             inputs = new (0) LibResourceRecord114[LIB_RESOURCE_RECORD_COUNT];
-            memset_guess(inputs, 0, sizeof(LibResourceRecord114));
+            memset(inputs, 0, sizeof(LibResourceRecord114));
             break;
         case 3:
-            func_0040B760();
+            lib_allocate_game_state();
             break;
         }
     }

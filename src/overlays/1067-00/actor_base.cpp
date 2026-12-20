@@ -213,7 +213,7 @@ static inline LibMatrix44Value assign_matrix_rows(LibMatrix44Value& matrix, cons
  */
 s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 force, s32 keep_offset)
 {
-    void* previous = this->parent;
+    FieldObject* previous = this->parent;
 
     if (previous == parent && !force)
     {
@@ -237,7 +237,7 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
         {
             if (this->parent && !force)
             {
-                LibTransform* transform = static_cast<LibTransform*>(this->transform);
+                LibTransform* transform = this->transform;
                 position.x = transform->transform.m[0][3];
                 position.y = transform->transform.m[1][3];
                 position.z = transform->transform.m[2][3];
@@ -249,11 +249,11 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
 
             if (!name || !name[0])
             {
-                point = static_cast<LibTransform*>(reinterpret_cast<FieldObject*>(parent)->transform);
+                point = parent->transform;
             }
             else
             {
-                memcpy_guess(parent_entry_name, name, 16);
+                memcpy(parent_entry_name, name, 16);
                 parent_entry_name[16] = 0;
 
                 if (!parent->scene)
@@ -261,7 +261,7 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
                     return 0;
                 }
 
-                point = static_cast<LibTransform*>(lib_find_named_entry(static_cast<LibEntryManager*>(parent->scene), parent_entry_name));
+                point = static_cast<LibTransform*>(lib_find_named_entry(parent->scene, parent_entry_name));
 
                 if (!point)
                 {
@@ -279,52 +279,52 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
                     point->update_transform_matrix();
                 }
 
-                func_004CF1C0(&point->base_transform, &matrix);
+                lib_invert_matrix(&point->base_transform, &matrix);
 
-                if (!static_cast<LibTransform*>(this->transform)->matrix_ready)
+                if (!this->transform->matrix_ready)
                 {
-                    static_cast<LibTransform*>(this->transform)->update_transform_matrix();
+                    this->transform->update_transform_matrix();
                 }
 
-                assign_matrix_rows(matrix, lib_multiply_matrices(matrix, *static_cast<LibTransform*>(this->transform)->get_transform_matrix()));
+                assign_matrix_rows(matrix, lib_multiply_matrices(matrix, *this->transform->get_transform_matrix()));
                 position.x = matrix.m[0][3];
                 position.y = matrix.m[1][3];
                 position.z = matrix.m[2][3];
                 lib_matrix_to_quaternion(reinterpret_cast<FieldVec4B*>(&rotation), &matrix);
             }
 
-            saved_parent_transform = static_cast<LibTransform*>(this->transform)->parent_transform;
-            static_cast<LibTransform*>(this->transform)->parent_transform = point;
-            static_cast<LibTransform*>(this->transform)->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
-            static_cast<LibTransform*>(this->transform)->set_orientation(reinterpret_cast<LibVector4*>(&rotation));
-            static_cast<LibTransform*>(this->transform)->set_scale_vector(reinterpret_cast<LibVector4*>(&scale));
-            LibTransform* transform = static_cast<LibTransform*>(this->transform);
+            saved_parent_transform = this->transform->parent_transform;
+            this->transform->parent_transform = point;
+            this->transform->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
+            this->transform->set_orientation(reinterpret_cast<LibVector4*>(&rotation));
+            this->transform->set_scale_vector(reinterpret_cast<LibVector4*>(&scale));
+            LibTransform* transform = this->transform;
             transform->transform_dirty = 1;
             transform->matrix_ready = 0;
             transform->unk51 = 0;
-            static_cast<LibTransform*>(this->transform)->update_transform_matrix();
+            this->transform->update_transform_matrix();
         }
     }
     else
     {
         if (previous && !parent_stored_only && this->transform)
         {
-            if (!static_cast<LibTransform*>(this->transform)->matrix_ready)
+            if (!this->transform->matrix_ready)
             {
-                static_cast<LibTransform*>(this->transform)->update_transform_matrix();
+                this->transform->update_transform_matrix();
             }
 
-            LibTransform* transform = static_cast<LibTransform*>(this->transform);
+            LibTransform* transform = this->transform;
             position.x = transform->transform.m[0][3];
             position.y = transform->transform.m[1][3];
             position.z = transform->transform.m[2][3];
             position.w = 1.0f;
-            lib_matrix_to_quaternion(reinterpret_cast<FieldVec4B*>(&rotation), static_cast<LibTransform*>(this->transform)->get_transform_matrix());
-            static_cast<LibTransform*>(this->transform)->parent_transform = saved_parent_transform;
-            static_cast<LibTransform*>(this->transform)->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
-            static_cast<LibTransform*>(this->transform)->set_orientation(reinterpret_cast<LibVector4*>(&rotation));
-            static_cast<LibTransform*>(this->transform)->set_scale_vector(reinterpret_cast<LibVector4*>(&scale));
-            static_cast<LibTransform*>(this->transform)->update_transform_matrix();
+            lib_matrix_to_quaternion(reinterpret_cast<FieldVec4B*>(&rotation), this->transform->get_transform_matrix());
+            this->transform->parent_transform = saved_parent_transform;
+            this->transform->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
+            this->transform->set_orientation(reinterpret_cast<LibVector4*>(&rotation));
+            this->transform->set_scale_vector(reinterpret_cast<LibVector4*>(&scale));
+            this->transform->update_transform_matrix();
         }
 
         saved_parent_transform = 0;
@@ -394,7 +394,7 @@ s32 FieldActor::reload()
         return 0;
     }
 
-    if (parent && !attach_to_parent(static_cast<FieldObject*>(parent), parent_entry_name, 1, parent_stored_only))
+    if (parent && !attach_to_parent(parent, parent_entry_name, 1, parent_stored_only))
     {
         return 0;
     }
@@ -415,7 +415,7 @@ void FieldActor::unload(s32 value)
 {
     if (parent && transform)
     {
-        static_cast<LibTransform*>(transform)->parent_transform = saved_parent_transform;
+        transform->parent_transform = saved_parent_transform;
         saved_parent_transform = 0;
     }
 
@@ -716,13 +716,13 @@ void FieldActor::apply_motion()
     }
     else if (parent_stored_only)
     {
-        FieldObject* carrier = static_cast<FieldObject*>(parent);
+        FieldObject* carrier = parent;
         const LibTransform* transform = static_cast<const LibTransform*>(carrier->transform);
         FieldVec4B carrier_position;
 
         if ((carrier->type_flags & (FIELD_TYPE_PROXY | FIELD_TYPE_TRACK)) || !transform)
         {
-            carrier_position.set(static_cast<FieldObject*>(parent)->position);
+            carrier_position.set(parent->position);
         }
         else
         {
@@ -737,7 +737,7 @@ void FieldActor::apply_motion()
         reinterpret_cast<const FieldVec4B&>(position) - reinterpret_cast<const FieldVec4B&>(previous_position);
 }
 
-void func_45F2B0(void* first, void* second);
+void load_shape_pair(void* first, void* second);
 
 /**
  * @brief Return a vector's xyz length.
@@ -768,15 +768,15 @@ static inline bool has_velocity(const FieldActor* actor)
  */
 static inline void move_transform(FieldActor* actor, const void* position)
 {
-    static_cast<LibTransform*>(actor->transform)->set_translation_vector(static_cast<const LibVector4*>(position));
-    static_cast<LibTransform*>(actor->transform)->update_transform_matrix();
-    mark_transpose_current(static_cast<LibTransform*>(actor->transform));
+    actor->transform->set_translation_vector(static_cast<const LibVector4*>(position));
+    actor->transform->update_transform_matrix();
+    mark_transpose_current(actor->transform);
 }
 
 /** @brief Test this frame's motion against the field and the other actors, and keep the part of it that is free. */
 void FieldActor::resolve_collisions()
 {
-    memset_guess(&wall_contact, 0, sizeof(wall_contact));
+    memset(&wall_contact, 0, sizeof(wall_contact));
 
     if (actor_flags & ACTOR_FLAG_ON_EDGE)
     {
@@ -832,16 +832,16 @@ void FieldActor::resolve_collisions()
 
     if (blocked)
     {
-        const LibShapeTestResult1C& last = D_0050CB30;
+        const LibShapeTestResult& last = g_last_shape_test;
         g_hit_shape_records = g_shape_test_records;
         FieldVec4B normal = trial_position - reinterpret_cast<const FieldVec4B&>(position);
         lib_normalize4(&normal.x);
-        normal *= -reinterpret_cast<FieldShapeRecord*>(last.unk10)->half_x;
+        normal *= -last.other_record->half_x;
         normal += trial_position;
-        func_45F2B0(last.unk04, last.unk08);
+        load_shape_pair(last.owner, last.other_owner);
         vu0_load_vf8(&normal);
 
-        if (records_touch(static_cast<FieldShapeRecord*>(last.unk0c), static_cast<FieldShapeRecord*>(last.unk10)))
+        if (records_touch(last.record, last.other_record))
         {
             trial_correction = trial_position - reinterpret_cast<const FieldVec4B&>(position);
         }
@@ -876,7 +876,7 @@ void FieldActor::resolve_collisions()
     }
     else
     {
-        const FieldActorContact& last = reinterpret_cast<const FieldActorContact&>(D_0050CB30);
+        const FieldActorContact& last = reinterpret_cast<const FieldActorContact&>(g_last_shape_test);
         ground_contact = last;
     }
 
@@ -884,7 +884,7 @@ void FieldActor::resolve_collisions()
     {
         const FieldVec4B* zero = &FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f);
         reinterpret_cast<FieldVec4B&>(correction).set(*zero);
-        const FieldActorContact& last = reinterpret_cast<const FieldActorContact&>(D_0050CB30);
+        const FieldActorContact& last = reinterpret_cast<const FieldActorContact&>(g_last_shape_test);
         FieldActorContact hit = last;
         FieldVec4B destination = motion + trial_correction;
 
@@ -917,7 +917,7 @@ void FieldActor::resolve_collisions()
 
             LibVector4 saved[12];
             float length;
-            func_45F2B0(hit.owner, hit.other_owner);
+            load_shape_pair(hit.owner, hit.other_owner);
 
             for (;;)
             {
@@ -954,7 +954,7 @@ void FieldActor::resolve_collisions()
 
                 destination = trial_position + step;
                 vu0_load_vf8(&destination);
-                blocked = records_touch(hit.record, static_cast<FieldShapeRecord*>(hit.other_record));
+                blocked = records_touch(hit.record, hit.other_record);
 
                 if (blocked)
                 {
@@ -1001,8 +1001,8 @@ void FieldActor::resolve_collisions()
 
             if (still && blocked && stuck)
             {
-                const FieldActorContact& last = reinterpret_cast<const FieldActorContact&>(D_0050CB30);
-                reinterpret_cast<FieldActorContact&>(wall_contact) = last;
+                const FieldActorContact& last = reinterpret_cast<const FieldActorContact&>(g_last_shape_test);
+                wall_contact = last;
 
                 if (found && !(found->type_flags & FIELD_TYPE_TREASURE_CHEST))
                 {
@@ -1076,8 +1076,8 @@ void FieldActor::resolve_collisions()
         }
     }
 
-    static_cast<LibTransform*>(transform)->set_translation_vector(reinterpret_cast<const LibVector4*>(&position));
-    static_cast<LibTransform*>(transform)->update_transform_matrix();
+    transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&position));
+    transform->update_transform_matrix();
     reinterpret_cast<FieldVec4B&>(displacement) += trial_correction;
 
     if (!field_motion_flag(this, ACTOR_FLAG_FLYING))
@@ -1178,7 +1178,7 @@ FieldActor::FieldActor()
     turn_duration_scale = 1.0f;
     shape_data = 0;
     owns_shape_resource = 0;
-    memset_guess(&ground_contact, 0, sizeof(ground_contact));
-    memset_guess(parent_entry_name, 0, 0x11);
+    memset(&ground_contact, 0, sizeof(ground_contact));
+    memset(parent_entry_name, 0, 0x11);
     type_flags |= FIELD_TYPE_ACTOR;
 }
