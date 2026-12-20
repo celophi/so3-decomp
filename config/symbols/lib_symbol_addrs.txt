@@ -4077,6 +4077,7 @@ g_override_packet_heap = 0x001B659C; // size:0x4 absolute:True
 g_screen_step = 0x001B65B4; // size:0x4 absolute:True
 g_screen_step_enabled = 0x001B65B0; // size:0x1 absolute:True
 g_renderer_extra_enabled = 0x001B6550; // size:0x1 absolute:True
+g_single_payload_lists = 0x001B65A0; // size:0x1 absolute:True
 tanf = 0x00141EC0; // type:func absolute:True
 acosf = 0x00141F48; // type:func absolute:True
 asinf = 0x00142048; // type:func absolute:True
