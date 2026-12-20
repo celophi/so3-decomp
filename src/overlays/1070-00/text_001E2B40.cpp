@@ -1,62 +1,62 @@
 #include "include_asm.h"
 #include "overlays/1070-00/text_001E2B40.h"
 
-extern "C" void func_494D80(void* object);
+void func_494D80(void* object);
 
-extern "C" u8 D_179B40[];
+extern u8 D_179B40[];
 
-extern "C" void func_001E5080(void* object, s32 value);
+void func_001E5080(void* object, s32 value);
 
-extern "C" void func_001F1380(void* object, s32 value);
+void func_001F1380(void* object, s32 value);
 
-extern "C" s32 func_001FD640(void);
+s32 func_001FD640(void);
 
-extern "C" void func_46E730(void* object, void* value, s32 enabled);
+void func_46E730(void* object, void* value, s32 enabled);
 
-extern "C" void func_002F4250(void* object);
+void func_002F4250(void* object);
 
-extern "C" void func_002F4580(void* object);
+void func_002F4580(void* object);
 
-extern "C" void func_4E8EE0(void* object, ...);
+void func_4E8EE0(void* object, ...);
 
-extern "C" void func_001FCCA0(void* object);
+void func_001FCCA0(void* object);
 
-extern "C" s32 func_001FCF10(void);
+s32 func_001FCF10(void);
 
-extern "C" void func_001FD9E0(void* object);
+void func_001FD9E0(void* object);
 
-extern "C" void func_001FE050(void);
+void func_001FE050(void);
 
-extern "C" void func_001FDE00(void* object);
+void func_001FDE00(void* object);
 
-extern "C" void* __nw__FUiiPCc(u32 size, s32 line, const char* file);
+void* operator new(u32 size, s32 line, const char* file);
 
-extern "C" void* func_001E4EB0(void* object);
+void* func_001E4EB0(void* object);
 
-extern "C" void func_115C20(s32 error, const char* file, s32 code, s32 arg3, s32 arg4, s32 arg5,
+void func_115C20(s32 error, const char* file, s32 code, s32 arg3, s32 arg4, s32 arg5,
                              s32 arg6);
 
-extern "C" u8 D_51E050[];
-extern "C" char D_334380[];
-extern "C" char D_16AAD0[];
-extern "C" float D_001B66B4;
-extern "C" void* g_renderer;
+extern u8 D_51E050[];
+extern char D_334380[];
+extern char D_16AAD0[];
+extern float D_001B66B4;
+extern void* g_renderer;
 
-extern "C" void func_120ED0(void* object);
+void func_120ED0(void* object);
 
-extern "C" void* D_001B6620;
+extern void* D_001B6620;
 
-extern "C" void func_121E80(void* owner, void* object);
+void func_121E80(void* owner, void* object);
 
-extern "C" void func_43AC90(void* object);
+void func_43AC90(void* object);
 
-extern "C" void func_001EEA50(void* object);
+void func_001EEA50(void* object);
 
-extern "C" void func_46E760(void* object, s32 value);
+void func_46E760(void* object, s32 value);
 
-extern "C" void func_46E860(void* object, s32 value);
+void func_46E860(void* object, s32 value);
 
-extern "C" void func_001E4A50(void* object);
+void func_001E4A50(void* object);
 
 /** Partial callback interface with a virtual method at offset 0x5C. */
 class FieldCallbackDispatch5C
@@ -220,7 +220,6 @@ struct FieldProcessingChild2E80
     float unk6C;
 };
 
-
 /** Observed signed input halfwords and the stored result bits. */
 struct FieldHalfwordUpdate114
 {
@@ -339,7 +338,7 @@ struct FieldByteStore12C
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E2B40);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E2B80);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__17FieldShapedObjectFv);
 
 s32 func_001E2C20(void* object)
 {
@@ -479,7 +478,7 @@ void func_001E2F20(FieldWordStateD4* object, u32 value)
 s32 func_001E2F30(void* receiver)
 {
     FieldOwnedChildA8* object = (FieldOwnedChildA8*)receiver;
-    void* child = __nw__FUiiPCc(0x150, 0x2B, D_334380);
+    void* child = operator new(0x150, 0x2B, D_334380);
 
     if (child != 0)
     {
@@ -541,7 +540,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E3A
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E3AB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E40E0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__15FieldMenuCameraFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E41C0);
 
@@ -600,7 +599,7 @@ void func_001E4A00(unsigned __int128* first, unsigned __int128* second, const un
     *first = value;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E4A10);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __as__14FieldBoxBoundsFRC14FieldBoxBounds);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E4A50);
 
@@ -608,7 +607,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E4D
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E4EB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E4F90);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__18FieldShapeResourceFv);
 
 /**
  * @brief Copy an aligned 16-byte value to offset 0x20.
@@ -665,9 +664,9 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E52
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E52C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5330);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__17FieldReleaseRingsFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E53D0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__17FieldReleaseRingsFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5440);
 
@@ -690,7 +689,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5B
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5BB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5C50);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__16FieldCameraShakeFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5D10);
 
@@ -744,7 +743,7 @@ void func_001E6D70(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E6D80);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__24FieldKeyedAnimationEntryFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E6E30);
 
@@ -756,15 +755,15 @@ void func_001E7020(FieldKeyedFlagElement28* object, s32 value)
     object->unk2c_0 = 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E7050);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__24FieldKeyedAnimationEntryFPvUi);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E7110);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E7190);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E72D0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__21FieldMapAnimationListFv);
 
-extern "C" s32 func_001E73D0(void* object)
+s32 func_001E73D0(void* object)
 {
     return 4;
 }
@@ -949,7 +948,7 @@ struct FieldVectorValue7A20
  * @param y Second vector component.
  * @param z Third vector component.
  */
-extern "C" void func_001E7A20(FieldVectorInit7A20* object, float x, float y,
+void func_001E7A20(FieldVectorInit7A20* object, float x, float y,
                                float z)
 {
     object->state = 1;
@@ -983,7 +982,7 @@ void func_001E7AA0(FieldFloatUpdate7AA0* object, float first, float second, floa
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E7AC0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E8260);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", build_packet__26FieldReflectionShadowModelFPCvPv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E82C0);
 
@@ -993,7 +992,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E84
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E84B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E8A20);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", update__16FieldClass1511F0Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E8A70);
 
@@ -1003,7 +1002,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E8E
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E95E0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E9650);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", build_packet__20FieldReflectionModelFPCvPv);
 
 s32 func_001E96B0(void* object)
 {
@@ -1025,7 +1024,7 @@ void* func_001E96E0(void* object, void* value)
     return value;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E96F0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", destroy__12LibModelBaseFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E9740);
 
@@ -1084,7 +1083,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EAE
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EB2D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EB440);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__17FieldFollowMotionFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EB4A0);
 
@@ -1124,7 +1123,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EBA
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EBB00);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EBB90);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__16LibMovementStateFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EBBF0);
 
@@ -1166,13 +1165,13 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EC7
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EC820);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EC910);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", update__17FieldCursorParkerFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EC980);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001ECAA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001ECB30);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__17FieldCursorParkerFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001ECB90);
 
@@ -1211,7 +1210,6 @@ void func_001ED5A0(FieldDimensionState* object, s32 first, s32 second)
     object->unkf1 = second;
     object->unk10c = object->unkf0 * object->unkf1 - 1;
 }
-
 
 void func_001ED5C0(FieldByteStateAD* object, u8 value)
 {
@@ -1262,7 +1260,7 @@ bool func_001EDA30(float value)
     return value < 0.0f;
 }
 
-extern "C" void* func_001EDA50(void)
+void* func_001EDA50(void)
 {
     return D_51E050;
 }
@@ -1355,19 +1353,19 @@ void func_001EDCE0(void)
     func_120ED0(g_renderer);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EDD00);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", second_digit__13FieldDurationFi);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EDDB0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", minute_digit__13FieldDurationFi);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EDE60);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", hour_digit__13FieldDurationFi);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EDF50);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", reset_seconds__13FieldDurationFUi);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE010);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE110);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE160);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__13FieldDurationFv);
 
 void func_001EE190(void* object, u32 value)
 {
@@ -1421,17 +1419,17 @@ s32 func_001EE200(void* object)
     return 0;
 }
 
-extern "C" s32 func_001EE210(void* object)
+s32 func_001EE210(void* object)
 {
     return 0;
 }
 
-extern "C" s32 func_001EE220(void* object)
+s32 func_001EE220(void* object)
 {
     return 0;
 }
 
-extern "C" s32 func_001EE230(void* object)
+s32 func_001EE230(void* object)
 {
     return 0;
 }
@@ -1441,11 +1439,11 @@ s32 func_001EE240(void* object)
     return 0;
 }
 
-extern "C" void func_001EE250(void* object)
+void func_001EE250(void* object)
 {
 }
 
-extern "C" s32 func_001EE260(void* object)
+s32 func_001EE260(void* object)
 {
     return 0;
 }
@@ -1525,9 +1523,9 @@ void func_001EE7D0(void* object)
     ((FieldCallbackDispatch5C*)object)->callback();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE800);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__19FieldMenuControllerFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE8A0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__19FieldMenuControllerFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE930);
 
@@ -1543,7 +1541,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EEC
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EEC70);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EECE0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__15LibListReceiverFv);
 
 void func_001EED50(void* object, u32 value)
 {
@@ -1820,7 +1818,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EF7
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EF8E0);
 
-extern "C" void* func_001EF980(void* object)
+void* func_001EF980(void* object)
 {
     func_494D80(object);
     *(void**)object = D_179B40;
@@ -1872,7 +1870,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F0C
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F1220);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F1290);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__25FieldDictionaryListWindowFP13FieldMainMenu);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F1380);
 

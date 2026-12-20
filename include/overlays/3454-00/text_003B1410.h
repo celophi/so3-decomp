@@ -3,10 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Return the fixed value -1.
  * @param object Receiver or first argument; unused.
@@ -56,9 +52,5 @@ u32 func_003B5C90(u8* object, u8 index);
  * @param index Entry index.
  */
 void func_003BD9A0(u8* object, u32 index);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

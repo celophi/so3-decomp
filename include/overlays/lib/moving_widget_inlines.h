@@ -3,10 +3,8 @@
 
 #include "overlays/lib/moving_widget.h"
 
-#ifdef __cplusplus
-inline ItemCreationClass175030::~ItemCreationClass175030()
+inline LibMovingWidget::~LibMovingWidget()
 {
 }
-#endif
 
 #endif

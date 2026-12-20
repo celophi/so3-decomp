@@ -11,294 +11,34 @@
 #include "overlays/lib/model.h"
 #include "overlays/lib/scene.h"
 #include "overlays/1067-00/actor_commands.h"
+#include "overlays/1067-00/actor_face.h"
+#include "overlays/1067-00/attached_actor.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/field_loader.h"
 
-typedef struct FieldKeyRecord22D6C0
+/** Bits of FieldSetActorFeaturesCommand::features; those in ACTOR_FEATURE_ACTOR_FLAGS are actor_flags bits. */
+enum FieldActorFeatures
+{
+    ACTOR_FEATURE_VISIBLE = 0x1,
+    ACTOR_FEATURE_PROXY_ANIMATION = 0x40,
+    ACTOR_FEATURE_MOTION_FLAG_200 = 0x80,
+    ACTOR_FEATURE_MODELS_VISIBLE = 0x400,
+    ACTOR_FEATURE_IGNORE_PLAYER = 0x4000,
+    ACTOR_FEATURE_LOAD_RANGE_SCALE = 0x8000,
+    ACTOR_FEATURE_TRANSFORM_LOCKED = 0x10000,
+    ACTOR_FEATURE_ACTOR_FLAGS = 0xFF9E003E
+};
+
+/** One key of FieldAppendTrackKeysCommand's records: the key, then the three vectors the track node holds. */
+typedef struct FieldTrackKeyRecord
 {
     float key;
     float first[3];
     float second[3];
     float third[3];
-} FieldKeyRecord22D6C0;
+} FieldTrackKeyRecord;
 
-typedef struct FieldTarget22BDD0
-{
-    u8 unk00[0x580];
-    u32 value;
-} FieldTarget22BDD0;
-
-typedef struct FieldHandle22BDD0
-{
-    u8 unk00[0x7C];
-    FieldTarget22BDD0* target;
-} FieldHandle22BDD0;
-
-typedef struct FieldCallback22BDD0
-{
-    u8 unk00[0x10];
-    FieldHandle22BDD0* handle;
-    u8 unk14[8];
-    u32 value;
-} FieldCallback22BDD0;
-
-typedef struct FieldTarget22BDF0
-{
-    u8 unk00[0x57C];
-    u32 value;
-} FieldTarget22BDF0;
-
-typedef struct FieldHandle22BDF0
-{
-    u8 unk00[0x7C];
-    FieldTarget22BDF0* target;
-} FieldHandle22BDF0;
-
-typedef struct FieldCallback22BDF0
-{
-    u8 unk00[0x10];
-    FieldHandle22BDF0* handle;
-    u8 unk14[8];
-    u32 value;
-} FieldCallback22BDF0;
-
-typedef struct FieldTarget22C9E0
-{
-    u8 unk00[0x3AC];
-    s32 selected;
-    s32 current;
-} FieldTarget22C9E0;
-
-typedef struct FieldHandle22C9E0
-{
-    u8 unk00[0x7C];
-    FieldTarget22C9E0* target;
-} FieldHandle22C9E0;
-
-typedef struct FieldCallback22C9E0
-{
-    u8 unk00[0x10];
-    FieldHandle22C9E0* handle;
-    u8 unk14[8];
-    s32 value;
-} FieldCallback22C9E0;
-
-typedef struct FieldTarget22BC90
-{
-    u8 unk00[0x584];
-    FieldState28F8F0* node;
-} FieldTarget22BC90;
-
-typedef struct FieldHandle22BC90
-{
-    u8 unk00[0x7C];
-    FieldTarget22BC90* target;
-} FieldHandle22BC90;
-
-typedef struct FieldCallback22BC90
-{
-    u8 unk00[0x10];
-    FieldHandle22BC90* handle;
-    u8 unk14[8];
-    u32 value;
-} FieldCallback22BC90;
-
-typedef struct FieldTarget22C860
-{
-    u8 unk00[0x7C];
-    FieldFloatState28F00* state;
-} FieldTarget22C860;
-
-typedef struct FieldCallback22C860
-{
-    u8 unk00[0x10];
-    FieldTarget22C860* handle;
-    u8 unk14[8];
-    float target;
-    float duration;
-} FieldCallback22C860;
-
-typedef struct FieldFlagTarget22D110
-{
-    u8 unk00[0x204];
-    u32 flags;
-} FieldFlagTarget22D110;
-
-typedef struct FieldFlagHandle22D110
-{
-    u8 unk00[0x78];
-    float value;
-    FieldFlagTarget22D110* target;
-} FieldFlagHandle22D110;
-
-typedef struct FieldFlagCallback22D110
-{
-    u8 unk00[0x10];
-    FieldFlagHandle22D110* handle;
-} FieldFlagCallback22D110;
-
-typedef struct FieldHandle22D150
-{
-    u8 unk00[0x7C];
-    FieldObject233470* target;
-} FieldHandle22D150;
-
-typedef struct FieldCallback22D150
-{
-    u8 unk00[0x10];
-    FieldHandle22D150* handle;
-    u8 unk14[8];
-    float first;
-    float second;
-    float third;
-} FieldCallback22D150;
-
-typedef struct FieldHandle22B8F0
-{
-    u8 unk00[0x7C];
-    void* target;
-} FieldHandle22B8F0;
-
-typedef struct FieldCallback22B8F0
-{
-    u8 unk00[0x10];
-    FieldHandle22B8F0* handle;
-    u8 unk14[8];
-    u32 value;
-} FieldCallback22B8F0;
-
-typedef struct FieldCallback22BC30
-{
-    u8 unk00[0x10];
-    FieldHandle22B8F0* handle;
-    u8 unk14[8];
-    s32 value;
-} FieldCallback22BC30;
-
-typedef struct FieldChild22D680
-{
-    u8 unk00[0x88];
-    u8 value;
-} FieldChild22D680;
-
-typedef struct FieldTarget22D680
-{
-    u8 unk00[0x144];
-    FieldChild22D680* child;
-} FieldTarget22D680;
-
-typedef struct FieldHandle22D680
-{
-    u8 unk00[0x78];
-    float value;
-    FieldTarget22D680* target;
-} FieldHandle22D680;
-
-typedef struct FieldCallback22D680
-{
-    u8 unk00[0x10];
-    FieldHandle22D680* handle;
-    u8 unk14[8];
-    u8 value;
-} FieldCallback22D680;
-
-typedef struct FieldCallback22BCE0
-{
-    u8 unk00[0x10];
-    FieldHandle22BC90* handle;
-    u8 unk14[8];
-    float first;
-    float second;
-    float third;
-    float fourth;
-    float fifth;
-} FieldCallback22BCE0;
-
-typedef struct FieldTarget22CA10
-{
-    u8 unk00[0x588];
-    FieldLookAt588* node;
-} FieldTarget22CA10;
-
-typedef struct FieldHandle22CA10
-{
-    u8 unk00[0x7C];
-    FieldTarget22CA10* target;
-} FieldHandle22CA10;
-
-typedef struct FieldCallback22CA10
-{
-    u8 unk00[0x10];
-    FieldHandle22CA10* handle;
-    u8 unk14[8];
-    u32 packed;
-    float x;
-    float y;
-    float z;
-} FieldCallback22CA10;
-
-typedef struct FieldCallback22BEC0
-{
-    u8 unk00[0x1C];
-    s32 id;
-    u32 first;
-    u32 second;
-    u32 third;
-} FieldCallback22BEC0;
-
-typedef struct FieldHandle22C7D0
-{
-    u8 unk00[0x78];
-    float value;
-    FieldClass155580* actor;
-} FieldHandle22C7D0;
-
-typedef struct FieldCallback22C7D0
-{
-    u8 unk00[0x10];
-    FieldHandle22C7D0* handle;
-    u8 unk14[8];
-    s32 key;
-    u8 data[16];
-} FieldCallback22C7D0;
-
-typedef struct FieldTarget22D180
-{
-    u8 unk00[0x70];
-    s32 selector;
-} FieldTarget22D180;
-
-typedef struct FieldHandle22D180
-{
-    u8 unk00[0x78];
-    float value;
-    FieldTarget22D180* target;
-} FieldHandle22D180;
-
-typedef struct FieldCallback22D180
-{
-    u8 unk00[0x10];
-    FieldHandle22D180* handle;
-    u8 unk14[8];
-    u32 value;
-} FieldCallback22D180;
-
-/** Partial scene entry with a flag word at offset 0x6A. */
-struct FieldNamedEntry22B850
-{
-    u8 unk00[0x6A];
-    u16 flags;
-};
-
-static inline s32 field_has_flag_22d110(FieldFlagTarget22D110* target, u32 mask)
-{
-    if (target->flags & mask)
-    {
-        return 1;
-    }
-
-    return 0;
-}
-
-FieldClass1526C0::~FieldClass1526C0()
+FieldEnableSceneEntryCommand::~FieldEnableSceneEntryCommand()
 {
 }
 
@@ -306,24 +46,24 @@ FieldClass1526C0::~FieldClass1526C0()
  * @brief Set or clear bit 0 of the named scene entry's flags.
  * @return One once the actor's scene is usable, zero while it is not.
  */
-s32 FieldClass1526C0::execute()
+s32 FieldEnableSceneEntryCommand::execute()
 {
-    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
-    LibEntryManager* scene = static_cast<LibEntryManager*>(actor->unk7c);
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
+    LibEntryManager* scene = static_cast<LibEntryManager*>(actor->scene);
 
-    if (scene != 0 && (actor->unk8c_5 ? false : true))
+    if (scene != 0 && (actor->is_hidden ? false : true))
     {
-        FieldNamedEntry22B850* entry = static_cast<FieldNamedEntry22B850*>(lib_find_named_entry(scene, (const char*)unk1c));
+        LibTransformOwner* entry = static_cast<LibTransformOwner*>(lib_find_named_entry(scene, (const char*)entry_name));
 
         if (entry != 0)
         {
-            if (unk2d_0)
+            if (enable)
             {
-                entry->flags &= ~1;
+                entry->draw_flags &= ~LIB_DRAW_HIDDEN;
             }
             else
             {
-                entry->flags |= 1;
+                entry->draw_flags |= LIB_DRAW_HIDDEN;
             }
         }
 
@@ -337,59 +77,46 @@ s32 FieldClass1526C0::execute()
  * @brief Pass the command's stored word to its owning actor.
  * @return Always one.
  */
-s32 FieldClass152770::execute()
+s32 FieldSetLightMaskCommand::execute()
 {
-    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
-    func_00204070(list->unk7c, unk1c);
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    list->actor->set_light_mask(mask);
     return 1;
 }
 
 /**
- * @brief Pass the command's stored float to its owning actor.
+ * @brief Set the delay on the owning actor.
  * @return Always one.
  */
-s32 FieldClass152790::execute()
+s32 FieldSetPhysicsDelayCommand::execute()
 {
-    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
-    func_002040E0(list->unk7c, unk1c);
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    set_physics_delay(list->actor, delay);
     return 1;
 }
-
-/** Partial owner whose actor is stored at offset 0x7C. */
-struct FieldActorOwner22B950
-{
-    u8 unk00[0x7C];
-    FieldClass152430* actor;
-};
-
-/** Partial script callback with its owner at offset 0x10 and flags at offset 0x1C. */
-struct FieldActorCallback22B950
-{
-    u8 unk00[0x10];
-    FieldActorOwner22B950* owner;
-    u8 unk14[8];
-    u32 flags;
-};
 
 /**
- * @brief Pass the callback's flag word to the owner's actor.
- * @param object Script callback.
- * @return One.
+ * @brief Set the actor's draw layers.
+ * @return Always one.
  */
-extern "C" s32 func_0022B950(FieldActorCallback22B950* object)
+s32 FieldSetDrawLayersCommand::execute()
 {
-    object->owner->actor->func_00226C10(object->flags);
+    static_cast<FieldActorCommandList*>(owner)->actor->set_draw_layers(layers);
     return 1;
 }
 
-s32 func_0022B990(FieldCallback22B8F0* object)
+/**
+ * @brief Make the actor's model node with the key current.
+ * @return Always one.
+ */
+s32 FieldSelectModelNodeCommand::execute()
 {
-    func_00232360(static_cast<FieldClass152F00*>(object->handle->target), object->value);
+    select_model_node(static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor), key);
     return 1;
 }
 
 /** @brief Delete the object unless the list took it. */
-FieldClass1527F0::~FieldClass1527F0()
+FieldHandToUpdateListCommand::~FieldHandToUpdateListCommand()
 {
     if (!appended)
     {
@@ -402,10 +129,10 @@ FieldClass1527F0::~FieldClass1527F0()
  * @brief Append the object to the actor's update list.
  * @return One once appended, zero while the actor has no list.
  */
-s32 FieldClass1527F0::execute()
+s32 FieldHandToUpdateListCommand::execute()
 {
-    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
-    FieldClass1502A0* nodes = static_cast<FieldClass150EB0*>(list->unk7c)->unk384;
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldUpdateList* nodes = static_cast<FieldAnimatedActor*>(list->actor)->idle_commands;
 
     if (nodes != 0)
     {
@@ -414,7 +141,7 @@ s32 FieldClass1527F0::execute()
         return 1;
     }
 
-    list->unk78 = 1.0f;
+    list->delay = 1.0f;
     return 0;
 }
 
@@ -422,38 +149,42 @@ s32 FieldClass1527F0::execute()
  * @brief Apply each byte whose mask bit is set and whose target exists.
  * @return Always one.
  */
-s32 FieldClass152810::execute()
+s32 FieldPackedBytesCommand::execute()
 {
-    FieldClass152F00* actor = static_cast<FieldClass152F00*>(static_cast<FieldClass152E50*>(owner)->unk7c);
-    FieldState28F8F0* blend = actor->unk584;
-    FieldState5A0* part = actor->unk5a0;
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor);
+    FieldFaceBlendState* blend = actor->eye_blend;
+    FieldFaceCells* part = actor->face;
 
-    if ((unk20 & 1) && blend != 0)
+    if ((mask & 1) && blend != 0)
     {
-        blend->unk37 = unk1c;
+        blend->eye_row = values;
     }
 
-    if ((unk20 & 2) && part != 0)
+    if ((mask & 2) && part != 0)
     {
-        part->unk09 = unk1c >> 8;
+        part->row = values >> 8;
     }
 
-    if ((unk20 & 4) && blend != 0)
+    if ((mask & 4) && blend != 0)
     {
-        func_0028F8F0(blend, 0.0f, (u8)(unk1c >> 16), 9);
+        blend->set_mode_and_rates(0.0f, (u8)(values >> 16), EYE_MODE_MANUAL);
     }
 
-    if ((unk20 & 8) && part != 0)
+    if ((mask & 8) && part != 0)
     {
-        part->unk0a = unk1c >> 24;
+        part->expression = values >> 24;
     }
 
     return 1;
 }
 
-s32 func_0022BC30(FieldCallback22BC30* object)
+/**
+ * @brief Pass the word to the named actor's set_break_flag.
+ * @return Always one.
+ */
+s32 FieldSetBreakFlagCommand::execute()
 {
-    func_00249AB0(object->handle->target, object->value);
+    set_break_flag(static_cast<FieldActorCommandList*>(owner)->actor, break_flag);
     return 1;
 }
 
@@ -461,38 +192,47 @@ s32 func_0022BC30(FieldCallback22BC30* object)
  * @brief Restore the selected transform parts.
  * @return Always one.
  */
-s32 FieldClass152850::execute()
+s32 FieldRestoreTransformCommand::execute()
 {
-    func_00278B70(static_cast<FieldClass152E50*>(owner)->unk7c, unk1c);
+    (static_cast<FieldActorCommandList*>(owner)->actor)->restore_saved_transform(mask);
     return 1;
 }
 
-s32 func_0022BC90(FieldCallback22BC90* object)
+/**
+ * @brief Store the cell on the actor's eye blend and show it on the blend's child sheet when the sheet has that many
+ * cells.
+ * @return Always one.
+ */
+s32 FieldSetFaceCellCommand::execute()
 {
-    FieldState28F8F0* node = object->handle->target->node;
-    FieldCellTarget* child;
+    FieldFaceBlendState* blend = static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor)->eye_blend;
+    LibImageSequenceChannel* child;
 
-    if (node != 0)
+    if (blend != 0)
     {
-        node->value = object->value;
-        child = node->child;
+        blend->value = cell;
+        child = blend->child;
 
-        if (child != 0 && node->value < *child->limit)
+        if (child != 0 && blend->value < child->sequence->entry_count)
         {
-            child->cell = node->value;
+            child->frame = blend->value;
         }
     }
 
     return 1;
 }
 
-s32 func_0022BCE0(FieldCallback22BCE0* object)
+/**
+ * @brief Move the actor's eye blend coordinates toward the command's goals.
+ * @return Always one.
+ */
+s32 FieldMoveFaceCoordinatesCommand::execute()
 {
-    FieldState28F8F0* node = object->handle->target->node;
+    FieldFaceBlendState* blend = static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor)->eye_blend;
 
-    if (node != 0)
+    if (blend != 0)
     {
-        func_0028F710(node, object->first, object->second, object->third, object->fourth, object->fifth);
+        blend->move_coordinates(second_x, second_y, first_x, first_y, frames);
     }
 
     return 1;
@@ -502,40 +242,52 @@ s32 func_0022BCE0(FieldCallback22BCE0* object)
  * @brief Look up the keyed object and attach the actor to it.
  * @return Always one.
  */
-s32 FieldClass1528B0::execute()
+s32 FieldAttachActorCommand::execute()
 {
-    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
-    FieldFlaggedListObject* parent;
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
+    FieldObject* parent;
 
-    if (unk1c == 0xFFFFFFFF)
+    if (key == 0xFFFFFFFF)
     {
         parent = 0;
     }
     else
     {
-        parent = func_001DEE30(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), unk1c & 0x7FFFFFFF, 0xFFFFFFFF);
+        parent = g_field_context_ref->context->object_manager->find_object_by_id(key & 0x7FFFFFFF, 0xFFFFFFFF);
     }
 
-    s32 keep_offset = (unk1c & 0x80000000) != 0;
-    func_00226CC0(actor, parent, name[0] ? name : 0, 0, keep_offset);
+    s32 keep_offset = (key & 0x80000000) != 0;
+    actor->attach_to_parent(parent, name[0] ? name : 0, 0, keep_offset);
     return 1;
 }
 
-s32 func_0022BDD0(FieldCallback22BDD0* object)
+/**
+ * @brief Set the actor's right foot placement to the queued word.
+ * @return Always one.
+ */
+s32 FieldSetRightFootCommand::execute()
 {
-    object->handle->target->value = object->value;
+    static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor)->right_foot = reinterpret_cast<FieldFootPlacement*>(foot);
     return 1;
 }
 
-s32 func_0022BDF0(FieldCallback22BDF0* object)
+/**
+ * @brief Set the actor's left foot placement to the queued word.
+ * @return Always one.
+ */
+s32 FieldSetLeftFootCommand::execute()
 {
-    object->handle->target->value = object->value;
+    static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor)->left_foot = reinterpret_cast<FieldFootPlacement*>(foot);
     return 1;
 }
 
-s32 func_0022BE10(FieldCallback22B8F0* object)
+/**
+ * @brief Queue the actor's idle animation.
+ * @return Always one.
+ */
+s32 FieldQueueIdleAnimationCommand::execute()
 {
-    func_00232730(static_cast<FieldClass150EB0*>(object->handle->target));
+    queue_idle_animation(static_cast<FieldAnimatedActor*>(static_cast<FieldActorCommandList*>(owner)->actor));
     return 1;
 }
 
@@ -543,36 +295,43 @@ s32 func_0022BE10(FieldCallback22B8F0* object)
  * @brief Wait until the actor stops turning, then start its reaction.
  * @return Zero while waiting or when the reaction does not start, otherwise one.
  */
-s32 FieldClass152930::execute()
+s32 FieldWaitThenReactCommand::execute()
 {
-    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
-    FieldClass150EB0* actor = static_cast<FieldClass150EB0*>(list->unk7c);
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldAnimatedActor* actor = static_cast<FieldAnimatedActor*>(list->actor);
 
     if (actor->is_turning())
     {
-        list->unk78 = 1.0f;
+        list->delay = 1.0f;
         return 0;
     }
 
-    if (!func_00232890(actor))
+    if (!start_selected_reaction(actor))
     {
-        list->unk78 = 1.0f;
+        list->delay = 1.0f;
         return 0;
     }
 
     return 1;
 }
 
-s32 func_0022BEC0(FieldCallback22BEC0* object)
+/**
+ * @brief Update the sound entry with the command's id from its three words.
+ * @return Always one.
+ */
+s32 FieldChangeSoundCommand::execute()
 {
-    func_0027C0D0(g_field_context_ref->context->unk58, object->id, object->first, 0x40,
-                  object->second, object->third);
+    change_sound_by_id(g_field_context_ref->context->sounds, id, volume, 0x40, command5, argument);
     return 1;
 }
 
-s32 func_0022BF00(FieldCallback22BEC0* object)
+/**
+ * @brief Update the sound entry with the command's id from its first word.
+ * @return Always one.
+ */
+s32 FieldStopSoundCommand::execute()
 {
-    func_0027C130(g_field_context_ref->context->unk58, object->id, object->first);
+    stop_sound_by_id(g_field_context_ref->context->sounds, id, mode);
     return 1;
 }
 
@@ -584,48 +343,48 @@ s32 func_0022BF00(FieldCallback22BEC0* object)
  * follows the actor, named by the command unless the actor is a plain one.
  * @return Always one.
  */
-s32 FieldClass152990::execute()
+s32 FieldPlaySoundCommand::execute()
 {
-    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
 
-    if (actor->unk78 & 0x2000)
+    if (actor->type_flags & FIELD_TYPE_TRACK)
     {
-        FieldClass152710* sound = new (0) FieldClass152710;
+        FieldTrackActorSound* placed = new (0) FieldTrackActorSound;
 
-        if (!sound)
+        if (!placed)
         {
             return 1;
         }
 
-        func_0027A9D0(sound, unk1c, &actor->unk20, unk20, unk24, unk28, unk2c);
-        sound->unk270 = actor->unk70;
-        reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+        placed->place_sound(this->id, &actor->position, sound, volume, play_low, play_value);
+        placed->object_id = actor->object_id;
+        g_field_context_ref->context->sounds->append_node(placed, -1);
     }
-    else if (actor->unk78 & 0x100)
+    else if (actor->type_flags & FIELD_TYPE_PROXY)
     {
-        FieldClass155690* sound = new (0) FieldClass155690;
+        FieldSoundObject* object_sound = new (0) FieldSoundObject;
 
-        if (!sound)
+        if (!object_sound)
         {
             return 1;
         }
 
-        func_0027A550(reinterpret_cast<FieldState2A550*>(sound), unk1c, reinterpret_cast<const FieldSource2A550*>(actor), 0,
-                      unk20, unk24, unk28, unk2c);
-        reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+        setup_object_sound(object_sound, this->id, actor, 0,
+                      sound, volume, play_low, play_value);
+        g_field_context_ref->context->sounds->append_node(object_sound, -1);
     }
     else
     {
-        FieldClass1526E0* sound = new FieldClass1526E0;
+        FieldActorCommandSound* named = new FieldActorCommandSound;
 
-        if (!sound)
+        if (!named)
         {
             return 1;
         }
 
-        func_0027A550(reinterpret_cast<FieldState2A550*>(sound), unk1c, reinterpret_cast<const FieldSource2A550*>(actor), name,
-                      unk20, unk24, unk28, unk2c);
-        reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+        setup_object_sound(named, this->id, actor, name,
+                      sound, volume, play_low, play_value);
+        g_field_context_ref->context->sounds->append_node(named, -1);
     }
 
     return 1;
@@ -636,92 +395,85 @@ s32 FieldClass152990::execute()
  * @brief Set the owning actor's blend mode and rates when it has a blend state.
  * @return Always one.
  */
-s32 FieldClass1529B0::execute()
+s32 FieldSetEyeBlendModeCommand::execute()
 {
-    FieldClass152F00* actor = static_cast<FieldClass152F00*>(static_cast<FieldClass152E50*>(owner)->unk7c);
-    FieldState28F8F0* blend = actor->unk584;
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor);
+    FieldFaceBlendState* blend = actor->eye_blend;
 
     if (blend != 0)
     {
-        func_0028F8F0(blend, rate, target, mode);
+        blend->set_mode_and_rates(rate, target, mode);
     }
 
     return 1;
 }
 
-/** Object the actor keeps in a numbered slot, with its vtable pointer after 0x14 bytes of data. */
-class FieldSlotObject22C730
-{
-public:
-    u8 unk00[0x14];
-
-    /**
-     * @brief Apply the two scalars.
-     * @param first First scalar.
-     * @param second Second scalar.
-     */
-    virtual void func_slot08(float first, float second);
-};
-
 /**
- * @brief Pass the two scalars to the actor's object in the numbered slot, or check the actor when the slot is empty.
- * @return One when the slot had an object, otherwise the actor's check.
+ * @brief Start fading the actor's numbered mouth or expression morph, or check the actor when it has none.
+ * @return One when the morph exists, otherwise whether the actor is active.
  */
-s32 FieldClass1529D0::execute()
+s32 FieldSetFaceMorphCommand::execute()
 {
-    FieldClass152F00* actor = static_cast<FieldClass152F00*>(static_cast<FieldClass152E50*>(owner)->unk7c);
-    FieldSlotObject22C730* slot;
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor);
+    FieldMorphFade* slot;
 
-    u32 index = unk1c;
+    u32 index = this->slot;
 
     if (index < 5)
     {
         index -= 1;
-        slot = static_cast<FieldSlotObject22C730*>(actor->unk590[index]);
+        slot = actor->mouth_morphs[index];
     }
     else
     {
         index -= 5;
-        slot = static_cast<FieldSlotObject22C730*>(actor->unk5a4[index]);
+        slot = actor->expression_morphs[index];
     }
 
     if (!slot)
     {
-        return !!actor->func_00204420();
+        return !!actor->is_active();
     }
 
-    slot->func_slot08(unk20, unk24);
+    slot->start(goal_weight, frames);
     return 1;
 }
 
-s32 func_0022C7D0(FieldCallback22C7D0* object)
+/**
+ * @brief Follow the object with the key, offset by the command's data, or release the follow for a negative key.
+ * @return Zero while the actor has nothing to follow with, otherwise one.
+ */
+s32 FieldFollowObjectCommand::execute()
 {
-    FieldHandle22C7D0* handle = object->handle;
-    FieldClass155580* actor = handle->actor;
-    FieldFlaggedListObject* node;
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldLightActor* actor = static_cast<FieldLightActor*>(list->actor);
+    FieldObject* node;
 
-    if (object->key < 0)
+    if (key < 0)
     {
         node = 0;
     }
     else
     {
-        node = func_001DEE30((FieldFlaggedListObject*)g_field_context_ref->context->unk04,
-                              object->key, (u32)-1);
+        node = g_field_context_ref->context->object_manager->find_object_by_id(key, (u32)-1);
     }
 
-    if (!func_00278D90(actor, node, object->data))
+    if (!light_look_at_object(actor, node, &offset))
     {
-        handle->value = 1.0f;
+        list->delay = 1.0f;
         return 0;
     }
 
     return 1;
 }
 
-s32 func_0022C860(FieldCallback22C860* object)
+/**
+ * @brief Set the attached light's intensity at once or over the duration.
+ * @return Always one.
+ */
+s32 FieldFadeLightIntensityCommand::execute()
 {
-    func_00278F00(object->handle->state, object->target, object->duration);
+    static_cast<FieldLightActor*>(static_cast<FieldActorCommandList*>(owner)->actor)->set_intensity(target_intensity, duration);
     return 1;
 }
 
@@ -729,92 +481,89 @@ s32 func_0022C860(FieldCallback22C860* object)
  * @brief Apply the flag and the push.
  * @return Always one.
  */
-s32 FieldClass152A30::execute()
+s32 FieldHoldBodyCommand::execute()
 {
-    FieldClass153330* actor = static_cast<FieldClass153330*>(static_cast<FieldClass152E50*>(owner)->unk7c);
+    FieldRigidBody* actor = static_cast<FieldRigidBody*>(static_cast<FieldActorCommandList*>(owner)->actor);
 
-    actor->func_0023D3C0(flag);
-    actor->unk4b5_6 = flag;
+    actor->set_asleep(hold);
+    actor->held = hold;
 
-    if (!flag)
+    if (!hold)
     {
-        func_0023DE30(actor, &direction, amount);
+        add_scaled_direction(actor, &direction, amount);
     }
 
     return 1;
 }
 
-extern "C" void func_00249FE0(void* object);
-
-/** Partial object with its active bit in the byte at offset 0x4B5. */
-struct FieldObject22C920
-{
-    u8 unk00[0x4B5];
-    u8 active : 1;
-    u8 unk4b5_1_7 : 7;
-};
-
 /**
- * @brief Set the active bit, calling func_00249FE0 first when it is being cleared.
- * @param object Receiver holding the active bit.
- * @param value New active bit in bit 0.
+ * @brief Set or clear the asleep flag, running the wake script when the actor wakes.
+ * @param value New flag value.
  */
-extern "C" void func_0022C920(FieldObject22C920* object, u32 value)
+void FieldNamedActor::set_asleep(u8 value)
 {
-    if (object->active && value == 0)
+    if (asleep && !value)
     {
-        func_00249FE0(object);
+        run_wake_script();
     }
 
-    object->active = value;
+    asleep = value;
 }
 
 /**
- * @brief Reset the motion through slot 37 when bit 1 is set, otherwise through func_0024A750.
+ * @brief Put the actor back in its initial pose when bit 1 of the flags is set, otherwise break it apart.
  * @return Always one.
  */
-s32 FieldClass152A50::execute()
+s32 FieldBreakNamedActorCommand::execute()
 {
-    FieldClass153330* actor = static_cast<FieldClass153330*>(static_cast<FieldClass152E50*>(owner)->unk7c);
+    FieldRigidBody* actor = static_cast<FieldRigidBody*>(static_cast<FieldActorCommandList*>(owner)->actor);
 
     if (flags & 2)
     {
-        actor->func_0023DE90(0);
+        actor->reset_to_initial_pose(0);
     }
     else
     {
-        func_0024A750(actor, flags);
+        break_named_actor(actor, flags);
     }
 
     return 1;
 }
 
-s32 func_0022C9E0(FieldCallback22C9E0* object)
+/**
+ * @brief Select the actor's motion set, or its shared one for -1.
+ * @return Always one.
+ */
+s32 FieldSelectMotionSetCommand::execute()
 {
-    FieldTarget22C9E0* target = object->handle->target;
-    s32 value = object->value;
+    FieldAnimatedActor* actor = static_cast<FieldAnimatedActor*>(static_cast<FieldActorCommandList*>(owner)->actor);
+    s32 value = motion_set;
 
     if (value == -1)
     {
-        value = target->current;
+        value = actor->shared_motion_set;
     }
 
-    target->selected = value;
+    actor->motion_set = value;
     return 1;
 }
 
-s32 func_0022CA10(FieldCallback22CA10* object)
+/**
+ * @brief Apply the packed index, mode and flags and the three floats to the actor's look-at helper.
+ * @return Always one.
+ */
+s32 FieldLookAtCommand::execute()
 {
-    FieldLookAt588* node = object->handle->target->node;
+    FieldLookAtState* look_at = static_cast<FieldLookAtState*>(static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor)->look_at);
     u32 packed;
     s32 index;
 
-    if (node == 0)
+    if (look_at == 0)
     {
         return 1;
     }
 
-    packed = object->packed;
+    packed = this->packed;
     index = packed & 0xFFFF;
 
     if (index == 0xFFFF)
@@ -822,47 +571,9 @@ s32 func_0022CA10(FieldCallback22CA10* object)
         index = -1;
     }
 
-    func_0028F5B0(node, index, (packed >> 16) & 0xFF, packed >> 24, object->x, object->y, object->z);
+    look_at->apply_look_at_settings(index, (packed >> 16) & 0xFF, packed >> 24, reach, turn_rate, gesture_rate);
     return 1;
 }
-
-/** Partial object a renderable link points at. */
-struct FieldLinkTarget22CA90
-{
-    u8 unk00[0x8D];
-    u8 unk8d_0 : 1;
-    u8 unk8d_1 : 1;
-    u8 unk8d_2_7 : 6;
-};
-
-/** Partial circular link in a renderable entry's list at offset 0x5A4. */
-struct FieldLink22CA90
-{
-    u8 unk00[8];
-    FieldLink22CA90* next;
-    u8 unk0c;
-    u8 unk0d;
-    u8 unk0e;
-    u8 unk0f;
-    FieldLinkTarget22CA90* target;
-};
-
-/** Partial renderable entry of kinds 0x100 and 0x120. */
-struct FieldRenderable22CA90
-{
-    u8 unk00[0x6C];
-    u16 kind;
-    u8 unk6e[0x52F];
-    u8 unk59d_0 : 1;
-    u8 unk59d_1 : 1;
-    u8 unk59d_2_7 : 6;
-    u8 unk59e[6];
-    FieldLink22CA90 unk5a4;
-    u8 unk5b8[0x80];
-    u32 unk638;
-    u8 unk63c[0x208];
-    float unk844;
-};
 
 /**
  * @brief Set or clear the selected actor features.
@@ -870,123 +581,123 @@ struct FieldRenderable22CA90
  * Each bit of the mask picks a feature: actor flag bits, visibility, motion and renderable entry settings.
  * @return One on completion, zero while the actor is not ready.
  */
-s32 FieldClass152AB0::execute()
+s32 FieldSetActorFeaturesCommand::execute()
 {
-    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
-    FieldClass152430* actor = list->unk7c;
-    u32 mask = unk1c & 0xFF9E003E;
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldActor* actor = list->actor;
+    u32 mask = features & ACTOR_FEATURE_ACTOR_FLAGS;
 
     if (mask)
     {
-        if (unk24)
+        if (this->enable)
         {
-            actor->unk204 |= mask;
+            actor->actor_flags |= mask;
         }
         else
         {
-            actor->unk204 &= ~mask;
+            actor->actor_flags &= ~mask;
         }
     }
 
-    if ((unk1c & 8) && unk24)
+    if ((features & ACTOR_FLAG_NO_COLLISION) && enable)
     {
-        actor->unk204 &= ~0x20003000;
+        actor->actor_flags &= ~(ACTOR_FLAG_HIT_OBJECT | ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_PUSHED_OUT);
     }
 
-    if (unk1c & 1)
+    if (features & ACTOR_FEATURE_VISIBLE)
     {
-        if (!actor->func_00204420())
+        if (!actor->is_active())
         {
-            list->unk78 = 1.0f;
+            list->delay = 1.0f;
             return 0;
         }
 
-        actor->func_00204370(unk24, 1);
+        actor->set_visible(enable, 1);
     }
 
-    if ((unk1c & 0x10000000) && (actor->unk78 & 8))
+    if ((features & 0x10000000) && (actor->type_flags & FIELD_TYPE_CHARACTER))
     {
-        func_002320D0(reinterpret_cast<FieldObject2320D0*>(actor), !unk24);
+        set_shadow_target_flags(static_cast<FieldCharacterActor*>(actor), !enable);
     }
 
-    if ((unk1c & 0x40) && (actor->unk78 & 0x100))
+    if ((features & ACTOR_FEATURE_PROXY_ANIMATION) && (actor->type_flags & FIELD_TYPE_PROXY))
     {
-        func_0024DE80(reinterpret_cast<FieldClass1535B0*>(actor), unk24, unk20);
+        set_animation_running(reinterpret_cast<FieldProxyActor*>(actor), enable, scalar);
     }
 
-    if ((unk1c & 0x80) && (actor->unk78 & 4))
+    if ((features & ACTOR_FEATURE_MOTION_FLAG_200) && (actor->type_flags & FIELD_TYPE_ANIMATED))
     {
-        FieldClass1502E0* motion = static_cast<FieldClass150EB0*>(actor)->unk3a0;
+        FieldMotionList* motion = static_cast<FieldAnimatedActor*>(actor)->motion_list;
 
         if (motion == 0)
         {
-            list->unk78 = 1.0f;
+            list->delay = 1.0f;
             return 0;
         }
 
-        if (unk24)
+        if (enable)
         {
-            motion->unkb4 |= 0x200;
+            motion->flags |= MOTION_FLAG_200;
         }
         else
         {
-            motion->unkb4 &= ~0x200;
+            motion->flags &= ~MOTION_FLAG_200;
         }
     }
 
-    if (unk1c & 0x100)
+    if (features & 0x100)
     {
-        func_00203E20(reinterpret_cast<FieldItemOwner*>(actor), unk24 != 0);
+        actor->force_model_draw_bucket(enable != 0);
     }
 
-    if (unk1c & 0x400)
+    if (features & ACTOR_FEATURE_MODELS_VISIBLE)
     {
-        actor->func_002042A0(unk24);
+        actor->set_models_visible(enable);
     }
 
-    if (unk1c & 0x800)
+    if (features & 0x800)
     {
-        LibEntryManager* table = static_cast<LibEntryManager*>(actor->unk7c);
+        LibEntryManager* table = static_cast<LibEntryManager*>(actor->scene);
 
         if (table != 0)
         {
-            for (FieldRenderable22CA90* entry = static_cast<FieldRenderable22CA90*>(lib_find_renderable_entry(table, 0));
+            for (LibModel* entry = static_cast<LibModel*>(lib_find_renderable_entry(table, 0));
                  entry != 0;
-                 entry = static_cast<FieldRenderable22CA90*>(lib_find_next_renderable_entry(table, entry)))
+                 entry = static_cast<LibModel*>(lib_find_next_renderable_entry(table, entry)))
             {
-                if (entry->kind == 0x100)
+                if (entry->type_id == 0x100)
                 {
-                    bool enabled = unk24 != 0;
+                    bool enabled = enable != 0;
 
-                    if (!D_001B6550)
+                    if (!g_renderer_extra_enabled)
                     {
-                        entry->unk59d_1 = enabled;
-                        entry->unk59d_0 = 1;
+                        entry->sets_alpha_bit = enabled;
+                        entry->header_dirty = 1;
                     }
                 }
             }
         }
     }
 
-    if (unk1c & 0x1000)
+    if (features & 0x1000)
     {
-        func_00203F30(actor, unk24 != 0);
+        actor->set_shadow_alpha_write(enable != 0);
     }
 
-    if ((unk1c & 0x2000) && (actor->unk78 & 8))
+    if ((features & 0x2000) && (actor->type_flags & FIELD_TYPE_CHARACTER))
     {
-        LibEntryManager* table = static_cast<LibEntryManager*>(actor->unk7c);
+        LibEntryManager* table = static_cast<LibEntryManager*>(actor->scene);
 
         if (table != 0)
         {
-            FieldRenderable22CA90* entry = static_cast<FieldRenderable22CA90*>(lib_find_renderable_entry(table, 0));
+            LibModel* entry = static_cast<LibModel*>(lib_find_renderable_entry(table, 0));
 
             while (entry != 0)
             {
-                if (entry->kind == 0x100)
+                if (entry->type_id == 0x100)
                 {
-                    FieldLink22CA90* link;
-                    FieldLink22CA90* links = &entry->unk5a4;
+                    LibListSentinel* link;
+                    LibListSentinel* links = &entry->children.sentinel;
 
                     if (links == 0)
                     {
@@ -994,7 +705,7 @@ s32 FieldClass152AB0::execute()
                     }
 
                     entry->unk638 = 0;
-                    entry->unk59d_0 = 1;
+                    entry->header_dirty = 1;
 
                     link = links;
 
@@ -1007,58 +718,60 @@ s32 FieldClass152AB0::execute()
                             break;
                         }
 
-                        if (link->unk0f == 1)
+                        LibModelEntry* child = static_cast<LibModelEntry*>(link);
+
+                        if (child->kind == 1)
                         {
-                            link->unk0d = 1;
-                            link->target->unk8d_1 = 1;
+                            child->listed = 1;
+                            child->list->unk8d_1 = 1;
                         }
                     }
                 }
 
-                entry = static_cast<FieldRenderable22CA90*>(lib_find_next_renderable_entry(table, entry));
+                entry = static_cast<LibModel*>(lib_find_next_renderable_entry(table, entry));
             }
         }
     }
 
-    if ((unk1c & 0x4000) && (actor->unk78 & 0x20))
+    if ((features & ACTOR_FEATURE_IGNORE_PLAYER) && (actor->type_flags & FIELD_TYPE_ENEMY))
     {
-        func_00239A10(static_cast<FieldClass152FE0*>(actor), unk24 != 0);
+        set_enemy_ignores_player(static_cast<FieldEnemyActor*>(actor), enable != 0);
     }
 
-    if ((unk1c & 0x8000) && (actor->unk78 & 8))
+    if ((features & ACTOR_FEATURE_LOAD_RANGE_SCALE) && (actor->type_flags & FIELD_TYPE_CHARACTER))
     {
-        static_cast<FieldClass152F00*>(actor)->unk488 = unk20;
+        static_cast<FieldCharacterActor*>(actor)->load_range_scale = scalar;
     }
 
-    if (unk1c & 0x10000)
+    if (features & ACTOR_FEATURE_TRANSFORM_LOCKED)
     {
-        actor->unk8d_0 = unk24 != 0;
+        actor->transform_locked = enable != 0;
     }
 
-    if (unk1c & 0x200000)
+    if (features & 0x200000)
     {
-        func_00203EB0(actor, unk24 ? 2 : 4);
+        actor->set_shadow_draw_bucket(enable ? 2 : 4);
     }
 
-    if (unk1c & 0x400000)
+    if (features & 0x400000)
     {
-        LibEntryManager* table = static_cast<LibEntryManager*>(static_cast<FieldClass150F90*>(g_field_context_ref->context->unk18)->unk7c);
+        LibEntryManager* table = static_cast<LibEntryManager*>(g_field_context_ref->context->player->scene);
 
         if (table != 0)
         {
-            for (FieldRenderable22CA90* entry = static_cast<FieldRenderable22CA90*>(lib_find_renderable_entry(table, 0));
+            for (LibShadowModel* entry = static_cast<LibShadowModel*>(lib_find_renderable_entry(table, 0));
                  entry != 0;
-                 entry = static_cast<FieldRenderable22CA90*>(lib_find_next_renderable_entry(table, entry)))
+                 entry = static_cast<LibShadowModel*>(lib_find_next_renderable_entry(table, entry)))
             {
-                if (entry->kind == 0x120)
+                if (entry->type_id == LIB_SHADOW_MODEL_TYPE)
                 {
-                    if (unk24)
+                    if (enable)
                     {
-                        entry->unk844 = unk20;
+                        entry->ground_offset = scalar;
                     }
                     else
                     {
-                        entry->unk844 = 10.0f;
+                        entry->ground_offset = 10.0f;
                     }
                 }
             }
@@ -1068,13 +781,17 @@ s32 FieldClass152AB0::execute()
     return 1;
 }
 
-s32 func_0022CF90(FieldFlagCallback22D110* object)
+/**
+ * @brief Wait for the actor's colour fade to finish, retrying every frame.
+ * @return Zero while waiting, otherwise one.
+ */
+s32 FieldWaitColorFadeCommand::execute()
 {
-    FieldFlagHandle22D110* handle = object->handle;
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
 
-    if (field_has_flag_22d110(handle->target, 0x400))
+    if (list->actor->has_actor_flags(ACTOR_FLAG_COLOR_FADING))
     {
-        handle->value = 1.0f;
+        list->delay = 1.0f;
         return 0;
     }
 
@@ -1082,105 +799,125 @@ s32 func_0022CF90(FieldFlagCallback22D110* object)
 }
 
 /**
- * @brief Store the actor's position.
- * @param actor Actor to move.
- * @param position New position.
+ * @brief Store the actor's colour.
+ * @param actor Actor to tint.
+ * @param color New colour.
  */
-static inline void move_actor(FieldClass152430* actor, const FieldVec4B& position)
+static inline void set_color(FieldActor* actor, const FieldVec4B& color)
 {
-    reinterpret_cast<FieldVec4B&>(actor->unk50) = position;
+    reinterpret_cast<FieldVec4B&>(actor->color) = color;
 }
 
 /**
- * @brief Move the actor along the line from the start to the end position over the duration.
- * @return One once the end is reached, zero while moving.
+ * @brief Fade the actor's colour from the start to the end colour over the duration, keeping its alpha.
+ * @return One once the end colour is reached, zero while fading.
  */
-s32 FieldClass152AF0::execute()
+s32 FieldColorFadeCommand::execute()
 {
-    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
 
     elapsed += g_frame_ticks;
 
     if (!(elapsed < duration))
     {
-        end.w = actor->unk50.w;
-        move_actor(actor, end);
-        actor->unk204 &= ~0x400;
+        end.w = actor->color.w;
+        set_color(actor, end);
+        actor->actor_flags &= ~ACTOR_FLAG_COLOR_FADING;
         return 1;
     }
 
-    FieldVec4B position;
-    position = delta * (elapsed / duration);
-    position += start;
-    position.w = actor->unk50.w;
-    move_actor(actor, position);
-    actor->func_00204EC0((void*)-1);
-    actor->unk204 |= 0x400;
+    FieldVec4B color;
+    color = delta * (elapsed / duration);
+    color += start;
+    color.w = actor->color.w;
+    set_color(actor, color);
+    actor->apply_blend_mode((void*)-1);
+    actor->actor_flags |= ACTOR_FLAG_COLOR_FADING;
     return 0;
 }
 
-s32 func_0022D110(FieldFlagCallback22D110* object)
+/**
+ * @brief Wait for the actor to land, retrying every frame.
+ * @return Zero while waiting, otherwise one.
+ */
+s32 FieldWaitLandingCommand::execute()
 {
-    FieldFlagHandle22D110* handle = object->handle;
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
 
-    if (field_has_flag_22d110(handle->target, 0x100))
+    if (list->actor->has_actor_flags(ACTOR_FLAG_AIRBORNE))
     {
-        handle->value = 1.0f;
+        list->delay = 1.0f;
         return 0;
     }
 
-    return 1;
-}
-
-s32 func_0022D150(FieldCallback22D150* object)
-{
-    func_00233470(object->handle->target, object->first, object->second, object->third);
-    return 1;
-}
-
-s32 func_0022D180(FieldCallback22D180* object)
-{
-    func_0026F8F0(g_field_context_ref->context->unk08->current_object, object->handle->target->selector, object->value);
-    return 1;
-}
-
-s32 func_0022D1C0(FieldCallback22D180* object)
-{
-    if (func_0026F870(g_field_context_ref->context->unk08->current_object, object->handle->target->selector))
-    {
-        object->handle->value = 1.0f;
-        return 0;
-    }
-
-    return 1;
-}
-
-s32 func_0022D230(FieldCallback22D180* object)
-{
-    func_0026FA40(g_field_context_ref->context->unk08->current_object, object->handle->target->selector, object->value);
     return 1;
 }
 
 /**
- * @brief Store the script offset on the actor and, once per FieldClass152FE0 actor, read its kind-0x38 record.
- *
- * Records with three or more words choose one of up to four listed entries at random and write the choice back.
+ * @brief Launch the actor with the heading, fall speed and forward speed unless it is already airborne.
  * @return Always one.
  */
-s32 FieldClass152BB0::execute()
+s32 FieldJumpCommand::execute()
 {
-    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+    launch_actor(static_cast<FieldActorCommandList*>(owner)->actor, heading, fall_speed, forward_speed);
+    return 1;
+}
 
-    actor->unk200 = unk1c;
+/**
+ * @brief Apply the loader's context entry for the actor's object id with the word.
+ * @return Always one.
+ */
+s32 FieldCloseNearbyDoorCommand::execute()
+{
+    close_door_near_actor(g_field_context_ref->context->loader->current_object, static_cast<FieldActorCommandList*>(owner)->actor->object_id, close_sound);
+    return 1;
+}
 
-    if (actor->unk78 & 0x20)
+/**
+ * @brief Wait while the loader's context entry for the actor's object id is active.
+ * @return Zero while waiting, otherwise one.
+ */
+s32 FieldWaitDoorCommand::execute()
+{
+    if (is_actor_using_door(g_field_context_ref->context->loader->current_object,
+                            static_cast<FieldActorCommandList*>(owner)->actor->object_id))
     {
-        FieldClass152FE0* target = static_cast<FieldClass152FE0*>(actor);
+        static_cast<FieldActorCommandList*>(owner)->delay = 1.0f;
+        return 0;
+    }
 
-        if (!target->unk69f_1)
+    return 1;
+}
+
+/**
+ * @brief Start the nearest unkeyed element of the actor's context entry with the word.
+ * @return Always one.
+ */
+s32 FieldDriveNearestDoorCommand::execute()
+{
+    drive_nearest_door(g_field_context_ref->context->loader->current_object, static_cast<FieldActorCommandList*>(owner)->actor->object_id, drive_value);
+    return 1;
+}
+
+/**
+ * @brief Set the actor's touch script offset and, once per enemy, read its battle record (kind 0x38) there.
+ *
+ * Records with three or more words choose one of up to four listed battle groups at random and write the choice back.
+ * @return Always one.
+ */
+s32 FieldSetTouchScriptCommand::execute()
+{
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
+
+    actor->touch_script = script_offset;
+
+    if (actor->type_flags & FIELD_TYPE_ENEMY)
+    {
+        FieldEnemyActor* target = static_cast<FieldEnemyActor*>(actor);
+
+        if (!target->battle_set)
         {
-            u32* record = const_cast<u32*>(func_0020EF20(
-                reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38), unk1c, 0x38));
+            u32* record = const_cast<u32*>(g_field_context_ref->context->script->find_next_record(script_offset, 0x38));
 
             if (record != 0)
             {
@@ -1235,17 +972,17 @@ s32 FieldClass152BB0::execute()
                         extras[n++] = record[5] >> 24;
                     }
 
-                    u32 pick = (D_001B65B8 = 1664525L * D_001B65B8 + 1013904223L) % n;
+                    u32 pick = (g_random_seed = 1664525L * g_random_seed + 1013904223L) % n;
                     id = ids[pick];
                     extra = extras[pick];
                     record[1] = (record[1] & 0xFFFF0000) | (id & 0xFFFF);
                     record[2] = (record[2] & 0xFFFFFF) | (extra << 24);
                 }
 
-                target->unk690 = id;
-                target->unk694 = key;
-                target->unk69c = extra;
-                target->unk69f_1 = 1;
+                target->battle_group = id;
+                target->battle_area = key;
+                target->battle_kind = extra;
+                target->battle_set = 1;
             }
         }
     }
@@ -1254,12 +991,12 @@ s32 FieldClass152BB0::execute()
 }
 
 /**
- * @brief Store the operand word at the actor's offset 0x1FC.
+ * @brief Set the actor's talk script offset.
  * @return Always one.
  */
-s32 FieldClass152BD0::execute()
+s32 FieldSetTalkScriptCommand::execute()
 {
-    static_cast<FieldClass152E50*>(owner)->unk7c->unk1fc = unk1c;
+    static_cast<FieldActorCommandList*>(owner)->actor->talk_script = script_offset;
     return 1;
 }
 
@@ -1267,25 +1004,25 @@ s32 FieldClass152BD0::execute()
  * @brief Once the actor can be used, mark its node list, clear and restart it, and refresh a flagged actor.
  * @return One once applied, zero while waiting.
  */
-s32 FieldClass152BF0::execute()
+s32 FieldRestartIdleCommandsCommand::execute()
 {
-    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
-    FieldClass150EB0* actor = static_cast<FieldClass150EB0*>(list->unk7c);
-    FieldClass150D50* nodes = static_cast<FieldClass150D50*>(actor->unk384);
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldAnimatedActor* actor = static_cast<FieldAnimatedActor*>(list->actor);
+    FieldIdleCommandList* nodes = actor->idle_commands;
 
-    if (!actor->func_00204420() || !nodes)
+    if (!actor->is_active() || !nodes)
     {
-        list->unk78 = 1.0f;
+        list->delay = 1.0f;
         return 0;
     }
 
-    nodes->unk8e_0 = 1;
-    nodes->func_001DD730();
-    func_00200300(nodes);
+    nodes->restart_idle = 1;
+    nodes->release_nodes();
+    refresh_command_list_state(nodes);
 
-    if (actor->unk78 & 8)
+    if (actor->type_flags & FIELD_TYPE_CHARACTER)
     {
-        func_00232640(reinterpret_cast<FieldObject232640*>(actor), 0);
+        reset_key_table(static_cast<FieldCharacterActor*>(actor), 0);
     }
 
     return 1;
@@ -1295,15 +1032,15 @@ s32 FieldClass152BF0::execute()
  * @brief Wait until the actor can be used and its node list isn't held.
  * @return One once ready, zero while waiting.
  */
-s32 FieldClass152C10::execute()
+s32 FieldWaitIdleCommandsCommand::execute()
 {
-    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
-    FieldClass150EB0* actor = static_cast<FieldClass150EB0*>(list->unk7c);
-    FieldClass150D50* nodes = static_cast<FieldClass150D50*>(actor->unk384);
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldAnimatedActor* actor = static_cast<FieldAnimatedActor*>(list->actor);
+    FieldIdleCommandList* nodes = actor->idle_commands;
 
-    if (!actor->func_00204420() || !nodes || nodes->unk8e_3)
+    if (!actor->is_active() || !nodes || nodes->running)
     {
-        list->unk78 = 1.0f;
+        list->delay = 1.0f;
         return 0;
     }
 
@@ -1314,34 +1051,38 @@ s32 FieldClass152C10::execute()
  * @brief Once the actor can be used, pass the operand to its node list and keep its low byte.
  * @return One once applied, zero while waiting.
  */
-s32 FieldClass152C30::execute()
+s32 FieldStartIdleCommandsCommand::execute()
 {
-    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
-    FieldClass150EB0* actor = static_cast<FieldClass150EB0*>(list->unk7c);
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldAnimatedActor* actor = static_cast<FieldAnimatedActor*>(list->actor);
 
-    if (!actor->func_00204420())
+    if (!actor->is_active())
     {
-        list->unk78 = 1.0f;
+        list->delay = 1.0f;
         return 0;
     }
 
-    func_002004E0(static_cast<FieldClass150D50*>(actor->unk384), unk1c);
-    actor->unk308 = unk1c;
+    start_queued_commands(actor->idle_commands, options);
+    actor->motion_options = options;
     return 1;
 }
 
-s32 func_0022D680(FieldCallback22D680* object)
+/**
+ * @brief Store the byte in the actor's child at offset 0x144, retrying every frame until it exists.
+ * @return One once stored, zero while the child is missing.
+ */
+s32 FieldSetTrackRepeatModeCommand::execute()
 {
-    FieldHandle22D680* handle = object->handle;
-    FieldChild22D680* child = handle->target->child;
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldMotionTrack* track = list->actor->motion_track;
 
-    if (child != 0)
+    if (track != 0)
     {
-        child->value = object->value;
+        track->repeat_mode = repeat_mode;
         return 1;
     }
 
-    handle->value = 1.0f;
+    list->delay = 1.0f;
     return 0;
 }
 
@@ -1349,14 +1090,14 @@ s32 func_0022D680(FieldCallback22D680* object)
  * @brief Append each retained record to the actor's keyed vector list.
  * @return One on completion, zero while the actor has no list.
  */
-s32 FieldClass152C70::execute()
+s32 FieldAppendTrackKeysCommand::execute()
 {
-    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
-    FieldClass15B950* track = static_cast<FieldClass152430*>(list->unk7c)->unk144;
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldMotionTrack* track = static_cast<FieldActor*>(list->actor)->motion_track;
 
     if (track != 0)
     {
-        FieldKeyRecord22D6C0* record = static_cast<FieldKeyRecord22D6C0*>(unk1c);
+        FieldTrackKeyRecord* record = static_cast<FieldTrackKeyRecord*>(records);
         FieldVec4A first;
         FieldVec4A second;
         FieldVec4A third;
@@ -1365,7 +1106,7 @@ s32 FieldClass152C70::execute()
         second.w = 1.0f;
         third.w = 1.0f;
 
-        for (s32 i = 0; i < unk20; i++)
+        for (s32 i = 0; i < record_count; i++)
         {
             float key = record->key;
 
@@ -1379,13 +1120,13 @@ s32 FieldClass152C70::execute()
             third.y = record->third[1];
             third.z = record->third[2];
             record++;
-            func_002DD990(track, &first, &second, &third, key);
+            track->append(&first, &second, &third, key);
         }
 
         return 1;
     }
 
-    list->unk78 = 1.0f;
+    list->delay = 1.0f;
     return 0;
 }
 
@@ -1393,25 +1134,25 @@ s32 FieldClass152C70::execute()
  * @brief Reset the actor's track and apply the setting once the actor allows it.
  * @return One on completion, zero while waiting.
  */
-s32 FieldClass152C90::execute()
+s32 FieldStartTrackCommand::execute()
 {
-    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
-    FieldClass152430* actor = static_cast<FieldClass152430*>(list->unk7c);
-    FieldClass15B950* track = actor->unk144;
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldActor* actor = static_cast<FieldActor*>(list->actor);
+    FieldMotionTrack* track = actor->motion_track;
 
     if (track != 0)
     {
-        bool busy = actor->test_unk204(0x40);
+        bool busy = actor->has_actor_flags(ACTOR_FLAG_IN_EVENT);
 
-        if (!busy || (busy && unk24_0))
+        if (!busy || (busy && during_event))
         {
-            track->func_002DD870(&actor->unk20.x, (unk1c & 4) != 0);
-            actor->func_002039B0(unk1c, unk20);
+            track->rebuild(&actor->position.x, (setting & 4) != 0);
+            actor->set_motion_state(setting, value);
             return 1;
         }
     }
 
-    list->unk78 = 1.0f;
+    list->delay = 1.0f;
     return 0;
 }
 
@@ -1420,39 +1161,39 @@ s32 FieldClass152C90::execute()
  * @param setting Byte setting to apply.
  * @param value Scalar passed to the actor.
  */
-FieldClass152C90::FieldClass152C90(u8 setting, float value)
+FieldStartTrackCommand::FieldStartTrackCommand(u8 setting, float value)
 {
-    unk18 = 0x10018;
-    unk1c = setting;
-    unk20 = value;
-    unk24_0 = g_field_context_ref->context->unk38->unk4c8_0 != 0;
+    code = 0x10018;
+    this->setting = setting;
+    this->value = value;
+    during_event = g_field_context_ref->context->script->event_active != 0;
 }
 
 /**
- * @brief Store the mode on a FieldClass152FE0 actor and apply its scalars and optional points.
+ * @brief Store the mode on a FieldEnemyActor actor and apply its scalars and optional points.
  * @return Always one.
  */
-s32 FieldClass152CB0::execute()
+s32 FieldSetEnemyBehaviorCommand::execute()
 {
-    FieldClass152430* actor = static_cast<FieldClass152430*>(static_cast<FieldClass152E50*>(owner)->unk7c);
+    FieldActor* actor = static_cast<FieldActor*>(static_cast<FieldActorCommandList*>(owner)->actor);
 
     if (actor != 0)
     {
-        if (!(actor->unk78 & 0x20))
+        if (!(actor->type_flags & FIELD_TYPE_ENEMY))
         {
             return 1;
         }
 
-        FieldClass152FE0* target = static_cast<FieldClass152FE0*>(actor);
-        target->unk69d = unk1c;
+        FieldEnemyActor* target = static_cast<FieldEnemyActor*>(actor);
+        target->behavior = behavior;
 
-        switch (unk1c)
+        switch (behavior)
         {
-        case 1:
-            func_00239B60(target, unk20, unk28, unk24);
+        case ENEMY_BEHAVIOR_CHASE:
+            set_chase_home(target, sight_range, chase_interval, chase_speed);
             break;
-        case 2:
-            func_00239A30(target, unk20, unk28, unk24, unk2c, unk30);
+        case ENEMY_BEHAVIOR_FLEE:
+            set_flee_points(target, sight_range, chase_interval, chase_speed, point_count, points);
             break;
         }
     }
@@ -1461,33 +1202,33 @@ s32 FieldClass152CB0::execute()
 }
 
 /**
- * @brief Move the actor from its starting position to the target over the duration.
- * @return One once the target is reached, zero while moving.
+ * @brief Scale the actor from its scale on the first frame to the target scale over the duration.
+ * @return One once the target scale is reached, zero while scaling.
  */
-s32 FieldClass152CD0::execute()
+s32 FieldScaleCommand::execute()
 {
-    FieldClass152430* actor = static_cast<FieldClass152430*>(static_cast<FieldClass152E50*>(owner)->unk7c);
+    FieldActor* actor = static_cast<FieldActor*>(static_cast<FieldActorCommandList*>(owner)->actor);
 
-    if (unk44 == 0.0f)
+    if (elapsed == 0.0f)
     {
-        unk30 = actor->unk40;
-        unk30.w = 1.0f;
+        start_scale = actor->scale;
+        start_scale.w = 1.0f;
     }
 
-    unk44 += g_frame_ticks;
+    elapsed += g_frame_ticks;
 
-    if (!(unk44 < unk40))
+    if (!(elapsed < duration))
     {
-        actor->set_position(unk20);
+        actor->set_scale(target_scale);
         return 1;
     }
 
-    FieldVec4A position;
-    position.x = unk30.x + unk44 * (unk20.x - unk30.x) / unk40;
-    position.y = unk30.y + unk44 * (unk20.y - unk30.y) / unk40;
-    position.z = unk30.z + unk44 * (unk20.z - unk30.z) / unk40;
-    position.w = 1.0f;
-    actor->set_position(position);
+    FieldVec4A scale;
+    scale.x = start_scale.x + elapsed * (target_scale.x - start_scale.x) / duration;
+    scale.y = start_scale.y + elapsed * (target_scale.y - start_scale.y) / duration;
+    scale.z = start_scale.z + elapsed * (target_scale.z - start_scale.z) / duration;
+    scale.w = 1.0f;
+    actor->set_scale(scale);
     return 0;
 }
 
@@ -1495,92 +1236,81 @@ s32 FieldClass152CD0::execute()
  * @brief Turn the actor towards the keyed object, offset by the stored vector.
  * @return Always 1.
  */
-s32 FieldClass152CF0::execute()
+s32 FieldFaceObjectCommand::execute()
 {
-    FieldClass150F90* target = reinterpret_cast<FieldClass150F90*>(
-        func_001DEE30(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), unk1c, (u32)-1));
-    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+    FieldObject* target = reinterpret_cast<FieldObject*>(
+        g_field_context_ref->context->object_manager->find_object_by_id(key, (u32)-1));
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
 
     if (target != 0)
     {
-        const FieldVec4B& position = reinterpret_cast<const FieldVec4B&>(actor->unk20);
-        FieldVec4B direction(target->unk20);
-        direction = direction - position + reinterpret_cast<const FieldVec4B&>(unk30);
+        const FieldVec4B& position = reinterpret_cast<const FieldVec4B&>(actor->position);
+        FieldVec4B direction(target->position);
+        direction = direction - position + reinterpret_cast<const FieldVec4B&>(offset);
 
-        if (!actor->test_unk204(2))
+        if (!actor->has_actor_flags(ACTOR_FLAG_FLYING))
         {
             direction.y = 0.0f;
         }
 
         direction.w = 0.0f;
-        func_00227740(actor, &direction, unk20);
+        actor->face_direction(&direction, duration);
     }
 
     return 1;
 }
 
-typedef struct FieldObject22E3A0
-{
-    u8 unk00[0x78];
-    float unk78;
-    FieldObject31E30* nested;
-} FieldObject22E3A0;
-
-struct FieldObject22DD50
-{
-    u8 unk00[0x10];
-    FieldObject22E3A0* target;
-    u8 unk14[8];
-    float unk1c;
-};
-
 /**
- * @brief Start the turn and clear the actor's vector at offset 0x1A0.
+ * @brief Start the turn, towards the direction or the heading, and clear the actor's facing vector.
  * @return Always one.
  */
-s32 FieldClass152D10::execute()
+s32 FieldTurnCommand::execute()
 {
-    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
 
     if (use_direction)
     {
-        if (!actor->test_unk204(2))
+        if (!actor->has_actor_flags(ACTOR_FLAG_FLYING))
         {
             direction.y = 0.0f;
         }
 
-        func_00227740(actor, &direction, duration / 60.0f);
-        actor->unk1a0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        actor->face_direction(&direction, duration / 60.0f);
+        actor->facing = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     }
     else
     {
-        func_00227610(actor, heading, duration / 60.0f);
-        actor->unk1a0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        update_heading(actor, heading, duration / 60.0f);
+        actor->facing = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     }
 
-    return 1;
-}
-
-s32 func_0022DD50(FieldObject22DD50* object)
-{
-    func_00231E30(object->target->nested, object->unk1c);
     return 1;
 }
 
 /**
- * @brief Pass the vector to the actor; FieldClass152F00 actors also get the value 10.
+ * @brief Pass the float to set_move_speed for the actor.
  * @return Always one.
  */
-s32 FieldClass152D50::execute()
+s32 FieldSetMoveSpeedCommand::execute()
 {
-    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+    set_move_speed(static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor), speed);
+    return 1;
+}
 
-    actor->func_00205710(&value);
+/**
+ * @brief Move the actor to the position; character actors also restart their landing timer at 10.
+ * @return Always one.
+ */
+s32 FieldSetPositionCommand::execute()
+{
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
 
-    if (actor->unk78 & 8)
+    actor->set_position(&position);
+
+    if (actor->type_flags & FIELD_TYPE_CHARACTER)
     {
-        func_002040E0(actor, 10.0f);
-        static_cast<FieldClass152F00*>(actor)->unk568 = 10.0f;
+        set_physics_delay(actor, 10.0f);
+        static_cast<FieldCharacterActor*>(actor)->landing_timer = 10.0f;
     }
 
     return 1;
@@ -1590,55 +1320,55 @@ s32 FieldClass152D50::execute()
  * @brief Pass the script offset and the actor's event word to the field script.
  * @return Always one.
  */
-s32 FieldClass152D70::execute()
+s32 FieldSelectEventCommand::execute()
 {
-    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
 
-    reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->func_0021DC60(offset, (actor->unk70 << 16) | 0x201);
+    g_field_context_ref->context->script->select_packet(offset, (actor->object_id << 16) | 0x201);
     return 1;
 }
 
 /**
- * @brief Store the vector and the two floats that movement mode 1 uses.
+ * @brief Store the wander centre, drop and ground offset that movement mode 1 uses.
  * @param actor Actor to update.
- * @param target Vector stored at offset 0x4F0.
- * @param first Float stored at offset 0x48C.
- * @param second Float stored at offset 0x490.
+ * @param center Wander centre.
+ * @param drop Wander drop.
+ * @param ground_offset Wander ground offset.
  */
-static inline void set_mode1_parameters(FieldClass152F00* actor, const FieldVec4A& target, float first, float second)
+static inline void set_wander_parameters(FieldCharacterActor* actor, const FieldVec4A& center, float drop, float ground_offset)
 {
-    actor->unk4f0 = target;
-    actor->unk48c = first;
-    actor->unk490 = second;
+    actor->wander_center = center;
+    actor->wander_drop = drop;
+    actor->wander_ground_offset = ground_offset;
 }
 
 /**
  * @brief Store the mode and copy the parameters that mode uses.
  * @return Always one.
  */
-s32 FieldClass152D90::execute()
+s32 FieldMovementModeCommand::execute()
 {
-    FieldClass152F00* actor = static_cast<FieldClass152F00*>(static_cast<FieldClass152E50*>(owner)->unk7c);
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor);
 
-    actor->unk5c4 = mode;
+    actor->move_mode = mode;
 
-    if (actor->unk5c4 == 1)
+    if (actor->move_mode == MOVE_MODE_WANDER)
     {
-        actor->unk500.w = 0.0f;
+        actor->wander_target.w = 0.0f;
     }
 
     switch (mode)
     {
-    case 1:
-        set_mode1_parameters(actor, unk20, unk54, unk58);
-        func_00231E30(reinterpret_cast<FieldObject31E30*>(actor), unk44);
+    case MOVE_MODE_WANDER:
+        set_wander_parameters(actor, wander_center, wander_drop, wander_ground_offset);
+        set_move_speed(actor, move_speed);
         break;
-    case 2:
-        actor->unk468 = unk48;
-        actor->unk46c = unk4c;
-        actor->unk470 = unk50;
-        func_00231E30(reinterpret_cast<FieldObject31E30*>(actor), unk44);
-        actor->unk3e0 = unk30;
+    case MOVE_MODE_FOLLOW:
+        actor->follow_target_id = follow_target_id;
+        actor->follow_min_distance = follow_min_distance;
+        actor->follow_max_distance = follow_max_distance;
+        set_move_speed(actor, move_speed);
+        actor->formation_rotation = formation_rotation;
         break;
     }
 
@@ -1649,32 +1379,32 @@ s32 FieldClass152D90::execute()
  * @brief Test the states selected by the flags.
  * @return Zero while the actor is still busy, otherwise one.
  */
-s32 FieldClass152DB0::execute()
+s32 FieldWaitMovementCommand::execute()
 {
-    FieldClass152E50* list = static_cast<FieldClass152E50*>(owner);
-    FieldClass152430* actor = list->unk7c;
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldActor* actor = list->actor;
 
-    if (actor->unk78 & 8)
+    if (actor->type_flags & FIELD_TYPE_CHARACTER)
     {
-        FieldClass152F00* mover = static_cast<FieldClass152F00*>(actor);
+        FieldCharacterActor* mover = static_cast<FieldCharacterActor*>(actor);
         u32 busy;
         u32 wanted;
 
-        if (!unk20_0)
+        if (!started)
         {
-            if (mover->test_unk204(0x40))
+            if (mover->has_actor_flags(ACTOR_FLAG_IN_EVENT))
             {
-                started_with_0x40 = 1;
+                started_in_event = 1;
             }
             else
             {
-                started_with_0x40 = 0;
+                started_in_event = 0;
             }
         }
 
-        if (!started_with_0x40 && mover->test_unk204(0x40))
+        if (!started_in_event && mover->has_actor_flags(ACTOR_FLAG_IN_EVENT))
         {
-            list->unk78 = 10.0f;
+            list->delay = 10.0f;
             return 0;
         }
 
@@ -1685,7 +1415,7 @@ s32 FieldClass152DB0::execute()
         {
             wanted |= 1;
 
-            if (mover->unk5c4 != 0)
+            if (mover->move_mode != MOVE_MODE_NONE)
             {
                 busy |= 1;
             }
@@ -1695,7 +1425,7 @@ s32 FieldClass152DB0::execute()
         {
             wanted |= 2;
 
-            if (mover->unk5c4 == 2 && mover->test_unk204(0x8000))
+            if (mover->move_mode == MOVE_MODE_FOLLOW && mover->has_actor_flags(ACTOR_FLAG_STEERING))
             {
                 busy |= 2;
             }
@@ -1705,7 +1435,7 @@ s32 FieldClass152DB0::execute()
         {
             wanted |= 4;
 
-            if (!mover->test_unk204(0x20003000))
+            if (!mover->has_actor_flags((ACTOR_FLAG_HIT_OBJECT | ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_PUSHED_OUT)))
             {
                 busy |= 4;
             }
@@ -1715,7 +1445,7 @@ s32 FieldClass152DB0::execute()
         {
             wanted |= 8;
 
-            if (!mover->test_unk204(0x4000))
+            if (!mover->has_actor_flags(ACTOR_FLAG_DEFLECTED))
             {
                 busy |= 8;
             }
@@ -1725,7 +1455,7 @@ s32 FieldClass152DB0::execute()
         {
             wanted |= 0x10;
 
-            const FieldVec4A* motion = &mover->unk180;
+            const FieldVec4A* motion = &mover->displacement;
 
             if (motion->x != 0.0f || motion->y != 0.0f || motion->z != 0.0f)
             {
@@ -1737,21 +1467,21 @@ s32 FieldClass152DB0::execute()
         {
             if (busy != 0)
             {
-                list->unk78 = 1.0f;
+                list->delay = 1.0f;
                 return 0;
             }
         }
         else if (wanted != 0 && busy == wanted)
         {
-            list->unk78 = 1.0f;
+            list->delay = 1.0f;
             return 0;
         }
     }
-    else if (actor->unk78 & 0x2000)
+    else if (actor->type_flags & FIELD_TYPE_TRACK)
     {
-        if (actor->func_002039C0())
+        if (actor->is_moving())
         {
-            list->unk78 = 1.0f;
+            list->delay = 1.0f;
             return 0;
         }
     }
@@ -1759,25 +1489,23 @@ s32 FieldClass152DB0::execute()
     return 1;
 }
 
-bool FieldClass1570D0::func_002039C0() const
+bool FieldTrackActor::is_moving() const
 {
-    return unk2f0;
+    return moving_on_track;
 }
 
 /**
- * @brief Wait for bit zero of the owning actor's state word to clear.
- *
- * Keep the command-list timer at one while waiting.
- * @return Zero while the bit is set, otherwise one.
+ * @brief Wait for the actor's alpha fade to finish, retrying every frame.
+ * @return Zero while the fade runs, otherwise one.
  */
-s32 FieldClass152DD0::execute()
+s32 FieldWaitAlphaFadeCommand::execute()
 {
-    FieldClass152E50* owner = static_cast<FieldClass152E50*>(this->owner);
-    s32 enabled = (owner->unk7c->unk204 & 1) ? 1 : 0;
+    FieldActorCommandList* owner = static_cast<FieldActorCommandList*>(this->owner);
+    s32 enabled = (owner->actor->actor_flags & ACTOR_FLAG_ALPHA_FADING) ? 1 : 0;
 
     if (enabled)
     {
-        owner->unk78 = 1.0f;
+        owner->delay = 1.0f;
         return 0;
     }
 
@@ -1785,41 +1513,41 @@ s32 FieldClass152DD0::execute()
 }
 
 /**
- * @brief Move the w component of the actor's vector at offset 0x50 towards the target over the duration.
+ * @brief Fade the actor's alpha towards the target over the duration, holding ACTOR_FLAG_ALPHA_FADING meanwhile.
  * @return One when complete, otherwise zero.
  */
-s32 FieldClass152DF0::execute()
+s32 FieldAlphaFadeCommand::execute()
 {
-    FieldClass152430* actor = static_cast<FieldClass152E50*>(owner)->unk7c;
-    FieldVec4B value(actor->unk50);
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
+    FieldVec4B value(actor->color);
     float w;
 
-    if (unk2c == 0.0f)
+    if (elapsed == 0.0f)
     {
-        unk20 = value.w;
+        start_alpha = value.w;
     }
 
-    actor->unk204 |= 1;
-    unk2c += g_frame_ticks;
+    actor->actor_flags |= ACTOR_FLAG_ALPHA_FADING;
+    elapsed += g_frame_ticks;
 
-    if (unk28 != 0.0f && !(unk28 <= unk2c))
+    if (duration != 0.0f && !(duration <= elapsed))
     {
-        w = unk20 + (unk2c * (unk1c - unk20)) / unk28;
+        w = start_alpha + (elapsed * (target_alpha - start_alpha)) / duration;
     }
     else
     {
-        w = unk1c;
+        w = target_alpha;
     }
 
     value.w = w;
-    // TODO: the copy's dead stack store says the vector at 0x50 is a FieldVec4B here, but FieldClass150F90 declares it
+    // TODO: the copy's dead stack store says the vector at 0x50 is a FieldVec4B here, but FieldObject declares it
     // FieldVec4A (its constructor's chained assignment needs that).
-    reinterpret_cast<FieldVec4B&>(actor->unk50) = value;
-    actor->func_00204EC0((void*)unk24);
+    reinterpret_cast<FieldVec4B&>(actor->color) = value;
+    actor->apply_blend_mode((void*)blend_arg);
 
-    if (unk28 <= unk2c)
+    if (duration <= elapsed)
     {
-        actor->unk204 &= ~1;
+        actor->actor_flags &= ~ACTOR_FLAG_ALPHA_FADING;
         return 1;
     }
 
@@ -1832,32 +1560,32 @@ s32 FieldClass152DF0::execute()
  * @param word Word passed to the actor callback.
  * @param duration Duration.
  */
-FieldClass152DF0::FieldClass152DF0(float value, u32 word, float duration)
+FieldAlphaFadeCommand::FieldAlphaFadeCommand(float value, u32 word, float duration)
 {
-    unk18 = 0x10013;
-    unk28 = duration;
-    unk2c = 0.0f;
-    unk24 = word;
-    unk1c = value;
+    code = 0x10013;
+    this->duration = duration;
+    elapsed = 0.0f;
+    blend_arg = word;
+    target_alpha = value;
 }
 
 /**
  * @brief Detach the command list's actor and invoke its removal handler.
  * @return Always one.
  */
-s32 FieldClass152E10::execute()
+s32 FieldRemoveActorCommand::execute()
 {
-    func_001DEDF0(g_field_context_ref->context->unk04, static_cast<FieldClass152E50*>(owner)->unk7c);
+    field_detach_and_release(g_field_context_ref->context->object_manager, static_cast<FieldActorCommandList*>(owner)->actor);
     return 1;
 }
 
 /**
- * @brief Store the command's value in the owning list's timer.
+ * @brief Delay the owning command list by the command's frame count.
  * @return Always one.
  */
-s32 FieldClass152E30::execute()
+s32 FieldSetTimerCommand::execute()
 {
-    static_cast<FieldClass152E50*>(owner)->unk78 = unk1c;
+    static_cast<FieldActorCommandList*>(owner)->delay = delay;
     return 1;
 }
 
@@ -1865,16 +1593,16 @@ s32 FieldClass152E30::execute()
  * @brief Test the timer and remaining nodes, ignoring a lone command 0x100AB.
  * @return One when the timer is active or a node other than a lone 0x100AB command remains.
  */
-s32 FieldClass152E50::func_00239880()
+s32 FieldActorCommandList::is_finished()
 {
     s32 count = node_count;
 
     if (1 < count)
     {
-        return FieldClass152FA0::func_00239880();
+        return FieldCommandList::is_finished();
     }
 
-    if (unk78 > 0.0f)
+    if (delay > 0.0f)
     {
         return 1;
     }
@@ -1884,237 +1612,237 @@ s32 FieldClass152E50::func_00239880()
         return 0;
     }
 
-    return static_cast<FieldClass150440*>(reinterpret_cast<FieldClass150060*>(sentinel.next))->unk18 != 0x100AB;
+    return static_cast<FieldCommandNode*>(reinterpret_cast<FieldListLinks*>(sentinel.next))->code != 0x100AB;
 }
 
-inline FieldClass155690::~FieldClass155690()
+inline FieldSoundObject::~FieldSoundObject()
 {
 }
 
-FieldClass1526E0::~FieldClass1526E0()
+FieldActorCommandSound::~FieldActorCommandSound()
 {
 }
 
-FieldClass152710::~FieldClass152710()
+FieldTrackActorSound::~FieldTrackActorSound()
 {
 }
 
 /** @brief Point offset 0x50 at the embedded Lib object, clear state bit 3 and set the handle to -3. */
-void FieldClass152740::func_slot24()
+void FieldPlacedSound::resume()
 {
-    unk50 = &unk60;
-    unk4c_3 = 0;
-    unk24 = -3;
+    emitter = &transform;
+    suspended = 0;
+    handle = -3;
 }
 
-FieldClass152770::~FieldClass152770()
-{
-}
-
-FieldClass152790::~FieldClass152790()
+FieldSetLightMaskCommand::~FieldSetLightMaskCommand()
 {
 }
 
-FieldClass1527B0::~FieldClass1527B0()
+FieldSetPhysicsDelayCommand::~FieldSetPhysicsDelayCommand()
 {
 }
 
-FieldClass1527D0::~FieldClass1527D0()
+FieldSetDrawLayersCommand::~FieldSetDrawLayersCommand()
 {
 }
 
-FieldClass152810::~FieldClass152810()
+FieldSelectModelNodeCommand::~FieldSelectModelNodeCommand()
 {
 }
 
-FieldClass152830::~FieldClass152830()
+FieldPackedBytesCommand::~FieldPackedBytesCommand()
 {
 }
 
-FieldClass152850::~FieldClass152850()
+FieldSetBreakFlagCommand::~FieldSetBreakFlagCommand()
 {
 }
 
-FieldClass152870::~FieldClass152870()
+FieldRestoreTransformCommand::~FieldRestoreTransformCommand()
 {
 }
 
-FieldClass152890::~FieldClass152890()
+FieldSetFaceCellCommand::~FieldSetFaceCellCommand()
 {
 }
 
-FieldClass1528B0::~FieldClass1528B0()
+FieldMoveFaceCoordinatesCommand::~FieldMoveFaceCoordinatesCommand()
 {
 }
 
-FieldClass1528D0::~FieldClass1528D0()
+FieldAttachActorCommand::~FieldAttachActorCommand()
 {
 }
 
-FieldClass1528F0::~FieldClass1528F0()
+FieldSetRightFootCommand::~FieldSetRightFootCommand()
 {
 }
 
-FieldClass152910::~FieldClass152910()
+FieldSetLeftFootCommand::~FieldSetLeftFootCommand()
 {
 }
 
-FieldClass152930::~FieldClass152930()
+FieldQueueIdleAnimationCommand::~FieldQueueIdleAnimationCommand()
 {
 }
 
-FieldClass152950::~FieldClass152950()
+FieldWaitThenReactCommand::~FieldWaitThenReactCommand()
 {
 }
 
-FieldClass152970::~FieldClass152970()
+FieldChangeSoundCommand::~FieldChangeSoundCommand()
 {
 }
 
-FieldClass152990::~FieldClass152990()
+FieldStopSoundCommand::~FieldStopSoundCommand()
 {
 }
 
-FieldClass1529B0::~FieldClass1529B0()
+FieldPlaySoundCommand::~FieldPlaySoundCommand()
 {
 }
 
-FieldClass1529D0::~FieldClass1529D0()
+FieldSetEyeBlendModeCommand::~FieldSetEyeBlendModeCommand()
 {
 }
 
-FieldClass1529F0::~FieldClass1529F0()
+FieldSetFaceMorphCommand::~FieldSetFaceMorphCommand()
 {
 }
 
-FieldClass152A10::~FieldClass152A10()
+FieldFollowObjectCommand::~FieldFollowObjectCommand()
 {
 }
 
-FieldClass152A30::~FieldClass152A30()
+FieldFadeLightIntensityCommand::~FieldFadeLightIntensityCommand()
 {
 }
 
-FieldClass152A50::~FieldClass152A50()
+FieldHoldBodyCommand::~FieldHoldBodyCommand()
 {
 }
 
-FieldClass152A70::~FieldClass152A70()
+FieldBreakNamedActorCommand::~FieldBreakNamedActorCommand()
 {
 }
 
-FieldClass152A90::~FieldClass152A90()
+FieldSelectMotionSetCommand::~FieldSelectMotionSetCommand()
 {
 }
 
-FieldClass152AB0::~FieldClass152AB0()
+FieldLookAtCommand::~FieldLookAtCommand()
 {
 }
 
-FieldClass152AD0::~FieldClass152AD0()
+FieldSetActorFeaturesCommand::~FieldSetActorFeaturesCommand()
 {
 }
 
-FieldClass152AF0::~FieldClass152AF0()
+FieldWaitColorFadeCommand::~FieldWaitColorFadeCommand()
 {
 }
 
-FieldClass152B10::~FieldClass152B10()
+FieldColorFadeCommand::~FieldColorFadeCommand()
 {
 }
 
-FieldClass152B30::~FieldClass152B30()
+FieldWaitLandingCommand::~FieldWaitLandingCommand()
 {
 }
 
-FieldClass152B50::~FieldClass152B50()
+FieldJumpCommand::~FieldJumpCommand()
 {
 }
 
-FieldClass152B70::~FieldClass152B70()
+FieldCloseNearbyDoorCommand::~FieldCloseNearbyDoorCommand()
 {
 }
 
-FieldClass152B90::~FieldClass152B90()
+FieldWaitDoorCommand::~FieldWaitDoorCommand()
 {
 }
 
-FieldClass152BB0::~FieldClass152BB0()
+FieldDriveNearestDoorCommand::~FieldDriveNearestDoorCommand()
 {
 }
 
-FieldClass152BD0::~FieldClass152BD0()
+FieldSetTouchScriptCommand::~FieldSetTouchScriptCommand()
 {
 }
 
-FieldClass152BF0::~FieldClass152BF0()
+FieldSetTalkScriptCommand::~FieldSetTalkScriptCommand()
 {
 }
 
-FieldClass152C10::~FieldClass152C10()
+FieldRestartIdleCommandsCommand::~FieldRestartIdleCommandsCommand()
 {
 }
 
-FieldClass152C30::~FieldClass152C30()
+FieldWaitIdleCommandsCommand::~FieldWaitIdleCommandsCommand()
 {
 }
 
-FieldClass152C50::~FieldClass152C50()
+FieldStartIdleCommandsCommand::~FieldStartIdleCommandsCommand()
 {
 }
 
-FieldClass152C90::~FieldClass152C90()
+FieldSetTrackRepeatModeCommand::~FieldSetTrackRepeatModeCommand()
 {
 }
 
-FieldClass152CB0::~FieldClass152CB0()
+FieldStartTrackCommand::~FieldStartTrackCommand()
 {
 }
 
-FieldClass152CD0::~FieldClass152CD0()
+FieldSetEnemyBehaviorCommand::~FieldSetEnemyBehaviorCommand()
 {
 }
 
-FieldClass152CF0::~FieldClass152CF0()
+FieldScaleCommand::~FieldScaleCommand()
 {
 }
 
-FieldClass152D10::~FieldClass152D10()
+FieldFaceObjectCommand::~FieldFaceObjectCommand()
 {
 }
 
-FieldClass152D30::~FieldClass152D30()
+FieldTurnCommand::~FieldTurnCommand()
 {
 }
 
-FieldClass152D50::~FieldClass152D50()
+FieldSetMoveSpeedCommand::~FieldSetMoveSpeedCommand()
 {
 }
 
-FieldClass152D70::~FieldClass152D70()
+FieldSetPositionCommand::~FieldSetPositionCommand()
 {
 }
 
-FieldClass152D90::~FieldClass152D90()
+FieldSelectEventCommand::~FieldSelectEventCommand()
 {
 }
 
-FieldClass152DB0::~FieldClass152DB0()
+FieldMovementModeCommand::~FieldMovementModeCommand()
 {
 }
 
-FieldClass152DD0::~FieldClass152DD0()
+FieldWaitMovementCommand::~FieldWaitMovementCommand()
 {
 }
 
-FieldClass152DF0::~FieldClass152DF0()
+FieldWaitAlphaFadeCommand::~FieldWaitAlphaFadeCommand()
 {
 }
 
-FieldClass152E10::~FieldClass152E10()
+FieldAlphaFadeCommand::~FieldAlphaFadeCommand()
 {
 }
 
-FieldClass152E30::~FieldClass152E30()
+FieldRemoveActorCommand::~FieldRemoveActorCommand()
+{
+}
+
+FieldSetTimerCommand::~FieldSetTimerCommand()
 {
 }

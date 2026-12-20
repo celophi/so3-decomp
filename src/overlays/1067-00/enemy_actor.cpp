@@ -6,51 +6,49 @@
 #include "vu0.h"
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/1067-00/field_frame.h"
+#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/script_object.h"
 
 /**
- * @brief Test bits of the actor's word at offset 0x204.
+ * @brief Test bits of the actor flags.
  * @param actor Actor to test.
  * @param mask Bits to test.
  * @return One when any bit in mask is set, otherwise zero.
  */
-static inline u8 has_unk204_bits(FieldClass152F00* actor, u32 mask)
+static inline u8 test_actor_flags(FieldCharacterActor* actor, u32 mask)
 {
-    return (actor->unk204 & mask) ? 1 : 0;
-}
-
-extern "C" void func_00235E80(FieldClass152F00* actor);
-
-extern "C" void func_00238530(FieldClass152F00* actor, s32 mode);
-
-/**
- * @brief Mark the actor's third flag, then run the base slot 0x24 handler.
- * @param actor Actor receiver.
- * @param mode Mode passed through to the base handler.
- */
-extern "C" void func_00239940(FieldClass152FE0* actor, s32 mode)
-{
-    actor->unk69f_2 = 1;
-    func_00238530(actor, mode);
-}
-
-/** @brief Destroy the object, clearing the list at unk5d0 first. */
-FieldClass152FE0::~FieldClass152FE0()
-{
-    unk5d0.func_001DD730();
+    return (actor->actor_flags & mask) ? 1 : 0;
 }
 
 /**
- * @brief Set or clear bit 0 of the actor byte at 0x69F.
- * @param actor Actor containing the flag byte.
- * @param enabled Nonzero to set the bit; zero to clear it.
+ * @brief Mark the enemy's script record for writing back, then unload through the base.
+ * @param mode Release mode; the release ring passes zero.
  */
-void func_00239A10(FieldClass152FE0* actor, u32 enabled)
+void FieldEnemyActor::unload(s32 mode)
 {
-    actor->unk69f_0 = enabled;
+    record_write_pending = 1;
+    FieldCharacterActor::unload(mode);
 }
 
-/** List node holding one point, with vtable D_153080 in main data. */
-class FieldClass153080 : public FieldListObject
+/** @brief Release the patrol points, then destroy the enemy. */
+FieldEnemyActor::~FieldEnemyActor()
+{
+    flee_points.release_nodes();
+}
+
+/**
+ * @brief Set whether the enemy ignores contact with the player.
+ * @param actor Enemy to change.
+ * @param enabled Nonzero to ignore contact.
+ */
+void set_enemy_ignores_player(FieldEnemyActor* actor, u32 enabled)
+{
+    actor->ignores_player_contact = enabled;
+}
+
+/** Point an enemy can flee to, with vtable D_153080 in main data. */
+class FieldPatrolPoint : public FieldListObject
 {
 public:
     /**
@@ -67,64 +65,70 @@ public:
     static void operator delete(void* object);
 
     /** @brief Destroy the object. */
-    virtual ~FieldClass153080();
+    virtual ~FieldPatrolPoint();
 
     u8 unk14[0xC];
     FieldVec4A point;
 };
 
 /**
- * @brief Store three supplied floats and replace the actor's point list.
- * @param actor Actor receiving the points.
- * @param first Value for the float at 0x680.
- * @param second Value for the float at 0x688.
- * @param third Value for the float at 0x68C.
- * @param count Number of three-word integer points.
- * @param points Integer points converted to vectors.
+ * @brief Set the enemy's flee range and timing and replace the points it flees to.
+ * @param actor Enemy to set up.
+ * @param sight_range Distance from the player within which the enemy flees.
+ * @param chase_interval Ticks between looks at the player.
+ * @param chase_speed Flee speed.
+ * @param count Number of points.
+ * @param points Points as three integer words each.
  */
-void func_00239A30(FieldClass152FE0* actor, float first, float second, float third, s32 count, const u32* points)
+void set_flee_points(FieldEnemyActor* actor, float sight_range, float chase_interval, float chase_speed, s32 count,
+                    const u32* points)
 {
-    actor->unk5d0.func_001DD730();
-    actor->unk680 = first;
-    actor->unk688 = second;
-    actor->unk68c = third;
+    actor->flee_points.release_nodes();
+    actor->sight_range = sight_range;
+    actor->chase_interval = chase_interval;
+    actor->chase_speed = chase_speed;
 
     for (s32 i = 0; i < count; i++)
     {
-        FieldClass153080* node = new FieldClass153080;
+        FieldPatrolPoint* node = new FieldPatrolPoint;
         node->point.x = (s32)points[0];
         node->point.y = (s32)points[1];
         node->point.z = (s32)points[2];
         points += 3;
-        actor->unk5d0.append_node(node, LibUpdateList::DEFAULT_NODE_KIND);
+        actor->flee_points.append_node(node, LibUpdateList::DEFAULT_NODE_KIND);
     }
 }
 
 /**
- * @brief Copy the actor's position and store three supplied floats.
- * @param actor Actor containing the vector and float fields.
- * @param first Value for the float at 0x680.
- * @param second Value for the float at 0x688.
- * @param third Value for the float at 0x68C.
+ * @brief Make the enemy's current position its home and set its chase range and timing.
+ * @param actor Enemy to set up.
+ * @param sight_range Distance from home within which the enemy chases the player.
+ * @param chase_interval Ticks between looks at the player.
+ * @param chase_speed Chase speed.
  */
-void func_00239B60(FieldClass152FE0* actor, float first, float second, float third)
+void set_chase_home(FieldEnemyActor* actor, float sight_range, float chase_interval, float chase_speed)
 {
-    actor->unk650.set(actor->unk20);
-    actor->unk680 = first;
-    actor->unk688 = second;
-    actor->unk68c = third;
+    actor->home.set(actor->position);
+    actor->sight_range = sight_range;
+    actor->chase_interval = chase_interval;
+    actor->chase_speed = chase_speed;
 }
 
-s32 func_00239B80(void* object, s32 key)
+/**
+ * @brief Load the enemy's alternative models.
+ * @param key Resource key.
+ * @return 1 when they load; otherwise 0.
+ */
+s32 FieldEnemyActor::load_resource(s32 key)
 {
-    return func_002351F0(object, key) != 0;
+    return FieldCharacterActor::load_resource(key) != 0;
 }
 
-/** One of the two nearest listed actors behind the receiver, kept while searching. */
-struct FieldNearActor20
+/** One of the two nearest patrol points away from the player, kept while searching. */
+struct FieldFleeCandidate
 {
     float distance;
-    FieldClass152430* actor;
+    FieldPatrolPoint* point;
     FieldVec4B offset;
 };
 
@@ -134,7 +138,7 @@ struct FieldNearActor20
  * @param node Current node.
  * @return True at the sentinel.
  */
-static inline bool at_sentinel(const FieldClass1502A0* list, const LibListSentinel* node)
+static inline bool at_sentinel(const FieldUpdateList* list, const LibListSentinel* node)
 {
     return (&list->sentinel == node) ? true : false;
 }
@@ -154,9 +158,9 @@ static inline void reset_unit(FieldVec4A* out)
  * @param actor Actor to read.
  * @return Position.
  */
-static inline const FieldVec4B& actor_position(const FieldClass152FE0* actor)
+static inline const FieldVec4B& actor_position(const FieldEnemyActor* actor)
 {
-    return reinterpret_cast<const FieldVec4B&>(actor->unk20);
+    return reinterpret_cast<const FieldVec4B&>(actor->position);
 }
 
 /**
@@ -174,65 +178,64 @@ static inline float offset_length(const FieldVec4A& offset)
 }
 
 /**
- * @brief Chase or flee the player while it is within range, otherwise run FieldClass152F00's movement.
- * @param actor Actor receiver.
+ * @brief Chase or flee the player while it is within range, otherwise run FieldCharacterActor's movement.
  */
-extern "C" void func_00239BA0(FieldClass152FE0* actor)
+void FieldEnemyActor::step_motion()
 {
-    FieldVec4B velocity;
+    FieldVec4B move;
 
-    if (actor->unk5cd_2 && (!actor->unk5cd_3 || !actor->unk5cd_4))
+    if (is_streamed && (!load_requested || !load_finished))
     {
         return;
     }
 
-    if (((ResidentHudSection1B4*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4))->unk1bc > 0)
+    if (((FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4))->fixed.enemies_halted > 0)
     {
         const FieldVec4A* still = &FieldVec4A(0.0f);
-        velocity.set(*still);
-        actor->unk1c0 = reinterpret_cast<const FieldVec4A&>(velocity);
-        reinterpret_cast<FieldVec4B&>(actor->unk190) = actor->func_00202CF0(velocity, 0) - reinterpret_cast<const FieldVec4B&>(actor->unk180);
+        move.set(*still);
+        velocity = reinterpret_cast<const FieldVec4A&>(move);
+        reinterpret_cast<FieldVec4B&>(correction) = move_by_velocity(move, 0) - reinterpret_cast<const FieldVec4B&>(displacement);
         return;
     }
 
     ResidentContext* context = g_field_context_ref->context;
 
-    if (context->unk38->unk4c8_0)
+    if (context->script->event_active)
     {
-        func_00235E80(actor);
+        FieldCharacterActor::step_motion();
         return;
     }
 
-    FieldClass152350* player = static_cast<FieldClass152350*>(context->unk18);
+    FieldPlayerActor* player = context->player;
     u8 active = 0;
 
-    if (actor->unk69d && player->unk638 <= 0.0f)
+    if (behavior && player->repel_time <= 0.0f)
     {
-        u8 busy = has_unk204_bits(player, 0x200);
+        u8 busy = test_actor_flags(player, ACTOR_FLAG_ON_EDGE);
 
         if (!busy)
         {
-            if ((actor->unk684 -= field_frame_ticks()) <= 0.0f)
+            if ((chase_timer -= field_frame_ticks()) <= 0.0f)
             {
-                actor->unk660.set(player->unk20);
-                actor->unk684 = actor->unk688;
+                last_player_position.set(player->position);
+                chase_timer = chase_interval;
 
-                switch (actor->unk69d)
+                switch (behavior)
                 {
-                case 1:
-                    velocity = actor->unk660 - actor->unk650;
+                case ENEMY_BEHAVIOR_CHASE:
+                    move = last_player_position - home;
                     break;
-                case 2:
-                    velocity = actor->unk660 - reinterpret_cast<const FieldVec4B&>(actor->unk20);
+                case ENEMY_BEHAVIOR_FLEE:
+                    move = last_player_position - reinterpret_cast<const FieldVec4B&>(position);
                     break;
                 }
 
-                if (field_vector_length(reinterpret_cast<const FieldVec4A&>(velocity)) <= actor->unk680)
+                if (field_vector_length(reinterpret_cast<const FieldVec4A&>(move)) <= sight_range)
                 {
-                    if (actor->unk5c4 != 4)
+                    if (move_mode != MOVE_MODE_CHASE)
                     {
-                        actor->unk69e = actor->unk5c4;
-                        actor->unk5c4 = 4;
+                        idle_move_mode = move_mode;
+                        move_mode = MOVE_MODE_CHASE;
                     }
 
                     active = 1;
@@ -245,69 +248,69 @@ extern "C" void func_00239BA0(FieldClass152FE0* actor)
         }
     }
 
-    if (!active && actor->unk5c4 == 4)
+    if (!active && move_mode == MOVE_MODE_CHASE)
     {
-        actor->unk5c4 = actor->unk69e;
+        move_mode = idle_move_mode;
     }
 
-    if (actor->unk5c4 != 4)
+    if (move_mode != MOVE_MODE_CHASE)
     {
-        func_00235E80(actor);
+        FieldCharacterActor::step_motion();
         return;
     }
 
-    actor->unk170 = actor->unk20;
-    reset_unit(&actor->unk190);
+    previous_position = position;
+    reset_unit(&correction);
     const FieldVec4A* zero = &FieldVec4A(0.0f);
-    velocity.set(*zero);
+    move.set(*zero);
 
-    switch (actor->unk69d)
+    switch (behavior)
     {
-    case 1:
+    case ENEMY_BEHAVIOR_CHASE:
     {
-        velocity = actor->unk660 - actor_position(actor);
+        move = last_player_position - actor_position(this);
 
-        if (offset_length(reinterpret_cast<const FieldVec4A&>(velocity)) < 50.0f)
+        if (offset_length(reinterpret_cast<const FieldVec4A&>(move)) < 50.0f)
         {
             const FieldVec4A* stop = &FieldVec4A(0.0f);
-            velocity.set(*stop);
+            move.set(*stop);
         }
         else
         {
-            velocity.w = 1.0f;
-            func_004CF640(&velocity.x);
-            velocity *= actor->unk68c;
+            move.w = 1.0f;
+            lib_normalize4(&move.x);
+            move *= chase_speed;
         }
 
         break;
     }
-    case 2:
-        if (actor->unk5d0.node_count)
+    case ENEMY_BEHAVIOR_FLEE:
+        if (flee_points.node_count)
         {
-            FieldNearActor20 nearest[2];
-            LibListSentinel* node = &actor->unk5d0.sentinel;
+            FieldFleeCandidate nearest[2];
+            LibListSentinel* node = &flee_points.sentinel;
 
             for (s32 i = 0; i < 2; i++)
             {
                 nearest[i].distance = 3.4028235e38f;
-                nearest[i].actor = 0;
+                nearest[i].point = 0;
             }
 
             FieldVec4B to_player;
-            to_player = actor->unk660 - reinterpret_cast<const FieldVec4B&>(actor->unk20);
+            to_player = last_player_position - reinterpret_cast<const FieldVec4B&>(position);
 
             for (;;)
             {
                 node = node->next;
 
-                if (at_sentinel(&actor->unk5d0, node))
+                if (at_sentinel(&flee_points, node))
                 {
                     break;
                 }
 
-                FieldClass152430* other = reinterpret_cast<FieldClass152430*>(node);
+                FieldPatrolPoint* other = reinterpret_cast<FieldPatrolPoint*>(node);
                 FieldVec4B offset;
-                offset = reinterpret_cast<const FieldVec4B&>(other->unk20) - reinterpret_cast<const FieldVec4B&>(actor->unk20);
+                offset = reinterpret_cast<const FieldVec4B&>(other->point) - reinterpret_cast<const FieldVec4B&>(position);
 
                 if (dot_xyz(offset, to_player) <= 0.0f)
                 {
@@ -318,7 +321,7 @@ extern "C" void func_00239BA0(FieldClass152FE0* actor)
                         if (!(nearest[i].distance <= distance))
                         {
                             nearest[i].distance = distance;
-                            nearest[i].actor = other;
+                            nearest[i].point = other;
                             nearest[i].offset.set(offset);
                             break;
                         }
@@ -330,7 +333,7 @@ extern "C" void func_00239BA0(FieldClass152FE0* actor)
 
             for (s32 i = 0; i < 2; i++)
             {
-                if (!nearest[i].actor)
+                if (!nearest[i].point)
                 {
                     break;
                 }
@@ -346,7 +349,7 @@ extern "C" void func_00239BA0(FieldClass152FE0* actor)
                 {
                     if (!(nearest[0].distance <= nearest[1].distance))
                     {
-                        FieldNearActor20 swap;
+                        FieldFleeCandidate swap;
                         swap = nearest[0];
                         nearest[0] = nearest[1];
                         nearest[1] = swap;
@@ -367,64 +370,63 @@ extern "C" void func_00239BA0(FieldClass152FE0* actor)
                     pick = 0;
                 }
 
-                velocity.set(nearest[pick].offset);
-                velocity.w = 1.0f;
-                func_004CF640(&velocity.x);
-                velocity *= actor->unk68c;
+                move.set(nearest[pick].offset);
+                move.w = 1.0f;
+                lib_normalize4(&move.x);
+                move *= chase_speed;
             }
         }
 
-        if (field_vector_length(reinterpret_cast<const FieldVec4A&>(velocity)) == 0.0f)
+        if (field_vector_length(reinterpret_cast<const FieldVec4A&>(move)) == 0.0f)
         {
-            velocity = reinterpret_cast<const FieldVec4B&>(actor->unk20) - actor->unk660;
-            velocity.w = 1.0f;
-            func_004CF640(&velocity.x);
-            velocity *= actor->unk68c;
+            move = reinterpret_cast<const FieldVec4B&>(position) - last_player_position;
+            move.w = 1.0f;
+            lib_normalize4(&move.x);
+            move *= chase_speed;
         }
 
         break;
     }
 
-    if (!has_unk204_bits(actor, 2))
+    if (!test_actor_flags(this, ACTOR_FLAG_FLYING))
     {
-        velocity.y = 0.0f;
+        move.y = 0.0f;
     }
 
-    reinterpret_cast<FieldVec4B&>(actor->unk1c0) = velocity;
-    reinterpret_cast<FieldVec4B&>(actor->unk190) = actor->func_00202CF0(velocity, 0) - reinterpret_cast<const FieldVec4B&>(actor->unk180);
+    reinterpret_cast<FieldVec4B&>(velocity) = move;
+    reinterpret_cast<FieldVec4B&>(correction) = move_by_velocity(move, 0) - reinterpret_cast<const FieldVec4B&>(displacement);
 }
 
 /**
  * @brief Update the actor, then while it can act: write its pending key and level back to its script record
  * once, and mark its animation.
  */
-void FieldClass152FE0::update()
+void FieldEnemyActor::update()
 {
-    FieldClass152F00::update();
+    FieldCharacterActor::update();
 
-    if (func_002377D0(this) && unk7c != 0 && !unk3bb_0)
+    if (update_unless_paused() && scene != 0 && !motions_pending)
     {
-        if (unk69f_2 && unk69f_1)
+        if (record_write_pending && battle_set)
         {
-            unk69f_2 = 0;
+            record_write_pending = 0;
 
-            u32* record = const_cast<u32*>(func_0020EF20(
-                reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38), unk200, 0x38));
+            u32* record = const_cast<u32*>(g_field_context_ref->context->script->find_next_record(touch_script, 0x38));
 
             if (record != 0)
             {
-                record[1] = (record[1] & 0xFFFF0000) | (u16)unk690;
-                record[2] = (record[2] & 0xFFFFFF) | (unk69c << 24);
+                record[1] = (record[1] & 0xFFFF0000) | (u16)battle_group;
+                record[2] = (record[2] & 0xFFFFFF) | (battle_kind << 24);
             }
         }
 
-        if (unk3a0 != 0)
+        if (motion_list != 0)
         {
-            unk3a0->unkb4 |= 0x200;
+            motion_list->flags |= 0x200;
         }
     }
 }
 
-FieldClass153080::~FieldClass153080()
+FieldPatrolPoint::~FieldPatrolPoint()
 {
 }

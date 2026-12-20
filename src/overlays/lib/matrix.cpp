@@ -67,9 +67,9 @@ struct LibTrigQuotients
     s32 sine_half_turns;
 } __attribute__((aligned(16)));
 
-extern "C" LibTrigTable D_0050CC80;
-extern "C" LibTrigQuotients D_0050CD10;
-extern "C" LibTrigQuotients D_0050CD00;
+extern LibTrigTable D_0050CC80;
+extern LibTrigQuotients D_0050CD10;
+extern LibTrigQuotients D_0050CD00;
 
 /** Packed scalar quotient lane written by VU0 range reduction. */
 struct LibScalarTrigQuotient
@@ -77,10 +77,10 @@ struct LibScalarTrigQuotient
     u32 unk00[3];
     s32 half_turns;
 } __attribute__((aligned(16)));
-extern "C" LibScalarTrigQuotient D_0050CCF0;
-extern "C" LibScalarTrigQuotient D_0050CCD0;
-extern "C" LibScalarTrigQuotient D_0050CCE0;
-extern "C" LibScalarTrigQuotient D_0050CCC0;
+extern LibScalarTrigQuotient D_0050CCF0;
+extern LibScalarTrigQuotient D_0050CCD0;
+extern LibScalarTrigQuotient D_0050CCE0;
+extern LibScalarTrigQuotient D_0050CCC0;
 
 #define LIB_FLOAT_BITS_ONE 0x3F800000
 #define LIB_FLOAT_BITS_MINUS_ONE 0xBF800000
@@ -92,7 +92,7 @@ extern "C" LibScalarTrigQuotient D_0050CCC0;
  * @param y Second angle in radians.
  * @param z Third angle in radians.
  */
-void func_004CA090(FieldVec4A* output, float x, float y, float z)
+void lib_sine3(FieldVec4A* output, float x, float y, float z)
 {
     // TODO: Same shape as func_004CD2C0 (signs as float bit patterns, `!!` odd tests).
     union
@@ -126,17 +126,16 @@ void func_004CA090(FieldVec4A* output, float x, float y, float z)
 
 /**
  * @brief Find the squared distance from a point to a segment and the fraction along it of the closest point.
- * @param segment Aligned segment: start, then axis.
  * @param point Aligned point.
  * @param fraction Receives the fraction along the axis, clamped to [0, 1].
  * @return The squared distance.
  */
-extern "C" float func_004CA180(const LibVector4* segment, const LibVector4* point, float* fraction)
+float LibVector4::func_004CA180(const LibVector4* point, float* fraction) const
 {
     LibVector4 projection;
     LibVector4 length;
 
-    vu0_segment_project_start(point, segment, segment + 1);
+    vu0_segment_project_start(point, this, this + 1);
     vu0_segment_store_dot(&projection);
 
     if (projection.x <= 0.0f)
@@ -168,14 +167,12 @@ extern "C" float func_004CA180(const LibVector4* segment, const LibVector4* poin
 
 /**
  * @brief Find the squared distance between two segments and the fractions along them of the closest points.
- * @param first Aligned first segment: start, then axis.
  * @param second Aligned second segment: start, then axis.
  * @param first_fraction Receives the fraction along the first segment.
  * @param second_fraction Receives the fraction along the second segment.
  * @return The squared distance.
  */
-extern "C" float func_004CA270(const LibVector4* first, const LibVector4* second, float* first_fraction,
-                               float* second_fraction)
+float LibVector4::func_004CA270(const LibVector4* second, float* first_fraction, float* second_fraction) const
 {
     LibVector4 offset;
 
@@ -191,9 +188,9 @@ extern "C" float func_004CA270(const LibVector4* first, const LibVector4* second
     float distance;
     float temp;
 
-    const LibVector4* first_axis = first + 1;
+    const LibVector4* first_axis = this + 1;
     const LibVector4* second_axis = second + 1;
-    vu0_segment_pair_dots(first, second, first_axis, second_axis);
+    vu0_segment_pair_dots(this, second, first_axis, second_axis);
     vu0_segment_pair_store_offset(&offset);
     a00 = vu0_read_vf12_x();
     a01 = vu0_read_vf14_x();
@@ -554,30 +551,29 @@ extern "C" float func_004CA270(const LibVector4* first, const LibVector4* second
 /**
  * @brief Test an oriented box against a projection volume with separating axes: the volume's depth range and side
  *        planes, the box's own axes, and the cross products of both sets of axes.
- * @param volume Projection volume.
  * @param box Oriented box.
  * @return Zero when an axis separates them, else one.
  */
-extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox* box)
+s32 LibProjectionVolume::func_004CAB20(const LibCullBox* box) const
 {
     LibVector4 rows[4];
     float low;
     float high;
     float limit;
 
-    vu0_box_cull_step0(box, volume);
+    vu0_box_cull_step0(box, this);
     vu0_box_cull_step1(box->axes, &box->half_extents);
-    vu0_box_cull_step2(&volume->z_axis);
-    vu0_box_cull_step3(rows, &volume->x_axis, &volume->near_half_width);
-    limit = volume->near_distance;
+    vu0_box_cull_step2(&z_axis);
+    vu0_box_cull_step3(rows, &x_axis, &near_half_width);
+    limit = near_distance;
 
-    if (rows[0].z + rows[1].x < limit || !((high = rows[0].z - rows[1].x) <= volume->far_distance))
+    if (rows[0].z + rows[1].x < limit || !((high = rows[0].z - rows[1].x) <= far_distance))
     {
         return 0;
     }
 
     vu0_box_cull_step4();
-    limit = volume->unk54;
+    limit = unk54;
     vu0_box_cull_step5(rows);
 
     if (rows[1].x + rows[0].x < limit || !(rows[1].x <= rows[0].x))
@@ -593,8 +589,8 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
         return 0;
     }
 
-    vu0_box_cull_step8(&volume->y_axis);
-    limit = volume->unk58;
+    vu0_box_cull_step8(&y_axis);
+    limit = unk58;
     vu0_box_cull_step9(rows);
 
     if (rows[1].y + rows[0].x < limit || !(rows[1].y <= rows[0].x))
@@ -617,12 +613,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[0].x + rows[3].x < low || !(rows[0].x - rows[3].x <= high))
@@ -635,12 +631,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[0].y + rows[3].y < low || !(rows[0].y - rows[3].y <= high))
@@ -653,12 +649,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[0].z + rows[3].z < low || !(rows[0].z - rows[3].z <= high))
@@ -674,12 +670,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[0].x + rows[3].x < low || !(rows[0].x - rows[3].x <= high))
@@ -692,12 +688,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[0].y + rows[3].y < low || !(rows[0].y - rows[3].y <= high))
@@ -710,12 +706,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[0].z + rows[3].z < low || !(rows[0].z - rows[3].z <= high))
@@ -731,12 +727,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[2].x + rows[3].x < low || !(rows[2].x - rows[3].x <= high))
@@ -749,12 +745,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[2].y + rows[3].y < low || !(rows[2].y - rows[3].y <= high))
@@ -767,12 +763,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[2].z + rows[3].z < low || !(rows[2].z - rows[3].z <= high))
@@ -788,12 +784,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[2].x + rows[3].x < low || !(rows[2].x - rows[3].x <= high))
@@ -806,12 +802,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[2].y + rows[3].y < low || !(rows[2].y - rows[3].y <= high))
@@ -824,12 +820,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[2].z + rows[3].z < low || !(rows[2].z - rows[3].z <= high))
@@ -845,12 +841,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[2].x + rows[3].x < low || !(rows[2].x - rows[3].x <= high))
@@ -863,12 +859,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[2].y + rows[3].y < low || !(rows[2].y - rows[3].y <= high))
@@ -881,12 +877,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[2].z + rows[3].z < low || !(rows[2].z - rows[3].z <= high))
@@ -902,12 +898,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[2].x + rows[3].x < low || !(rows[2].x - rows[3].x <= high))
@@ -920,12 +916,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[2].y + rows[3].y < low || !(rows[2].y - rows[3].y <= high))
@@ -938,12 +934,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[2].z + rows[3].z < low || !(rows[2].z - rows[3].z <= high))
@@ -959,12 +955,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[2].x + rows[3].x < low || !(rows[2].x - rows[3].x <= high))
@@ -977,12 +973,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[2].y + rows[3].y < low || !(rows[2].y - rows[3].y <= high))
@@ -995,12 +991,12 @@ extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox
 
     if (low < 0.0f)
     {
-        low *= volume->far_near_ratio;
+        low *= far_near_ratio;
     }
 
     if (!(high <= 0.0f))
     {
-        high *= volume->far_near_ratio;
+        high *= far_near_ratio;
     }
 
     if (rows[2].z + rows[3].z < low || !(rows[2].z - rows[3].z <= high))
@@ -1183,14 +1179,14 @@ void lib_matrix_look_at(LibMatrix44Value* output, const FieldVec4B* position, co
     vu0_multiply_matrix(output, &basis, &rotation);
 }
 
-extern "C" LibTrigQuotients D_0050CD20;
+extern LibTrigQuotients D_0050CD20;
 
 /**
  * @brief Evaluate the degree-nine VU0 tangent: sine over cosine of one angle.
  * @param angle Angle in radians.
  * @return Approximated tangent.
  */
-extern "C" float func_004CC070(float angle)
+float func_004CC070(float angle)
 {
     D_0050CC80.phase.angle = angle;
     vu0_sincos_load_degree9(&D_0050CC80);
@@ -1232,7 +1228,7 @@ extern "C" float func_004CC070(float angle)
  * @param angle Angle in radians.
  * @param output Aligned vector receiving cosine in z and sine in w; x and y retain shared polynomial coefficients.
  */
-extern "C" void lib_compute_sine_cosine_pair(float angle, LibVector4* output)
+void lib_compute_sine_cosine_pair(float angle, LibVector4* output)
 {
     D_0050CC80.phase.angle = angle;
     vu0_sincos_load(&D_0050CC80);
@@ -1273,7 +1269,7 @@ extern "C" void lib_compute_sine_cosine_pair(float angle, LibVector4* output)
  * @param output Aligned vector receiving cosine in z and sine in w; x and y retain shared polynomial coefficients.
  * @param angle Angle in radians.
  */
-extern "C" void lib_compute_sine_cosine_pair_degree9(LibVector4* output, float angle)
+void lib_compute_sine_cosine_pair_degree9(LibVector4* output, float angle)
 {
     D_0050CC80.phase.angle = angle;
     vu0_sincos_load_degree9(&D_0050CC80);
@@ -1314,7 +1310,7 @@ extern "C" void lib_compute_sine_cosine_pair_degree9(LibVector4* output, float a
  * @param angle Angle in radians.
  * @return Approximated cosine.
  */
-extern "C" float lib_cosine(float angle)
+float lib_cosine(float angle)
 {
     D_0050CC80.phase.angle = angle;
     vu0_cosine_load(&D_0050CC80);
@@ -1343,7 +1339,7 @@ extern "C" float lib_cosine(float angle)
  * @param angle Angle in radians.
  * @return Approximated cosine.
  */
-extern "C" float lib_cosine_degree9(float angle)
+float lib_cosine_degree9(float angle)
 {
     D_0050CC80.phase.angle = angle;
     vu0_sincos_load_degree9(&D_0050CC80);
@@ -1372,7 +1368,7 @@ extern "C" float lib_cosine_degree9(float angle)
  * @param angle Angle in radians.
  * @return Approximated sine.
  */
-extern "C" float lib_sine(float angle)
+float lib_sine(float angle)
 {
     D_0050CC80.phase.angle = angle;
     vu0_sine_load(&D_0050CC80);
@@ -1401,7 +1397,7 @@ extern "C" float lib_sine(float angle)
  * @param angle Angle in radians.
  * @return Approximated sine.
  */
-extern "C" float lib_sine_degree9(float angle)
+float lib_sine_degree9(float angle)
 {
     D_0050CC80.phase.angle = angle;
     vu0_sine_load_degree9(&D_0050CC80);
@@ -1427,15 +1423,14 @@ extern "C" float lib_sine_degree9(float angle)
 
 /**
  * @brief Compute dot(point - origin, direction) over the xyz components.
- * @param point Aligned point vector.
  * @param direction Aligned vector supplying the dot-product coefficients.
  * @param origin Aligned vector subtracted from point.
  * @return The xyz dot product.
  */
-extern "C" float lib_dot_point_offset(const LibVector4* point, const LibVector4* direction, const LibVector4* origin)
+float LibVector4::lib_dot_point_offset(const LibVector4* direction, const LibVector4* origin) const
 {
     LibVector4 result;
-    vu0_dot_offset_xyz(&result, point, direction, origin);
+    vu0_dot_offset_xyz(&result, this, direction, origin);
     return result.x;
 }
 
@@ -1447,7 +1442,7 @@ extern "C" float lib_dot_point_offset(const LibVector4* point, const LibVector4*
  * @param first Second point.
  * @param second Third point.
  */
-extern "C" void func_004CC7A0(float* plane, const float* origin, const float* first, const float* second)
+void lib_plane_from_points(float* plane, const float* origin, const float* first, const float* second)
 {
     float u[3];
     float v[3];
@@ -1472,7 +1467,7 @@ extern "C" void func_004CC7A0(float* plane, const float* origin, const float* fi
  * @param direction Projection direction; its xyz dot product with the plane normal must be nonzero.
  * @param plane Plane equation coefficients (normal.x, normal.y, normal.z, offset).
  */
-extern "C" void lib_build_directional_shadow_matrix(LibMatrix44Value* output, const FieldVec4A* direction, const FieldVec4A* plane)
+void lib_build_directional_shadow_matrix(LibMatrix44Value* output, const FieldVec4A* direction, const FieldVec4A* plane)
 {
     float inverse_dot = 1.0f / (direction->x * plane->x + direction->y * plane->y + direction->z * plane->z);
     float scaled_x = direction->x * inverse_dot;
@@ -1504,7 +1499,7 @@ extern "C" void lib_build_directional_shadow_matrix(LibMatrix44Value* output, co
  * @param light Homogeneous light vector; w distinguishes a point from a direction.
  * @param plane Plane equation coefficients (normal.x, normal.y, normal.z, offset).
  */
-extern "C" void lib_build_projective_shadow_matrix(LibMatrix44Value* output, const FieldVec4A* light, const FieldVec4A* plane)
+void lib_build_projective_shadow_matrix(LibMatrix44Value* output, const FieldVec4A* light, const FieldVec4A* plane)
 {
     float x_product = light->x * plane->x;
     float y_product = light->y * plane->y;
@@ -1531,15 +1526,14 @@ extern "C" void lib_build_projective_shadow_matrix(LibMatrix44Value* output, con
 
 /**
  * @brief Compute the inverse-rotated positive z direction of a unit quaternion.
- * @param quaternion Unit quaternion to evaluate.
  * @param output Vector receiving the direction in xyz and 1 in w.
  */
-extern "C" void lib_quaternion_inverse_z_direction(const FieldVec4B* quaternion, FieldVec4A* output)
+void FieldVec4B::lib_quaternion_inverse_z_direction(FieldVec4A* output) const
 {
-    float x = quaternion->x;
-    float y = quaternion->y;
-    output->x = 2.0f * (x * quaternion->z - quaternion->w * y);
-    output->y = 2.0f * (quaternion->y * quaternion->z + quaternion->w * quaternion->x);
+    float x = this->x;
+    float y = this->y;
+    output->x = 2.0f * (x * z - w * y);
+    output->y = 2.0f * (this->y * z + w * this->x);
     output->z = 1.0f - 2.0f * (x * x + y * y);
     output->w = 1.0f;
 }
@@ -1550,7 +1544,7 @@ extern "C" void lib_quaternion_inverse_z_direction(const FieldVec4B* quaternion,
  * @param target Target position measured from the origin.
  * @param z_angle Rotation about z in radians.
  */
-extern "C" void lib_quaternion_from_direction_xz(float* output, const LibVector4* target, float z_angle)
+void lib_quaternion_from_direction_xz(float* output, const LibVector4* target, float z_angle)
 {
     LibVector4 angles;
     angles.x = 0.0f;
@@ -1570,7 +1564,7 @@ extern "C" void lib_quaternion_from_direction_xz(float* output, const LibVector4
  * @param near_plane Near-plane distance; must differ from far_plane.
  * @param far_plane Far-plane distance.
  */
-extern "C" void lib_compute_perspective_fog_coefficients(float* offset, float* reciprocal_scale, float far_factor, float near_factor,
+void lib_compute_perspective_fog_coefficients(float* offset, float* reciprocal_scale, float far_factor, float near_factor,
                                                         float near_plane, float far_plane)
 {
     float plane_span = far_plane - near_plane;
@@ -1580,10 +1574,9 @@ extern "C" void lib_compute_perspective_fog_coefficients(float* offset, float* r
 
 /**
  * @brief Extract a quaternion after mapping each matrix row from (x, y, z) to (x, -z, y).
- * @param source Source matrix.
  * @param output Destination quaternion.
  */
-extern "C" void func_004CCCF0(const LibMatrix44Value* source, FieldVec4B* output)
+void LibMatrix44Value::func_004CCCF0(FieldVec4B* output) const
 {
     LibMatrix44Value converted;
     ((unsigned __int128*)&converted)[0] = 0;
@@ -1592,15 +1585,15 @@ extern "C" void func_004CCCF0(const LibMatrix44Value* source, FieldVec4B* output
     ((unsigned __int128*)&converted)[3] = 0;
     FieldVec4A& row1 = matrix_row_vector(converted, 1);
     FieldVec4A& row2 = matrix_row_vector(converted, 2);
-    converted.m[0][0] = source->m[0][0];
-    row1.x = source->m[1][0];
-    row2.x = source->m[2][0];
-    converted.m[0][1] = -source->m[0][2];
-    row1.y = -source->m[1][2];
-    row2.y = -source->m[2][2];
-    converted.m[0][2] = source->m[0][1];
-    row1.z = source->m[1][1];
-    row2.z = source->m[2][1];
+    converted.m[0][0] = m[0][0];
+    row1.x = m[1][0];
+    row2.x = m[2][0];
+    converted.m[0][1] = -m[0][2];
+    row1.y = -m[1][2];
+    row2.y = -m[2][2];
+    converted.m[0][2] = m[0][1];
+    row1.z = m[1][1];
+    row2.z = m[2][1];
     converted.m[3][3] = 1.0f;
     lib_matrix_to_quaternion(output, &converted);
 }
@@ -1610,7 +1603,7 @@ extern "C" void func_004CCCF0(const LibMatrix44Value* source, FieldVec4B* output
  * @param value Polynomial argument.
  * @return Polynomial approximation to exp(value).
  */
-extern "C" float func_004CCD90(float value)
+float func_004CCD90(float value)
 {
     float squared = value * value;
     float cubed = squared * value;
@@ -1620,42 +1613,37 @@ extern "C" float func_004CCD90(float value)
     return (fifth_term + result) + (1.0f / 720.0f) * (cubed * cubed);
 }
 
-extern "C" void func_004CCEE0(FieldVec4B* output, const FieldVec4B* from, const FieldVec4B* to, float t);
-
 /**
  * @brief Interpolate a rotation curve segment: slerp the keys and the control rotations, then slerp those two by
  *        2t(1 - t).
- * @param output Receives the rotation.
  * @param from Rotation at the start of the segment.
  * @param to Rotation at the end of the segment.
  * @param from_control Control rotation of the start key.
  * @param to_control Control rotation of the end key.
  * @param t Position in the segment, zero to one.
  */
-extern "C" void func_004CCE10(FieldVec4B* output, const FieldVec4B* from, const FieldVec4B* to, const FieldVec4B* from_control, const FieldVec4B* to_control,
-                              float t)
+void FieldVec4B::func_004CCE10(const FieldVec4B* from, const FieldVec4B* to, const FieldVec4B* from_control, const FieldVec4B* to_control, float t)
 {
     FieldVec4B keys;
     FieldVec4B controls;
 
-    func_004CCEE0(&keys, from, to, t);
+    keys.func_004CCEE0(from, to, t);
     float weight = 2.0f * (1.0f - t) * t;
     vu0_quaternion_norm_finish(&keys);
-    func_004CCEE0(&controls, from_control, to_control, t);
+    controls.func_004CCEE0(from_control, to_control, t);
     vu0_quaternion_norm_finish(&controls);
-    func_004CCEE0(output, &keys, &controls, weight);
-    vu0_quaternion_norm_finish(output);
+    func_004CCEE0(&keys, &controls, weight);
+    vu0_quaternion_norm_finish(this);
 }
 
 /**
  * @brief Start a spherical interpolation between two rotations (linear when they're within about 18 degrees of
  *        parallel); the result is left in vf16 with its normalization pending in Q, for vu0_quaternion_norm_finish.
- * @param output Destination the caller stores into; unused here.
  * @param from Rotation at t = 0.
  * @param to Rotation at t = 1.
  * @param t Interpolation position.
  */
-extern "C" void func_004CCEE0(FieldVec4B* output, const FieldVec4B* from, const FieldVec4B* to, float t)
+void FieldVec4B::func_004CCEE0(const FieldVec4B* from, const FieldVec4B* to, float t)
 {
     float lower_dot = -0.95f;
     float dot = ((from->x * to->x + from->y * to->y) + from->z * to->z) + from->w * to->w;
@@ -1679,8 +1667,8 @@ extern "C" void func_004CCEE0(FieldVec4B* output, const FieldVec4B* from, const 
     vu0_quaternion_norm_begin();
 }
 
-extern "C" float D_0050CC40[];
-extern "C" float D_0050CC7C[];
+extern float D_0050CC40[];
+extern float D_0050CC7C[];
 
 /**
  * @brief Evaluate the clamped arc-cosine approximation.

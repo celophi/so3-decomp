@@ -5,19 +5,23 @@
 #include "overlays/1067-00/camera_motion.h"
 #include "overlays/1067-00/retained_resource_loader.h"
 
-extern "C" FieldClass150DB0* D_001B6460;
-extern "C" FieldClass1514D0* D_001B6464;
-#ifdef __cplusplus
+extern FieldSavedState* g_saved_field_state;
+extern FieldCameraMotion* g_saved_camera_motion;
 
 /**
- * @brief Field list object that drives a context resource loader, with vtable D_15B830 in main data.
+ * @brief Opens the main menu's invention info scene, with vtable D_15B830 in main data: it keeps the field's state and
+ * camera motion, releases the field, loads the scene and hands over to the object that waits to go back.
  *
- * The 0x30-byte object comes from the Lib heap. Its FieldClass1DD400 base at
- * offset 0x14 receives the stop request.
+ * The 0x30-byte object comes from the Lib heap. Its FieldCallback base hears when the change request finishes.
  */
-class FieldClass15B830 : public FieldListObject, public FieldClass1DD400
+class FieldInventionInfoEnter : public FieldListObject, public FieldCallback
 {
 public:
+    /**
+     * @brief Allocate storage through the Lib heap.
+     * @param size Byte count.
+     * @return Object storage.
+     */
     static void* operator new(u32 size);
 
     /**
@@ -26,9 +30,10 @@ public:
      */
     static void operator delete(void* object);
 
-    FieldClass15B830();
+    /** @brief Pause the field, drop the pending loaders and queue the invention info scene's load. */
+    FieldInventionInfoEnter();
 
-    virtual ~FieldClass15B830();
+    virtual ~FieldInventionInfoEnter();
 
     /**
      * @brief Report this object's default list kind.
@@ -37,35 +42,37 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Detach this object and add it to the resident object queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
-    /** @brief Step the shutdown: save the script and camera motion, release the field's objects, then load the menu scene. */
+    /**
+     * @brief Step the hand-over: keep the field's state and camera motion, release the field's objects, then start
+     * the invention info scene and hand over to the object that waits to go back.
+     */
     virtual void update();
 
     /**
-     * @brief Request a stop by setting flag bit zero.
+     * @brief Note that the change request finished.
      * @param arg Unused.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
     u32 unk18;
-    FieldClass157240* loader;
+    FieldInventionInfoLoader* loader;
     s32 state;
-    u32 unk24;
-    s32 unk28;
-    u8 stop_requested : 1;
+    u32 map_index;
+    s32 music_track;
+    u8 change_done : 1;
     u8 state_saved : 1;
     u8 unk2c_2_7 : 6;
     u8 unk2d[3];
 };
-#endif
 
 /**
  * @brief Copy a camera motion.
  * @param motion Motion to fill.
  * @param source Motion to copy.
  */
-static inline void copy_motion(FieldClass1514D0* motion, const FieldClass1514D0* source)
+static inline void copy_motion(FieldCameraMotion* motion, const FieldCameraMotion* source)
 {
     *motion = *source;
 }

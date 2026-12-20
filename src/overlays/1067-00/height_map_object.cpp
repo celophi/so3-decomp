@@ -1,6 +1,10 @@
 #include "include_asm.h"
 #include "vu0.h"
 #include "overlays/1067-00/height_map_object.h"
+#include "overlays/1067-00/map_shapes.h"
+#include "overlays/1067-00/door_state.h"
+#include "overlays/1067-00/character_actor.h"
+#include "overlays/lib/vector_inlines.h"
 #include "overlays/1067-00/animation_entries.h"
 #include "overlays/1067-00/scene_particles.h"
 #include "main/resident_data.h"
@@ -14,32 +18,25 @@
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/1067-00/map_object_inlines.h"
 #include "main/decode.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/retained_field.h"
 
-typedef struct FieldState270EE0
-{
-    u8 unk00[0x1D0];
-    u32 value;
-    u8 unk1d4[0x0C];
-    u32 flags;
-    u8 unk1e4[0x16];
-    u8 unk1fa_0 : 1;
-    u8 unk1fa_1 : 1;
-    u8 unk1fa_2_7 : 6;
-} FieldState270EE0;
+/** Width and depth of a cell in a map object's height cell grid. */
+static const float HEIGHT_CELL_SIZE = 1000.0f;
 
 /** Delayed release with vtable D_154BF0 in main data: releases its target after a number of frames. */
-class FieldClass154BF0 : public FieldListObject
+class FieldDelayedRelease : public FieldListObject
 {
 public:
     /** @brief Start with no target and no delay. */
-    FieldClass154BF0()
+    FieldDelayedRelease()
     {
         target = 0;
         delay = 0.0f;
     }
 
     /** @brief Destroy the object. */
-    virtual ~FieldClass154BF0();
+    virtual ~FieldDelayedRelease();
 
     /**
      * @brief Report this object's default list kind.
@@ -50,22 +47,31 @@ public:
     /** @brief Count the delay down, then release the target and this object. */
     virtual void update();
 
-    FieldListObject* target;
+    LibListObject* target;
     float delay;
 };
 
 /** Light flicker with vtable D_154BB0 in main data: eases the light's intensity towards random targets. */
-class FieldClass154BB0 : public FieldListObject
+class FieldLightFlicker : public FieldListObject
 {
 public:
     /** @brief Start with the widest flicker range. */
-    FieldClass154BB0()
+    FieldLightFlicker()
     {
         range = 40;
     }
 
     /** @brief Destroy the object. */
-    virtual ~FieldClass154BB0();
+    virtual ~FieldLightFlicker();
+
+    /**
+     * @brief Report this flicker's default list kind.
+     * @return Always 4.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach the object and add it to the resident release queue. */
+    virtual void release();
 
     /** @brief Step the intensity, and pick a new random target and duration when the current one runs out. */
     virtual void update();
@@ -80,50 +86,54 @@ public:
     s32 range;
 };
 
-FieldClass154BB0::~FieldClass154BB0()
+FieldLightFlicker::~FieldLightFlicker()
 {
 }
 
-void func_0026EEA0(void* object)
+/** @brief Detach the object and add it to the resident release queue. */
+void FieldLightFlicker::release()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-s32 func_0026EED0(const void* object)
+/**
+ * @brief Report this flicker's default list kind.
+ * @return Always 4.
+ */
+s32 FieldLightFlicker::get_default_list_kind()
 {
     return 4;
 }
 
-// TODO: func_00270190 inlines this but it keeps its out-of-line copy; only auto-inlining does that here.
+// TODO: FieldMapObject::collect_heights inlines this but it keeps its out-of-line copy; only auto-inlining does that here.
 #pragma push
 #pragma auto_inline on
 /**
  * @brief Query a height entry's grid at a point inside its band.
- * @param entry Entry to query.
  * @param point Point to query.
  * @param height Receives the grid height.
  * @param range Margin added to the band; zero skips the band test.
  * @return True with the height written, false outside the band or the grid.
  */
-bool func_0026EEE0(FieldHeightEntry* entry, const FieldVec4A* point, float* height, s16 range)
+bool FieldHeightEntry::query_height(const FieldVec4A* point, float* height, s16 range)
 {
     if (range)
     {
-        if (entry->top + range < point->y)
+        if (top + range < point->y)
         {
             return false;
         }
 
-        if (entry->bottom - range > point->y)
+        if (bottom - range > point->y)
         {
             return false;
         }
     }
 
-    float ground = func_004E7250(entry->grid, reinterpret_cast<const LibVector4*>(point));
+    float ground = lib_height_grid_sample(grid, reinterpret_cast<const LibVector4*>(point));
 
-    if (entry->grid->out_of_range)
+    if (grid->out_of_range)
     {
         return false;
     }
@@ -136,12 +146,11 @@ bool func_0026EEE0(FieldHeightEntry* entry, const FieldVec4A* point, float* heig
 /**
  * @brief Point a height entry at a grid and work out its band: the heights of the grid's highest and lowest cells,
  *        holes skipped, in world space.
- * @param entry Entry to fill.
  * @param grid Grid transform.
  */
-void func_0026EFA0(FieldHeightEntry* entry, LibClass175530* grid)
+void FieldHeightEntry::bind_grid(LibHeightGridTransform* grid)
 {
-    entry->grid = grid;
+    this->grid = grid;
     s16 highest = -0x7FFE;
     s16 lowest = 0x7FFE;
     LibHeightGrid* cells = grid->grid;
@@ -180,12 +189,12 @@ void func_0026EFA0(FieldHeightEntry* entry, LibClass175530* grid)
     vu0_start_microprogram_7f0_rows(&grid->transform);
     vu0_wait_microprogram();
     vu0_read_vf6(&scales);
-    entry->top = translation.y + highest * scales.y;
-    entry->bottom = translation.y + lowest * scales.y;
+    top = translation.y + highest * scales.y;
+    bottom = translation.y + lowest * scales.y;
 }
 
 /** @brief Step the intensity, and pick a new random target and duration when the current one runs out. */
-void FieldClass154BB0::update()
+void FieldLightFlicker::update()
 {
     timer -= g_frame_ticks;
     intensity += step;
@@ -202,11 +211,10 @@ void FieldClass154BB0::update()
 
 /**
  * @brief Turn on the light flag of every type-0x100 model in the object's entry table that isn't already set up.
- * @param object Object owning the entry table.
  */
-extern "C" void func_0026F1F0(FieldClass150F90* object)
+void FieldObject::enable_model_lights()
 {
-    LibEntryManager* table = static_cast<LibEntryManager*>(object->unk7c);
+    LibEntryManager* table = scene;
 
     if (!table)
     {
@@ -216,10 +224,10 @@ extern "C" void func_0026F1F0(FieldClass150F90* object)
     for (LibModel* model = static_cast<LibModel*>(lib_find_renderable_entry(table, 0)); model != 0;
          model = static_cast<LibModel*>(lib_find_next_renderable_entry(table, model)))
     {
-        if (model->type_id == 0x100 && !model->func_004A2870() && !D_001B6550)
+        if (model->type_id == 0x100 && !model->has_destination_alpha_blend() && !g_renderer_extra_enabled)
         {
-            model->unk59d_1 = 1;
-            model->unk59d_0 = 1;
+            model->sets_alpha_bit = 1;
+            model->header_dirty = 1;
         }
     }
 }
@@ -228,78 +236,77 @@ extern "C" void func_0026F1F0(FieldClass150F90* object)
  * @brief Hand the scene over to a fader that releases it in two frames, restore the camera, then run the base reset.
  * @param value Release mode; the release ring passes zero.
  */
-void FieldClass154C10::func_00204E40(s32 value)
+void FieldMapObject::unload(s32 value)
 {
-    if (unk7c)
+    if (scene)
     {
-        FieldClass154BF0* fader = new (0) FieldClass154BF0;
-        fader->target = static_cast<FieldListObject*>(unk7c);
+        FieldDelayedRelease* fader = new (0) FieldDelayedRelease;
+        fader->target = scene;
         fader->delay = 2.0f;
         g_update_list->append_node(fader, -1);
-        unk7c = 0;
+        scene = 0;
     }
 
-    func_00226340(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14));
-    FieldClass151510::func_00204E40(value);
+    g_field_context_ref->context->camera->reattach_motion_states();
+    FieldShapedObject::unload(value);
 }
 
 /**
- * @brief Reset the actor and release its child, both node lists, its height entries and the buffer at 0x1F4.
- * @param object Actor to release.
+ * @brief Unload the object and release its animation list, doors, light flickers, height entries and cell grid.
  */
-void func_0026F3A0(FieldClass154C10* object)
+void FieldMapObject::reset_and_release()
 {
-    object->func_00204E40(0);
-    object->unk8c_0 = 0;
+    unload(0);
+    is_unloaded = 0;
 
-    if (object->unkd8)
+    if (animations)
     {
-        lib_object_detach_owner(object->unkd8);
-        object->unkd8->func_001DD7B0();
-        object->unkd8 = 0;
+        lib_object_detach_owner(animations);
+        animations->release();
+        animations = 0;
     }
 
-    object->unkdc.func_001DD730();
-    object->unk154.func_001DD730();
-    delete[] object->height_entries;
-    object->height_entries = 0;
-    delete[] object->cell_masks;
-    object->cell_masks = 0;
+    doors.release_nodes();
+    light_flickers.release_nodes();
+    delete[] height_entries;
+    height_entries = 0;
+    delete[] cell_masks;
+    cell_masks = 0;
 }
 
-extern "C" const char D_31ACF8[];
+extern const char g_random_light_prefix[];
 
 /**
  * @brief Attach a random flicker to each light entry named RNDLIGHT.
  * @param actor Actor whose scene is searched.
  */
-extern "C" void func_0026F460(FieldClass154C10* actor)
+void add_light_flickers(FieldMapObject* actor)
 {
     char name[32];
 
-    if (!actor->unk7c)
+    if (!actor->scene)
     {
         return;
     }
 
-    s32 count = static_cast<LibEntryManager*>(actor->unk7c)->header->count;
+    s32 count = actor->scene->header->count;
 
     for (s32 i = 0; i < count; i++)
     {
-        if (static_cast<LibEntryManager*>(actor->unk7c)->entries[i].metadata->kind != 2)
+        if (actor->scene->entries[i].metadata->kind != 2)
         {
             continue;
         }
 
-        lib_copy_entry_name(static_cast<LibEntryManager*>(actor->unk7c), i, name);
+        lib_copy_entry_name(actor->scene, i, name);
 
-        if (lib_compare_bounded_strings(name, D_31ACF8, 8) != 0)
+        if (lib_compare_bounded_strings(name, g_random_light_prefix, 8) != 0)
         {
             continue;
         }
 
-        FieldClass154BB0* flicker = new (0) FieldClass154BB0;
-        flicker->light = static_cast<LibLight*>(static_cast<LibEntryManager*>(actor->unk7c)->entries[i].handle);
+        FieldLightFlicker* flicker = new (0) FieldLightFlicker;
+        flicker->light = static_cast<LibLight*>(actor->scene->entries[i].handle);
         flicker->intensity = flicker->base = flicker->light->color.w;
         flicker->scale = flicker->base;
         flicker->timer = resident_random_range(4, 20);
@@ -316,80 +323,46 @@ extern "C" void func_0026F460(FieldClass154C10* actor)
             break;
         }
 
-        actor->unk154.append_node(flicker, -1);
+        actor->light_flickers.append_node(flicker, -1);
     }
 }
 
-extern "C" void func_0020BF50(void* object, void* resource);
-
 /**
- * @brief Forward to the FieldClass151510 handler at 0x20BF50.
- * @param object Receiver, passed through unchanged.
- * @param resource Resource, passed through unchanged.
+ * @brief Give a map object its shape resource (its ATRM block) through FieldShapedObject's handler.
+ * @param object Map object.
+ * @param resource Shape resource.
  * @param first Unused.
  * @param second Unused.
  */
-void func_0026F670(void* object, void* resource, s32 first, s32 second)
+void set_map_shape_resource(void* object, void* resource, s32 first, s32 second)
 {
-    func_0020BF50(object, resource);
+    static_cast<FieldShapedObject*>(object)->FieldShapedObject::set_shape_resource(resource);
 }
 
-/** Keyed context entry linked from the context's entry list. */
-struct FieldKeyedContextEntry
-{
-    u8 unk00[8];
-    FieldKeyedContextEntry* next;
-    u8 unk0c[8];
-    void* value;
-    u8 unk18[0x10];
-    u32 key;
-    u8 flags;
-};
-
-/** Context entry list whose sentinel entry starts at offset 0x14. */
-struct FieldKeyedContextList
-{
-    u8 unk00[0x14];
-    FieldKeyedContextEntry head;
-};
-
-/** Partial context holding its entry list. */
-struct FieldKeyedContext
-{
-    u8 unk00[0xD8];
-    FieldKeyedContextList* list;
-};
-
-/** Partial owner of the keyed animation list at offset 0xD8. */
-struct FieldAnimationListOwner
-{
-    u8 unk00[0xD8];
-    FieldClass154CC0* list;
-};
-
 /**
- * @brief Test flag bit 0 of the first context entry with the supplied key.
- * @param context Context containing the keyed entry list.
- * @param key Entry key.
- * @return Flag bit 0, or zero when no entry has the key.
+ * @brief Test whether the animation with a key is playing.
+ * @param key Animation key.
+ * @return One while it plays, or zero when it doesn't or no animation has the key.
  */
-s32 field_context_test_entry_flag(void* context, u32 key)
+s32 FieldMapObject::is_animation_playing(u32 key)
 {
-    FieldKeyedContextEntry* entry;
-    FieldKeyedContextEntry* head = &static_cast<FieldKeyedContext*>(context)->list->head;
+    FieldListLinks* node;
+    FieldListLinks* head = animations->list_head();
 
-    for (entry = head; ; )
+    for (node = head; ; )
     {
-        entry = entry->next;
+        node = node->next;
 
-        if (entry == 0 || head == entry)
+        if (node == 0 || head == node)
         {
             break;
         }
 
+        FieldKeyedAnimationEntry* entry = static_cast<FieldKeyedAnimationEntry*>(node);
+
         if (key == entry->key)
         {
-            return entry->flags & 1;
+            return entry->playing;
         }
     }
 
@@ -397,28 +370,29 @@ s32 field_context_test_entry_flag(void* context, u32 key)
 }
 
 /**
- * @brief Return the value pointer of the first context entry with the supplied key.
- * @param context Context containing the keyed entry list.
- * @param key Entry key.
- * @return Stored pointer, or null when no entry has the key.
+ * @brief Find the animation with a key.
+ * @param key Animation key.
+ * @return The animation, or null when no entry has the key.
  */
-void* field_context_get_entry_value(void* context, u32 key)
+LibAnimation* FieldMapObject::find_animation(u32 key)
 {
-    FieldKeyedContextEntry* entry;
-    FieldKeyedContextEntry* head = &static_cast<FieldKeyedContext*>(context)->list->head;
+    FieldListLinks* node;
+    FieldListLinks* head = animations->list_head();
 
-    for (entry = head; ; )
+    for (node = head; ; )
     {
-        entry = entry->next;
+        node = node->next;
 
-        if (entry == 0 || head == entry)
+        if (node == 0 || head == node)
         {
             break;
         }
 
+        FieldKeyedAnimationEntry* entry = static_cast<FieldKeyedAnimationEntry*>(node);
+
         if (key == entry->key)
         {
-            return entry->value;
+            return entry->animation;
         }
     }
 
@@ -426,95 +400,67 @@ void* field_context_get_entry_value(void* context, u32 key)
 }
 
 /**
- * @brief Reset the first entry with the supplied key and apply an integer value.
- * @param context Context containing the keyed entry list.
- * @param key Entry key.
- * @param value Signed integer converted to float by the entry update.
+ * @brief Start the animation with a key from the beginning.
+ * @param key Animation key.
+ * @param value Integer the entry stores as a float.
  */
-void field_context_apply_entry_value(void* context, u32 key, s32 value)
+void FieldMapObject::start_animation(u32 key, s32 value)
 {
-    FieldKeyedContextEntry* entry;
-    FieldKeyedContextEntry* head = &static_cast<FieldKeyedContext*>(context)->list->head;
+    FieldListLinks* node;
+    FieldListLinks* head = animations->list_head();
 
-    for (entry = head; ; )
+    for (node = head; ; )
     {
-        entry = entry->next;
+        node = node->next;
 
-        if (entry == 0 || head == entry)
+        if (node == 0 || head == node)
         {
             break;
         }
 
+        FieldKeyedAnimationEntry* entry = static_cast<FieldKeyedAnimationEntry*>(node);
+
         if (key == entry->key)
         {
-            func_002077B0(reinterpret_cast<FieldState2C*>(entry), value);
+            entry->restart(value);
             break;
         }
     }
 }
 
 /**
- * @brief Add a keyed animation entry to the owner's animation list, when it has one.
- * @param owner Owner of the list.
+ * @brief Add a keyed animation entry to the map's animation list, when it has one.
  * @param data Animation resource.
  * @param key Key the entry is looked up by.
  */
-extern "C" void func_0026F780(FieldAnimationListOwner* owner, void* data, u32 key)
+void FieldMapObject::add_animation(void* data, u32 key)
 {
-    if (owner->list)
+    if (animations)
     {
-        owner->list->append_node(new (0) FieldClass151240(data, key), -1);
+        animations->append_node(new (0) FieldKeyedAnimationEntry(data, key), -1);
     }
 }
 
-/** Link of a keyed state list. */
-struct FieldKeyedLink26F870
-{
-    u8 unk00[8];
-    FieldKeyedLink26F870* next;
-};
-
-/** Keyed state list element with a position, a key, a 16-character name and a state. */
-struct FieldKeyedState26F870
-{
-    FieldKeyedLink26F870 link;
-    u8 unk0c[0x14];
-    FieldVec4A position;
-    u8 unk30[0xB4];
-    s16 key;
-    u8 unke6[6];
-    char name[0x10];
-    u8 unkfc;
-    s8 state;
-};
-
-/** Owner of a keyed state list whose sentinel starts at offset 0xDC. */
-struct FieldKeyedStateOwner26F870
-{
-    u8 unk00[0xDC];
-    FieldKeyedLink26F870 head;
-};
-
 /**
- * @brief Find the keyed state list element with the given 16-character name.
- * @param object List owner.
- * @param name Name to look for.
- * @return The element, or null.
+ * @brief Find the map object's door with a name.
+ * @param object Map object.
+ * @param name Door name, compared up to 16 characters.
+ * @return The door, or null.
  */
-extern "C" void* func_0026F800(FieldKeyedStateOwner26F870* object, const char* name)
+FieldDoor* find_door_by_name(FieldMapObject* object, const char* name)
 {
-    FieldKeyedLink26F870* node = &object->head;
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&object->doors.sentinel);
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || &object->head == node)
+        if (!node || reinterpret_cast<FieldListLinks*>(&object->doors.sentinel) == node)
         {
             break;
         }
 
-        FieldKeyedState26F870* element = reinterpret_cast<FieldKeyedState26F870*>(node);
+        FieldDoor* element = static_cast<FieldDoor*>(node);
 
         if (!strncmp(element->name, name, 0x10))
         {
@@ -526,16 +472,17 @@ extern "C" void* func_0026F800(FieldKeyedStateOwner26F870* object, const char* n
 }
 
 /**
- * @brief Test whether the list holds an element with the key whose state is 1 to 5.
- * @param context List owner.
- * @param selector Key to look for.
- * @return One when such an element exists, otherwise zero.
+ * @brief Test whether an actor is still going through one of the map object's doors: a door it drives whose state
+ *        is 1 to 5.
+ * @param context Map object.
+ * @param selector Object ID of the actor.
+ * @return One when such a door exists, otherwise zero.
  */
-s32 func_0026F870(void* context, s32 selector)
+s32 is_actor_using_door(void* context, s32 selector)
 {
-    const FieldKeyedStateOwner26F870* object = static_cast<const FieldKeyedStateOwner26F870*>(context);
-    const FieldKeyedLink26F870* node = &object->head;
-    const FieldKeyedLink26F870* sentinel = node;
+    const FieldMapObject* object = static_cast<const FieldMapObject*>(context);
+    const FieldListLinks* node = reinterpret_cast<const FieldListLinks*>(&object->doors.sentinel);
+    const FieldListLinks* sentinel = node;
 
     for (;;)
     {
@@ -547,9 +494,9 @@ s32 func_0026F870(void* context, s32 selector)
             break;
         }
 
-        const FieldKeyedState26F870* element = reinterpret_cast<const FieldKeyedState26F870*>(node);
+        const FieldDoor* element = static_cast<const FieldDoor*>(node);
 
-        if (selector == element->key)
+        if (selector == static_cast<s16>(element->key))
         {
             bool active;
 
@@ -580,7 +527,7 @@ s32 func_0026F870(void* context, s32 selector)
  * @param right Vector to subtract.
  * @return A copy of the updated vector.
  */
-static inline FieldVec4B field_subtract_xyz(FieldVec4B& left, const FieldVec4A& right)
+static inline FieldVec4B field_subtract_xyz(FieldVec4B& left, const FieldVec4B& right)
 {
     float x = left.x;
     left.x = x - right.x;
@@ -595,40 +542,31 @@ static inline FieldVec4B field_subtract_xyz(FieldVec4B& left, const FieldVec4A& 
  * @param right Vector to subtract.
  * @return A copy of the updated vector.
  */
-static inline FieldVec4B field_subtract_assign(FieldVec4B& left, const FieldVec4A& right)
+static inline FieldVec4B field_subtract_assign(FieldVec4B& left, const FieldVec4B& right)
 {
     field_subtract_xyz(left, right);
     return left;
 }
 
-/** Partial field object with a position and the word func_0026F8F0 requires. */
-struct FieldActor26F8F0
-{
-    u8 unk00[0x20];
-    FieldVec4A position;
-    u8 unk30[0x548];
-    u32 unk578;
-};
-
 /**
- * @brief Pass a value to every keyed element within 200 units of the object with a key.
- * @param context List owner.
- * @param selector Key of the object.
- * @param value Value passed to each element.
+ * @brief Close at once the first driven door within 200 units of an actor.
+ * @param context Map object.
+ * @param selector Object ID of the actor.
+ * @param value Close sound passed to fade_out.
  * @return Always 0.
  */
-s32 func_0026F8F0(void* context, s32 selector, u32 value)
+s32 close_door_near_actor(void* context, s32 selector, u32 value)
 {
-    FieldKeyedStateOwner26F870* object = static_cast<FieldKeyedStateOwner26F870*>(context);
-    FieldActor26F8F0* actor = reinterpret_cast<FieldActor26F8F0*>(
-        func_001DEE30(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), selector, 8));
+    FieldMapObject* object = static_cast<FieldMapObject*>(context);
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(
+        g_field_context_ref->context->object_manager->find_object_by_id(selector, 8));
 
-    if (!actor->unk578)
+    if (!actor->head_entry)
     {
         return 0;
     }
 
-    FieldKeyedLink26F870* node = &object->head;
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&object->doors.sentinel);
 
     for (;;)
     {
@@ -641,7 +579,7 @@ s32 func_0026F8F0(void* context, s32 selector, u32 value)
 
         bool end;
 
-        if (&object->head == node)
+        if (reinterpret_cast<FieldListLinks*>(&object->doors.sentinel) == node)
         {
             end = true;
         }
@@ -655,19 +593,19 @@ s32 func_0026F8F0(void* context, s32 selector, u32 value)
             break;
         }
 
-        FieldKeyedState26F870* element = reinterpret_cast<FieldKeyedState26F870*>(node);
+        FieldDoor* element = static_cast<FieldDoor*>(node);
 
-        if (element->key == -1)
+        if (static_cast<s16>(element->key) == -1)
         {
             continue;
         }
 
         FieldVec4B delta(actor->position);
-        field_subtract_assign(delta, element->position);
+        field_subtract_assign(delta, element->center);
 
         if (field_vector_length(reinterpret_cast<const FieldVec4A&>(delta)) <= 200.0f)
         {
-            func_00289EF0(reinterpret_cast<FieldFadeState289EF0*>(element), value, 0.0f);
+            close_door(element, value, 0.0f);
             return 0;
         }
     }
@@ -676,27 +614,27 @@ s32 func_0026F8F0(void* context, s32 selector, u32 value)
 }
 
 /**
- * @brief Start the nearest unkeyed element within 300 units of the object with a key.
- * @param context List owner.
- * @param selector Key of the object.
- * @param value Value passed to the element.
- * @return 1 when an element is started; otherwise 0.
+ * @brief Have an actor drive the nearest free door within 300 units.
+ * @param context Map object.
+ * @param selector Object ID of the actor.
+ * @param value Value passed to start_actor_drive.
+ * @return 1 when a door is started; otherwise 0.
  */
-s32 func_0026FA40(void* context, s32 selector, u32 value)
+s32 drive_nearest_door(void* context, s32 selector, u32 value)
 {
-    FieldActor26F8F0* actor = reinterpret_cast<FieldActor26F8F0*>(
-        func_001DEE30(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), selector, 8));
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(
+        g_field_context_ref->context->object_manager->find_object_by_id(selector, 8));
 
-    if (!actor->unk578)
+    if (!actor->head_entry)
     {
         return 0;
     }
 
     FieldVec4A nearest_delta;
     float nearest_distance = 3.4028235e38f;
-    FieldKeyedStateOwner26F870* object = static_cast<FieldKeyedStateOwner26F870*>(context);
-    FieldKeyedLink26F870* node = &object->head;
-    FieldKeyedState26F870* nearest = 0;
+    FieldMapObject* object = static_cast<FieldMapObject*>(context);
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&object->doors.sentinel);
+    FieldDoor* nearest = 0;
 
     for (;;)
     {
@@ -709,7 +647,7 @@ s32 func_0026FA40(void* context, s32 selector, u32 value)
 
         bool end;
 
-        if (&object->head == node)
+        if (reinterpret_cast<FieldListLinks*>(&object->doors.sentinel) == node)
         {
             end = true;
         }
@@ -723,16 +661,16 @@ s32 func_0026FA40(void* context, s32 selector, u32 value)
             break;
         }
 
-        FieldKeyedState26F870* element = reinterpret_cast<FieldKeyedState26F870*>(node);
+        FieldDoor* element = static_cast<FieldDoor*>(node);
 
-        if (element->key != -1)
+        if (static_cast<s16>(element->key) != -1)
         {
             continue;
         }
 
-        func_0028B0E0(reinterpret_cast<FieldFadeState289EF0*>(element));
+        setup_door_geometry(element);
         FieldVec4B delta(actor->position);
-        field_subtract_assign(delta, element->position);
+        field_subtract_assign(delta, element->center);
         float distance = field_vector_length(reinterpret_cast<const FieldVec4A&>(delta));
 
         if (distance <= 300.0f && nearest_distance > distance)
@@ -745,80 +683,39 @@ s32 func_0026FA40(void* context, s32 selector, u32 value)
 
     if (nearest)
     {
-        func_0028A260(reinterpret_cast<FieldFadeState289EF0*>(nearest), &nearest_delta,
-                      reinterpret_cast<FieldClass152430*>(actor), selector, value);
+        open_door_for_actor(nearest, &nearest_delta, actor, selector, value);
         return 1;
     }
 
     return 0;
 }
 
-/** Door state with vtable D_156F60 in main data, laid out as FieldFadeState289EF0. */
-class FieldClass156F60 : public FieldListObject
-{
-public:
-    /** @brief Clear the door's links and flags. */
-    FieldClass156F60()
-    {
-        FieldFadeState289EF0* state = reinterpret_cast<FieldFadeState289EF0*>(this);
-        state->unkbc = 0;
-        state->unkc0 = 0;
-        state->unkc4 = 0;
-        state->channel = 0;
-        state->unke6 = 0;
-        state->unke7_0 = 0;
-        state->key = 0xFFFF;
-        state->state = 0;
-        state->unkcc = 0;
-        state->unkdc = 1.0f;
-        state->unke0 = 0.0f;
-        state->unke8 = 0.0f;
-    }
-
-    /** @brief Destroy the object. */
-    virtual ~FieldClass156F60();
-
-    u8 unk14[0xEC];
-};
-
-extern "C" {
-extern const char D_31AD08[];
-extern const char D_31AD18[];
-extern const char D_31AD28[];
-}
-
-/** Per-door setting matched by name. */
-struct FieldDoorSetting
-{
-    float unk00;
-    char name[0x11];
-    s8 state;
-    u8 unk16[2];
-};
+extern const char g_door_normal_prefix[];
+extern const char g_door_slide_prefix[];
+extern const char g_door_auto_prefix[];
 
 /**
  * @brief Create a door state for each door node, apply its named settings, then free the settings table.
- * @param actor Actor whose scene is searched.
  */
-extern "C" void func_0026FC00(FieldClass154C10* actor)
+void FieldMapObject::create_door_states()
 {
     char name[32];
 
-    for (void* node = lib_find_renderable_entry(static_cast<LibEntryManager*>(actor->unk7c), 0); node != 0;
-         node = lib_find_next_renderable_entry(static_cast<LibEntryManager*>(actor->unk7c), node))
+    for (void* node = lib_find_renderable_entry(scene, 0); node != 0;
+         node = lib_find_next_renderable_entry(scene, node))
     {
-        lib_copy_handle_entry_name(static_cast<LibEntryManager*>(actor->unk7c), node, name);
+        lib_copy_handle_entry_name(scene, node, name);
         bool door = false;
 
-        if (lib_compare_bounded_strings(name, D_31AD08, 10) == 0)
+        if (lib_compare_bounded_strings(name, g_door_normal_prefix, 10) == 0)
         {
             door = true;
         }
-        else if (lib_compare_bounded_strings(name, D_31AD18, 9) == 0)
+        else if (lib_compare_bounded_strings(name, g_door_slide_prefix, 9) == 0)
         {
             door = true;
         }
-        else if (lib_compare_bounded_strings(name, D_31AD28, 8) == 0)
+        else if (lib_compare_bounded_strings(name, g_door_auto_prefix, 8) == 0)
         {
             door = true;
         }
@@ -828,20 +725,20 @@ extern "C" void func_0026FC00(FieldClass154C10* actor)
             continue;
         }
 
-        FieldClass156F60* object = new (0) FieldClass156F60;
+        FieldDoor* object = new (0) FieldDoor;
 
-        if (func_0028BA70(reinterpret_cast<FieldFadeState289EF0*>(object), node, static_cast<LibEntryManager*>(actor->unk7c), static_cast<FieldClass151260*>(actor->unkd8)->animation))
+        if (bind_door_node(object, node, scene, animations->animation))
         {
-            actor->unkdc.append_node(object, -1);
+            doors.append_node(object, -1);
 
-            if (actor->unk1cc)
+            if (door_settings)
             {
-                for (s32 i = 0; i < 16; i++)
+                for (s32 i = 0; i < FIELD_SAVED_DOOR_COUNT; i++)
                 {
-                    if (strcmp(name, reinterpret_cast<FieldDoorSetting*>(actor->unk1cc)[i].name) == 0)
+                    if (strcmp(name, door_settings[i].name) == 0)
                     {
-                        reinterpret_cast<FieldFadeState289EF0*>(object)->unke8 = reinterpret_cast<FieldDoorSetting*>(actor->unk1cc)[i].unk00;
-                        reinterpret_cast<FieldFadeState289EF0*>(object)->state = reinterpret_cast<FieldDoorSetting*>(actor->unk1cc)[i].state;
+                        object->frame = door_settings[i].frame;
+                        object->state = door_settings[i].state;
                         break;
                     }
                 }
@@ -853,124 +750,102 @@ extern "C" void func_0026FC00(FieldClass154C10* actor)
         }
     }
 
-    delete[] reinterpret_cast<FieldDoorSetting*>(actor->unk1cc);
-    actor->unk1cc = 0;
+    delete[] door_settings;
+    door_settings = 0;
 }
 
-FieldClass156F60::~FieldClass156F60()
+FieldDoor::~FieldDoor()
 {
 }
-
-/** Shape list node with its key at offset 0x6E. */
-struct FieldShapeNode26FF10
-{
-    u8 unk00[8];
-    FieldShapeNode26FF10* next;
-    u8 unk0c[0x62];
-    u16 key;
-};
-
-/** Shape list whose sentinel starts at offset 0x10. */
-struct FieldShapeList26FF10
-{
-    u8 unk00[0x10];
-    u8 head[8];
-    FieldShapeNode26FF10* first;
-};
-
-/** Field object with its shape list at offset 0xA8. */
-struct FieldShapeOwner26FF10
-{
-    u8 unk00[0xA8];
-    FieldShapeList26FF10* shapes;
-};
 
 /**
- * @brief Remove the first shape with the key from the object's shape list.
- * @param context Field object.
- * @param key Shape key.
+ * @brief Remove the first added shape entry whose record has the identifier from the map's shape channel.
+ * @param map Map object.
+ * @param id Record identifier.
  */
-void func_0026FF10(void* context, u16 key)
+void remove_shape_by_key(FieldMapObject* map, u16 id)
 {
-    FieldShapeList26FF10* list = static_cast<FieldShapeOwner26FF10*>(context)->shapes;
+    FieldMapShapeChannel* channel = static_cast<FieldMapShapeChannel*>(map->shape_channel);
 
-    if (!list)
+    if (!channel)
     {
         return;
     }
 
-    FieldShapeNode26FF10* node = list->first;
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(channel->sentinel.next);
 
     for (;;)
     {
-        FieldShapeNode26FF10* current = node;
+        FieldListLinks* current = node;
 
-        if (!current || reinterpret_cast<FieldShapeNode26FF10*>(list->head) == current)
+        if (!current || channel->list_head() == current)
         {
             break;
         }
 
         node = node->next;
 
-        if (current->key == key)
+        if (static_cast<FieldShapeEntry*>(current)->record.info.id == id)
         {
-            func_0020E090(reinterpret_cast<FieldClass151640*>(list), reinterpret_cast<FieldListObject*>(current));
+            channel->delete_shape_node(static_cast<FieldListObject*>(current));
             break;
         }
     }
 }
 
-void func_0026FF70(FieldRoot26FF70* root)
+/**
+ * @brief Bind the shape channel to the shape data and scene, then create its shape nodes with the map's animation
+ *        when it has one.
+ */
+void FieldMapObject::bind_shape_channel()
 {
-    struct FieldClass151640* object = root->unkA8;
-    FieldContext26FF70* context;
-    func_0045B210(object, root->unkB0);
-    func_0045B110(object, static_cast<LibScene*>(root->unk7C));
-    context = root->unkD8;
+    FieldMapShapeChannel* channel = static_cast<FieldMapShapeChannel*>(shape_channel);
+    FieldMapAnimationList* animation_list;
+    bind_shape_resource(channel, shape_data);
+    bind_shape_transforms(channel, scene);
+    animation_list = animations;
 
-    if (context->unk8c != 0)
+    if (animation_list->animation != 0)
     {
-        func_0020DDD0(object, context);
+        channel->create_shape_nodes_with_animation(animation_list);
     }
 }
 
 /**
- * @brief Create the root's shape resource unless it has one.
- * @param root Field receiver that owns the resource.
+ * @brief Create the map shape channel unless the object has one.
  * @return Always 1.
  */
-extern "C" s32 func_0026FFD0(FieldRoot26FF70* root)
+s32 FieldMapObject::allocate_shape_channel()
 {
-    if (root->unkA8)
+    if (shape_channel)
     {
         return 1;
     }
 
-    root->unkA8 = new (0) FieldClass151640;
+    shape_channel = new (0) FieldMapShapeChannel;
     return 1;
 }
 
 /**
  * @brief Set the colour modulation of every renderable entry, then remember it.
- * @param root Object owning the renderable entries.
  * @param color Colour modulation.
  */
-void func_00270100(FieldRoot26FF70* root, const LibVector4* color)
+void FieldMapObject::set_colour_modulation(const LibVector4* color)
 {
     for (LibColorModel* entry =
-             static_cast<LibColorModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(root->unk7C), 0));
+             static_cast<LibColorModel*>(lib_find_renderable_entry(scene, 0));
          entry != 0;
          entry = static_cast<LibColorModel*>(
-             lib_find_next_renderable_entry(static_cast<LibEntryManager*>(root->unk7C), entry)))
+             lib_find_next_renderable_entry(scene, entry)))
     {
         copy_vector(&entry->color_modulation, color);
         entry->update_combined_color_factor();
     }
 
-    copy_vector(&root->unkC0, color);
+    copy_vector(reinterpret_cast<LibVector4*>(&color_modulation), color);
 }
 
-extern "C" s32 func_0045DCC0(LibVector4* points);
+s32 shape_hit_contact_points(LibVector4* points);
 
 /**
  * @brief Find a point's cell in a grid of 1000-unit cells.
@@ -981,7 +856,7 @@ extern "C" s32 func_0045DCC0(LibVector4* points);
  */
 static inline s16 field_cell_index(s8 columns, float x, float z)
 {
-    return (s8)(s32)(x / 1000.0f) + columns * (s8)(s32)(z / 1000.0f);
+    return (s8)(s32)(x / HEIGHT_CELL_SIZE) + columns * (s8)(s32)(z / HEIGHT_CELL_SIZE);
 }
 
 /** Down ray for the shape height test: a start point and a direction. */
@@ -994,34 +869,33 @@ struct FieldHeightRay
 /**
  * @brief Collect the ground heights under a point: from the height entries of the point's grid cell (or every entry
  *        when there is no cell grid), then from the shape lists when asked to.
- * @param object Object owning the height entries and the shape lists.
  * @param point Point to test; without a cell grid its w is set to one.
  * @param heights Receives up to eight heights.
  * @param range Margin added to each entry's band; zero skips the band test.
  * @param use_shapes Nonzero to also cast a ray down through the shape lists.
  * @return How many heights were stored.
  */
-extern "C" s32 func_00270190(FieldClass154C10* object, const FieldVec4A* point, float* heights, s16 range, bool use_shapes)
+s32 FieldMapObject::collect_heights(const FieldVec4A* point, float* heights, s16 range, bool use_shapes)
 {
     s32 count = 0;
     float height;
 
-    if (object->height_entries)
+    if (height_entries)
     {
-        if (object->cell_masks)
+        if (cell_masks)
         {
-            if (point->x < object->cell_bounds.min_x || !(point->x < object->cell_bounds.max_x))
+            if (point->x < cell_bounds.min_x || !(point->x < cell_bounds.max_x))
             {
                 goto shapes;
             }
 
-            if (point->z < object->cell_bounds.min_z || !(point->z < object->cell_bounds.max_z))
+            if (point->z < cell_bounds.min_z || !(point->z < cell_bounds.max_z))
             {
                 goto shapes;
             }
 
-            u32 mask = object->cell_masks[field_cell_index(object->cell_columns, point->x - object->cell_bounds.min_x,
-                                                           point->z - object->cell_bounds.min_z)];
+            u32 mask = cell_masks[field_cell_index(cell_columns, point->x - cell_bounds.min_x,
+                                                           point->z - cell_bounds.min_z)];
 
             if (mask)
             {
@@ -1029,7 +903,7 @@ extern "C" s32 func_00270190(FieldClass154C10* object, const FieldVec4A* point, 
                 {
                     if (mask & (1 << i))
                     {
-                        if (func_0026EEE0(&object->height_entries[i], point, &height, range))
+                        if (height_entries[i].query_height(point, &height, range))
                         {
                             heights[count++] = height;
                         }
@@ -1041,9 +915,9 @@ extern "C" s32 func_00270190(FieldClass154C10* object, const FieldVec4A* point, 
         {
             const_cast<FieldVec4A*>(point)->w = 1.0f;
 
-            for (s32 i = 0; i < object->height_entry_count && count < 8; i++)
+            for (s32 i = 0; i < height_entry_count && count < 8; i++)
             {
-                if (func_0026EEE0(&object->height_entries[i], point, &height, range))
+                if (height_entries[i].query_height(point, &height, range))
                 {
                     heights[count++] = height;
                 }
@@ -1052,7 +926,7 @@ extern "C" s32 func_00270190(FieldClass154C10* object, const FieldVec4A* point, 
     }
 
 shapes:
-    if (object->unk1fa_1 && object->unkA8 && use_shapes)
+    if (shape_heights && shape_channel && use_shapes)
     {
         FieldHeightRay ray;
         FieldVec4A down(0.0f, -1.0f, 0.0f, 1.0f);
@@ -1067,16 +941,16 @@ shapes:
 
             if (i == 0)
             {
-                if (!object->unkA8->unk00)
+                if (!shape_channel->data)
                 {
                     continue;
                 }
 
-                hit = func_0045D030(object->unkA8, &ray);
+                hit = collision_hits_ray(shape_channel, &ray);
             }
             else
             {
-                hit = func_0020D060(reinterpret_cast<FieldShapeListOwner20*>(object->unkA8), &ray);
+                hit = static_cast<FieldMapShapeChannel*>(shape_channel)->test_with_borrowed_attributes(&ray);
             }
 
             if (!hit)
@@ -1085,7 +959,7 @@ shapes:
             }
 
             LibVector4 points[2];
-            s32 found = func_0045DCC0(points);
+            s32 found = shape_hit_contact_points(points);
 
             if (!found)
             {
@@ -1106,88 +980,61 @@ shapes:
     return count;
 }
 
-/** @brief Under the field heap, re-add the child, rebuild its scene data, reset the actor and its shapes, and refresh. */
-void FieldClass154C10::func_00204210()
+/**
+ * @brief Under the field heap, re-add the animation list, replay the map animation and recreate the doors, bind the
+ *        shapes and character shadows, and add the light flickers.
+ */
+void FieldMapObject::restore_visibility()
 {
-    void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk70);
+    void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->resident_heap);
 
-    if (unkd8)
+    if (animations)
     {
-        g_update_list->append_node(unkd8, -1);
+        g_update_list->append_node(animations, -1);
     }
 
-    if (unk1d4)
+    if (animation_data)
     {
-        static_cast<FieldClass151260*>(unkd8)->func_002078F0(unk1d4, unk7c);
-        func_0026FC00(this);
+        animations->load_and_play_animation(animation_data, scene);
+        create_door_states();
     }
 
-    if (unkB0)
+    if (shape_data)
     {
-        func_0020BE50();
+        bind_shape_channel();
     }
 
-    if (unkA8)
+    if (shape_channel)
     {
-        func_001DEE90(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04));
+        g_field_context_ref->context->object_manager->create_character_shadows();
     }
 
-    func_0026F460(this);
+    add_light_flickers(this);
     resident_exchange_allocation_heap(heap);
 }
 
-/** @brief Apply a pending scene show request once the gate allows it, then update the actor and both lists. */
-void FieldClass154C10::update()
+/** @brief Show the scene once it is loaded and the object is active, then update the object, doors and light flickers. */
+void FieldMapObject::update()
 {
-    if (unk1fa_2 && func_00204420())
+    if (show_scene_pending && is_active())
     {
-        unk1fa_2 = false;
-        func_00472A00(static_cast<LibEntryManager*>(unk7c), false);
+        show_scene_pending = false;
+        lib_scene_set_hidden(scene, false);
     }
 
-    FieldClass151510::update();
-    unkdc.update_nodes();
-    unk154.update_nodes();
+    FieldShapedObject::update();
+    doors.update_nodes();
+    light_flickers.update_nodes();
 }
 
-extern "C" {
-extern u8 D_001B65A0;
-extern const char D_31AD38[];
-}
+extern u8 g_single_payload_lists;
+extern const char g_map_object_root_name[];
 
-extern "C" s32 func_002047D0(FieldClass150F90* object, bool separate, s32 flag);
+void lib_scene_enable_box_cull(LibEntryManager* manager, s32 check);
 
-extern "C" void func_00472570(LibEntryManager* manager, s32 check);
+void* lib_scene_next_height_grid(const LibEntryManager* manager, void* handle);
 
-extern "C" void* func_00472C90(const LibEntryManager* manager, void* handle);
-
-extern "C" void* func_004731A0(const LibEntryManager* manager);
-
-/** Partial kind-8 scene entry part at 0x5A4: its byte at 0x88. */
-struct FieldModelPart5A4
-{
-    u8 unk00[0x88];
-    u8 unk88;
-};
-
-/** Partial kind-8 scene entry object: its flags at 0x6A and its part at 0x5A4. */
-struct FieldModelEntry
-{
-    u8 unk00[0x6A];
-    u16 unk6a;
-    u8 unk6c[0x538];
-    FieldModelPart5A4 unk5a4;
-};
-
-/** Partial height grid flags. */
-struct FieldHeightGridFlags
-{
-    u8 unk00[0x50];
-    u8 unk50;
-    u8 unk51;
-    u8 unk52[0xF];
-    u8 unk61;
-};
+void* lib_scene_first_height_grid(const LibEntryManager* manager);
 
 /**
  * @brief Set a bit in every cell mask of a rectangle of the object's cell grid.
@@ -1198,7 +1045,7 @@ struct FieldHeightGridFlags
  * @param z_end Row past the last one.
  * @param bit Bit to set.
  */
-static inline void field_mark_cells(FieldClass154C10* object, s32 x_start, s32 z, s32 x_end, s32 z_end, u32 bit)
+static inline void field_mark_cells(FieldMapObject* object, s32 x_start, s32 z, s32 x_end, s32 z_end, u32 bit)
 {
     for (; z < z_end; z++)
     {
@@ -1212,72 +1059,71 @@ static inline void field_mark_cells(FieldClass154C10* object, s32 x_start, s32 z
 /**
  * @brief Load the object's scene, then build its height entries and the cell grid that says which entries cover
  *        each 1000-unit cell.
- * @param object Object to set up.
  */
-extern "C" void func_00270770(FieldClass154C10* object)
+void FieldMapObject::load_scene_and_heights()
 {
-    D_001B65A0 = 0;
+    g_single_payload_lists = 0;
 
-    if (!func_002047D0(object, 0, 1))
+    if (!build_scene_objects(0, 1))
     {
-        D_001B65A0 = g_field_context_ref->context->unkdf_0 != 0;
+        g_single_payload_lists = g_field_context_ref->context->single_payload_lists != 0;
         return;
     }
 
-    D_001B65A0 = g_field_context_ref->context->unkdf_0 != 0;
-    func_00472570(static_cast<LibEntryManager*>(object->unk7c), 0);
+    g_single_payload_lists = g_field_context_ref->context->single_payload_lists != 0;
+    lib_scene_enable_box_cull(scene, 0);
 
-    if (object->unk1e0 & 8)
+    if (map_flags & 8)
     {
-        func_004724A0(static_cast<LibEntryManager*>(object->unk7c));
+        lib_scene_set_part_markers(scene);
     }
 
-    object->unk80 = lib_find_transform_entry(static_cast<LibEntryManager*>(object->unk7c), D_31AD38);
-    func_00203F30(object, 1);
-    func_00472A00(static_cast<LibEntryManager*>(object->unk7c), 1);
-    s32 count = static_cast<LibEntryManager*>(object->unk7c)->header->count;
+    transform = static_cast<LibTransform*>(lib_find_transform_entry(scene, g_map_object_root_name));
+    set_shadow_alpha_write(1);
+    lib_scene_set_hidden(scene, 1);
+    s32 count = scene->header->count;
 
     for (s32 i = 0; i < count; i++)
     {
 
-        if (static_cast<LibEntryManager*>(object->unk7c)->entries[i].metadata->kind == 8)
+        if (scene->entries[i].metadata->kind == 8)
         {
-            FieldModelEntry* model = static_cast<FieldModelEntry*>(static_cast<LibEntryManager*>(object->unk7c)->entries[i].handle);
-            FieldModelPart5A4* part = &model->unk5a4;
+            LibModel* model = static_cast<LibModel*>(scene->entries[i].handle);
+            LibModelEntryList* children = &model->children;
 
-            if (part)
+            if (children)
             {
-                part->unk88 = 2;
+                children->unk88 = 2;
             }
 
-            model->unk6a &= ~1;
+            model->draw_flags &= ~1;
         }
     }
 
-    LibClass175530* grid = static_cast<LibClass175530*>(func_004731A0(static_cast<LibEntryManager*>(object->unk7c)));
-    object->height_entry_count = 0;
+    LibHeightGridTransform* grid = static_cast<LibHeightGridTransform*>(lib_scene_first_height_grid(scene));
+    height_entry_count = 0;
 
     while (grid)
     {
-        object->height_entry_count++;
-        grid = static_cast<LibClass175530*>(func_00472C90(static_cast<LibEntryManager*>(object->unk7c), grid));
+        height_entry_count++;
+        grid = static_cast<LibHeightGridTransform*>(lib_scene_next_height_grid(scene, grid));
     }
 
-    if (object->height_entry_count)
+    if (height_entry_count)
     {
-        object->height_entries = new (0) FieldHeightEntry[object->height_entry_count];
-        grid = static_cast<LibClass175530*>(func_004731A0(static_cast<LibEntryManager*>(object->unk7c)));
+        height_entries = new (0) FieldHeightEntry[height_entry_count];
+        grid = static_cast<LibHeightGridTransform*>(lib_scene_first_height_grid(scene));
         s32 found = 0;
         FieldHeightBounds total;
         total.min_x = 3.4028235e38f;
         total.min_z = 3.4028235e38f;
         total.max_x = -3.4028235e38f;
         total.max_z = -3.4028235e38f;
-        FieldHeightBounds* bounds = new (0) FieldHeightBounds[object->height_entry_count];
+        FieldHeightBounds* bounds = new (0) FieldHeightBounds[height_entry_count];
 
         while (grid)
         {
-            func_0026EFA0(&object->height_entries[found], grid);
+            height_entries[found].bind_grid(grid);
             s32* extent = &grid->grid->min_x;
             grid->update_transform_matrix();
             LibVector4 corner;
@@ -1332,54 +1178,54 @@ extern "C" void func_00270770(FieldClass154C10* object)
             }
 
             bounds[found] = box;
-            reinterpret_cast<FieldHeightGridFlags*>(grid)->unk50 = 1;
-            reinterpret_cast<FieldHeightGridFlags*>(grid)->unk61 = 0;
-            reinterpret_cast<FieldHeightGridFlags*>(grid)->unk51 = 0;
+            grid->transform_dirty = 1;
+            grid->matrix_ready = 0;
+            grid->unk51 = 0;
             found++;
-            grid = static_cast<LibClass175530*>(func_00472C90(static_cast<LibEntryManager*>(object->unk7c), grid));
+            grid = static_cast<LibHeightGridTransform*>(lib_scene_next_height_grid(scene, grid));
         }
 
-        if (object->height_entry_count <= 32)
+        if (height_entry_count <= 32)
         {
-            object->cell_bounds = total;
-            object->cell_columns = (1000.0f + (total.max_x - total.min_x) - 1.0f) / 1000.0f;
-            object->cell_rows = (1000.0f + (total.max_z - total.min_z) - 1.0f) / 1000.0f;
+            cell_bounds = total;
+            cell_columns = (HEIGHT_CELL_SIZE + (total.max_x - total.min_x) - 1.0f) / HEIGHT_CELL_SIZE;
+            cell_rows = (HEIGHT_CELL_SIZE + (total.max_z - total.min_z) - 1.0f) / HEIGHT_CELL_SIZE;
 
-            if (!object->cell_columns)
+            if (!cell_columns)
             {
-                object->cell_columns = 1;
+                cell_columns = 1;
             }
 
-            if (!object->cell_rows)
+            if (!cell_rows)
             {
-                object->cell_rows = 1;
+                cell_rows = 1;
             }
 
-            object->cell_masks = new (0) u32[object->cell_columns * object->cell_rows];
+            cell_masks = new (0) u32[cell_columns * cell_rows];
 
-            if (object->cell_masks)
+            if (cell_masks)
             {
-                memset_guess(object->cell_masks, 0, object->cell_columns * sizeof(u32) * object->cell_rows);
+                memset(cell_masks, 0, cell_columns * sizeof(u32) * cell_rows);
 
                 for (s32 j = 0; j < found; j++)
                 {
                     FieldHeightBounds* box = &bounds[j];
-                    s32 x_start = (box->min_x - total.min_x) / 1000.0f;
-                    s32 z = (box->min_z - total.min_z) / 1000.0f;
-                    s32 x_end = 1.0f + (box->max_x - total.min_x) / 1000.0f;
-                    s32 z_end = 1.0f + (box->max_z - total.min_z) / 1000.0f;
+                    s32 x_start = (box->min_x - total.min_x) / HEIGHT_CELL_SIZE;
+                    s32 z = (box->min_z - total.min_z) / HEIGHT_CELL_SIZE;
+                    s32 x_end = 1.0f + (box->max_x - total.min_x) / HEIGHT_CELL_SIZE;
+                    s32 z_end = 1.0f + (box->max_z - total.min_z) / HEIGHT_CELL_SIZE;
 
-                    if (object->cell_columns < x_end)
+                    if (cell_columns < x_end)
                     {
-                        x_end = object->cell_columns;
+                        x_end = cell_columns;
                     }
 
-                    if (object->cell_rows < z_end)
+                    if (cell_rows < z_end)
                     {
-                        z_end = object->cell_rows;
+                        z_end = cell_rows;
                     }
 
-                    field_mark_cells(object, x_start, z, x_end, z_end, 1 << j);
+                    field_mark_cells(this, x_start, z, x_end, z_end, 1 << j);
                 }
             }
         }
@@ -1387,22 +1233,33 @@ extern "C" void func_00270770(FieldClass154C10* object)
         delete[] bounds;
     }
 
-    object->unk1fa_2 = 1;
-    object->unk8c_3 = 1;
+    show_scene_pending = 1;
+    is_loaded = 1;
 }
 
-void func_00270EB0(FieldState270EE0* object, u32 flags)
+/**
+ * @brief Set a map object's map flags.
+ * @param object Map object.
+ * @param flags Map flags, MAP_FLAG_ bits.
+ */
+void set_map_flags(FieldMapObject* object, u32 flags)
 {
-    object->flags = flags;
-    object->unk1fa_1 = (flags & 2) != 0;
+    object->map_flags = flags;
+    object->shape_heights = (flags & MAP_FLAG_SHAPE_HEIGHTS) != 0;
 }
 
-void func_00270EE0(FieldState270EE0* object, u32 value, u32 flags)
+/**
+ * @brief Give a map object its map data (its MAP block), which it then releases itself, and its map flags.
+ * @param object Map object.
+ * @param map_data Map data buffer.
+ * @param flags Map flags, MAP_FLAG_ bits.
+ */
+void set_map_data(FieldMapObject* object, u32 map_data, u32 flags)
 {
-    object->unk1fa_0 = 0;
-    object->value = value;
-    object->flags = flags;
-    object->unk1fa_1 = (flags & 2) != 0;
+    object->keeps_map_data = 0;
+    object->map_data = map_data;
+    object->map_flags = flags;
+    object->shape_heights = (flags & MAP_FLAG_SHAPE_HEIGHTS) != 0;
 }
 
 /**
@@ -1412,58 +1269,59 @@ void func_00270EE0(FieldState270EE0* object, u32 value, u32 flags)
  * @param mode Mode passed to the field script.
  * @param skip_script Nonzero to leave the field script alone.
  */
-extern "C" void func_00270F30(FieldClass154C10* object, s32 mode, s32 skip_script)
+void setup_map_object(FieldMapObject* object, s32 mode, s32 skip_script)
 {
-    object->unk7c = new (0) FieldClass158820;
-    lib_scene_use_data(static_cast<LibScene*>(object->unk7c), (u8*)RESIDENT_ALIGN_RESOURCE(object->unk1d0));
-    func_00270770(object);
+    object->scene = new (0) FieldScene;
+    lib_scene_use_data(object->scene, (u8*)RESIDENT_ALIGN_RESOURCE(object->map_data));
+    object->load_scene_and_heights();
 
     if (!skip_script)
     {
-        reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)
-            ->func_00217AD0((void*)RESIDENT_ALIGN_RESOURCE(object->unk1d8),
-                            (void*)RESIDENT_ALIGN_RESOURCE(object->unk1dc), mode);
+        g_field_context_ref->context->script
+            ->load_script((void*)RESIDENT_ALIGN_RESOURCE(object->script_data),
+                            (void*)RESIDENT_ALIGN_RESOURCE(object->script_messages), mode);
     }
 
-    if (!object->func_0020BF00())
+    if (!object->allocate_shape_channel())
     {
         return;
     }
 
-    object->unkB0 = (void*)RESIDENT_ALIGN_RESOURCE(object->unkAC);
-    object->unkd8 = new (0) FieldClass151260;
+    object->shape_data = (void*)RESIDENT_ALIGN_RESOURCE(object->shape_resource);
+    object->animations = new (0) FieldMapAnimationList;
 
-    // TODO: This check does nothing, but the game reads unkd8 back here; I think code after it was removed.
-    if (!object->unkd8)
+    // TODO: This check does nothing, but the game reads the list back here; I think code after it was removed.
+    if (!object->animations)
     {
         return;
     }
 }
 
-void FieldClass154C10::func_001DD7B0()
+/** @brief Release the animation list and the base object, then put the camera's motion states back. */
+void FieldMapObject::release()
 {
-    if (unkd8 != 0)
+    if (animations != 0)
     {
-        lib_object_detach_owner(unkd8);
-        unkd8->func_001DD7B0();
-        unkd8 = 0;
+        lib_object_detach_owner(animations);
+        animations->release();
+        animations = 0;
     }
 
-    FieldClass150F90::func_001DD7B0();
-    func_00226340(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14));
+    FieldObject::release();
+    g_field_context_ref->context->camera->reattach_motion_states();
 }
 
 /** Field list object that owns an allocation, with vtable D_154BD0 in main data. */
-class FieldClass154BD0 : public FieldListObject
+class FieldDelayedAllocationRelease : public FieldListObject
 {
 public:
     /** @brief Start without an allocation. */
-    FieldClass154BD0()
+    FieldDelayedAllocationRelease()
     {
         allocation = 0;
     }
 
-    virtual ~FieldClass154BD0();
+    virtual ~FieldDelayedAllocationRelease();
 
     /** @brief Detach the object, then delete it through its virtual handler. */
     virtual void update();
@@ -1471,71 +1329,74 @@ public:
     void* allocation;
 };
 
-/** @brief Release the lists, buffers and scene, hand the pending allocation to a release object, then destroy the actor. */
-FieldClass154C10::~FieldClass154C10()
+/**
+ * @brief Release the doors, light flickers, height data, buffers and scene, and hand the map data to a release object
+ *        unless it is kept.
+ */
+FieldMapObject::~FieldMapObject()
 {
-    unkdc.func_001DD730();
-    unk154.func_001DD730();
+    doors.release_nodes();
+    light_flickers.release_nodes();
     delete[] height_entries;
     height_entries = 0;
     delete[] cell_masks;
     cell_masks = 0;
-    delete static_cast<u8*>(unkAC);
-    unkAC = 0;
+    delete static_cast<u8*>(shape_resource);
+    shape_resource = 0;
 
-    if (!unk1fa_3)
+    if (!script_buffers_taken)
     {
-        delete[] reinterpret_cast<u8*>(unk1d8);
-        unk1d8 = 0;
-        delete reinterpret_cast<u8*>(unk1dc);
-        unk1dc = 0;
+        delete[] reinterpret_cast<u8*>(script_data);
+        script_data = 0;
+        delete reinterpret_cast<u8*>(script_messages);
+        script_messages = 0;
     }
 
-    delete[] static_cast<u8*>(unk1d4);
-    unk1d4 = 0;
+    delete[] static_cast<u8*>(animation_data);
+    animation_data = 0;
 
-    if (unk7c)
+    if (scene)
     {
-        static_cast<LibEntryManager*>(unk7c)->destroy();
-        unk7c = 0;
+        scene->destroy();
+        scene = 0;
     }
 
-    delete[] reinterpret_cast<u8*>(unk1cc);
-    unk1cc = 0;
+    delete[] door_settings;
+    door_settings = 0;
 
-    if (!unk1fa_0 && unk1d0)
+    if (!keeps_map_data && map_data)
     {
-        FieldClass154BD0* release = new (0) FieldClass154BD0;
-        release->allocation = reinterpret_cast<void*>(unk1d0);
+        FieldDelayedAllocationRelease* release = new (0) FieldDelayedAllocationRelease;
+        release->allocation = reinterpret_cast<void*>(map_data);
         g_update_list->append_node(release, -1);
-        unk1d0 = 0;
+        map_data = 0;
     }
 }
 
-/** @brief Clear the height entries, the owned child and the state, and set type bit 0x80. */
-FieldClass154C10::FieldClass154C10()
+/** @brief Start with no data, white colour modulation and every flag clear, and mark the type as a map object. */
+FieldMapObject::FieldMapObject()
 {
     height_entries = 0;
-    unk7c = 0;
-    unk1d0 = 0;
-    unk1d8 = 0;
-    unk1dc = 0;
-    unk1d4 = 0;
-    unkd8 = 0;
-    unk1cc = 0;
-    unk1fa_0 = 0;
+    scene = 0;
+    map_data = 0;
+    script_data = 0;
+    script_messages = 0;
+    animation_data = 0;
+    animations = 0;
+    door_settings = 0;
+    keeps_map_data = 0;
     height_entry_count = 0;
-    unk1e0 = 0;
-    reinterpret_cast<FieldVec4B&>(unkc0) = FieldVec4B(1.0f, 1.0f, 1.0f, 1.0f);
-    unk1fa_1 = 0;
-    unk1fa_2 = 0;
-    unk1fa_3 = 0;
+    map_flags = 0;
+    reinterpret_cast<FieldVec4B&>(color_modulation) = FieldVec4B(1.0f, 1.0f, 1.0f, 1.0f);
+    shape_heights = 0;
+    show_scene_pending = 0;
+    script_buffers_taken = 0;
     cell_masks = 0;
-    unk78 |= 0x80;
+    type_flags |= FIELD_TYPE_MAP_OBJECT;
 }
 
 /** @brief Queue the owned allocation for release, then destroy the object. */
-FieldClass154BD0::~FieldClass154BD0()
+FieldDelayedAllocationRelease::~FieldDelayedAllocationRelease()
 {
     if (allocation)
     {
@@ -1544,19 +1405,19 @@ FieldClass154BD0::~FieldClass154BD0()
 }
 
 /** @brief Detach the object, then delete it through its virtual handler. */
-void FieldClass154BD0::update()
+void FieldDelayedAllocationRelease::update()
 {
     lib_object_detach_owner(this);
-    func_001DD7B0();
+    release();
 }
 
 /** @brief Destroy the object. */
-FieldClass154BF0::~FieldClass154BF0()
+FieldDelayedRelease::~FieldDelayedRelease()
 {
 }
 
 /** @brief Count the delay down, then release the target and this object. */
-void FieldClass154BF0::update()
+void FieldDelayedRelease::update()
 {
     if (!(delay <= 0.0f))
     {
@@ -1566,11 +1427,11 @@ void FieldClass154BF0::update()
     {
         if (target)
         {
-            target->func_001DD7B0();
+            target->destroy();
         }
 
         lib_object_detach_owner(this);
-        func_001DD7B0();
+        release();
     }
 }
 
@@ -1578,7 +1439,7 @@ void FieldClass154BF0::update()
  * @brief Report this object's default list kind.
  * @return Always 9.
  */
-s32 FieldClass154BF0::get_default_list_kind()
+s32 FieldDelayedRelease::get_default_list_kind()
 {
     return 9;
 }

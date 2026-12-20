@@ -3,10 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** Return the pointer at receiver offset 0x50 plus 0x60 bytes. */
 void* func_003CA620(void* object);
 
@@ -932,7 +928,6 @@ void func_003CBE90(u8* object, u32 first, u32 second);
  */
 void func_003CBEA0(u8* object);
 
-
 /** Store the byte constant at receiver offset 0x528. */
 void func_003CB390(void* object);
 
@@ -986,9 +981,5 @@ void func_003C8300(void* object, s32 index, float first, float second);
 
 /** Set presence bit 0x20 on the indexed record. */
 void func_003C8330(void* object, s32 index);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

@@ -36,15 +36,12 @@
 #include "main/resource_queue.h"
 
 /** @brief Leave the element uninitialized. */
-inline LibClass173490Entry::LibClass173490Entry()
+inline LibVectorEntry::LibVectorEntry()
 {
 }
-
-extern "C" {
 
 /** @brief Construct the transform. */
-LibClass1734D0::LibClass1734D0()
+LibOccluder::LibOccluder()
 {
     set_type_id(0x1100);
-}
 }

@@ -5,67 +5,8 @@
 #include "overlays/lib/scene.h"
 #include "overlays/lib/emission.h"
 
-#ifdef __cplusplus
-class LibClass173990;
-class LibObject1751A0;
-#else
-typedef struct LibClass173990 LibClass173990;
-typedef struct LibObject1751A0 LibObject1751A0;
-#endif
-
-#ifndef __cplusplus
-typedef struct LibClass173990 LibClass173990;
-/** Opaque owner of the runtime resource-entry table. */
-typedef struct LibEntryManager LibEntryManager;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Store unk428.
- * @param emitter Emitter to update.
- * @param value Word to store.
- */
-void func_00435190(LibClass173990* emitter, u32 value);
-
-/**
- * @brief Store unk49c bit 2 and the bytes unk492 and unk493.
- * @param emitter Emitter to update.
- * @param flag Low bit goes to unk49c bit 2.
- * @param first Stored in unk492.
- * @param second Stored in unk493.
- */
-void func_004351A0(LibClass173990* emitter, u32 flag, u8 first, u8 second);
-
-/**
- * @brief Store unk49c bit 1 and two angles, and cache the squared cosines of their halves.
- * @param emitter Emitter to update.
- * @param flag Low bit goes to unk49c bit 1.
- * @param first Angle stored in unk410.
- * @param second Angle stored in unk414.
- */
-void func_004351D0(LibClass173990* emitter, u32 flag, float first, float second);
-
-/**
- * @brief Store unk49b bit 7, unk49c bit 0, unk491 and unk40c.
- * @param emitter Emitter to update.
- * @param first_flag Low bit goes to unk49b bit 7.
- * @param second_flag Low bit goes to unk49c bit 0.
- * @param value Stored in unk491.
- * @param factor Stored in unk40c.
- */
-void func_00435270(LibClass173990* emitter, bool first_flag, bool second_flag, u8 value, float factor);
-
-/**
- * @brief Store unk49b bit 6 and the floats unk404 and unk408.
- * @param emitter Emitter to update.
- * @param flag Low bit goes to unk49b bit 6.
- * @param first Stored in unk404.
- * @param second Stored in unk408.
- */
-void func_004352B0(LibClass173990* emitter, u32 flag, float first, float second);
+class LibParticleEmitter;
+class LibImageModel;
 
 /** Clear the byte at receiver offset 0x480. */
 void func_0043AFC0(void* object);
@@ -252,19 +193,7 @@ void func_0043ADC0(void* object, const unsigned __int128* first, const unsigned 
  * @brief Release the grid reference held by the linked Lib object.
  * @param object Linked object holding the grid.
  */
-void func_0046B3F0(LibObject1751A0* object);
-
-/**
- * @brief Detach a handle from its kind-10 entry and pass it to each enabled slot object.
- * @param manager Runtime entry table and slot objects.
- * @param handle Handle of the entry to detach.
- */
-void func_0046C090(LibEntryManager* manager, void* handle);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
+void lib_image_model_release(LibImageModel* object);
 
 /** Partial grid base with vtable D_173A40 in main data. */
 class LibClass173A40 : public LibClass173A28
@@ -273,7 +202,7 @@ class LibClass173A40 : public LibClass173A28
         /** @brief Clear unk08. */
         LibClass173A40()
         {
-            unk08 = 0;
+            user_count = 0;
         }
 
         virtual ~LibClass173A40()
@@ -288,7 +217,7 @@ class LibClass173A40 : public LibClass173A28
         /** @brief Do nothing (shared by every grid). */
         virtual void func_slot14();
 
-        virtual void func_slot18() = 0;
+        virtual void fill_batch() = 0;
 
         virtual void func_slot1C() = 0;
 
@@ -296,33 +225,33 @@ class LibClass173A40 : public LibClass173A28
 
         virtual void func_slot24() = 0;
 
-        virtual void func_slot28() = 0;
+        virtual void after_rebuild() = 0;
 
-        virtual void func_slot2C() = 0;
+        virtual s32 rebuilds_every_frame() = 0;
 
-        virtual void func_slot30() = 0;
+        virtual LibGridBitset* get_live_cells() = 0;
 
-        virtual void func_slot34() = 0;
+        virtual s32 get_cell_count() = 0;
 
-        virtual void func_slot38() = 0;
+        virtual s32 get_columns() = 0;
 
         /**
-         * @brief Report no selected cell.
-         * @return -1.
+         * @brief Report the cell features the emitters may fill in: every one.
+         * @return The mask -1.
          */
-        virtual s32 func_slot3C();
+        virtual u32 feature_mask();
 
         virtual void func_slot40() = 0;
 
         virtual void func_slot44() = 0;
 
-        virtual void func_slot48() = 0;
+        virtual float get_particle_size() = 0;
 
-        virtual void func_slot4C(float value) = 0;
+        virtual void set_particle_size(float value) = 0;
 
-        virtual void func_slot50() = 0;
+        virtual void bind_grid_frame_resource(void* header, void* records) = 0;
 
-        virtual void func_slot54() = 0;
+        virtual void clear_grid_frame_resource(s32 skip_playback) = 0;
 
         /**
          * @brief Reallocate the grid's storage for a new size.
@@ -387,11 +316,10 @@ class LibClass173A40 : public LibClass173A28
 
         virtual void func_slotC0() = 0;
 
-        u8 unk04;
-        u32 unk08;
-        s32 unk0c;
-        s32 unk10;
+        u8 track_bounds;
+        u32 user_count;
+        s32 cell_count;
+        s32 columns;
 };
-#endif
 
 #endif

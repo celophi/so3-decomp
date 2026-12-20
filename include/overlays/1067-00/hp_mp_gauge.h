@@ -4,11 +4,13 @@
 #include "types.h"
 #include "overlays/1067-00/packet_drawer.h"
 
+struct LibCharacterRecord;
+
 /** Pair of words that starts at zero. */
-struct FieldWordPair159B50
+struct FieldScissorWordPair
 {
     /** @brief Start at zero. */
-    FieldWordPair159B50()
+    FieldScissorWordPair()
     {
         x = y = 0;
     }
@@ -18,10 +20,10 @@ struct FieldWordPair159B50
 };
 
 /** Pair of floats that starts at zero. */
-struct FieldFloatPair159B50
+struct FieldScissorFloatPair
 {
     /** @brief Start at zero. */
-    FieldFloatPair159B50()
+    FieldScissorFloatPair()
     {
         x = y = 0.0f;
     }
@@ -30,22 +32,22 @@ struct FieldFloatPair159B50
     float y;
 };
 
-/** Partial FieldClass159A70 with vtable D_159B50 in main data. */
-class FieldClass159B50 : public FieldClass159A70
+/** Partial FieldPacketBuilder with vtable D_159B50 in main data. */
+class FieldStatusGaugeBuilder : public FieldPacketBuilder
 {
 public:
     /** @brief Start with both pairs, the stored values and the scissor flag cleared. */
-    FieldClass159B50()
+    FieldStatusGaugeBuilder()
     {
         unk30.x = unk30.y = 0;
         origin.x = origin.y = 0.0f;
         row_spacing = 0.0f;
         character_id = 0;
-        characters = 0;
+        party_records = 0;
         scissor_enabled = 0;
     }
 
-    virtual ~FieldClass159B50();
+    virtual ~FieldStatusGaugeBuilder();
 
     /**
      * @brief Rebuild the packet: the contents, clipped to the scissor rectangle when one is set.
@@ -53,7 +55,7 @@ public:
      * @param depth Draw depth; unused.
      * @param value Draw value; unused.
      */
-    virtual void func_002BC4F0(u32 first, u32 depth, float value);
+    virtual void draw_packet(u32 first, u32 depth, float value);
 
     /**
      * @brief Clip the drawing to a rectangle.
@@ -64,29 +66,30 @@ public:
      */
     void set_scissor(s32 x, s32 y, s32 width, s32 height);
 
-    void func_002BD370();
+    /** @brief Draw the character's HP and MP gauges and, left of the MP gauge, the experience gauge into the packet. */
+    void draw_gauges();
 
     /**
-     * @brief Store two float values.
-     * @param first First float.
-     * @param second Second float.
+     * @brief Place the gauges.
+     * @param x Left edge of the HP and MP gauges.
+     * @param y Top of the HP gauge.
      */
-    void func_002BDF60(float first, float second);
+    void set_gauge_origin(float x, float y);
 
     /**
-     * @brief Store a value and the display's centred bounds.
-     * @param value Stored halfword; zero leaves the state unchanged.
+     * @brief Pick the party member whose gauges are drawn and take the screen bounds from the display.
+     * @param id Character id; zero is rejected.
      * @param x Unused.
      * @param y Unused.
-     * @return True when the value was accepted.
+     * @return True when the character was accepted.
      */
-    bool func_002BDF70(u16 value, float x, float y);
+    bool set_gauge_character(u16 id, float x, float y);
 
-    FieldWordPair159B50 unk30;
-    FieldFloatPair159B50 origin;
+    FieldScissorWordPair unk30;
+    FieldScissorFloatPair origin;
     float row_spacing;
     u16 character_id;
-    s32 characters;
+    LibCharacterRecord* party_records;
     u8 scissor_enabled;
     s32 scissor_x;
     s32 scissor_y;
@@ -94,20 +97,20 @@ public:
     s32 scissor_height;
 };
 
-/** Callback transform that draws through a FieldClass159B50 packet drawer at 0xC0. */
-class FieldClass159AB0 : public FieldClass1599E0, public FieldClass159B50
+/** Callback transform that draws through a FieldStatusGaugeBuilder packet drawer at 0xC0. */
+class FieldStatusGauges : public FieldPacketDrawerTransform, public FieldStatusGaugeBuilder
 {
 public:
-    FieldClass159AB0();
+    FieldStatusGauges();
 
-    virtual ~FieldClass159AB0();
+    virtual ~FieldStatusGauges();
 
     /** @brief Mark the transform closed, then queue it for release. */
     virtual void destroy();
 
     virtual void render();
 
-    virtual void func_0044B100(bool first, bool second, bool third);
+    virtual void update_and_draw(bool first, bool second, bool third);
 
     /**
      * @brief Finish the transform's packet.
@@ -125,7 +128,7 @@ public:
      * @param z Third coordinate.
      * @return One.
      */
-    virtual s32 func_002BD190(s32 code, u32 first, u32 second, float x, float y, float z);
+    virtual s32 init_at_origin(s32 code, u32 first, u32 second, float x, float y, float z);
 
     u8 unk120[4];
     u8 closed;

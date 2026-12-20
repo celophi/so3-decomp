@@ -3,10 +3,8 @@
 
 #include "overlays/lib/counted_list.h"
 
-#ifdef __cplusplus
 inline LibListReceiver::~LibListReceiver()
 {
 }
-#endif
 
 #endif

@@ -10,7 +10,7 @@
  * @param momentum Aligned linear momentum.
  * @param angular_momentum Aligned angular momentum.
  * @param half Aligned half-step factors.
- * @see lqc2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023EAE0 in 1067-00.
+ * @see lqc2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldRigidBody::apply_force in 1067-00.
  */
 static inline void vu0_load_rigid_step(const void* force, const void* offset, const void* inverse_mass,
                                        const void* momentum, const void* angular_momentum, const void* half)
@@ -32,7 +32,7 @@ static inline void vu0_load_rigid_step(const void* force, const void* offset, co
  * velocity crossed with the offset (vf24).
  * @param angular_velocity Aligned angular velocity.
  * @param output Aligned destination.
- * @see VOPMULA/VOPMSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023EAE0 in 1067-00.
+ * @see VOPMULA/VOPMSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldRigidBody::apply_force in 1067-00.
  */
 static inline void vu0_rigid_point_velocity(const void* angular_velocity, void* output)
 {
@@ -54,7 +54,7 @@ static inline void vu0_rigid_point_velocity(const void* angular_velocity, void* 
  * The cross product reads vf1, not the momentum change in vf14; the later steps use vf14.
  * @param change Aligned momentum change, updated in place.
  * @param torque Aligned torque destination.
- * @see VOPMULA/VOPMSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023EAE0 in 1067-00.
+ * @see VOPMULA/VOPMSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldRigidBody::apply_force in 1067-00.
  */
 static inline void vu0_rigid_first_torque(void* change, void* torque)
 {
@@ -75,7 +75,7 @@ static inline void vu0_rigid_first_torque(void* change, void* torque)
  * @brief Add the force (vf23) to a momentum change in place and store the offset (vf24) crossed with it as the torque.
  * @param change Aligned momentum change, updated in place.
  * @param torque Aligned torque destination.
- * @see VOPMULA/VOPMSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023EAE0 in 1067-00.
+ * @see VOPMULA/VOPMSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldRigidBody::apply_force in 1067-00.
  */
 static inline void vu0_rigid_torque(void* change, void* torque)
 {
@@ -94,7 +94,7 @@ static inline void vu0_rigid_torque(void* change, void* torque)
 /**
  * @brief Store the angular momentum (vf21) plus half the torque in vf15.
  * @param output Aligned destination.
- * @see VMUL/VADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023EAE0 in 1067-00.
+ * @see VMUL/VADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldRigidBody::apply_force in 1067-00.
  */
 static inline void vu0_rigid_half_angular(void* output)
 {
@@ -110,7 +110,7 @@ static inline void vu0_rigid_half_angular(void* output)
 /**
  * @brief Store the angular momentum (vf21) plus the whole torque in vf15.
  * @param output Aligned destination.
- * @see VADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023EAE0 in 1067-00.
+ * @see VADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldRigidBody::apply_force in 1067-00.
  */
 static inline void vu0_rigid_full_angular(void* output)
 {
@@ -128,7 +128,7 @@ static inline void vu0_rigid_full_angular(void* output)
  * @param angular_velocity Aligned angular velocity.
  * @param change Aligned momentum change.
  * @param output Aligned destination.
- * @see VOPMULA/VOPMSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023EAE0 in 1067-00.
+ * @see VOPMULA/VOPMSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldRigidBody::apply_force in 1067-00.
  */
 static inline void vu0_rigid_half_velocity(const void* angular_velocity, const void* change, void* output)
 {
@@ -153,7 +153,7 @@ static inline void vu0_rigid_half_velocity(const void* angular_velocity, const v
  * @param angular_velocity Aligned angular velocity.
  * @param change Aligned momentum change.
  * @param output Aligned destination.
- * @see VOPMULA/VOPMSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023EAE0 in 1067-00.
+ * @see VOPMULA/VOPMSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldRigidBody::apply_force in 1067-00.
  */
 static inline void vu0_rigid_full_velocity(const void* angular_velocity, const void* change, void* output)
 {
@@ -180,7 +180,7 @@ static inline void vu0_rigid_full_velocity(const void* angular_velocity, const v
  * @param target Aligned vector advanced in vf5.
  * @param other Aligned vector advanced in vf6.
  * @param weights Aligned weights.
- * @see lqc2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023EAE0 in 1067-00.
+ * @see lqc2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldRigidBody::apply_force in 1067-00.
  */
 static inline void vu0_load_rigid_steps_weighted(const void* first, const void* second, const void* third,
                                                  const void* fourth, const void* target, const void* other,
@@ -207,7 +207,7 @@ static inline void vu0_load_rigid_steps_weighted(const void* first, const void* 
  * @param fourth Aligned fourth step.
  * @param target Aligned vector advanced in vf5.
  * @param other Aligned vector advanced in vf6.
- * @see lqc2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023EAE0 in 1067-00.
+ * @see lqc2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldRigidBody::apply_force in 1067-00.
  */
 static inline void vu0_load_rigid_steps(const void* first, const void* second, const void* third, const void* fourth,
                                         const void* target, const void* other)
@@ -228,7 +228,7 @@ static inline void vu0_load_rigid_steps(const void* first, const void* second, c
  * @brief Add the weighted step sum (vf1 + 2 vf2 + 2 vf3 + vf4) * vf7 to vf5 and vf6 and store them.
  * @param target Aligned destination of vf5.
  * @param other Aligned destination of vf6.
- * @see VADD/VMUL in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023EAE0 in 1067-00.
+ * @see VADD/VMUL in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldRigidBody::apply_force in 1067-00.
  */
 static inline void vu0_apply_rigid_steps(void* target, void* other)
 {

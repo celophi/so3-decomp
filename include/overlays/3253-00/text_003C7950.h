@@ -41,10 +41,6 @@ struct BattleState60
     u8 unk60;
 };
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** Forward the receiver to func_4EABF0. */
 void func_003D7050(void* object);
 
@@ -1580,7 +1576,6 @@ s32 func_003CFEF0(void* object);
  */
 s32 func_003D0670(void* object);
 
-
 /**
  * @brief Store both words at offsets 0xB0 and 0xB4.
  * @param object Receiver.
@@ -2116,7 +2111,6 @@ float func_003D3A50(void* object);
  */
 float func_003D3A60(void* object);
 
-
 /**
  * @brief Store two pointers and check whether the first points to byte 1.
  * @param object Receiver to update.
@@ -2188,9 +2182,5 @@ void func_003D6CA0(void* object);
 
 /** Set the active flag and forward the optional child pointer. */
 void func_003D7070(N50Owner98_003C7950* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

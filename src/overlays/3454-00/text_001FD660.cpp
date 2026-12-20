@@ -1,14 +1,11 @@
 #include "include_asm.h"
 #include "overlays/3454-00/text_001FD660.h"
 
-extern "C" {
 typedef struct ConstantByteSetterOwnertext_001FD660
 {
     u8 unk00[0x12E];
     u8 unk12e;
 } ConstantByteSetterOwnertext_001FD660;
-
-
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001FD660", func_001FD660);
 
@@ -133,4 +130,3 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001FD660", func_0020CB
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001FD660", func_0020D4E0);
 
-}

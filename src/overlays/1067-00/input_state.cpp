@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/input_state.h"
+#include "overlays/lib/render_buffer.h"
 
 // TODO: The transitions inline all six Lib base destructors, and so does the unit's ~LibTransformOwner copy.
 #pragma inline_depth(6)
@@ -20,7 +21,7 @@ s32 FieldInputState::get_default_list_kind()
 }
 
 /** @brief Detach the input and queue it for release. */
-void FieldInputState::func_001DD7B0()
+void FieldInputState::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -33,7 +34,7 @@ void FieldInputState::func_001DD7B0()
  * @param button Single button bit.
  * @return The button's pressure, 0 for no button or an unpressurised one, or -1 when the pad is not analog.
  */
-extern "C" s32 func_00224D10(void* object, s32 slot, u32 button)
+s32 read_button_pressure(void* object, s32 slot, u32 button)
 {
     u8 pressures[12];
 
@@ -79,55 +80,49 @@ extern "C" s32 func_00224D10(void* object, s32 slot, u32 button)
 }
 
 /**
- * @brief Clear all transient control words.
+ * @brief Clear every button mask.
  * @param unused Unused reset argument.
  */
 void FieldInputState::clear(s32 unused)
 {
-    button_masks[0] = 0;
-    button_masks[1] = 0;
-    button_masks[2] = 0;
-    button_masks[3] = 0;
-    button_masks[4] = 0;
-    button_masks[5] = 0;
-    button_masks[6] = 0;
-    button_masks[7] = 0;
+    held[0] = 0;
+    held[1] = 0;
+    held_since_clear[0] = 0;
+    held_since_clear[1] = 0;
+    pressed[0] = 0;
+    pressed[1] = 0;
+    repeated[0] = 0;
+    repeated[1] = 0;
 }
-
-/**
- * @brief Copy both pads' buttons into the runtime, or clear them while time is stopped.
- * @param runtime Field runtime.
- */
-extern "C" void func_464E40(FieldRuntime* runtime);
 
 /** @brief Read both pads' button masks and the first pad's sticks, then clear the latched presses. */
 void FieldInputState::update()
 {
     if (0.0f == g_frame_ticks)
     {
-        button_masks[0] = 0;
-        button_masks[1] = 0;
-        button_masks[2] = 0;
-        button_masks[3] = 0;
-        button_masks[4] = 0;
-        button_masks[5] = 0;
-        button_masks[6] = 0;
-        button_masks[7] = 0;
+        held[0] = 0;
+        held[1] = 0;
+        held_since_clear[0] = 0;
+        held_since_clear[1] = 0;
+        pressed[0] = 0;
+        pressed[1] = 0;
+        repeated[0] = 0;
+        repeated[1] = 0;
     }
     else
     {
-        button_masks[0] = resident_pad_get_held(g_input_system, 0);
-        button_masks[2] = resident_pad_get_held_since_clear(g_input_system, 0);
-        button_masks[4] = resident_pad_get_pressed(g_input_system, 0);
-        button_masks[6] = resident_pad_get_repeated(g_input_system, 0);
+        held[0] = resident_pad_get_held(g_input_system, 0);
+        held_since_clear[0] = resident_pad_get_held_since_clear(g_input_system, 0);
+        pressed[0] = resident_pad_get_pressed(g_input_system, 0);
+        repeated[0] = resident_pad_get_repeated(g_input_system, 0);
     }
 
-    button_masks[1] = resident_pad_get_held(g_input_system, 1);
-    button_masks[3] = resident_pad_get_held_since_clear(g_input_system, 1);
-    button_masks[5] = resident_pad_get_pressed(g_input_system, 1);
-    button_masks[7] = resident_pad_get_repeated(g_input_system, 1);
-    resident_pad_get_sticks(g_input_system, 0, &axes[0], &axes[1], &axes[2], &axes[3]);
-    func_464E40(g_field_runtime);
+    held[1] = resident_pad_get_held(g_input_system, 1);
+    held_since_clear[1] = resident_pad_get_held_since_clear(g_input_system, 1);
+    pressed[1] = resident_pad_get_pressed(g_input_system, 1);
+    repeated[1] = resident_pad_get_repeated(g_input_system, 1);
+    resident_pad_get_sticks(g_input_system, 0, &right_x, &right_y, &left_x, &left_y);
+    g_field_runtime->read_pads();
     resident_pad_clear_latched(g_input_system, 0);
     resident_pad_clear_latched(g_input_system, 1);
 }

@@ -1,14 +1,14 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_003877B0.h"
 
-extern "C" void func_003AD020(void* object);
+void func_003AD020(void* object);
 
-extern "C" u32 func_4A0820(u32 value, const void* data);
+u32 func_4A0820(u32 value, const void* data);
 
-extern "C" const u8 D_3E8F28[];
-extern "C" u8 D_15A410[];
-extern "C" u8 D_167F00[];
-extern "C" u8 D_168350[];
+extern const u8 D_3E8F28[];
+extern u8 D_15A410[];
+extern u8 D_167F00[];
+extern u8 D_168350[];
 
 /** Partial object with a word at offset 0x14. */
 struct FieldNonzeroWord14
@@ -36,7 +36,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003877B0", func_003877
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003877B0", func_00387960);
 
-extern "C" void func_00387AB0(void* object)
+void func_00387AB0(void* object)
 {
     struct NestedWordResultOwnertext_003877B0
     {
@@ -320,7 +320,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003877B0", func_003909
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003877B0", func_00390A10);
 
-extern "C" void func_00390AB0(unsigned __int128* first, unsigned __int128* second, const unsigned __int128* source)
+void func_00390AB0(unsigned __int128* first, unsigned __int128* second, const unsigned __int128* source)
 {
     unsigned __int128 value = *source;
     *second = value;

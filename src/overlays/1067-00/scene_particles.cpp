@@ -16,65 +16,98 @@
 #include "overlays/lib/vector.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/1067-00/scene_particles.h"
+#include "overlays/lib/grid_cells.h"
+#include "overlays/lib/lights.h"
 
-/** Grid fields the scaled emitters pass on to func_00293840. */
-struct FieldGridEmitter293610
+static const float FIXED_FRAME_SECONDS = 1.0f / 60.0f;
+static const float COLOR_CEILING = 255.0f;
+
+/** Opcodes of a scripted grid's particle script; each step carries a vector operand. */
+enum FieldParticleScriptOp
 {
-    u8 unk00[0xC];
-    s32 unk0C;
-    s32 unk10;
-    u8 unk14[8];
-    FieldBitset154E80* unk1C;
-    u8 unk20[0xC];
-    s32 unk2C;
+    PARTICLE_OP_SET_VELOCITY = 1,
+    PARTICLE_OP_SET_ACCELERATION = 2,
+    PARTICLE_OP_SET_ANGLE_VELOCITY = 3,
+    PARTICLE_OP_SET_ANGLE_ACCELERATION = 4,
+    PARTICLE_OP_SET_RADIUS_VELOCITY = 5,
+    PARTICLE_OP_SET_RADIUS_ACCELERATION = 6,
+    PARTICLE_OP_SCALE_ACCELERATION = 7,
+    PARTICLE_OP_SCALE_ANGLE_ACCELERATION = 8,
+    PARTICLE_OP_SCALE_RADIUS_ACCELERATION = 9,
+    PARTICLE_OP_SET_FLAG = 10,
+    PARTICLE_OP_CLEAR_FLAG = 11,
+    PARTICLE_OP_SET_COLOR_VELOCITY = 12,
+    PARTICLE_OP_SET_COLOR_ACCELERATION = 13,
+    PARTICLE_OP_SCALE_COLOR_ACCELERATION = 14,
+    PARTICLE_OP_COLOR_MODE_NONE = 15,
+    PARTICLE_OP_COLOR_MODE_JITTER = 16,
+    PARTICLE_OP_COLOR_MODE_SPIN = 17,
+    PARTICLE_OP_COLOR_MODE_SPIN_OFFSET = 18,
+    PARTICLE_OP_END = 19,
+    PARTICLE_OP_WAIT_AGE = 20,
+    PARTICLE_OP_WAIT_DISTANCE = 21,
+    PARTICLE_OP_WAIT_FADED = 22,
+    PARTICLE_OP_WAIT_DARK = 23,
+    PARTICLE_OP_WAIT_COUNT = 24,
+    PARTICLE_OP_WAIT_HIT = 25,
+    PARTICLE_OP_WAIT_GROUND = 26,
+    PARTICLE_OP_WAIT_HEIGHT = 27,
+    PARTICLE_OP_WAIT_COLLISION = 28,
+    PARTICLE_OP_EMIT = 29,
+    PARTICLE_OP_SET_FRAME_RATE = 30,
+    PARTICLE_OP_SET_FRAME_RATE_YZ = 31,
+    PARTICLE_OP_JITTER_VELOCITY = 32,
+    PARTICLE_OP_JITTER_ACCELERATION = 33,
+    PARTICLE_OP_JITTER_ANGLE_VELOCITY = 34,
+    PARTICLE_OP_JITTER_ANGLE_ACCELERATION = 35,
+    PARTICLE_OP_JITTER_RADIUS_VELOCITY = 36,
+    PARTICLE_OP_JITTER_RADIUS_ACCELERATION = 37,
+    PARTICLE_OP_JITTER_COLOR_VELOCITY = 38,
+    PARTICLE_OP_JITTER_COLOR_ACCELERATION = 39,
+    PARTICLE_OP_JITTER_FRAME_RATE = 40,
+    PARTICLE_OP_JITTER_FRAME_RATE_YZ = 41
 };
 
-/** Grid emitter with its scale track at offset 0xB0. */
-struct FieldScaledEmitterB0 : FieldGridEmitter293610
+/** What a scripted particle waits for before its script runs on (set by the PARTICLE_OP_WAIT_* steps). */
+enum FieldParticleWait
 {
-    u8 unk30[0x80];
-    FieldScaleTrack293840 scale;
+    PARTICLE_WAIT_NONE = 0,
+    PARTICLE_WAIT_AGE = 1,
+    PARTICLE_WAIT_DISTANCE = 2,
+    PARTICLE_WAIT_FADED = 3,
+    PARTICLE_WAIT_DARK = 4,
+    PARTICLE_WAIT_COUNT = 5,
+    PARTICLE_WAIT_HIT = 6,
+    PARTICLE_WAIT_GROUND = 7,
+    PARTICLE_WAIT_HEIGHT = 8,
+    PARTICLE_WAIT_COLLISION = 9
 };
 
-/** Grid emitter with its scale track at offset 0xC0. */
-struct FieldScaledEmitterC0 : FieldGridEmitter293610
-{
-    u8 unk30[0x90];
-    FieldScaleTrack293840 scale;
-};
+void lib_update_grid_frame_vectors(FieldGrid* object, s32 capacity, void* output, s32 preserve_row_vector);
 
-/** Grid emitter with its scale track at offset 0xD0. */
-struct FieldScaledEmitterD0 : FieldGridEmitter293610
-{
-    u8 unk30[0xA0];
-    FieldScaleTrack293840 scale;
-};
+void update_grid_frame_vectors(LibGridB0FrameView* object, s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector);
 
-extern "C" void func_441660(FieldGridEmitter293610* object, s32 capacity, void* output, s32 preserve_row_vector);
+void update_grid_frame_vectors(GridOwner00494BB0* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
 
-extern "C" void func_002A90B0(LibGridReceiver48E550* object, s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector);
+void update_grid_frame_vectors(GridOwner00488110* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
 
-extern "C" void func_002A98E0(GridOwner00494BB0* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
-
-extern "C" void func_002A88C0(GridOwner00488110* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
-
-extern "C" void func_002A80D0(GridOwner00481B90* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
+void update_grid_frame_vectors(GridOwner00481B90* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector);
 
 // TODO: Lib's destructor is out of line elsewhere but inlined here, so it is only inline in this unit.
 /** @brief Destroy the array and release both buffers. */
-inline LibClass173050::~LibClass173050()
+inline LibLinkNodeArray::~LibLinkNodeArray()
 {
     delete[] unk24;
     delete[] unk28;
     delete[] unk2c;
 }
 
-/** Type-35 grid entry with vtable D_158800 in main data that updates with a fixed time step when that's enabled. */
-class FieldClass158800 : public LibClass174C20
+/** Water grid with vtable D_158800 in main data that updates with a fixed time step when that's enabled. */
+class FieldFixedStepWaterGrid : public LibWaterGrid
 {
 public:
     /** @brief Destroy the object. */
-    virtual ~FieldClass158800();
+    virtual ~FieldFixedStepWaterGrid();
 
     /**
      * @brief Return the entry's type code.
@@ -94,48 +127,23 @@ public:
  * @param root Model transform, passed on.
  * @return The base update's result.
  */
-s32 FieldClass158800::func_slot1C(LibTransform* root)
+s32 FieldFixedStepWaterGrid::func_slot1C(LibTransform* root)
 {
     float previous = g_frame_seconds;
     u8 result;
 
     if (g_fixed_frame_step)
     {
-        g_frame_seconds = 1.0f / 60.0f;
+        g_frame_seconds = FIXED_FRAME_SECONDS;
     }
 
-    result = LibClass174C20::func_slot1C(root);
+    result = LibWaterGrid::func_slot1C(root);
     g_frame_seconds = previous;
     return result;
 }
 
-/** Three scale axes. */
-struct FieldScaleAxes293840
-{
-    float x;
-    float y;
-    float z;
-};
-
-/** Scale keys with the current scale at offset 0x40. */
-struct FieldScaleKeys293840
-{
-    u8 unk00[0x40];
-    FieldScaleAxes293840 scale;
-};
-
-/** Particle with its 2D size at offset 0x24. */
-struct FieldScaledParticle293840
-{
-    u8 unk00[0x24];
-    float width;
-    float height;
-    u8 unk2c[4];
-};
-
 /**
- * @brief Scale the size of every particle in the used groups by the track's largest scale axis.
- * @param track Scale track.
+ * @brief Scale the size of every particle in the used groups by the object's largest scale axis.
  * @param output First particle.
  * @param capacity Number of particles to visit.
  * @param first First group index.
@@ -143,14 +151,14 @@ struct FieldScaledParticle293840
  * @param end Group index to stop at.
  * @param used Group bitset.
  */
-extern "C" void func_00293840(FieldScaleTrack293840* track, void* output, s32 capacity, s32 first, s32 count, s32 end, u64* used)
+void FieldEmitterScaleTrack::scale_particle_sizes(void* output, s32 capacity, s32 first, s32 count, s32 end, u64* used)
 {
-    if (!track->data)
+    if (!object)
     {
         return;
     }
 
-    const FieldScaleAxes293840* axes = &static_cast<FieldScaleKeys293840*>(track->data)->scale;
+    const FieldVec4A* axes = &object->scale;
     float scale;
 
     if (!(axes->x <= axes->y))
@@ -167,7 +175,7 @@ extern "C" void func_00293840(FieldScaleTrack293840* track, void* output, s32 ca
         scale = axes->z;
     }
 
-    FieldScaledParticle293840* particle = static_cast<FieldScaledParticle293840*>(output);
+    FieldParticleOutput* particle = static_cast<FieldParticleOutput*>(output);
     u64 mask = (u64)1 << (first & 0x3F);
     s32 index = first / 64;
     u64 bits = used[index];
@@ -193,8 +201,8 @@ extern "C" void func_00293840(FieldScaleTrack293840* track, void* output, s32 ca
 
         for (s32 i = 0; i < count; i++)
         {
-            particle->width *= scale;
-            particle->height *= scale;
+            particle->size.y *= scale;
+            particle->size.z *= scale;
             particle++;
         }
 
@@ -203,10 +211,10 @@ extern "C" void func_00293840(FieldScaleTrack293840* track, void* output, s32 ca
     }
 }
 
-/** One emission point of a particle record. */
-struct FieldParticlePoint293A40
+/** One step of a scripted grid's record: an opcode and its vector operand. */
+struct FieldParticleScriptStep
 {
-    u8 kind;
+    u8 opcode;
     float x;
     float y;
     float z;
@@ -214,32 +222,45 @@ struct FieldParticlePoint293A40
 };
 
 /** Particle record read by the field scene's record factory. */
-struct FieldParticleRecord293A40
+struct FieldParticleRecord
 {
     u8 unk00[0x1D];
-    u8 unk1D;
-    u8 unk1E;
+    u8 shape;
+    u8 kind;
     u8 unk1F[0x49];
-    u8 unk68;
+    u8 emission;
     u8 unk69[0xD];
-    u8 unk76;
+    u8 swirl;
     u8 unk77[0x21];
-    float unk98;
+    float emission_value;
     u8 unk9C[0x1A4];
-    s16 point_count;
+    s16 step_count;
     u8 unk242[2];
-    s32 point_offset;
+    s32 steps_offset;
 };
 
 /**
- * @brief Add one point, passing its vector by reference.
- * @param object Grid with the point buffers.
- * @param value Point kind.
- * @param vector Point vector.
+ * @brief Add one script step, passing its operand by reference.
+ * @param object Scripted grid.
+ * @param opcode Step opcode.
+ * @param operand Step operand.
  */
-static inline void add_point(FieldClass158930* object, u8 value, const FieldVec4B& vector)
+static inline void add_script_step(FieldScriptedParticles* object, u8 opcode, const FieldVec4B& operand)
 {
-    func_00295D30(object, value, &vector);
+    object->append_script_step(opcode, &operand);
+}
+
+/**
+ * @brief Set how a grid emits and the value that goes with it.
+ * @param grid Grid to set.
+ * @param kind Emission kind.
+ * @param value Emission value.
+ */
+template <class Grid>
+static inline void set_emission(Grid* grid, u8 kind, float value)
+{
+    grid->emission_kind = kind;
+    grid->emission_value = value;
 }
 
 /**
@@ -247,20 +268,20 @@ static inline void add_point(FieldClass158930* object, u8 value, const FieldVec4
  * @param record Particle record.
  * @return The new grid, or the base scene's object.
  */
-void* FieldClass158820::func_0046C540(void* record)
+void* FieldScene::create_particle_grid(void* record)
 {
-    FieldParticleRecord293A40* desc = static_cast<FieldParticleRecord293A40*>(record);
+    FieldParticleRecord* desc = static_cast<FieldParticleRecord*>(record);
     void* result = 0;
 
-    switch (desc->unk1E)
+    switch (desc->kind)
     {
     case 0:
-        switch (desc->unk1D)
+        switch (desc->shape)
         {
         case 3:
         case 5:
         case 6:
-            result = new (0) FieldClass1584B0;
+            result = new (0) FieldSceneKind0Particles;
 
             if (!result)
             {
@@ -269,7 +290,7 @@ void* FieldClass158820::func_0046C540(void* record)
 
             break;
         case 4:
-            result = new (0) FieldClass158240;
+            result = new (0) FieldSceneKind0Shape4Particles;
 
             if (!result)
             {
@@ -281,14 +302,14 @@ void* FieldClass158820::func_0046C540(void* record)
 
         break;
     case 1:
-        switch (desc->unk1D)
+        switch (desc->shape)
         {
         case 3:
         case 4:
         case 5:
         case 6:
         {
-            FieldClass157F00* particle = new (0) FieldClass157F00;
+            FieldSceneKind1Particles* particle = new (0) FieldSceneKind1Particles;
             result = particle;
 
             if (!result)
@@ -296,43 +317,23 @@ void* FieldClass158820::func_0046C540(void* record)
                 return 0;
             }
 
-            switch (desc->unk68)
+            switch (desc->emission)
             {
             case 0:
-            {
-                float value = desc->unk98;
-                particle->unk4C = 1;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_AGE, desc->emission_value);
                 break;
-            }
             case 1:
-            {
-                float value = desc->unk98 * desc->unk98;
-                particle->unk4C = 2;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_DISTANCE, desc->emission_value * desc->emission_value);
                 break;
-            }
             case 3:
-            {
-                float value = desc->unk98;
-                particle->unk4C = 4;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_FRAME_LOOPS, desc->emission_value);
                 break;
-            }
             case 4:
-            {
-                float value = desc->unk98;
-                particle->unk4C = 5;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_HEIGHT, desc->emission_value);
                 break;
-            }
             case 5:
-            {
-                float value = desc->unk98;
-                particle->unk4C = 6;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_COLLISION, desc->emission_value);
                 break;
-            }
             }
 
             break;
@@ -341,14 +342,14 @@ void* FieldClass158820::func_0046C540(void* record)
 
         break;
     case 2:
-        switch (desc->unk1D)
+        switch (desc->shape)
         {
         case 3:
         case 4:
         case 5:
         case 6:
         {
-            FieldClass157BC0* particle = new (0) FieldClass157BC0;
+            FieldSceneKind2Particles* particle = new (0) FieldSceneKind2Particles;
             result = particle;
 
             if (!result)
@@ -356,46 +357,26 @@ void* FieldClass158820::func_0046C540(void* record)
                 return 0;
             }
 
-            switch (desc->unk68)
+            switch (desc->emission)
             {
             case 0:
-            {
-                float value = desc->unk98;
-                particle->unk4C = 1;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_AGE, desc->emission_value);
                 break;
-            }
             case 1:
-            {
-                float value = desc->unk98 * desc->unk98;
-                particle->unk4C = 2;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_DISTANCE, desc->emission_value * desc->emission_value);
                 break;
-            }
             case 2:
-                particle->unk4C = 3;
+                particle->emission_kind = FIELD_PARTICLE_END_FADED;
                 break;
             case 3:
-            {
-                float value = desc->unk98;
-                particle->unk4C = 4;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_FRAME_LOOPS, desc->emission_value);
                 break;
-            }
             case 4:
-            {
-                float value = desc->unk98;
-                particle->unk4C = 5;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_HEIGHT, desc->emission_value);
                 break;
-            }
             case 5:
-            {
-                float value = desc->unk98;
-                particle->unk4C = 6;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_COLLISION, desc->emission_value);
                 break;
-            }
             }
 
             break;
@@ -404,14 +385,14 @@ void* FieldClass158820::func_0046C540(void* record)
 
         break;
     case 3:
-        switch (desc->unk1D)
+        switch (desc->shape)
         {
         case 3:
         case 4:
         case 5:
         case 6:
         {
-            FieldClass157880* particle = new (0) FieldClass157880;
+            FieldSceneKind3Particles* particle = new (0) FieldSceneKind3Particles;
             result = particle;
 
             if (!result)
@@ -419,46 +400,26 @@ void* FieldClass158820::func_0046C540(void* record)
                 return 0;
             }
 
-            switch (desc->unk68)
+            switch (desc->emission)
             {
             case 0:
-            {
-                float value = desc->unk98;
-                particle->unk4C = 1;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_AGE, desc->emission_value);
                 break;
-            }
             case 1:
-            {
-                float value = desc->unk98 * desc->unk98;
-                particle->unk4C = 2;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_DISTANCE, desc->emission_value * desc->emission_value);
                 break;
-            }
             case 2:
-                particle->unk4C = 3;
+                particle->emission_kind = FIELD_PARTICLE_END_FADED;
                 break;
             case 3:
-            {
-                float value = desc->unk98;
-                particle->unk4C = 4;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_FRAME_LOOPS, desc->emission_value);
                 break;
-            }
             case 4:
-            {
-                float value = desc->unk98;
-                particle->unk4C = 5;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_HEIGHT, desc->emission_value);
                 break;
-            }
             case 5:
-            {
-                float value = desc->unk98;
-                particle->unk4C = 6;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_COLLISION, desc->emission_value);
                 break;
-            }
             }
 
             break;
@@ -467,14 +428,14 @@ void* FieldClass158820::func_0046C540(void* record)
 
         break;
     case 4:
-        switch (desc->unk1D)
+        switch (desc->shape)
         {
         case 3:
         case 4:
         case 5:
         case 6:
         {
-            FieldClass157610* particle = new (0) FieldClass157610;
+            FieldSceneKind4Particles* particle = new (0) FieldSceneKind4Particles;
             result = particle;
 
             if (!result)
@@ -482,46 +443,26 @@ void* FieldClass158820::func_0046C540(void* record)
                 return 0;
             }
 
-            switch (desc->unk68)
+            switch (desc->emission)
             {
             case 0:
-            {
-                float value = desc->unk98;
-                particle->unk4C = 1;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_AGE, desc->emission_value);
                 break;
-            }
             case 1:
-            {
-                float value = desc->unk98 * desc->unk98;
-                particle->unk4C = 2;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_DISTANCE, desc->emission_value * desc->emission_value);
                 break;
-            }
             case 2:
-                particle->unk4C = 3;
+                particle->emission_kind = FIELD_PARTICLE_END_FADED;
                 break;
             case 3:
-            {
-                float value = desc->unk98;
-                particle->unk4C = 4;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_FRAME_LOOPS, desc->emission_value);
                 break;
-            }
             case 4:
-            {
-                float value = desc->unk98;
-                particle->unk4C = 5;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_HEIGHT, desc->emission_value);
                 break;
-            }
             case 5:
-            {
-                float value = desc->unk98;
-                particle->unk4C = 6;
-                particle->unk30 = value;
+                set_emission(particle, FIELD_PARTICLE_END_COLLISION, desc->emission_value);
                 break;
-            }
             }
 
             break;
@@ -530,14 +471,14 @@ void* FieldClass158820::func_0046C540(void* record)
 
         break;
     case 5:
-        switch (desc->unk1D)
+        switch (desc->shape)
         {
         case 3:
         case 4:
         case 5:
         case 6:
         {
-            FieldClass157540* particle = new (0) FieldClass157540;
+            FieldSceneScriptedParticles* particle = new (0) FieldSceneScriptedParticles;
             result = particle;
 
             if (!result)
@@ -545,30 +486,26 @@ void* FieldClass158820::func_0046C540(void* record)
                 return 0;
             }
 
+            set_emission(particle, FIELD_PARTICLE_END_AGE, desc->emission_value);
+
+            if (desc->swirl)
             {
-                float value = desc->unk98;
-                particle->unk4C = 1;
-                particle->unk30 = value;
+                particle->swirl = 1;
             }
 
-            if (desc->unk76)
-            {
-                particle->unkC8 = 1;
-            }
-
-            const FieldParticlePoint293A40* point =
-                reinterpret_cast<const FieldParticlePoint293A40*>(reinterpret_cast<const u8*>(desc) + desc->point_offset);
-            s32 count = desc->point_count;
-            particle->unkC9 = 0;
-            particle->unkB0 = new (0) u8[count];
-            particle->unkB4 = new (0) FieldVec4B[count];
-            particle->unkC0 = count;
-            particle->unkC4 = 0;
+            const FieldParticleScriptStep* step =
+                reinterpret_cast<const FieldParticleScriptStep*>(reinterpret_cast<const u8*>(desc) + desc->steps_offset);
+            s32 count = desc->step_count;
+            particle->borrowed_script = 0;
+            particle->script_opcodes = new (0) u8[count];
+            particle->script_operands = new (0) FieldVec4B[count];
+            particle->script_capacity = count;
+            particle->script_length = 0;
 
             for (s32 i = 0; i < count; i++)
             {
-                add_point(particle, point->kind, FieldVec4B(point->x, point->y, point->z, point->w));
-                point++;
+                add_script_step(particle, step->opcode, FieldVec4B(step->x, step->y, step->z, step->w));
+                step++;
             }
 
             break;
@@ -583,7 +520,7 @@ void* FieldClass158820::func_0046C540(void* record)
         return result;
     }
 
-    return LibScene::func_0046C540(record);
+    return LibScene::create_particle_grid(record);
 }
 
 /**
@@ -591,33 +528,33 @@ void* FieldClass158820::func_0046C540(void* record)
  * @param kind Object kind.
  * @return The new object, or null.
  */
-void* FieldClass158820::func_00471480(u8 kind)
+void* FieldScene::create_object(u8 kind)
 {
     switch (kind)
     {
     case 0:
-        return new (0) FieldClass15B270;
+        return new (0) FieldExtraMatrixTransform;
     case 0x24:
-        return new (0) FieldClass157400;
+        return new (0) FieldDelayedLinkList;
     case 0x25:
-        return new (0) FieldClass150A40;
+        return new (0) FieldDelayedCapsule;
     case 0x26:
-        return new (0) FieldClass1574B0;
+        return new (0) FieldDelayedSphere;
     case 0x27:
-        return new (0) FieldClass150B60;
+        return new (0) FieldDelayedPlane;
     case 0x2B:
-        return new (0) FieldClass157420;
+        return new (0) FieldDelayedBox;
     case 0x1B:
-        return new (0) FieldClass158800;
+        return new (0) FieldFixedStepWaterGrid;
     case 0x2F:
-        return new (0) LibClass172D80;
+        return new (0) LibRectCollider;
     }
 
-    return LibScene::func_00471480(kind);
+    return LibScene::create_object(kind);
 }
 
 /** @brief Start with a five-tick delay and no owner. */
-FieldScalarPair293610::FieldScalarPair293610()
+FieldListDelay::FieldListDelay()
 {
     delay = 5.0f;
     owner_id = -1;
@@ -625,7 +562,7 @@ FieldScalarPair293610::FieldScalarPair293610()
 
 // TODO: Lib's scene inlines this constructor, but the field calls an out-of-line copy defined after its factory.
 /** @brief Start empty with the default flag byte and word, and mark the object. */
-LibClass173050::LibClass173050()
+LibLinkNodeArray::LibLinkNodeArray()
 {
     node_count = 0;
     unk16 = 0;
@@ -639,13 +576,13 @@ LibClass173050::LibClass173050()
     unk48 = 0;
     unk4c = 0;
     unk1c = D_001B6504;
-    unk1b = D_001B6510;
+    unk1b = g_link_arrays_use_retained;
     object_kind |= 4;
 }
 
 // TODO: Lib keeps this destructor out of line, but the field inlines it here, so it is only inline in this unit.
 /** @brief Destroy the shape. */
-inline LibClass172E10::~LibClass172E10()
+inline LibBoxCollider::~LibBoxCollider()
 {
 }
 
@@ -654,23 +591,23 @@ inline LibClass172E10::~LibClass172E10()
 #pragma push
 #pragma inline_depth(1)
 /** @brief Destroy the shape. */
-FieldClass157420::~FieldClass157420()
+FieldDelayedBox::~FieldDelayedBox()
 {
 }
 #pragma pop
 
 /** @brief Update the shape once the start delay has run out. */
-void FieldClass157420::update()
+void FieldDelayedBox::update()
 {
     if (elapsed())
     {
-        LibClass172E10::update();
+        LibBoxCollider::update();
     }
 }
 
 // TODO: Lib keeps this destructor out of line, but the field inlines it here, so it is only inline in this unit.
 /** @brief Destroy the shape. */
-inline LibClass172F30::~LibClass172F30()
+inline LibSphereShape::~LibSphereShape()
 {
 }
 
@@ -679,241 +616,237 @@ inline LibClass172F30::~LibClass172F30()
 #pragma push
 #pragma inline_depth(1)
 /** @brief Destroy the shape. */
-FieldClass1574B0::~FieldClass1574B0()
+FieldDelayedSphere::~FieldDelayedSphere()
 {
 }
 #pragma pop
 
 /** @brief Update the shape once the start delay has run out. */
-void FieldClass1574B0::update()
+void FieldDelayedSphere::update()
 {
     if (elapsed())
     {
-        LibClass172F30::update();
+        LibSphereShape::update();
     }
 }
 
-FieldClass157540::~FieldClass157540()
+FieldSceneScriptedParticles::~FieldSceneScriptedParticles()
 {
 }
 
 /**
  * @brief Fill the grid output, then apply the scale track to it.
- * @param object Emitter to read.
  * @param capacity Output capacity.
  * @param output Output records.
  * @param preserve_row_vector Passed on to the grid fill.
  */
-extern "C" void func_002952E0(FieldScaledEmitterD0* object, s32 capacity, void* output, s32 preserve_row_vector)
+void FieldSceneScriptedParticles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
-    func_441660(object, capacity, output, preserve_row_vector);
-    func_00293840(&object->scale, output, capacity, object->unk2C, object->unk10, object->unk0C, object->unk1C->unk08);
+    lib_update_grid_frame_vectors(this, capacity, output, preserve_row_vector);
+    scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
 }
 
 /**
  * @brief Resize the grid with the default heap selected.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-extern "C" void func_00295340(FieldClass157540* object, s32 rows, s32 columns)
+void FieldSceneScriptedParticles::resize(s32 rows, s32 columns)
 {
     void* heap = resident_exchange_allocation_heap(0);
-    func_002A78C0(object, rows, columns);
+    FieldGrid170::resize(rows, columns);
     resident_exchange_allocation_heap(heap);
 }
 
-FieldClass157610::~FieldClass157610()
+FieldSceneKind4Particles::~FieldSceneKind4Particles()
 {
 }
 
 /**
  * @brief Fill the grid output, then apply the scale track to it.
- * @param object Emitter to read.
  * @param capacity Output capacity.
  * @param output Output records.
  * @param preserve_row_vector Passed on to the grid fill.
  */
-extern "C" void func_00295440(FieldScaledEmitterC0* object, s32 capacity, void* output, s32 preserve_row_vector)
+void FieldSceneKind4Particles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
-    func_002A90B0(reinterpret_cast<LibGridReceiver48E550*>(object), capacity, static_cast<LibGridOutputRecord*>(output), preserve_row_vector);
-    func_00293840(&object->scale, output, capacity, object->unk2C, object->unk10, object->unk0C, object->unk1C->unk08);
+    update_grid_frame_vectors(reinterpret_cast<LibGridB0FrameView*>(this), capacity, static_cast<LibGridOutputRecord*>(output), preserve_row_vector);
+    scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
 }
 
 /**
  * @brief Resize the grid with the default heap selected.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-extern "C" void func_002954A0(FieldClass157610* object, s32 rows, s32 columns)
+void FieldSceneKind4Particles::resize(s32 rows, s32 columns)
 {
     void* heap = resident_exchange_allocation_heap(0);
-    func_002A6910(object, rows, columns);
+    FieldGridB0::resize(rows, columns);
     resident_exchange_allocation_heap(heap);
 }
 
-FieldClass157880::~FieldClass157880()
+FieldSceneKind3Particles::~FieldSceneKind3Particles()
 {
 }
 
 /**
  * @brief Fill the grid output, then apply the scale track to it.
- * @param object Emitter to read.
  * @param capacity Output capacity.
  * @param output Output records.
  * @param preserve_row_vector Passed on to the grid fill.
  */
-extern "C" void func_002955A0(FieldScaledEmitterB0* object, s32 capacity, void* output, s32 preserve_row_vector)
+void FieldSceneKind3Particles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
-    func_002A98E0(reinterpret_cast<GridOwner00494BB0*>(object), capacity, static_cast<GridOutputRecord*>(output), preserve_row_vector);
-    func_00293840(&object->scale, output, capacity, object->unk2C, object->unk10, object->unk0C, object->unk1C->unk08);
+    update_grid_frame_vectors(reinterpret_cast<GridOwner00494BB0*>(this), capacity, static_cast<GridOutputRecord*>(output), preserve_row_vector);
+    scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
 }
 
 /**
  * @brief Resize the grid with the default heap selected.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-extern "C" void func_00295600(FieldClass157880* object, s32 rows, s32 columns)
+void FieldSceneKind3Particles::resize(s32 rows, s32 columns)
 {
     void* heap = resident_exchange_allocation_heap(0);
-    func_002A70D0(object, rows, columns);
+    FieldGrid120::resize(rows, columns);
     resident_exchange_allocation_heap(heap);
 }
 
-FieldClass157BC0::~FieldClass157BC0()
+FieldSceneKind2Particles::~FieldSceneKind2Particles()
 {
 }
 
 /**
  * @brief Fill the grid output, then apply the scale track to it.
- * @param object Emitter to read.
  * @param capacity Output capacity.
  * @param output Output records.
  * @param preserve_row_vector Passed on to the grid fill.
  */
-extern "C" void func_00295700(FieldScaledEmitterB0* object, s32 capacity, void* output, s32 preserve_row_vector)
+void FieldSceneKind2Particles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
-    func_002A90B0(reinterpret_cast<LibGridReceiver48E550*>(object), capacity, static_cast<LibGridOutputRecord*>(output), preserve_row_vector);
-    func_00293840(&object->scale, output, capacity, object->unk2C, object->unk10, object->unk0C, object->unk1C->unk08);
+    update_grid_frame_vectors(reinterpret_cast<LibGridB0FrameView*>(this), capacity, static_cast<LibGridOutputRecord*>(output), preserve_row_vector);
+    scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
 }
 
 /**
  * @brief Resize the grid with the default heap selected.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-extern "C" void func_00295760(FieldClass157BC0* object, s32 rows, s32 columns)
+void FieldSceneKind2Particles::resize(s32 rows, s32 columns)
 {
     void* heap = resident_exchange_allocation_heap(0);
-    func_002A6910(object, rows, columns);
+    FieldGridB0::resize(rows, columns);
     resident_exchange_allocation_heap(heap);
 }
 
-FieldClass157F00::~FieldClass157F00()
+FieldSceneKind1Particles::~FieldSceneKind1Particles()
 {
 }
 
 /**
  * @brief Fill the grid output, then apply the scale track to it.
- * @param object Emitter to read.
  * @param capacity Output capacity.
  * @param output Output records.
  * @param preserve_row_vector Passed on to the grid fill.
  */
-extern "C" void func_00295860(FieldScaledEmitterB0* object, s32 capacity, void* output, s32 preserve_row_vector)
+void FieldSceneKind1Particles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
-    func_002A88C0(reinterpret_cast<GridOwner00488110*>(object), capacity, static_cast<GridOutputRecord*>(output), preserve_row_vector);
-    func_00293840(&object->scale, output, capacity, object->unk2C, object->unk10, object->unk0C, object->unk1C->unk08);
+    update_grid_frame_vectors(reinterpret_cast<GridOwner00488110*>(this), capacity, static_cast<GridOutputRecord*>(output), preserve_row_vector);
+    scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
 }
 
 /**
  * @brief Resize the grid with the default heap selected.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-extern "C" void func_002958C0(FieldClass157F00* object, s32 rows, s32 columns)
+void FieldSceneKind1Particles::resize(s32 rows, s32 columns)
 {
     void* heap = resident_exchange_allocation_heap(0);
-    func_002A6170(object, rows, columns);
+    FieldGrid90::resize(rows, columns);
     resident_exchange_allocation_heap(heap);
 }
 
-FieldClass158240::~FieldClass158240()
+FieldSceneKind0Shape4Particles::~FieldSceneKind0Shape4Particles()
 {
 }
 
 /**
  * @brief Fill the grid output, then apply the scale track to it.
- * @param object Emitter to read.
  * @param capacity Output capacity.
  * @param output Output records.
  * @param preserve_row_vector Passed on to the grid fill.
  */
-extern "C" void func_002959C0(FieldScaledEmitterB0* object, s32 capacity, void* output, s32 preserve_row_vector)
+void FieldSceneKind0Shape4Particles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
-    func_002A80D0(reinterpret_cast<GridOwner00481B90*>(object), capacity, static_cast<GridOutputRecord*>(output), preserve_row_vector);
-    func_00293840(&object->scale, output, capacity, object->unk2C, object->unk10, object->unk0C, object->unk1C->unk08);
+    update_grid_frame_vectors(reinterpret_cast<GridOwner00481B90*>(this), capacity, static_cast<GridOutputRecord*>(output), preserve_row_vector);
+    scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
 }
 
 /**
  * @brief Resize the grid with the default heap selected.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-extern "C" void func_00295A20(FieldClass158240* object, s32 rows, s32 columns)
+void FieldSceneKind0Shape4Particles::resize(s32 rows, s32 columns)
 {
     void* heap = resident_exchange_allocation_heap(0);
-    func_002A5A70(object, rows, columns);
+    FieldGrid60::resize(rows, columns);
     resident_exchange_allocation_heap(heap);
 }
 
-bool func_00295A90(FieldObject158240* object)
+/**
+ * @brief Report whether the frame resource has more than one frame, so the draw buffers must be rebuilt every
+ *        frame.
+ * @return Whether the frames animate.
+ */
+bool FieldScaledKind0Shape4Particles::rebuilds_every_frame()
 {
-    return *object->unkA0 != 1;
+    return frame_header->frame_count != 1;
 }
 
-FieldClass1584B0::~FieldClass1584B0()
+FieldSceneKind0Particles::~FieldSceneKind0Particles()
 {
 }
 
 /**
  * @brief Fill the grid output, then apply the scale track to it.
- * @param object Emitter to read.
  * @param capacity Output capacity.
  * @param output Output records.
  * @param preserve_row_vector Passed on to the grid fill.
  */
-extern "C" void func_00295B40(FieldScaledEmitterB0* object, s32 capacity, void* output, s32 preserve_row_vector)
+void FieldSceneKind0Particles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
-    func_002A80D0(reinterpret_cast<GridOwner00481B90*>(object), capacity, static_cast<GridOutputRecord*>(output), preserve_row_vector);
-    func_00293840(&object->scale, output, capacity, object->unk2C, object->unk10, object->unk0C, object->unk1C->unk08);
+    update_grid_frame_vectors(reinterpret_cast<GridOwner00481B90*>(this), capacity, static_cast<GridOutputRecord*>(output), preserve_row_vector);
+    scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
 }
 
 /**
  * @brief Resize the grid with the default heap selected.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-extern "C" void func_00295BA0(FieldClass1584B0* object, s32 rows, s32 columns)
+void FieldSceneKind0Particles::resize(s32 rows, s32 columns)
 {
     void* heap = resident_exchange_allocation_heap(0);
-    func_002A5A70(object, rows, columns);
+    FieldGrid60::resize(rows, columns);
     resident_exchange_allocation_heap(heap);
 }
 
-bool func_00295C10(FieldObject1584B0* object)
+/**
+ * @brief Report whether the frame resource has more than one frame, so the draw buffers must be rebuilt every
+ *        frame.
+ * @return Whether the frames animate.
+ */
+bool FieldScaledKind0Particles::rebuilds_every_frame()
 {
-    return *object->unkA0 != 1;
+    return frame_header->frame_count != 1;
 }
 
-FieldClass158800::~FieldClass158800()
+FieldFixedStepWaterGrid::~FieldFixedStepWaterGrid()
 {
 }
 
@@ -921,13 +854,13 @@ FieldClass158800::~FieldClass158800()
  * @brief Return the entry's type code.
  * @return 35.
  */
-s32 FieldClass158800::func_slot14()
+s32 FieldFixedStepWaterGrid::func_slot14()
 {
     return 35;
 }
 
 /** @brief Destroy the scene. */
-FieldClass158820::~FieldClass158820()
+FieldScene::~FieldScene()
 {
 }
 
@@ -937,99 +870,112 @@ FieldClass158820::~FieldClass158820()
  * @param data Unused shape data.
  * @return The new object, or null.
  */
-void* FieldClass158820::func_0046BA00(u8 shape, void* data)
+void* FieldScene::create_emitter(u8 shape, void* data)
 {
-    return func_00471480(0x11);
+    return create_object(0x11);
 }
 
 /**
- * @brief Append a byte and an optional vector while capacity remains.
- * @param object Grid with the parallel buffers.
- * @param value Byte stored at the current count.
- * @param vector Optional vector copied into the matching slot.
+ * @brief Append a script step while there is room for it.
+ * @param opcode Step opcode.
+ * @param operand Optional step operand.
  */
-extern "C" void func_00295D30(FieldClass158930* object, u8 value, const FieldVec4B* vector)
+void FieldScriptedParticles::append_script_step(u8 opcode, const FieldVec4B* operand)
 {
-    if (object->unkC4 < object->unkC0)
+    if (script_length < script_capacity)
     {
-        object->unkB0[object->unkC4] = value;
+        script_opcodes[script_length] = opcode;
 
-        if (vector != 0)
+        if (operand != 0)
         {
-            object->unkB4[object->unkC4].set(*vector);
+            script_operands[script_length].set(*operand);
         }
 
-        object->unkC4++;
+        script_length++;
     }
 }
 
-void func_00295D90(FieldVectorBuffer293610* object)
+/** @brief Do nothing after a rebuilt draw buffer has been sent. */
+void FieldScriptedParticles::after_rebuild()
 {
 }
 
-bool func_00295DA0(FieldVectorBuffer293610* object)
+/**
+ * @brief Report whether the draw buffers must be rebuilt every frame.
+ * @return Always true.
+ */
+bool FieldScriptedParticles::rebuilds_every_frame()
 {
     return true;
 }
 
-void func_00295DB0(FieldVectorBuffer293610* object, FieldObject175360* value)
+void FieldScriptedParticles::set_lights(FieldGridLightList* value)
 {
-    object->unkB8 = value;
+    lights = value;
 }
 
-FieldObject175360* func_00295DC0(FieldVectorBuffer293610* object)
+FieldGridLightList* FieldScriptedParticles::get_lights()
 {
-    return object->unkB8;
+    return lights;
 }
 
-void func_00295DD0(FieldVectorBuffer293610* object, FieldObject175370* value)
+void FieldScriptedParticles::set_colliders(FieldGridColliderList* value)
 {
-    object->unkBC = value;
+    colliders = value;
 }
 
-FieldObject175370* func_00295DE0(FieldVectorBuffer293610* object)
+FieldGridColliderList* FieldScriptedParticles::get_colliders()
 {
-    return object->unkBC;
+    return colliders;
 }
 
-void func_00295DF0(FieldObject1577B0Links* object, FieldObject175360* value)
+void FieldKind4Particles::set_lights(FieldGridLightList* value)
 {
-    object->unkB0 = value;
+    lights = value;
 }
 
-FieldObject175360* func_00295E00(FieldObject1577B0Links* object)
+FieldGridLightList* FieldKind4Particles::get_lights()
 {
-    return object->unkB0;
+    return lights;
 }
 
-void func_00295E10(FieldObject1577B0Links* object, FieldObject175370* value)
+void FieldKind4Particles::set_colliders(FieldGridColliderList* value)
 {
-    object->unkB4 = value;
+    colliders = value;
 }
 
-FieldObject175370* func_00295E20(FieldObject1577B0Links* object)
+FieldGridColliderList* FieldKind4Particles::get_colliders()
 {
-    return object->unkB4;
+    return colliders;
 }
 
-bool func_00295E30(FieldObject1583E0* object)
-{
-    return false;
-}
-
-bool func_00295E40(FieldObject158650* object)
+/**
+ * @brief Report whether the draw buffers must be rebuilt every frame.
+ * @return Always false: the particles don't move.
+ */
+bool FieldKind0Shape4Particles::rebuilds_every_frame()
 {
     return false;
 }
 
 /**
- * @brief Copy selected group histories and extend the caller's VU0 bounds.
- * @param object Receiver containing selection masks, source records, and histories.
+ * @brief Report whether the draw buffers must be rebuilt every frame.
+ * @return Always false: the particles don't move.
+ */
+bool FieldKind0Particles::rebuilds_every_frame()
+{
+    return false;
+}
+
+/**
+ * @brief Fill each live particle's trail samples from its history, placed and coloured by the trail settings, and
+ *        extend the VU0 bounds.
+ * @param object Grid.
  * @param capacity Output-record count at which processing stops before the next group.
  * @param output Destination array of three-vector records.
- * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+ * @param stamp Nonzero to write the grid's particle size into the control records.
  */
-extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, LibHistoryOutput30* output, u32 stamp)
+void fill_trail_samples(LibGrid170TrailView* object, s32 capacity, LibHistoryOutput30* output, u32 stamp)
 {
     s32 samples = object->samples;
     s32 index = object->index;
@@ -1042,15 +988,15 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
     switch (object->policy)
     {
-        case 0:
+        case FIELD_TRAIL_FOLLOW:
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -1117,7 +1063,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -1184,7 +1130,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -1244,7 +1190,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -1312,7 +1258,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
             {
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -1376,7 +1322,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -1440,7 +1386,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -1497,7 +1443,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -1561,15 +1507,15 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
             break;
         }
-        case 1:
+        case FIELD_TRAIL_HOLD:
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -1634,7 +1580,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -1699,7 +1645,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -1757,7 +1703,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -1823,7 +1769,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
             {
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -1885,7 +1831,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -1947,7 +1893,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -2002,7 +1948,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -2064,15 +2010,15 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
             break;
         }
-        case 2:
+        case FIELD_TRAIL_FIXED_DIRECTION:
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -2141,7 +2087,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -2210,7 +2156,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -2272,7 +2218,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -2342,7 +2288,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
             {
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -2408,7 +2354,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -2474,7 +2420,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -2533,7 +2479,7 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -2602,101 +2548,112 @@ extern "C" void func_00295E50(LibHistoryReceiver441C40* object, s32 capacity, Li
     }
 }
 
-/** Leading 0x140 bytes of a FieldElement2989C0. */
-struct FieldElementHead2989C0
+/**
+ * @brief Get a cell's frame motion, which ends the cell.
+ * @param index Cell index.
+ * @return The frame motion, or null when the cell address is null.
+ */
+FieldGridFrameMotion* FieldGrid170::get_frame_motion(s32 index) const
 {
-    u8 unk00[0x140];
-};
-
-/** Part at offset 0x140 of a FieldElement2989C0. */
-struct FieldElementPart2989C0
-{
-    u8 unk00[0x30];
-};
-
-/** Partial 0x170-byte element whose second base starts at offset 0x140. */
-struct FieldElement2989C0 : public FieldElementHead2989C0, public FieldElementPart2989C0
-{
-};
-
-/** Partial owner of an element array at offset 0x14. */
-struct FieldOwner2989C0
-{
-    u8 unk00[0x14];
-    FieldElement2989C0* unk14;
-};
+    return &cells[index];
+}
 
 /**
- * @brief Return an element's part at offset 0x140.
- * @param object Owner of the elements.
- * @param index Element index.
- * @return The element's part, or null when the element pointer is null.
+ * @brief Set the particle size; it also pads the grid's bounding sphere.
+ * @param value Particle size.
  */
-extern "C" FieldElementPart2989C0* func_002989C0(const FieldOwner2989C0* object, s32 index)
+void FieldGridEmitter170::set_particle_size(float value)
 {
-    return &object->unk14[index];
+    particle_size = value;
 }
 
-void func_002989F0(FieldObject158860* object, float value)
+void FieldGridEmitter170::set_emission_value(float value)
 {
-    object->unk28 = value;
+    emission_value = value;
 }
 
-void func_00298A00(FieldObject158860* object, float value)
+float FieldGridEmitter170::get_emission_value()
 {
-    object->unk30 = value;
+    return emission_value;
 }
 
-float func_00298A10(FieldObject158860* object)
+/**
+ * @brief Set how trail samples take their colour from the samples ahead of them.
+ * @param value Trail colour mode, 0 to 3.
+ */
+void FieldGridEmitter170::set_trail_color_mode(u8 value)
 {
-    return object->unk30;
+    trail_color_mode = value;
 }
 
-void func_00298A20(FieldObject158860* object, u8 value)
+/**
+ * @brief Get how trail samples take their colour.
+ * @return Trail colour mode.
+ */
+u8 FieldGridEmitter170::get_trail_color_mode()
 {
-    object->unk4D = value;
+    return trail_color_mode;
 }
 
-u8 func_00298A30(FieldObject158860* object)
+/**
+ * @brief Set the alpha each trail sample loses per step back along the trail.
+ * @param value Alpha step.
+ */
+void FieldGridEmitter170::set_trail_alpha_step(float value)
 {
-    return object->unk4D;
+    trail_alpha_step = value;
 }
 
-void func_00298A40(FieldObject158860* object, float value)
+/**
+ * @brief Set how trail samples are placed: following the history, held, or along a fixed direction.
+ * @param value Trail mode.
+ */
+void FieldGridEmitter170::set_trail_mode(u8 value)
 {
-    object->unk34 = value;
+    trail_mode = value;
 }
 
-void func_00298A50(FieldObject158860* object, u8 value)
+/**
+ * @brief Get how trail samples are placed.
+ * @return Trail mode.
+ */
+u8 FieldGridEmitter170::get_trail_mode()
 {
-    object->unk56 = value;
+    return trail_mode;
 }
 
-u8 func_00298A60(FieldObject158860* object)
+/**
+ * @brief Set the length used by fixed-direction trails.
+ * @param value Trail scale.
+ */
+void FieldGridEmitter170::set_trail_scale(float value)
 {
-    return object->unk56;
+    trail_scale = value;
 }
 
-void func_00298A70(FieldObject158860* object, float value)
+/**
+ * @brief Get the length used by fixed-direction trails.
+ * @return Trail scale.
+ */
+float FieldGridEmitter170::get_trail_scale()
 {
-    object->unk44 = value;
+    return trail_scale;
 }
 
-float func_00298A80(FieldObject158860* object)
+/**
+ * @brief Get the particle size.
+ * @return Particle size.
+ */
+float FieldGridEmitter170::get_particle_size()
 {
-    return object->unk44;
-}
-
-float func_00298A90(FieldObject158860* object)
-{
-    return object->unk28;
+    return particle_size;
 }
 
 /**
  * @brief Set the grid's primary linked emitter.
  * @param value Emitter to store.
  */
-void FieldClass158860::set_primary_emitter(LibClass173990* value)
+void FieldGridEmitter170::set_primary_emitter(LibParticleEmitter* value)
 {
     primary_emitter = value;
 }
@@ -2705,7 +2662,7 @@ void FieldClass158860::set_primary_emitter(LibClass173990* value)
  * @brief Return the grid's primary linked emitter.
  * @return Stored emitter.
  */
-LibClass173990* FieldClass158860::get_primary_emitter() const
+LibParticleEmitter* FieldGridEmitter170::get_primary_emitter() const
 {
     return primary_emitter;
 }
@@ -2714,7 +2671,7 @@ LibClass173990* FieldClass158860::get_primary_emitter() const
  * @brief Set the entry count for primary emission.
  * @param value Entry count.
  */
-void FieldClass158860::set_primary_emission_count(u8 value)
+void FieldGridEmitter170::set_primary_emission_count(u8 value)
 {
     primary_emission_count = value;
 }
@@ -2723,7 +2680,7 @@ void FieldClass158860::set_primary_emission_count(u8 value)
  * @brief Select the vectors supplied to primary emission.
  * @param value Bits selecting position, first offset, second offset and color.
  */
-void FieldClass158860::set_primary_emission_flags(u8 value)
+void FieldGridEmitter170::set_primary_emission_flags(u8 value)
 {
     primary_emission_flags = value;
 }
@@ -2732,7 +2689,7 @@ void FieldClass158860::set_primary_emission_flags(u8 value)
  * @brief Set the grid's secondary linked emitter.
  * @param value Emitter to store.
  */
-void FieldClass158860::set_secondary_emitter(LibClass173990* value)
+void FieldGridEmitter170::set_secondary_emitter(LibParticleEmitter* value)
 {
     secondary_emitter = value;
 }
@@ -2741,7 +2698,7 @@ void FieldClass158860::set_secondary_emitter(LibClass173990* value)
  * @brief Return the grid's secondary linked emitter.
  * @return Stored emitter.
  */
-LibClass173990* FieldClass158860::get_secondary_emitter() const
+LibParticleEmitter* FieldGridEmitter170::get_secondary_emitter() const
 {
     return secondary_emitter;
 }
@@ -2750,21 +2707,25 @@ LibClass173990* FieldClass158860::get_secondary_emitter() const
  * @brief Set the entry count for secondary emission.
  * @param value Entry count.
  */
-void FieldClass158860::set_secondary_emission_count(u8 value)
+void FieldGridEmitter170::set_secondary_emission_count(u8 value)
 {
     secondary_emission_count = value;
 }
 
-void func_00298B10(FieldObject158860* object, float value)
+/**
+ * @brief Set the time between a particle's secondary emissions.
+ * @param value Interval in seconds.
+ */
+void FieldGridEmitter170::set_secondary_emission_interval(float value)
 {
-    object->unk3C = value;
+    secondary_emission_interval = value;
 }
 
 /**
  * @brief Select the vectors supplied to secondary emission.
  * @param value Bits selecting position, first offset, second offset and color.
  */
-void FieldClass158860::set_secondary_emission_flags(u8 value)
+void FieldGridEmitter170::set_secondary_emission_flags(u8 value)
 {
     secondary_emission_flags = value;
 }
@@ -2773,78 +2734,83 @@ void FieldClass158860::set_secondary_emission_flags(u8 value)
  * @brief Set the scale applied to the first secondary-emission offset.
  * @param value Offset scale.
  */
-void FieldClass158860::set_secondary_emission_scale(float value)
+void FieldGridEmitter170::set_secondary_emission_scale(float value)
 {
     secondary_emission_scale = value;
 }
 
 /**
  * @brief Bind a frame resource, skipping playback when it contains one frame.
- * @param object Grid to update.
  * @param header Frame resource header.
  * @param records Frame records containing duration values.
  */
-void field_bind_grid_frame_resource(FieldObject158860* object, FieldResourceHeader273720* header, FieldResourceRecord273720* records)
+void FieldGridEmitter170::bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
-    object->frame_header = header;
-    object->frame_records = records;
+    frame_header = header;
+    frame_records = records;
 
-    if (object->frame_header->frame_count == 1)
+    if (frame_header->frame_count == 1)
     {
-        object->skip_frame_playback = 1;
+        skip_frame_playback = 1;
     }
     else
     {
-        object->skip_frame_playback = 0;
+        skip_frame_playback = 0;
     }
 }
 
 /**
  * @brief Clear the frame resource bindings and select whether playback is skipped.
- * @param object Grid to update.
  * @param skip_playback Nonzero to skip frame playback.
  */
-void field_clear_grid_frame_resource(FieldObject158860* object, s32 skip_playback)
+void FieldGridEmitter170::clear_grid_frame_resource(s32 skip_playback)
 {
-    object->frame_header = 0;
-    object->frame_records = 0;
+    frame_header = 0;
+    frame_records = 0;
 
     if (skip_playback)
     {
-        object->skip_frame_playback = 1;
+        skip_frame_playback = 1;
     }
     else
     {
-        object->skip_frame_playback = 0;
+        skip_frame_playback = 0;
     }
 }
 
-void func_00298BB0(FieldObject158860* object, float value)
+/**
+ * @brief Set how far each trail point moves toward the next one; 1.0 leaves the trail as it is.
+ * @param value Trail spacing.
+ */
+void FieldGridEmitter170::set_trail_spacing(float value)
 {
-    object->unk38 = value;
+    trail_spacing = value;
 }
 
-void func_00298BC0(FieldObject157AF0* object, const FieldVectorSource150* source)
+void FieldGridEmitter120::begin_emission_pass(const LibTransform* source)
 {
-    object->unk2C = 0;
-    object->transform_rows[0] = source->unk150;
-    object->transform_rows[1] = source->unk160;
-    object->transform_rows[2] = source->unk170;
-    object->transform_rows[3] = source->unk180;
+    const FieldVector4* rows = reinterpret_cast<const FieldVector4*>(&source->transposed_transform);
+    cursor = 0;
+    transform_rows[0] = rows[0];
+    transform_rows[1] = rows[1];
+    transform_rows[2] = rows[2];
+    transform_rows[3] = rows[3];
 }
 
-void func_00298BF0(FieldObject157AF0* object)
+/** @brief Do nothing after a rebuilt draw buffer has been sent. */
+void FieldGridEmitter120::after_rebuild()
 {
 }
 
 /**
- * @brief Copy selected group histories and extend the caller's VU0 bounds.
- * @param object Receiver containing selection masks, source records, and histories.
+ * @brief Fill each live particle's trail samples from its history, placed and coloured by the trail settings, and
+ *        extend the VU0 bounds.
+ * @param object Grid.
  * @param capacity Output-record count at which processing stops before the next group.
  * @param output Destination array of three-vector records.
- * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+ * @param stamp Nonzero to write the grid's particle size into the control records.
  */
-extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, LibHistoryOutput30* output, u32 stamp)
+void fill_trail_samples(LibGrid120TrailView* object, s32 capacity, LibHistoryOutput30* output, u32 stamp)
 {
     s32 samples = object->samples;
     s32 index = object->index;
@@ -2857,15 +2823,15 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
     switch (object->policy)
     {
-        case 0:
+        case FIELD_TRAIL_FOLLOW:
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -2932,7 +2898,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -2999,7 +2965,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -3059,7 +3025,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -3127,7 +3093,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
             {
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -3191,7 +3157,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -3255,7 +3221,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -3312,7 +3278,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -3376,15 +3342,15 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
             break;
         }
-        case 1:
+        case FIELD_TRAIL_HOLD:
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -3449,7 +3415,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -3514,7 +3480,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -3572,7 +3538,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -3638,7 +3604,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
             {
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -3700,7 +3666,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -3762,7 +3728,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -3817,7 +3783,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -3879,15 +3845,15 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
             break;
         }
-        case 2:
+        case FIELD_TRAIL_FIXED_DIRECTION:
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -3956,7 +3922,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -4025,7 +3991,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -4087,7 +4053,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -4157,7 +4123,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
             {
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -4223,7 +4189,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -4289,7 +4255,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -4348,7 +4314,7 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -4417,19 +4383,28 @@ extern "C" void func_00298C00(LibHistoryReceiver4952D0* object, s32 capacity, Li
     }
 }
 
-bool func_0029B6D0(FieldObject157AF0* object)
+/**
+ * @brief Report whether the draw buffers must be rebuilt every frame.
+ * @return Always true.
+ */
+bool FieldGridEmitter120::rebuilds_every_frame()
 {
     return true;
 }
 
-void* func_0029B6E0(FieldClass158D00* object, s32 index)
+/**
+ * @brief Get a cell's frame motion, which ends the cell.
+ * @param index Cell index.
+ * @return The frame motion, or null when the cell address is null.
+ */
+void* FieldGrid120::get_frame_motion(s32 index)
 {
-    FieldClass158A18* item = &object->unk14[index];
-    void* result = item;
+    FieldGridCell120* cell = &cells[index];
+    void* result = cell;
 
-    if (item != 0)
+    if (cell != 0)
     {
-        result = &item->unkF0;
+        result = &cell->frame_motion;
     }
 
     return result;
@@ -4438,29 +4413,30 @@ void* func_0029B6E0(FieldClass158D00* object, s32 index)
 /**
  * @brief Position a row using optional linear and angular steps.
  * @param object Grid settings whose count (minus one) gives the row length.
- * @param cell Cell supplying the initial position and secondary vector.
+ * @param cell Cell supplying the initial position and color.
  * @param row First element of the row.
- * @param index Nonzero to initialize each stepped element's first auxiliary value.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
  * @param position_step Displacement subtracted per element, or null to copy the cell position.
  * @param angle_pair Initial two angles in radians, or null for linear stepping only.
  * @param axis_radii Initial per-axis radii used with the two angles.
  * @param angle_step Change subtracted from the two angles per element.
  * @param radius_step Change subtracted from the three radii per element.
  */
-extern "C" void func_0029B710(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
+void position_secondary_row(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index,
+                            const RowFillVector* position_step, const RowFillVector* angle_pair,
                          const RowFillVector* axis_radii,
                          const RowFillVector* angle_step, const RowFillVector* radius_step)
 {
     if (object->secondary_emitter != 0)
     {
-        cell->unk3c = object->unk3c;
+        cell->secondary_emission_timer = object->secondary_emission_interval;
     }
 
-    bool copy_secondary_vector = false;
+    bool copy_color = false;
 
-    if (object->unk4d != 1 && object->unk4d != 3)
+    if (object->trail_color_mode != FIELD_TRAIL_COLOR_KEEP && object->trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
     {
-        copy_secondary_vector = true;
+        copy_color = true;
     }
 
     if (position_step != 0)
@@ -4473,7 +4449,7 @@ extern "C" void func_0029B710(RowFillOwner* object, RowFillCell* cell, RowFillEl
             RowFillVector angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = object->unk10 - 1;
+            s32 count = object->columns - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -4505,18 +4481,18 @@ extern "C" void func_0029B710(RowFillOwner* object, RowFillCell* cell, RowFillEl
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
-                if (copy_secondary_vector)
+                if (copy_color)
                 {
-                    row->unk20 = source_cell->unk20;
+                    row->color = source_cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->frame_vector.floats[0] = object->particle_size;
                 }
 
                 row++;
@@ -4524,7 +4500,7 @@ extern "C" void func_0029B710(RowFillOwner* object, RowFillCell* cell, RowFillEl
         }
         else
         {
-            s32 count = object->unk10 - 1;
+            s32 count = object->columns - 1;
             RowFillVector position;
             position.packed = cell->position().packed;
 
@@ -4533,18 +4509,18 @@ extern "C" void func_0029B710(RowFillOwner* object, RowFillCell* cell, RowFillEl
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
-                if (copy_secondary_vector)
+                if (copy_color)
                 {
-                    row->unk20 = cell->unk20;
+                    row->color = cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->frame_vector.floats[0] = object->particle_size;
                 }
 
                 row++;
@@ -4553,18 +4529,18 @@ extern "C" void func_0029B710(RowFillOwner* object, RowFillCell* cell, RowFillEl
     }
     else
     {
-        s32 count = object->unk10 - 1;
+        s32 count = object->columns - 1;
 
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
-            if (copy_secondary_vector)
+            if (copy_color)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -4572,40 +4548,39 @@ extern "C" void func_0029B710(RowFillOwner* object, RowFillCell* cell, RowFillEl
 
 /**
  * @brief Fill a row of secondary elements from a cell (or an explicit vector).
- * @param object Grid owning the row.
  * @param cell Cell whose vectors are copied.
  * @param row First secondary element of the row.
  * @param index Unused.
  * @param source Vector copied to each element, or null to use the cell's.
  */
-extern "C" void func_0029BB20(FieldClass157AF0* object, FieldClass158A18* cell, FieldClass154E60* row, s32 index, const FieldVector4* source)
+void FieldGridEmitter120::fill_secondary_row(FieldGridCell120* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3C = object->unk3C;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
-    bool blend = false;
+    bool copy_color = false;
 
-    if (object->unk4D != 1 && object->unk4D != 3)
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
     {
-        blend = true;
+        copy_color = true;
     }
 
-    s32 count = object->unk10 - 1;
+    s32 count = columns - 1;
 
     if (source == 0)
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
-            if (blend)
+            if (copy_color)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -4613,79 +4588,115 @@ extern "C" void func_0029BB20(FieldClass157AF0* object, FieldClass158A18* cell, 
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = *source;
+            row->position = *source;
 
-            if (blend)
+            if (copy_color)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
 }
 
-void func_0029BC20(FieldObject157AF0* object, float value)
+/**
+ * @brief Set the particle size; it also pads the grid's bounding sphere.
+ * @param value Particle size.
+ */
+void FieldGridEmitter120::set_particle_size(float value)
 {
-    object->unk28 = value;
+    particle_size = value;
 }
 
-void func_0029BC30(FieldObject157AF0* object, float value)
+void FieldGridEmitter120::set_emission_value(float value)
 {
-    object->unk30 = value;
+    emission_value = value;
 }
 
-float func_0029BC40(const FieldObject157AF0* object)
+float FieldGridEmitter120::get_emission_value() const
 {
-    return object->unk30;
+    return emission_value;
 }
 
-void func_0029BC50(FieldObject157AF0* object, u8 value)
+/**
+ * @brief Set how trail samples take their colour from the samples ahead of them.
+ * @param value Trail colour mode, 0 to 3.
+ */
+void FieldGridEmitter120::set_trail_color_mode(u8 value)
 {
-    object->unk4D = value;
+    trail_color_mode = value;
 }
 
-u8 func_0029BC60(const FieldObject157AF0* object)
+/**
+ * @brief Get how trail samples take their colour.
+ * @return Trail colour mode.
+ */
+u8 FieldGridEmitter120::get_trail_color_mode() const
 {
-    return object->unk4D;
+    return trail_color_mode;
 }
 
-void func_0029BC70(FieldObject157AF0* object, float value)
+/**
+ * @brief Set the alpha each trail sample loses per step back along the trail.
+ * @param value Alpha step.
+ */
+void FieldGridEmitter120::set_trail_alpha_step(float value)
 {
-    object->unk34 = value;
+    trail_alpha_step = value;
 }
 
-void func_0029BC80(FieldObject157AF0* object, u8 value)
+/**
+ * @brief Set how trail samples are placed: following the history, held, or along a fixed direction.
+ * @param value Trail mode.
+ */
+void FieldGridEmitter120::set_trail_mode(u8 value)
 {
-    object->unk56 = value;
+    trail_mode = value;
 }
 
-u8 func_0029BC90(const FieldObject157AF0* object)
+/**
+ * @brief Get how trail samples are placed.
+ * @return Trail mode.
+ */
+u8 FieldGridEmitter120::get_trail_mode() const
 {
-    return object->unk56;
+    return trail_mode;
 }
 
-void func_0029BCA0(FieldObject157AF0* object, float value)
+/**
+ * @brief Set the length used by fixed-direction trails.
+ * @param value Trail scale.
+ */
+void FieldGridEmitter120::set_trail_scale(float value)
 {
-    object->unk44 = value;
+    trail_scale = value;
 }
 
-float func_0029BCB0(const FieldObject157AF0* object)
+/**
+ * @brief Get the length used by fixed-direction trails.
+ * @return Trail scale.
+ */
+float FieldGridEmitter120::get_trail_scale() const
 {
-    return object->unk44;
+    return trail_scale;
 }
 
-float func_0029BCC0(const FieldObject157AF0* object)
+/**
+ * @brief Get the particle size.
+ * @return Particle size.
+ */
+float FieldGridEmitter120::get_particle_size() const
 {
-    return object->unk28;
+    return particle_size;
 }
 
 /**
  * @brief Set the grid's primary linked emitter.
  * @param value Emitter to store.
  */
-void FieldClass157AF0::set_primary_emitter(LibClass173990* value)
+void FieldGridEmitter120::set_primary_emitter(LibParticleEmitter* value)
 {
     primary_emitter = value;
 }
@@ -4694,7 +4705,7 @@ void FieldClass157AF0::set_primary_emitter(LibClass173990* value)
  * @brief Return the grid's primary linked emitter.
  * @return Stored emitter.
  */
-LibClass173990* FieldClass157AF0::get_primary_emitter() const
+LibParticleEmitter* FieldGridEmitter120::get_primary_emitter() const
 {
     return primary_emitter;
 }
@@ -4703,7 +4714,7 @@ LibClass173990* FieldClass157AF0::get_primary_emitter() const
  * @brief Set the number of entries generated by primary emission.
  * @param value Entry count.
  */
-void FieldClass157AF0::set_primary_emission_count(u8 value)
+void FieldGridEmitter120::set_primary_emission_count(u8 value)
 {
     primary_emission_count = value;
 }
@@ -4712,7 +4723,7 @@ void FieldClass157AF0::set_primary_emission_count(u8 value)
  * @brief Set the optional inputs supplied to primary emission.
  * @param value Input flags.
  */
-void FieldClass157AF0::set_primary_emission_flags(u8 value)
+void FieldGridEmitter120::set_primary_emission_flags(u8 value)
 {
     primary_emission_flags = value;
 }
@@ -4721,7 +4732,7 @@ void FieldClass157AF0::set_primary_emission_flags(u8 value)
  * @brief Set the grid's secondary linked emitter.
  * @param value Emitter to store.
  */
-void FieldClass157AF0::set_secondary_emitter(LibClass173990* value)
+void FieldGridEmitter120::set_secondary_emitter(LibParticleEmitter* value)
 {
     secondary_emitter = value;
 }
@@ -4730,7 +4741,7 @@ void FieldClass157AF0::set_secondary_emitter(LibClass173990* value)
  * @brief Return the grid's secondary linked emitter.
  * @return Stored emitter.
  */
-LibClass173990* FieldClass157AF0::get_secondary_emitter() const
+LibParticleEmitter* FieldGridEmitter120::get_secondary_emitter() const
 {
     return secondary_emitter;
 }
@@ -4739,21 +4750,25 @@ LibClass173990* FieldClass157AF0::get_secondary_emitter() const
  * @brief Set the number of entries generated by secondary emission.
  * @param value Entry count.
  */
-void FieldClass157AF0::set_secondary_emission_count(u8 value)
+void FieldGridEmitter120::set_secondary_emission_count(u8 value)
 {
     secondary_emission_count = value;
 }
 
-void func_0029BD40(FieldObject157AF0* object, float value)
+/**
+ * @brief Set the time between a particle's secondary emissions.
+ * @param value Interval in seconds.
+ */
+void FieldGridEmitter120::set_secondary_emission_interval(float value)
 {
-    object->unk3C = value;
+    secondary_emission_interval = value;
 }
 
 /**
  * @brief Set the optional inputs supplied to secondary emission.
  * @param value Input flags.
  */
-void FieldClass157AF0::set_secondary_emission_flags(u8 value)
+void FieldGridEmitter120::set_secondary_emission_flags(u8 value)
 {
     secondary_emission_flags = value;
 }
@@ -4762,85 +4777,119 @@ void FieldClass157AF0::set_secondary_emission_flags(u8 value)
  * @brief Set the scale applied to the first secondary-emission offset.
  * @param value Offset scale.
  */
-void FieldClass157AF0::set_secondary_emission_scale(float value)
+void FieldGridEmitter120::set_secondary_emission_scale(float value)
 {
     secondary_emission_scale = value;
 }
 
-void func_0029BD70(FieldObject157AF0* object, u8* header, FieldResourceRecord273720* records)
+/**
+ * @brief Bind a frame resource, skipping playback when it contains one frame.
+ * @param header Frame resource header.
+ * @param records Frame records containing duration values.
+ */
+void FieldGridEmitter120::bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
-    object->unkA0 = header;
-    object->unkA4 = records;
+    frame_header = header;
+    frame_records = records;
 
-    if (*object->unkA0 == 1)
+    if (frame_header->frame_count == 1)
     {
-        object->unk57 = 1;
+        skip_frame_playback = 1;
     }
     else
     {
-        object->unk57 = 0;
+        skip_frame_playback = 0;
     }
 }
 
-void func_0029BDB0(FieldObject157AF0* object, s32 enabled)
+/**
+ * @brief Clear the frame resource bindings and select whether playback is skipped.
+ * @param skip_playback Nonzero to skip frame playback.
+ */
+void FieldGridEmitter120::clear_grid_frame_resource(s32 skip_playback)
 {
-    object->unkA0 = 0;
-    object->unkA4 = 0;
+    frame_header = 0;
+    frame_records = 0;
 
-    if (enabled)
+    if (skip_playback)
     {
-        object->unk57 = 1;
+        skip_frame_playback = 1;
     }
     else
     {
-        object->unk57 = 0;
+        skip_frame_playback = 0;
     }
 }
 
-void func_0029BDE0(FieldObject157AF0* object, float value)
+/**
+ * @brief Set how far each trail point moves toward the next one; 1.0 leaves the trail as it is.
+ * @param value Trail spacing.
+ */
+void FieldGridEmitter120::set_trail_spacing(float value)
 {
-    object->unk38 = value;
+    trail_spacing = value;
 }
 
-void func_0029BDF0(FieldObject157AF0* object, FieldObject175360* value)
-{
-}
-
-FieldObject175360* func_0029BE00(FieldObject157AF0* object)
-{
-    return 0;
-}
-
-void func_0029BE10(FieldObject157AF0* object, FieldObject175370* value)
-{
-}
-
-FieldObject175370* func_0029BE20(FieldObject157AF0* object)
-{
-    return 0;
-}
-
-void func_0029BE30(FieldObject157BC0* object, const FieldVectorSource150* source)
-{
-    object->unk2C = 0;
-    object->transform_rows[0] = source->unk150;
-    object->transform_rows[1] = source->unk160;
-    object->transform_rows[2] = source->unk170;
-    object->transform_rows[3] = source->unk180;
-}
-
-void func_0029BE60(void* object)
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldGridEmitter120::set_lights(FieldGridLightList* value)
 {
 }
 
 /**
- * @brief Copy selected group histories and extend the caller's VU0 bounds.
- * @param object Receiver containing selection masks, source records, and histories.
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldGridEmitter120::get_lights()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
+ */
+void FieldGridEmitter120::set_colliders(FieldGridColliderList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
+ */
+FieldGridColliderList* FieldGridEmitter120::get_colliders()
+{
+    return 0;
+}
+
+void FieldGridEmitterB0::begin_emission_pass_120(const LibTransform* source)
+{
+    const FieldVector4* rows = reinterpret_cast<const FieldVector4*>(&source->transposed_transform);
+    cursor = 0;
+    transform_rows[0] = rows[0];
+    transform_rows[1] = rows[1];
+    transform_rows[2] = rows[2];
+    transform_rows[3] = rows[3];
+}
+
+/**
+ * @brief Do nothing after a rebuilt draw buffer has been sent.
+ */
+void FieldGridEmitterB0::after_rebuild()
+{
+}
+
+/**
+ * @brief Fill each live particle's trail samples from its history, placed and coloured by the trail settings, and
+ *        extend the VU0 bounds.
+ * @param object Grid.
  * @param capacity Output-record count at which processing stops before the next group.
  * @param output Destination array of three-vector records.
- * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+ * @param stamp Nonzero to write the grid's particle size into the control records.
  */
-extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, LibHistoryOutput30* output, u32 stamp)
+void fill_trail_samples(LibGridB0TrailView* object, s32 capacity, LibHistoryOutput30* output, u32 stamp)
 {
     s32 samples = object->samples;
     s32 index = object->index;
@@ -4853,15 +4902,15 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
     switch (object->policy)
     {
-        case 0:
+        case FIELD_TRAIL_FOLLOW:
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -4928,7 +4977,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -4995,7 +5044,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -5055,7 +5104,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -5123,7 +5172,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
             {
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -5187,7 +5236,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -5251,7 +5300,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -5308,7 +5357,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -5372,15 +5421,15 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
             break;
         }
-        case 1:
+        case FIELD_TRAIL_HOLD:
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -5445,7 +5494,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -5510,7 +5559,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -5568,7 +5617,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -5634,7 +5683,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
             {
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -5696,7 +5745,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -5758,7 +5807,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -5813,7 +5862,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -5875,15 +5924,15 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
             break;
         }
-        case 2:
+        case FIELD_TRAIL_FIXED_DIRECTION:
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -5952,7 +6001,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -6021,7 +6070,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -6083,7 +6132,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -6153,7 +6202,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
             {
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -6219,7 +6268,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -6285,7 +6334,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -6344,7 +6393,7 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -6413,88 +6462,94 @@ extern "C" void func_0029BE70(LibHistoryReceiver48ECB0* object, s32 capacity, Li
     }
 }
 
-extern "C" void func_43CCE0(LibColliderList* list, LibTransform* source);
-
-extern "C" void func_4349D0(void* force, LibTransform* source);
-
-bool func_0029E9E0(FieldObject157BC0* object)
+/**
+ * @brief Report whether the draw buffers must be rebuilt every frame.
+ * @return Always true.
+ */
+bool FieldGridEmitterB0::rebuilds_every_frame()
 {
     return true;
 }
 
-/** Leading 0x80 bytes of a FieldElement29E9F0. */
-struct FieldElementHead29E9F0
+/** Leading 0x80 bytes of a FieldCellB0FrameView. */
+struct FieldCellB0Head
 {
     u8 unk00[0x80];
 };
 
-/** Part at offset 0x80 of a FieldElement29E9F0. */
-struct FieldElementPart29E9F0
+/** Frame motion that ends a FieldCellB0FrameView. */
+struct FieldCellB0FrameMotion
 {
     u8 unk00[0x30];
 };
 
 /** Partial 0xB0-byte element whose second base starts at offset 0x80. */
-struct FieldElement29E9F0 : public FieldElementHead29E9F0, public FieldElementPart29E9F0
+struct FieldCellB0FrameView : public FieldCellB0Head, public FieldCellB0FrameMotion
 {
 };
 
-/** Partial owner of an element array at offset 0x14. */
-struct FieldOwner29E9F0
+/** Partial grid view of its cell array. */
+struct FieldGridB0FrameView
 {
+    /**
+     * @brief Get a cell's frame motion, which ends the cell.
+     * @param index Cell index.
+     * @return The frame motion, or null when the cell address is null.
+     */
+    FieldCellB0FrameMotion* get_frame_motion(s32 index) const;
+
     u8 unk00[0x14];
-    FieldElement29E9F0* unk14;
+    FieldCellB0FrameView* cells;
 };
 
 /**
- * @brief Return an element's part at offset 0x80.
- * @param object Owner of the elements.
- * @param index Element index.
- * @return The element's part, or null when the element pointer is null.
+ * @brief Get a cell's frame motion, which ends the cell.
+ * @param index Cell index.
+ * @return The frame motion, or null when the cell address is null.
  */
-extern "C" FieldElementPart29E9F0* func_0029E9F0(const FieldOwner29E9F0* object, s32 index)
+FieldCellB0FrameMotion* FieldGridB0FrameView::get_frame_motion(s32 index) const
 {
-    return &object->unk14[index];
+    return &cells[index];
 }
 
 /**
  * @brief Position a secondary row using optional linear and angular steps.
- * @param cell Cell supplying the initial position and secondary vector.
+ * @param cell Cell supplying the initial position and color.
  * @param row First secondary element of the row.
- * @param index Nonzero to initialize each stepped element's first auxiliary value.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
  * @param position_step Displacement subtracted per element, or null to copy the cell position.
  * @param angle_pair Initial two angles in radians, or null for linear stepping only.
  * @param axis_radii Initial per-axis radii used with the two angles.
  * @param angle_step Change subtracted from the two angles per element.
  * @param radius_step Change subtracted from the three radii per element.
  */
-void FieldClass157E30::position_secondary_row(FieldClass158A38* cell, FieldClass154E60* row, s32 index,
+void FieldGridEmitterB0::position_secondary_row(FieldGridCellB0* cell, FieldGridSubElement* row, s32 index,
                                               const FieldVector4* position_step, const FieldVector4* angle_pair, const FieldVector4* axis_radii,
                                               const FieldVector4* angle_step, const FieldVector4* radius_step)
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3C = unk3C;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
-    bool copy_secondary_vector = false;
+    bool copy_color = false;
 
-    if (unk4D != 1 && unk4D != 3)
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
     {
-        copy_secondary_vector = true;
+        copy_color = true;
     }
 
     if (position_step != 0)
     {
         if (angle_pair != 0)
         {
-            const FieldClass158A38* source_cell = cell;
+            const FieldGridCellB0* source_cell = cell;
             FieldVector4 position;
             FieldVector4 radii;
             FieldVector4 angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -6526,18 +6581,18 @@ void FieldClass157E30::position_secondary_row(FieldClass158A38* cell, FieldClass
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
-                if (copy_secondary_vector)
+                if (copy_color)
                 {
-                    row->unk20 = source_cell->unk20;
+                    row->color = source_cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -6545,7 +6600,7 @@ void FieldClass157E30::position_secondary_row(FieldClass158A38* cell, FieldClass
         }
         else
         {
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             FieldVector4 position;
             position.packed = cell->position().packed;
 
@@ -6554,18 +6609,18 @@ void FieldClass157E30::position_secondary_row(FieldClass158A38* cell, FieldClass
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
-                if (copy_secondary_vector)
+                if (copy_color)
                 {
-                    row->unk20 = cell->unk20;
+                    row->color = cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -6574,18 +6629,18 @@ void FieldClass157E30::position_secondary_row(FieldClass158A38* cell, FieldClass
     }
     else
     {
-        s32 count = unk10 - 1;
+        s32 count = columns - 1;
 
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
-            if (copy_secondary_vector)
+            if (copy_color)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -6593,40 +6648,39 @@ void FieldClass157E30::position_secondary_row(FieldClass158A38* cell, FieldClass
 
 /**
  * @brief Fill a row of secondary elements from a cell (or an explicit vector).
- * @param object Grid owning the row.
  * @param cell Cell whose vectors are copied.
  * @param row First secondary element of the row.
  * @param index Unused.
  * @param source Vector copied to each element, or null to use the cell's.
  */
-void func_0029EE30(FieldClass157E30* object, FieldClass158A38* cell, FieldClass154E60* row, s32 index, const FieldVector4* source)
+void FieldGridEmitterB0::fill_secondary_row(FieldGridCellB0* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3C = object->unk3C;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
-    bool blend = false;
+    bool copy_color = false;
 
-    if (object->unk4D != 1 && object->unk4D != 3)
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
     {
-        blend = true;
+        copy_color = true;
     }
 
-    s32 count = object->unk10 - 1;
+    s32 count = columns - 1;
 
     if (source == 0)
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
-            if (blend)
+            if (copy_color)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -6634,79 +6688,115 @@ void func_0029EE30(FieldClass157E30* object, FieldClass158A38* cell, FieldClass1
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = *source;
+            row->position = *source;
 
-            if (blend)
+            if (copy_color)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
 }
 
-void func_0029EF30(FieldObject157BC0* object, float value)
+/**
+ * @brief Set the particle size; it also pads the grid's bounding sphere.
+ * @param value Particle size.
+ */
+void FieldGridEmitterB0::set_particle_size(float value)
 {
-    object->unk28 = value;
+    particle_size = value;
 }
 
-void func_0029EF40(FieldObject157BC0* object, float value)
+void FieldGridEmitterB0::set_emission_value(float value)
 {
-    object->unk30 = value;
+    emission_value = value;
 }
 
-float func_0029EF50(FieldObject157BC0* object)
+float FieldGridEmitterB0::get_emission_value()
 {
-    return object->unk30;
+    return emission_value;
 }
 
-void func_0029EF60(FieldObject157BC0* object, u8 value)
+/**
+ * @brief Set how trail samples take their colour from the samples ahead of them.
+ * @param value Trail colour mode, 0 to 3.
+ */
+void FieldGridEmitterB0::set_trail_color_mode(u8 value)
 {
-    object->unk4D = value;
+    trail_color_mode = value;
 }
 
-u8 func_0029EF70(FieldObject157BC0* object)
+/**
+ * @brief Get how trail samples take their colour.
+ * @return Trail colour mode.
+ */
+u8 FieldGridEmitterB0::get_trail_color_mode()
 {
-    return object->unk4D;
+    return trail_color_mode;
 }
 
-void func_0029EF80(FieldObject157BC0* object, float value)
+/**
+ * @brief Set the alpha each trail sample loses per step back along the trail.
+ * @param value Alpha step.
+ */
+void FieldGridEmitterB0::set_trail_alpha_step(float value)
 {
-    object->unk34 = value;
+    trail_alpha_step = value;
 }
 
-void func_0029EF90(FieldObject157BC0* object, u8 value)
+/**
+ * @brief Set how trail samples are placed: following the history, held, or along a fixed direction.
+ * @param value Trail mode.
+ */
+void FieldGridEmitterB0::set_trail_mode(u8 value)
 {
-    object->unk56 = value;
+    trail_mode = value;
 }
 
-u8 func_0029EFA0(FieldObject157BC0* object)
+/**
+ * @brief Get how trail samples are placed.
+ * @return Trail mode.
+ */
+u8 FieldGridEmitterB0::get_trail_mode()
 {
-    return object->unk56;
+    return trail_mode;
 }
 
-void func_0029EFB0(FieldObject157BC0* object, float value)
+/**
+ * @brief Set the length used by fixed-direction trails.
+ * @param value Trail scale.
+ */
+void FieldGridEmitterB0::set_trail_scale(float value)
 {
-    object->unk44 = value;
+    trail_scale = value;
 }
 
-float func_0029EFC0(FieldObject157BC0* object)
+/**
+ * @brief Get the length used by fixed-direction trails.
+ * @return Trail scale.
+ */
+float FieldGridEmitterB0::get_trail_scale()
 {
-    return object->unk44;
+    return trail_scale;
 }
 
-float func_0029EFD0(FieldObject157BC0* object)
+/**
+ * @brief Get the particle size.
+ * @return Particle size.
+ */
+float FieldGridEmitterB0::get_particle_size()
 {
-    return object->unk28;
+    return particle_size;
 }
 
 /**
  * @brief Set the grid's primary linked emitter.
  * @param value Emitter to store.
  */
-void FieldClass157E30::set_primary_emitter(LibClass173990* value)
+void FieldGridEmitterB0::set_primary_emitter(LibParticleEmitter* value)
 {
     primary_emitter = value;
 }
@@ -6715,7 +6805,7 @@ void FieldClass157E30::set_primary_emitter(LibClass173990* value)
  * @brief Return the grid's primary linked emitter.
  * @return Stored emitter.
  */
-LibClass173990* FieldClass157E30::get_primary_emitter() const
+LibParticleEmitter* FieldGridEmitterB0::get_primary_emitter() const
 {
     return primary_emitter;
 }
@@ -6724,7 +6814,7 @@ LibClass173990* FieldClass157E30::get_primary_emitter() const
  * @brief Set the number of entries generated by primary emission.
  * @param value Entry count.
  */
-void FieldClass157E30::set_primary_emission_count(u8 value)
+void FieldGridEmitterB0::set_primary_emission_count(u8 value)
 {
     primary_emission_count = value;
 }
@@ -6733,7 +6823,7 @@ void FieldClass157E30::set_primary_emission_count(u8 value)
  * @brief Set the optional inputs supplied to primary emission.
  * @param value Input flags.
  */
-void FieldClass157E30::set_primary_emission_flags(u8 value)
+void FieldGridEmitterB0::set_primary_emission_flags(u8 value)
 {
     primary_emission_flags = value;
 }
@@ -6742,7 +6832,7 @@ void FieldClass157E30::set_primary_emission_flags(u8 value)
  * @brief Set the grid's secondary linked emitter.
  * @param value Emitter to store.
  */
-void FieldClass157E30::set_secondary_emitter(LibClass173990* value)
+void FieldGridEmitterB0::set_secondary_emitter(LibParticleEmitter* value)
 {
     secondary_emitter = value;
 }
@@ -6751,7 +6841,7 @@ void FieldClass157E30::set_secondary_emitter(LibClass173990* value)
  * @brief Return the grid's secondary linked emitter.
  * @return Stored emitter.
  */
-LibClass173990* FieldClass157E30::get_secondary_emitter() const
+LibParticleEmitter* FieldGridEmitterB0::get_secondary_emitter() const
 {
     return secondary_emitter;
 }
@@ -6760,21 +6850,25 @@ LibClass173990* FieldClass157E30::get_secondary_emitter() const
  * @brief Set the number of entries generated by secondary emission.
  * @param value Entry count.
  */
-void FieldClass157E30::set_secondary_emission_count(u8 value)
+void FieldGridEmitterB0::set_secondary_emission_count(u8 value)
 {
     secondary_emission_count = value;
 }
 
-void func_0029F050(FieldObject157BC0* object, float value)
+/**
+ * @brief Set the time between a particle's secondary emissions.
+ * @param value Interval in seconds.
+ */
+void FieldGridEmitterB0::set_secondary_emission_interval(float value)
 {
-    object->unk3C = value;
+    secondary_emission_interval = value;
 }
 
 /**
  * @brief Set the optional inputs supplied to secondary emission.
  * @param value Input flags.
  */
-void FieldClass157E30::set_secondary_emission_flags(u8 value)
+void FieldGridEmitterB0::set_secondary_emission_flags(u8 value)
 {
     secondary_emission_flags = value;
 }
@@ -6783,116 +6877,128 @@ void FieldClass157E30::set_secondary_emission_flags(u8 value)
  * @brief Set the scale applied to the first secondary-emission offset.
  * @param value Offset scale.
  */
-void FieldClass157E30::set_secondary_emission_scale(float value)
+void FieldGridEmitterB0::set_secondary_emission_scale(float value)
 {
     secondary_emission_scale = value;
 }
 
 /**
- * @brief Bind the resource bytes and records and set the mode from byte zero.
- * @param object Receiver to update.
- * @param header Resource header bytes.
- * @param records Resource records to bind.
+ * @brief Bind a frame resource, skipping playback when it contains one frame.
+ * @param header Frame resource header.
+ * @param records Frame records containing duration values.
  */
-void func_0029F080(FieldObject157BC0* object, u8* header, FieldResourceRecord273720* records)
+void FieldGridEmitterB0::bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
-    object->unkA0 = header;
-    object->unkA4 = records;
+    frame_header = header;
+    frame_records = records;
 
-    if (*object->unkA0 == 1)
+    if (frame_header->frame_count == 1)
     {
-        object->unk57 = 1;
+        skip_frame_playback = 1;
     }
     else
     {
-        object->unk57 = 0;
+        skip_frame_playback = 0;
     }
 }
-
-/** Partial receiver with two cleared words and a flag byte. */
-struct FieldReset29F0C0
-{
-    u8 unk00[0x57];
-    u8 unk57;
-    u8 unk58[0x48];
-    s32 unkA0;
-    s32 unkA4;
-};
 
 /**
- * @brief Clear the words at offsets 0xA0 and 0xA4 and store whether the flag is set.
- * @param object Receiver.
- * @param flag Nonzero to set the byte at offset 0x57.
+ * @brief Clear the frame resource bindings and select whether playback is skipped.
+ * @param skip_playback Nonzero to skip frame playback.
  */
-extern "C" void func_0029F0C0(FieldReset29F0C0* object, s32 flag)
+void FieldGridEmitterB0::clear_grid_frame_resource(s32 skip_playback)
 {
-    object->unkA0 = 0;
-    object->unkA4 = 0;
+    frame_header = 0;
+    frame_records = 0;
 
-    if (flag)
+    if (skip_playback)
     {
-        object->unk57 = 1;
+        skip_frame_playback = 1;
     }
     else
     {
-        object->unk57 = 0;
+        skip_frame_playback = 0;
     }
 }
 
-void func_0029F0F0(FieldObject157BC0* object, float value)
+/**
+ * @brief Set how far each trail point moves toward the next one; 1.0 leaves the trail as it is.
+ * @param value Trail spacing.
+ */
+void FieldGridEmitterB0::set_trail_spacing(float value)
 {
-    object->unk38 = value;
+    trail_spacing = value;
 }
 
-void func_0029F100(void* object)
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldGridEmitterB0::set_lights(FieldGridLightList* value)
 {
 }
 
-s32 func_0029F110(void* object)
-{
-    return 0;
-}
-
-void func_0029F120(void* object)
-{
-}
-
-s32 func_0029F130(void* object)
+/**
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldGridEmitterB0::get_lights()
 {
     return 0;
 }
 
 /**
- * @brief Clear the index and copy four aligned values from the source.
- * @param object Receiver to update.
- * @param source Source of the four aligned values.
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
  */
-void func_0029F140(FieldObject157BC0* object, const FieldVectorSource150* source)
-{
-    object->unk2C = 0;
-    object->transform_rows[0] = source->unk150;
-    object->transform_rows[1] = source->unk160;
-    object->transform_rows[2] = source->unk170;
-    object->transform_rows[3] = source->unk180;
-}
-
-void func_0029F170(void* object)
+void FieldGridEmitterB0::set_colliders(FieldGridColliderList* value)
 {
 }
 
 /**
- * @brief Write the history samples of each selected group into consecutive output records.
- * @param object Receiver owning the selection mask, sources and history.
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
+ */
+FieldGridColliderList* FieldGridEmitterB0::get_colliders()
+{
+    return 0;
+}
+
+/**
+ * @brief Start an emission pass: reset the cursor and copy the source's transposed transform.
+ * @param source Transform the grid emits from.
+ */
+void FieldGridEmitterB0::begin_emission_pass(const LibTransform* source)
+{
+    const FieldVector4* rows = reinterpret_cast<const FieldVector4*>(&source->transposed_transform);
+    cursor = 0;
+    transform_rows[0] = rows[0];
+    transform_rows[1] = rows[1];
+    transform_rows[2] = rows[2];
+    transform_rows[3] = rows[3];
+}
+
+/**
+ * @brief Do nothing after a rebuilt draw buffer has been sent.
+ */
+void FieldGridEmitter90::after_rebuild()
+{
+}
+
+/**
+ * @brief Fill each live particle's trail samples from its history, placed and coloured by the trail settings, and
+ *        extend the VU0 bounds.
+ * @param object Grid.
  * @param capacity Output-record budget.
  * @param output First output record.
- * @param stamp Nonzero to stamp each group's control word with the receiver's value at offset 0x28.
+ * @param stamp Nonzero to write the grid's particle size into each group's control word.
  */
-extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOutput* output, u32 stamp)
+void fill_trail_samples(HistoryReceiver90* object, s32 capacity, HistoryOutput* output, u32 stamp)
 {
     s32 samples = object->samples;
     s32 index = object->index;
     s32 limit = object->limit;
-    const u64* masks = object->mask->unk08;
+    const u64* masks = object->mask->bits;
     u64 bit = (u64)1 << (index & 63);
     s32 mask_index = index / 64;
     s32 processed = 0;
@@ -6900,15 +7006,15 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
     switch (object->policy)
     {
-        case 0:
+        case FIELD_TRAIL_FOLLOW:
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -6975,7 +7081,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -7042,7 +7148,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -7102,7 +7208,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -7170,7 +7276,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
             {
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -7234,7 +7340,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -7298,7 +7404,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -7355,7 +7461,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -7419,15 +7525,15 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
             break;
         }
-        case 1:
+        case FIELD_TRAIL_HOLD:
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -7492,7 +7598,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -7557,7 +7663,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -7615,7 +7721,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -7681,7 +7787,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
             {
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -7743,7 +7849,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -7805,7 +7911,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -7860,7 +7966,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -7922,15 +8028,15 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
             break;
         }
-        case 2:
+        case FIELD_TRAIL_FIXED_DIRECTION:
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -7999,7 +8105,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -8068,7 +8174,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -8130,7 +8236,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -8200,7 +8306,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
             {
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -8266,7 +8372,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -8332,7 +8438,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -8391,7 +8497,7 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -8460,84 +8566,94 @@ extern "C" void func_0029F180(HistoryReceiver90* object, s32 capacity, HistoryOu
     }
 }
 
-bool func_002A1C50(FieldObject157F00* object)
+/**
+ * @brief Report whether the draw buffers must be rebuilt every frame.
+ * @return Always true.
+ */
+bool FieldGridEmitter90::rebuilds_every_frame()
 {
     return true;
 }
 
-/** Leading 0x60 bytes of a FieldElement2A1C60. */
-struct FieldElementHead2A1C60
+/** Leading 0x60 bytes of a FieldCell90FrameView. */
+struct FieldCell90Head
 {
     u8 unk00[0x60];
 };
 
-/** Part at offset 0x60 of a FieldElement2A1C60. */
-struct FieldElementPart2A1C60
+/** Frame motion that ends a FieldCell90FrameView. */
+struct FieldCell90FrameMotion
 {
     u8 unk00[0x30];
 };
 
 /** Partial 0x90-byte element whose second base starts at offset 0x60. */
-struct FieldElement2A1C60 : public FieldElementHead2A1C60, public FieldElementPart2A1C60
+struct FieldCell90FrameView : public FieldCell90Head, public FieldCell90FrameMotion
 {
 };
 
-/** Partial owner of an element array at offset 0x14. */
-struct FieldOwner2A1C60
+/** Partial grid view of its cell array. */
+struct FieldGrid90FrameView
 {
+    /**
+     * @brief Get a cell's frame motion, which ends the cell.
+     * @param index Cell index.
+     * @return The frame motion, or null when the cell address is null.
+     */
+    FieldCell90FrameMotion* get_frame_motion(s32 index) const;
+
     u8 unk00[0x14];
-    FieldElement2A1C60* unk14;
+    FieldCell90FrameView* cells;
 };
 
 /**
- * @brief Return an element's part at offset 0x60.
- * @param object Owner of the elements.
- * @param index Element index.
- * @return The element's part, or null when the element pointer is null.
+ * @brief Get a cell's frame motion, which ends the cell.
+ * @param index Cell index.
+ * @return The frame motion, or null when the cell address is null.
  */
-extern "C" FieldElementPart2A1C60* func_002A1C60(const FieldOwner2A1C60* object, s32 index)
+FieldCell90FrameMotion* FieldGrid90FrameView::get_frame_motion(s32 index) const
 {
-    return &object->unk14[index];
+    return &cells[index];
 }
 
 /**
  * @brief Position a secondary row using optional linear and angular steps.
- * @param cell Cell supplying the initial position and secondary vector.
+ * @param cell Cell supplying the initial position and color.
  * @param row First secondary element of the row.
- * @param index Nonzero to initialize each stepped element's first auxiliary value.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
  * @param position_step Displacement subtracted per element, or null to copy the cell position.
  * @param angle_pair Initial two angles in radians, or null for linear stepping only.
  * @param axis_radii Initial per-axis radii used with the two angles.
  * @param angle_step Change subtracted from the two angles per element.
  * @param radius_step Change subtracted from the three radii per element.
  */
-void FieldClass158170::position_secondary_row(FieldClass158A58* cell, FieldClass154E60* row, s32 index,
+void FieldGridEmitter90::position_secondary_row(FieldGridCell90* cell, FieldGridSubElement* row, s32 index,
                                               const FieldVector4* position_step, const FieldVector4* angle_pair, const FieldVector4* axis_radii,
                                               const FieldVector4* angle_step, const FieldVector4* radius_step)
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3C = unk3C;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
-    bool copy_secondary_vector = false;
+    bool copy_color = false;
 
-    if (unk4D != 1 && unk4D != 3)
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
     {
-        copy_secondary_vector = true;
+        copy_color = true;
     }
 
     if (position_step != 0)
     {
         if (angle_pair != 0)
         {
-            const FieldClass158A58* source_cell = cell;
+            const FieldGridCell90* source_cell = cell;
             FieldVector4 position;
             FieldVector4 radii;
             FieldVector4 angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -8569,18 +8685,18 @@ void FieldClass158170::position_secondary_row(FieldClass158A58* cell, FieldClass
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
-                if (copy_secondary_vector)
+                if (copy_color)
                 {
-                    row->unk20 = source_cell->unk20;
+                    row->color = source_cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -8588,7 +8704,7 @@ void FieldClass158170::position_secondary_row(FieldClass158A58* cell, FieldClass
         }
         else
         {
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             FieldVector4 position;
             position.packed = cell->position().packed;
 
@@ -8597,18 +8713,18 @@ void FieldClass158170::position_secondary_row(FieldClass158A58* cell, FieldClass
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
-                if (copy_secondary_vector)
+                if (copy_color)
                 {
-                    row->unk20 = cell->unk20;
+                    row->color = cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -8617,18 +8733,18 @@ void FieldClass158170::position_secondary_row(FieldClass158A58* cell, FieldClass
     }
     else
     {
-        s32 count = unk10 - 1;
+        s32 count = columns - 1;
 
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
-            if (copy_secondary_vector)
+            if (copy_color)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -8636,40 +8752,39 @@ void FieldClass158170::position_secondary_row(FieldClass158A58* cell, FieldClass
 
 /**
  * @brief Fill a row of secondary elements from a cell (or an explicit vector).
- * @param object Grid owning the row.
  * @param cell Cell whose vectors are copied.
  * @param row First secondary element of the row.
  * @param index Unused.
  * @param source Vector copied to each element, or null to use the cell's.
  */
-void func_002A20A0(FieldClass158170* object, FieldClass158A58* cell, FieldClass154E60* row, s32 index, const FieldVector4* source)
+void FieldGridEmitter90::fill_secondary_row(FieldGridCell90* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3C = object->unk3C;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
-    bool blend = false;
+    bool copy_color = false;
 
-    if (object->unk4D != 1 && object->unk4D != 3)
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
     {
-        blend = true;
+        copy_color = true;
     }
 
-    s32 count = object->unk10 - 1;
+    s32 count = columns - 1;
 
     if (source == 0)
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
-            if (blend)
+            if (copy_color)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -8677,79 +8792,115 @@ void func_002A20A0(FieldClass158170* object, FieldClass158A58* cell, FieldClass1
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = *source;
+            row->position = *source;
 
-            if (blend)
+            if (copy_color)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
 }
 
-void func_002A21A0(FieldObject157F00* object, float value)
+/**
+ * @brief Set the particle size; it also pads the grid's bounding sphere.
+ * @param value Particle size.
+ */
+void FieldGridEmitter90::set_particle_size(float value)
 {
-    object->unk28 = value;
+    particle_size = value;
 }
 
-void func_002A21B0(FieldObject157F00* object, float value)
+void FieldGridEmitter90::set_emission_value(float value)
 {
-    object->unk30 = value;
+    emission_value = value;
 }
 
-float func_002A21C0(FieldObject157F00* object)
+float FieldGridEmitter90::get_emission_value()
 {
-    return object->unk30;
+    return emission_value;
 }
 
-void func_002A21D0(FieldObject157F00* object, u8 value)
+/**
+ * @brief Set how trail samples take their colour from the samples ahead of them.
+ * @param value Trail colour mode, 0 to 3.
+ */
+void FieldGridEmitter90::set_trail_color_mode(u8 value)
 {
-    object->unk4D = value;
+    trail_color_mode = value;
 }
 
-u8 func_002A21E0(FieldObject157F00* object)
+/**
+ * @brief Get how trail samples take their colour.
+ * @return Trail colour mode.
+ */
+u8 FieldGridEmitter90::get_trail_color_mode()
 {
-    return object->unk4D;
+    return trail_color_mode;
 }
 
-void func_002A21F0(FieldObject157F00* object, float value)
+/**
+ * @brief Set the alpha each trail sample loses per step back along the trail.
+ * @param value Alpha step.
+ */
+void FieldGridEmitter90::set_trail_alpha_step(float value)
 {
-    object->unk34 = value;
+    trail_alpha_step = value;
 }
 
-void func_002A2200(FieldObject157F00* object, u8 value)
+/**
+ * @brief Set how trail samples are placed: following the history, held, or along a fixed direction.
+ * @param value Trail mode.
+ */
+void FieldGridEmitter90::set_trail_mode(u8 value)
 {
-    object->unk56 = value;
+    trail_mode = value;
 }
 
-u8 func_002A2210(FieldObject157F00* object)
+/**
+ * @brief Get how trail samples are placed.
+ * @return Trail mode.
+ */
+u8 FieldGridEmitter90::get_trail_mode()
 {
-    return object->unk56;
+    return trail_mode;
 }
 
-void func_002A2220(FieldObject157F00* object, float value)
+/**
+ * @brief Set the length used by fixed-direction trails.
+ * @param value Trail scale.
+ */
+void FieldGridEmitter90::set_trail_scale(float value)
 {
-    object->unk44 = value;
+    trail_scale = value;
 }
 
-float func_002A2230(FieldObject157F00* object)
+/**
+ * @brief Get the length used by fixed-direction trails.
+ * @return Trail scale.
+ */
+float FieldGridEmitter90::get_trail_scale()
 {
-    return object->unk44;
+    return trail_scale;
 }
 
-float func_002A2240(FieldObject157F00* object)
+/**
+ * @brief Get the particle size.
+ * @return Particle size.
+ */
+float FieldGridEmitter90::get_particle_size()
 {
-    return object->unk28;
+    return particle_size;
 }
 
 /**
  * @brief Set the grid's primary linked emitter.
  * @param value Emitter to store.
  */
-void FieldClass158170::set_primary_emitter(LibClass173990* value)
+void FieldGridEmitter90::set_primary_emitter(LibParticleEmitter* value)
 {
     primary_emitter = value;
 }
@@ -8758,7 +8909,7 @@ void FieldClass158170::set_primary_emitter(LibClass173990* value)
  * @brief Return the grid's primary linked emitter.
  * @return Stored emitter.
  */
-LibClass173990* FieldClass158170::get_primary_emitter() const
+LibParticleEmitter* FieldGridEmitter90::get_primary_emitter() const
 {
     return primary_emitter;
 }
@@ -8767,7 +8918,7 @@ LibClass173990* FieldClass158170::get_primary_emitter() const
  * @brief Set the number of entries generated by primary emission.
  * @param value Entry count.
  */
-void FieldClass158170::set_primary_emission_count(u8 value)
+void FieldGridEmitter90::set_primary_emission_count(u8 value)
 {
     primary_emission_count = value;
 }
@@ -8776,7 +8927,7 @@ void FieldClass158170::set_primary_emission_count(u8 value)
  * @brief Set the optional inputs supplied to primary emission.
  * @param value Input flags.
  */
-void FieldClass158170::set_primary_emission_flags(u8 value)
+void FieldGridEmitter90::set_primary_emission_flags(u8 value)
 {
     primary_emission_flags = value;
 }
@@ -8785,7 +8936,7 @@ void FieldClass158170::set_primary_emission_flags(u8 value)
  * @brief Set the grid's secondary linked emitter.
  * @param value Emitter to store.
  */
-void FieldClass158170::set_secondary_emitter(LibClass173990* value)
+void FieldGridEmitter90::set_secondary_emitter(LibParticleEmitter* value)
 {
     secondary_emitter = value;
 }
@@ -8794,7 +8945,7 @@ void FieldClass158170::set_secondary_emitter(LibClass173990* value)
  * @brief Return the grid's secondary linked emitter.
  * @return Stored emitter.
  */
-LibClass173990* FieldClass158170::get_secondary_emitter() const
+LibParticleEmitter* FieldGridEmitter90::get_secondary_emitter() const
 {
     return secondary_emitter;
 }
@@ -8803,21 +8954,25 @@ LibClass173990* FieldClass158170::get_secondary_emitter() const
  * @brief Set the number of entries generated by secondary emission.
  * @param value Entry count.
  */
-void FieldClass158170::set_secondary_emission_count(u8 value)
+void FieldGridEmitter90::set_secondary_emission_count(u8 value)
 {
     secondary_emission_count = value;
 }
 
-void func_002A22C0(FieldObject157F00* object, float value)
+/**
+ * @brief Set the time between a particle's secondary emissions.
+ * @param value Interval in seconds.
+ */
+void FieldGridEmitter90::set_secondary_emission_interval(float value)
 {
-    object->unk3C = value;
+    secondary_emission_interval = value;
 }
 
 /**
  * @brief Set the optional inputs supplied to secondary emission.
  * @param value Input flags.
  */
-void FieldClass158170::set_secondary_emission_flags(u8 value)
+void FieldGridEmitter90::set_secondary_emission_flags(u8 value)
 {
     secondary_emission_flags = value;
 }
@@ -8826,111 +8981,128 @@ void FieldClass158170::set_secondary_emission_flags(u8 value)
  * @brief Set the scale applied to the first secondary-emission offset.
  * @param value Offset scale.
  */
-void FieldClass158170::set_secondary_emission_scale(float value)
+void FieldGridEmitter90::set_secondary_emission_scale(float value)
 {
     secondary_emission_scale = value;
 }
 
 /**
- * @brief Bind the resource bytes and records and set the mode from byte zero.
- * @param object Receiver to update.
- * @param header Resource header bytes.
- * @param records Resource records to bind.
+ * @brief Bind a frame resource, skipping playback when it contains one frame.
+ * @param header Frame resource header.
+ * @param records Frame records containing duration values.
  */
-void func_002A22F0(FieldObject157F00* object, u8* header, FieldResourceRecord273720* records)
+void FieldGridEmitter90::bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
-    object->unkA0 = header;
-    object->unkA4 = records;
+    frame_header = header;
+    frame_records = records;
 
-    if (*object->unkA0 == 1)
+    if (frame_header->frame_count == 1)
     {
-        object->unk57 = 1;
+        skip_frame_playback = 1;
     }
     else
     {
-        object->unk57 = 0;
+        skip_frame_playback = 0;
     }
 }
 
 /**
- * @brief Clear the words at offsets 0xA0 and 0xA4 and store whether the flag is set.
- * @param object Receiver.
- * @param flag Nonzero to set the byte at offset 0x57.
+ * @brief Clear the frame resource bindings and select whether playback is skipped.
+ * @param skip_playback Nonzero to skip frame playback.
  */
-extern "C" void func_002A2330(FieldReset29F0C0* object, s32 flag)
+void FieldGridEmitter90::clear_grid_frame_resource(s32 skip_playback)
 {
-    object->unkA0 = 0;
-    object->unkA4 = 0;
+    frame_header = 0;
+    frame_records = 0;
 
-    if (flag)
+    if (skip_playback)
     {
-        object->unk57 = 1;
+        skip_frame_playback = 1;
     }
     else
     {
-        object->unk57 = 0;
+        skip_frame_playback = 0;
     }
 }
 
 /**
- * @brief Store the floating-point value at offset 0x38.
- * @param object Object to update.
- * @param value Value to store.
+ * @brief Set how far each trail point moves toward the next one; 1.0 leaves the trail as it is.
+ * @param value Trail spacing.
  */
-void func_002A2360(FieldObject157F00* object, float value)
+void FieldGridEmitter90::set_trail_spacing(float value)
 {
-    object->unk38 = value;
+    trail_spacing = value;
 }
 
-void func_002A2370(void* object)
-{
-}
-
-s32 func_002A2380(void* object)
-{
-    return 0;
-}
-
-void func_002A2390(void* object)
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldGridEmitter90::set_lights(FieldGridLightList* value)
 {
 }
 
-s32 func_002A23A0(void* object)
+/**
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldGridEmitter90::get_lights()
 {
     return 0;
 }
 
 /**
- * @brief Clear the index and copy four aligned values from the source.
- * @param object Receiver to update.
- * @param source Source of the four aligned values.
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
  */
-void func_002A23B0(FieldObject157F00* object, const FieldVectorSource150* source)
-{
-    object->unk2C = 0;
-    object->transform_rows[0] = source->unk150;
-    object->transform_rows[1] = source->unk160;
-    object->transform_rows[2] = source->unk170;
-    object->transform_rows[3] = source->unk180;
-}
-
-void func_002A23E0(void* object)
+void FieldGridEmitter90::set_colliders(FieldGridColliderList* value)
 {
 }
 
 /**
- * @brief Write the history samples of each selected group into consecutive output records.
- * @param object Receiver owning the selection mask, sources and history.
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
+ */
+FieldGridColliderList* FieldGridEmitter90::get_colliders()
+{
+    return 0;
+}
+
+/**
+ * @brief Start an emission pass: reset the cursor and copy the source's transposed transform.
+ * @param source Transform the grid emits from.
+ */
+void FieldGridEmitter90::begin_emission_pass(const LibTransform* source)
+{
+    const FieldVector4* rows = reinterpret_cast<const FieldVector4*>(&source->transposed_transform);
+    cursor = 0;
+    transform_rows[0] = rows[0];
+    transform_rows[1] = rows[1];
+    transform_rows[2] = rows[2];
+    transform_rows[3] = rows[3];
+}
+
+/**
+ * @brief Do nothing after a rebuilt draw buffer has been sent.
+ */
+void FieldGridEmitter60::after_rebuild()
+{
+}
+
+/**
+ * @brief Fill each live particle's trail samples from its history, placed and coloured by the trail settings, and
+ *        extend the VU0 bounds.
+ * @param object Grid.
  * @param capacity Output-record budget.
  * @param output First output record.
- * @param stamp Nonzero to stamp each group's control word with the receiver's value at offset 0x28.
+ * @param stamp Nonzero to write the grid's particle size into each group's control word.
  */
-extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOutput* output, u32 stamp)
+void fill_trail_samples(HistoryReceiver60* object, s32 capacity, HistoryOutput* output, u32 stamp)
 {
     s32 samples = object->samples;
     s32 index = object->index;
     s32 limit = object->limit;
-    const u64* masks = object->mask->unk08;
+    const u64* masks = object->mask->bits;
     u64 bit = (u64)1 << (index & 63);
     s32 mask_index = index / 64;
     s32 processed = 0;
@@ -8938,15 +9110,15 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
     switch (object->policy)
     {
-        case 0:
+        case FIELD_TRAIL_FOLLOW:
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -9013,7 +9185,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -9080,7 +9252,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -9140,7 +9312,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -9208,7 +9380,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
             {
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -9272,7 +9444,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -9336,7 +9508,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -9393,7 +9565,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -9457,15 +9629,15 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
             break;
         }
-        case 1:
+        case FIELD_TRAIL_HOLD:
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -9530,7 +9702,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -9595,7 +9767,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -9653,7 +9825,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -9719,7 +9891,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
             {
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -9781,7 +9953,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -9843,7 +10015,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -9898,7 +10070,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -9960,15 +10132,15 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
             break;
         }
-        case 2:
+        case FIELD_TRAIL_FIXED_DIRECTION:
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -10037,7 +10209,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -10106,7 +10278,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -10168,7 +10340,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -10238,7 +10410,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
             {
                 switch (object->mode)
                 {
-                case 3:
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -10304,7 +10476,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 2:
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -10370,7 +10542,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 1:
+                case FIELD_TRAIL_COLOR_KEEP:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -10429,7 +10601,7 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 
                     break;
                 }
-                case 0:
+                case FIELD_TRAIL_COLOR_INHERIT:
                 {
                     while (processed < capacity && index < limit)
                     {
@@ -10499,88 +10671,93 @@ extern "C" void func_002A23F0(HistoryReceiver60* object, s32 capacity, HistoryOu
 }
 
 /**
- * @brief Report the default enabled callback state.
- * @param object Object being queried.
+ * @brief Report whether the draw buffers must be rebuilt every frame.
  * @return Always true.
  */
-bool func_002A4EC0(FieldObject158240* object)
+bool FieldGridEmitter60::rebuilds_every_frame()
 {
     return true;
 }
 
-/** Leading 0x30 bytes of a FieldElement2A4ED0. */
-struct FieldElementHead2A4ED0
+/** Leading 0x30 bytes of a FieldCell60FrameView. */
+struct FieldCell60Head
 {
     u8 unk00[0x30];
 };
 
-/** Part at offset 0x30 of a FieldElement2A4ED0. */
-struct FieldElementPart2A4ED0
+/** Frame motion that ends a FieldCell60FrameView. */
+struct FieldCell60FrameMotion
 {
     u8 unk00[0x30];
 };
 
 /** Partial 0x30-byte element whose second base starts at offset 0x30. */
-struct FieldElement2A4ED0 : public FieldElementHead2A4ED0, public FieldElementPart2A4ED0
+struct FieldCell60FrameView : public FieldCell60Head, public FieldCell60FrameMotion
 {
 };
 
-/** Partial owner of an element array at offset 0x14. */
-struct FieldOwner2A4ED0
+/** Partial grid view of its cell array. */
+struct FieldGrid60FrameView
 {
+    /**
+     * @brief Get a cell's frame motion, which ends the cell.
+     * @param index Cell index.
+     * @return The frame motion, or null when the cell address is null.
+     */
+    FieldCell60FrameMotion* get_frame_motion(s32 index) const;
+
     u8 unk00[0x14];
-    FieldElement2A4ED0* unk14;
+    FieldCell60FrameView* cells;
 };
 
 /**
- * @brief Return an element's part at offset 0x30.
- * @param object Owner of the elements.
- * @param index Element index.
- * @return The element's part, or null when the element pointer is null.
+ * @brief Get a cell's frame motion, which ends the cell.
+ * @param index Cell index.
+ * @return The frame motion, or null when the cell address is null.
  */
-extern "C" FieldElementPart2A4ED0* func_002A4ED0(const FieldOwner2A4ED0* object, s32 index)
+FieldCell60FrameMotion* FieldGrid60FrameView::get_frame_motion(s32 index) const
 {
-    return &object->unk14[index];
+    return &cells[index];
 }
 
 /**
  * @brief Position a secondary row using optional linear and angular steps.
- * @param cell Cell supplying the initial position and secondary vector.
+ * @param cell Cell supplying the initial position and color.
  * @param row First secondary element of the row.
- * @param index Nonzero to initialize each stepped element's first auxiliary value.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
  * @param position_step Displacement subtracted per element, or null to copy the cell position.
  * @param angle_pair Initial two angles in radians, or null for linear stepping only.
  * @param axis_radii Initial per-axis radii used with the two angles.
  * @param angle_step Change subtracted from the two angles per element.
  * @param radius_step Change subtracted from the three radii per element.
  */
-void FieldClass158720::position_secondary_row(FieldClass158A78* cell, FieldClass154E60* row, s32 index,
+void FieldGridEmitter60::position_secondary_row(FieldGridCell60* cell, FieldGridSubElement* row, s32 index,
                                               const FieldVector4* position_step, const FieldVector4* angle_pair, const FieldVector4* axis_radii,
                                               const FieldVector4* angle_step, const FieldVector4* radius_step)
 {
-    if (unk50 != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3C = unk3C;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
-    bool copy_secondary_vector = false;
+    bool copy_color = false;
 
-    if (unk4D != 1 && unk4D != 3)
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
     {
-        copy_secondary_vector = true;
+        copy_color = true;
     }
 
     if (position_step != 0)
     {
         if (angle_pair != 0)
         {
-            const FieldClass158A78* source_cell = cell;
+            const FieldGridCell60* source_cell = cell;
             FieldVector4 position;
             FieldVector4 radii;
             FieldVector4 angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -10612,18 +10789,18 @@ void FieldClass158720::position_secondary_row(FieldClass158A78* cell, FieldClass
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
-                if (copy_secondary_vector)
+                if (copy_color)
                 {
-                    row->unk20 = source_cell->unk20;
+                    row->color = source_cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -10631,7 +10808,7 @@ void FieldClass158720::position_secondary_row(FieldClass158A78* cell, FieldClass
         }
         else
         {
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             FieldVector4 position;
             position.packed = cell->position().packed;
 
@@ -10640,18 +10817,18 @@ void FieldClass158720::position_secondary_row(FieldClass158A78* cell, FieldClass
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
-                if (copy_secondary_vector)
+                if (copy_color)
                 {
-                    row->unk20 = cell->unk20;
+                    row->color = cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -10660,18 +10837,18 @@ void FieldClass158720::position_secondary_row(FieldClass158A78* cell, FieldClass
     }
     else
     {
-        s32 count = unk10 - 1;
+        s32 count = columns - 1;
 
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
-            if (copy_secondary_vector)
+            if (copy_color)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -10679,40 +10856,39 @@ void FieldClass158720::position_secondary_row(FieldClass158A78* cell, FieldClass
 
 /**
  * @brief Fill a row of secondary elements from a cell (or an explicit vector).
- * @param object Grid owning the row.
  * @param cell Cell whose vectors are copied.
  * @param row First secondary element of the row.
  * @param index Unused.
  * @param source Vector copied to each element, or null to use the cell's.
  */
-void func_002A5310(FieldClass158720* object, FieldClass158A78* cell, FieldClass154E60* row, s32 index, const FieldVector4* source)
+void FieldGridEmitter60::fill_secondary_row(FieldGridCell60* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
-    if (object->unk50 != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3C = object->unk3C;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
-    bool blend = false;
+    bool copy_color = false;
 
-    if (object->unk4D != 1 && object->unk4D != 3)
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
     {
-        blend = true;
+        copy_color = true;
     }
 
-    s32 count = object->unk10 - 1;
+    s32 count = columns - 1;
 
     if (source == 0)
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
-            if (blend)
+            if (copy_color)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -10720,770 +10896,698 @@ void func_002A5310(FieldClass158720* object, FieldClass158A78* cell, FieldClass1
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = *source;
+            row->position = *source;
 
-            if (blend)
+            if (copy_color)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
 }
 
 /**
- * @brief Store the floating-point value at offset 0x28.
- * @param object Object to update.
- * @param value Value to store.
+ * @brief Set the particle size; it also pads the grid's bounding sphere.
+ * @param value Particle size.
  */
-void func_002A5410(FieldObject158240* object, float value)
+void FieldGridEmitter60::set_particle_size(float value)
 {
-    object->unk28 = value;
+    particle_size = value;
 }
 
 /**
- * @brief Store the floating-point value at offset 0x30.
- * @param object Object to update.
- * @param value Value to store.
+ * @brief Set the value that goes with the emission kind.
+ * @param value Emission value.
  */
-void func_002A5420(FieldObject158240* object, float value)
+void FieldGridEmitter60::set_emission_value(float value)
 {
-    object->unk30 = value;
+    emission_value = value;
 }
 
 /**
- * @brief Read the floating-point value at offset 0x30.
- * @param object Object to inspect.
- * @return Stored value.
+ * @brief Get the value that goes with the emission kind.
+ * @return Emission value.
  */
-float func_002A5430(FieldObject158240* object)
+float FieldGridEmitter60::get_emission_value()
 {
-    return object->unk30;
+    return emission_value;
 }
 
 /**
- * @brief Store the byte state at offset 0x4D.
- * @param object Object to update.
- * @param value Value to store.
+ * @brief Set how trail samples take their colour from the samples ahead of them.
+ * @param value Trail colour mode, 0 to 3.
  */
-void func_002A5440(FieldObject158240* object, u8 value)
+void FieldGridEmitter60::set_trail_color_mode(u8 value)
 {
-    object->unk4D = value;
+    trail_color_mode = value;
 }
 
 /**
- * @brief Read the byte state at offset 0x4D.
- * @param object Object to inspect.
- * @return Stored value.
+ * @brief Get how trail samples take their colour.
+ * @return Trail colour mode.
  */
-u8 func_002A5450(FieldObject158240* object)
+u8 FieldGridEmitter60::get_trail_color_mode()
 {
-    return object->unk4D;
+    return trail_color_mode;
 }
 
 /**
- * @brief Store the floating-point value at offset 0x34.
- * @param object Object to update.
- * @param value Value to store.
+ * @brief Set the alpha each trail sample loses per step back along the trail.
+ * @param value Alpha step.
  */
-void func_002A5460(FieldObject158240* object, float value)
+void FieldGridEmitter60::set_trail_alpha_step(float value)
 {
-    object->unk34 = value;
+    trail_alpha_step = value;
 }
 
 /**
- * @brief Store the byte state at offset 0x56.
- * @param object Object to update.
- * @param value Value to store.
+ * @brief Set how trail samples are placed: following the history, held, or along a fixed direction.
+ * @param value Trail mode.
  */
-void func_002A5470(FieldObject158240* object, u8 value)
+void FieldGridEmitter60::set_trail_mode(u8 value)
 {
-    object->unk56 = value;
+    trail_mode = value;
 }
 
 /**
- * @brief Read the byte state at offset 0x56.
- * @param object Object to inspect.
- * @return Stored value.
+ * @brief Get how trail samples are placed.
+ * @return Trail mode.
  */
-u8 func_002A5480(FieldObject158240* object)
+u8 FieldGridEmitter60::get_trail_mode()
 {
-    return object->unk56;
+    return trail_mode;
 }
 
 /**
- * @brief Store the floating-point value at offset 0x44.
- * @param object Object to update.
- * @param value Value to store.
+ * @brief Set the length used by fixed-direction trails.
+ * @param value Trail scale.
  */
-void func_002A5490(FieldObject158240* object, float value)
+void FieldGridEmitter60::set_trail_scale(float value)
 {
-    object->unk44 = value;
+    trail_scale = value;
 }
 
 /**
- * @brief Read the floating-point value at offset 0x44.
- * @param object Object to inspect.
- * @return Stored value.
+ * @brief Get the length used by fixed-direction trails.
+ * @return Trail scale.
  */
-float func_002A54A0(FieldObject158240* object)
+float FieldGridEmitter60::get_trail_scale()
 {
-    return object->unk44;
+    return trail_scale;
 }
 
 /**
- * @brief Read the floating-point value at offset 0x28.
- * @param object Object to inspect.
- * @return Stored value.
+ * @brief Get the particle size.
+ * @return Particle size.
  */
-float func_002A54B0(FieldObject158240* object)
+float FieldGridEmitter60::get_particle_size()
 {
-    return object->unk28;
-}
-
-/** Partial receiver with a word at offset 0x48. */
-struct FieldWord002A54C0
-{
-    u8 unk00[0x48];
-    s32 unk48;
-};
-
-/**
- * @brief Store a word at offset 0x48.
- * @param object Receiver.
- * @param value Word to store.
- */
-extern "C" void func_002A54C0(FieldWord002A54C0* object, s32 value)
-{
-    object->unk48 = value;
-}
-
-/** Partial receiver with a word at offset 0x48. */
-struct FieldWord002A54D0
-{
-    u8 unk00[0x48];
-    s32 unk48;
-};
-
-/**
- * @brief Return the word at offset 0x48.
- * @param object Receiver.
- * @return Stored word.
- */
-extern "C" s32 func_002A54D0(const FieldWord002A54D0* object)
-{
-    return object->unk48;
+    return particle_size;
 }
 
 /**
- * @brief Store the byte state at offset 0x4F.
- * @param object Object to update.
- * @param value Value to store.
+ * @brief Store the emitter used for primary emission.
+ * @param value Emitter to store.
  */
-void func_002A54E0(FieldObject158240* object, u8 value)
+void FieldGridEmitter60::set_primary_emitter(LibParticleEmitter* value)
 {
-    object->unk4F = value;
+    primary_emitter = value;
 }
 
 /**
- * @brief Store the byte state at offset 0x4E.
- * @param object Object to update.
- * @param value Value to store.
+ * @brief Get the emitter used for primary emission.
+ * @return Stored emitter.
  */
-void func_002A54F0(FieldObject158240* object, u8 value)
+LibParticleEmitter* FieldGridEmitter60::get_primary_emitter() const
 {
-    object->unk4E = value;
-}
-
-/** Partial receiver with a word at offset 0x50. */
-struct FieldWord002A5500
-{
-    u8 unk00[0x50];
-    s32 unk50;
-};
-
-/**
- * @brief Store a word at offset 0x50.
- * @param object Receiver.
- * @param value Word to store.
- */
-extern "C" void func_002A5500(FieldWord002A5500* object, s32 value)
-{
-    object->unk50 = value;
-}
-
-/** Partial receiver with a word at offset 0x50. */
-struct FieldWord002A5510
-{
-    u8 unk00[0x50];
-    s32 unk50;
-};
-
-/**
- * @brief Return the word at offset 0x50.
- * @param object Receiver.
- * @return Stored word.
- */
-extern "C" s32 func_002A5510(const FieldWord002A5510* object)
-{
-    return object->unk50;
+    return primary_emitter;
 }
 
 /**
- * @brief Store the byte state at offset 0x55.
- * @param object Object to update.
- * @param value Value to store.
+ * @brief Set the entry count for primary emission.
+ * @param value Entry count.
  */
-void func_002A5520(FieldObject158240* object, u8 value)
+void FieldGridEmitter60::set_primary_emission_count(u8 value)
 {
-    object->unk55 = value;
+    primary_emission_count = value;
 }
 
 /**
- * @brief Store the floating-point value at offset 0x3C.
- * @param object Object to update.
- * @param value Value to store.
+ * @brief Select the vectors supplied to primary emission.
+ * @param value FieldEmissionInputFlags bits.
  */
-void func_002A5530(FieldObject158240* object, float value)
+void FieldGridEmitter60::set_primary_emission_flags(u8 value)
 {
-    object->unk3C = value;
+    primary_emission_flags = value;
 }
 
 /**
- * @brief Store the byte state at offset 0x54.
- * @param object Object to update.
- * @param value Value to store.
+ * @brief Store the emitter used for secondary emission.
+ * @param value Emitter to store.
  */
-void func_002A5540(FieldObject158240* object, u8 value)
+void FieldGridEmitter60::set_secondary_emitter(LibParticleEmitter* value)
 {
-    object->unk54 = value;
+    secondary_emitter = value;
 }
 
 /**
- * @brief Store the floating-point value at offset 0x40.
- * @param object Object to update.
- * @param value Value to store.
+ * @brief Get the emitter used for secondary emission.
+ * @return Stored emitter.
  */
-void func_002A5550(FieldObject158240* object, float value)
+LibParticleEmitter* FieldGridEmitter60::get_secondary_emitter() const
 {
-    object->unk40 = value;
+    return secondary_emitter;
 }
 
 /**
- * @brief Bind the resource bytes and records and set the mode from byte zero.
- * @param object Receiver to update.
- * @param header Resource header bytes.
- * @param records Resource records to bind.
+ * @brief Set the entry count for secondary emission.
+ * @param value Entry count.
  */
-void func_002A5560(FieldObject158240* object, u8* header, FieldResourceRecord273720* records)
+void FieldGridEmitter60::set_secondary_emission_count(u8 value)
 {
-    object->unkA0 = header;
-    object->unkA4 = records;
+    secondary_emission_count = value;
+}
 
-    if (*object->unkA0 == 1)
+/**
+ * @brief Set the time between a particle's secondary emissions.
+ * @param value Interval in seconds.
+ */
+void FieldGridEmitter60::set_secondary_emission_interval(float value)
+{
+    secondary_emission_interval = value;
+}
+
+/**
+ * @brief Select the vectors supplied to secondary emission.
+ * @param value FieldEmissionInputFlags bits.
+ */
+void FieldGridEmitter60::set_secondary_emission_flags(u8 value)
+{
+    secondary_emission_flags = value;
+}
+
+/**
+ * @brief Set the scale applied to the first secondary-emission offset.
+ * @param value Offset scale.
+ */
+void FieldGridEmitter60::set_secondary_emission_scale(float value)
+{
+    secondary_emission_scale = value;
+}
+
+/**
+ * @brief Bind a frame resource, skipping playback when it contains one frame.
+ * @param header Frame resource header.
+ * @param records Frame records containing duration values.
+ */
+void FieldGridEmitter60::bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
+{
+    frame_header = header;
+    frame_records = records;
+
+    if (frame_header->frame_count == 1)
     {
-        object->unk57 = 1;
+        skip_frame_playback = 1;
     }
     else
     {
-        object->unk57 = 0;
+        skip_frame_playback = 0;
     }
 }
 
 /**
- * @brief Clear the words at offsets 0xA0 and 0xA4 and store whether the flag is set.
- * @param object Receiver.
- * @param flag Nonzero to set the byte at offset 0x57.
+ * @brief Clear the frame resource bindings and select whether playback is skipped.
+ * @param skip_playback Nonzero to skip frame playback.
  */
-extern "C" void func_002A55A0(FieldReset29F0C0* object, s32 flag)
+void FieldGridEmitter60::clear_grid_frame_resource(s32 skip_playback)
 {
-    object->unkA0 = 0;
-    object->unkA4 = 0;
+    frame_header = 0;
+    frame_records = 0;
 
-    if (flag)
+    if (skip_playback)
     {
-        object->unk57 = 1;
+        skip_frame_playback = 1;
     }
     else
     {
-        object->unk57 = 0;
+        skip_frame_playback = 0;
     }
 }
 
 /**
- * @brief Store the floating-point value at offset 0x38.
- * @param object Object to update.
- * @param value Value to store.
+ * @brief Set how far each trail point moves toward the next one; 1.0 leaves the trail as it is.
+ * @param value Trail spacing.
  */
-void func_002A55D0(FieldObject158240* object, float value)
+void FieldGridEmitter60::set_trail_spacing(float value)
 {
-    object->unk38 = value;
+    trail_spacing = value;
 }
 
-void func_002A55E0(void* object)
-{
-}
-
-s32 func_002A55F0(void* object)
-{
-    return 0;
-}
-
-void func_002A5600(void* object)
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldGridEmitter60::set_lights(FieldGridLightList* value)
 {
 }
 
-s32 func_002A5610(void* object)
+/**
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldGridEmitter60::get_lights()
 {
     return 0;
 }
 
 /**
- * @brief Get an indexed primary array element.
- * @param object Object owning the array.
- * @param index Signed element index.
- * @return Address of the indexed element.
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
  */
-FieldClass1589F8* func_002A5620(FieldClass158DD0* object, s32 index)
+void FieldGridEmitter60::set_colliders(FieldGridColliderList* value)
 {
-    return &object->unk14[index];
 }
 
 /**
- * @brief Get an element from a secondary array row.
- * @param object Object owning the array.
- * @param row Signed primary element index.
- * @param column Signed index within its secondary row.
- * @return Address of the indexed secondary element.
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
  */
-FieldObject154E60* func_002A5640(FieldClass158DD0* object, s32 row, s32 column)
+FieldGridColliderList* FieldGridEmitter60::get_colliders()
 {
-    return &object->unk20[row * (object->unk10 - 1) + column];
+    return 0;
 }
 
 /**
- * @brief Get the associated bitset object.
- * @param object Object to query.
- * @return Stored value.
+ * @brief Get a cell.
+ * @param index Cell index.
+ * @return The cell.
  */
-FieldBitset154E80* func_002A5660(FieldClass158DD0* object)
+FieldGridCell170* FieldGrid170::get_cell(s32 index)
 {
-    return object->unk1C;
+    return &cells[index];
 }
 
 /**
- * @brief Get the first signed dimension.
- * @param object Object to query.
- * @return Stored value.
+ * @brief Get one of a cell's trail elements.
+ * @param row Cell index.
+ * @param column Element index within the cell's row.
+ * @return The trail element.
  */
-s32 func_002A5670(FieldClass158DD0* object)
+FieldGridSubElementData* FieldGrid170::get_row_element(s32 row, s32 column)
 {
-    return object->unk0C;
+    return &rows[row * (columns - 1) + column];
 }
 
 /**
- * @brief Get the second signed dimension.
- * @param object Object to query.
- * @return Stored value.
+ * @brief Get the bit set of live cells.
+ * @return The bit set.
  */
-s32 func_002A5680(FieldClass158DD0* object)
+FieldGridBitset* FieldGrid170::get_live_cells()
 {
-    return object->unk10;
+    return active;
 }
 
 /**
- * @brief Report supported operation flags.
- * @param object Object to query.
- * @return Supported flags.
+ * @brief Get the cell count.
+ * @return Cell count.
  */
-u32 func_002A5690(FieldClass158DD0* object)
+s32 FieldGrid170::get_cell_count()
+{
+    return cell_count;
+}
+
+/**
+ * @brief Get the column count: the cell plus its trail elements.
+ * @return Column count.
+ */
+s32 FieldGrid170::get_columns()
+{
+    return columns;
+}
+
+/**
+ * @brief Report which cell features the grid's cells carry; each larger cell layout adds a bit.
+ * @return Feature bits.
+ */
+u32 FieldGrid170::feature_mask()
 {
     return 0x3F;
 }
 
 /**
- * @brief Test whether the primary array is present.
- * @param object Object to query.
- * @return Whether the array is present.
+ * @brief Test whether the cells are allocated.
+ * @return Whether the cells are allocated.
  */
-bool func_002A56A0(FieldClass158DD0* object)
+bool FieldGrid170::has_cells()
 {
-    return object->unk14 != 0;
+    return cells != 0;
 }
 
-FieldClass158D00::FieldClass158D00()
+FieldGrid120::FieldGrid120()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1C = 0;
-    unk20 = 0;
-    unk24 = 0;
-}
-
-/**
- * @brief Get an indexed primary array element.
- * @param object Object owning the array.
- * @param index Signed element index.
- * @return Address of the indexed element.
- */
-FieldClass158A18* func_002A5710(FieldClass158D00* object, s32 index)
-{
-    return &object->unk14[index];
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
 }
 
 /**
- * @brief Get an element from a secondary array row.
- * @param object Object owning the array.
- * @param row Signed primary element index.
- * @param column Signed index within its secondary row.
- * @return Address of the indexed secondary element.
+ * @brief Get a cell.
+ * @param index Cell index.
+ * @return The cell.
  */
-FieldObject154E60* func_002A5730(FieldClass158D00* object, s32 row, s32 column)
+FieldGridCell120* FieldGrid120::get_cell(s32 index)
 {
-    return &object->unk20[row * (object->unk10 - 1) + column];
+    return &cells[index];
 }
 
 /**
- * @brief Get the associated bitset object.
- * @param object Object to query.
- * @return Stored value.
+ * @brief Get one of a cell's trail elements.
+ * @param row Cell index.
+ * @param column Element index within the cell's row.
+ * @return The trail element.
  */
-FieldBitset154E80* func_002A5750(FieldClass158D00* object)
+FieldGridSubElementData* FieldGrid120::get_row_element(s32 row, s32 column)
 {
-    return object->unk1C;
+    return &rows[row * (columns - 1) + column];
 }
 
 /**
- * @brief Get the first signed dimension.
- * @param object Object to query.
- * @return Stored value.
+ * @brief Get the bit set of live cells.
+ * @return The bit set.
  */
-s32 func_002A5760(FieldClass158D00* object)
+FieldGridBitset* FieldGrid120::get_live_cells()
 {
-    return object->unk0C;
+    return active;
 }
 
 /**
- * @brief Get the second signed dimension.
- * @param object Object to query.
- * @return Stored value.
+ * @brief Get the cell count.
+ * @return Cell count.
  */
-s32 func_002A5770(FieldClass158D00* object)
+s32 FieldGrid120::get_cell_count()
 {
-    return object->unk10;
+    return cell_count;
 }
 
 /**
- * @brief Report supported operation flags.
- * @param object Object to query.
- * @return Supported flags.
+ * @brief Get the column count: the cell plus its trail elements.
+ * @return Column count.
  */
-u32 func_002A5780(FieldClass158D00* object)
+s32 FieldGrid120::get_columns()
+{
+    return columns;
+}
+
+/**
+ * @brief Report which cell features the grid's cells carry; each larger cell layout adds a bit.
+ * @return Feature bits.
+ */
+u32 FieldGrid120::feature_mask()
 {
     return 0x2F;
 }
 
 /**
- * @brief Test whether the primary array is present.
- * @param object Object to query.
- * @return Whether the array is present.
+ * @brief Test whether the cells are allocated.
+ * @return Whether the cells are allocated.
  */
-bool func_002A5790(FieldClass158D00* object)
+bool FieldGrid120::has_cells()
 {
-    return object->unk14 != 0;
+    return cells != 0;
 }
 
-FieldClass158C30::FieldClass158C30()
+FieldGridB0::FieldGridB0()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1C = 0;
-    unk20 = 0;
-    unk24 = 0;
-}
-
-/**
- * @brief Get an indexed primary array element.
- * @param object Object owning the array.
- * @param index Signed element index.
- * @return Address of the indexed element.
- */
-FieldClass158A38* func_002A5800(FieldClass158C30* object, s32 index)
-{
-    return &object->unk14[index];
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
 }
 
 /**
- * @brief Get an element from a secondary array row.
- * @param object Object owning the array.
- * @param row Signed primary element index.
- * @param column Signed index within its secondary row.
- * @return Address of the indexed secondary element.
+ * @brief Get a cell.
+ * @param index Cell index.
+ * @return The cell.
  */
-FieldObject154E60* func_002A5820(FieldClass158C30* object, s32 row, s32 column)
+FieldGridCellB0* FieldGridB0::get_cell(s32 index)
 {
-    return &object->unk20[row * (object->unk10 - 1) + column];
+    return &cells[index];
 }
 
 /**
- * @brief Get the associated bitset object.
- * @param object Object to query.
- * @return Stored value.
+ * @brief Get one of a cell's trail elements.
+ * @param row Cell index.
+ * @param column Element index within the cell's row.
+ * @return The trail element.
  */
-FieldBitset154E80* func_002A5840(FieldClass158C30* object)
+FieldGridSubElementData* FieldGridB0::get_row_element(s32 row, s32 column)
 {
-    return object->unk1C;
+    return &rows[row * (columns - 1) + column];
 }
 
 /**
- * @brief Get the first signed dimension.
- * @param object Object to query.
- * @return Stored value.
+ * @brief Get the bit set of live cells.
+ * @return The bit set.
  */
-s32 func_002A5850(FieldClass158C30* object)
+FieldGridBitset* FieldGridB0::get_live_cells()
 {
-    return object->unk0C;
+    return active;
 }
 
 /**
- * @brief Get the second signed dimension.
- * @param object Object to query.
- * @return Stored value.
+ * @brief Get the cell count.
+ * @return Cell count.
  */
-s32 func_002A5860(FieldClass158C30* object)
+s32 FieldGridB0::get_cell_count()
 {
-    return object->unk10;
+    return cell_count;
 }
 
 /**
- * @brief Report supported operation flags.
- * @param object Object to query.
- * @return Supported flags.
+ * @brief Get the column count: the cell plus its trail elements.
+ * @return Column count.
  */
-u32 func_002A5870(FieldClass158C30* object)
+s32 FieldGridB0::get_columns()
+{
+    return columns;
+}
+
+/**
+ * @brief Report which cell features the grid's cells carry; each larger cell layout adds a bit.
+ * @return Feature bits.
+ */
+u32 FieldGridB0::feature_mask()
 {
     return 0x27;
 }
 
 /**
- * @brief Test whether the primary array is present.
- * @param object Object to query.
- * @return Whether the array is present.
+ * @brief Test whether the cells are allocated.
+ * @return Whether the cells are allocated.
  */
-bool func_002A5880(FieldClass158C30* object)
+bool FieldGridB0::has_cells()
 {
-    return object->unk14 != 0;
+    return cells != 0;
 }
 
-FieldClass158B60::FieldClass158B60()
+FieldGrid90::FieldGrid90()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1C = 0;
-    unk20 = 0;
-    unk24 = 0;
-}
-
-/**
- * @brief Get an indexed primary array element.
- * @param object Object to query.
- * @param index Signed element index.
- * @return Address of the indexed element.
- */
-FieldClass158A58* func_002A58F0(FieldClass158B60* object, s32 index)
-{
-    return &object->unk14[index];
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
 }
 
 /**
- * @brief Get an element from a secondary array row.
- * @param object Object owning the array.
- * @param row Signed primary element index.
- * @param column Signed index within its secondary row.
- * @return Address of the indexed secondary element.
+ * @brief Get a cell.
+ * @param index Cell index.
+ * @return The cell.
  */
-FieldObject154E60* func_002A5910(FieldClass158B60* object, s32 row, s32 column)
+FieldGridCell90* FieldGrid90::get_cell(s32 index)
 {
-    return &object->unk20[row * (object->unk10 - 1) + column];
+    return &cells[index];
 }
 
 /**
- * @brief Get the associated bitset object.
- * @param object Object to query.
- * @return Stored bitset object pointer.
+ * @brief Get one of a cell's trail elements.
+ * @param row Cell index.
+ * @param column Element index within the cell's row.
+ * @return The trail element.
  */
-FieldBitset154E80* func_002A5930(FieldClass158B60* object)
+FieldGridSubElementData* FieldGrid90::get_row_element(s32 row, s32 column)
 {
-    return object->unk1C;
+    return &rows[row * (columns - 1) + column];
 }
 
 /**
- * @brief Get the first signed dimension.
- * @param object Object to query.
- * @return Stored value.
+ * @brief Get the bit set of live cells.
+ * @return The bit set.
  */
-s32 func_002A5940(FieldClass158B60* object)
+FieldGridBitset* FieldGrid90::get_live_cells()
 {
-    return object->unk0C;
+    return active;
 }
 
 /**
- * @brief Get the second signed dimension.
- * @param object Object to query.
- * @return Stored value.
+ * @brief Get the cell count.
+ * @return Cell count.
  */
-s32 func_002A5950(FieldClass158B60* object)
+s32 FieldGrid90::get_cell_count()
 {
-    return object->unk10;
+    return cell_count;
 }
 
 /**
- * @brief Report supported operation flags.
- * @param object Object to query.
- * @return Supported flags.
+ * @brief Get the column count: the cell plus its trail elements.
+ * @return Column count.
  */
-u32 func_002A5960(FieldClass158B60* object)
+s32 FieldGrid90::get_columns()
+{
+    return columns;
+}
+
+/**
+ * @brief Report which cell features the grid's cells carry; each larger cell layout adds a bit.
+ * @return Feature bits.
+ */
+u32 FieldGrid90::feature_mask()
 {
     return 0x23;
 }
 
 /**
- * @brief Test whether the primary array is present.
- * @param object Object to query.
- * @return Whether the array is present.
+ * @brief Test whether the cells are allocated.
+ * @return Whether the cells are allocated.
  */
-bool func_002A5970(FieldClass158B60* object)
+bool FieldGrid90::has_cells()
 {
-    return object->unk14 != 0;
+    return cells != 0;
 }
 
-FieldClass158A90::FieldClass158A90()
+FieldGrid60::FieldGrid60()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1C = 0;
-    unk20 = 0;
-    unk24 = 0;
-}
-
-/**
- * @brief Get an indexed primary array element.
- * @param object Object to query.
- * @param index Signed element index.
- * @return Address of the indexed element.
- */
-FieldClass158A78* func_002A59E0(FieldClass158A90* object, s32 index)
-{
-    return &object->unk14[index];
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
 }
 
 /**
- * @brief Get an element from a secondary array row.
- * @param object Object owning the array.
- * @param row Signed primary element index.
- * @param column Signed index within its secondary row.
- * @return Address of the indexed secondary element.
+ * @brief Get a cell.
+ * @param index Cell index.
+ * @return The cell.
  */
-FieldObject154E60* func_002A5A00(FieldClass158A90* object, s32 row, s32 column)
+FieldGridCell60* FieldGrid60::get_cell(s32 index)
 {
-    return &object->unk20[row * (object->unk10 - 1) + column];
+    return &cells[index];
 }
 
 /**
- * @brief Get the associated bitset object.
- * @param object Object to query.
- * @return Stored bitset object pointer.
+ * @brief Get one of a cell's trail elements.
+ * @param row Cell index.
+ * @param column Element index within the cell's row.
+ * @return The trail element.
  */
-FieldBitset154E80* func_002A5A20(FieldClass158A90* object)
+FieldGridSubElementData* FieldGrid60::get_row_element(s32 row, s32 column)
 {
-    return object->unk1C;
+    return &rows[row * (columns - 1) + column];
 }
 
 /**
- * @brief Get the first signed dimension.
- * @param object Object to query.
- * @return Stored value.
+ * @brief Get the bit set of live cells.
+ * @return The bit set.
  */
-s32 func_002A5A30(FieldClass158A90* object)
+FieldGridBitset* FieldGrid60::get_live_cells()
 {
-    return object->unk0C;
+    return active;
 }
 
 /**
- * @brief Get the second signed dimension.
- * @param object Object to query.
- * @return Stored value.
+ * @brief Get the cell count.
+ * @return Cell count.
  */
-s32 func_002A5A40(FieldClass158A90* object)
+s32 FieldGrid60::get_cell_count()
 {
-    return object->unk10;
+    return cell_count;
 }
 
 /**
- * @brief Report supported operation flags.
- * @param object Object to query.
- * @return Supported flags.
+ * @brief Get the column count: the cell plus its trail elements.
+ * @return Column count.
  */
-u32 func_002A5A50(FieldClass158A90* object)
+s32 FieldGrid60::get_columns()
+{
+    return columns;
+}
+
+/**
+ * @brief Report which cell features the grid's cells carry; each larger cell layout adds a bit.
+ * @return Feature bits.
+ */
+u32 FieldGrid60::feature_mask()
 {
     return 0x21;
 }
 
 /**
- * @brief Test whether the primary array is present.
- * @param object Object to query.
- * @return Whether the array is present.
+ * @brief Test whether the cells are allocated.
+ * @return Whether the cells are allocated.
  */
-bool func_002A5A60(FieldClass158A90* object)
+bool FieldGrid60::has_cells()
 {
-    return object->unk14 != 0;
+    return cells != 0;
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
  */
-void func_002A5A70(FieldClass158A90* object, s32 rows, s32 columns)
+void FieldGrid60::resize(s32 new_cell_count, s32 new_columns)
 {
-    object->unk14 = 0;
-    object->unk20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass158A78[rows + 2];
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (0) FieldGridCell60[new_cell_count + 2];
 
-    if (object->unk18 == 0)
+    if (cell_storage == 0)
     {
         return;
     }
 
-    delete object->unk1C;
+    delete active;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        active = new (0) FieldGridBitset(new_cell_count);
 
-        if (object->unk1C == 0)
+        if (active == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (active->bits == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -11492,114 +11596,113 @@ void func_002A5A70(FieldClass158A90* object, s32 rows, s32 columns)
     }
     else
     {
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        active = new (0) FieldGridBitset(new_cell_count);
 
-        if (object->unk1C == 0)
+        if (active == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (active->bits == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
 
-    if (columns > 1)
+    if (new_columns > 1)
     {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
+        delete[] row_storage;
+        row_storage = new (0) FieldGridSubElement[new_cell_count * (new_columns - 1) + 2];
 
-        if (object->unk24 == 0)
+        if (row_storage == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
     else
     {
-        delete[] object->unk24;
-        object->unk24 = 0;
+        delete[] row_storage;
+        row_storage = 0;
     }
 
-    if (object->unk18 != 0)
+    if (cell_storage != 0)
     {
-        object->unk14 = object->unk18 + 1;
+        cells = cell_storage + 1;
     }
 
-    if (object->unk24 != 0)
+    if (row_storage != 0)
     {
-        object->unk20 = (FieldObject154E60*)(object->unk24 + 1);
+        rows = (FieldGridSubElementData*)(row_storage + 1);
     }
 
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
 }
 
-FieldClass158A78::FieldClass158A78()
+FieldGridCell60::FieldGridCell60()
 {
 }
 
-FieldClass158A78::~FieldClass158A78()
+FieldGridCell60::~FieldGridCell60()
 {
 }
 
-FieldClass158A90::~FieldClass158A90()
+FieldGrid60::~FieldGrid60()
 {
-    delete[] unk18;
-    delete unk1C;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
  */
-void func_002A6170(FieldClass158B60* object, s32 rows, s32 columns)
+void FieldGrid90::resize(s32 new_cell_count, s32 new_columns)
 {
-    object->unk14 = 0;
-    object->unk20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass158A58[rows + 2];
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (0) FieldGridCell90[new_cell_count + 2];
 
-    if (object->unk18 == 0)
+    if (cell_storage == 0)
     {
         return;
     }
 
-    delete object->unk1C;
+    delete active;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        active = new (0) FieldGridBitset(new_cell_count);
 
-        if (object->unk1C == 0)
+        if (active == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (active->bits == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -11608,114 +11711,113 @@ void func_002A6170(FieldClass158B60* object, s32 rows, s32 columns)
     }
     else
     {
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        active = new (0) FieldGridBitset(new_cell_count);
 
-        if (object->unk1C == 0)
+        if (active == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (active->bits == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
 
-    if (columns > 1)
+    if (new_columns > 1)
     {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
+        delete[] row_storage;
+        row_storage = new (0) FieldGridSubElement[new_cell_count * (new_columns - 1) + 2];
 
-        if (object->unk24 == 0)
+        if (row_storage == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
     else
     {
-        delete[] object->unk24;
-        object->unk24 = 0;
+        delete[] row_storage;
+        row_storage = 0;
     }
 
-    if (object->unk18 != 0)
+    if (cell_storage != 0)
     {
-        object->unk14 = object->unk18 + 1;
+        cells = cell_storage + 1;
     }
 
-    if (object->unk24 != 0)
+    if (row_storage != 0)
     {
-        object->unk20 = (FieldObject154E60*)(object->unk24 + 1);
+        rows = (FieldGridSubElementData*)(row_storage + 1);
     }
 
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
 }
 
-FieldClass158A58::FieldClass158A58()
+FieldGridCell90::FieldGridCell90()
 {
 }
 
-FieldClass158A58::~FieldClass158A58()
+FieldGridCell90::~FieldGridCell90()
 {
 }
 
-FieldClass158B60::~FieldClass158B60()
+FieldGrid90::~FieldGrid90()
 {
-    delete[] unk18;
-    delete unk1C;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
  */
-void func_002A6910(FieldClass158C30* object, s32 rows, s32 columns)
+void FieldGridB0::resize(s32 new_cell_count, s32 new_columns)
 {
-    object->unk14 = 0;
-    object->unk20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass158A38[rows + 2];
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (0) FieldGridCellB0[new_cell_count + 2];
 
-    if (object->unk18 == 0)
+    if (cell_storage == 0)
     {
         return;
     }
 
-    delete object->unk1C;
+    delete active;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        active = new (0) FieldGridBitset(new_cell_count);
 
-        if (object->unk1C == 0)
+        if (active == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (active->bits == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -11724,114 +11826,113 @@ void func_002A6910(FieldClass158C30* object, s32 rows, s32 columns)
     }
     else
     {
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        active = new (0) FieldGridBitset(new_cell_count);
 
-        if (object->unk1C == 0)
+        if (active == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (active->bits == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
 
-    if (columns > 1)
+    if (new_columns > 1)
     {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
+        delete[] row_storage;
+        row_storage = new (0) FieldGridSubElement[new_cell_count * (new_columns - 1) + 2];
 
-        if (object->unk24 == 0)
+        if (row_storage == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
     else
     {
-        delete[] object->unk24;
-        object->unk24 = 0;
+        delete[] row_storage;
+        row_storage = 0;
     }
 
-    if (object->unk18 != 0)
+    if (cell_storage != 0)
     {
-        object->unk14 = object->unk18 + 1;
+        cells = cell_storage + 1;
     }
 
-    if (object->unk24 != 0)
+    if (row_storage != 0)
     {
-        object->unk20 = (FieldObject154E60*)(object->unk24 + 1);
+        rows = (FieldGridSubElementData*)(row_storage + 1);
     }
 
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
 }
 
-FieldClass158A38::FieldClass158A38()
+FieldGridCellB0::FieldGridCellB0()
 {
 }
 
-FieldClass158A38::~FieldClass158A38()
+FieldGridCellB0::~FieldGridCellB0()
 {
 }
 
-FieldClass158C30::~FieldClass158C30()
+FieldGridB0::~FieldGridB0()
 {
-    delete[] unk18;
-    delete unk1C;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
  */
-void func_002A70D0(FieldClass158D00* object, s32 rows, s32 columns)
+void FieldGrid120::resize(s32 new_cell_count, s32 new_columns)
 {
-    object->unk14 = 0;
-    object->unk20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass158A18[rows + 2];
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (0) FieldGridCell120[new_cell_count + 2];
 
-    if (object->unk18 == 0)
+    if (cell_storage == 0)
     {
         return;
     }
 
-    delete object->unk1C;
+    delete active;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        active = new (0) FieldGridBitset(new_cell_count);
 
-        if (object->unk1C == 0)
+        if (active == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (active->bits == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -11840,114 +11941,113 @@ void func_002A70D0(FieldClass158D00* object, s32 rows, s32 columns)
     }
     else
     {
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        active = new (0) FieldGridBitset(new_cell_count);
 
-        if (object->unk1C == 0)
+        if (active == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (active->bits == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
 
-    if (columns > 1)
+    if (new_columns > 1)
     {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
+        delete[] row_storage;
+        row_storage = new (0) FieldGridSubElement[new_cell_count * (new_columns - 1) + 2];
 
-        if (object->unk24 == 0)
+        if (row_storage == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
     else
     {
-        delete[] object->unk24;
-        object->unk24 = 0;
+        delete[] row_storage;
+        row_storage = 0;
     }
 
-    if (object->unk18 != 0)
+    if (cell_storage != 0)
     {
-        object->unk14 = object->unk18 + 1;
+        cells = cell_storage + 1;
     }
 
-    if (object->unk24 != 0)
+    if (row_storage != 0)
     {
-        object->unk20 = (FieldObject154E60*)(object->unk24 + 1);
+        rows = (FieldGridSubElementData*)(row_storage + 1);
     }
 
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
 }
 
-FieldClass158A18::FieldClass158A18()
+FieldGridCell120::FieldGridCell120()
 {
 }
 
-FieldClass158A18::~FieldClass158A18()
+FieldGridCell120::~FieldGridCell120()
 {
 }
 
-FieldClass158D00::~FieldClass158D00()
+FieldGrid120::~FieldGrid120()
 {
-    delete[] unk18;
-    delete unk1C;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
  */
-void func_002A78C0(FieldClass158DD0* object, s32 rows, s32 columns)
+void FieldGrid170::resize(s32 new_cell_count, s32 new_columns)
 {
-    object->unk14 = 0;
-    object->unk20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass1589F8[rows + 2];
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (0) FieldGridCell170[new_cell_count + 2];
 
-    if (object->unk18 == 0)
+    if (cell_storage == 0)
     {
         return;
     }
 
-    delete object->unk1C;
+    delete active;
 
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        active = new (0) FieldGridBitset(new_cell_count);
 
-        if (object->unk1C == 0)
+        if (active == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (active->bits == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             resident_exchange_allocation_heap(heap);
             return;
         }
@@ -11956,93 +12056,92 @@ void func_002A78C0(FieldClass158DD0* object, s32 rows, s32 columns)
     }
     else
     {
-        object->unk1C = new (0) FieldBitset154E80(rows);
+        active = new (0) FieldGridBitset(new_cell_count);
 
-        if (object->unk1C == 0)
+        if (active == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
             return;
         }
 
-        if (object->unk1C->unk08 == 0)
+        if (active->bits == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
 
-    if (columns > 1)
+    if (new_columns > 1)
     {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
+        delete[] row_storage;
+        row_storage = new (0) FieldGridSubElement[new_cell_count * (new_columns - 1) + 2];
 
-        if (object->unk24 == 0)
+        if (row_storage == 0)
         {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
             return;
         }
     }
     else
     {
-        delete[] object->unk24;
-        object->unk24 = 0;
+        delete[] row_storage;
+        row_storage = 0;
     }
 
-    if (object->unk18 != 0)
+    if (cell_storage != 0)
     {
-        object->unk14 = object->unk18 + 1;
+        cells = cell_storage + 1;
     }
 
-    if (object->unk24 != 0)
+    if (row_storage != 0)
     {
-        object->unk20 = (FieldObject154E60*)(object->unk24 + 1);
+        rows = (FieldGridSubElementData*)(row_storage + 1);
     }
 
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
 }
 
-FieldClass1589F8::FieldClass1589F8()
+FieldGridCell170::FieldGridCell170()
 {
 }
 
-FieldClass1589F8::~FieldClass1589F8()
+FieldGridCell170::~FieldGridCell170()
 {
 }
 
 /**
  * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
  * @param other Grid to copy.
  */
-void func_002A8000(FieldClass158720* object, const FieldClass158720* other)
+void FieldGridEmitter60::copy_settings(const FieldGridEmitter60* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
-    object->unk28 = other->unk28;
-    object->unk30 = other->unk30;
-    object->unk34 = other->unk34;
-    object->unk38 = other->unk38;
-    object->unk48 = other->unk48;
-    object->unk4C = other->unk4C;
-    object->unk4D = other->unk4D;
-    object->unk4E = other->unk4E;
-    object->unk4F = other->unk4F;
-    object->unk50 = other->unk50;
-    object->unk54 = other->unk54;
-    object->unk55 = other->unk55;
-    object->unk3C = other->unk3C;
-    object->unkA0 = other->unkA0;
-    object->unkA4 = other->unkA4;
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
 }
 
 /**
@@ -12052,12 +12151,12 @@ void func_002A8000(FieldClass158720* object, const FieldClass158720* other)
  * @param output Output records, with each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to retain the saved xyz components in the first row element.
  */
-extern "C" void func_002A80D0(GridOwner00481B90* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
+void update_grid_frame_vectors(GridOwner00481B90* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
 {
-    s32 columns = object->unk10;
-    s32 index = object->unk2C;
-    s32 cells = object->unk0C;
-    u64* words = object->unk1C->unk08;
+    s32 columns = object->columns;
+    s32 index = object->index;
+    s32 cells = object->cell_count;
+    u64* words = object->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word = words[word_index++];
@@ -12088,10 +12187,10 @@ extern "C" void func_002A80D0(GridOwner00481B90* object, s32 capacity, GridOutpu
                     continue;
                 }
 
-                state = grid_cell_motion_00481B90(&object->unk14[index]);
+                state = grid_cell_motion_00481B90(&object->cells[index]);
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -12121,8 +12220,8 @@ extern "C" void func_002A80D0(GridOwner00481B90* object, s32 capacity, GridOutpu
                     continue;
                 }
 
-                state = grid_cell_motion_00481B90(&object->unk14[index]);
-                previous = &object->unk20[index * (columns - 1)].unk30;
+                state = grid_cell_motion_00481B90(&object->cells[index]);
+                previous = &object->rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -12132,7 +12231,7 @@ extern "C" void func_002A80D0(GridOwner00481B90* object, s32 capacity, GridOutpu
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 previous->components.frame_index = 0;
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -12146,8 +12245,8 @@ extern "C" void func_002A80D0(GridOwner00481B90* object, s32 capacity, GridOutpu
         s32 consumed = 0;
         s32 frame_count = object->frame_header->frame_count;
         s32 loop_mode = object->frame_header->loop_mode;
-        s32 boundary_limit = (s32)object->unk30;
-        float frame_seconds = 1.0f / 60.0f;
+        s32 boundary_limit = (s32)object->emission_value;
+        float frame_seconds = FIXED_FRAME_SECONDS;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
         if (columns == 1)
@@ -12173,12 +12272,12 @@ extern "C" void func_002A80D0(GridOwner00481B90* object, s32 capacity, GridOutpu
                     continue;
                 }
 
-                state = grid_cell_motion_00481B90(&object->unk14[index]);
+                state = grid_cell_motion_00481B90(&object->cells[index]);
                 frame = &state->frame;
 
-                if (object->unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(object->unk1C, index);
+                    grid_clear_cell_bit(object->active, index);
                     index++;
                     continue;
                 }
@@ -12195,14 +12294,14 @@ extern "C" void func_002A80D0(GridOwner00481B90* object, s32 capacity, GridOutpu
                     {
                         switch (loop_mode)
                         {
-                            case 0:
+                            case FIELD_GRID_FRAME_WRAP:
                                 frame_index = 0;
                                 break;
-                            case 1:
+                            case FIELD_GRID_FRAME_PING_PONG:
                                 frame->reverse = 1;
                                 frame_index--;
                                 break;
-                            case 2:
+                            case FIELD_GRID_FRAME_HOLD_LAST:
                                 frame_index--;
                                 break;
                         }
@@ -12221,7 +12320,7 @@ extern "C" void func_002A80D0(GridOwner00481B90* object, s32 capacity, GridOutpu
                 }
 
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -12254,19 +12353,19 @@ extern "C" void func_002A80D0(GridOwner00481B90* object, s32 capacity, GridOutpu
                     continue;
                 }
 
-                state = grid_cell_motion_00481B90(&object->unk14[index]);
+                state = grid_cell_motion_00481B90(&object->cells[index]);
                 frame = &state->frame;
 
-                if (object->unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(object->unk1C, index);
+                    grid_clear_cell_bit(object->active, index);
                     index++;
                     continue;
                 }
 
                 frame->remaining_time -= g_frame_seconds;
                 frame_index = frame->frame_index;
-                previous = &object->unk20[index * (columns - 1)].unk30;
+                previous = &object->rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -12284,14 +12383,14 @@ extern "C" void func_002A80D0(GridOwner00481B90* object, s32 capacity, GridOutpu
                     {
                         switch (loop_mode)
                         {
-                            case 0:
+                            case FIELD_GRID_FRAME_WRAP:
                                 frame_index = 0;
                                 break;
-                            case 1:
+                            case FIELD_GRID_FRAME_PING_PONG:
                                 frame->reverse = 1;
                                 frame_index--;
                                 break;
-                            case 2:
+                            case FIELD_GRID_FRAME_HOLD_LAST:
                                 frame_index--;
                                 break;
                         }
@@ -12310,7 +12409,7 @@ extern "C" void func_002A80D0(GridOwner00481B90* object, s32 capacity, GridOutpu
                 }
 
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -12324,29 +12423,28 @@ extern "C" void func_002A80D0(GridOwner00481B90* object, s32 capacity, GridOutpu
 
 /**
  * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
  * @param other Grid to copy.
  */
-void func_002A87F0(FieldClass158170* object, const FieldClass158170* other)
+void FieldGridEmitter90::copy_settings(const FieldGridEmitter90* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
-    object->unk28 = other->unk28;
-    object->unk30 = other->unk30;
-    object->unk34 = other->unk34;
-    object->unk38 = other->unk38;
-    object->primary_emitter = other->primary_emitter;
-    object->unk4C = other->unk4C;
-    object->unk4D = other->unk4D;
-    object->primary_emission_flags = other->primary_emission_flags;
-    object->primary_emission_count = other->primary_emission_count;
-    object->secondary_emitter = other->secondary_emitter;
-    object->secondary_emission_flags = other->secondary_emission_flags;
-    object->secondary_emission_count = other->secondary_emission_count;
-    object->unk3C = other->unk3C;
-    object->unkA0 = other->unkA0;
-    object->unkA4 = other->unkA4;
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
 }
 
 /**
@@ -12356,12 +12454,12 @@ void func_002A87F0(FieldClass158170* object, const FieldClass158170* other)
  * @param output Output records, with each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to retain the saved xyz components in the first row element.
  */
-extern "C" void func_002A88C0(GridOwner00488110* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
+void update_grid_frame_vectors(GridOwner00488110* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
 {
-    s32 columns = object->unk10;
-    s32 index = object->unk2C;
-    s32 cells = object->unk0C;
-    u64* words = object->unk1C->unk08;
+    s32 columns = object->columns;
+    s32 index = object->index;
+    s32 cells = object->cell_count;
+    u64* words = object->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word = words[word_index++];
@@ -12392,10 +12490,10 @@ extern "C" void func_002A88C0(GridOwner00488110* object, s32 capacity, GridOutpu
                     continue;
                 }
 
-                state = grid_cell_motion_00488110(&object->unk14[index]);
+                state = grid_cell_motion_00488110(&object->cells[index]);
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -12425,8 +12523,8 @@ extern "C" void func_002A88C0(GridOwner00488110* object, s32 capacity, GridOutpu
                     continue;
                 }
 
-                state = grid_cell_motion_00488110(&object->unk14[index]);
-                previous = &object->unk20[index * (columns - 1)].unk30;
+                state = grid_cell_motion_00488110(&object->cells[index]);
+                previous = &object->rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -12436,7 +12534,7 @@ extern "C" void func_002A88C0(GridOwner00488110* object, s32 capacity, GridOutpu
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 previous->components.frame_index = 0;
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -12450,8 +12548,8 @@ extern "C" void func_002A88C0(GridOwner00488110* object, s32 capacity, GridOutpu
         s32 consumed = 0;
         s32 frame_count = object->frame_header->frame_count;
         s32 loop_mode = object->frame_header->loop_mode;
-        s32 boundary_limit = (s32)object->unk30;
-        float frame_seconds = 1.0f / 60.0f;
+        s32 boundary_limit = (s32)object->emission_value;
+        float frame_seconds = FIXED_FRAME_SECONDS;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
         if (columns == 1)
@@ -12477,12 +12575,12 @@ extern "C" void func_002A88C0(GridOwner00488110* object, s32 capacity, GridOutpu
                     continue;
                 }
 
-                state = grid_cell_motion_00488110(&object->unk14[index]);
+                state = grid_cell_motion_00488110(&object->cells[index]);
                 frame = &state->frame;
 
-                if (object->unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(object->unk1C, index);
+                    grid_clear_cell_bit(object->active, index);
                     index++;
                     continue;
                 }
@@ -12499,14 +12597,14 @@ extern "C" void func_002A88C0(GridOwner00488110* object, s32 capacity, GridOutpu
                     {
                         switch (loop_mode)
                         {
-                            case 0:
+                            case FIELD_GRID_FRAME_WRAP:
                                 frame_index = 0;
                                 break;
-                            case 1:
+                            case FIELD_GRID_FRAME_PING_PONG:
                                 frame->reverse = 1;
                                 frame_index--;
                                 break;
-                            case 2:
+                            case FIELD_GRID_FRAME_HOLD_LAST:
                                 frame_index--;
                                 break;
                         }
@@ -12525,7 +12623,7 @@ extern "C" void func_002A88C0(GridOwner00488110* object, s32 capacity, GridOutpu
                 }
 
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -12558,19 +12656,19 @@ extern "C" void func_002A88C0(GridOwner00488110* object, s32 capacity, GridOutpu
                     continue;
                 }
 
-                state = grid_cell_motion_00488110(&object->unk14[index]);
+                state = grid_cell_motion_00488110(&object->cells[index]);
                 frame = &state->frame;
 
-                if (object->unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(object->unk1C, index);
+                    grid_clear_cell_bit(object->active, index);
                     index++;
                     continue;
                 }
 
                 frame->remaining_time -= g_frame_seconds;
                 frame_index = frame->frame_index;
-                previous = &object->unk20[index * (columns - 1)].unk30;
+                previous = &object->rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -12588,14 +12686,14 @@ extern "C" void func_002A88C0(GridOwner00488110* object, s32 capacity, GridOutpu
                     {
                         switch (loop_mode)
                         {
-                            case 0:
+                            case FIELD_GRID_FRAME_WRAP:
                                 frame_index = 0;
                                 break;
-                            case 1:
+                            case FIELD_GRID_FRAME_PING_PONG:
                                 frame->reverse = 1;
                                 frame_index--;
                                 break;
-                            case 2:
+                            case FIELD_GRID_FRAME_HOLD_LAST:
                                 frame_index--;
                                 break;
                         }
@@ -12614,7 +12712,7 @@ extern "C" void func_002A88C0(GridOwner00488110* object, s32 capacity, GridOutpu
                 }
 
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -12628,29 +12726,28 @@ extern "C" void func_002A88C0(GridOwner00488110* object, s32 capacity, GridOutpu
 
 /**
  * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
  * @param other Grid to copy.
  */
-void func_002A8FE0(FieldClass157E30* object, const FieldClass157E30* other)
+void FieldGridEmitterB0::copy_settings(const FieldGridEmitterB0* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
-    object->unk28 = other->unk28;
-    object->unk30 = other->unk30;
-    object->unk34 = other->unk34;
-    object->unk38 = other->unk38;
-    object->primary_emitter = other->primary_emitter;
-    object->unk4C = other->unk4C;
-    object->unk4D = other->unk4D;
-    object->primary_emission_flags = other->primary_emission_flags;
-    object->primary_emission_count = other->primary_emission_count;
-    object->secondary_emitter = other->secondary_emitter;
-    object->secondary_emission_flags = other->secondary_emission_flags;
-    object->secondary_emission_count = other->secondary_emission_count;
-    object->unk3C = other->unk3C;
-    object->unkA0 = other->unkA0;
-    object->unkA4 = other->unkA4;
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
 }
 
 /**
@@ -12660,7 +12757,7 @@ void func_002A8FE0(FieldClass157E30* object, const FieldClass157E30* other)
  * @param output Output records, with each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to retain the saved xyz components in the first secondary element.
  */
-extern "C" void func_002A90B0(LibGridReceiver48E550* object, s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector)
+void update_grid_frame_vectors(LibGridB0FrameView* object, s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector)
 {
     s32 columns = object->columns;
     s32 index = object->index;
@@ -12727,7 +12824,7 @@ extern "C" void func_002A90B0(LibGridReceiver48E550* object, s32 capacity, LibGr
 
                 LibGridFrameMotion* state = &object->cells[index];
 
-                LibGridFrameVector* previous = &object->rows[index * (columns - 1)].unk30;
+                LibGridFrameVector* previous = &object->rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -12751,8 +12848,8 @@ extern "C" void func_002A90B0(LibGridReceiver48E550* object, s32 capacity, LibGr
         s32 consumed = 0;
         s32 frame_count = object->frame_header->frame_count;
         s32 loop_mode = object->frame_header->loop_mode;
-        s32 boundary_limit = (s32)object->unk30;
-        float frame_seconds = 1.0f / 60.0f;
+        s32 boundary_limit = (s32)object->emission_value;
+        float frame_seconds = FIXED_FRAME_SECONDS;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
         if (columns == 1)
@@ -12778,7 +12875,7 @@ extern "C" void func_002A90B0(LibGridReceiver48E550* object, s32 capacity, LibGr
 
                 LibGridFrameState* frame = &state->frame;
 
-                if (object->unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
                     lib_clear_grid_cell_bit(object->active, index);
                     index++;
@@ -12856,7 +12953,7 @@ extern "C" void func_002A90B0(LibGridReceiver48E550* object, s32 capacity, LibGr
 
                 LibGridFrameState* frame = &state->frame;
 
-                if (object->unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
                     lib_clear_grid_cell_bit(object->active, index);
                     index++;
@@ -12866,7 +12963,7 @@ extern "C" void func_002A90B0(LibGridReceiver48E550* object, s32 capacity, LibGr
                 frame->remaining_time -= g_frame_seconds;
 
                 s32 frame_index = frame->frame_index;
-                LibGridFrameVector* previous = &object->rows[index * (columns - 1)].unk30;
+                LibGridFrameVector* previous = &object->rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -12924,29 +13021,28 @@ extern "C" void func_002A90B0(LibGridReceiver48E550* object, s32 capacity, LibGr
 
 /**
  * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
  * @param other Grid to copy.
  */
-void func_002A9810(FieldClass157AF0* object, const FieldClass157AF0* other)
+void FieldGridEmitter120::copy_settings(const FieldGridEmitter120* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
-    object->unk28 = other->unk28;
-    object->unk30 = other->unk30;
-    object->unk34 = other->unk34;
-    object->unk38 = other->unk38;
-    object->primary_emitter = other->primary_emitter;
-    object->unk4C = other->unk4C;
-    object->unk4D = other->unk4D;
-    object->primary_emission_flags = other->primary_emission_flags;
-    object->primary_emission_count = other->primary_emission_count;
-    object->secondary_emitter = other->secondary_emitter;
-    object->secondary_emission_flags = other->secondary_emission_flags;
-    object->secondary_emission_count = other->secondary_emission_count;
-    object->unk3C = other->unk3C;
-    object->unkA0 = other->unkA0;
-    object->unkA4 = other->unkA4;
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
 }
 
 /**
@@ -12956,12 +13052,12 @@ void func_002A9810(FieldClass157AF0* object, const FieldClass157AF0* other)
  * @param output Output records, with each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to retain the saved xyz components in the first row element.
  */
-extern "C" void func_002A98E0(GridOwner00494BB0* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
+void update_grid_frame_vectors(GridOwner00494BB0* object, s32 capacity, GridOutputRecord* output, s32 preserve_row_vector)
 {
-    s32 columns = object->unk10;
-    s32 index = object->unk2C;
-    s32 cells = object->unk0C;
-    u64* words = object->unk1C->unk08;
+    s32 columns = object->columns;
+    s32 index = object->index;
+    s32 cells = object->cell_count;
+    u64* words = object->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word = words[word_index++];
@@ -12992,10 +13088,10 @@ extern "C" void func_002A98E0(GridOwner00494BB0* object, s32 capacity, GridOutpu
                     continue;
                 }
 
-                state = grid_cell_motion_00494BB0(&object->unk14[index]);
+                state = grid_cell_motion_00494BB0(&object->cells[index]);
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -13025,8 +13121,8 @@ extern "C" void func_002A98E0(GridOwner00494BB0* object, s32 capacity, GridOutpu
                     continue;
                 }
 
-                state = grid_cell_motion_00494BB0(&object->unk14[index]);
-                previous = &object->unk20[index * (columns - 1)].unk30;
+                state = grid_cell_motion_00494BB0(&object->cells[index]);
+                previous = &object->rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -13036,7 +13132,7 @@ extern "C" void func_002A98E0(GridOwner00494BB0* object, s32 capacity, GridOutpu
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 previous->components.frame_index = 0;
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -13050,8 +13146,8 @@ extern "C" void func_002A98E0(GridOwner00494BB0* object, s32 capacity, GridOutpu
         s32 consumed = 0;
         s32 frame_count = object->frame_header->frame_count;
         s32 loop_mode = object->frame_header->loop_mode;
-        s32 boundary_limit = (s32)object->unk30;
-        float frame_seconds = 1.0f / 60.0f;
+        s32 boundary_limit = (s32)object->emission_value;
+        float frame_seconds = FIXED_FRAME_SECONDS;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
         if (columns == 1)
@@ -13077,12 +13173,12 @@ extern "C" void func_002A98E0(GridOwner00494BB0* object, s32 capacity, GridOutpu
                     continue;
                 }
 
-                state = grid_cell_motion_00494BB0(&object->unk14[index]);
+                state = grid_cell_motion_00494BB0(&object->cells[index]);
                 frame = &state->frame;
 
-                if (object->unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(object->unk1C, index);
+                    grid_clear_cell_bit(object->active, index);
                     index++;
                     continue;
                 }
@@ -13099,14 +13195,14 @@ extern "C" void func_002A98E0(GridOwner00494BB0* object, s32 capacity, GridOutpu
                     {
                         switch (loop_mode)
                         {
-                            case 0:
+                            case FIELD_GRID_FRAME_WRAP:
                                 frame_index = 0;
                                 break;
-                            case 1:
+                            case FIELD_GRID_FRAME_PING_PONG:
                                 frame->reverse = 1;
                                 frame_index--;
                                 break;
-                            case 2:
+                            case FIELD_GRID_FRAME_HOLD_LAST:
                                 frame_index--;
                                 break;
                         }
@@ -13125,7 +13221,7 @@ extern "C" void func_002A98E0(GridOwner00494BB0* object, s32 capacity, GridOutpu
                 }
 
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -13158,19 +13254,19 @@ extern "C" void func_002A98E0(GridOwner00494BB0* object, s32 capacity, GridOutpu
                     continue;
                 }
 
-                state = grid_cell_motion_00494BB0(&object->unk14[index]);
+                state = grid_cell_motion_00494BB0(&object->cells[index]);
                 frame = &state->frame;
 
-                if (object->unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
-                    grid_clear_cell_bit(object->unk1C, index);
+                    grid_clear_cell_bit(object->active, index);
                     index++;
                     continue;
                 }
 
                 frame->remaining_time -= g_frame_seconds;
                 frame_index = frame->frame_index;
-                previous = &object->unk20[index * (columns - 1)].unk30;
+                previous = &object->rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -13188,14 +13284,14 @@ extern "C" void func_002A98E0(GridOwner00494BB0* object, s32 capacity, GridOutpu
                     {
                         switch (loop_mode)
                         {
-                            case 0:
+                            case FIELD_GRID_FRAME_WRAP:
                                 frame_index = 0;
                                 break;
-                            case 1:
+                            case FIELD_GRID_FRAME_PING_PONG:
                                 frame->reverse = 1;
                                 frame_index--;
                                 break;
-                            case 2:
+                            case FIELD_GRID_FRAME_HOLD_LAST:
                                 frame_index--;
                                 break;
                         }
@@ -13214,7 +13310,7 @@ extern "C" void func_002A98E0(GridOwner00494BB0* object, s32 capacity, GridOutpu
                 }
 
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&object->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -13233,7 +13329,7 @@ extern "C" void func_002A98E0(GridOwner00494BB0* object, s32 capacity, GridOutpu
  * @param output Output records, one per sample.
  * @return Entries used.
  */
-extern "C" s32 func_002AA000(LibHistoryReceiver43EA10* object, s32 capacity, LibHistoryOutput30* output)
+s32 step_kind0_particles(LibGrid30View* object, s32 capacity, LibHistoryOutput30* output)
 {
     s32 processed = 0;
 
@@ -13259,13 +13355,13 @@ extern "C" s32 func_002AA000(LibHistoryReceiver43EA10* object, s32 capacity, Lib
 }
 
 /**
- * @brief Copy the active 0x60-byte sources' position and attributes, with the receiver's unk28 as the control w, into an output batch.
+ * @brief Copy the active 0x60-byte sources' position and attributes, with the particle size as the control w, into an output batch.
  * @param object Receiver; its index moves past every source looked at.
  * @param capacity Output budget, counted in steps of the receiver's sample count.
  * @param output Output records, one per sample.
  * @return Entries used.
  */
-extern "C" s32 func_002AA0D0(LibHistoryReceiver43EA10* object, s32 capacity, LibHistoryOutput30* output)
+s32 step_kind0_shape4_particles(LibGrid30View* object, s32 capacity, LibHistoryOutput30* output)
 {
     s32 processed = 0;
 
@@ -13282,7 +13378,7 @@ extern "C" s32 func_002AA0D0(LibHistoryReceiver43EA10* object, s32 capacity, Lib
         vu0_load_vf1(&output->position);
         output->attributes.raw = *(const unsigned __int128*)source->attributes.data();
         vu0_extend_bounds_vf1();
-        output->control.value[3] = object->unk28.value;
+        output->control.value[3] = object->particle_size.value;
         output += object->samples;
         object->index++;
         processed += object->samples;
@@ -13299,7 +13395,7 @@ extern "C" s32 func_002AA0D0(LibHistoryReceiver43EA10* object, s32 capacity, Lib
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-extern "C" s32 func_002AA1A0(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+s32 step_kind1_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
     s32 index = object->index;
@@ -13310,9 +13406,9 @@ extern "C" s32 func_002AA1A0(LibGridEmitter* object, s32 capacity, LibGridPartic
     u64 active_word;
     s32 cells = object->cell_count;
     active_word = words[word_index++];
-    float limit = object->unk30;
+    float limit = object->emission_value;
     vu0_set_emission_delta(g_frame_seconds);
-    bool trail = object->unk38 != 1.0f ? true : false;
+    bool trail = object->trail_spacing != 1.0f ? true : false;
 
     while (consumed < capacity && index < cells)
     {
@@ -13348,9 +13444,9 @@ extern "C" s32 func_002AA1A0(LibGridEmitter* object, s32 capacity, LibGridPartic
         output += columns;
         consumed += columns;
 
-        switch (object->unk4C)
+        switch (object->emission_kind)
         {
-            case 1:
+            case FIELD_PARTICLE_END_AGE:
                 vu0_particle_store_motion(travel, position, velocity);
 
                 if (limit <= reinterpret_cast<float*>(travel)[3])
@@ -13359,12 +13455,12 @@ extern "C" s32 func_002AA1A0(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass158170*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                        reinterpret_cast<FieldGridEmitter90*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
                     }
                 }
 
                 break;
-            case 2:
+            case FIELD_PARTICLE_END_DISTANCE:
             {
                 LibVector4 length;
 
@@ -13377,13 +13473,13 @@ extern "C" s32 func_002AA1A0(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass158170*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                        reinterpret_cast<FieldGridEmitter90*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
                     }
                 }
 
                 break;
             }
-            case 5:
+            case FIELD_PARTICLE_END_HEIGHT:
             {
                 LibVector4 local;
 
@@ -13396,22 +13492,22 @@ extern "C" s32 func_002AA1A0(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass158170*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                        reinterpret_cast<FieldGridEmitter90*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
                     }
                 }
 
                 break;
             }
-            case 6:
+            case FIELD_PARTICLE_END_COLLISION:
                 vu0_particle_store_motion(travel, position, velocity);
 
-                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, color, travel, limit))
+                if (g_grid_collider && g_grid_collider->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, color, travel, limit))
                 {
                     object->active->clear_bit(index);
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass158170*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                        reinterpret_cast<FieldGridEmitter90*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
                     }
                 }
 
@@ -13426,7 +13522,7 @@ extern "C" s32 func_002AA1A0(LibGridEmitter* object, s32 capacity, LibGridPartic
             LibGridParticleOutput20* first = output - columns;
 
             vu0_particle_load_position(first);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(object->trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -13436,7 +13532,7 @@ extern "C" s32 func_002AA1A0(LibGridEmitter* object, s32 capacity, LibGridPartic
 
         if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
-            reinterpret_cast<FieldClass158170*>(object)->emit_secondary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+            reinterpret_cast<FieldGridEmitter90*>(object)->emit_secondary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
 
         index++;
@@ -13454,7 +13550,7 @@ extern "C" s32 func_002AA1A0(LibGridEmitter* object, s32 capacity, LibGridPartic
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-extern "C" s32 func_002AA6F0(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+s32 step_kind2_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
     s32 index = object->index;
@@ -13465,16 +13561,16 @@ extern "C" s32 func_002AA6F0(LibGridEmitter* object, s32 capacity, LibGridPartic
     u64 active_word;
     s32 cells = object->cell_count;
     active_word = words[word_index++];
-    float limit = object->unk30;
+    float limit = object->emission_value;
     vu0_set_emission_delta(g_frame_seconds);
     LibVector4 ceiling;
-    ceiling.x = 255.0f;
-    ceiling.y = 255.0f;
-    ceiling.z = 255.0f;
-    ceiling.w = 255.0f;
+    ceiling.x = COLOR_CEILING;
+    ceiling.y = COLOR_CEILING;
+    ceiling.z = COLOR_CEILING;
+    ceiling.w = COLOR_CEILING;
     vu0_clear_grid_vf30();
     vu0_load_grid_color_limit(&ceiling);
-    bool trail = object->unk38 != 1.0f ? true : false;
+    bool trail = object->trail_spacing != 1.0f ? true : false;
 
     while (consumed < capacity && index < cells)
     {
@@ -13512,9 +13608,9 @@ extern "C" s32 func_002AA6F0(LibGridEmitter* object, s32 capacity, LibGridPartic
         output += columns;
         consumed += columns;
 
-        switch (object->unk4C)
+        switch (object->emission_kind)
         {
-            case 1:
+            case FIELD_PARTICLE_END_AGE:
                 vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
 
                 if (limit <= reinterpret_cast<float*>(travel)[3])
@@ -13523,12 +13619,12 @@ extern "C" s32 func_002AA6F0(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass157E30*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
                 break;
-            case 3:
+            case FIELD_PARTICLE_END_FADED:
                 vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
 
                 if (reinterpret_cast<float*>(color)[3] < 1.0f)
@@ -13537,12 +13633,12 @@ extern "C" s32 func_002AA6F0(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass157E30*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
                 break;
-            case 2:
+            case FIELD_PARTICLE_END_DISTANCE:
             {
                 LibVector4 length;
 
@@ -13555,13 +13651,13 @@ extern "C" s32 func_002AA6F0(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass157E30*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
                 break;
             }
-            case 5:
+            case FIELD_PARTICLE_END_HEIGHT:
             {
                 LibVector4 local;
 
@@ -13575,22 +13671,23 @@ extern "C" s32 func_002AA6F0(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass157E30*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
                 break;
             }
-            case 6:
+            case FIELD_PARTICLE_END_COLLISION:
                 vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
 
-                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, lib_grid_cell_color(cell), travel, limit))
+                if (g_grid_collider &&
+                    g_grid_collider->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, lib_grid_cell_color(cell), travel, limit))
                 {
                     object->active->clear_bit(index);
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass157E30*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -13605,7 +13702,7 @@ extern "C" s32 func_002AA6F0(LibGridEmitter* object, s32 capacity, LibGridPartic
             LibGridParticleOutput20* first = output - columns;
 
             vu0_particle_load_position(first);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(object->trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -13615,7 +13712,7 @@ extern "C" s32 func_002AA6F0(LibGridEmitter* object, s32 capacity, LibGridPartic
 
         if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
-            reinterpret_cast<FieldClass157E30*>(object)->emit_secondary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+            reinterpret_cast<FieldGridEmitterB0*>(object)->emit_secondary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
 
         index++;
@@ -13633,7 +13730,7 @@ extern "C" s32 func_002AA6F0(LibGridEmitter* object, s32 capacity, LibGridPartic
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-extern "C" s32 func_002AAD70(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+s32 step_kind3_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
     s32 index = object->index;
@@ -13645,16 +13742,16 @@ extern "C" s32 func_002AAD70(LibGridEmitter* object, s32 capacity, LibGridPartic
     s32 cells;
     active_word = words[word_index++];
     cells = object->cell_count;
-    float limit = object->unk30;
+    float limit = object->emission_value;
     vu0_set_emission_delta(g_frame_seconds);
     LibVector4 ceiling;
-    ceiling.x = 255.0f;
-    ceiling.y = 255.0f;
-    ceiling.z = 255.0f;
-    ceiling.w = 255.0f;
+    ceiling.x = COLOR_CEILING;
+    ceiling.y = COLOR_CEILING;
+    ceiling.z = COLOR_CEILING;
+    ceiling.w = COLOR_CEILING;
     vu0_clear_grid_vf30();
     vu0_load_grid_color_limit(&ceiling);
-    bool trail = object->unk38 != 1.0f ? true : false;
+    bool trail = object->trail_spacing != 1.0f ? true : false;
 
     while (consumed < capacity && index < cells)
     {
@@ -13725,9 +13822,9 @@ extern "C" s32 func_002AAD70(LibGridEmitter* object, s32 capacity, LibGridPartic
         output += columns;
         consumed += columns;
 
-        switch (object->unk4C)
+        switch (object->emission_kind)
         {
-            case 1:
+            case FIELD_PARTICLE_END_AGE:
                 vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
                                                angle_velocity);
 
@@ -13737,12 +13834,12 @@ extern "C" s32 func_002AAD70(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass157AF0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        reinterpret_cast<FieldGridEmitter120*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
                 break;
-            case 3:
+            case FIELD_PARTICLE_END_FADED:
                 vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
                                                angle_velocity);
 
@@ -13752,12 +13849,12 @@ extern "C" s32 func_002AAD70(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass157AF0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        reinterpret_cast<FieldGridEmitter120*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
                 break;
-            case 2:
+            case FIELD_PARTICLE_END_DISTANCE:
             {
                 LibVector4 length;
 
@@ -13771,13 +13868,13 @@ extern "C" s32 func_002AAD70(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass157AF0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        reinterpret_cast<FieldGridEmitter120*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
                 break;
             }
-            case 5:
+            case FIELD_PARTICLE_END_HEIGHT:
             {
                 LibVector4 local;
 
@@ -13793,23 +13890,24 @@ extern "C" s32 func_002AAD70(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass157AF0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        reinterpret_cast<FieldGridEmitter120*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
                 break;
             }
-            case 6:
+            case FIELD_PARTICLE_END_COLLISION:
                 vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
                                                angle_velocity);
 
-                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, lib_grid_cell_color(cell), travel, limit))
+                if (g_grid_collider &&
+                    g_grid_collider->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, lib_grid_cell_color(cell), travel, limit))
                 {
                     object->active->clear_bit(index);
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass157AF0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        reinterpret_cast<FieldGridEmitter120*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -13825,7 +13923,7 @@ extern "C" s32 func_002AAD70(LibGridEmitter* object, s32 capacity, LibGridPartic
             LibGridParticleOutput20* first_point = output - columns;
 
             vu0_particle_load_position(first_point);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(object->trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -13835,7 +13933,7 @@ extern "C" s32 func_002AAD70(LibGridEmitter* object, s32 capacity, LibGridPartic
 
         if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
-            reinterpret_cast<FieldClass157AF0*>(object)->emit_secondary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+            reinterpret_cast<FieldGridEmitter120*>(object)->emit_secondary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
 
         index++;
@@ -13847,42 +13945,33 @@ extern "C" s32 func_002AAD70(LibGridEmitter* object, s32 capacity, LibGridPartic
 
 /**
  * @brief Copy another grid's size, emission settings, frame data and the two words at 0xB0: the settings copy of
- *        LibClass175900 (vtable slot 0xB4, also inherited by LibClass175830).
+ *        LibKind4Particles80 (vtable slot 0xB4, also inherited by LibSceneKind4Particles80).
  * @param object Grid to update.
  * @param other Grid to copy.
  */
-extern "C" void func_002AB570(LibGridEmitterB0* object, const LibGridEmitterB0* other)
+void copy_kind4_settings(LibGridEmitterB0* object, const LibGridEmitterB0* other)
 {
     object->cell_count = other->cell_count;
     object->columns = other->columns;
     object->resize(object->cell_count, object->columns);
-    object->unk28 = other->unk28;
-    object->unk30 = other->unk30;
-    object->unk34 = other->unk34;
-    object->unk38 = other->unk38;
+    object->particle_size = other->particle_size;
+    object->emission_value = other->emission_value;
+    object->trail_alpha_step = other->trail_alpha_step;
+    object->trail_spacing = other->trail_spacing;
     object->primary_emitter = other->primary_emitter;
-    object->unk4C = other->unk4C;
-    object->unk4D = other->unk4D;
+    object->emission_kind = other->emission_kind;
+    object->trail_color_mode = other->trail_color_mode;
     object->primary_emission_flags = other->primary_emission_flags;
     object->primary_emission_count = other->primary_emission_count;
     object->secondary_emitter = other->secondary_emitter;
     object->secondary_emission_flags = other->secondary_emission_flags;
     object->secondary_emission_count = other->secondary_emission_count;
-    object->unk3C = other->unk3C;
+    object->secondary_emission_interval = other->secondary_emission_interval;
     object->frame_header = other->frame_header;
     object->frame_records = other->frame_records;
-    object->unkb0 = other->unkb0;
-    object->unkb4 = other->unkb4;
+    object->lights = other->lights;
+    object->colliders = other->colliders;
 }
-
-/**
- * @brief Add up the force a grid's force field gives at a point.
- * @param force Force field.
- * @param point Point.
- * @param velocity Velocity at the point.
- * @param result Receives the force.
- */
-extern "C" void func_004348E0(void* force, const LibVector4* point, const LibVector4* velocity, LibVector4* result);
 
 /**
  * @brief Step the live particles of a grid with 0xB0-byte cells (force field, colliders, trails) into draw records.
@@ -13891,7 +13980,7 @@ extern "C" void func_004348E0(void* force, const LibVector4* point, const LibVec
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-extern "C" s32 func_002AB650(LibGridEmitterB0* object, s32 capacity, LibGridParticleOutput20* output)
+s32 step_kind4_particles(LibGridEmitterB0* object, s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
     s32 index = object->index;
@@ -13903,8 +13992,8 @@ extern "C" s32 func_002AB650(LibGridEmitterB0* object, s32 capacity, LibGridPart
     s32 cells;
     active_word = words[word_index++];
     cells = object->cell_count;
-    float limit = object->unk30;
-    bool trail = object->unk38 != 1.0f ? true : false;
+    float limit = object->emission_value;
+    bool trail = object->trail_spacing != 1.0f ? true : false;
     LibVector4 scratch;
     LibVector4 corrected;
 
@@ -13941,20 +14030,20 @@ extern "C" s32 func_002AB650(LibGridEmitterB0* object, s32 capacity, LibGridPart
         void* color_acceleration = &cell->color_acceleration;
         vu0_particle_load_color_acceleration(color_acceleration);
 
-        if (object->unkb0 && static_cast<u8*>(object->unkb0)[0x20])
+        if (object->lights && object->lights->has_positional)
         {
-            func_004348E0(object->unkb0, (LibVector4*)position, (LibVector4*)velocity, &scratch);
+            object->lights->sum_lights((LibVector4*)position, (LibVector4*)velocity, &scratch);
             vu0_particle_load_force(&scratch);
         }
 
         vu0_particle_step_with_force(color_acceleration);
         vu0_particle_store_position(output);
 
-        if (object->unkb4)
+        if (object->colliders)
         {
             vu0_particle_store_velocity(velocity);
 
-            if (func_0043CBF0(static_cast<LibColliderList*>(object->unkb4), (LibVector4*)position, (LibVector4*)output,
+            if (lib_collide_moving_point(object->colliders, (LibVector4*)position, (LibVector4*)output,
                              (LibVector4*)velocity, &scratch, &corrected))
             {
                 vu0_particle_load_bounce(&scratch);
@@ -13968,9 +14057,9 @@ extern "C" s32 func_002AB650(LibGridEmitterB0* object, s32 capacity, LibGridPart
         output += columns;
         consumed += columns;
 
-        switch (object->unk4C)
+        switch (object->emission_kind)
         {
-            case 1:
+            case FIELD_PARTICLE_END_AGE:
                 vu0_particle_store_state(travel, position, velocity, acceleration, color, color_velocity);
 
                 if (limit <= reinterpret_cast<float*>(travel)[3])
@@ -13979,12 +14068,12 @@ extern "C" s32 func_002AB650(LibGridEmitterB0* object, s32 capacity, LibGridPart
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass157E30*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
                 break;
-            case 3:
+            case FIELD_PARTICLE_END_FADED:
                 vu0_particle_store_state(travel, position, velocity, acceleration, color, color_velocity);
 
                 if (reinterpret_cast<float*>(color)[3] < 1.0f)
@@ -13993,12 +14082,12 @@ extern "C" s32 func_002AB650(LibGridEmitterB0* object, s32 capacity, LibGridPart
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass157E30*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
                 break;
-            case 2:
+            case FIELD_PARTICLE_END_DISTANCE:
             {
                 LibVector4 length;
 
@@ -14011,13 +14100,13 @@ extern "C" s32 func_002AB650(LibGridEmitterB0* object, s32 capacity, LibGridPart
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass157E30*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
                 break;
             }
-            case 5:
+            case FIELD_PARTICLE_END_HEIGHT:
             {
                 LibVector4 local;
 
@@ -14031,22 +14120,22 @@ extern "C" s32 func_002AB650(LibGridEmitterB0* object, s32 capacity, LibGridPart
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass157E30*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
                 break;
             }
-            case 6:
+            case FIELD_PARTICLE_END_COLLISION:
                 vu0_particle_store_state(travel, position, velocity, acceleration, color, color_velocity);
 
-                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, &cell->color, travel, limit))
+                if (g_grid_collider && g_grid_collider->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, &cell->color, travel, limit))
                 {
                     object->active->clear_bit(index);
 
                     if (object->primary_emitter)
                     {
-                        reinterpret_cast<FieldClass157E30*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -14061,7 +14150,7 @@ extern "C" s32 func_002AB650(LibGridEmitterB0* object, s32 capacity, LibGridPart
             LibGridParticleOutput20* first = output - columns;
 
             vu0_particle_load_position(first);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(object->trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -14071,7 +14160,7 @@ extern "C" s32 func_002AB650(LibGridEmitterB0* object, s32 capacity, LibGridPart
 
         if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
-            reinterpret_cast<FieldClass157E30*>(object)->emit_secondary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+            reinterpret_cast<FieldGridEmitterB0*>(object)->emit_secondary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
 
         index++;
@@ -14087,7 +14176,7 @@ extern "C" s32 func_002AB650(LibGridEmitterB0* object, s32 capacity, LibGridPart
  * @param object Grid.
  * @param source Transform the grid emits from.
  */
-extern "C" void func_002ABD90(LibGridEmitterB0* object, LibTransform* source)
+void begin_kind4_pass(LibGridEmitterB0* object, LibTransform* source)
 {
     object->index = 0;
     object->unk60.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
@@ -14095,15 +14184,15 @@ extern "C" void func_002ABD90(LibGridEmitterB0* object, LibTransform* source)
     object->unk80.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
     object->unk90.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
 
-    if (object->unkb4)
+    if (object->colliders)
     {
-        func_43CCE0(static_cast<LibColliderList*>(object->unkb4), source);
+        object->colliders->run_against(source);
     }
 
-    if (object->unkb0)
+    if (object->lights)
     {
-        func_4349D0(object->unkb0, source);
-        vu0_load_grid_force(static_cast<u8*>(object->unkb0) + 0x10);
+        object->lights->transform_into(source);
+        vu0_load_grid_force(&object->lights->ambient);
     }
     else
     {
@@ -14113,49 +14202,48 @@ extern "C" void func_002ABD90(LibGridEmitterB0* object, LibTransform* source)
     vu0_clear_grid_vf10();
     vu0_set_emission_delta(g_frame_seconds);
 
-    FieldVec4A limit(255.0f, 255.0f, 255.0f, 255.0f);
+    FieldVec4A limit(COLOR_CEILING, COLOR_CEILING, COLOR_CEILING, COLOR_CEILING);
     vu0_clear_grid_vf30();
     vu0_load_grid_color_limit(&limit);
 }
 
 /**
- * @brief Copy another grid's size, emission settings and storage settings: FieldClass158930's settings copy (vtable
+ * @brief Copy another grid's size, emission settings and storage settings: FieldScriptedParticles's settings copy (vtable
  *        slot 0xB4).
- * @param object Grid to update.
  * @param other Grid to copy.
  */
-extern "C" void func_002ABE80(FieldClass158930* object, const FieldClass158930* other)
+void FieldScriptedParticles::copy_settings(const FieldScriptedParticles* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
-    object->unk28 = other->unk28;
-    object->unk30 = other->unk30;
-    object->unk34 = other->unk34;
-    object->unk38 = other->unk38;
-    object->primary_emitter = other->primary_emitter;
-    object->unk4C = other->unk4C;
-    object->unk4D = other->unk4D;
-    object->primary_emission_flags = other->primary_emission_flags;
-    object->primary_emission_count = other->primary_emission_count;
-    object->secondary_emitter = other->secondary_emitter;
-    object->secondary_emission_flags = other->secondary_emission_flags;
-    object->secondary_emission_count = other->secondary_emission_count;
-    object->unk3C = other->unk3C;
-    object->frame_header = other->frame_header;
-    object->frame_records = other->frame_records;
-    object->unkB8 = other->unkB8;
-    object->unkBC = other->unkBC;
-    object->unkC0 = other->unkC0;
-    object->unkC4 = other->unkC4;
-    object->unkC8 = other->unkC8;
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
+    lights = other->lights;
+    colliders = other->colliders;
+    script_capacity = other->script_capacity;
+    this->script_length = other->script_length;
+    swirl = other->swirl;
     // TODO: As in Lib's copy, the copy marks its own storage borrowed by storing the same pointers back.
-    u8* first = object->unkB0;
-    FieldVec4B* second = object->unkB4;
-    object->unkC9 = 1;
-    object->unkB0 = first;
-    object->unkB4 = second;
-    object->unkC4 = 0;
+    u8* opcodes = this->script_opcodes;
+    FieldVec4B* operands = this->script_operands;
+    this->borrowed_script = 1;
+    this->script_opcodes = opcodes;
+    this->script_operands = operands;
+    this->script_length = 0;
 }
 
 /**
@@ -14166,22 +14254,22 @@ extern "C" void func_002ABE80(FieldClass158930* object, const FieldClass158930* 
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridParticleOutput20* output)
+s32 step_scripted_particles(LibScriptedParticles* object, s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
     LibVector4 scratch;
     LibVector4 corrected;
-    s32 index = object->unk2c;
-    s32 columns = object->unk10;
-    u64* words = object->unk1c->bits;
+    s32 index = object->index;
+    s32 columns = object->columns;
+    u64* words = object->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word;
     s32 cells;
     active_word = words[word_index++];
-    cells = object->unk0c;
-    float limit = object->unk30;
-    bool trail = object->unk38 != 0.0f ? true : false;
+    cells = object->cell_count;
+    float limit = object->emission_value;
+    bool trail = object->trail_spacing != 0.0f ? true : false;
 
     while (consumed < capacity && index < cells)
     {
@@ -14204,7 +14292,7 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
         LibVector4 first;
         LibVector4 delta;
         u8 stop_on_hit = 0;
-        LibGridCell170* element = &object->unk14[index];
+        LibGridCell170* element = &object->cells[index];
         LibGridParticleCell* cell = reinterpret_cast<LibGridParticleCell*>(element);
         void* acceleration = &cell->acceleration;
         void* position = &cell->position;
@@ -14217,79 +14305,79 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
         {
             s32 wait = cell->wait_mode;
 
-            if (wait == 0)
+            if (wait == PARTICLE_WAIT_NONE)
             {
                 s32 pc = cell->script_pc;
 
                 while (state == 0)
                 {
-                    LibClass173490Entry* arg = &object->unkb4[pc];
+                    LibVectorEntry* arg = &object->script_operands[pc];
 
-                    switch (object->unkb0[pc])
+                    switch (object->script_opcodes[pc])
                     {
-                    case 1:
+                    case PARTICLE_OP_SET_VELOCITY:
                         cell->velocity.packed = *(unsigned __int128*)arg;
                         break;
-                    case 2:
+                    case PARTICLE_OP_SET_ACCELERATION:
                         cell->acceleration.packed = *(unsigned __int128*)arg;
                         break;
-                    case 3:
+                    case PARTICLE_OP_SET_ANGLE_VELOCITY:
                         cell->angle_velocity.packed = *(unsigned __int128*)arg;
                         break;
-                    case 4:
+                    case PARTICLE_OP_SET_ANGLE_ACCELERATION:
                         cell->angle_acceleration.packed = *(unsigned __int128*)arg;
                         break;
-                    case 5:
+                    case PARTICLE_OP_SET_RADIUS_VELOCITY:
                         cell->radius_velocity.packed = *(unsigned __int128*)arg;
                         break;
-                    case 6:
+                    case PARTICLE_OP_SET_RADIUS_ACCELERATION:
                         cell->radius_acceleration.packed = *(unsigned __int128*)arg;
                         break;
-                    case 7:
+                    case PARTICLE_OP_SCALE_ACCELERATION:
                         cell->acceleration.floats[0] = arg->x * cell->velocity.floats[0];
                         cell->acceleration.floats[1] = arg->y * cell->velocity.floats[1];
                         cell->acceleration.floats[2] = arg->z * cell->velocity.floats[2];
                         break;
-                    case 8:
+                    case PARTICLE_OP_SCALE_ANGLE_ACCELERATION:
                         cell->angle_acceleration.floats[0] = arg->x * cell->angle_velocity.floats[0];
                         cell->angle_acceleration.floats[1] = arg->y * cell->angle_velocity.floats[1];
                         cell->angle_acceleration.floats[2] = arg->z * cell->angle_velocity.floats[2];
                         break;
-                    case 9:
+                    case PARTICLE_OP_SCALE_RADIUS_ACCELERATION:
                         cell->radius_acceleration.floats[0] = arg->x * cell->radius_velocity.floats[0];
                         cell->radius_acceleration.floats[1] = arg->y * cell->radius_velocity.floats[1];
                         cell->radius_acceleration.floats[2] = arg->z * cell->radius_velocity.floats[2];
                         break;
-                    case 10:
+                    case PARTICLE_OP_SET_FLAG:
                         cell->flags |= 2;
                         break;
-                    case 11:
+                    case PARTICLE_OP_CLEAR_FLAG:
                         cell->flags &= ~2;
                         break;
-                    case 12:
+                    case PARTICLE_OP_SET_COLOR_VELOCITY:
                         cell->color_velocity.packed = *(unsigned __int128*)arg;
                         break;
-                    case 13:
+                    case PARTICLE_OP_SET_COLOR_ACCELERATION:
                         cell->color_acceleration.packed = *(unsigned __int128*)arg;
                         break;
-                    case 14:
+                    case PARTICLE_OP_SCALE_COLOR_ACCELERATION:
                         cell->color_acceleration.floats[0] = arg->x * cell->color_velocity.floats[0];
                         cell->color_acceleration.floats[1] = arg->y * cell->color_velocity.floats[1];
                         cell->color_acceleration.floats[2] = arg->z * cell->color_velocity.floats[2];
                         cell->color_acceleration.floats[3] = arg->w * cell->color_velocity.floats[3];
                         break;
-                    case 15:
+                    case PARTICLE_OP_COLOR_MODE_NONE:
                         cell->color_mode = 0;
                         break;
-                    case 16:
+                    case PARTICLE_OP_COLOR_MODE_JITTER:
                         cell->color_mode = 1;
                         cell->unkf0.packed = *(unsigned __int128*)arg;
                         break;
-                    case 17:
+                    case PARTICLE_OP_COLOR_MODE_SPIN:
                         cell->color_mode = 2;
                         cell->unkf0.packed = *(unsigned __int128*)arg;
                         break;
-                    case 18:
+                    case PARTICLE_OP_COLOR_MODE_SPIN_OFFSET:
                     {
                         cell->color_mode = 2;
                         cell->unk100.packed = *(unsigned __int128*)arg;
@@ -14297,70 +14385,70 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
                         lib_grid_clear_vector(&cell->unk120);
                         break;
                     }
-                    case 19:
+                    case PARTICLE_OP_END:
                         state = 2;
                         break;
-                    case 20:
+                    case PARTICLE_OP_WAIT_AGE:
                         state = 1;
-                        cell->wait_mode = 1;
+                        cell->wait_mode = PARTICLE_WAIT_AGE;
                         cell->wait_value = arg->w;
                         break;
-                    case 21:
-                        cell->wait_mode = 2;
-                        state = 1;
-                        cell->wait_value = arg->w;
-                        break;
-                    case 22:
-                        state = 1;
-                        cell->wait_mode = 3;
-                        break;
-                    case 23:
-                        state = 1;
-                        cell->wait_mode = 4;
-                        break;
-                    case 24:
-                        cell->wait_mode = 5;
+                    case PARTICLE_OP_WAIT_DISTANCE:
+                        cell->wait_mode = PARTICLE_WAIT_DISTANCE;
                         state = 1;
                         cell->wait_value = arg->w;
                         break;
-                    case 25:
+                    case PARTICLE_OP_WAIT_FADED:
                         state = 1;
-                        cell->wait_mode = 6;
+                        cell->wait_mode = PARTICLE_WAIT_FADED;
                         break;
-                    case 26:
+                    case PARTICLE_OP_WAIT_DARK:
                         state = 1;
-                        cell->wait_mode = 7;
+                        cell->wait_mode = PARTICLE_WAIT_DARK;
                         break;
-                    case 27:
-                        cell->wait_mode = 8;
-                        state = 1;
-                        cell->wait_value = arg->w;
-                        break;
-                    case 28:
-                        cell->wait_mode = 9;
+                    case PARTICLE_OP_WAIT_COUNT:
+                        cell->wait_mode = PARTICLE_WAIT_COUNT;
                         state = 1;
                         cell->wait_value = arg->w;
                         break;
-                    case 29:
-                        if (object->unk48)
+                    case PARTICLE_OP_WAIT_HIT:
+                        state = 1;
+                        cell->wait_mode = PARTICLE_WAIT_HIT;
+                        break;
+                    case PARTICLE_OP_WAIT_GROUND:
+                        state = 1;
+                        cell->wait_mode = PARTICLE_WAIT_GROUND;
+                        break;
+                    case PARTICLE_OP_WAIT_HEIGHT:
+                        cell->wait_mode = PARTICLE_WAIT_HEIGHT;
+                        state = 1;
+                        cell->wait_value = arg->w;
+                        break;
+                    case PARTICLE_OP_WAIT_COLLISION:
+                        cell->wait_mode = PARTICLE_WAIT_COLLISION;
+                        state = 1;
+                        cell->wait_value = arg->w;
+                        break;
+                    case PARTICLE_OP_EMIT:
+                        if (object->primary_emitter)
                         {
-                            object->unk4f = (s32)arg->w;
-                            reinterpret_cast<FieldClass158860*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity,
+                            object->primary_emission_count = (s32)arg->w;
+                            reinterpret_cast<FieldGridEmitter170*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity,
                                           (LibVector4*)acceleration, (LibVector4*)color);
                         }
 
                         break;
-                    case 30:
+                    case PARTICLE_OP_SET_FRAME_RATE:
                         static_cast<LibGridFrameMotion*>(element)->rate.floats[0] = arg->w;
                         break;
-                    case 31:
+                    case PARTICLE_OP_SET_FRAME_RATE_YZ:
                     {
                         LibGridFrameMotion* motion = static_cast<LibGridFrameMotion*>(element);
                         motion->rate.floats[1] = arg->x;
                         motion->rate.floats[2] = arg->y;
                         break;
                     }
-                    case 32:
+                    case PARTICLE_OP_JITTER_VELOCITY:
                     {
                         LibGridVector4* target = &cell->velocity;
                         target->floats[0] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
@@ -14368,7 +14456,7 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
                         target->floats[2] += arg->z * (vu0_random_next() - 1.0f) - 0.5f * arg->z;
                         break;
                     }
-                    case 33:
+                    case PARTICLE_OP_JITTER_ACCELERATION:
                     {
                         LibGridVector4* target = &cell->acceleration;
                         target->floats[0] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
@@ -14376,7 +14464,7 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
                         target->floats[2] += arg->z * (vu0_random_next() - 1.0f) - 0.5f * arg->z;
                         break;
                     }
-                    case 34:
+                    case PARTICLE_OP_JITTER_ANGLE_VELOCITY:
                     {
                         LibGridVector4* target = &cell->angle_velocity;
                         target->floats[0] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
@@ -14384,7 +14472,7 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
                         target->floats[2] += arg->z * (vu0_random_next() - 1.0f) - 0.5f * arg->z;
                         break;
                     }
-                    case 35:
+                    case PARTICLE_OP_JITTER_ANGLE_ACCELERATION:
                     {
                         LibGridVector4* target = &cell->angle_acceleration;
                         target->floats[0] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
@@ -14392,7 +14480,7 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
                         target->floats[2] += arg->z * (vu0_random_next() - 1.0f) - 0.5f * arg->z;
                         break;
                     }
-                    case 36:
+                    case PARTICLE_OP_JITTER_RADIUS_VELOCITY:
                     {
                         LibGridVector4* target = &cell->radius_velocity;
                         target->floats[0] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
@@ -14400,7 +14488,7 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
                         target->floats[2] += arg->z * (vu0_random_next() - 1.0f) - 0.5f * arg->z;
                         break;
                     }
-                    case 37:
+                    case PARTICLE_OP_JITTER_RADIUS_ACCELERATION:
                     {
                         LibGridVector4* target = &cell->radius_acceleration;
                         target->floats[0] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
@@ -14408,7 +14496,7 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
                         target->floats[2] += arg->z * (vu0_random_next() - 1.0f) - 0.5f * arg->z;
                         break;
                     }
-                    case 38:
+                    case PARTICLE_OP_JITTER_COLOR_VELOCITY:
                     {
                         LibGridVector4* target = &cell->color_velocity;
                         target->floats[0] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
@@ -14417,7 +14505,7 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
                         target->floats[3] += arg->w * (vu0_random_next() - 1.0f) - 0.5f * arg->w;
                         break;
                     }
-                    case 39:
+                    case PARTICLE_OP_JITTER_COLOR_ACCELERATION:
                     {
                         LibGridVector4* target = &cell->color_acceleration;
                         target->floats[0] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
@@ -14426,14 +14514,14 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
                         target->floats[3] += arg->w * (vu0_random_next() - 1.0f) - 0.5f * arg->w;
                         break;
                     }
-                    case 40:
+                    case PARTICLE_OP_JITTER_FRAME_RATE:
                     {
                         LibGridFrameMotion* motion = static_cast<LibGridFrameMotion*>(element);
                         LibGridVector4* target = &motion->rate;
                         target->floats[0] += arg->w * (vu0_random_next() - 1.0f) - 0.5f * arg->w;
                         break;
                     }
-                    case 41:
+                    case PARTICLE_OP_JITTER_FRAME_RATE_YZ:
                     {
                         LibGridFrameMotion* motion = static_cast<LibGridFrameMotion*>(element);
                         LibGridVector4* target = &motion->rate;
@@ -14445,7 +14533,7 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
 
                     if (state == 2)
                     {
-                        object->unk1c->clear_bit(index);
+                        object->active->clear_bit(index);
                     }
                     else
                     {
@@ -14461,23 +14549,23 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
 
                 if (!(reinterpret_cast<float*>(travel)[3] < limit))
                 {
-                    wait = 0;
+                    wait = PARTICLE_WAIT_NONE;
                 }
 
                 switch (wait)
                 {
-                case 1:
+                case PARTICLE_WAIT_AGE:
                 {
                     float value = cell->wait_value;
 
                     if (!(reinterpret_cast<float*>(travel)[3] < value))
                     {
-                        wait = 0;
+                        wait = PARTICLE_WAIT_NONE;
                     }
 
                     break;
                 }
-                case 2:
+                case PARTICLE_WAIT_DISTANCE:
                 {
                     LibVector4 length;
                     vu0_particle_load_travel(travel);
@@ -14486,81 +14574,82 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
 
                     if (!(length.x < cell->wait_value))
                     {
-                        wait = 0;
+                        wait = PARTICLE_WAIT_NONE;
                     }
 
                     break;
                 }
-                case 3:
+                case PARTICLE_WAIT_FADED:
                     if (reinterpret_cast<float*>(color)[3] < 1.0f)
                     {
-                        wait = 0;
+                        wait = PARTICLE_WAIT_NONE;
                     }
 
                     break;
-                case 4:
+                case PARTICLE_WAIT_DARK:
                     if (reinterpret_cast<float*>(color)[0] < 1.0f && reinterpret_cast<float*>(color)[1] < 1.0f &&
                         reinterpret_cast<float*>(color)[2] < 1.0f)
                     {
-                        wait = 0;
+                        wait = PARTICLE_WAIT_NONE;
                     }
 
                     break;
-                case 5:
+                case PARTICLE_WAIT_COUNT:
                     if (reinterpret_cast<s32*>(position)[3] > (s32)cell->wait_value)
                     {
-                        wait = 0;
+                        wait = PARTICLE_WAIT_NONE;
                     }
 
                     break;
-                case 6:
+                case PARTICLE_WAIT_HIT:
                     stop_on_hit = 1;
                     break;
-                case 7:
+                case PARTICLE_WAIT_GROUND:
                 {
                     LibVector4 local;
-                    vu0_particle_point_through(position, object->unk60, &local);
+                    vu0_particle_point_through(position, object->transform_rows, &local);
 
-                    if (D_001B654C->height(&local, 0) <= local.y)
+                    if (g_particle_step_ground->height(&local, 0) <= local.y)
                     {
-                        wait = 0;
+                        wait = PARTICLE_WAIT_NONE;
                     }
 
                     vu0_particle_restore_time_step(g_frame_seconds);
                     break;
                 }
-                case 8:
+                case PARTICLE_WAIT_HEIGHT:
                 {
                     LibVector4 local;
-                    vu0_particle_point_through(position, object->unk60, &local);
+                    vu0_particle_point_through(position, object->transform_rows, &local);
 
                     if (!(local.y < cell->wait_value))
                     {
-                        wait = 0;
+                        wait = PARTICLE_WAIT_NONE;
                     }
 
                     vu0_particle_restore_time_step(g_frame_seconds);
                     break;
                 }
-                case 9:
-                    if (D_001B6540 && D_001B6540->collide(object->unk60, reinterpret_cast<const LibVector4*>(position), lib_grid_particle_color(cell), travel, limit))
+                case PARTICLE_WAIT_COLLISION:
+                    if (g_grid_collider &&
+                        g_grid_collider->collide(object->transform_rows, reinterpret_cast<const LibVector4*>(position), lib_grid_particle_color(cell), travel, limit))
                     {
-                        wait = 0;
+                        wait = PARTICLE_WAIT_NONE;
                     }
 
                     break;
                 }
 
-                if (wait != 0)
+                if (wait != PARTICLE_WAIT_NONE)
                 {
                     break;
                 }
 
-                cell->wait_mode = 0;
+                cell->wait_mode = PARTICLE_WAIT_NONE;
             }
         }
 
-        if (object->unkc8)
+        if (object->swirl)
         {
             LibGridVector4* radius = &cell->radius;
             LibGridVector4* angle = &cell->angle;
@@ -14622,7 +14711,7 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
                 LibGridVector4* angles = &cell->unk120;
                 vu0_particle_load_spin_angles(angles);
                 vu0_particle_save_swirl_delta(&saved);
-                func_004CA090((FieldVec4A*)&rotation, angles->floats[0], angles->floats[1], angles->floats[2]);
+                lib_sine3((FieldVec4A*)&rotation, angles->floats[0], angles->floats[1], angles->floats[2]);
                 rotation.w = lib_sine_degree9(angles->floats[3]);
                 vu0_particle_load_swirl_delta(&saved);
                 vu0_particle_clear_script_force();
@@ -14651,25 +14740,25 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
         void* color_acceleration = &cell->color_acceleration;
         vu0_particle_load_color_acceleration(color_acceleration);
 
-        if (object->unkb8 && static_cast<u8*>(object->unkb8)[0x20])
+        if (object->lights && static_cast<LibLightPointerList*>(object->lights)->has_positional)
         {
-            func_004348E0(object->unkb8, (LibVector4*)position, (LibVector4*)velocity, &scratch);
+            static_cast<LibLightPointerList*>(object->lights)->sum_lights((LibVector4*)position, (LibVector4*)velocity, &scratch);
             vu0_particle_load_script_force(&scratch);
         }
 
         vu0_particle_step_scripted(color_acceleration);
         vu0_particle_store_position(output);
 
-        if (object->unkbc)
+        if (object->colliders)
         {
             vu0_particle_store_velocity(velocity);
 
-            if (func_0043CBF0(static_cast<LibColliderList*>(object->unkbc), (LibVector4*)position, (LibVector4*)output,
+            if (lib_collide_moving_point(static_cast<LibColliderList*>(object->colliders), (LibVector4*)position, (LibVector4*)output,
                               (LibVector4*)velocity, &scratch, &corrected))
             {
                 if (stop_on_hit)
                 {
-                    cell->wait_mode = 0;
+                    cell->wait_mode = PARTICLE_WAIT_NONE;
                 }
 
                 vu0_particle_load_bounce(&scratch);
@@ -14690,7 +14779,7 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
         if (trail)
         {
             vu0_particle_load_position(output);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(object->trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -14698,9 +14787,9 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
             }
         }
 
-        if (object->unk50 && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
-            reinterpret_cast<FieldClass158860*>(object)->emit_secondary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+            reinterpret_cast<FieldGridEmitter170*>(object)->emit_secondary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
 
         output += columns;
@@ -14708,34 +14797,34 @@ extern "C" s32 func_002ABF90(LibClass174120* object, s32 capacity, LibGridPartic
         index++;
     }
 
-    object->unk2c = index;
+    object->index = index;
     return consumed;
 }
 
 /**
  * @brief Set up a grid's particle pass: restart its index, copy the source's transposed matrix, refresh its colliders
  *        and force field (vf18 from the force, else zero), and load the pass constants (vf17, the frame delta in vf5,
- *        vf30 and the 255 colour limit in vf29). Vtable slot 0x0C of LibClass174120 and LibClass173F80.
+ *        vf30 and the 255 colour limit in vf29). Vtable slot 0x0C of LibScriptedParticles and LibSceneScriptedParticles.
  * @param object Grid.
  * @param source Transform the grid is attached to.
  */
-extern "C" void func_002AD4E0(LibClass174120* object, LibTransform* source)
+void begin_scripted_pass(LibScriptedParticles* object, LibTransform* source)
 {
-    object->unk2c = 0;
-    *(unsigned __int128*)&object->unk60[0] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
-    *(unsigned __int128*)&object->unk60[1] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
-    *(unsigned __int128*)&object->unk60[2] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
-    *(unsigned __int128*)&object->unk60[3] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
+    object->index = 0;
+    *(unsigned __int128*)&object->transform_rows[0] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
+    *(unsigned __int128*)&object->transform_rows[1] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
+    *(unsigned __int128*)&object->transform_rows[2] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
+    *(unsigned __int128*)&object->transform_rows[3] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
 
-    if (object->unkbc)
+    if (object->colliders)
     {
-        func_43CCE0(static_cast<LibColliderList*>(object->unkbc), source);
+        (static_cast<LibColliderList*>(object->colliders))->run_against(source);
     }
 
-    if (object->unkb8)
+    if (object->lights)
     {
-        func_4349D0(object->unkb8, source);
-        vu0_load_grid_force_vf18(static_cast<u8*>(object->unkb8) + 0x10);
+        static_cast<LibLightPointerList*>(object->lights)->transform_into(source);
+        vu0_load_grid_force_vf18(&static_cast<LibLightPointerList*>(object->lights)->ambient);
     }
     else
     {
@@ -14745,124 +14834,118 @@ extern "C" void func_002AD4E0(LibClass174120* object, LibTransform* source)
     vu0_clear_grid_vf17();
     vu0_set_emission_delta(g_frame_seconds);
 
-    FieldVec4A limit(255.0f, 255.0f, 255.0f, 255.0f);
+    FieldVec4A limit(COLOR_CEILING, COLOR_CEILING, COLOR_CEILING, COLOR_CEILING);
     vu0_clear_grid_vf30();
     vu0_load_grid_color_limit(&limit);
 }
 
-FieldClass158930::~FieldClass158930()
+FieldScriptedParticles::~FieldScriptedParticles()
 {
-    if (!unkC9)
+    if (!borrowed_script)
     {
-        delete[] unkB0;
-        delete[] unkB4;
+        delete[] script_opcodes;
+        delete[] script_operands;
     }
 }
 
 /** @brief Start with no storage. */
-FieldClass158930::FieldClass158930()
+FieldScriptedParticles::FieldScriptedParticles()
 {
-    unkC8 = 0;
-    unkC9 = 0;
-    unkB8 = 0;
-    unkBC = 0;
-    unkB0 = 0;
-    unkB4 = 0;
+    swirl = 0;
+    borrowed_script = 0;
+    lights = 0;
+    colliders = 0;
+    script_opcodes = 0;
+    script_operands = 0;
 }
 
 /**
  * @brief Copy another grid's size and settings, reallocating this grid to match.
- * @param object Grid to update.
  * @param other Grid to copy.
  */
-void func_002AD760(FieldClass158860* object, const FieldClass158860* other)
+void FieldGridEmitter170::copy_settings(const FieldGridEmitter170* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
-    object->unk28 = other->unk28;
-    object->unk30 = other->unk30;
-    object->unk34 = other->unk34;
-    object->unk38 = other->unk38;
-    object->primary_emitter = other->primary_emitter;
-    object->unk4C = other->unk4C;
-    object->unk4D = other->unk4D;
-    object->primary_emission_flags = other->primary_emission_flags;
-    object->primary_emission_count = other->primary_emission_count;
-    object->secondary_emitter = other->secondary_emitter;
-    object->secondary_emission_flags = other->secondary_emission_flags;
-    object->secondary_emission_count = other->secondary_emission_count;
-    object->unk3C = other->unk3C;
-    object->frame_header = other->frame_header;
-    object->frame_records = other->frame_records;
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
 }
 
 /**
- * @brief Clear the index and copy four aligned values from the source.
- * @param object Receiver to update.
- * @param source Source of the four aligned values.
+ * @brief Start an emission pass: reset the cursor and copy the source's transposed transform.
+ * @param source Transform the grid emits from.
  */
-void func_002AD830(FieldObject158860* object, const FieldVectorSource150* source)
+void FieldGridEmitter170::begin_emission_pass(const LibTransform* source)
 {
-    object->unk2C = 0;
-    object->transform_rows[0] = source->unk150;
-    object->transform_rows[1] = source->unk160;
-    object->transform_rows[2] = source->unk170;
-    object->transform_rows[3] = source->unk180;
+    const FieldVector4* rows = reinterpret_cast<const FieldVector4*>(&source->transposed_transform);
+    cursor = 0;
+    transform_rows[0] = rows[0];
+    transform_rows[1] = rows[1];
+    transform_rows[2] = rows[2];
+    transform_rows[3] = rows[3];
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-void func_002AD860(FieldClass158A90* object, const FieldClass158A90* other)
+void FieldGrid60::copy_settings(const FieldGrid60* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-void func_002AD8A0(FieldClass158B60* object, const FieldClass158B60* other)
+void FieldGrid90::copy_settings(const FieldGrid90* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-void func_002AD8E0(FieldClass158C30* object, const FieldClass158C30* other)
+void FieldGridB0::copy_settings(const FieldGridB0* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-void func_002AD920(FieldClass158D00* object, const FieldClass158D00* other)
+void FieldGrid120::copy_settings(const FieldGrid120* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
 }
 
 /**
- * @brief Clear four trailing cell bytes and prepare the associated row.
- * @param object Grid owning the row.
- * @param cell Cell whose trailing bytes are cleared.
+ * @brief Restart the cell's particle script, then position its trail row.
+ * @param cell Cell whose script is restarted.
  * @param row First secondary element of the row.
  * @param index Value passed through to the row handler.
  * @param position_step Displacement subtracted per row element.
@@ -14871,86 +14954,87 @@ void func_002AD920(FieldClass158D00* object, const FieldClass158D00* other)
  * @param angle_step Per-row change to the angle pair.
  * @param radius_step Change subtracted from the radii per row element.
  */
-void field_prepare_cell_row(FieldClass158860* object, FieldClass1589F8* cell, FieldClass154E60* row, s32 index,
-                            const FieldVector4* position_step, const FieldVector4* angle_pair, const FieldVector4* axis_radii,
-                            const FieldVector4* angle_step, const FieldVector4* radius_step)
+void FieldGridEmitter170::prepare_cell_row(FieldGridCell170* cell, FieldGridSubElement* row, s32 index, const FieldVector4* position_step,
+                                              const FieldVector4* angle_pair, const FieldVector4* axis_radii, const FieldVector4* angle_step,
+                                              const FieldVector4* radius_step)
 {
-    cell->unk130 = 0;
-    cell->unk132 = 0;
-    cell->unk131 = 0;
-    cell->unk133 = 0;
-    object->position_secondary_row(cell, row, index, position_step, angle_pair, axis_radii, angle_step, radius_step);
+    cell->script_pc = 0;
+    cell->color_mode = 0;
+    cell->flags = 0;
+    cell->wait_mode = PARTICLE_WAIT_NONE;
+    position_secondary_row(cell, row, index, position_step, angle_pair, axis_radii, angle_step, radius_step);
 }
 
 /**
- * @brief Clear four trailing cell bytes and prepare the row using a vector.
- * @param object Grid owning the row.
- * @param cell Cell whose trailing bytes are cleared.
+ * @brief Restart the cell's particle script, then fill its trail row.
+ * @param cell Cell whose script is restarted.
  * @param row First secondary element of the row.
  * @param index Value passed through to the row handler.
  * @param source Vector supplied to the row handler.
  */
-void field_prepare_cell_row_from_vector(FieldClass158860* object, FieldClass1589F8* cell, FieldClass154E60* row, s32 index, const FieldVector4* source)
+void FieldGridEmitter170::prepare_cell_row_from_vector(FieldGridCell170* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
-    cell->unk130 = 0;
-    cell->unk132 = 0;
-    cell->unk131 = 0;
-    cell->unk133 = 0;
-    field_fill_secondary_row(object, cell, row, index, source);
+    cell->script_pc = 0;
+    cell->color_mode = 0;
+    cell->flags = 0;
+    cell->wait_mode = PARTICLE_WAIT_NONE;
+    fill_secondary_row(cell, row, index, source);
 }
 
-void func_002AD9C0(void* object)
+/**
+ * @brief Do nothing after a rebuilt draw buffer has been sent.
+ */
+void FieldGridEmitter170::after_rebuild()
 {
 }
 
 /**
- * @brief Report the default enabled callback state.
- * @param object Object to query.
+ * @brief Report whether the draw buffers must be rebuilt every frame.
  * @return Always true.
  */
-bool func_002AD9D0(FieldObject158860* object)
+bool FieldGridEmitter170::rebuilds_every_frame()
 {
     return true;
 }
 
 /**
  * @brief Position a secondary row using optional linear and angular steps.
- * @param cell Cell supplying the initial position and secondary vector.
+ * @param cell Cell supplying the initial position and color.
  * @param row First secondary element of the row.
- * @param index Nonzero to initialize each stepped element's first auxiliary value.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
  * @param position_step Displacement subtracted per element, or null to copy the cell position.
  * @param angle_pair Initial two angles in radians, or null for linear stepping only.
  * @param axis_radii Initial per-axis radii used with the two angles.
  * @param angle_step Change subtracted from the two angles per element.
  * @param radius_step Change subtracted from the three radii per element.
  */
-void FieldClass158860::position_secondary_row(FieldClass1589F8* cell, FieldClass154E60* row, s32 index,
+void FieldGridEmitter170::position_secondary_row(FieldGridCell170* cell, FieldGridSubElement* row, s32 index,
                                               const FieldVector4* position_step, const FieldVector4* angle_pair, const FieldVector4* axis_radii,
                                               const FieldVector4* angle_step, const FieldVector4* radius_step)
 {
     if (secondary_emitter != 0)
     {
-        cell->unk3C = unk3C;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
-    bool copy_secondary_vector = false;
+    bool copy_color = false;
 
-    if (unk4D != 1 && unk4D != 3)
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
     {
-        copy_secondary_vector = true;
+        copy_color = true;
     }
 
     if (position_step != 0)
     {
         if (angle_pair != 0)
         {
-            const FieldClass1589F8* source_cell = cell;
+            const FieldGridCell170* source_cell = cell;
             FieldVector4 position;
             FieldVector4 radii;
             FieldVector4 angles;
             LibVector4 second_trig;
             LibVector4 first_trig;
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             angles.packed = angle_pair->packed;
             radii.packed = axis_radii->packed;
             lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
@@ -14982,18 +15066,18 @@ void FieldClass158860::position_secondary_row(FieldClass1589F8* cell, FieldClass
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
-                if (copy_secondary_vector)
+                if (copy_color)
                 {
-                    row->unk20 = source_cell->unk20;
+                    row->color = source_cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -15001,7 +15085,7 @@ void FieldClass158860::position_secondary_row(FieldClass1589F8* cell, FieldClass
         }
         else
         {
-            s32 count = unk10 - 1;
+            s32 count = columns - 1;
             FieldVector4 position;
             position.packed = cell->position().packed;
 
@@ -15010,18 +15094,18 @@ void FieldClass158860::position_secondary_row(FieldClass1589F8* cell, FieldClass
                 position.floats[0] -= position_step->floats[0];
                 position.floats[1] -= position_step->floats[1];
                 position.floats[2] -= position_step->floats[2];
-                row->unk10.packed = position.packed;
+                row->position.packed = position.packed;
 
-                if (copy_secondary_vector)
+                if (copy_color)
                 {
-                    row->unk20 = cell->unk20;
+                    row->color = cell->color;
                 }
 
-                row->unk30.packed = 0;
+                row->frame_vector.packed = 0;
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->frame_vector.floats[0] = particle_size;
                 }
 
                 row++;
@@ -15030,18 +15114,18 @@ void FieldClass158860::position_secondary_row(FieldClass1589F8* cell, FieldClass
     }
     else
     {
-        s32 count = unk10 - 1;
+        s32 count = columns - 1;
 
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
-            if (copy_secondary_vector)
+            if (copy_color)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -15049,40 +15133,39 @@ void FieldClass158860::position_secondary_row(FieldClass1589F8* cell, FieldClass
 
 /**
  * @brief Fill a row of secondary elements from a cell (or an explicit vector).
- * @param object Grid owning the row.
  * @param cell Cell whose vectors are copied.
  * @param row First secondary element of the row.
  * @param index Unused.
  * @param source Vector copied to each element, or null to use the cell's.
  */
-void field_fill_secondary_row(FieldClass158860* object, FieldClass1589F8* cell, FieldClass154E60* row, s32 index, const FieldVector4* source)
+void FieldGridEmitter170::fill_secondary_row(FieldGridCell170* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
-    if (object->secondary_emitter != 0)
+    if (secondary_emitter != 0)
     {
-        cell->unk3C = object->unk3C;
+        cell->secondary_emission_timer = secondary_emission_interval;
     }
 
-    bool blend = false;
+    bool copy_color = false;
 
-    if (object->unk4D != 1 && object->unk4D != 3)
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
     {
-        blend = true;
+        copy_color = true;
     }
 
-    s32 count = object->unk10 - 1;
+    s32 count = columns - 1;
 
     if (source == 0)
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = cell->position();
+            row->position = cell->position();
 
-            if (blend)
+            if (copy_color)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -15090,14 +15173,14 @@ void field_fill_secondary_row(FieldClass158860* object, FieldClass1589F8* cell, 
     {
         for (s32 i = 0; i < count; i++)
         {
-            row->unk10 = *source;
+            row->position = *source;
 
-            if (blend)
+            if (copy_color)
             {
-                row->unk20 = cell->unk20;
+                row->color = cell->color;
             }
 
-            row->unk30.packed = 0;
+            row->frame_vector.packed = 0;
             row++;
         }
     }
@@ -15110,7 +15193,7 @@ void field_fill_secondary_row(FieldClass158860* object, FieldClass1589F8* cell, 
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-void FieldClass158860::emit_primary_entries(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset,
+void FieldGridEmitter170::emit_primary_entries(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset,
                                             const LibVector4* color_scale)
 {
     LibVector4 transformed_position;
@@ -15177,7 +15260,7 @@ void FieldClass158860::emit_primary_entries(const LibVector4* position, const Li
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-void FieldClass158860::emit_secondary_entries(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset,
+void FieldGridEmitter170::emit_secondary_entries(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset,
                                               const LibVector4* color_scale)
 {
     if (secondary_emitter != 0)
@@ -15241,7 +15324,7 @@ void FieldClass158860::emit_secondary_entries(const LibVector4* position, LibVec
         vu0_reset_emission_state();
         vu0_set_emission_delta(g_frame_seconds);
         vu0_restore_emission_state(saved_state);
-        first_offset->w = unk3C;
+        first_offset->w = secondary_emission_interval;
     }
 }
 
@@ -15250,31 +15333,30 @@ void FieldClass158860::emit_secondary_entries(const LibVector4* position, LibVec
  * @param object Bit set owning the storage.
  * @param index Unsigned cell index.
  */
-static inline void field_clear_grid_cell_bit(FieldBitset154E80* object, u32 index)
+static inline void field_clear_grid_cell_bit(FieldGridBitset* object, u32 index)
 {
     u32 word_index = index >> 6;
     u64 keep_mask = ~((u64)1 << (index & 63));
-    object->unk08[word_index] &= keep_mask;
+    object->bits[word_index] &= keep_mask;
 }
 
 /**
  * @brief Advance active cells' frame vectors and playback state into an output batch.
- * @param object Grid owning the cells and frame resource.
  * @param capacity Output-entry budget, counted in steps of the grid column count.
  * @param output Output records, with each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to retain the saved xyz components in the first secondary element.
  */
-void field_update_grid_frame_vectors(FieldClass158860* object, s32 capacity, FieldGridOutputRecord* output, s32 preserve_row_vector)
+void FieldGridEmitter170::update_grid_frame_vectors(s32 capacity, FieldGridOutputRecord* output, s32 preserve_row_vector)
 {
-    s32 columns = object->unk10;
-    s32 index = object->unk2C;
-    s32 cells = object->unk0C;
-    u64* words = object->unk1C->unk08;
+    s32 columns = this->columns;
+    s32 index = cursor;
+    s32 cells = cell_count;
+    u64* words = this->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word = words[word_index++];
 
-    if (object->skip_frame_playback != 0)
+    if (skip_frame_playback != 0)
     {
         s32 consumed = 0;
         vu0_set_grid_frame_delta(g_frame_seconds);
@@ -15298,11 +15380,11 @@ void field_update_grid_frame_vectors(FieldClass158860* object, s32 capacity, Fie
                     continue;
                 }
 
-                FieldGridFrameMotion* state = &object->unk14[index];
+                FieldGridFrameMotion* state = &this->cells[index];
 
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&this->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -15329,9 +15411,9 @@ void field_update_grid_frame_vectors(FieldClass158860* object, s32 capacity, Fie
                     continue;
                 }
 
-                FieldGridFrameMotion* state = &object->unk14[index];
+                FieldGridFrameMotion* state = &this->cells[index];
 
-                FieldGridFrameVector* previous = &object->unk20[index * (columns - 1)].unk30;
+                FieldGridFrameVector* previous = &rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -15341,7 +15423,7 @@ void field_update_grid_frame_vectors(FieldClass158860* object, s32 capacity, Fie
                 vu0_load_grid_frame_vectors(&state->value, &state->rate);
                 previous->components.frame_index = 0;
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&this->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -15353,10 +15435,10 @@ void field_update_grid_frame_vectors(FieldClass158860* object, s32 capacity, Fie
     else
     {
         s32 consumed = 0;
-        s32 frame_count = object->frame_header->frame_count;
-        s32 loop_mode = object->frame_header->loop_mode;
-        s32 boundary_limit = (s32)object->unk30;
-        float frame_seconds = 1.0f / 60.0f;
+        s32 frame_count = frame_header->frame_count;
+        s32 loop_mode = frame_header->loop_mode;
+        s32 boundary_limit = (s32)emission_value;
+        float frame_seconds = FIXED_FRAME_SECONDS;
         vu0_set_grid_frame_delta(g_frame_seconds);
 
         if (columns == 1)
@@ -15378,13 +15460,13 @@ void field_update_grid_frame_vectors(FieldClass158860* object, s32 capacity, Fie
                     continue;
                 }
 
-                FieldGridFrameMotion* state = &object->unk14[index];
+                FieldGridFrameMotion* state = &this->cells[index];
 
                 FieldGridFrameState* frame = &state->frame;
 
-                if (object->unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
-                    field_clear_grid_cell_bit(object->unk1C, index);
+                    field_clear_grid_cell_bit(this->active, index);
                     index++;
                     continue;
                 }
@@ -15424,11 +15506,11 @@ void field_update_grid_frame_vectors(FieldClass158860* object, s32 capacity, Fie
                     }
 
                     frame->frame_index = frame_index;
-                    frame->remaining_time += frame_seconds * object->frame_records[frame_index].duration_frames;
+                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&this->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -15456,13 +15538,13 @@ void field_update_grid_frame_vectors(FieldClass158860* object, s32 capacity, Fie
                     continue;
                 }
 
-                FieldGridFrameMotion* state = &object->unk14[index];
+                FieldGridFrameMotion* state = &this->cells[index];
 
                 FieldGridFrameState* frame = &state->frame;
 
-                if (object->unk4C == 4 && boundary_limit < frame->boundary_count)
+                if (emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
                 {
-                    field_clear_grid_cell_bit(object->unk1C, index);
+                    field_clear_grid_cell_bit(this->active, index);
                     index++;
                     continue;
                 }
@@ -15470,7 +15552,7 @@ void field_update_grid_frame_vectors(FieldClass158860* object, s32 capacity, Fie
                 frame->remaining_time -= g_frame_seconds;
 
                 s32 frame_index = frame->frame_index;
-                FieldGridFrameVector* previous = &object->unk20[index * (columns - 1)].unk30;
+                FieldGridFrameVector* previous = &rows[index * (columns - 1)].frame_vector;
 
                 if (preserve_row_vector == 0)
                 {
@@ -15510,11 +15592,11 @@ void field_update_grid_frame_vectors(FieldClass158860* object, s32 capacity, Fie
                     }
 
                     frame->frame_index = frame_index;
-                    frame->remaining_time += frame_seconds * object->frame_records[frame_index].duration_frames;
+                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
                 }
 
                 index++;
-                ee_prefetch(&object->unk14[index]);
+                ee_prefetch(&this->cells[index]);
                 vu0_advance_grid_frame_vector();
                 consumed += columns;
                 vu0_store_grid_frame_vector(&output->frame_vector);
@@ -15526,20 +15608,36 @@ void field_update_grid_frame_vectors(FieldClass158860* object, s32 capacity, Fie
     }
 }
 
-void func_002AE9A0(void* object)
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldGridEmitter170::set_lights(FieldGridLightList* value)
 {
 }
 
-s32 func_002AE9B0(void* object)
+/**
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldGridEmitter170::get_lights()
 {
     return 0;
 }
 
-void func_002AE9C0(void* object)
+/**
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
+ */
+void FieldGridEmitter170::set_colliders(FieldGridColliderList* value)
 {
 }
 
-s32 func_002AE9D0(void* object)
+/**
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
+ */
+FieldGridColliderList* FieldGridEmitter170::get_colliders()
 {
     return 0;
 }
@@ -15551,7 +15649,7 @@ s32 func_002AE9D0(void* object)
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-void FieldClass157AF0::emit_primary_entries(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset,
+void FieldGridEmitter120::emit_primary_entries(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset,
                                             const LibVector4* color_scale)
 {
     LibVector4 transformed_position;
@@ -15618,7 +15716,7 @@ void FieldClass157AF0::emit_primary_entries(const LibVector4* position, const Li
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-void FieldClass157AF0::emit_secondary_entries(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset,
+void FieldGridEmitter120::emit_secondary_entries(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset,
                                               const LibVector4* color_scale)
 {
     if (secondary_emitter != 0)
@@ -15682,7 +15780,7 @@ void FieldClass157AF0::emit_secondary_entries(const LibVector4* position, LibVec
         vu0_reset_emission_state();
         vu0_set_emission_delta(g_frame_seconds);
         vu0_restore_emission_state(saved_state);
-        first_offset->w = unk3C;
+        first_offset->w = secondary_emission_interval;
     }
 }
 
@@ -15693,7 +15791,7 @@ void FieldClass157AF0::emit_secondary_entries(const LibVector4* position, LibVec
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-void FieldClass157E30::emit_primary_entries(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset,
+void FieldGridEmitterB0::emit_primary_entries(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset,
                                             const LibVector4* color_scale)
 {
     LibVector4 transformed_position;
@@ -15760,7 +15858,7 @@ void FieldClass157E30::emit_primary_entries(const LibVector4* position, const Li
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-void FieldClass157E30::emit_secondary_entries(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset,
+void FieldGridEmitterB0::emit_secondary_entries(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset,
                                               const LibVector4* color_scale)
 {
     if (secondary_emitter != 0)
@@ -15824,7 +15922,7 @@ void FieldClass157E30::emit_secondary_entries(const LibVector4* position, LibVec
         vu0_reset_emission_state();
         vu0_set_emission_delta(g_frame_seconds);
         vu0_restore_emission_state(saved_state);
-        first_offset->w = unk3C;
+        first_offset->w = secondary_emission_interval;
     }
 }
 
@@ -15835,7 +15933,7 @@ void FieldClass157E30::emit_secondary_entries(const LibVector4* position, LibVec
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-void FieldClass158170::emit_primary_entries(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset,
+void FieldGridEmitter90::emit_primary_entries(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset,
                                             const LibVector4* color_scale)
 {
     LibVector4 transformed_position;
@@ -15902,7 +16000,7 @@ void FieldClass158170::emit_primary_entries(const LibVector4* position, const Li
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-void FieldClass158170::emit_secondary_entries(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset,
+void FieldGridEmitter90::emit_secondary_entries(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset,
                                               const LibVector4* color_scale)
 {
     if (secondary_emitter != 0)
@@ -15966,60 +16064,79 @@ void FieldClass158170::emit_secondary_entries(const LibVector4* position, LibVec
         vu0_reset_emission_state();
         vu0_set_emission_delta(g_frame_seconds);
         vu0_restore_emission_state(saved_state);
-        first_offset->w = unk3C;
+        first_offset->w = secondary_emission_interval;
     }
 }
 
-FieldClass158DD0::FieldClass158DD0()
+FieldGrid170::FieldGrid170()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1C = 0;
-    unk20 = 0;
-    unk24 = 0;
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
 }
 
-FieldClass158DD0::~FieldClass158DD0()
+FieldGrid170::~FieldGrid170()
 {
-    delete[] unk18;
-    delete unk1C;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
 }
 
-float func_002AF510(FieldObject154D50* object)
-{
-    return 1.0f;
-}
-
-float func_002AF520(FieldObject154D50* object)
-{
-    return 1.0f;
-}
-
-float func_002AF530(FieldObject154D50* object)
+/**
+ * @brief Get the particle size of a grid without emitter settings.
+ * @return Always 1.0.
+ */
+float FieldGrid120::get_particle_size()
 {
     return 1.0f;
 }
 
-float func_002AF540(FieldObject154D50* object)
+/**
+ * @brief Get the particle size of a grid without emitter settings.
+ * @return Always 1.0.
+ */
+float FieldGridB0::get_particle_size()
+{
+    return 1.0f;
+}
+
+/**
+ * @brief Get the particle size of a grid without emitter settings.
+ * @return Always 1.0.
+ */
+float FieldGrid90::get_particle_size()
+{
+    return 1.0f;
+}
+
+/**
+ * @brief Get the particle size of a grid without emitter settings.
+ * @return Always 1.0.
+ */
+float FieldGrid60::get_particle_size()
 {
     return 1.0f;
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-extern "C" void func_002AF550(FieldClass158DD0* object, const FieldClass158DD0* other)
+void FieldGrid170::copy_settings(const FieldGrid170* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
 }
 
-float func_002AF590(FieldObject154D50* object)
+/**
+ * @brief Get the particle size of a grid without emitter settings.
+ * @return Always 1.0.
+ */
+float FieldGrid170::get_particle_size()
 {
     return 1.0f;
 }

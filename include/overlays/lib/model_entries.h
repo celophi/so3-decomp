@@ -12,21 +12,10 @@
 #include "overlays/lib/string_label.h"
 #include "overlays/lib/vector.h"
 
-#ifdef __cplusplus
 class ItemCreationClass174C40;
-class LibClass174C20;
-#else
-typedef struct ItemCreationClass174C40 ItemCreationClass174C40;
-typedef struct LibClass174C20 LibClass174C20;
-#endif
+class LibWaterGrid;
 
-#ifdef __cplusplus
 typedef ItemCreationClass174C40 LibClass174C40;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Select the indexed resource and initialize its drawing position.
@@ -37,15 +26,9 @@ extern "C" {
  * @return Initialization status.
  */
 s32 lib_indexed_resource_init(ItemCreationClass174C40* object, float x, float y, s32 index);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** DMA queues of channels 8 and 9 (scratchpad transfers). */
-extern "C" ResidentDmaQueue* D_001B6604;
-#endif
+extern ResidentDmaQueue* D_001B6604;
 
 /** LibShortBitTableHeader with a colour after the records offset; the words start at 0x10. */
 struct LibColorBitTableHeader
@@ -86,7 +69,7 @@ struct LibEntryRecord
  * @param size Receives the record's size.
  * @return Record, or null.
  */
-static inline u8* lib_entry_read_record(LibClass1779F0* entry, u8*& cursor, u32 index, u32* size)
+static inline u8* lib_entry_read_record(LibModelEntry* entry, u8*& cursor, u32 index, u32* size)
 {
     if (entry->unk19 || ((entry->bits.words[index / 32] >> (index % 32)) & 1))
     {
@@ -323,8 +306,8 @@ public:
     u8 unk54[0xC];
 };
 
-/** LibClass1779F0 subclass with vtable D_00174D30 in main data; only its destructors are known. */
-class LibClass174D30 : public LibClass1779F0
+/** LibModelEntry subclass with vtable D_00174D30 in main data; only its destructors are known. */
+class LibClass174D30 : public LibModelEntry
 {
 public:
     /** @brief Start unattached, with unk0e set to two. */
@@ -342,13 +325,13 @@ public:
 };
 
 /** LibClass174D30 subclass with vtable D_00174D50 in main data. */
-class LibClass174D50 : public LibClass174D30
+class LibColorEntry : public LibClass174D30
 {
 public:
     /** @brief Start as an entry of kind 6 with a white colour. */
-    LibClass174D50();
+    LibColorEntry();
 
-    virtual ~LibClass174D50();
+    virtual ~LibColorEntry();
 
     /**
      * @brief Tint the record's vertex colors by the entry's color on VU0.
@@ -392,10 +375,9 @@ public:
     FieldVec4B color;
     s32 blend_mode;
 };
-#ifdef __cplusplus
 
 /** Resident resource widget with its two resource indices at CC and D0. */
-class ItemCreationClass174C40 : public ItemCreationClass175110
+class ItemCreationClass174C40 : public LibImageWidget
 {
 public:
     ItemCreationClass174C40()
@@ -405,7 +387,7 @@ public:
     virtual ~ItemCreationClass174C40();
 
     /** @brief Refresh the indexed resource drawing state. */
-    virtual void func_00413D20();
+    virtual void update_widget();
 
     s32 unkcc;
     s32 unkd0;
@@ -417,24 +399,43 @@ public:
      */
     void set_scale(float x, float y)
     {
-        unk50.unk34 = y;
-        unk50.unk30 = x;
+        animation.scale_y = y;
+        animation.scale_x = x;
         needs_redraw = 1;
     }
 };
-#endif
 
-#ifdef __cplusplus
 /**
- * @brief Sample the grid at a position: both depth arrays and the cell values, each interpolated bilinearly over
- *        the four cells around it.
- * @param entry Grid entry.
+ * @brief Sample the water at a position: its height, velocity and normal, each interpolated bilinearly over the four
+ *        cells around it.
+ * @param entry Water grid.
  * @param position Position to sample.
- * @param depth Receives the second array's value, or zero off the grid.
- * @param value Receives the interpolated cell value; unchanged off the grid.
- * @return The first array's value, or zero off the grid.
+ * @param velocity Receives the velocity, or zero off the grid.
+ * @param normal Receives the normal; unchanged off the grid.
+ * @return The height, or zero off the grid.
  */
-extern "C" float func_00451E30(LibClass174C20* entry, const LibVector4* position, float* depth, FieldVec4B* value);
-#endif
+float lib_water_grid_sample(LibWaterGrid* entry, const LibVector4* position, float* velocity, FieldVec4B* normal);
+
+class LibDrawBuffer;
+
+/**
+ * @brief Copy out any pending vertices and finish the commands, unless they've run into the space kept for the block
+ *        sizes and texture packets.
+ * @param buffer Draw buffer.
+ * @param mode Nonzero stores the setup packet's size at its offset 0x04 too.
+ * @param distance Stored in the setup packet at 0x18.
+ * @param flag Stored in the setup packet at 0x3F.
+ */
+void lib_draw_buffer_end(LibDrawBuffer* buffer, s32 mode, float distance, s32 flag);
+
+/**
+ * @brief Upload a resource's image blocks into VRAM rows, packing them left to right across 1024 pixels, and wait
+ *        for the transfer.
+ * @param source Resource with the block layout.
+ * @param start First destination row.
+ * @param count Number of blocks.
+ * @return The data after the last uploaded block.
+ */
+u8* lib_upload_image_blocks(LibResourceHeader* source, s32 start, s32 count);
 
 #endif

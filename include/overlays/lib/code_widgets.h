@@ -5,16 +5,11 @@
 #include "main/item_category.h"
 #include "overlays/lib/draw_widget.h"
 
-#ifdef __cplusplus
-struct LibObject172410;
-struct LibObject172440;
-#else
-typedef struct LibObject172410 LibObject172410;
-typedef struct LibObject172440 LibObject172440;
-#endif
+struct LibItemCodeWidget;
+struct LibDetailCodeWidget;
 
-/** Four-byte factor record of the D_00504AA0 table, indexed by factor ID minus one. */
-typedef struct LibRecord504AA0
+/** Price and properties of an item factor, listed at g_factor_records by factor ID minus one. */
+typedef struct LibFactorRecord
 {
     u32 price : 20;
     u32 unk14 : 5;
@@ -22,25 +17,21 @@ typedef struct LibRecord504AA0
     u32 unk1a : 2;
     u32 dropped : 1;
     u32 unk1d : 3;
-} LibRecord504AA0;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+} LibFactorRecord;
 
 /**
- * @brief Look up one of the eleven codes at D_00505620 by its one-based position.
- * @param id One-based position, 1 to 11.
- * @return The code, or zero for an invalid position.
+ * @brief Get the shop ID of a dynamic shop.
+ * @param shop One-based dynamic shop number, 1 to 11.
+ * @return The shop ID, or zero for an invalid number.
  */
-s32 func_0040B330(s32 id);
+s32 lib_dynamic_shop_id(s32 shop);
 
 /**
  * @brief Calculate an item type's catalog price: its base price plus the price of each of its factors.
  * @param record Item type's category record.
  * @return The price, at most 99999999.
  */
-u32 func_00414130(const ItemCreationCategoryRecord* record);
+u32 lib_item_catalog_price(const ItemCreationCategoryRecord* record);
 
 /**
  * @brief Initialize the item code widget's rectangle and drawing storage.
@@ -54,7 +45,7 @@ u32 func_00414130(const ItemCreationCategoryRecord* record);
  * @param flag Drawing state flag.
  * @return One on successful initialization, otherwise zero.
  */
-s32 lib_item_code_init_rectangle(LibObject172410* object, float x, float y, float width, float height, u16 code, u8 variation, u8 flag);
+s32 lib_item_code_init_rectangle(LibItemCodeWidget* object, float x, float y, float width, float height, u16 code, u8 variation, u8 flag);
 
 /**
  * @brief Initialize the detail code widget's rectangle and drawing storage.
@@ -68,45 +59,45 @@ s32 lib_item_code_init_rectangle(LibObject172410* object, float x, float y, floa
  * @param height Rectangle height.
  * @return One on successful initialization, otherwise zero.
  */
-s32 lib_detail_code_init_rectangle(LibObject172440* object, u16 code, u8 variation, u8 flag, float x, float y, float width, float height);
-#ifdef __cplusplus
-}
-#endif
+s32 lib_detail_code_init_rectangle(LibDetailCodeWidget* object, u16 code, u8 variation, u8 flag, float x, float y, float width, float height);
 
-/** Code lists that func_0040AFA0 points into its loaded resource. */
+extern const LibFactorRecord g_factor_records[];
+struct LibTextExtent;
 
-/** Code tables that func_0040AFA0 points into its loaded resource. */
-
-extern "C" const LibRecord504AA0 D_00504AA0[];
-#ifdef __cplusplus
 /** Item code widget with MAIN vtable at 0x172410. */
-struct LibObject172410 : public LibDrawWidget
+struct LibItemCodeWidget : public LibDrawWidget
 {
     /** @brief Initialize the item code widget and select kind 15. */
-    LibObject172410()
+    LibItemCodeWidget()
     {
-        unk38 = 15;
+        kind = 15;
     }
 
-    virtual ~LibObject172410();
+    virtual ~LibItemCodeWidget();
 
     /** @brief Draw the code widget. */
     virtual void draw();
+
+    /**
+     * @brief Lay the item code widget's text out off screen and measure it.
+     * @return Extent of the laid-out text.
+     */
+    LibTextExtent* func_00413D30();
 
     u16 unkfc;
     u8 unkfe;
     u8 unkff;
 };
 /** Detail code widget with MAIN vtable at 0x172440. */
-struct LibObject172440 : public LibDrawWidget
+struct LibDetailCodeWidget : public LibDrawWidget
 {
     /** @brief Initialize the detail code widget and select kind 16. */
-    LibObject172440()
+    LibDetailCodeWidget()
     {
-        unk38 = 16;
+        kind = 16;
     }
 
-    virtual ~LibObject172440();
+    virtual ~LibDetailCodeWidget();
 
     /** @brief Draw the code widget. */
     virtual void draw();
@@ -115,6 +106,5 @@ struct LibObject172440 : public LibDrawWidget
     u8 unkfe;
     u8 unkff;
 };
-#endif
 
 #endif

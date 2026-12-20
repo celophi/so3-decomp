@@ -13,8 +13,7 @@
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/update_list.h"
 
-#ifdef __cplusplus
-class LibCameraContext;
+class LibDisplay;
 class LibDisplayManager;
 struct LibImageAnimation;
 struct LibImageFormat;
@@ -22,23 +21,9 @@ class LibOrientedTransform;
 class LibPositionTransform;
 class LibStorageBlock0C;
 class LibTransformOwner;
-#else
-typedef struct LibCameraContext LibCameraContext;
-typedef struct LibDisplayManager LibDisplayManager;
-typedef struct LibImageAnimation LibImageAnimation;
-typedef struct LibImageFormat LibImageFormat;
-typedef struct LibOrientedTransform LibOrientedTransform;
-typedef struct LibPositionTransform LibPositionTransform;
-typedef struct LibStorageBlock0C LibStorageBlock0C;
-typedef struct LibTransformOwner LibTransformOwner;
-#endif
 
 /** Hardware address register of DMA channel 1 (VIF1). Proposed for ee.h next to D1_QWC. */
 #define D1_MADR ((volatile u32*)0x10009010)
-#ifndef __cplusplus
-typedef struct LibTransformOwner LibTransformOwner;
-#endif
-#ifdef __cplusplus
 
 /**
  * @brief Prepare an image animation's packet at a cursor.
@@ -47,9 +32,9 @@ typedef struct LibTransformOwner LibTransformOwner;
  * @param output Receives the drawing format, or null to store it in the animation.
  * @return Nonzero when there is something to draw.
  */
-extern "C" s32 func_00453150(LibImageAnimation* animation, u64** cursor, LibImageFormat* output);
+s32 func_00453150(LibImageAnimation* animation, u64** cursor, LibImageFormat* output);
 
-extern "C" void func_004535B0(LibImageAnimation* animation, u64** cursor, const LibVector4* origin, u32 depth, float scale,
+void lib_write_animation_quad(LibImageAnimation* animation, u64** cursor, const LibVector4* origin, u32 depth, float scale,
                               const LibVector4* tint);
 
 /**
@@ -58,20 +43,18 @@ extern "C" void func_004535B0(LibImageAnimation* animation, u64** cursor, const 
  * @param word_count Number of 64-bit drawing words requested.
  * @return One on success, or zero if storage exists or allocation fails.
  */
-extern "C" s32 lib_allocate_drawing_storage(LibStorageBlock0C* storage, s32 word_count);
+s32 lib_allocate_drawing_storage(LibStorageBlock0C* storage, s32 word_count);
 
-extern "C" u32 D_001B65BC;
-extern "C" u8 D_001B65C0;
+extern u32 g_active_layer_mask;
+extern u8 g_layer_mask_changed;
 
 /**
  * @brief Finish an object's packet once its DMA completes.
  * @param object Object whose packet completed.
  */
-extern "C" void lib_finish_packet(LibTransformOwner* object);
-#endif
+void lib_finish_packet(LibTransformOwner* object);
 
-extern "C" ResidentDmaQueue* g_vif1_dma_queue;
-#ifdef __cplusplus
+extern ResidentDmaQueue* g_vif1_dma_queue;
 
 /** Lib's copy of the GS packet buffer, with vtable D_171E70 in main data; its data comes before the vptr. */
 class LibPacketBuffer : public ResidentPacket
@@ -276,15 +259,15 @@ public:
     u8 unk51;
 };
 
-/** Drawing format an image animation passes on to its draws. */
+/** Texture and CLUT layout an image animation passes on to its draws, in GS TEX0 units. */
 struct LibImageFormat
 {
-    u16 unk00;
-    u16 unk02;
-    u8 unk04;
-    u8 unk05;
-    u8 unk06;
-    u8 unk07;
+    u16 texture_base;
+    u16 clut_base;
+    u8 buffer_width;
+    u8 pixel_format;
+    u8 width_log2;
+    u8 height_log2;
 };
 
 /** Partial 0x90-byte transform owner with vtable D_178A90 in main data. */
@@ -298,13 +281,13 @@ public:
     virtual ~LibTransformOwner()
     {
         u32 mask = ~unk8c;
-        u32 previous = D_001B65BC;
+        u32 previous = g_active_layer_mask;
         unk8c &= mask;
-        D_001B65BC &= mask;
+        g_active_layer_mask &= mask;
 
-        if (previous != D_001B65BC)
+        if (previous != g_active_layer_mask)
         {
-            D_001B65C0 = 1;
+            g_layer_mask_changed = 1;
         }
     }
 
@@ -387,14 +370,19 @@ public:
      */
     inline void set_type_id(u16 value);
 
+    /**
+     * @brief Clear the intrusive owner and invoke the base transform release.
+     */
+    void func_0044D090();
+
     u8 draw_bucket;
     u8 matrix_ready;
-    u8 unk62;
-    u8 unk63;
+    u8 packet_done;
+    u8 packet_built;
     u8 dma_pending;
-    u8 unk65;
-    u8 unk66;
-    u8 unk67;
+    u8 build_pass;
+    u8 needs_clipping;
+    u8 in_fog;
     u8 layer;
     u8 unk69;
     u16 draw_flags;
@@ -448,7 +436,12 @@ public:
      */
     virtual void build_packet(const void* matrix, void* context);
 
-    LibCameraContext* display;
+    /**
+     * @brief Add the texture state packet to the region's packet: TEXFLUSH, TEXCLUT, TEX1_2, ALPHA_2, TEST_2 and TEXA.
+     */
+    void func_003F1250();
+
+    LibDisplay* display;
     LibPacketBuffer* packet;
     u32 packet_quadwords;
     u32 packet_address;
@@ -459,6 +452,5 @@ public:
     u8 default_bucket;
     u8 unkb5[0xB];
 };
-#endif
 
 #endif

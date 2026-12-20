@@ -5,10 +5,6 @@
 #include "main/decode.h"
 #include "overlays/lib/model.h"
 
-#ifdef __cplusplus
-class LibClass1779F0;
-#else
-typedef struct LibClass1779F0 LibClass1779F0;
-#endif
+class LibModelEntry;
 
 #endif

@@ -3,8 +3,6 @@
 #include "types.h"
 #include "main/resident_data.h"
 
-/** Partial receiver and guarded nested state for the constant reset. */
-
 /**
  * @brief Get the duration in seconds.
  * @return Hours, minutes and seconds combined.

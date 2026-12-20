@@ -7,8 +7,6 @@ typedef struct ConstantByteSetterOwnertext_00316AE0
     u8 unk2c0;
 } ConstantByteSetterOwnertext_00316AE0;
 
-
-
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00316AE0", func_00316AE0);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00316AE0", func_00316D70);

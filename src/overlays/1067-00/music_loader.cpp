@@ -3,25 +3,31 @@
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/music_loader.h"
 #include "overlays/1067-00/resource_loader_list.h"
+#include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
 
-void FieldClass15B040::update_requests(s32 cancel_request)
+/**
+ * @brief Allocate the next record's buffer and start its read once the field is idle, asking the context and battle
+ * loaders to give storage back when the allocation fails.
+ * @param cancel_request Nonzero skips the start while the loader is idle.
+ */
+void FieldMusicLoader::update_requests(s32 cancel_request)
 {
     ResidentContext* context = g_field_context_ref->context;
 
-    if (context->unkdd.unk4 || context->unkdd.unk6)
+    if (context->state_flags.battle_starting || context->state_flags.menu_open)
     {
         return;
     }
 
-    if (request_state == 0)
+    if (request_state == FIELD_REQUEST_IDLE)
     {
         if (cancel_request != 0)
         {
             return;
         }
 
-        if (!(context->unk58->unk1e0 <= 0.0f))
+        if (!(context->sounds->music_delay <= 0.0f))
         {
             return;
         }
@@ -33,7 +39,7 @@ void FieldClass15B040::update_requests(s32 cancel_request)
 
         while (current_request < request_count)
         {
-            if (!requests[current_request].unk16_0)
+            if (!requests[current_request].is_loaded)
             {
                 break;
             }
@@ -41,29 +47,29 @@ void FieldClass15B040::update_requests(s32 cancel_request)
             current_request++;
         }
 
-        func_00433AA0();
+        lib_settle_c_heap();
         FlushCache(0);
         u32 size = requests[current_request].byte_capacity + 0x80;
-        void* buffer = func_00433880(size, 0);
+        void* buffer = lib_allocate_highest(size, 0);
 
         if (buffer == 0)
         {
             FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(owner);
-            FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&manager->sentinel);
+            FieldListLinks* node = manager->list_head();
             u8 busy = 0;
 
             for (;;)
             {
-                node = node->unk08;
+                node = node->next;
 
-                if (reinterpret_cast<FieldClass150060*>(&manager->sentinel) == node)
+                if (manager->list_head() == node)
                 {
                     break;
                 }
 
                 FieldResourceLoadTask* loader = static_cast<FieldResourceLoadTask*>(node);
 
-                if ((loader->get_load_kind() == 1 || loader->get_load_kind() == 2) && this != loader && loader->poll_request_release() == 1)
+                if ((loader->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || loader->get_load_kind() == FIELD_LOAD_KIND_BATTLE) && this != loader && loader->poll_request_release() == 1)
                 {
                     busy = 1;
                 }
@@ -74,7 +80,7 @@ void FieldClass15B040::update_requests(s32 cancel_request)
                 return;
             }
 
-            buffer = func_00433880(size, 0);
+            buffer = lib_allocate_highest(size, 0);
 
             if (buffer == 0)
             {
@@ -86,7 +92,7 @@ void FieldClass15B040::update_requests(s32 cancel_request)
         {
             FieldResourceRequest* record = &requests[current_request];
             record->buffer_base = (u32)buffer;
-            record->unk08_0 = 0;
+            record->borrows_buffer = 0;
             start_current_read();
         }
     }
@@ -96,10 +102,11 @@ void FieldClass15B040::update_requests(s32 cancel_request)
     }
 }
 
-FieldClass15B040::~FieldClass15B040()
+/** @brief Clear the sound list's pointer to this loader unless a newer loader replaced it. */
+FieldMusicLoader::~FieldMusicLoader()
 {
-    if (!unk34_0)
+    if (!replaced)
     {
-        g_field_context_ref->context->unk58->unk1c8 = 0;
+        g_field_context_ref->context->sounds->music_loader = 0;
     }
 }

@@ -21,10 +21,7 @@ struct BattleFloatFields50;
 struct BattleGetters28;
 struct BattleStateByte60;
 
-#ifdef __cplusplus
-extern "C" {
 void func_00218D40(u8* object, float x, float y, float z);
-#endif
 
 /** Install the record's pointer at offset 0x1C, reset it, and return it. */
 void* func_0021E540(void* object);
@@ -845,7 +842,6 @@ void func_002198E0(BattleStateByte60* object);
  */
 void func_002198F0(BattleStateByte60* object);
 
-#ifdef __cplusplus
 /** Set the low packed mode at its target field and record whether either mode equals four. */
 void func_0021E9A0(void* object, u8 mode);
 
@@ -867,7 +863,6 @@ void func_00222730(void* object, u8 mode);
 /** Set the low packed mode at its target field and record whether either mode equals four. */
 void func_00222790(void* object, u8 mode);
 
-
 /** Set the high packed mode at its target field and record whether either mode equals four. */
 void func_0021EA00(void* object, u8 mode);
 
@@ -882,7 +877,6 @@ void func_0021FB40(void* object, u8 mode);
 
 /** Set the high packed mode at its target field and record whether either mode equals four. */
 void func_002200F0(void* object, u8 mode);
-
 
 /** Clear the vector at offset 0x90 and update the associated state. */
 void func_0021CC40(void* object);
@@ -923,8 +917,5 @@ s32 func_00220DF0(void* object, float key);
 
 /** Initialize the object, vtable, and first word, then return it. */
 void* func_0021D380(void* receiver);
-
-}
-#endif
 
 #endif

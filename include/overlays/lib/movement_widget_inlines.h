@@ -3,13 +3,10 @@
 
 #include "overlays/lib/moving_widget.h"
 
-#ifdef __cplusplus
 /** @brief Initialize the widget storage and select kind 9. */
-inline ItemCreationClass175030::ItemCreationClass175030()
+inline LibMovingWidget::LibMovingWidget()
 {
-    unk38 = 9;
+    kind = 9;
 }
-
-#endif
 
 #endif

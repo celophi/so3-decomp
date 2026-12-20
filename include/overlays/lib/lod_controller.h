@@ -4,21 +4,9 @@
 #include "types.h"
 #include "overlays/lib/renderer.h"
 
-#ifdef __cplusplus
 class LibLodController;
-#else
-typedef struct LibLodController LibLodController;
-#endif
-
-#ifdef __cplusplus
 
 typedef LibLodController LibEntryHandleCollection;
-#endif
-#ifndef __cplusplus
-/** Opaque level-selection controller used by the C handle-collection interface. */
-typedef struct LibLodController LibEntryHandleCollection;
-#endif
-#ifdef __cplusplus
 
 enum
 {
@@ -56,6 +44,12 @@ public:
      */
     void apply_position_offset(const FieldVec4A& offset);
 
+    /**
+     * @brief Append a handle when the collection has fewer than sixty-four entries.
+     * @param object Handle to append.
+     */
+    void lib_append_entry_handle(void* object);
+
     u8 position_offset_applied;
     u8 unk211[3];
     s32 object_count;
@@ -71,10 +65,10 @@ public:
 };
 
 /** Lib object whose update pass draws the renderer's frame, with vtable D_177940 in main data. */
-class LibClass177940 : public LibListObject
+class LibFrameDrawer : public LibListObject
 {
 public:
-    virtual ~LibClass177940();
+    virtual ~LibFrameDrawer();
 
     /**
      * @brief Report the list kind used when registration requests the default.
@@ -85,9 +79,10 @@ public:
     /** @brief Draw the renderer's frame and wait for its packets, between two calls on the resident sound. */
     virtual void update();
 
-    u32 frame_start_time;
+    s32 frame_start_line;
     LibRenderer* renderer;
 };
-#endif
+
+extern LibFrameDrawer* g_frame_drawer;
 
 #endif

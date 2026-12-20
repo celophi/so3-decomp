@@ -11,8 +11,7 @@ typedef struct StatusHelpWindow StatusHelpWindow;
 typedef struct StatusNameWindow StatusNameWindow;
 typedef struct StatusCharacterWindow StatusCharacterWindow;
 
-#ifdef __cplusplus
-struct ItemCreationOptionResourceDisplay;
+struct FieldImageResourceWidget;
 #include "overlays/lib/animation.h"
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/color_fade.h"
@@ -30,7 +29,7 @@ struct ItemCreationOptionResourceDisplay;
 #include "overlays/lib/save_data.h"
 
 /** Status background window displaying the three resource panels. */
-struct StatusBackgroundWindow : public FieldClass15AE70
+struct StatusBackgroundWindow : public FieldMenuWindow
 {
     StatusBackgroundWindow()
     {
@@ -43,10 +42,10 @@ struct StatusBackgroundWindow : public FieldClass15AE70
      * @param associated Full resource source word.
      * @return Creation result.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 };
 /** Status caption window with a timed scrolling text display. */
-struct StatusHelpWindow : public FieldClass15AE70
+struct StatusHelpWindow : public FieldMenuWindow
 {
     /** @brief Initialize the text links and scroll state. */
     StatusHelpWindow()
@@ -65,20 +64,20 @@ struct StatusHelpWindow : public FieldClass15AE70
     virtual ~StatusHelpWindow();
 
     /** @brief Update the scrolling text position. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Set the selected caption.
      * @param key Signed caption key.
      */
-    virtual void func_slot60(s32 key);
+    virtual void show_help(s32 key);
 
     /**
      * @brief Create the captions and frame geometry.
      * @param associated Full resource source word.
      * @return Creation result.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     LibTextWidget* help_caption;
     s32 scroll_distance;
@@ -133,7 +132,7 @@ struct StatusTextWidgetList
 };
 
 /** Character status window displaying statistics, equipment, battle skills, and a model preview. */
-struct StatusCharacterWindow : public FieldClass15AE70
+struct StatusCharacterWindow : public FieldMenuWindow
 {
     /** @brief Initialize the character window and its three owned widget lists. */
     StatusCharacterWindow();
@@ -141,56 +140,56 @@ struct StatusCharacterWindow : public FieldClass15AE70
     virtual ~StatusCharacterWindow();
 
     /** @brief Detach the nested container and release the window state. */
-    virtual void func_slot0c();
+    virtual void destroy_window();
 
     /** @brief Update model cancellation and window transitions. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /** @brief Refresh the character name, surname, and name-entry hint. */
-    virtual void func_slot64();
+    virtual void on_focus_returned();
 
     /** @brief Select the preceding status display page. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** @brief Select the following status display page. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /**
      * @brief Open the character name editor.
      * @return Handler result.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Close the character window.
      * @return Handler result.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Cycle the selected character's model variant.
      * @return Handler result.
      */
-    virtual u8 func_slotb8();
+    virtual u8 on_triangle();
 
     /**
      * @brief Select the preceding character.
      * @return Handler result.
      */
-    virtual s32 func_slotd8();
+    virtual s32 on_l2_repeat();
 
     /**
      * @brief Select the following character.
      * @return Handler result.
      */
-    virtual s32 func_slotdc();
+    virtual s32 on_r2_repeat();
 
     /**
      * @brief Create the character's portrait, stats, equipment, and scroll widgets.
      * @param associated Full resource source word.
      * @return One on completion, zero on failure.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     FieldRecordSelection* selection;
     u8 character_change_pending;
@@ -205,32 +204,32 @@ struct StatusCharacterWindow : public FieldClass15AE70
     u8 resource_slots[8];
     float portrait_x;
     float portrait_y;
-    ItemCreationOptionResourceDisplay* portrait;
-    ItemCreationClass172870* name_divider;
+    FieldImageResourceWidget* portrait;
+    LibMarker* name_divider;
     LibContainer* container;
     StatusTextWidgetList text_widgets;
     StatusNumericWidgetList numeric_widgets;
     StatusItemWidgetList item_widgets;
-    LibObject174F20* hp_value;
-    LibObject174F20* max_hp_value;
-    LibObject174F20* mp_value;
-    LibObject174F20* max_mp_value;
-    LibObject174F20* level_value;
-    LibObject174F20* experience_value;
-    LibObject174F20* next_level_experience_value;
-    LibObject174F20* attack_value;
-    LibObject174F20* defense_value;
-    LibObject174F20* agility_value;
-    LibObject174F20* hit_value;
-    LibObject174F20* intelligence_value;
+    LibNumberWidget* hp_value;
+    LibNumberWidget* max_hp_value;
+    LibNumberWidget* mp_value;
+    LibNumberWidget* max_mp_value;
+    LibNumberWidget* level_value;
+    LibNumberWidget* experience_value;
+    LibNumberWidget* next_level_experience_value;
+    LibNumberWidget* attack_value;
+    LibNumberWidget* defense_value;
+    LibNumberWidget* agility_value;
+    LibNumberWidget* hit_value;
+    LibNumberWidget* intelligence_value;
     LibTextWidget* max_level_caption;
     LibTextWidget* skills_label;
     LibTextWidget* sp_label;
     LibTextWidget* cp_label;
-    LibObject174F20* sp_value;
-    LibObject174F20* assigned_cp_value;
+    LibNumberWidget* sp_value;
+    LibNumberWidget* assigned_cp_value;
     LibTextWidget* cp_separator;
-    LibObject174F20* cp_value;
+    LibNumberWidget* cp_value;
     LibTextWidget* short_minor_attack_button;
     LibTextWidget* short_minor_attack_label;
     LibTextWidget* long_minor_attack_button;
@@ -252,7 +251,7 @@ struct StatusCharacterWindow : public FieldClass15AE70
     u8 scroll_page;
     u8 scroll_active;
     u8 unk1b6[2];
-    LibClass1725D0* scroll_marker;
+    LibListIndicator* scroll_marker;
     float scroll_extent;
     float scroll_position;
     float scroll_step;
@@ -260,18 +259,18 @@ struct StatusCharacterWindow : public FieldClass15AE70
     float scroll_timer;
     u8 alternate_portrait_group;
     u8 unk1d1[3];
-    FieldStatus14* character_model;
+    FieldStatusModelWindow* character_model;
     u8 model_cancel_pending;
     u8 model_reload_pending;
     u8 window_transition_pending;
     u8 unk1db;
     LibTextWidget* color_setup_hint;
-    LibObject172410* equipment_values[4];
+    LibItemCodeWidget* equipment_values[4];
     LibTextWidget* empty_equipment_captions[4];
 };
 
 /** Character name editor with kana and alphanumeric grids and the ten default names. */
-struct StatusNameWindow : public FieldClass15AE70
+struct StatusNameWindow : public FieldMenuWindow
 {
     /** @brief Initialize the glyph grid and default character names. */
     StatusNameWindow();
@@ -279,56 +278,56 @@ struct StatusNameWindow : public FieldClass15AE70
     virtual ~StatusNameWindow();
 
     /** @brief Move the name cursor to the selected glyph. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /** @brief Move the selection to the preceding row. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** @brief Move the selection to the following row. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /** @brief Move the selection to the preceding column. */
-    virtual void func_slot70();
+    virtual void on_left_repeat();
 
     /** @brief Move the selection to the following column. */
-    virtual void func_slot74();
+    virtual void on_right_repeat();
 
     /**
      * @brief Handle the current selection command.
      * @return Handler result.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Delete the last name entry.
      * @return Handler result.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Return the default command result.
      * @return Zero.
      */
-    virtual s32 func_slotc0();
+    virtual s32 on_l1();
 
     /**
      * @brief Return the default command result.
      * @return Zero.
      */
-    virtual s32 func_slotc4();
+    virtual s32 on_r1();
 
     /** @brief Select the Confirm command. */
-    virtual void func_slote0();
+    virtual void on_start();
 
     /** @brief Restore the default character name and refresh its glyphs. */
-    virtual void func_slote4();
+    virtual void on_select();
 
     /**
      * @brief Create the name-entry displays.
      * @param associated Associated object.
      * @return Creation result.
      */
-    virtual s32 func_slotf4(void* associated);
+    virtual s32 create_widgets(void* associated);
 
     FieldRecordSelection* selection;
     LibTextWidget* surname_caption;
@@ -344,7 +343,7 @@ struct StatusNameWindow : public FieldClass15AE70
     u8 unk102[2];
     float name_x;
     float name_y;
-    LibClass175030* grid_marker;
+    LibMovingWidget* grid_marker;
     s32 selected_grid_cell;
     u8 grid_mode;
     u8 unk115;
@@ -355,7 +354,7 @@ struct StatusNameWindow : public FieldClass15AE70
     float glyph_width;
     s8 default_names[10][32];
     LibTextWidget* command_labels[7];
-    ItemCreationOptionResourceDisplay* portrait;
+    FieldImageResourceWidget* portrait;
     u8 portrait_resource_slot;
     u8 unk289[3];
     LibTextWidget* alphabet_symbol_grid;
@@ -365,7 +364,7 @@ struct StatusNameWindow : public FieldClass15AE70
 };
 
 /** Status resource receiver with its resident vtable at 0x188CC0. */
-struct StatusResourceState : public FieldClass153E30
+struct StatusResourceState : public FieldMenuController
 {
     /** @brief Initialize the resource handle, selection, and transition state. */
     StatusResourceState();
@@ -380,55 +379,55 @@ struct StatusResourceState : public FieldClass153E30
     virtual s32 get_default_list_kind();
 
     /** @brief Submit this receiver to the resident object queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Switch between record and name windows through a timed transition. */
     virtual void update();
 
     /** @brief Leave the status receiver unchanged. */
-    virtual void func_001DD410();
+    virtual void reserved_slot_5();
 
     /**
      * @brief Report the receiver state.
      * @return One.
      */
-    virtual u8 func_00264110();
+    virtual u8 setup();
 
     /**
      * @brief Set the active window.
      * @param value Window pointer to store.
      */
-    virtual void func_00263C70(void* value);
+    virtual void set_focus_window(void* value);
 
     /**
      * @brief Get the active window.
      * @return Stored window pointer.
      */
-    virtual void* func_00261150();
+    virtual void* get_focus_window();
 
     /**
      * @brief Set the text window.
      * @param value Window pointer to store.
      */
-    virtual void func_00263C80(void* value);
+    virtual void set_help_window(void* value);
 
     /**
      * @brief Get the text window.
      * @return Stored text window pointer.
      */
-    virtual void* func_00263C90();
+    virtual void* get_help_window();
 
     /**
      * @brief Set the receiver byte.
      * @param value Signed byte to store.
      */
-    virtual void func_00263CA0(s8 value);
+    virtual void set_menu_argument(s8 value);
 
     /**
      * @brief Get the receiver byte.
      * @return Stored signed byte.
      */
-    virtual s8 func_00263CB0();
+    virtual s8 get_menu_argument();
 
     /**
      * @brief Get the loaded resource handle.
@@ -456,22 +455,22 @@ struct StatusResourceState : public FieldClass153E30
     virtual s32 init_windows();
 
     /** @brief Release the status resource, queue this receiver, and clear its allocation slots. */
-    virtual void func_slot5c();
+    virtual void destroy_menu();
 
     /**
      * @brief Report the default command result.
      * @return Zero.
      */
-    virtual s32 func_slot60();
+    virtual s32 get_card_task();
 
     /**
      * @brief Report the default command result.
      * @return Zero.
      */
-    virtual s32 func_slot64();
+    virtual s32 get_save_data();
 
     /** @brief Leave the resource state unchanged. */
-    virtual void func_slot68();
+    virtual void unused_slot_68();
 
     /**
      * @brief Get the record selection.
@@ -480,31 +479,31 @@ struct StatusResourceState : public FieldClass153E30
     virtual FieldRecordSelection* selected_records();
 
     /** @brief Default receiver callback with no action. */
-    virtual void func_slot70();
+    virtual void unused_slot_70();
 
     /** @brief Default receiver callback with no action. */
-    virtual void func_slot74();
+    virtual void unused_slot_74();
 
     /** @brief Default receiver callback with no action. */
-    virtual void func_slot78();
+    virtual void unused_slot_78();
 
     /**
      * @brief Default receiver callback returning zero.
      * @return Zero.
      */
-    virtual s32 func_slot7c();
+    virtual s32 unused_slot_7c();
 
     /**
      * @brief Default receiver callback returning zero.
      * @return Zero.
      */
-    virtual s32 func_slot80();
+    virtual s32 unused_slot_80();
 
     /**
      * @brief Default receiver callback returning zero.
      * @return Zero.
      */
-    virtual s32 func_slot84();
+    virtual s32 unused_slot_84();
 
     s32 resource;
     u8 setup_complete : 1;
@@ -515,8 +514,6 @@ struct StatusResourceState : public FieldClass153E30
     u16 transition_phase;
     StatusCharacterWindow* character_window;
 };
-
-#endif
 
 extern const char g_status_default_fayt_name[];
 extern const char g_status_default_sophia_name[];
@@ -538,10 +535,6 @@ typedef struct StatusGlyphMap80
 {
     u8 values[80];
 } StatusGlyphMap80;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 extern StatusGlyphMap90 g_status_hiragana_bytes;
 extern StatusGlyphMap90 g_status_katakana_bytes;
@@ -703,9 +696,5 @@ void status_append_numeric_widget(StatusWidgetList* list, void* value);
  * @param value Value stored in the new node.
  */
 void status_append_text_widget(StatusWidgetList* list, void* value);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

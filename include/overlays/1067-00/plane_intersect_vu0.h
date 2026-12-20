@@ -7,7 +7,7 @@
  * @param origin Aligned point on the line.
  * @param direction Aligned line direction.
  * @param output Aligned destination.
- * @see vdiv in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023E2A0 in 1067-00.
+ * @see vdiv in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); intersect_line_plane in 1067-00.
  */
 static inline void vu0_intersect_plane(const void* plane, const void* origin, const void* direction, void* output)
 {

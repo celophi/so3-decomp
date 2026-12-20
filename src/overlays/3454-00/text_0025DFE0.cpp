@@ -1,9 +1,10 @@
 #include "include_asm.h"
 #include "overlays/3454-00/text_0025DFE0.h"
+#include "overlays/1067-00/delayed_link_list.h"
 
-extern "C" u8 D_15EF20[];
+extern u8 D_15EF20[];
 
-extern "C" void func_00263400(void* object);
+void func_00263400(void* object);
 
 struct WrapperPointer200
 {
@@ -11,13 +12,13 @@ struct WrapperPointer200
     void* field200;
 };
 
-extern "C" void func_43B6A0(void);
+void func_43B6A0(void);
 
-extern "C" void func_4D0020(void* object);
+void func_4D0020(void* object);
 
-extern "C" void func_4D7620(void* object);
+void func_4D7620(void* object);
 
-extern "C" u8 D_15BE00[];
+extern u8 D_15BE00[];
 
 struct N59Receiver78_0025DFE0
 {
@@ -27,8 +28,6 @@ struct N59Receiver78_0025DFE0
     u32 unk78;
 };
 
-
-extern "C" {
 void func_4D00B0(void* object);
 
 void func_002651E0(void* object);
@@ -45,8 +44,6 @@ typedef struct WordNonzeroOwnertext_0025DFE0
     u32 unk704;
 } WordNonzeroOwnertext_0025DFE0;
 
-
-
 typedef struct ByteGetterOwnertext_0025DFE0
 {
     u8 unk00[0x794];
@@ -62,8 +59,6 @@ typedef struct ByteFlagState210text_0025DFE0
     u8 unk59d_3 : 1;
     u8 unk59d_4_7 : 4;
 } ByteFlagState210text_0025DFE0;
-
-
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_0025DFE0);
 
@@ -99,7 +94,7 @@ s32 func_002609F0(void* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_00260A00);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", __dt__20FieldDelayedLinkListFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_00260AC0);
 
@@ -122,7 +117,7 @@ s32 func_00260C00(void* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_00260C10);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", set_color_modulation__13LibColorModelFiPC10LibVector4);
 
 void* func_00260C40(void* object)
 {
@@ -136,7 +131,15 @@ void func_00260C50(void* object, u8 value)
     receiver->unk59d_3 = 1;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_00260C70);
+/**
+ * @brief Apply the source blend mode and copy its inherited transform state.
+ * @param source Blend transform to copy.
+ */
+void LibBlendTransform::copy_blend_state(const LibBlendTransform* source)
+{
+    set_blend_mode(source->blend_mode);
+    LibTransform::copy_offset_transform_state(source);
+}
 
 void* func_00260CC0(void* object)
 {
@@ -163,7 +166,19 @@ s32 func_00260D00(void* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_00260D10);
+/**
+ * @brief Return the image record while an image is set.
+ * @return The record, or null.
+ */
+void* LibImageModel::get_data()
+{
+    if (image != 0)
+    {
+        return &record;
+    }
+
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_00260D30);
 
@@ -260,7 +275,16 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_002617
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_00261910);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_00261970);
+/**
+ * @brief Create an object of kind 0x11; the base scene ignores the shape and data.
+ * @param shape Emitter shape.
+ * @param data Shape data.
+ * @return The new object, or null.
+ */
+void* LibScene::create_emitter(u8 shape, void* data)
+{
+    return create_object(0x11);
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_002619A0);
 
@@ -548,7 +572,7 @@ void* func_002634F0(void* object)
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_00263530);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_00263930);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", __dt__18FieldShapeResourceFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_002639A0);
 
@@ -789,4 +813,3 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_0026DD
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_0026DE60);
 
-}

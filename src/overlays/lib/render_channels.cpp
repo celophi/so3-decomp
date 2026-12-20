@@ -75,7 +75,7 @@ struct LibFramePacket
 };
 
 /** Lib's frame packet, 64 quadwords. TODO: init builds a LibPacketBuffer here, but I can only match this as a plain packet. */
-extern "C" ResidentPacket D_0050CD60;
+extern ResidentPacket D_0050CD60;
 
 enum
 {
@@ -101,15 +101,7 @@ struct LibImageSequenceEntry
     u32 duration;
 };
 
-/** Fixed prefix followed by entry_count image-sequence entries. */
-struct LibImageSequenceHeader
-{
-    u16 entry_count;
-    u16 playback_mode;
-    u32 duration;
-};
-
-extern "C" LibRenderDataRecord* func_00448910(u32 first_key, u32 second_key);
+LibRenderDataRecord* func_00448910(u32 first_key, u32 second_key);
 
 void lib_normalize_vector3(float* value);
 
@@ -139,7 +131,7 @@ void LibScreenText::begin(u16 x, u16 y)
 {
     float scale_x;
     float scale_y;
-    LibCameraContext* display;
+    LibDisplay* display;
     s32 top;
     s32 margin;
     LibScreenTextPacket* setup;
@@ -173,7 +165,7 @@ void LibScreenText::begin(u16 x, u16 y)
     setup->tag.registers = 0;
     setup->tag.fields.register0 = GIF_REGISTER_AD;
     tex0 = (u64)g_vram_allocator->unk04[LIB_SCREEN_TEXT_FONT_SLOT] | LIB_SCREEN_TEXT_FONT_TEX0;
-    setup->tex0 = tex0 | func_004DC800(g_vram_allocator, LIB_SCREEN_TEXT_FONT_SLOT, 0, 1);
+    setup->tex0 = tex0 | g_vram_allocator->func_004DC800(LIB_SCREEN_TEXT_FONT_SLOT, 0, 1);
     setup->tex0_address = GS_REGISTER_TEX0_2;
     setup->alpha = GS_ALPHA_NORMAL;
     setup->alpha_address = GS_REGISTER_ALPHA_2;
@@ -590,8 +582,8 @@ void LibTextureScrollChannel::prepare_packets(LibTransform* owner, u32 program_a
         reflection.x = scale_dot * normal.x - view.x;
         reflection.y = scale_dot * normal.y - view.y;
         reflection.z = scale_dot * normal.z - view.z;
-        float u = 0.5f - 0.1591554433f * func_00142148(ee_abs(reflection.z), reflection.x);
-        float v = 0.5f - 0.1591554433f * func_00142148(reflection.y, reflection.z);
+        float u = 0.5f - 0.1591554433f * atan2f(ee_abs(reflection.z), reflection.x);
+        float v = 0.5f - 0.1591554433f * atan2f(reflection.y, reflection.z);
         x_offset = scale * (u * (s32)(unk14 - unk0c));
         y_offset = scale * (v * (s32)(unk18 - unk10));
     }
@@ -683,7 +675,7 @@ LibTextureScrollChannel::LibTextureScrollChannel()
 
     for (s32 i = 0; i < TRANSFER_COUNT; i++, packet++)
     {
-        memset_guess(packet, 0, sizeof(LibTextureTransferPacket));
+        memset(packet, 0, sizeof(LibTextureTransferPacket));
         packet->vif_unpack[0] = 0;
         packet->vif_unpack[1] = 0;
         packet->vif_unpack[2] = 0;
@@ -739,7 +731,7 @@ LibTextureScrollChannel::~LibTextureScrollChannel()
  * @param count Maximum characters to compare; nonpositive limits compare none.
  * @return Zero when the compared characters match, otherwise one.
  */
-extern "C" s32 lib_compare_bounded_strings(const char* first, const char* second, s32 count)
+s32 lib_compare_bounded_strings(const char* first, const char* second, s32 count)
 {
     s32 index;
 
@@ -776,7 +768,7 @@ void lib_clear_vram(void)
         return;
     }
 
-    memset_guess(zeros, 0, LIB_VRAM_CLEAR_SIZE * LIB_VRAM_CLEAR_SIZE * sizeof(u32));
+    memset(zeros, 0, LIB_VRAM_CLEAR_SIZE * LIB_VRAM_CLEAR_SIZE * sizeof(u32));
 
     for (pass = 0; pass < GS_VRAM_WORDS / (LIB_VRAM_CLEAR_SIZE * LIB_VRAM_CLEAR_SIZE); pass++)
     {
@@ -795,10 +787,10 @@ void lib_clear_vram(void)
  * @param rect Area in screen pixels.
  * @param depth Depth the fades draw at.
  */
-extern "C" void lib_set_color_fade_area(const LibScreenRect* rect, s32 depth)
+void lib_set_color_fade_area(const LibScreenRect* rect, s32 depth)
 {
     D_0050CD40 = *rect;
-    D_001B6694 = depth;
+    g_screen_overlay_depth = depth;
 }
 
 /** @brief Rebuild Lib's frame packet, which resets the context-2 drawing state, and send it. */
@@ -846,7 +838,7 @@ struct LibImageUpload16
 };
 
 /** "Vram exhaused\n" */
-extern "C" const char D_00507270[];
+extern const char D_00507270[];
 
 /**
  * @brief Reserve VRAM for a 16 by 16 CT32 image and queue its upload.
@@ -854,7 +846,7 @@ extern "C" const char D_00507270[];
  * @param slot VRAM slot to reuse, or -1 for a new one.
  * @return The slot, or -1 when the packet can't be allocated.
  */
-extern "C" s16 func_004D8C20(const void* colors, s32 slot)
+s16 func_004D8C20(const void* colors, s32 slot)
 {
     LibImageUpload16* upload = new (0) LibImageUpload16;
 
@@ -863,7 +855,7 @@ extern "C" s16 func_004D8C20(const void* colors, s32 slot)
         return -1;
     }
 
-    s32 index = func_004DC970(g_vram_allocator, 0, 0x100, slot);
+    s32 index = g_vram_allocator->func_004DC970(0, 0x100, slot);
 
     if (index == -1)
     {
@@ -873,7 +865,7 @@ extern "C" s16 func_004D8C20(const void* colors, s32 slot)
     sceGsSetDefLoadImage(&upload->image, (g_vram_allocator->allocations[index] >> 5) & 0x3FFF, 1, 0, 0, 0, 16, 16);
     upload->colors = colors;
     FlushCache(0);
-    func_004DC4F0(g_packet_queue, 1, 1, upload, 0, 0);
+    g_packet_queue->enqueue(LIB_PACKET_LOAD_IMAGE, LIB_PACKET_FREE_RECORD, upload, 0, 0);
     return index;
 }
 
@@ -904,7 +896,7 @@ s32 func_004D8D20(u8* image, s32 slot)
         }
 
         LibImagePalette* palette = reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + header->palette_offset);
-        palette_index = func_004DC970(g_vram_allocator, header->palette_format, header->palette_size / 4, slot);
+        palette_index = g_vram_allocator->func_004DC970(header->palette_format, header->palette_size / 4, slot);
 
         if (palette_index == -1)
         {
@@ -916,12 +908,12 @@ s32 func_004D8D20(u8* image, s32 slot)
                              (palette->trxreg >> 32) & 0xFFF);
         upload->colors = palette->colors;
         FlushCache(0);
-        func_004DC4F0(g_packet_queue, 1, 1, upload, 0, 0);
+        g_packet_queue->enqueue(LIB_PACKET_LOAD_IMAGE, LIB_PACKET_FREE_RECORD, upload, 0, 0);
     }
 
     s32 width = info->width;
     s32 height = info->height;
-    s32 format = info->texture_code;
+    s32 format = info->psm;
     s32 area_width;
     s32 area_height;
     s32 area_format;
@@ -960,7 +952,7 @@ s32 func_004D8D20(u8* image, s32 slot)
     }
 
     u8* pixels = reinterpret_cast<u8*>(header) + info->pixel_offset;
-    s16 index = func_004DCB30(g_vram_allocator, area_format, area_width, area_height, slot);
+    s16 index = g_vram_allocator->func_004DCB30(area_format, area_width, area_height, slot);
 
     if (index == -1)
     {
@@ -978,7 +970,7 @@ s32 func_004D8D20(u8* image, s32 slot)
                          height);
     upload->colors = pixels + 0x80;
     FlushCache(0);
-    func_004DC4F0(g_packet_queue, 1, 1, upload, 0, 0);
+    g_packet_queue->enqueue(LIB_PACKET_LOAD_IMAGE, LIB_PACKET_FREE_RECORD, upload, 0, 0);
     return index | palette_index << 16;
 }
 
@@ -987,7 +979,7 @@ s32 func_004D8D20(u8* image, s32 slot)
  * @param address Main memory address.
  * @param scratchpad Scratchpad address.
  */
-extern "C" void func_004D9030(void* address, void* scratchpad)
+void func_004D9030(void* address, void* scratchpad)
 {
     ResidentDmaQueue* queue = D_001B6604;
     queue->current = 0;
@@ -1005,7 +997,7 @@ extern "C" void func_004D9030(void* address, void* scratchpad)
  * @param address Main memory address.
  * @param scratchpad Scratchpad address.
  */
-extern "C" void func_004D90B0(void* address, void* scratchpad)
+void func_004D90B0(void* address, void* scratchpad)
 {
     ResidentDmaQueue* queue = D_001B6608;
     queue->current = 0;
@@ -1164,7 +1156,7 @@ u64 LibTextureCache::get_clut_tex0(s16 slot, s16 entry, s32 load_mode)
  * @param user Object whose priority a hit on a user-owned texture lowers.
  * @return VRAM word address of the texture, or 0.
  */
-u32 LibTextureCache::find_texture(LibTextureRequest* request, u32 tag, s32 id, s32 slot, u16 unk5, s32 want_address, LibTextureUser* user)
+u32 LibTextureCache::find_texture(LibImageInfo* request, u32 tag, s32 id, s32 slot, u16 unk5, s32 want_address, LibTextureUser* user)
 {
     u32 index;
 
@@ -1295,20 +1287,10 @@ void LibTextureCache::reset()
 #define LIB_TEXTURE_CACHE_CLUT_BYTES 0x100
 
 /** "Too many clut size.\n" */
-extern "C" const char lib_texture_cache_clut_error[];
+extern const char lib_texture_cache_clut_error[];
 
 /** "Cannot allocate vram cache.\n" */
-extern "C" const char lib_texture_cache_vram_error[];
-
-/**
- * @brief Allocate an aligned area from the texture side of the VRAM allocator.
- * @param vram Allocator.
- * @param size Size in bytes.
- * @param alignment Alignment in bytes.
- * @param slot Slot to reuse, or LIB_VRAM_NEW_SLOT.
- * @return Slot of the area, or -1 when VRAM is full.
- */
-extern "C" s16 func_004DCA70(LibVramAllocator* vram, u32 size, u32 alignment, s16 slot);
+extern const char lib_texture_cache_vram_error[];
 
 /**
  * @brief Allocate the texture and CLUT areas in VRAM and reset the cache.
@@ -1338,8 +1320,8 @@ LibTextureCache::LibTextureCache(s32 size, s32 count)
         capacity = LIB_TEXTURE_CACHE_MIN_CLUTS;
     }
 
-    texture_slot = func_004DCA70(g_vram_allocator, size, LIB_TEXTURE_CACHE_TEXTURE_ALIGNMENT, LIB_VRAM_NEW_SLOT);
-    clut_slot = func_004DC8B0(g_vram_allocator, capacity * LIB_TEXTURE_CACHE_CLUT_BYTES, LIB_VRAM_NEW_SLOT);
+    texture_slot = g_vram_allocator->func_004DCA70(size, LIB_TEXTURE_CACHE_TEXTURE_ALIGNMENT, LIB_VRAM_NEW_SLOT);
+    clut_slot = g_vram_allocator->func_004DC8B0(capacity * LIB_TEXTURE_CACHE_CLUT_BYTES, LIB_VRAM_NEW_SLOT);
     texture_address = (g_vram_allocator->unk04[texture_slot] & 0x3FFF) << 6;
     clut_address = ((g_vram_allocator->allocations[texture_slot] >> 5) & 0x3FFF) << 6;
     texture_size = size;
@@ -1357,7 +1339,7 @@ LibTextureCache::LibTextureCache()
 {
 }
 
-extern "C" void func_004D99B0(LibBusyObject* object)
+void lib_busy_object_wait(LibBusyObject* object)
 {
     while (object->busy)
     {
@@ -1365,7 +1347,7 @@ extern "C" void func_004D99B0(LibBusyObject* object)
 }
 
 /** Global VIF0 tag chains for the low channel numbers. */
-extern "C" u32 D_001B62A0[2];
+extern u32 D_001B62A0[2];
 
 /**
  * @brief Mark the transfer done.
@@ -1400,16 +1382,15 @@ void LibVif0Channel::submit_dma(u32 dma_channel)
 
 /**
  * @brief Queue the object for DMA after marking it busy and storing its channel.
- * @param object Transfer object implementing the DMA callbacks.
  * @param channel DMA channel selector stored at offset 0x51.
  * @return Queue insertion result.
  */
-extern "C" s32 func_004D9A80(LibBusyObject* object, u8 channel)
+s32 LibBusyObject::func_004D9A80(u8 channel)
 {
-    object->busy = 1;
-    object->channel = channel;
+    busy = 1;
+    this->channel = channel;
     // The queue invokes the submission callbacks through the object's vtable.
-    return resident_dma_queue_push(D_001B660C, reinterpret_cast<DmaSubmission*>(object));
+    return resident_dma_queue_push(D_001B660C, reinterpret_cast<DmaSubmission*>(this));
 }
 
 /**
@@ -1417,7 +1398,7 @@ extern "C" s32 func_004D9A80(LibBusyObject* object, u8 channel)
  * @param object Transfer object implementing the DMA callbacks.
  * @param channel Requested DMA channel.
  */
-extern "C" void func_004D9AB0(LibBusyObject* object, u8 channel)
+void lib_busy_object_set_channel(LibBusyObject* object, u8 channel)
 {
     if (object->channel == channel)
     {
@@ -1464,7 +1445,7 @@ struct LibProgramTagTable
     const u64* tags[LIB_VU1_PROGRAM_COUNT];
 };
 
-extern "C" const LibProgramTagTable D_004ED3B0;
+extern const LibProgramTagTable D_004ED3B0;
 
 /**
  * @brief Return the DMA tag that uploads a microprogram.
@@ -1526,8 +1507,3 @@ LibScreenText::~LibScreenText()
     delete packet;
 }
 
-u8 func_004DC4F0(LibPacketQueue* queue, u32 operation, u32 flags, const void* packet, u32 value, void* completion);
-
-u64 func_004DC800(LibVramAllocator* vram, s16 slot, s16 entry, s32 mode);
-
-extern "C" s16 func_004DCA70(LibVramAllocator* vram, u32 size, u32 alignment, s16 slot);

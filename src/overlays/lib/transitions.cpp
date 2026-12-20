@@ -26,25 +26,25 @@
 #include "sdk/main/libc_guess_0013C948.h"
 
 /** Bounding sphere objects without bounds report: centred on the origin, radius 1000000. */
-extern "C" LibVector4 g_default_bounding_sphere;
+extern LibVector4 g_default_bounding_sphere;
 
-extern "C" ResidentObject1B64F8* D_001B64F8;
+extern LibGameState* g_game_state;
 
-/** @brief Release the resident category storage and clear its counters. */
-void func_003EF860(void)
+/** @brief Free the resident game state and the item catalog buffer lib_allocate_game_state allocated, and clear their pointers. */
+void lib_free_game_state(void)
 {
-    delete D_001B64F8;
-    D_001B64F8 = 0;
+    delete g_game_state;
+    g_game_state = 0;
     delete D_001B64EC;
     D_001B64EC = 0;
-    D_001B64F0 = 0;
+    g_item_catalog = 0;
     D_001B64F4 = 0;
 }
 
 #define LIB_ENTRY_FIELD_BLOCK 0x9525090
 
-/** @brief Remove and free the keyed Lib resource. */
-void func_003EF8A0(void)
+/** @brief Remove the field block entry from the resident entry table and free it. */
+void lib_free_field_block_entry(void)
 {
     void* table = resident_get_entry_table(resident_get_system());
     void* entry = reinterpret_cast<void*>(resident_find_entry(table, LIB_ENTRY_FIELD_BLOCK));
@@ -56,7 +56,7 @@ void func_003EF8A0(void)
  * Transform owner with sixteen child objects and a packet buffer it sends itself, with vtables D_171F40 and D_171FB4
  * in main data.
  */
-class LibClass171F40 : public LibClass172000, public LibDmaCallbacks
+class LibClass171F40 : public LibSecondPassTransform, public LibDmaCallbacks
 {
 public:
     LibClass171F40()
@@ -180,7 +180,7 @@ void LibClass171F40::render()
  */
 void LibClass171F40::build_packet(const void* matrix, void* context)
 {
-    unk63 = 0;
+    packet_built = 0;
     dma_pending = 0;
 
     if (sent)
@@ -263,7 +263,7 @@ void LibClass171F40::build_packet(const void* matrix, void* context)
     cursor[6] = 0;
     cursor[7] = 0x45;
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 8));
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Destroy the children, then destroy through the base. */
@@ -287,18 +287,18 @@ void LibClass171F40::destroy()
  * @param matrix Camera matrix, passed to the base.
  * @param context Packet building context, passed to the base.
  */
-void LibClass172080::build_packet(const void* matrix, void* context)
+void LibExpandingRings::build_packet(const void* matrix, void* context)
 {
     s32 i;
 
     if (!packet || !unk2c0 || unk2c4_2)
     {
-        unk63 = 0;
+        packet_built = 0;
         return;
     }
 
-    LibClass1748D0::build_packet(matrix, context);
-    unk260 -= unk2b8;
+    LibPacketTransform::build_packet(matrix, context);
+    unk260 -= frame_step;
 
     if (unk260 <= 0.0f)
     {
@@ -319,7 +319,7 @@ void LibClass172080::build_packet(const void* matrix, void* context)
     {
         if (records[slot].enabled)
         {
-            records[slot].size -= 0.3f * unk2b8;
+            records[slot].size -= 0.3f * frame_step;
 
             if (records[slot].size <= 0.0f)
             {
@@ -327,7 +327,7 @@ void LibClass172080::build_packet(const void* matrix, void* context)
             }
             else
             {
-                records[slot].offset += 2.0f * unk2b8;
+                records[slot].offset += 2.0f * frame_step;
             }
         }
     }
@@ -344,7 +344,7 @@ void LibClass172080::build_packet(const void* matrix, void* context)
     {
         if (unk2c4_1)
         {
-            unk2b0 -= unk2b8;
+            unk2b0 -= frame_step;
 
             if (unk2b0 <= 0.0f)
             {
@@ -353,7 +353,7 @@ void LibClass172080::build_packet(const void* matrix, void* context)
         }
         else
         {
-            unk2b0 += unk2ac / 10.0f * unk2b8;
+            unk2b0 += unk2ac / 10.0f * frame_step;
 
             if (!(unk2b0 < unk2ac))
             {
@@ -362,14 +362,14 @@ void LibClass172080::build_packet(const void* matrix, void* context)
             }
         }
 
-        unk2b4 += 0.2f * unk2b8;
+        unk2b4 += 0.2f * frame_step;
 
         if (!(unk2b4 < 6.2831855f))
         {
             unk2b4 -= 6.2831855f;
         }
 
-        LibClass172120Entry ring[7];
+        LibScreenGridPoint ring[7];
         float angle;
         float radius = 4.0f * (unk2b0 / unk2ac);
         angle = unk2b4;
@@ -410,7 +410,7 @@ void LibClass172080::build_packet(const void* matrix, void* context)
                         point -= 7;
                     }
 
-                    switch (D_001B655C)
+                    switch (g_frame_capture_mode)
                     {
                     case 1:
                         quad[k].v *= 1.2307693f;
@@ -421,7 +421,7 @@ void LibClass172080::build_packet(const void* matrix, void* context)
                     }
                 }
 
-                func_0044D9C0(this, 4, quad, D_001B6694 - unk2bc, 0x80808080, 0, 0);
+                func_0044D9C0(this, 4, quad, g_screen_overlay_depth - unk2bc, 0x80808080, 0, 0);
                 index += 2;
 
                 if (index >= 7)
@@ -453,14 +453,14 @@ void LibClass172080::build_packet(const void* matrix, void* context)
         float cosine;
         float size = records[i].size;
         offset = records[i].offset;
-        LibClass172120Entry previous[6];
+        LibScreenGridPoint previous[6];
         angle = 0.0f;
 
         for (s32 step = 0; step < 33; step++, angle += 0.19634955f)
         {
             cosine = lib_cosine(angle);
             float sine = lib_sine(angle);
-            LibClass172120Entry current[6];
+            LibScreenGridPoint current[6];
             current[0].x = row + cosine * (offset + size);
             current[0].y = index + sine * (offset + size);
             current[1].x = row + cosine * (offset + 0.25f * size);
@@ -498,7 +498,7 @@ void LibClass172080::build_packet(const void* matrix, void* context)
 
                 for (s32 k = 0; k < 4; k++)
                 {
-                    switch (D_001B655C)
+                    switch (g_frame_capture_mode)
                     {
                     case 1:
                         quad[k].v *= 1.2307693f;
@@ -509,7 +509,7 @@ void LibClass172080::build_packet(const void* matrix, void* context)
                     }
                 }
 
-                func_0044D9C0(this, 4, quad, D_001B6694 - unk2bc, 0x80808080, 0, 0);
+                func_0044D9C0(this, 4, quad, g_screen_overlay_depth - unk2bc, 0x80808080, 0, 0);
                 quad[0].u = previous[4].x;
                 quad[0].v = previous[4].y;
                 quad[0].x = previous[1].x;
@@ -529,7 +529,7 @@ void LibClass172080::build_packet(const void* matrix, void* context)
 
                 for (s32 k = 0; k < 4; k++)
                 {
-                    switch (D_001B655C)
+                    switch (g_frame_capture_mode)
                     {
                     case 1:
                         quad[k].v *= 1.2307693f;
@@ -540,7 +540,7 @@ void LibClass172080::build_packet(const void* matrix, void* context)
                     }
                 }
 
-                func_0044D9C0(this, 4, quad, D_001B6694 - unk2bc, 0x80808080, 0, 0);
+                func_0044D9C0(this, 4, quad, g_screen_overlay_depth - unk2bc, 0x80808080, 0, 0);
                 quad[0].u = previous[5].x;
                 quad[0].v = previous[5].y;
                 quad[0].x = previous[2].x;
@@ -556,7 +556,7 @@ void LibClass172080::build_packet(const void* matrix, void* context)
 
                 for (s32 k = 0; k < 4; k++)
                 {
-                    switch (D_001B655C)
+                    switch (g_frame_capture_mode)
                     {
                     case 1:
                         quad[k].v *= 1.2307693f;
@@ -567,7 +567,7 @@ void LibClass172080::build_packet(const void* matrix, void* context)
                     }
                 }
 
-                func_0044D9C0(this, 4, quad, D_001B6694 - unk2bc, 0x80808080, 0, 0);
+                func_0044D9C0(this, 4, quad, g_screen_overlay_depth - unk2bc, 0x80808080, 0, 0);
 
                 for (s32 k = 0; k < 6; k++)
                 {
@@ -579,11 +579,11 @@ void LibClass172080::build_packet(const void* matrix, void* context)
     }
 
     func_0044E080(this);
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Allocate the packet buffer over a buffer of its own and clear the records. */
-LibClass172080::LibClass172080()
+LibExpandingRings::LibExpandingRings()
 {
     type_id = 0x4201;
     draw_flags |= 0x400;
@@ -593,7 +593,7 @@ LibClass172080::LibClass172080()
     origin.y = 0.0f;
     origin.z = 0.0f;
     set_translation_vector(&origin);
-    unk2c0 = static_cast<u8*>(func_00433880(0x20080, 0));
+    unk2c0 = static_cast<u8*>(lib_allocate_highest(0x20080, 0));
 
     if (unk2c0)
     {
@@ -626,46 +626,45 @@ LibClass172080::LibClass172080()
 
 /**
  * @brief Start a timed transition unless one is running: store its mode, duration and rate, and in mode 1 the step
- *        towards 208. When unkf9 is 1 it also starts the held object's own transition.
- * @param object Object to update.
+ *        towards 208. When style is 1 it also starts the held object's own transition.
  * @param mode Transition mode.
  * @param duration Duration.
  * @param rate Rate the step is derived from.
  */
-extern "C" void func_003F1160(LibClass172120* object, u8 mode, float duration, float rate)
+void LibScreenWarp::func_003F1160(u8 mode, float duration, float rate)
 {
-    if (!(object->unkc8 <= 0.0f && object->unkcc <= 0.0f))
+    if (!(unkc8 <= 0.0f && unkcc <= 0.0f))
     {
         return;
     }
 
-    object->unkfa = mode;
-    object->unkd0 = duration;
-    object->unkd4 = rate;
-    object->unkc8 = 1e-05f;
-    object->unkcc = 1e-05f;
+    unkfa = mode;
+    unkd0 = duration;
+    unkd4 = rate;
+    unkc8 = 1e-05f;
+    unkcc = 1e-05f;
 
     if (mode == 1)
     {
-        object->unkdc = (208.0f - object->unkc4) / duration;
+        unkdc = (208.0f - unkc4) / duration;
     }
 
-    if (object->unkf9 == 1)
+    if (style == 1)
     {
-        object->unkc0 = 1.0f;
-        LibClass172080* target = static_cast<LibClass172080*>(object->held);
+        unkc0 = 1.0f;
+        LibExpandingRings* target = static_cast<LibExpandingRings*>(held);
 
         if (target)
         {
             target->unk2c4_0 = 1;
             target->unk2ac = duration;
             target->unk2b0 = 0;
-            target->unk2b8 = g_frame_ticks;
+            target->frame_step = g_frame_ticks;
             target->unk2bc = 0xF6;
         }
     }
 
-    object->unkd8 = -object->unkc0 / object->unkd4;
+    unkd8 = -unkc0 / unkd4;
 }
 
 /** GS A+D packet that flushes the texture cache and sets context 2's texture, blend and test state. */
@@ -677,11 +676,10 @@ struct LibTextureStatePacket
 
 /**
  * @brief Add the texture state packet to the region's packet: TEXFLUSH, TEXCLUT, TEX1_2, ALPHA_2, TEST_2 and TEXA.
- * @param object Region whose packet to extend.
  */
-extern "C" void func_003F1250(LibClipRegion* object)
+void LibClipRegion::func_003F1250()
 {
-    LibTextureStatePacket* state = reinterpret_cast<LibTextureStatePacket*>(resident_packet_reserve(object->packet, 7));
+    LibTextureStatePacket* state = reinterpret_cast<LibTextureStatePacket*>(resident_packet_reserve(packet, 7));
 
     if (state == 0)
     {
@@ -703,22 +701,21 @@ extern "C" void func_003F1250(LibClipRegion* object)
     state->registers[4].address = GS_REGISTER_TEST_2;
     state->registers[5].data = 0x8000008080ULL;
     state->registers[5].address = GS_REGISTER_TEXA;
-    resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(state + 1));
+    resident_packet_align_cursor(packet, reinterpret_cast<u8*>(state + 1));
 }
 
-/** Second entry of the ALPHA_2 table D_004ED320, which the original reads through its own label. */
-extern "C" u64 D_004ED328[];
+/** Second entry of the ALPHA_2 table g_blend_mode_alphas, which the original reads through its own label. */
+extern u64 g_additive_blend_alpha[];
 
 /**
  * @brief Draw the captured screen strips. In mode 1 each strip's upload chain is sent straight to the GIF and the
  *        strip is drawn flat; in mode 0 the uploads are chained, each strip is drawn as two quads warped by the
  *        unka0 grid, and then the display's second frame buffer is drawn back over the screen in 64x32 tiles.
- * @param object Object whose capture to draw.
  * @param mode 1 for the flat pass, 0 for the warped pass.
  */
-extern "C" void func_003F1330(LibClass172120* object, s32 mode)
+void LibScreenWarp::func_003F1330(s32 mode)
 {
-    u32 buffer = reinterpret_cast<u32>(object->unk9c) + 0x7F & ~0x7F;
+    u32 buffer = reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F;
     // TODO: The original converts the width to float and sign-extends the height at run time, so they're locals.
     s32 width = 0x200;
     s16 height = 0x1A0;
@@ -746,41 +743,41 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
         step = 0x40;
     }
 
-    for (s32 i = 0; i < object->unk100; i++)
+    for (s32 i = 0; i < this->unk100; i++)
     {
-        LibTextureRequest* request = reinterpret_cast<LibTextureRequest*>(buffer | 0x20000000);
+        LibImageInfo* request = reinterpret_cast<LibImageInfo*>(buffer | 0x20000000);
         u64* cursor;
 
-        if (((reinterpret_cast<u32>(object->chain_cursor) & 0x0FFFFFFF) - reinterpret_cast<u32>(object->chain)) >> 4 <
+        if (((reinterpret_cast<u32>(this->chain_cursor) & 0x0FFFFFFF) - reinterpret_cast<u32>(this->chain)) >> 4 <
             0x7E)
         {
             u64* packet = reinterpret_cast<u64*>(request + 1);
-            u32 qwords = request->size >> 4;
-            packet[4] = (packet[4] & ~(0x3FFFULL << 32)) | ((u64)object->unk104 >> 6) << 32;
+            u32 qwords = request->data_size >> 4;
+            packet[4] = (packet[4] & ~(0x3FFFULL << 32)) | ((u64)this->unk104 >> 6) << 32;
 
             if (mode)
             {
-                (object->chain_cursor++)->control =
+                (this->chain_cursor++)->control =
                     DMA_TAG(qwords + 7, DMA_TAG_ID_REF, reinterpret_cast<u32>(packet + 2) & 0x0FFFFFFF);
-                (object->chain_cursor++)->control = DMA_TAG_ID_END;
+                (this->chain_cursor++)->control = DMA_TAG_ID_END;
                 DmaChannel* dma = sceDmaGetChan(2);
                 dma->chcr.tag_transfer_enable = 0;
                 FlushCache(0);
-                sceDmaSend(dma, reinterpret_cast<void*>(reinterpret_cast<u32>(object->chain_cursor - 2) & 0x0FFFFFFF));
+                sceDmaSend(dma, reinterpret_cast<void*>(reinterpret_cast<u32>(this->chain_cursor - 2) & 0x0FFFFFFF));
             }
             else
             {
-                (object->chain_cursor++)->control =
+                (this->chain_cursor++)->control =
                     DMA_TAG(qwords + 8, DMA_TAG_ID_REF, reinterpret_cast<u32>(packet) & 0x0FFFFFFF);
             }
         }
 
-        resident_packet_add_register(object->packet, GS_REGISTER_TEXFLUSH, 0);
-        resident_packet_set_tex0_2(object->packet, g_texture_cache->entries[g_texture_cache->slot_entries[0x3F]].tex0);
+        resident_packet_add_register(this->packet, GS_REGISTER_TEXFLUSH, 0);
+        resident_packet_set_tex0_2(this->packet, g_texture_cache->entries[g_texture_cache->slot_entries[0x3F]].tex0);
 
         if (mode)
         {
-            cursor = reinterpret_cast<u64*>(resident_packet_reserve(object->packet, 4));
+            cursor = reinterpret_cast<u64*>(resident_packet_reserve(this->packet, 4));
 
             if (!cursor)
             {
@@ -796,20 +793,20 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
             cursor++;
             *cursor++ = 0;
             *cursor++ = ((s64)(bounds.top << 4) << 16 | ((bounds.left + i * step) << 4)) |
-                        (s64)(D_001B6694 - 1 - (s32)object->unke0) << 32;
+                        (s64)(g_screen_overlay_depth - 1 - (s32)this->unke0) << 32;
             *cursor++ = (s64)(s32)(request->width << 4 | (u16)request->height << 20);
             *cursor++ = ((s64)((strip_height + bounds.top) << 4) << 16 | ((bounds.left + (i + 1) * step) << 4)) |
-                        (s64)(D_001B6694 - 1 - (s32)object->unke0) << 32;
-            resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(cursor));
+                        (s64)(g_screen_overlay_depth - 1 - (s32)this->unke0) << 32;
+            resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(cursor));
             sceGsSyncPath(0, 0);
-            resident_packet_send(object->packet);
+            resident_packet_send(this->packet);
             sceGsSyncPath(0, 0);
         }
         else
         {
             for (s32 j = 0; j < 2; j++)
             {
-                LibClass172120Entry* points = &object->unka0[i * 4 + j * 2];
+                LibScreenGridPoint* points = &this->unka0[i * 4 + j * 2];
                 float max_x;
                 float left = points[0].x;
                 max_x = ee_max(left, points[1].x);
@@ -841,7 +838,7 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
                         continue;
                     }
 
-                    cursor = reinterpret_cast<u64*>(resident_packet_reserve(object->packet, 5));
+                    cursor = reinterpret_cast<u64*>(resident_packet_reserve(this->packet, 5));
 
                     if (!cursor)
                     {
@@ -859,56 +856,56 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
                     reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register6 = GIF_REGISTER_UV;
                     reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register7 = GIF_REGISTER_XYZ2;
                     cursor++;
-                    *cursor++ = (s64)(s32)((s32)(((u32)object->unkc4 & 0xFFFF) << 20) | (j * request->width / 2) << 4);
+                    *cursor++ = (s64)(s32)((s32)(((u32)this->unkc4 & 0xFFFF) << 20) | (j * request->width / 2) << 4);
                     *cursor++ = (s64)(s32)(u16)(u32)points[0].x | (u64)((u32)points[0].y & 0xFFFF) << 16 |
-                                (s64)(D_001B6694 - 1 - (s32)object->unke0) << 32;
-                    *cursor++ = (s64)(s32)((s32)(((u16)request->height - ((u32)object->unkc4 & 0xFFFF)) << 20) |
+                                (s64)(g_screen_overlay_depth - 1 - (s32)this->unke0) << 32;
+                    *cursor++ = (s64)(s32)((s32)(((u16)request->height - ((u32)this->unkc4 & 0xFFFF)) << 20) |
                                            (j * request->width / 2) << 4);
                     *cursor++ = (s64)(s32)(u16)(u32)points[1].x | (u64)((u32)points[1].y & 0xFFFF) << 16 |
-                                (s64)(D_001B6694 - 1 - (s32)object->unke0) << 32;
+                                (s64)(g_screen_overlay_depth - 1 - (s32)this->unke0) << 32;
                     *cursor++ =
-                        (s64)(s32)((s32)(((u32)object->unkc4 & 0xFFFF) << 20) | ((j + 1) * request->width / 2) << 4);
+                        (s64)(s32)((s32)(((u32)this->unkc4 & 0xFFFF) << 20) | ((j + 1) * request->width / 2) << 4);
                     *cursor++ = (s64)(s32)(u16)(u32)points[2].x | (u64)((u32)points[2].y & 0xFFFF) << 16 |
-                                (s64)(D_001B6694 - 1 - (s32)object->unke0) << 32;
-                    *cursor++ = (s64)(s32)((s32)(((u16)request->height - ((u32)object->unkc4 & 0xFFFF)) << 20) |
+                                (s64)(g_screen_overlay_depth - 1 - (s32)this->unke0) << 32;
+                    *cursor++ = (s64)(s32)((s32)(((u16)request->height - ((u32)this->unkc4 & 0xFFFF)) << 20) |
                                            ((j + 1) * request->width / 2) << 4);
                     *cursor++ = (s64)(s32)(u16)(u32)points[3].x | (u64)((u32)points[3].y & 0xFFFF) << 16 |
-                                (s64)(D_001B6694 - 1 - (s32)object->unke0) << 32;
-                    resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(cursor));
+                                (s64)(g_screen_overlay_depth - 1 - (s32)this->unke0) << 32;
+                    resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(cursor));
                 }
             }
 
-            cursor = reinterpret_cast<u64*>(resident_packet_reserve(object->packet, 0));
+            cursor = reinterpret_cast<u64*>(resident_packet_reserve(this->packet, 0));
 
             if (!cursor)
             {
                 return;
             }
 
-            if (reinterpret_cast<u8*>(cursor) != reinterpret_cast<u8*>(object->unkf0) + 0x10)
+            if (reinterpret_cast<u8*>(cursor) != reinterpret_cast<u8*>(this->unkf0) + 0x10)
             {
                 *cursor++ = GIF_TAG_EOP;
                 *cursor++ = 0;
-                resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(cursor));
-                u32 start = reinterpret_cast<u32>(object->packet_start) & 0x0FFFFFFF;
+                resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(cursor));
+                u32 start = reinterpret_cast<u32>(this->packet_start) & 0x0FFFFFFF;
                 s32 qwords = ((reinterpret_cast<u32>(cursor) & 0x0FFFFFFF) - start) >> 4;
                 u64 address = (u64)start << 32;
-                (object->chain_cursor++)->control = (s64)qwords | DMA_TAG_ID_REF | address;
-                *object->unkec = VIF_DIRECTHL(qwords - 1);
-                object->packet_start = cursor;
-                object->unkf0 = reinterpret_cast<u32*>(cursor);
+                (this->chain_cursor++)->control = (s64)qwords | DMA_TAG_ID_REF | address;
+                *this->unkec = VIF_DIRECTHL(qwords - 1);
+                this->packet_start = cursor;
+                this->unkf0 = reinterpret_cast<u32*>(cursor);
                 *cursor = 0;
-                *object->unkf0 = 0x11000000;
+                *this->unkf0 = 0x11000000;
                 cursor++;
                 *cursor = 0;
                 *reinterpret_cast<u32*>(cursor) = 0x06008000;
-                object->unkec = reinterpret_cast<u32*>(cursor) + 1;
+                this->unkec = reinterpret_cast<u32*>(cursor) + 1;
                 cursor++;
-                resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(cursor));
+                resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(cursor));
             }
         }
 
-        buffer += object->unkfc & ~0xF;
+        buffer += this->unkfc & ~0xF;
     }
 
     if (mode)
@@ -916,23 +913,23 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
         return;
     }
 
-    LibPacketBuffer* packet = object->packet;
+    LibPacketBuffer* packet = this->packet;
     packet->unk15 = 1;
     u32 color;
 
-    if (object->unkf9 == 0)
+    if (this->style == 0)
     {
-        resident_packet_set_alpha_2(object->packet, D_004ED330[0]);
-        color = (u32)(128.0f * object->unkc0) << 24 | 0x848484;
+        resident_packet_set_alpha_2(this->packet, g_normal_blend_alpha[0]);
+        color = (u32)(128.0f * this->unkc0) << 24 | 0x848484;
     }
     else
     {
-        u64 alpha = D_004ED328[0];
-        resident_packet_set_alpha_2(object->packet, alpha);
-        color = (u32)(128.0f * object->unkc0) << 24 | 0x808080;
+        u64 alpha = g_additive_blend_alpha[0];
+        resident_packet_set_alpha_2(this->packet, alpha);
+        color = (u32)(128.0f * this->unkc0) << 24 | 0x808080;
     }
 
-    u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(object->packet, 8));
+    u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(this->packet, 8));
 
     if (!cursor)
     {
@@ -956,7 +953,7 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
     *cursor++ = GS_REGISTER_TEST_2;
     *cursor++ = 0x60;
     *cursor++ = GS_REGISTER_TEXA;
-    resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(cursor));
+    resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(cursor));
     s32 texture = g_display->buffers[1].environment.context1.frame.base_pointer << 5;
     LibScreenBounds screen;
     lib_screen_bounds(&screen, g_display);
@@ -970,7 +967,7 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
     {
         for (float x = 0.0f; x < 640.0f; x += 64.0f)
         {
-            cursor = reinterpret_cast<u64*>(resident_packet_reserve(object->packet, 4));
+            cursor = reinterpret_cast<u64*>(resident_packet_reserve(this->packet, 4));
 
             if (!cursor)
             {
@@ -988,15 +985,15 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
             cursor++;
             *cursor++ = (s64)texture | (0x58104000 | 5ULL << 32);
             *cursor++ = 0;
-            *cursor++ = (s64)(D_001B6694 - (s32)object->unke0) << 32 |
+            *cursor++ = (s64)(g_screen_overlay_depth - (s32)this->unke0) << 32 |
                         ((s64)(s32)(16.0f * (screen.left + x * scale_x)) |
                          (s64)(s32)(16.0f * (screen.top + y * scale_y / fields)) << 16);
             *cursor++ = 0x02000400;
-            *cursor++ = (s64)(D_001B6694 - (s32)object->unke0) << 32 |
+            *cursor++ = (s64)(g_screen_overlay_depth - (s32)this->unke0) << 32 |
                         ((s64)(s32)(16.0f * (screen.left + (64.0f + x) * scale_x)) |
                          (s64)(s32)(16.0f * (screen.top + (32.0f + y) * scale_y / fields)) << 16);
             *cursor++ = 0;
-            resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(cursor));
+            resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(cursor));
             texture += page_step;
         }
     }
@@ -1006,7 +1003,7 @@ extern "C" void func_003F1330(LibClass172120* object, s32 mode)
  * @brief Start the object's DMA chain on channel 1 (VIF1).
  * @param channel DMA channel; unused.
  */
-void LibClass172120::submit_dma(u32 channel)
+void LibScreenWarp::submit_dma(u32 channel)
 {
     dma_pending = 1;
     *D1_QWC = 0;
@@ -1019,13 +1016,13 @@ void LibClass172120::submit_dma(u32 channel)
  * @brief Finish the object's packet.
  * @param channel DMA channel; unused.
  */
-void LibClass172120::complete_dma(u32 channel)
+void LibScreenWarp::complete_dma(u32 channel)
 {
     lib_finish_packet(this);
 }
 
 /** @brief Queue this object's DMA submission on the VIF1 queue. */
-void LibClass172120::render()
+void LibScreenWarp::render()
 {
     resident_dma_queue_push(g_vif1_dma_queue, this);
 }
@@ -1038,9 +1035,9 @@ void LibClass172120::render()
  * @param matrix View matrix; unused.
  * @param context Packet building context; unused.
  */
-void LibClass172120::build_packet(const void* matrix, void* context)
+void LibScreenWarp::build_packet(const void* matrix, void* context)
 {
-    unk63 = 0;
+    packet_built = 0;
     dma_pending = 0;
 
     if (unkf8 < 2 || unkf8 == 3)
@@ -1080,7 +1077,7 @@ void LibClass172120::build_packet(const void* matrix, void* context)
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
     LibPacketBuffer* buffer = packet;
     buffer->unk15 = 1;
-    u64 alpha = D_004ED330[0];
+    u64 alpha = g_normal_blend_alpha[0];
     resident_packet_set_alpha_2(packet, alpha);
     cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 5));
 
@@ -1101,7 +1098,7 @@ void LibClass172120::build_packet(const void* matrix, void* context)
     *cursor++ = 0x30000;
     *cursor++ = 0x48;
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
-    LibTextureRequest* request = reinterpret_cast<LibTextureRequest*>((reinterpret_cast<u32>(unk9c) + 0x7F) & ~0x7F);
+    LibImageInfo* request = reinterpret_cast<LibImageInfo*>((reinterpret_cast<u32>(unk9c) + 0x7F) & ~0x7F);
     LibTextureCache* cache = g_texture_cache;
     cache->stamp = 1;
     u32 texture = g_texture_cache->find_texture(request, 0x4A6F686E, 0x3F, 0x3F, 0, 1, 0);
@@ -1130,7 +1127,7 @@ void LibClass172120::build_packet(const void* matrix, void* context)
     }
 
     chain_cursor = reinterpret_cast<DmaSourceTag*>(reinterpret_cast<u32>(chain) | UNCACHED_SEGMENT);
-    LibCameraContext* screen = g_display;
+    LibDisplay* screen = g_display;
     s32 bounds[4];
     bounds[0] = 0x800 - screen->display_area.width / 2;
     bounds[1] = 0x800 - screen->display_area.height / 2;
@@ -1148,13 +1145,13 @@ void LibClass172120::build_packet(const void* matrix, void* context)
         float distance = x * x + y * y;
         distance = ee_sqrt_in_place(distance);
         distance *= unkb8;
-        float heading = func_00142148(y, x);
+        float heading = atan2f(y, x);
         float angle = heading + unkb0;
         float px = distance * lib_cosine(angle);
         float py = distance * lib_sine(angle);
         unka0[i * 2].x = 16.0f * (px + bounds[0]);
         unka0[i * 2].y = 16.0f * (py + bounds[1]);
-        heading = func_00142148(-y, x);
+        heading = atan2f(-y, x);
         float mirrored = heading + unkb0;
 
         if (angle < 0.0f && !(mirrored <= 0.0f))
@@ -1174,8 +1171,8 @@ void LibClass172120::build_packet(const void* matrix, void* context)
         x += 32.0f;
     }
 
-    func_003F1330(this, 0);
-    func_003F1250(reinterpret_cast<LibClipRegion*>(this));
+    func_003F1330(0);
+    reinterpret_cast<LibClipRegion*>(this)->func_003F1250();
     cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 0));
     *cursor++ = GIF_TAG_EOP;
     *cursor++ = 0;
@@ -1194,7 +1191,7 @@ void LibClass172120::build_packet(const void* matrix, void* context)
 
         if (unke4)
         {
-            unk63 = 1;
+            packet_built = 1;
         }
     }
 }
@@ -1212,14 +1209,7 @@ extern void* g_display_callbacks;
  * @param blue Blue component.
  * @param alpha Alpha component.
  */
-extern "C" void func_004DD310(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
-
-/**
- * @brief Make the renderer, its passes and the global display pointers draw on a display.
- * @param renderer Renderer.
- * @param display Display to draw on.
- */
-extern "C" void func_003F3EA0(LibRenderer* renderer, LibCameraContext* display);
+void lib_set_screen_clear_color(LibDisplay* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
 
 /**
  * @brief Halve a value in double precision.
@@ -1228,7 +1218,7 @@ extern "C" void func_003F3EA0(LibRenderer* renderer, LibCameraContext* display);
  */
 static float lib_transition_unused_scale(float value)
 {
-    // TODO: LibClass172120::update only gets its registers when an earlier function in this file has called a
+    // TODO: LibScreenWarp::update only gets its registers when an earlier function in this file has called a
     // two-argument double helper (MWCC keeps the helper's argument registers marked for the next fptodp call).
     // Nothing before update in the game does, so the original had one the linker removed; this stands in for it.
     return (float)(0.5 * value);
@@ -1239,7 +1229,7 @@ static float lib_transition_unused_scale(float value)
  *        switch to the transition's own display and textures once the capture is sent, and afterwards animate the
  *        sweep until the fades finish, when a remover object is queued.
  */
-void LibClass172120::update()
+void LibScreenWarp::update()
 {
     switch (unkf8)
     {
@@ -1247,7 +1237,7 @@ void LibClass172120::update()
     {
         unkf8 = 1;
 
-        switch (unkf9)
+        switch (style)
         {
         case 0:
             resident_sound_play(g_sound, 0x1B1, 0, 0, 0x7F, 0x40, 0);
@@ -1273,18 +1263,18 @@ void LibClass172120::update()
 
         for (s32 i = 0; i < unk100; i++)
         {
-            LibTextureRequest* request = reinterpret_cast<LibTextureRequest*>(buffer);
+            LibImageInfo* request = reinterpret_cast<LibImageInfo*>(buffer);
             u64* packet = reinterpret_cast<u64*>(buffer + 0x10);
             request->width = 0x40;
             request->height = 0x1A0;
             request->psm = 2;
-            request->size = unkfc - 0x90;
+            request->data_size = unkfc - 0x90;
             request->width_log2 = 6;
             request->height_log2 = 9;
-            memset_guess(packet, 0, 0x80);
+            memset(packet, 0, 0x80);
             reinterpret_cast<u32*>(packet)[0] = 0x11000000;
             reinterpret_cast<u32*>(packet)[2] = 0x06008000;
-            reinterpret_cast<u32*>(packet)[3] = VIF_DIRECTHL(((u32)(request->size + 0x80) >> 4) - 1);
+            reinterpret_cast<u32*>(packet)[3] = VIF_DIRECTHL(((u32)(request->data_size + 0x80) >> 4) - 1);
             packet[2] = GIF_TAG_NREG(1) | 4;
             reinterpret_cast<GsGifTag*>(packet + 2)->fields.register0 = GIF_REGISTER_AD;
             packet[4] = 0x2010000ULL << 32;
@@ -1298,7 +1288,7 @@ void LibClass172120::update()
             packet[14] = (s64)(s32)image_size | (0x8000 | 0x18000000ULL << 32);
             LibImageCapture* strip = new (0) LibImageCapture;
             strip->default_draw_bucket = 10;
-            strip->unk65 = 1;
+            strip->build_pass = 1;
             lib_image_capture_store(strip, reinterpret_cast<void*>(reinterpret_cast<u32>(packet + 16) & 0x0FFFFFFF),
                                     (u32)(g_display->vram_free_page << 13) >> 8, 8, 2, i * 0x40, 0, request->width, request->height);
             static_cast<LibRenderer*>(g_renderer)->append_node(strip, -1);
@@ -1317,28 +1307,28 @@ void LibClass172120::update()
 
         capture->remove_requested = 1;
         capture = 0;
-        func_004DBEE0(g_packet_queue, 0);
+        lib_packet_queue_sync(g_packet_queue, 0);
         FlushCache(0);
-        LibCameraContext* screen = display;
+        LibDisplay* screen = display;
         func_003F3F00(screen, 0);
         screen->set_scale(1, 0.8f, 1.8571428f, -1);
         screen->configure_screen(0, 1, 0, 0, 1, 0, 1, 1, 0x280, 0xE0);
         screen->configure_screen(1, 1, 0, 0, 1, 1, 0, 1, 0x280, 0xE0);
         screen->configure_screen(2, 0, 0, 0, 0, 0, 0, 0, 0x280, 0xE0);
         screen->configure_screen(3, 0, 0, 0, 0, 0, 0, 0, 0x280, 0xE0);
-        func_004DD310(screen, 0, 0, 0, 0, 0x80);
-        func_004DD310(screen, 1, 0, 0, 0, 0x80);
+        lib_set_screen_clear_color(screen, 0, 0, 0, 0, 0x80);
+        lib_set_screen_clear_color(screen, 1, 0, 0, 0, 0x80);
         screen->configure_buffers(0, 0x280, 0xE0, 2, 0x31);
         screen->configure_display(1, 0x280, 0xE0);
         screen->set_clear_color(0, 0, 0, 0x7F);
         LibDisplayArea* area = static_cast<LibDisplayArea*>(func_003F3EF0(screen));
         screen->set_screen_view(0, 0, 0, area->width, area->height);
         screen->set_screen_view(1, 0, 0, area->width, area->height);
-        func_004DBEE0(g_packet_queue, 0);
+        lib_packet_queue_sync(g_packet_queue, 0);
         lib_begin_frame_packet();
         g_display->wait_for_field(0);
         g_display = screen;
-        func_003F3EA0(static_cast<LibRenderer*>(g_renderer), screen);
+        static_cast<LibRenderer*>(g_renderer)->func_003F3EA0(screen);
         func_003F3E90(g_display_manager, (u32)screen);
         func_003F3E80(g_display_callbacks, (u32)screen);
         resident_input_attach_display(g_input_system, screen, 1);
@@ -1346,7 +1336,7 @@ void LibClass172120::update()
         func_003F3E60(g_vram_allocator, 0xFF700);
         display->refresh_scaled_packets();
         g_display->flip(0, g_packet_queue);
-        func_004DBEE0(g_packet_queue, 0);
+        lib_packet_queue_sync(g_packet_queue, 0);
         delete g_texture_cache;
         g_texture_cache = new (0) LibTextureCache(0x39000, 0x20);
 
@@ -1370,7 +1360,7 @@ void LibClass172120::update()
         static_cast<LibCamera*>(g_scene_camera)->update_projection();
         resident_packet_rewind(packet);
         packet->unk15 = 1;
-        resident_packet_set_alpha_2(packet, D_004ED320[0]);
+        resident_packet_set_alpha_2(packet, g_blend_mode_alphas[0]);
         u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 5));
 
         if (!cursor)
@@ -1393,14 +1383,14 @@ void LibClass172120::update()
         if (unk9c)
         {
             u32 address = g_texture_cache->find_texture(
-                reinterpret_cast<LibTextureRequest*>(reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F),
+                reinterpret_cast<LibImageInfo*>(reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F),
                 0x4A6F686E, 0x3F, 0x3F, 0, 0, 0);
 
             if (address < 2)
             {
                 g_texture_cache->release_unstamped();
                 address = g_texture_cache->find_texture(
-                    reinterpret_cast<LibTextureRequest*>(reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F),
+                    reinterpret_cast<LibImageInfo*>(reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F),
                     0x4A6F686E, 0x3F, 0x3F, 0, 0, 0);
 
             }
@@ -1449,7 +1439,7 @@ void LibClass172120::update()
         cursor[6] = g_display->get_depth_buffer(0) | 1ULL << 32;
         cursor[7] = GS_REGISTER_ZBUF_2;
         resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 8));
-        func_003F1330(this, 1);
+        func_003F1330(1);
 
         if (resident_get_system()->progressive)
         {
@@ -1479,7 +1469,7 @@ void LibClass172120::update()
         sceGsSyncPath(0, 0);
         unkf8 = 2;
 
-        if (unkf9 == 1 && held)
+        if (style == 1 && held)
         {
             static_cast<LibRenderer*>(g_renderer)->append_node(held, -1);
         }
@@ -1487,9 +1477,9 @@ void LibClass172120::update()
         break;
     }
     case 2:
-        if (unkf9 == 0)
+        if (style == 0)
         {
-            unkb0 += unkb4 * unke8;
+            unkb0 += unkb4 * frame_step;
 
             if (unkb0 > 6.2831855f)
             {
@@ -1498,18 +1488,18 @@ void LibClass172120::update()
 
             if (unkb4 < 0.1f)
             {
-                unkb4 += 0.0005f * unke8;
+                unkb4 += 0.0005f * frame_step;
             }
 
             if (unkb8 < 25.0f)
             {
-                unkb8 += unkbc * unke8;
-                unkbc += 0.006f * unke8;
+                unkb8 += unkbc * frame_step;
+                unkbc += 0.006f * frame_step;
             }
 
             if (unkfa == 1 && unkc8 > 0.0f)
             {
-                unkc4 += unkdc * unke8;
+                unkc4 += unkdc * frame_step;
 
                 if (unkc4 > 208.0f)
                 {
@@ -1533,26 +1523,26 @@ void LibClass172120::update()
 
             if (unkcc <= 0.0f && unkc0 < 1.24f)
             {
-                unkc0 += (float)(0.09 * unke8);
+                unkc0 += (float)(0.09 * frame_step);
             }
         }
         else
         {
             if (unkb8 < 10.0f)
             {
-                unkb8 += 0.001f * unke8;
+                unkb8 += 0.001f * frame_step;
             }
 
             if (unkcc <= 0.0f && unkc0 < 1.0f)
             {
-                unkc0 += 0.005f * unke8;
+                unkc0 += 0.005f * frame_step;
             }
         }
 
         if (unkcc > 0.0f && !(unkd4 <= unkcc))
         {
-            unkc0 += unkd8 * unke8;
-            unkcc += unke8;
+            unkc0 += unkd8 * frame_step;
+            unkcc += frame_step;
 
             if (unkd4 <= unkcc)
             {
@@ -1567,7 +1557,7 @@ void LibClass172120::update()
 
         if (unkc8 > 0.0f && !(unkd0 <= unkc8))
         {
-            unkc8 += unke8;
+            unkc8 += frame_step;
         }
 
         if (unkc8 > 0.0f && unkcc > 0.0f && unkd4 <= unkcc)
@@ -1605,42 +1595,41 @@ void LibClass172120::update()
     }
 }
 
-extern "C" void func_003F3E60(void* object, u32 value)
+void func_003F3E60(void* object, u32 value)
 {
     *(u32*)((u8*)object + 0x14) = value;
 }
 
-extern "C" u32 func_003F3E70(const void* object)
+u32 func_003F3E70(const void* object)
 {
     return *(const u32*)((const u8*)object + 0x3C78);
 }
 
-extern "C" void func_003F3E80(void* object, u32 value)
+void func_003F3E80(void* object, u32 value)
 {
     *(u32*)((u8*)object + 0x4) = value;
 }
 
-extern "C" void func_003F3E90(void* object, u32 value)
+void func_003F3E90(void* object, u32 value)
 {
     *(u32*)((u8*)object + 0x8C) = value;
 }
 
 /**
  * @brief Make the renderer, its passes and the global display pointers draw on a display.
- * @param renderer Renderer.
  * @param display Display to draw on.
  */
-extern "C" void func_003F3EA0(LibRenderer* renderer, LibCameraContext* display)
+void LibRenderer::func_003F3EA0(LibDisplay* display)
 {
-    renderer->set_display(display);
+    set_display(display);
 }
 
-extern "C" void* func_003F3EF0(void* object)
+void* func_003F3EF0(void* object)
 {
     return (u8*)object + 0x3C60;
 }
 
-extern "C" void func_003F3F00(void* object, u32 value)
+void func_003F3F00(void* object, u32 value)
 {
     *(u32*)((u8*)object + 0x3C7C) = value;
 }
@@ -1648,7 +1637,7 @@ extern "C" void func_003F3F00(void* object, u32 value)
 #define LIB_CLASS_172120_TEXTURE_TAG 0x4A6F686E
 
 /** @brief Release the class's texture and its buffers. */
-LibClass172120::~LibClass172120()
+LibScreenWarp::~LibScreenWarp()
 {
     g_texture_cache->release_texture(LIB_CLASS_172120_TEXTURE_TAG, 0x3F);
     ::operator delete(unk9c);
@@ -1661,7 +1650,7 @@ LibClass172120::~LibClass172120()
 }
 
 /** @brief Set up the transform, its packet buffer, entry array and own display, with the transition idle. */
-LibClass172120::LibClass172120()
+LibScreenWarp::LibScreenWarp()
 {
     unk9c = 0;
     display = 0;
@@ -1671,9 +1660,9 @@ LibClass172120::LibClass172120()
     unkec = 0;
     unkf8 = 0;
     unk104 = 0;
-    unke8 = g_frame_ticks;
+    frame_step = g_frame_ticks;
     unke0 = 0x100;
-    unk65 = 0;
+    build_pass = 0;
     draw_flags = 0x400;
     LibVector4 origin;
     origin.w = 1.0f;
@@ -1695,11 +1684,11 @@ LibClass172120::LibClass172120()
     unkb4 = 0.01f;
     unkc8 = 0.0f;
     unkcc = 0.0f;
-    unkf9 = 0;
+    style = 0;
     static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = 0;
     packet = new (0) LibPacketBuffer(0x400);
-    unka0 = new (0) LibClass172120Entry[(unk100 * 2 + 1) * 2];
-    display = new (0) LibCameraContext;
+    unka0 = new (0) LibScreenGridPoint[(unk100 * 2 + 1) * 2];
+    display = new (0) LibDisplay;
 
     if (display)
     {
@@ -1723,7 +1712,7 @@ void LibClass171FD0::update()
 }
 
 /** @brief Destroy the transform, then the held object. */
-void LibClass172120::destroy()
+void LibScreenWarp::destroy()
 {
     LibTransformOwner::destroy();
 
@@ -1773,7 +1762,7 @@ void LibTransformOwner::build_packet(const void* matrix, void* context)
 }
 
 /** @brief Delete the extra buffer. */
-LibClass172080::~LibClass172080()
+LibExpandingRings::~LibExpandingRings()
 {
     if (unk2c0)
     {
@@ -1782,13 +1771,13 @@ LibClass172080::~LibClass172080()
 }
 
 /** @brief Update through the base. */
-void LibClass172080::update()
+void LibExpandingRings::update()
 {
-    LibClass1748D0::update();
+    LibPacketTransform::update();
 }
 
 /** @brief Draw in bucket 8. */
-void LibClass1748D0::set_default_draw_bucket()
+void LibPacketTransform::set_default_draw_bucket()
 {
     draw_bucket = 8;
 }
@@ -1833,13 +1822,13 @@ const LibVector4* LibTransform::get_offset_scale() const
  * @brief Report the list kind used when registration requests the default.
  * @return Always 14.
  */
-s32 LibClass172120::get_default_list_kind()
+s32 LibScreenWarp::get_default_list_kind()
 {
     return 14;
 }
 
 /** @brief Use draw bucket 7. */
-void LibClass172120::set_default_draw_bucket()
+void LibScreenWarp::set_default_draw_bucket()
 {
     draw_bucket = 7;
 }
@@ -1849,7 +1838,7 @@ void LibClass172120::set_default_draw_bucket()
  * @brief Return a bounding sphere that covers everything.
  * @return Sphere at the origin with a huge radius.
  */
-const LibVector4* LibClass172120::get_bounding_sphere()
+const LibVector4* LibScreenWarp::get_bounding_sphere()
 {
     s32 stack[4];
     stack[0] = 0;

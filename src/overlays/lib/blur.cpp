@@ -162,9 +162,9 @@ void LibClass1727E0::build_packet(const void* matrix, void* context)
     {
         if (unk98)
         {
-            LibTextureRequest request;
+            LibImageInfo request;
             request.psm = psm;
-            request.size = (unk9d == 0 ? 4 : 2) * ((1 << width_log2) * (1 << height_log2));
+            request.data_size = (unk9d == 0 ? 4 : 2) * ((1 << width_log2) * (1 << height_log2));
             request.width = 1 << width_log2;
             request.height = 1 << height_log2;
             request.width_log2 = width_log2;
@@ -286,8 +286,8 @@ void LibClass1727E0::build_packet(const void* matrix, void* context)
     *cursor = 0;
     reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register0 = GIF_REGISTER_AD;
     cursor++;
-    u32 base = (u32)(func_004DBC70(display) << 13) >> 8;
-    *cursor++ = (s64)(s32)(area->unk10 << 20 | (base | (area->width / 64) << 14) | 0x28000000) | (0x8000ULL << 16 | 6ULL << 32);
+    u32 base = (u32)(display->func_004DBC70() << 13) >> 8;
+    *cursor++ = (s64)(s32)(area->pixel_format << 20 | (base | (area->width / 64) << 14) | 0x28000000) | (0x8000ULL << 16 | 6ULL << 32);
     *cursor++ = GS_REGISTER_TEX0_1;
     *cursor++ = unkb4;
     *cursor++ = GS_REGISTER_RGBAQ;
@@ -326,11 +326,11 @@ void LibClass1727E0::build_packet(const void* matrix, void* context)
     cursor++;
     *cursor++ = 0;
     *cursor++ = GS_REGISTER_TEXFLUSH;
-    *cursor++ = func_004DBCA0(display, 0);
+    *cursor++ = display->func_004DBCA0(0);
     *cursor++ = GS_REGISTER_FRAME_1;
-    *cursor++ = func_004DBCA0(display, 2);
+    *cursor++ = display->func_004DBCA0(2);
     *cursor++ = GS_REGISTER_XYOFFSET_1;
-    *cursor++ = func_004DBCA0(display, 3);
+    *cursor++ = display->func_004DBCA0(3);
     *cursor++ = GS_REGISTER_SCISSOR_1;
     *cursor++ = (s64)(s32)(vram_address >> 6) | ((u64)height_log2 << 30 | (u32)(width_log2 << 26 | (((1 << width_log2) / 64) << 14 | psm << 20)) | 4ULL << 32);
     *cursor++ = GS_REGISTER_TEX0_1;
@@ -382,30 +382,29 @@ void LibClass1727E0::build_packet(const void* matrix, void* context)
     *cursor = 0;
     reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register0 = GIF_REGISTER_AD;
     cursor++;
-    *cursor++ = func_004DBCA0(display, 4);
+    *cursor++ = display->func_004DBCA0(4);
     *cursor++ = GS_REGISTER_TEST_1;
-    *cursor++ = func_004DBCA0(display, 1);
+    *cursor++ = display->func_004DBCA0(1);
     *cursor++ = GS_REGISTER_ZBUF_1;
     *cursor++ = 0xFFFFFFFF0ULL;
     *cursor++ = GS_REGISTER_CLAMP_1;
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
     packet_quadwords = resident_packet_end_unmask_path3(packet);
     *direct = VIF_DIRECTHL(packet_quadwords - 2);
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /**
  * @brief Allocate VRAM for a power-of-two image and record its size, slot and address.
- * @param object Object to set up.
  * @param width_log2 Image width, as a power of two.
  * @param height_log2 Image height, as a power of two.
  */
-void func_004209C0(LibClass1727E0* object, s32 width_log2, s32 height_log2)
+void LibClass1727E0::func_004209C0(s32 width_log2, s32 height_log2)
 {
-    object->width_log2 = width_log2;
-    object->height_log2 = height_log2;
-    object->vram_slot = func_004DCA70(g_vram_allocator, (1 << width_log2) * (1 << height_log2), 0x800, -1);
-    object->vram_address = (g_vram_allocator->unk04[object->vram_slot] & 0x3FFF) << 6;
+    this->width_log2 = width_log2;
+    this->height_log2 = height_log2;
+    vram_slot = g_vram_allocator->func_004DCA70((1 << width_log2) * (1 << height_log2), 0x800, -1);
+    vram_address = (g_vram_allocator->unk04[vram_slot] & 0x3FFF) << 6;
 }
 
 /** @brief Delete the packet and destroy the object. */
@@ -424,7 +423,7 @@ LibClass1727E0::LibClass1727E0()
     unk99 = 1;
     unk9a = 1;
     unk9d = 0;
-    unk65 = 0;
+    build_pass = 0;
     set_type_id(0xF00);
     set_draw_flags(LIB_DRAW_FLAG_0400);
     packet = new (0) LibPacketBuffer(0x400);

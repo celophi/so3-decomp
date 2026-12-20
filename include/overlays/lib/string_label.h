@@ -6,23 +6,9 @@
 #include "overlays/lib/draw_widget.h"
 #include "overlays/lib/image_animation.h"
 
-#ifdef __cplusplus
-class ItemCreationClass175110;
-class LibClass175170;
+class LibImageWidget;
+class LibPageWaitIcon;
 struct LibStringLabel;
-#else
-typedef struct ItemCreationClass175110 ItemCreationClass175110;
-typedef struct LibClass175170 LibClass175170;
-typedef struct LibStringLabel LibStringLabel;
-#endif
-
-#ifdef __cplusplus
-typedef ItemCreationClass175110 LibClass175110;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Refresh the record widget and return its measured bounds.
@@ -37,12 +23,6 @@ LibTextExtent* func_00467950(LibStringLabel* object);
  * @return Converted glyph count.
  */
 s32 func_004679B0(LibStringLabel* object);
-#ifdef __cplusplus
-}
-#endif
-
-extern "C" s32 func_00468230(LibClass175170* object, float x, float y);
-#ifdef __cplusplus
 
 /**
  * @brief Draw an image animation's current frame into a packet.
@@ -53,60 +33,87 @@ extern "C" s32 func_00468230(LibClass175170* object, float x, float y);
  * @param scale Scale.
  * @param flag Draw flag.
  */
-/** Partial Lib widget with vtable D_175170 in main data. */
-class LibClass175170 : public LibWidget
+/**
+ * Icon a message window shows while it waits for confirm: a centre image with two trails of ten cells orbiting it,
+ * fading in and out. Vtable D_175170 in main data.
+ */
+class LibPageWaitIcon : public LibWidget
 {
 public:
-    inline LibClass175170();
+    inline LibPageWaitIcon();
 
     /** @brief Refresh the widget's drawing state. */
-    virtual void func_00413D20();
+    virtual void update_widget();
 
     /** @brief Draw the widget. */
     virtual void draw();
 
-    virtual ~LibClass175170();
+    virtual ~LibPageWaitIcon();
+
+    /**
+     * @brief Place the widget and set up its animations: the main one from display chunk 0x43, then two rows of ten
+     *        cells from chunk 0x44 in the two row colors.
+     * @param x Horizontal position.
+     * @param y Vertical position.
+     * @return 1 on success, 0 when the drawing storage can't be allocated.
+     */
+    s32 init(float x, float y);
 
     LibStorageBlock0C unk40;
     u8 unk4c[4];
-    LibImageAnimation unk50;
+    LibImageAnimation centre;
     LibImageAnimation cells[2][10];
-    float unk884;
-    float unk888;
-    s32 unk88c;
-    s32 unk890;
-    u8 unk894;
+    float orbit_angle;
+    float trail_scale;
+    s32 fading_out;
+    s32 fade_state;
+    u8 shown;
 };
 
-/** Partial widget with resident vtable at 0x175110. */
-class ItemCreationClass175110 : public LibWidget
+/** Widget that plays an image animation, from a display chunk or from an image source, with vtable D_175110 in main data. */
+class LibImageWidget : public LibWidget
 {
 public:
     /** @brief Initialize the owned storage and drawing state for kind 7. */
-    ItemCreationClass175110()
+    LibImageWidget()
     {
-        unk38 = 7;
+        kind = 7;
     }
 
-    virtual ~ItemCreationClass175110();
+    virtual ~LibImageWidget();
 
     /** @brief Refresh the resource drawing state. */
-    virtual void func_00413D20();
+    virtual void update_widget();
 
     /** @brief Draw the resource widget. */
     virtual void draw();
 
     LibStorageBlock0C unk40;
     u8 unk4c[4];
-    LibImageAnimation unk50;
-    void* unkb4;
-    LibImageFormat unkb8;
-    s32 unkc0;
-    u32 unkc4;
-    u8 unkc8;
-    u8 unkc9;
+    LibImageAnimation animation;
+    void* source;
+    LibImageFormat format;
+    s32 display_chunk;
+    u32 start_frame;
+    u8 paused;
+    u8 reload_pending;
     u8 unkca[2];
 };
+
+/**
+ * @brief Set the animated image widget up: its position, drawing storage, resource and image format.
+ * @param object Widget to set up.
+ * @param resource Resource identifier, or negative for none.
+ * @param source Image source, or null.
+ * @param format Image format to copy, or null to keep the widget's.
+ * @param start_frame Frame the animation starts from.
+ * @param paused Nonzero to hold the animation on its first frame.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ * @return One on success, or zero when the drawing storage can't be allocated.
+ */
+s32 lib_image_widget_init(LibImageWidget* object, s32 resource, void* source, const LibImageFormat* format, u32 start_frame,
+                          u8 paused, float x, float y);
 
 /** String-backed drawing widget with MAIN vtable at 0x175140. */
 struct LibStringLabel : public LibDrawWidget
@@ -114,7 +121,7 @@ struct LibStringLabel : public LibDrawWidget
     /** @brief Initialize the string-backed drawing widget. */
     LibStringLabel()
     {
-        unk38 = 14;
+        kind = 14;
     }
 
     /**
@@ -128,7 +135,7 @@ struct LibStringLabel : public LibDrawWidget
      */
     LibStringLabel(const char* value, u8 flag, float x, float y, float width, float height)
     {
-        unk38 = 14;
+        kind = 14;
         init_text_rectangle(x, y, width, height, value, flag);
     }
 
@@ -173,6 +180,5 @@ struct LibStringLabel : public LibDrawWidget
 
     const char* text;
 };
-#endif
 
 #endif

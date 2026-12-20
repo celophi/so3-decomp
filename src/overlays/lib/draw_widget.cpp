@@ -129,8 +129,8 @@ void LibDrawWidget::func_004624E0(LibDrawRecord* record)
     float offset_x = runtime->screen_offset_x;
     float scale_y = runtime->screen_scale_y;
     float offset_y = runtime->screen_offset_y;
-    float x = owner->translation.x + unk18.unk00 - unk78;
-    float y = owner->translation.y + unk18.unk04 - unk7c;
+    float x = owner->translation.x + rect.x - unk78;
+    float y = owner->translation.y + rect.y - unk7c;
     // TODO: Declared before they're assigned, top before right, for the target's register order; a guessed shape.
     s32 left;
     s32 top;
@@ -198,7 +198,7 @@ void LibDrawWidget::func_004624E0(LibDrawRecord* record)
     u32 fill = color | alpha_bits;
     offset = g_field_runtime->unk544;
     packet = reinterpret_cast<u64*>(unk60);
-    s32 depth = container->unka4;
+    s32 depth = container->depth;
     shadow_depth = depth + 4;
     s32 glyph_depth = depth + 5;
 
@@ -302,10 +302,10 @@ void LibDrawWidget::func_00462C70(LibDrawRecord* record)
     float x;
     float left = record->left;
     float scale_x = runtime->screen_scale_x;
-    float world_x = position.x + unk18.unk00 - unk78;
+    float world_x = position.x + rect.x - unk78;
     x = runtime->screen_offset_x + scale_x * (world_x + left);
     float step = (record->right - left) / (9.0f * (u32)record->glyph);
-    float world_y = position.y + unk18.unk04 - unk7c;
+    float world_y = position.y + rect.y - unk7c;
     float top = world_y + record->top;
     float alpha = (draw_alpha * lib_widget_container_alpha(container)) / 128.0f;
     u32 color = record->color;
@@ -319,7 +319,7 @@ void LibDrawWidget::func_00462C70(LibDrawRecord* record)
     u32 shadow = (color == 0 || !unkf9) ? 0 : alpha_bits | draw_color;
 
     u32 count = record->glyph;
-    s32 depth = lib_container_transform(container).unka4;
+    s32 depth = lib_container_transform(container).depth;
     u32 fill = color | alpha_bits;
     s32 shadow_depth = depth + 4;
     s32 glyph_depth = depth + 5;
@@ -416,11 +416,11 @@ void LibDrawWidget::func_00462FC0(LibDrawRecord* record)
         FieldRuntime* runtime = g_field_runtime;
         float alpha = (draw_alpha * lib_widget_container_alpha(owner)) / 128.0f;
         float scale_x = runtime->screen_scale_x;
-        float world_x = owner->translation.x + unk18.unk00 - unk78;
+        float world_x = owner->translation.x + rect.x - unk78;
         float x = runtime->screen_offset_x + scale_x * (pad + (world_x + record->left));
         float step = (12.0f + gap) * scale_x;
         float scale_y = runtime->screen_scale_y;
-        float world_y = owner->translation.y + unk18.unk04 - unk7c;
+        float world_y = owner->translation.y + rect.y - unk7c;
         top = world_y + record->top;
         float offset_y = runtime->screen_offset_y;
         s32 top_y = (s32)(offset_y + scale_y * (top - 12.0f));
@@ -443,7 +443,7 @@ void LibDrawWidget::func_00462FC0(LibDrawRecord* record)
         }
 
         color |= alpha_bits;
-        s32 depth = transform.unka4;
+        s32 depth = transform.depth;
         s32 shadow_depth = depth + 4;
         s32 glyph_depth = depth + 5;
         u64* packet = reinterpret_cast<u64*>(unk68);
@@ -534,7 +534,7 @@ void LibDrawWidget::align_records_vertically(LibDrawRecord* records, s32 count)
 {
     if (vertical_align != 0)
     {
-        float offset = unk18.unk0c - (pen_y - unk8c);
+        float offset = rect.height - (pen_y - unk8c);
 
         if (vertical_align == LIB_ALIGN_CENTER)
         {
@@ -565,7 +565,7 @@ void LibDrawWidget::func_004637A0(LibDrawRecord* records, s32 count)
 {
     if (horizontal_align != 0)
     {
-        float shift = unk18.unk08 - (pen_x - unk88 - unk90);
+        float shift = rect.width - (pen_x - unk88 - unk90);
 
         if (horizontal_align == 1)
         {
@@ -627,18 +627,15 @@ void LibDrawWidget::func_004637A0(LibDrawRecord* records, s32 count)
 /** "%d". */
 extern const char D_00505CF8[];
 
-extern "C" s32 func_00463C90(LibDrawWidget* widget, u16* codes, s32 id, u8 variant);
-
 /**
  * @brief Lay out the text for a 16-bit ID glyph by glyph.
- * @param widget Widget to lay out into.
  * @param id ID passed to the code lookup.
  * @param variant Second lookup argument.
  */
-extern "C" void func_00463C00(LibDrawWidget* widget, s32 id, u8 variant)
+void LibDrawWidget::func_00463C00(s32 id, u8 variant)
 {
     u16 codes[0x80];
-    s32 count = func_00463C90(widget, codes, id, variant);
+    s32 count = func_00463C90(codes, id, variant);
 
     if (count > 0)
     {
@@ -646,7 +643,7 @@ extern "C" void func_00463C00(LibDrawWidget* widget, s32 id, u8 variant)
 
         for (s32 i = 0; i < count; i++)
         {
-            widget->add_glyph(*code++);
+            add_glyph(*code++);
         }
     }
 }
@@ -681,13 +678,12 @@ static inline bool text_at_end(const u8* text)
 
 /**
  * @brief Convert the second text bank's text for an ID to glyph codes, with the item's count box appended on request.
- * @param widget Widget whose resource slot must be the bank's.
  * @param codes Receives the codes and a terminating zero.
  * @param id One-based text ID, below 0x2C0.
  * @param variant Whether to append the count box when func_0040B2F0 gives a count for the ID.
  * @return Number of codes written before the terminator, or zero.
  */
-extern "C" s32 func_00463C90(LibDrawWidget* widget, u16* codes, s32 id, u8 variant)
+s32 LibDrawWidget::func_00463C90(u16* codes, s32 id, u8 variant)
 {
     s32 count = 0;
     u16 index = id;
@@ -695,13 +691,13 @@ extern "C" s32 func_00463C90(LibDrawWidget* widget, u16* codes, s32 id, u8 varia
     if (text_id_valid(index, 0x2C0))
     {
         FieldRuntime* runtime = g_field_runtime;
-        LibManagedResourceSlot* slot = widget->resource_slot;
+        LibManagedResourceSlot* slot = this->resource_slot;
         // TODO: The game copies the runtime for the lookup here, as if through a 64-bit integer; this cast is my guess.
         FieldRuntime* owner = reinterpret_cast<FieldRuntime*>(static_cast<s64>(reinterpret_cast<s32>(runtime)));
 
         if (slot == &runtime->resource_slots[runtime->text_banks[1].resource_slot])
         {
-            u8* text = static_cast<u8*>(func_00465340(owner, slot->identifier, index + runtime->text_banks[1].base_key - 1));
+            u8* text = static_cast<u8*>(owner->func_00465340(slot->identifier, index + runtime->text_banks[1].base_key - 1));
 
             while (!text_at_end(text))
             {
@@ -740,14 +736,13 @@ extern "C" s32 func_00463C90(LibDrawWidget* widget, u16* codes, s32 id, u8 varia
 
 /**
  * @brief Lay out the text for a 16-bit ID glyph by glyph.
- * @param widget Widget to lay out into.
  * @param id ID passed to the code lookup.
  * @param variant Second lookup argument.
  */
-extern "C" void func_00463DD0(LibDrawWidget* widget, u16 id, s32 variant)
+void LibDrawWidget::layout_code(u16 id, s32 variant)
 {
     u16 codes[0x80];
-    s32 count = func_00463E60(widget, codes, id, variant);
+    s32 count = func_00463E60(codes, id, variant);
 
     if (count > 0)
     {
@@ -755,33 +750,32 @@ extern "C" void func_00463DD0(LibDrawWidget* widget, u16 id, s32 variant)
 
         for (s32 i = 0; i < count; i++)
         {
-            widget->add_glyph(*code++);
+            add_glyph(*code++);
         }
     }
 }
 
 /**
  * @brief Convert the first text bank's text for an ID to glyph codes, with a number appended when one is given.
- * @param widget Widget whose resource slot must be the bank's.
  * @param codes Receives the codes and a terminating zero.
  * @param id One-based text ID, below 0x2EF.
  * @param variant Number to append after a separator, or zero for none.
  * @return Number of codes written before the terminator, or zero.
  */
-extern "C" s32 func_00463E60(LibDrawWidget* widget, u16* codes, u16 id, s32 variant)
+s32 LibDrawWidget::func_00463E60(u16* codes, u16 id, s32 variant)
 {
     s32 count = 0;
 
     if (text_id_valid(id, 0x2EF))
     {
         FieldRuntime* runtime = g_field_runtime;
-        LibManagedResourceSlot* slot = widget->resource_slot;
+        LibManagedResourceSlot* slot = this->resource_slot;
         // TODO: The game copies the runtime for the lookup here, as if through a 64-bit integer; this cast is my guess.
         FieldRuntime* owner = reinterpret_cast<FieldRuntime*>(static_cast<s64>(reinterpret_cast<s32>(runtime)));
 
         if (slot == &runtime->resource_slots[runtime->text_banks[0].resource_slot])
         {
-            u8* text = static_cast<u8*>(func_00465340(owner, slot->identifier, id - 1 + runtime->text_banks[0].base_key));
+            u8* text = static_cast<u8*>(owner->func_00465340(slot->identifier, id - 1 + runtime->text_banks[0].base_key));
 
             while (!text_at_end(text))
             {
@@ -803,7 +797,7 @@ extern "C" s32 func_00463E60(LibDrawWidget* widget, u16* codes, u16 id, s32 vari
                 codes[1] = 0x1F;
                 count += 2;
                 codes += 2;
-                sprintf_guess(number, D_00505CF8, (u8)variant);
+                sprintf(number, D_00505CF8, (u8)variant);
 
                 for (char* cursor = number; *cursor; cursor++)
                 {
@@ -827,7 +821,7 @@ extern "C" s32 func_00463E60(LibDrawWidget* widget, u16* codes, u16 id, s32 vari
 void LibDrawWidget::add_text(const char* text)
 {
     u16 codes[0x80];
-    s32 count = func_00464040(this, codes, text);
+    s32 count = func_00464040(codes, text);
 
     if (count > 0)
     {
@@ -848,17 +842,16 @@ struct LibCharacterGlyph
 };
 
 /** Glyph codes for the punctuation in ASCII text, ending with a zero character. */
-extern "C" const LibCharacterGlyph D_004ED230[];
+extern const LibCharacterGlyph D_004ED230[];
 
 /**
  * @brief Convert ASCII and half-width katakana text to glyph codes. A '~' switches between hiragana and katakana;
  *        a following dakuten or handakuten mark is merged into the kana.
- * @param widget Widget the codes are for; unused.
  * @param codes Receives the glyph codes, ending with zero.
  * @param text Text to convert.
  * @return Number of glyphs written.
  */
-extern "C" s32 func_00464040(LibDrawWidget* widget, u16* codes, const char* text)
+s32 LibDrawWidget::func_00464040(u16* codes, const char* text)
 {
     s32 count = 0;
 
@@ -1004,7 +997,7 @@ extern "C" s32 func_00464040(LibDrawWidget* widget, u16* codes, const char* text
  * @param index One-based character slot, 1 through 10.
  * @return Name, or null for an out-of-range slot or with no name provider.
  */
-extern "C" char* func_004642E0(void* context, s32 index)
+char* func_004642E0(void* context, s32 index)
 {
     if (index <= 0 || index > 10)
     {
@@ -1048,7 +1041,7 @@ s32 LibDrawWidget::format_number_codes(u16* codes, s32 value)
     char text[32];
     s32 count = 0;
 
-    sprintf_guess(text, D_00505CF8, value);
+    sprintf(text, D_00505CF8, value);
 
     for (char* cursor = text;; count++)
     {
@@ -1268,10 +1261,10 @@ void LibDrawWidget::set_rectangle(float x, float y, float width, float height)
         height = LIB_DRAW_WIDGET_DEFAULT_EXTENT;
     }
 
-    unk18.unk00 = x;
-    unk18.unk04 = y;
-    unk18.unk08 = width;
-    unk18.unk0c = height;
+    rect.x = x;
+    rect.y = y;
+    rect.width = width;
+    rect.height = height;
 }
 
 /** @brief Hand the drawing storage to the resident release queue. */
@@ -1367,7 +1360,7 @@ LibDrawWidget::LibDrawWidget()
     extent.width = 0.0f;
     extent.unk04 = 0.0f;
     extent.unk00 = 0.0f;
-    unk38 = 10;
+    kind = 10;
     unkf8 = 0;
     unkf9 = 1;
     unkfa = 0;
@@ -1386,7 +1379,7 @@ LibDrawWidget::LibDrawWidget()
 }
 
 /** @brief Destroy the widget. */
-LibObject174F20::~LibObject174F20()
+LibNumberWidget::~LibNumberWidget()
 {
 }
 
@@ -1395,7 +1388,7 @@ LibObject174F20::~LibObject174F20()
  * @param object Numeric widget to measure.
  * @return Extent of the laid-out number.
  */
-LibTextExtent* func_00464C20(LibObject174F20* object)
+LibTextExtent* lib_measure_number_widget(LibNumberWidget* object)
 {
     LibDrawRecord records[0x40];
     object->begin_layout(records, 0.0f);
@@ -1406,15 +1399,15 @@ LibTextExtent* func_00464C20(LibObject174F20* object)
 }
 
 /** @brief Lay the number out in the scratchpad and draw it, once; the largest s32 means no number. */
-void LibObject174F20::draw()
+void LibNumberWidget::draw()
 {
     if (numeric_value == 0x7FFFFFFF)
     {
-        unk3b = 0;
+        packet_ready = 0;
         return;
     }
 
-    if (!unk3b)
+    if (!packet_ready)
     {
         lib_restore_texture_cache(static_cast<LibRenderer*>(g_renderer));
         LibDrawRecord* records = reinterpret_cast<LibDrawRecord*>(0x70000000);
@@ -1423,7 +1416,7 @@ void LibObject174F20::draw()
         func_004637A0(records, record_count);
         align_records_vertically(records, record_count);
         draw_records(records, record_count);
-        unk3b = 1;
+        packet_ready = 1;
     }
 }
 
@@ -1467,7 +1460,7 @@ typedef struct LibNumericResourceState
  * @param height Rectangle height.
  * @return One when initialization succeeds, otherwise zero.
  */
-extern "C" s32 lib_numeric_widget_init_rectangle(LibObject174F20* object, u32 value, s32 slot, u8 flag, float x, float y, float width, float height)
+s32 lib_numeric_widget_init_rectangle(LibNumberWidget* object, u32 value, s32 slot, u8 flag, float x, float y, float width, float height)
 {
     LibNumericResourceState* state = (LibNumericResourceState*)object;
     state->flag = flag;
@@ -1485,4 +1478,3 @@ extern "C" s32 lib_numeric_widget_init_rectangle(LibObject174F20* object, u32 va
     return 1;
 }
 
-extern "C" void* func_00465340(FieldRuntime* runtime, u32 slot_index, s32 key);

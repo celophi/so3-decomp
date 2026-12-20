@@ -4,41 +4,9 @@
 #include "types.h"
 #include "overlays/1067-00/object_lists.h"
 
-#ifdef __cplusplus
 class FieldObjectSlotOwner;
 class LibListObject;
-#else
-typedef struct FieldObjectSlotOwner FieldObjectSlotOwner;
-typedef struct LibListObject LibListObject;
-#endif
 
-#ifdef __cplusplus
-extern "C" {
-
-/**
- * @brief Detach and release every occupied object slot.
- * @param owner Slot owner.
- */
-void field_clear_object_slots(FieldObjectSlotOwner* owner);
-
-/**
- * @brief Register every occupied object slot with the Lib object list.
- * @param owner Slot owner.
- */
-void field_register_object_slots(FieldObjectSlotOwner* owner);
-
-/**
- * @brief Detach every occupied object slot from its current list.
- *
- * Keep the stored pointers and removal flags for later registration.
- * @param owner Slot owner.
- */
-void field_detach_object_slots(FieldObjectSlotOwner* owner);
-
-}
-#endif
-
-#ifdef __cplusplus
 /**
  * @brief Own up to 32 objects and release marked slots during list updates.
  *
@@ -66,7 +34,7 @@ public:
      */
     static void operator delete(void* object)
     {
-        func_004DB570(object);
+        lib_free(object);
     }
 
     /** @brief Clear all object slots and pending-removal flags. */
@@ -78,11 +46,44 @@ public:
     /** @brief Release objects marked for removal. */
     virtual void update();
 
+    /**
+     * @brief Detach and release every occupied object slot.
+     */
+    void clear_object_slots();
+
+    /**
+     * @brief Register every occupied object slot with the Lib object list.
+     */
+    void register_object_slots();
+
+    /**
+     * @brief Detach every occupied object slot from its current list.
+     *
+     * Keep the stored pointers and removal flags for later registration.
+     */
+    void detach_object_slots();
+
+    /**
+     * @brief Mark the first slot containing an object for deferred release.
+     *
+     * Marking a slot does not detach or release its object.
+     * @param object Object to mark.
+     */
+    void request_object_slot_removal(LibListObject* object);
+
+    /**
+     * @brief Store and register an object in the first vacant slot.
+     *
+     * A full owner leaves the object with the caller.
+     * @param object Object to store and register.
+     * @return True if a vacant slot was found; false when all slots are occupied.
+     */
+    bool add_object_slot(LibListObject* object);
+
     u8 unk14[4];
     LibListObject* objects[SLOT_COUNT];
     u8 pending_removal[SLOT_COUNT];
 };
-#endif
 
 /**
  * @brief Detach and release an object, then clear the stored pointer.

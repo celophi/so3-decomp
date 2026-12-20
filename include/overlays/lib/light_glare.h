@@ -5,8 +5,6 @@
 #include "overlays/lib/scene.h"
 #include "overlays/lib/image_capture.h"
 
-#ifdef __cplusplus
-
 /** Partial Lib object with vtable D_1728A0 in main data that owns an image capture. */
 class LibClass1728A0 : public LibListObject
 {
@@ -70,7 +68,7 @@ struct LibLightRay
 };
 
 /** Partial packet builder with vtable D_1728E0 in main data and an owned buffer. */
-class LibClass1728E0 : public LibClass1728C0
+class LibClass1728E0 : public LibPacketBuilder
 {
 public:
     /** @brief Construct the builder without a buffer. */
@@ -155,7 +153,7 @@ public:
 };
 
 /** Partial packet builder with vtable D_172900 in main data. */
-class LibClass172900 : public LibClass1728C0
+class LibClass172900 : public LibPacketBuilder
 {
 public:
     /** @brief Start with five segments. */
@@ -196,7 +194,7 @@ public:
 };
 
 /** Partial packet builder with vtable D_172920 in main data. */
-class LibClass172920 : public LibClass1728C0
+class LibClass172920 : public LibPacketBuilder
 {
 public:
     LibClass172920()
@@ -266,7 +264,7 @@ public:
 };
 
 /** Partial packet builder with vtable D_172940 in main data. */
-class LibClass172940 : public LibClass1728C0
+class LibClass172940 : public LibPacketBuilder
 {
 public:
     LibClass172940()
@@ -390,6 +388,5 @@ public:
     u8 unk23f;
     LibClass1728A0* unk240;
 };
-#endif
 
 #endif

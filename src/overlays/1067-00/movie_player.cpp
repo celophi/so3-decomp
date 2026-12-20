@@ -2,6 +2,7 @@
 #include "overlays/1067-00/field_camera.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/item_panel.h"
+#include "overlays/1067-00/input_state.h"
 #include "overlays/1067-00/script_object.h"
 #include "overlays/1067-00/script_sound_commands.h"
 #include "vu0.h"
@@ -17,6 +18,12 @@
 #include "main/entry_table.h"
 #include "overlays/1067-00/movie_player.h"
 
+enum
+{
+    MOVIE_HEAP_COUNT = 6,
+    MOVIE_SKIP_BUTTON = 0x8
+};
+
 /**
  * @brief Get the size of one of the movie player's heaps.
  * @param index Heap index.
@@ -24,7 +31,7 @@
  */
 static inline u32 field_movie_heap_size(s32 index)
 {
-    if (index >= 6)
+    if (index >= MOVIE_HEAP_COUNT)
     {
         return 0;
     }
@@ -49,12 +56,14 @@ static inline u32 field_movie_heap_size(s32 index)
     return 0;
 }
 
-// TODO: The game inlines the whole FieldClass152740 constructor chain here, two levels more than the unit's
+// TODO: The game inlines the whole FieldPlacedSound constructor chain here, two levels more than the unit's
 // default depth, so this function gets inline_depth(6).
 
 #include "overlays/lib/vector_inlines.h"
+#include "overlays/lib/movie_player.h"
+#include "overlays/1067-00/field_settings.h"
 
-// TODO: func_0028B0E0 reads its (0, 0, 0, 1) temporaries back through their addresses, which only a copy through
+// TODO: setup_door_geometry reads its (0, 0, 0, 1) temporaries back through their addresses, which only a copy through
 // pointers gives.
 /**
  * @brief Copy a vector through pointers.
@@ -67,9 +76,9 @@ static inline void copy_vector(FieldVec4B* output, const FieldVec4B* value)
 }
 
 /** @brief Release the movie texture, then free the frame buffers. */
-FieldClass156F80::~FieldClass156F80()
+FieldMovieDecoderState::~FieldMovieDecoderState()
 {
-    g_texture_cache->release_texture(0x4D704567, 1);
+    g_texture_cache->release_texture('MpEg', 1);
 }
 
 /** Movie decoder state as the field's frame builder uses it, with its packet buffer after Lib's fields. */
@@ -91,14 +100,14 @@ static inline u64 movie_vertex_xyz(const FieldVec4B& vertex)
 
 /**
  * @brief Upload the shown movie frame in 16-pixel strips and draw each one as a textured quad placed in the scene.
- * @param state Decoder state; its packet is built at offset 0x8140.
+ * @param state Decoder state, which holds the packet.
  * @param matrix Camera whose view and projection place the quads.
  * @param size Width and height of the picture.
  * @param placement Matrix that places the picture.
  * @param colour Quad colour; any alpha but 0x80 blends.
  * @return The packet's address, or zero when no frame is ready.
  */
-extern "C" s32 func_0028BD20(LibMovieState* state, const void* matrix, const float* size, const LibMatrix44Value* placement, u32 colour)
+s32 build_movie_frame_packet(LibMovieState* state, const void* matrix, const float* size, const LibMatrix44Value* placement, u32 colour)
 {
     if (!state->ready_count)
     {
@@ -136,14 +145,14 @@ extern "C" s32 func_0028BD20(LibMovieState* state, const void* matrix, const flo
 
     s32 strips = state->width / 16;
     u64* packet = reinterpret_cast<u64*>(reinterpret_cast<u32>(static_cast<FieldMovieState*>(state)->packet) | 0x20000000);
-    LibTextureRequest request;
+    LibImageInfo request;
     request.width = 0x40;
     request.height = state->height;
-    request.size = ((state->height + 63) & ~63) << 8;
+    request.data_size = ((state->height + 63) & ~63) << 8;
     request.width_log2 = 6;
     request.height_log2 = 10;
     request.psm = 0;
-    u32 address = g_texture_cache->find_texture(&request, 0x4D704567, 1, 0, 0, 1, 0);
+    u32 address = g_texture_cache->find_texture(&request, 'MpEg', 1, 0, 0, 1, 0);
 
     if (!address)
     {
@@ -173,7 +182,7 @@ extern "C" s32 func_0028BD20(LibMovieState* state, const void* matrix, const flo
 
         for (s32 j = 0; j < 4; j++)
         {
-            func_004336E0(&quad[j], &quad[j]);
+            lib_transform_vector_loaded(&quad[j], &quad[j]);
         }
 
         if (i > 0)
@@ -189,7 +198,7 @@ extern "C" s32 func_0028BD20(LibMovieState* state, const void* matrix, const flo
     }
 
     LibMatrix44Value screen;
-    screen = func_004CF7C0(static_cast<const LibCamera*>(matrix)->projection_matrix, static_cast<const LibCamera*>(matrix)->view_matrix);
+    screen = lib_multiply_matrices(static_cast<const LibCamera*>(matrix)->projection_matrix, static_cast<const LibCamera*>(matrix)->view_matrix);
     vu0_start_microprogram_1f0_vf5_vf8(&screen);
     u64 prim;
     u32 frame;
@@ -275,7 +284,7 @@ extern "C" s32 func_0028BD20(LibMovieState* state, const void* matrix, const flo
         *packet++ = GS_REGISTER_TEX0_2;
         *packet++ = prim;
         *packet++ = GS_REGISTER_PRIM;
-        *packet++ = D_4ED330[0];
+        *packet++ = g_normal_blend_alpha[0];
         *packet++ = GS_REGISTER_ALPHA_2;
         *packet++ = colour;
         *packet++ = GS_REGISTER_RGBAQ;
@@ -312,7 +321,7 @@ extern "C" s32 func_0028BD20(LibMovieState* state, const void* matrix, const flo
  * @param matrix Matrix passed on to the frame packet builder.
  * @param context Opaque caller context; unused.
  */
-void FieldClass156F90::build_packet(const void* matrix, void* context)
+void FieldMoviePlayer::build_packet(const void* matrix, void* context)
 {
     LibMovieState* state;
     // TODO: The game's copy has room for a third float it never sets; only x and y are read.
@@ -320,8 +329,8 @@ void FieldClass156F90::build_packet(const void* matrix, void* context)
     u32 colour;
     s32 packet;
 
-    unk63 = 0;
-    unk62 = 0;
+    packet_built = 0;
+    packet_done = 0;
     state = decoder.state;
     position[0] = this->position[0];
     position[1] = this->position[1];
@@ -347,12 +356,12 @@ void FieldClass156F90::build_packet(const void* matrix, void* context)
         colour = this->colour;
     }
 
-    packet = func_0028BD20(state, matrix, position, &placement, colour);
+    packet = build_movie_frame_packet(state, matrix, position, &placement, colour);
 
     if (packet)
     {
         unk15E7A4 = packet;
-        unk63 = 1;
+        packet_built = 1;
     }
 }
 
@@ -364,19 +373,12 @@ struct FieldMovieEntry
     u8 unk05[3];
 };
 
-extern "C" FieldMovieEntry D_30CD20[];
-
-/** Partial pad state with the skip buttons at offset 0x14. */
-struct FieldMovieInput28CA60
-{
-    u8 unk00[0x14];
-    u32 buttons;
-};
+extern FieldMovieEntry g_field_movies[];
 
 /** @brief Start the queued movie once the music and resources allow it, and tear everything down after it ends. */
-void FieldClass157020::update()
+void FieldMovieSlot::update()
 {
-    if (unk24_3)
+    if (finished)
     {
         if (g_resource_archive->read_busy)
         {
@@ -385,8 +387,8 @@ void FieldClass157020::update()
 
         delete heap;
         heap = 0;
-        g_field_context_ref->context->unk38->unk5d0 = 0;
-        func_001DD7B0();
+        g_field_context_ref->context->script->movie_slot = 0;
+        release();
         return;
     }
 
@@ -401,14 +403,14 @@ void FieldClass157020::update()
         return;
     }
 
-    if (unk24_1 || unk24_4)
+    if (this->playing || failed)
     {
         u8 playing = player->is_playing;
 
-        if (!playing || unk24_4 || (playing && (reinterpret_cast<FieldMovieInput28CA60*>(g_field_context_ref->context->input)->buttons & 8)))
+        if (!playing || failed || (playing && (g_field_context_ref->context->input->held[0] & MOVIE_SKIP_BUTTON)))
         {
-            unk24_1 = 0;
-            unk24_3 = 1;
+            this->playing = 0;
+            finished = 1;
             FlushCache(0);
 
             if (player)
@@ -419,11 +421,11 @@ void FieldClass157020::update()
         }
     }
 
-    if (unk24_0)
+    if (play_pending)
     {
         if (resident_sound_is_music_playing(g_sound, -1))
         {
-            func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), -1, 0, 0);
+            switch_music_track(g_field_context_ref->context->sounds, FIELD_MUSIC_NONE, 0, 0);
             return;
         }
 
@@ -432,33 +434,23 @@ void FieldClass157020::update()
             return;
         }
 
-        lib_movie_play(player, D_30CD20[movie].movie, 0);
-        unk24_0 = 0;
-        unk24_1 = 1;
+        lib_movie_play(player, g_field_movies[movie].movie, 0);
+        play_pending = 0;
+        this->playing = 1;
         delay = 8;
         return;
     }
 }
 
-/**
- * @brief Detach the object and add it to the resident release queue.
- * @param object Object to release.
- */
-extern "C" void func_0028CCE0(void* object)
+/** @brief Detach the object and add it to the resident release queue. */
+void FieldMovieSlot::release()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
-
-extern "C" void func_4164B0(LibMovieDecoder* decoder);
-
-extern "C" void func_419330(LibMovieState* state, s32 width, s32 height);
-
-extern "C" void func_416450(LibMovieDecoder* decoder, LibMovieState* state);
 
 /**
  * @brief Set up a movie: make its heap, player and decoder state, place the player and add it to the renderer.
- * @param object Movie slot.
  * @param key Movie to play; nothing happens if it's already the slot's movie.
  * @param colour Colour the player fades in to.
  * @param fade_duration Fade-in time.
@@ -469,27 +461,27 @@ extern "C" void func_416450(LibMovieDecoder* decoder, LibMovieState* state);
  * @param translation Aligned placement translation.
  * @param rotation Aligned placement rotation.
  */
-extern "C" void func_0028CD10(FieldClass157020* object, s32 key, s32 colour, float fade_duration, float x, float y,
-                              float width, float height, const FieldVec4A* translation, const FieldVec4A* rotation)
+void FieldMovieSlot::setup_movie(s32 key, s32 colour, float fade_duration, float x, float y, float width, float height, const FieldVec4A* translation,
+                                 const FieldVec4A* rotation)
 {
-    if (object->movie == key)
+    if (this->movie == key)
     {
         return;
     }
 
-    object->movie = key;
-    object->unk24_0 = 1;
-    object->unk24_2 = 0;
-    object->unk24_3 = 0;
-    object->heap = new (0) ResidentHeap;
+    this->movie = key;
+    play_pending = 1;
+    unk24_2 = 0;
+    finished = 0;
+    this->heap = new (0) ResidentHeap;
 
-    if (!object->heap)
+    if (!this->heap)
     {
-        object->unk24_4 = 1;
+        this->failed = 1;
         return;
     }
 
-    object->heap->alignment = 0x40;
+    this->heap->alignment = 0x40;
 
     // TODO: Guessed split; the game adds these sizes one at a time without folding the constants.
     u32 base = (s32)width * (s32)height * 9 / 2 + 0x16976C;
@@ -497,32 +489,32 @@ extern "C" void func_0028CD10(FieldClass157020* object, s32 key, s32 colour, flo
     u32 streams = frames + 0xA57C0;
     u32 padded = streams + 0x7FFF;
 
-    if (!resident_heap_create_memory(object->heap, padded + 0x4141))
+    if (!resident_heap_create_memory(this->heap, padded + 0x4141))
     {
-        object->unk24_4 = 1;
+        this->failed = 1;
         return;
     }
 
-    void* previous = resident_exchange_allocation_heap(object->heap);
-    object->player = new (0) FieldClass156F90((s32)width, (s32)height);
-    FieldClass156F80* state = new (0) FieldClass156F80;
-    FieldClass156F90* player = object->player;
+    void* previous = resident_exchange_allocation_heap(this->heap);
+    this->player = new (0) FieldMoviePlayer((s32)width, (s32)height);
+    FieldMovieDecoderState* state = new (0) FieldMovieDecoderState;
+    FieldMoviePlayer* player = this->player;
 
     if (!player || !state)
     {
-        delete object->player;
-        object->player = 0;
+        delete this->player;
+        this->player = 0;
         delete state;
         resident_exchange_allocation_heap(previous);
         return;
     }
 
-    func_4164B0(&player->decoder);
+    player->decoder.delete_state();
     s32 frame_height = player->height;
-    func_419330(state, player->width, frame_height);
-    func_416450(&player->decoder, state);
+    state->allocate_frames(player->width, frame_height);
+    player->decoder.replace_state(state);
     resident_exchange_allocation_heap(previous);
-    FieldClass156F90* movie = object->player;
+    FieldMoviePlayer* movie = this->player;
     movie->translation = *translation;
     movie->rotation = *rotation;
     vu0_load_rotation_vf5(&movie->rotation);
@@ -539,29 +531,29 @@ extern "C" void func_0028CD10(FieldClass157020* object, s32 key, s32 colour, flo
     movie->colour = colour;
     movie->fade_duration = fade_duration;
     movie->fade_time = -6.0f;
-    object->player->decoder.state->set_scale(1.0f, 1.0f);
-    object->player->decoder.state->set_words(0x800, 0x800, 0xF42400);
-    lib_object_detach_owner(object->player);
+    this->player->decoder.state->set_scale(1.0f, 1.0f);
+    this->player->decoder.state->set_words(0x800, 0x800, 0xF42400);
+    lib_object_detach_owner(this->player);
     LibRenderer* renderer = static_cast<LibRenderer*>(g_renderer);
     void* self = renderer;
-    renderer->insert_node_after(self, object->player, -1);
-    resident_sound_do_nothing(object->heap);
+    renderer->insert_node_after(self, this->player, -1);
+    resident_sound_do_nothing(this->heap);
 }
 
 /** @brief Destroy the movie player. */
-FieldClass156F90::~FieldClass156F90()
+FieldMoviePlayer::~FieldMoviePlayer()
 {
 }
 
-/** @brief Clear the words and state bits, and set state bit 2. */
-FieldClass157020::FieldClass157020()
+/** @brief Start with no movie, heap or player. */
+FieldMovieSlot::FieldMovieSlot()
 {
     movie = -1;
-    unk24_1 = 0;
-    unk24_0 = 0;
+    playing = 0;
+    play_pending = 0;
     unk24_2 = 1;
-    unk24_3 = 0;
-    unk24_4 = 0;
+    finished = 0;
+    failed = 0;
     heap = 0;
     player = 0;
     delay = 0;
@@ -569,12 +561,11 @@ FieldClass157020::FieldClass157020()
 
 /**
  * @brief Create the movie player's heaps, resuming after the last one made.
- * @param player Movie player.
  * @return 1 when every heap exists, 0 when the player has no heap or one can't be made.
  */
-extern "C" u32 func_0028D350(FieldClass157040* player)
+u32 FieldChangeMovie::create_heaps()
 {
-    ResidentHeap* heap = player->heap;
+    ResidentHeap* heap = this->heap;
 
     if (!heap)
     {
@@ -583,22 +574,22 @@ extern "C" u32 func_0028D350(FieldClass157040* player)
 
     void* previous = resident_exchange_allocation_heap(0);
 
-    for (s32 i = player->heap_count; i < 6; i++)
+    for (s32 i = heap_count; i < MOVIE_HEAP_COUNT; i++)
     {
         u32 size = field_movie_heap_size(i) + 0x80;
 
         if (i == 0)
         {
-            if (!resident_heap_create_memory(player->heap, size))
+            if (!resident_heap_create_memory(this->heap, size))
             {
-                player->heap_count = i;
+                heap_count = i;
                 resident_exchange_allocation_heap(previous);
                 return 0;
             }
         }
-        else if (!resident_heap_add_child(player->heap, size))
+        else if (!resident_heap_add_child(this->heap, size))
         {
-            player->heap_count = i;
+            heap_count = i;
             resident_exchange_allocation_heap(previous);
             return 0;
         }
@@ -608,23 +599,19 @@ extern "C" u32 func_0028D350(FieldClass157040* player)
     return 1;
 }
 
-extern "C" void func_00226110(FieldClass152410* owner, s32 flag);
-
-extern "C" void func_0027B6D0(FieldClass1557B0* object);
-
-extern "C" void func_004DD310(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
+void lib_set_screen_clear_color(LibDisplay* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
 
 /**
  * @brief Run the movie: stop the field and request the next scene, build the player once the resources are free, play
  *        the movie when the music has stopped, and release everything when it ends or is skipped.
  */
-void FieldClass157040::update()
+void FieldChangeMovie::update()
 {
-    if (unk30_4)
+    if (finished)
     {
-        if (unk2c > 0.0f)
+        if (release_delay > 0.0f)
         {
-            unk2c -= g_frame_ticks;
+            release_delay -= g_frame_ticks;
             return;
         }
 
@@ -635,37 +622,38 @@ void FieldClass157040::update()
 
         delete heap;
         heap = 0;
-        g_field_context_ref->context->unk38->unk5cc = 0;
-        func_001DD7B0();
-        func_002B0D80(g_field_context_ref->context, 0, 0x7F000000);
+        g_field_context_ref->context->script->movie = 0;
+        release();
+        rebuild_field_display(g_field_context_ref->context, 0, 0x7F000000);
         return;
     }
 
-    if (!unk30_2)
+    if (!change_requested)
     {
         bool load_auxiliary = true;
-        FieldResourceLoaderList* list = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+        FieldResourceLoaderList* list = g_field_context_ref->context->loader_list;
         FieldResourceLoadTask* task = reinterpret_cast<FieldResourceLoadTask*>(&list->sentinel);
 
         for (;;)
         {
-            task = static_cast<FieldResourceLoadTask*>(task->unk08);
+            task = static_cast<FieldResourceLoadTask*>(task->next);
 
             if (static_cast<void*>(&list->sentinel) == task)
             {
                 break;
             }
 
-            if (task->get_load_kind() == 6)
+            if (task->get_load_kind() == FIELD_LOAD_KIND_MUSIC)
             {
-                unk24 = -1;
+                field_index = -1;
                 load_auxiliary = false;
-                g_field_context_ref->context->unkdd.unk2 = 1;
+                g_field_context_ref->context->state_flags.movie_finished = 1;
                 break;
             }
         }
 
-        FieldClass1530A0* change = new FieldClass1530A0(unk24, (load_auxiliary ? 4 : 0) | 2);
+        FieldChangeRequest* change = new FieldChangeRequest(
+            field_index, (load_auxiliary ? FIELD_CHANGE_KEEP_FLAGGED_ARCHIVES : 0) | FIELD_CHANGE_RELEASE_LOADER_NODES);
 
         if (!change)
         {
@@ -678,87 +666,87 @@ void FieldClass157040::update()
         {
             lib_object_detach_owner(loader);
             list->insert(loader);
-            unk30_3 = loader->load_auxiliary;
+            unload_player = loader->load_auxiliary;
         }
         else
         {
-            unk30_3 = !load_auxiliary;
+            unload_player = !load_auxiliary;
         }
 
-        g_field_context_ref->context->unk4c->func_001DD730();
-        func_001DEF00(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04));
-        func_001DEF70(static_cast<FieldClass150060*>(g_field_context_ref->context->unk04), 1);
-        static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->func_001DD730();
-        change->unk18 = this;
+        g_field_context_ref->context->controllers->release_nodes();
+        g_field_context_ref->context->object_manager->release_character_shadows();
+        g_field_context_ref->context->object_manager->list_head()->release_objects(1);
+        g_field_context_ref->context->effects->release_nodes();
+        change->done_callback = this;
         g_update_list->append_node(change, -1);
-        func_00226110(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14), 0);
-        FieldClass1557B0* music = reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58);
-        func_0027B6D0(music);
-        music->func_001DD730();
-        func_00258860(reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08), 0, 1);
-        static_cast<FieldClass150EB0*>(g_field_context_ref->context->unk18)->func_00204370(0, 1);
-        static_cast<FieldClass1505F0*>(g_field_context_ref->context->unk3c)->func_001DD730();
-        func_001FEDF0(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38));
-        static_cast<FieldClass156B50*>(g_field_context_ref->context->unk20)->release_widgets();
-        reinterpret_cast<FieldClass15B0E0*>(g_field_context_ref->context->unk64)->func_002D1D70();
+        g_field_context_ref->context->camera->reset_to_default(0);
+        FieldSoundList* music = g_field_context_ref->context->sounds;
+        music->stop_sounds();
+        music->release_nodes();
+        release_resource_buffers(g_field_context_ref->context->loader, 0, 1);
+        g_field_context_ref->context->player->set_visible(0, 1);
+        g_field_context_ref->context->event_shapes->release_nodes();
+        release_script_label(g_field_context_ref->context->script);
+        g_field_context_ref->context->disc_notice->release_widgets();
+        g_field_context_ref->context->item_panel->release_lib_container();
 
-        if (g_field_context_ref->context->unk08->unke0)
+        if (g_field_context_ref->context->loader->map_window)
         {
-            func_0024E7C0(reinterpret_cast<FieldOwner24E860*>(g_field_context_ref->context->unk08->unke0));
+            g_field_context_ref->context->loader->map_window->release_texts();
         }
 
         u32 color = 0x7F000000;
-        FieldClass152600* transition = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->effects.transitions[0];
+        FieldColorTransition* transition = g_field_context_ref->context->script->effects.transitions[0];
 
         if (transition)
         {
             color = transition->color;
         }
 
-        func_002B0D80(g_field_context_ref->context, 1, color);
-        unk30_2 = true;
+        rebuild_field_display(g_field_context_ref->context, 1, color);
+        change_requested = true;
 
-        if (D_30CD20[unk20].stop_music)
+        if (g_field_movies[movie_index].stop_music)
         {
-            func_0027CB50(music, -1, 0, 0);
+            switch_music_track(music, FIELD_MUSIC_NONE, 0, 0);
         }
-        else if (music->music != -2)
+        else if (music->music != FIELD_MUSIC_LOADED_FILE)
         {
-            func_0027CB50(music, -1, 0, 0);
+            switch_music_track(music, FIELD_MUSIC_NONE, 0, 0);
         }
 
         return;
     }
 
-    if (!unk30_7 && stop_requested)
+    if (!player_built && field_released)
     {
         if (g_resource_archive->read_busy || resident_update_resource_queue(g_resource_queue) || g_resource_queue->unk30)
         {
             return;
         }
 
-        unk30_7 = true;
+        player_built = true;
         s32 i;
-        FieldClass150EB0* actor = static_cast<FieldClass150EB0*>(g_field_context_ref->context->unk18);
+        FieldAnimatedActor* actor = g_field_context_ref->context->player;
 
-        if (unk30_3)
+        if (unload_player)
         {
-            actor->func_00204E40(0);
+            actor->unload(0);
         }
 
-        actor->func_00228DD0();
-        FieldClass1502E0* motion = actor->unk3a0;
+        actor->stop_motion();
+        FieldMotionList* motion = actor->motion_list;
 
         if (motion)
         {
-            motion->unk7c = 0;
+            motion->current = 0;
 
             for (i = 0; i < 2; i++)
             {
-                if (motion->unk80[i])
+                if (motion->cache[i])
                 {
-                    motion->unk80[i]->func_001DD7B0();
-                    motion->unk80[i] = 0;
+                    motion->cache[i]->release();
+                    motion->cache[i] = 0;
                 }
             }
         }
@@ -767,36 +755,36 @@ void FieldClass157040::update()
 
         if (!heap)
         {
-            unk30_5 = true;
+            failed = true;
             return;
         }
 
         heap->alignment = 0x40;
-        func_00433AA0();
+        lib_settle_c_heap();
 
-        if (!func_0028D350(this))
+        if (!create_heaps())
         {
-            FieldResourceLoaderList* list = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+            FieldResourceLoaderList* list = g_field_context_ref->context->loader_list;
             FieldResourceLoadTask* task = reinterpret_cast<FieldResourceLoadTask*>(&list->sentinel);
 
             for (;;)
             {
-                task = static_cast<FieldResourceLoadTask*>(task->unk08);
+                task = static_cast<FieldResourceLoadTask*>(task->next);
 
                 if (static_cast<void*>(&list->sentinel) == task)
                 {
                     break;
                 }
 
-                if (task->get_load_kind() == 1 || task->get_load_kind() == 2)
+                if (task->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || task->get_load_kind() == FIELD_LOAD_KIND_BATTLE)
                 {
                     task->poll_request_release();
                 }
             }
 
-            if (!func_0028D350(this))
+            if (!create_heaps())
             {
-                unk30_5 = true;
+                failed = true;
                 return;
             }
         }
@@ -807,12 +795,11 @@ void FieldClass157040::update()
 
         if (!player)
         {
-            unk30_5 = true;
+            failed = true;
             return;
         }
 
-        LibSystemSettings* settings =
-            reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+        LibSystemSettings* settings = field_system_settings();
         player->decoder.state->widescreen = settings->widescreen;
         player->decoder.state->set_scale(1.0f, 1.0f);
         player->decoder.state->set_words(0x800, 0x800, 0xF42400);
@@ -822,14 +809,14 @@ void FieldClass157040::update()
         renderer->insert_node_after(self, player, -1);
     }
 
-    if (heap && player && unk30_0)
+    if (heap && player && play_pending)
     {
         if (g_resource_archive->read_busy || resident_update_resource_queue(g_resource_queue))
         {
             return;
         }
 
-        if (g_field_context_ref->context->unk58->unk1b4 != -2)
+        if (g_field_context_ref->context->sounds->music != FIELD_MUSIC_LOADED_FILE)
         {
             if (resident_stream_query(g_sound->stream, 0, 0, 0, 1) || resident_sound_is_music_playing(g_sound, -1))
             {
@@ -837,41 +824,41 @@ void FieldClass157040::update()
             }
         }
 
-        s32 movie = D_30CD20[unk20].movie;
+        s32 movie = g_field_movies[movie_index].movie;
         lib_movie_play(player, movie, movie != 0x23);
-        unk30_0 = 0;
-        unk30_1 = true;
-        FieldClass1516A0* display = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+        play_pending = 0;
+        this->playing = true;
+        FieldDisplayScript* display = g_field_context_ref->context->script;
 
         for (s32 i = 0; i < 8; i++)
         {
             if (display->effects.objects[i])
             {
-                display->effects.objects[i]->func_001DD7B0();
+                display->effects.objects[i]->release();
                 display->effects.objects[i] = 0;
             }
         }
 
-        if (display->unk5c4)
+        if (display->texture_transition)
         {
-            display->unk5c4->func_001DD7B0();
-            display->unk5c4 = 0;
+            display->texture_transition->destroy();
+            display->texture_transition = 0;
         }
 
         return;
     }
 
-    if (unk30_1 || unk30_5)
+    if (this->playing || failed)
     {
         u8 playing;
 
-        if (unk30_5 || !player || !(playing = player->is_playing) ||
-            (playing && (reinterpret_cast<FieldMovieInput28CA60*>(g_field_context_ref->context->input)->buttons & 8)))
+        if (failed || !player || !(playing = player->is_playing) ||
+            (playing && (g_field_context_ref->context->input->held[0] & MOVIE_SKIP_BUTTON)))
         {
-            unk30_1 = 0;
-            unk30_4 = true;
-            g_field_context_ref->context->unkdf_2 = true;
-            func_00217D20(reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38));
+            this->playing = 0;
+            finished = true;
+            g_field_context_ref->context->movie_skipped = true;
+            g_field_context_ref->context->script->destroy_attachments();
             FlushCache(0);
 
             if (player)
@@ -880,70 +867,82 @@ void FieldClass157040::update()
                 player = 0;
             }
 
-            unk2c = 2.0f;
+            release_delay = 2.0f;
             g_display->set_clear_color(0, 0, 0, 0x7F);
-            func_004DD310(g_display, 0, 0, 0, 0, 0x7F);
-            func_004DD310(g_display, 1, 0, 0, 0, 0x7F);
+            lib_set_screen_clear_color(g_display, 0, 0, 0, 0, 0x7F);
+            lib_set_screen_clear_color(g_display, 1, 0, 0, 0, 0x7F);
         }
     }
 }
 
 /**
- * @brief Set the object's key pair, unless the first key is already set, and mark it changed.
- * @param object Object to update.
- * @param first New first key.
- * @param second New second key.
+ * @brief Queue a movie and the field to change to, unless that movie is already queued.
+ * @param index Movie table index.
+ * @param field_index Field resource index to change to.
  */
-extern "C" void func_0028DF10(FieldClass157040* object, s32 first, u32 second)
+void FieldChangeMovie::queue_movie(s32 index, u32 field_index)
 {
-    if (object->unk20 != first)
+    if (movie_index != index)
     {
-        object->unk20 = first;
-        object->unk24 = second;
-        object->unk30_0 = 1;
-        object->unk30_2 = 0;
+        movie_index = index;
+        this->field_index = field_index;
+        play_pending = 1;
+        change_requested = 0;
     }
 }
 
-FieldClass157040::FieldClass157040()
+/** @brief Start with no movie queued, no heaps and no player. */
+FieldChangeMovie::FieldChangeMovie()
 {
     heap_count = 0;
-    unk20 = -1;
-    unk30_1 = 0;
-    unk30_0 = 0;
-    unk30_2 = 1;
-    unk30_4 = 0;
-    unk30_5 = 0;
-    stop_requested = 0;
-    unk30_7 = 0;
+    movie_index = -1;
+    playing = 0;
+    play_pending = 0;
+    change_requested = 1;
+    finished = 0;
+    failed = 0;
+    field_released = 0;
+    player_built = 0;
     heap = 0;
     player = 0;
 }
 
-s32 func_0028E090(void* object)
+/**
+ * @brief Report this player's default list kind.
+ * @return Always 4.
+ */
+s32 FieldMoviePlayer::get_default_list_kind()
 {
     return 4;
 }
 
-FieldClass157020::~FieldClass157020()
+FieldMovieSlot::~FieldMovieSlot()
 {
 }
 
-s32 func_0028E130(FieldObject157020* object)
+/**
+ * @brief Report this slot's default list kind.
+ * @return Always 4.
+ */
+s32 FieldMovieSlot::get_default_list_kind()
 {
     return 4;
 }
 
-FieldClass157040::~FieldClass157040()
+FieldChangeMovie::~FieldChangeMovie()
 {
 }
 
-s32 FieldClass157040::get_default_list_kind()
+s32 FieldChangeMovie::get_default_list_kind()
 {
     return 2;
 }
 
-void FieldClass157040::func_001DDB30(void* arg)
+/**
+ * @brief Note that the field change has released the old field, so the player can be built.
+ * @param arg Unused.
+ */
+void FieldChangeMovie::on_notify(void* arg)
 {
-    stop_requested = 1;
+    field_released = 1;
 }

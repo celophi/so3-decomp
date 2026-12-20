@@ -55,7 +55,7 @@ inline u32 LibListReceiver::get_node_count() const
  * @brief Return the list kind.
  * @return Eight.
  */
-s32 LibClass178F30::get_default_list_kind()
+s32 LibUpdateListObject::get_default_list_kind()
 {
     return 8;
 }
@@ -69,7 +69,7 @@ s32 LibClass178F30::get_default_list_kind()
  * @param level Effect level; it picks the two scales passed to the display.
  * @param mask Passed to the display unchanged.
  */
-void LibDisplayManager::set_display_effect(LibCameraContext* display, bool enabled, bool first_flag, bool second_flag, s32 level, u32 mask)
+void LibDisplayManager::set_display_effect(LibDisplay* display, bool enabled, bool first_flag, bool second_flag, s32 level, u32 mask)
 {
     float first_scale;
     float second_scale;
@@ -107,8 +107,8 @@ void LibDisplayManager::set_display_effect(LibCameraContext* display, bool enabl
         effect_display = display;
         unk96 = second_flag;
         effect_level = level;
-        func_004DCDE0(display, true, first_flag, second_flag, level, mask, first_scale, second_scale);
-        func_004DE500(display);
+        display->func_004DCDE0(true, first_flag, second_flag, level, mask, first_scale, second_scale);
+        display->func_004DE500();
     }
     else
     {
@@ -116,12 +116,12 @@ void LibDisplayManager::set_display_effect(LibCameraContext* display, bool enabl
     }
 }
 
-/** @brief Run LibCamera::func_004E1E70 on the current camera, if there is one. */
+/** @brief Run LibCamera::send_state_packet on the current camera, if there is one. */
 void LibDisplayManager::func_004DB0F0()
 {
     if (current_display != 0)
     {
-        static_cast<LibCamera*>(current_display)->func_004E1E70();
+        static_cast<LibCamera*>(current_display)->send_state_packet();
     }
 }
 
@@ -141,7 +141,7 @@ void LibDisplayManager::prepare_camera()
 
     if (current_display != 0)
     {
-        static_cast<LibCamera*>(current_display)->func_004E2120();
+        static_cast<LibCamera*>(current_display)->write_vu_packet();
     }
 }
 
@@ -149,7 +149,7 @@ void LibDisplayManager::prepare_camera()
  * @brief Update the nodes and, with the depth effect on, project each level's far and near distances through the
  *        current camera into the effect display's depths, then rebuild its effect packets.
  */
-void LibClass178F30::update()
+void LibUpdateListObject::update()
 {
     s32 i;
 
@@ -160,15 +160,15 @@ void LibClass178F30::update()
     {
         LibCamera* camera = static_cast<LibCamera*>(current_display);
         float half_width = (camera->screen_max.x - camera->screen_min.x) / 2.0f;
-        float distance = half_width / func_00141EC0(0.34906584f);
-        float scale = camera->unk244 / distance;
-        float step = 200.0f * (camera->unk24c * (camera->unk24c * (scale * (scale * (distance * distance / (camera->projection_distance * camera->projection_distance))))));
+        float distance = half_width / tanf(0.34906584f);
+        float scale = camera->focus_distance / distance;
+        float step = 200.0f * (camera->aperture * (camera->aperture * (scale * (scale * (distance * distance / (camera->projection_distance * camera->projection_distance))))));
         vu0_start_microprogram_1f0_vf5_vf8(&camera->projection_matrix);
         s32 level = effect_level;
 
         for (i = 0; i < level; i++)
         {
-            FieldVec4A far_point(0.0f, 0.0f, camera->unk244 + step * (1.0f + i), 1.0f);
+            FieldVec4A far_point(0.0f, 0.0f, camera->focus_distance + step * (1.0f + i), 1.0f);
 
             if (!(far_point.z <= camera->screen_max.z))
             {
@@ -182,7 +182,7 @@ void LibClass178F30::update()
 
             if (unk96)
             {
-                FieldVec4A near_point(0.0f, 0.0f, camera->unk244 - 0.2f * step * (1.0f + i), 1.0f);
+                FieldVec4A near_point(0.0f, 0.0f, camera->focus_distance - 0.2f * step * (1.0f + i), 1.0f);
 
                 if (near_point.z < 10.0f)
                 {
@@ -196,8 +196,7 @@ void LibClass178F30::update()
             }
         }
 
-        func_004DE500(effect_display);
+        effect_display->func_004DE500();
     }
 }
 
-void func_004DCDE0(LibCameraContext* display, bool enabled, bool first_flag, bool second_flag, s32 level, u32 mask, float first_scale, float second_scale);

@@ -1,8 +1,8 @@
 #include "include_asm.h"
 #include "overlays/3454-00/text_0023D9F0.h"
 #include "types.h"
+#include "overlays/lib/link_system.h"
 
-extern "C" {
 s32 func_00243E90(void* object, void* entry, s32 type, s32 flags);
 
 void func_4486A0(void* object);
@@ -17,7 +17,14 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0023D9F0", func_0023DF
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0023D9F0", func_0023DFD0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0023D9F0", func_0023E480);
+/** @brief Release the buffer's allocation. */
+LibLinkNode::~LibLinkNode()
+{
+    if (links)
+    {
+        ::operator delete[](reinterpret_cast<u8*>(links) - 0x10);
+    }
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0023D9F0", func_0023E4F0);
 
@@ -184,4 +191,3 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0023D9F0", func_0024D7
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0023D9F0", func_0024D940);
 
-}

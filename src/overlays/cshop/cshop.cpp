@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "overlays/cshop/cshop.h"
+#include "overlays/lib/character.h"
 #include "overlays/lib/resource_widget_inlines.h"
 #include "overlays/lib/movement_widget_inlines.h"
 #include "overlays/lib/list_indicator_inlines.h"
@@ -18,13 +19,13 @@
 #include "overlays/lib/item_allocation.h"
 #include "main/system.h"
 #include "overlays/1067-00/window_model.h"
+#include "overlays/1067-00/record_selection.h"
 #include "overlays/1067-00/resource_widgets.h"
+#include "overlays/1067-00/field_runtime.h"
 
 #define SHOP_ITEM_NAME_WIDTH 323.99997f
 #define SHOP_ITEM_NAME_HEIGHT 21.599998f
 #define SHOP_ITEM_NAME_SCALE 0.9f
-
-extern "C" s32 field_record_selection_load(FieldRecordSelection* selection);
 
 enum ShopMessage
 {
@@ -74,18 +75,6 @@ enum ShopMode
     SHOP_MODE_ACTION = 1,
     SHOP_MODE_BUY = 2,
     SHOP_MODE_SELL = 3
-};
-
-enum ShopCategory
-{
-    SHOP_CATEGORY_WEAPONS = 0,
-    SHOP_CATEGORY_ARMOR = 1,
-    SHOP_CATEGORY_ACCESSORIES = 2,
-    SHOP_CATEGORY_USABLE_ITEMS = 3,
-    SHOP_CATEGORY_FOOD = 4,
-    SHOP_CATEGORY_OTHER_ITEMS = 5,
-    SHOP_CATEGORY_MATERIALS = 6,
-    SHOP_CATEGORY_ALL = 7
 };
 
 enum ShopDiscountFlag
@@ -140,19 +129,11 @@ struct ShopInventoryState
 union ShopPanelColors
 {
     unsigned __int128 packed;
-    LibWidgetColors4C5590 colors;
+    LibPanelColors colors;
 } __attribute__((aligned(16)));
-extern "C" const ShopPanelColors D_00351FA0;
-extern "C" const ShopPanelColors D_00351FB0;
-extern "C" const ShopPanelColors D_00351FC0;
-
-struct ShopRuntimeFlags
-{
-    u8 unk00[0x81];
-    u8 flags;
-    u8 unk82[0x13E];
-    s32 invincibility_timer;
-};
+extern const ShopPanelColors D_00351FA0;
+extern const ShopPanelColors D_00351FB0;
+extern const ShopPanelColors D_00351FC0;
 
 typedef struct ShopCallbacks
 {
@@ -161,7 +142,7 @@ typedef struct ShopCallbacks
 } ShopCallbacks;
 typedef struct ShopRuntime
 {
-    ResidentCheckedRecord* saved_record;
+    LibSystemSettings* saved_record;
     u8 unk04[0xC];
     ShopCallbacks* callbacks;
     u8 unk14[0x8];
@@ -169,21 +150,20 @@ typedef struct ShopRuntime
     FieldBufferSlots* resource_buffers;
 } ShopRuntime;
 // Resident runtime interface, scoped to this overlay.
-extern ShopRuntime* D_001B643C;
+extern ShopRuntime* g_menu_runtime;
 extern ResidentReleaseQueues* g_resident_release_queues;
 extern float g_frame_seconds;
-extern ShopInventoryState* D_001B64F8;
+extern ShopInventoryState* g_game_state;
 
 // This Field overlay interface has no recovered declaration in its owning header.
-
 
 /**
  * @brief Return the saved runtime section containing the shop flags.
  * @return Runtime flag section selected by directory key 4.
  */
-static inline ShopRuntimeFlags* shop_runtime_flags()
+static inline FieldRuntimeValues* shop_runtime_flags()
 {
-    return reinterpret_cast<ShopRuntimeFlags*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    return reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
 }
 
 /**
@@ -193,7 +173,7 @@ static inline ShopRuntimeFlags* shop_runtime_flags()
  */
 static inline u8 shop_runtime_flag(u8 mask)
 {
-    return (shop_runtime_flags()->flags & mask) != 0;
+    return (shop_runtime_flags()->flags[0x7D] & mask) != 0;
 }
 
 /**
@@ -202,8 +182,8 @@ static inline u8 shop_runtime_flag(u8 mask)
  */
 static inline void clear_shop_runtime_flag(u32 mask)
 {
-    ShopRuntimeFlags* flags = shop_runtime_flags();
-    flags->flags = flags->flags & ~mask;
+    FieldRuntimeValues* values = shop_runtime_flags();
+    values->flags[0x7D] = values->flags[0x7D] & ~mask;
 }
 
 /**
@@ -229,7 +209,7 @@ static inline ItemCreationCategoryRecord* shop_item_record(ShopInventoryState* i
  * @param object Numeric widget.
  * @param number Value to display.
  */
-static inline void set_shop_number(LibObject174F20* object, s32 number)
+static inline void set_shop_number(LibNumberWidget* object, s32 number)
 {
     object->numeric_value = number;
     object->needs_redraw = 1;
@@ -242,263 +222,338 @@ ShopSellAllConfirmWindow::~ShopSellAllConfirmWindow()
 }
 
 /**
- * @brief Store the window byte at offset 0xC.
- * @param value Unsigned byte to store.
+ * @brief Lock or unlock the window's input.
+ * @param value Nonzero to lock.
  */
-void FieldClass15AE70::func_slot24(u8 value)
+void FieldMenuWindow::set_input_locked(u8 value)
 {
-    unk0c = value;
+    input_locked = value;
 }
 
 /**
- * @brief Read the window byte at offset 0xC.
- * @return Stored unsigned byte.
+ * @brief Return whether the window's input is locked.
+ * @return Nonzero while locked (a menu switch is pending).
  */
-u8 FieldClass15AE70::func_slot28()
+u8 FieldMenuWindow::is_input_locked()
 {
-    return unk0c;
+    return input_locked;
 }
 
 /**
- * @brief Store the window byte at offset 0x8.
- * @param value Unsigned byte to store.
+ * @brief Store the menu to switch to.
+ * @param value FieldMenuId, or zero for none.
  */
-void FieldClass15AE70::func_slot2c(u8 value)
+void FieldMenuWindow::set_next_menu(u8 value)
 {
-    unk08 = value;
+    next_menu = value;
 }
 
 /**
- * @brief Read the window byte at offset 0x8.
- * @return Stored unsigned byte.
+ * @brief Return the menu the window asks to switch to.
+ * @return FieldMenuId, or zero for none.
  */
-u8 FieldClass15AE70::func_slot30()
+u8 FieldMenuWindow::get_next_menu()
 {
-    return unk08;
+    return next_menu;
 }
 
 /**
- * @brief Store the window halfword at offset 0xA.
- * @param value Unsigned halfword to store.
+ * @brief Store the argument for the next menu.
+ * @param value Menu argument.
  */
-void FieldClass15AE70::func_slot34(u16 value)
+void FieldMenuWindow::set_menu_argument(u16 value)
 {
-    unk0a = value;
+    menu_argument = value;
 }
 
 /**
- * @brief Read the window halfword at offset 0xA.
- * @return Stored unsigned halfword.
+ * @brief Return the argument for the next menu.
+ * @return Menu argument, or a FieldMenuArgument value.
  */
-u16 FieldClass15AE70::func_slot38()
+u16 FieldMenuWindow::get_menu_argument()
 {
-    return unk0a;
+    return menu_argument;
 }
 
 /**
- * @brief Store the alternate associated pointer.
- * @param associated Pointer to store.
+ * @brief Store the next window.
+ * @param window Next window.
  */
-void FieldClass15AE70::func_slot48(void* associated)
+void FieldMenuWindow::set_next_window(void* window)
 {
-    unk9c = associated;
+    next_window = window;
 }
 
 /**
- * @brief Read the alternate associated pointer.
- * @return Stored pointer.
+ * @brief Return the next window.
+ * @return Next window, or null.
  */
-void* FieldClass15AE70::func_slot4c()
+void* FieldMenuWindow::get_next_window()
 {
-    return unk9c;
+    return next_window;
 }
 
 /**
- * @brief Store the opaque source word.
- * @param value Word to store.
+ * @brief Store the resource slot the window's widgets are created from.
+ * @param value Resource slot.
  */
-void FieldClass15AE70::func_slot50(u32 value)
+void FieldMenuWindow::set_resource_slot(u32 value)
 {
-    unk04 = value;
+    resource_slot = value;
 }
 
 /**
- * @brief Return the stored resource source word.
- * @return Stored word.
+ * @brief Return the resource slot the window's widgets are created from.
+ * @return Resource slot.
  */
-u32 FieldClass15AE70::func_slot54()
+u32 FieldMenuWindow::get_resource_slot()
 {
-    return unk04;
+    return resource_slot;
 }
 
 /**
- * @brief Return the nested display container.
- * @return Stored container.
+ * @brief Return the window's container.
+ * @return Container holding the window's widgets.
  */
-LibContainer* FieldClass15AE70::func_slot58()
+LibContainer* FieldMenuWindow::get_container()
 {
-    return unk10;
+    return window_container;
 }
 
-void FieldClass15AE70::func_slot5c()
-{
-}
-
-void FieldClass15AE70::func_slot60(s32 text_key)
+/** @brief Run the window's per-frame work; the base window does nothing. */
+void FieldMenuWindow::update()
 {
 }
 
-void FieldClass15AE70::func_slot64()
+/**
+ * @brief Show a help line; the base window does nothing.
+ * @param text_key Message key or relative index.
+ */
+void FieldMenuWindow::show_help(s32 text_key)
 {
 }
 
-void FieldClass15AE70::func_slot68()
+/** @brief React to a child window handing the input back; the base window does nothing. */
+void FieldMenuWindow::on_focus_returned()
 {
 }
 
-void FieldClass15AE70::func_slot6c()
+/** @brief Handle up on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_up_repeat()
 {
 }
 
-void FieldClass15AE70::func_slot78()
+/** @brief Handle down on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_down_repeat()
 {
 }
 
-void FieldClass15AE70::func_slot7c()
+/** @brief Handle the configured confirm button while it is held; the base window ignores it. */
+void FieldMenuWindow::on_confirm_held()
 {
 }
 
-void FieldClass15AE70::func_slot80()
+/** @brief Handle the configured cancel button while it is held; the base window ignores it. */
+void FieldMenuWindow::on_cancel_held()
 {
 }
 
-void FieldClass15AE70::func_slot84()
+/** @brief Handle the button bound to triangle by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_triangle_held()
 {
 }
 
-void FieldClass15AE70::func_slot88()
+/** @brief Handle the button bound to square by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_square_held()
 {
 }
 
-void FieldClass15AE70::func_slot8c()
+/** @brief Handle the button bound to L1 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_l1_held()
 {
 }
 
-void FieldClass15AE70::func_slot90()
+/** @brief Handle the button bound to R1 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_r1_held()
 {
 }
 
-void FieldClass15AE70::func_slot94()
+/** @brief Handle the button bound to L2 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_l2_held()
 {
 }
 
-void FieldClass15AE70::func_slot98()
+/** @brief Handle the button bound to R2 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_r2_held()
 {
 }
 
-void FieldClass15AE70::func_slot9c()
+/** @brief Handle Start while it is held; the base window ignores it. */
+void FieldMenuWindow::on_start_held()
 {
 }
 
-void FieldClass15AE70::func_slota0()
+/** @brief Handle Select while it is held; the base window ignores it. */
+void FieldMenuWindow::on_select_held()
 {
 }
 
-void FieldClass15AE70::func_slota4()
+/** @brief Handle a single up press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_up()
 {
 }
 
-void FieldClass15AE70::func_slota8()
+/** @brief Handle a single down press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_down()
 {
 }
 
-void FieldClass15AE70::func_slotac()
+/** @brief Handle a single left press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_left()
 {
 }
 
-u8 FieldClass15AE70::func_slotb8()
+/** @brief Handle a single right press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_right()
+{
+}
+
+/**
+ * @brief Handle a press of the button bound to triangle by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+u8 FieldMenuWindow::on_triangle()
 {
     return 0;
 }
 
-u8 FieldClass15AE70::func_slotbc()
+/**
+ * @brief Handle a press of the button bound to square by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+u8 FieldMenuWindow::on_square()
 {
     return 0;
 }
 
-s32 FieldClass15AE70::func_slotc0()
+/**
+ * @brief Handle a press of the button bound to L1 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+s32 FieldMenuWindow::on_l1()
 {
     return 0;
 }
 
-s32 FieldClass15AE70::func_slotc4()
+/**
+ * @brief Handle a press of the button bound to R1 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+s32 FieldMenuWindow::on_r1()
 {
     return 0;
 }
 
-s32 FieldClass15AE70::func_slotc8()
+/**
+ * @brief Handle a press of the button bound to L2 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+s32 FieldMenuWindow::on_l2()
 {
     return 0;
 }
 
-s32 FieldClass15AE70::func_slotcc()
+/**
+ * @brief Handle a press of the button bound to R2 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+s32 FieldMenuWindow::on_r2()
 {
     return 0;
 }
 
-s32 FieldClass15AE70::func_slotd0()
+/**
+ * @brief Handle the button bound to L1 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
+ */
+s32 FieldMenuWindow::on_l1_repeat()
 {
     return 0;
 }
 
-s32 FieldClass15AE70::func_slotd4()
+/**
+ * @brief Handle the button bound to R1 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
+ */
+s32 FieldMenuWindow::on_r1_repeat()
 {
     return 0;
 }
 
-s32 FieldClass15AE70::func_slotd8()
+/**
+ * @brief Handle the button bound to L2 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
+ */
+s32 FieldMenuWindow::on_l2_repeat()
 {
     return 0;
 }
 
-s32 FieldClass15AE70::func_slotdc()
+/**
+ * @brief Handle the button bound to R2 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
+ */
+s32 FieldMenuWindow::on_r2_repeat()
 {
     return 0;
 }
 
-void FieldClass15AE70::func_slote0()
+/** @brief Handle a press of Start; the base window ignores it. */
+void FieldMenuWindow::on_start()
 {
 }
 
-void FieldClass15AE70::func_slote4()
+/** @brief Handle a press of Select; the base window ignores it. */
+void FieldMenuWindow::on_select()
 {
 }
 
 /**
- * @brief Read the window byte at offset 0x0D.
- * @return Stored unsigned byte.
+ * @brief Report whether single direction presses go to the on_up to on_right handlers.
+ * @return Nonzero when they do.
  */
-u8 FieldClass15AE70::func_slote8()
+u8 FieldMenuWindow::uses_direction_presses()
 {
-    return unk0d;
+    return direction_presses;
 }
 
 /**
- * @brief Store the window byte at offset 0x0D.
- * @param value Unsigned byte to store.
+ * @brief Choose whether single direction presses go to the on_up to on_right handlers.
+ * @param value Nonzero to send them there.
  */
-void FieldClass15AE70::func_slotec(u8 value)
+void FieldMenuWindow::set_direction_presses(u8 value)
 {
-    unk0d = value;
+    direction_presses = value;
 }
 
-void FieldClass15AE70::func_slotf0()
+/** @brief Unused hook; no window overrides or calls it. */
+void FieldMenuWindow::reserved_slot()
 {
 }
 
-void ShopSellAllConfirmWindow::func_slot74()
+void ShopSellAllConfirmWindow::on_right_repeat()
 {
-    if (func_slot28())
+    if (is_input_locked())
     {
         return;
     }
@@ -508,7 +563,7 @@ void ShopSellAllConfirmWindow::func_slot74()
         return;
     }
 
-    if (choice->unk114 != 0)
+    if (choice->selected != 0)
     {
         yes_label->set_tint(0x808080);
         no_label->set_tint(0x288080);
@@ -520,9 +575,9 @@ void ShopSellAllConfirmWindow::func_slot74()
     }
 }
 
-void ShopSellAllConfirmWindow::func_slot70()
+void ShopSellAllConfirmWindow::on_left_repeat()
 {
-    if (func_slot28())
+    if (is_input_locked())
     {
         return;
     }
@@ -532,7 +587,7 @@ void ShopSellAllConfirmWindow::func_slot70()
         return;
     }
 
-    if (choice->unk114 != 0)
+    if (choice->selected != 0)
     {
         yes_label->set_tint(0x808080);
         no_label->set_tint(0x288080);
@@ -551,45 +606,45 @@ void ShopSellAllConfirmWindow::func_slot70()
  */
 s32 shop_cancel_sell_all_confirmation(void* receiver)
 {
-    FieldClass15AE70* confirmation_window = static_cast<FieldClass15AE70*>(receiver);
+    FieldMenuWindow* confirmation_window = static_cast<FieldMenuWindow*>(receiver);
 
-    if (confirmation_window->func_slot28())
+    if (confirmation_window->is_input_locked())
     {
         return 0;
     }
 
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
     state->remove_child(confirmation_window);
-    state->func_00263C70(confirmation_window->func_slot44());
+    state->set_focus_window(confirmation_window->get_parent_window());
     return 2;
 }
 
-void ShopState::func_00263C70(void* value)
+void ShopState::set_focus_window(void* value)
 {
-    unk20 = value;
+    focus = value;
 }
 
 /**
  * @brief Sell all unequipped instances of the selected item and return to the list.
  * @return Zero while locked, the alternate action result, or one after applying the choice.
  */
-u8 ShopSellAllConfirmWindow::func_slotb0()
+u8 ShopSellAllConfirmWindow::on_confirm()
 {
     ItemCreationAllocationRecord* unequipped_allocations[100];
 
-    if (func_slot28())
+    if (is_input_locked())
     {
         return 0;
     }
 
-    if (choice != 0 && choice->unk114 != 0)
+    if (choice != 0 && choice->selected != 0)
     {
-        return func_slotb4();
+        return on_cancel();
     }
 
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
     ShopTransaction* transaction = &state->transaction;
-    s32 allocation_count = lib_collect_unequipped_allocations(D_001B64F8, unequipped_allocations, state->selected_item);
+    s32 allocation_count = lib_collect_unequipped_allocations(g_game_state, unequipped_allocations, state->selected_item);
 
     for (s32 i = 0; i < allocation_count; i++)
     {
@@ -597,9 +652,9 @@ u8 ShopSellAllConfirmWindow::func_slotb0()
     }
 
     resident_sound_play(g_sound, 6, 0, 0, 127, 64, 0);
-    shop_refresh_sale_item_range(static_cast<ShopSaleItemWindow*>(func_slot44()));
+    shop_refresh_sale_item_range(static_cast<ShopSaleItemWindow*>(get_parent_window()));
     state->remove_child(this);
-    state->remove_child(func_slot44());
+    state->remove_child(get_parent_window());
     shop_set_mode(state, SHOP_MODE_SELL);
     state->selected_allocation = 0;
     return 1;
@@ -610,41 +665,41 @@ u8 ShopSellAllConfirmWindow::func_slotb0()
  * @param associated Full resource source word.
  * @return One after creating the displays.
  */
-s32 ShopSellAllConfirmWindow::func_slotf4(u32 associated)
+s32 ShopSellAllConfirmWindow::create_widgets(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 120.0f, 170.0f, 14);
+    FieldMenuWindow::create_container(associated, 120.0f, 170.0f, 14);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 370.0f, 176.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
-    shop_append_panel(&unk14, panel);
+    lib_container_attach_widget(window_container, panel);
+    shop_append_panel(&panels, panel);
     panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 370.0f, 48.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
+    lib_container_attach_widget(window_container, panel);
     ShopPanelColors colors = D_00351FC0;
     lib_panel_set_colors(panel, &colors.colors);
-    shop_append_panel(&unk14, panel);
+    shop_append_panel(&panels, panel);
     LibTextWidget* text = new (0) LibTextWidget;
     text->init_resource_rectangle(0.0f, 12.0f, 370.0f, 24.0f, static_cast<s32>(associated), SHOP_MSG_CONFIRM_SALE, 0);
     text->set_horizontal_align(1);
-    lib_container_attach_widget(unk10, text);
+    lib_container_attach_widget(window_container, text);
     text = new (0) LibTextWidget;
     text->init_resource_rectangle(0.0f, 64.0f, 370.0f, 48.0f, static_cast<s32>(associated), SHOP_MSG_SELL_ALL_PROMPT, 0);
     text->set_horizontal_align(1);
-    lib_container_attach_widget(unk10, text);
+    lib_container_attach_widget(window_container, text);
     yes_label = new (0) LibTextWidget;
     no_label = new (0) LibTextWidget;
     yes_label->init_resource_rectangle(115.0f, 132.0f, 0.0f, 0.0f, static_cast<s32>(associated), SHOP_MSG_YES, 0);
-    lib_container_attach_widget(unk10, yes_label);
+    lib_container_attach_widget(window_container, yes_label);
     no_label->init_resource_rectangle(210.0f, 132.0f, 0.0f, 0.0f, static_cast<s32>(associated), SHOP_MSG_NO, 0);
-    lib_container_attach_widget(unk10, no_label);
-    choice = new (0) FieldObject23CEA0;
-    choice->func_0023CE80(2, 1);
-    choice->func_0023CE60(93.0f, 0.0f);
-    choice->unkF2 = 0;
-    choice->func_0023CF50(1, 222.0f, 302.0f);
-    shop_append_choice(&unk74, choice);
+    lib_container_attach_widget(window_container, no_label);
+    choice = new (0) FieldGridSelector;
+    choice->set_grid_dimensions(2, 1);
+    choice->set_grid_spacing(93.0f, 0.0f);
+    choice->layout = 0;
+    choice->position_grid(1, 222.0f, 302.0f);
+    shop_append_choice(&grids, choice);
 
-    if (choice->unk114 != 0)
+    if (choice->selected != 0)
     {
         yes_label->set_tint(0x808080);
         no_label->set_tint(0x288080);
@@ -658,9 +713,9 @@ s32 ShopSellAllConfirmWindow::func_slotf4(u32 associated)
     return 1;
 }
 
-void ShopSellConfirmWindow::func_slot74()
+void ShopSellConfirmWindow::on_right_repeat()
 {
-    if (func_slot28())
+    if (is_input_locked())
     {
         return;
     }
@@ -670,7 +725,7 @@ void ShopSellConfirmWindow::func_slot74()
         return;
     }
 
-    if (choice->unk114 != 0)
+    if (choice->selected != 0)
     {
         yes_label->set_tint(0x808080);
         no_label->set_tint(0x288080);
@@ -682,9 +737,9 @@ void ShopSellConfirmWindow::func_slot74()
     }
 }
 
-void ShopSellConfirmWindow::func_slot70()
+void ShopSellConfirmWindow::on_left_repeat()
 {
-    if (func_slot28())
+    if (is_input_locked())
     {
         return;
     }
@@ -694,7 +749,7 @@ void ShopSellConfirmWindow::func_slot70()
         return;
     }
 
-    if (choice->unk114 != 0)
+    if (choice->selected != 0)
     {
         yes_label->set_tint(0x808080);
         no_label->set_tint(0x288080);
@@ -713,16 +768,16 @@ void ShopSellConfirmWindow::func_slot70()
  */
 s32 shop_cancel_sell_confirmation(void* receiver)
 {
-    FieldClass15AE70* confirmation_window = static_cast<FieldClass15AE70*>(receiver);
+    FieldMenuWindow* confirmation_window = static_cast<FieldMenuWindow*>(receiver);
 
-    if (confirmation_window->func_slot28())
+    if (confirmation_window->is_input_locked())
     {
         return 0;
     }
 
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
     state->remove_child(confirmation_window);
-    state->func_00263C70(confirmation_window->func_slot44());
+    state->set_focus_window(confirmation_window->get_parent_window());
     return 2;
 }
 
@@ -730,35 +785,35 @@ s32 shop_cancel_sell_confirmation(void* receiver)
  * @brief Apply the selected record and update the remaining choices.
  * @return Zero while locked, the alternate action result, or one after applying the choice.
  */
-u8 ShopSellConfirmWindow::func_slotb0()
+u8 ShopSellConfirmWindow::on_confirm()
 {
     ItemCreationAllocationRecord* records[100];
 
-    if (func_slot28())
+    if (is_input_locked())
     {
         return 0;
     }
 
-    if (choice != 0 && choice->unk114 != 0)
+    if (choice != 0 && choice->selected != 0)
     {
-        return func_slotb4();
+        return on_cancel();
     }
 
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
     shop_sell_item(&state->transaction, lib_allocation_get_identifier(state->selected_allocation));
     resident_sound_play(g_sound, 6, 0, 0, 127, 64, 0);
-    shop_refresh_sale_item_range(static_cast<ShopSaleItemWindow*>(func_slot44()));
+    shop_refresh_sale_item_range(static_cast<ShopSaleItemWindow*>(get_parent_window()));
     state->remove_child(this);
     state->selected_allocation = 0;
 
-    if (lib_collect_unequipped_allocations(D_001B64F8, records, state->selected_item) == 0)
+    if (lib_collect_unequipped_allocations(g_game_state, records, state->selected_item) == 0)
     {
-        state->remove_child(func_slot44());
+        state->remove_child(get_parent_window());
         shop_set_mode(state, SHOP_MODE_SELL);
     }
     else
     {
-        state->func_00263C70(func_slot44());
+        state->set_focus_window(get_parent_window());
     }
 
     return 1;
@@ -769,41 +824,41 @@ u8 ShopSellConfirmWindow::func_slotb0()
  * @param associated Full resource source word.
  * @return One after creating the displays.
  */
-s32 ShopSellConfirmWindow::func_slotf4(u32 associated)
+s32 ShopSellConfirmWindow::create_widgets(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 140.0f, 170.0f, 14);
+    FieldMenuWindow::create_container(associated, 140.0f, 170.0f, 14);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 320.0f, 176.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
-    shop_append_panel(&unk14, panel);
+    lib_container_attach_widget(window_container, panel);
+    shop_append_panel(&panels, panel);
     panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 320.0f, 48.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
+    lib_container_attach_widget(window_container, panel);
     ShopPanelColors colors = D_00351FB0;
     lib_panel_set_colors(panel, &colors.colors);
-    shop_append_panel(&unk14, panel);
+    shop_append_panel(&panels, panel);
     LibTextWidget* text = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(text, static_cast<s32>(associated), SHOP_MSG_CONFIRM_SALE, 0, 0.0f, 12.0f, 320.0f, 24.0f);
     text->set_horizontal_align(1);
-    lib_container_attach_widget(unk10, text);
+    lib_container_attach_widget(window_container, text);
     text = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(text, static_cast<s32>(associated), SHOP_MSG_SALE_PROMPT, 0, 0.0f, 64.0f, 320.0f, 48.0f);
     text->set_horizontal_align(1);
-    lib_container_attach_widget(unk10, text);
+    lib_container_attach_widget(window_container, text);
     yes_label = new (0) LibTextWidget;
     no_label = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(yes_label, static_cast<s32>(associated), SHOP_MSG_YES, 0, 82.0f, 132.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, yes_label);
+    lib_container_attach_widget(window_container, yes_label);
     lib_text_init_resource_rectangle(no_label, static_cast<s32>(associated), SHOP_MSG_NO, 0, 172.0f, 132.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, no_label);
-    choice = new (0) FieldObject23CEA0;
-    choice->func_0023CE80(2, 1);
-    choice->func_0023CE60(90.0f, 0.0f);
-    choice->unkF2 = 0;
-    choice->func_0023CF50(1, 212.0f, 302.0f);
-    shop_append_choice(&unk74, choice);
+    lib_container_attach_widget(window_container, no_label);
+    choice = new (0) FieldGridSelector;
+    choice->set_grid_dimensions(2, 1);
+    choice->set_grid_spacing(90.0f, 0.0f);
+    choice->layout = 0;
+    choice->position_grid(1, 212.0f, 302.0f);
+    shop_append_choice(&grids, choice);
 
-    if (choice->unk114 != 0)
+    if (choice->selected != 0)
     {
         yes_label->set_tint(0x808080);
         no_label->set_tint(0x288080);
@@ -817,21 +872,21 @@ s32 ShopSellConfirmWindow::func_slotf4(u32 associated)
     return 1;
 }
 
-void ShopBuyConfirmWindow::func_slot5c()
+void ShopBuyConfirmWindow::update()
 {
-    ShopState* state = D_001B643C->callbacks->shop;
-    func_0023CEA0(choice, state->func_00261150() == this);
-    D_001B643C->callbacks->shop->func_00261150();
+    ShopState* state = g_menu_runtime->callbacks->shop;
+    set_grid_visible(choice, state->get_focus_window() == this);
+    g_menu_runtime->callbacks->shop->get_focus_window();
 }
 
-void* ShopState::func_00261150()
+void* ShopState::get_focus_window()
 {
-    return unk20;
+    return focus;
 }
 
-void ShopBuyConfirmWindow::func_slot74()
+void ShopBuyConfirmWindow::on_right_repeat()
 {
-    if (func_slot28())
+    if (is_input_locked())
     {
         return;
     }
@@ -841,7 +896,7 @@ void ShopBuyConfirmWindow::func_slot74()
         return;
     }
 
-    if (choice->unk114 != 0)
+    if (choice->selected != 0)
     {
         yes_label->set_tint(0x808080);
         no_label->set_tint(0x288080);
@@ -853,9 +908,9 @@ void ShopBuyConfirmWindow::func_slot74()
     }
 }
 
-void ShopBuyConfirmWindow::func_slot70()
+void ShopBuyConfirmWindow::on_left_repeat()
 {
-    if (func_slot28())
+    if (is_input_locked())
     {
         return;
     }
@@ -865,7 +920,7 @@ void ShopBuyConfirmWindow::func_slot70()
         return;
     }
 
-    if (choice->unk114 != 0)
+    if (choice->selected != 0)
     {
         yes_label->set_tint(0x808080);
         no_label->set_tint(0x288080);
@@ -884,16 +939,16 @@ void ShopBuyConfirmWindow::func_slot70()
  */
 s32 shop_cancel_buy_confirmation(void* receiver)
 {
-    FieldClass15AE70* confirmation_window = static_cast<FieldClass15AE70*>(receiver);
+    FieldMenuWindow* confirmation_window = static_cast<FieldMenuWindow*>(receiver);
 
-    if (confirmation_window->func_slot28())
+    if (confirmation_window->is_input_locked())
     {
         return 0;
     }
 
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
     state->remove_child(confirmation_window);
-    state->func_00263C70(confirmation_window->func_slot44());
+    state->set_focus_window(confirmation_window->get_parent_window());
     return 2;
 }
 
@@ -901,25 +956,25 @@ s32 shop_cancel_buy_confirmation(void* receiver)
  * @brief Complete the purchase and refresh the buy list.
  * @return Zero while locked, the alternate action result, or one after applying the choice.
  */
-u8 ShopBuyConfirmWindow::func_slotb0()
+u8 ShopBuyConfirmWindow::on_confirm()
 {
-    if (func_slot28())
+    if (is_input_locked())
     {
         return 0;
     }
 
-    if (choice != 0 && choice->unk114 != 0)
+    if (choice != 0 && choice->selected != 0)
     {
-        return func_slotb4();
+        return on_cancel();
     }
 
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
     shop_complete_purchase(&state->transaction);
     resident_sound_play(g_sound, 6, 0, 0, 127, 64, 0);
     state->remove_child(this);
-    void* window = func_slot44();
+    void* window = get_parent_window();
     shop_refresh_buy_list(window, 0);
-    state->func_00263C70(window);
+    state->set_focus_window(window);
     return 1;
 }
 
@@ -928,42 +983,42 @@ u8 ShopBuyConfirmWindow::func_slotb0()
  * @param associated Full resource source word.
  * @return One after creating the displays.
  */
-s32 ShopBuyConfirmWindow::func_slotf4(u32 associated)
+s32 ShopBuyConfirmWindow::create_widgets(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 160.0f, 170.0f, 14);
+    FieldMenuWindow::create_container(associated, 160.0f, 170.0f, 14);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 320.0f, 176.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
-    shop_append_panel(&unk14, panel);
+    lib_container_attach_widget(window_container, panel);
+    shop_append_panel(&panels, panel);
     panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 320.0f, 48.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
+    lib_container_attach_widget(window_container, panel);
     ShopPanelColors colors = D_00351FA0;
     lib_panel_set_colors(panel, &colors.colors);
-    shop_append_panel(&unk14, panel);
+    shop_append_panel(&panels, panel);
     LibTextWidget* text = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(text, static_cast<s32>(associated), SHOP_MSG_CONFIRM_PURCHASE, 0, 0.0f, 12.0f, 320.0f, 24.0f);
     text->set_horizontal_align(1);
-    lib_container_attach_widget(unk10, text);
+    lib_container_attach_widget(window_container, text);
     text = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(text, static_cast<s32>(associated), SHOP_MSG_PURCHASE_PROMPT, 0, 0.0f, 64.0f, 320.0f, 48.0f);
     text->set_horizontal_align(1);
-    lib_container_attach_widget(unk10, text);
+    lib_container_attach_widget(window_container, text);
     yes_label = new (0) LibTextWidget;
     no_label = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(yes_label, static_cast<s32>(associated), SHOP_MSG_YES, 0, 82.0f, 132.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, yes_label);
+    lib_container_attach_widget(window_container, yes_label);
     lib_text_init_resource_rectangle(no_label, static_cast<s32>(associated), SHOP_MSG_NO, 0, 172.0f, 132.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, no_label);
-    choice = new (0) FieldObject23CEA0;
-    choice->func_0023CE80(2, 1);
-    choice->func_0023CE60(80.0f, 0.0f);
-    choice->unkF2 = 0;
-    choice->func_0023CF50(0, 232.0f, 302.0f);
-    choice->unkad = 0;
-    shop_append_choice(&unk74, choice);
+    lib_container_attach_widget(window_container, no_label);
+    choice = new (0) FieldGridSelector;
+    choice->set_grid_dimensions(2, 1);
+    choice->set_grid_spacing(80.0f, 0.0f);
+    choice->layout = 0;
+    choice->position_grid(0, 232.0f, 302.0f);
+    choice->draws_enabled = 0;
+    shop_append_choice(&grids, choice);
 
-    if (choice->unk114 != 0)
+    if (choice->selected != 0)
     {
         yes_label->set_tint(0x808080);
         no_label->set_tint(0x288080);
@@ -982,7 +1037,7 @@ s32 ShopBuyConfirmWindow::func_slotf4(u32 associated)
  * @param value Value stored in the display flags using its low byte.
  * @param selected Value tested for zero and stored in the optional control flags.
  */
-void ShopSaleItemWindow::func_slot10c(u32 value, u32 selected)
+void ShopSaleItemWindow::set_list_visible(u32 value, u32 selected)
 {
     item_names[0]->visible = value;
     sale_prices[0]->visible = value;
@@ -998,27 +1053,27 @@ void ShopSaleItemWindow::func_slot10c(u32 value, u32 selected)
         panel->visible = 1;
     }
 
-    if (FieldClass15AE60::unk04 != 0)
+    if (FieldMenuListNavigator::list_cursor != 0)
     {
-        FieldClass15AE60::unk04->visible = selected;
+        FieldMenuListNavigator::list_cursor->visible = selected;
 
         if (selected != 0)
         {
-            LibClass175030* selection_cursor = static_cast<LibClass175030*>(FieldClass15AE60::unk04);
+            LibMovingWidget* selection_cursor = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
             selection_cursor->LibMovementState::alpha = SHOP_CURSOR_FOCUSED_OPACITY;
             selection_cursor->needs_redraw = 1;
         }
         else
         {
-            LibClass175030* selection_cursor = static_cast<LibClass175030*>(FieldClass15AE60::unk04);
+            LibMovingWidget* selection_cursor = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
             selection_cursor->LibMovementState::alpha = SHOP_CURSOR_UNFOCUSED_OPACITY;
             selection_cursor->needs_redraw = 1;
         }
     }
 
-    if (FieldClass15AE60::unk00 != 0)
+    if (FieldMenuListNavigator::scroll_indicator != 0)
     {
-        FieldClass15AE60::unk00->visible = selected;
+        FieldMenuListNavigator::scroll_indicator->visible = selected;
     }
 }
 
@@ -1029,7 +1084,7 @@ void ShopSaleItemWindow::func_slot10c(u32 value, u32 selected)
  */
 s32 shop_return_to_sell_list(void* object)
 {
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
     state->remove_child(object);
     shop_set_mode(state, SHOP_MODE_SELL);
     return 2;
@@ -1042,15 +1097,15 @@ s32 shop_return_to_sell_list(void* object)
  */
 s32 shop_open_sell_all_confirmation(void* receiver)
 {
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
 
     if (state->selected_allocation != 0)
     {
         ShopSellAllConfirmWindow* confirmation_window = new (0) ShopSellAllConfirmWindow;
-        confirmation_window->func_slotf4(state->get_resource_slot());
-        confirmation_window->func_slot40(receiver);
+        confirmation_window->create_widgets(state->get_resource_slot());
+        confirmation_window->set_parent_window(receiver);
         state->add_child(confirmation_window);
-        state->func_00263C70(confirmation_window);
+        state->set_focus_window(confirmation_window);
     }
 
     return 1;
@@ -1068,15 +1123,15 @@ u32 ShopState::get_resource_slot()
  */
 s32 shop_open_sell_confirmation(void* receiver)
 {
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
 
     if (state->selected_allocation != 0)
     {
         ShopSellConfirmWindow* confirmation_window = new (0) ShopSellConfirmWindow;
-        confirmation_window->func_slotf4(state->get_resource_slot());
-        confirmation_window->func_slot40(receiver);
+        confirmation_window->create_widgets(state->get_resource_slot());
+        confirmation_window->set_parent_window(receiver);
         state->add_child(confirmation_window);
-        state->func_00263C70(confirmation_window);
+        state->set_focus_window(confirmation_window);
     }
 
     return 1;
@@ -1085,28 +1140,28 @@ s32 shop_open_sell_confirmation(void* receiver)
 /**
  * @brief Set cursor opacity for focus and show the selected unequipped instance's factors.
  */
-void ShopSaleItemWindow::func_slot5c()
+void ShopSaleItemWindow::update()
 {
     ItemCreationAllocationRecord* unequipped_allocations[100];
 
-    if (D_001B643C->callbacks->shop->func_00261150() == this)
+    if (g_menu_runtime->callbacks->shop->get_focus_window() == this)
     {
-        LibClass175030* selection_cursor = static_cast<LibClass175030*>(FieldClass15AE60::unk04);
+        LibMovingWidget* selection_cursor = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
         selection_cursor->LibMovementState::alpha = SHOP_CURSOR_FOCUSED_OPACITY;
         selection_cursor->needs_redraw = 1;
     }
     else
     {
-        LibClass175030* selection_cursor = static_cast<LibClass175030*>(FieldClass15AE60::unk04);
+        LibMovingWidget* selection_cursor = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
         selection_cursor->LibMovementState::alpha = SHOP_CURSOR_UNFOCUSED_OPACITY;
         selection_cursor->needs_redraw = 1;
         return;
     }
 
-    FieldClass15AD40::func_slot5c();
-    ShopState* state = D_001B643C->callbacks->shop;
-    s32 allocation_count = lib_collect_unequipped_allocations(D_001B64F8, unequipped_allocations, state->selected_item);
-    s32 selected_allocation_index = FieldClass15AE60::unk24;
+    FieldMenuListWindow::update();
+    ShopState* state = g_menu_runtime->callbacks->shop;
+    s32 allocation_count = lib_collect_unequipped_allocations(g_game_state, unequipped_allocations, state->selected_item);
+    s32 selected_allocation_index = FieldMenuListNavigator::selected_index;
 
     if (allocation_count != 0 && selected_allocation_index >= 0)
     {
@@ -1114,11 +1169,11 @@ void ShopSaleItemWindow::func_slot5c()
 
         for (s32 i = 0; i < 8; i++)
         {
-            u16 factor_id = func_0040D930(unequipped_allocations[selected_allocation_index], i);
+            u16 factor_id = lib_allocation_factor(unequipped_allocations[selected_allocation_index], i);
 
             if (factor_id != SHOP_FACTOR_NONE && factor_id != SHOP_FACTOR_NOTHING)
             {
-                LibObject172440* factor_display = factors[factor_count];
+                LibDetailCodeWidget* factor_display = factors[factor_count];
                 factor_display->unkfc = factor_id;
                 factor_display->needs_redraw = 1;
                 factors[factor_count]->visible = 1;
@@ -1132,7 +1187,7 @@ void ShopSaleItemWindow::func_slot5c()
         }
 
         state->selected_allocation = unequipped_allocations[selected_allocation_index];
-        LibObject172410* item_name = item_names[FieldClass15AE60::unk28];
+        LibItemCodeWidget* item_name = item_names[FieldMenuListNavigator::cursor_cell];
         set_selection_marker(item_name, item_name->tint);
     }
     else
@@ -1154,10 +1209,10 @@ void ShopSaleItemWindow::set_scroll_position(float scroll_offset)
     do
     {
         LibWidget* item_name = this->item_names[row];
-        item_name->unk18.unk04 = row_y;
+        item_name->rect.y = row_y;
         item_name->needs_redraw = 1;
         LibWidget* sale_price_display = this->sale_prices[row];
-        sale_price_display->unk18.unk04 = row_y;
+        sale_price_display->rect.y = row_y;
         sale_price_display->needs_redraw = 1;
         row_y += 28.0f;
         row++;
@@ -1171,7 +1226,7 @@ void ShopSaleItemWindow::set_scroll_position(float scroll_offset)
 void ShopSaleItemWindow::refresh_rows(s32 offset)
 {
     ItemCreationAllocationRecord* unequipped_allocations[100];
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
     ShopTransaction* transaction = &state->transaction;
     s32 item_code = state->selected_item;
 
@@ -1180,26 +1235,26 @@ void ShopSaleItemWindow::refresh_rows(s32 offset)
         unequipped_allocations[i] = 0;
     }
 
-    this->FieldClass15AE60::unk88 = lib_collect_unequipped_allocations(D_001B64F8, unequipped_allocations, item_code);
+    this->FieldMenuListNavigator::list_entry_count = lib_collect_unequipped_allocations(g_game_state, unequipped_allocations, item_code);
 
     for (s32 i = 0; i < 5; i++)
     {
         if (unequipped_allocations[offset + i] == 0)
         {
-            this->item_names[i]->unk3d = 0;
-            this->sale_prices[i]->unk3d = 0;
+            this->item_names[i]->enabled = 0;
+            this->sale_prices[i]->enabled = 0;
         }
         else
         {
             u16 item_identifier = item_code;
             u8 modification_number = unequipped_allocations[offset + i]->modification_number;
-            LibObject172410* item_name = this->item_names[i];
+            LibItemCodeWidget* item_name = this->item_names[i];
             item_name->unkfc = item_identifier;
             item_name->unkfe = modification_number;
             item_name->needs_redraw = 1;
             set_shop_number(this->sale_prices[i], shop_get_sale_price(transaction, lib_allocation_get_identifier(unequipped_allocations[offset + i])));
-            this->item_names[i]->unk3d = 1;
-            this->sale_prices[i]->unk3d = 1;
+            this->item_names[i]->enabled = 1;
+            this->sale_prices[i]->enabled = 1;
         }
     }
 }
@@ -1211,10 +1266,10 @@ void ShopSaleItemWindow::refresh_rows(s32 offset)
 void shop_refresh_sale_item_range(ShopSaleItemWindow* object)
 {
     ItemCreationAllocationRecord* unequipped_allocations[100];
-    object->FieldClass15AE60::unk88 = 0;
-    ShopState* state = D_001B643C->callbacks->shop;
-    object->FieldClass15AE60::unk88 = lib_collect_unequipped_allocations(D_001B64F8, unequipped_allocations, state->selected_item);
-    s32 allocation_count = object->FieldClass15AE60::unk88;
+    object->FieldMenuListNavigator::list_entry_count = 0;
+    ShopState* state = g_menu_runtime->callbacks->shop;
+    object->FieldMenuListNavigator::list_entry_count = lib_collect_unequipped_allocations(g_game_state, unequipped_allocations, state->selected_item);
+    s32 allocation_count = object->FieldMenuListNavigator::list_entry_count;
     s32 visible_rows = allocation_count;
 
     if (visible_rows >= 4)
@@ -1222,7 +1277,7 @@ void shop_refresh_sale_item_range(ShopSaleItemWindow* object)
         visible_rows = 4;
     }
 
-    s32 first_allocation = object->FieldClass15AE60::unk22;
+    s32 first_allocation = object->FieldMenuListNavigator::top_row;
 
     if (allocation_count < first_allocation + 4)
     {
@@ -1234,7 +1289,7 @@ void shop_refresh_sale_item_range(ShopSaleItemWindow* object)
         first_allocation = 0;
     }
 
-    s32 selected_row = object->FieldClass15AE60::unk28;
+    s32 selected_row = object->FieldMenuListNavigator::cursor_cell;
 
     if (selected_row >= visible_rows)
     {
@@ -1246,8 +1301,8 @@ void shop_refresh_sale_item_range(ShopSaleItemWindow* object)
         selected_row = 0;
     }
 
-    func_002CE420(&static_cast<FieldClass15AE60&>(*object), 1, visible_rows, 378, 28);
-    object->FieldClass15AE60::configure_selection(object->FieldClass15AE60::unk88, first_allocation, selected_row);
+    configure_list_layout(&static_cast<FieldMenuListNavigator&>(*object), 1, visible_rows, 378, 28);
+    object->FieldMenuListNavigator::configure_selection(object->FieldMenuListNavigator::list_entry_count, first_allocation, selected_row);
 }
 
 /**
@@ -1255,7 +1310,7 @@ void shop_refresh_sale_item_range(ShopSaleItemWindow* object)
  * @param object Item name display.
  * @param enabled Nonzero to shrink oversized text along either axis.
  */
-static inline void set_shop_item_name_auto_fit(LibObject172410* object, u8 enabled)
+static inline void set_shop_item_name_auto_fit(LibItemCodeWidget* object, u8 enabled)
 {
     object->unkfa = enabled;
     object->needs_redraw = 1;
@@ -1266,7 +1321,7 @@ static inline void set_shop_item_name_auto_fit(LibObject172410* object, u8 enabl
  * @param object Item name display.
  * @param spacing Extra horizontal advance per glyph before display scaling.
  */
-static inline void set_shop_item_name_spacing(LibObject172410* object, float spacing)
+static inline void set_shop_item_name_spacing(LibItemCodeWidget* object, float spacing)
 {
     object->unk88 = spacing;
     object->needs_redraw = 1;
@@ -1286,91 +1341,91 @@ static inline void set_shop_item_name_spacing(LibObject172410* object, float spa
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 ShopSaleItemWindow::func_slot104(u32 associated)
+s32 ShopSaleItemWindow::create_list_widgets(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 36.0f, 88.0f, 15);
-    FieldClass15AE60::unk3c = 1;
-    LibClass1746A0* clip_region = new (0) LibClass1746A0;
-    LibClass1746A0* reset_clip = new (0) LibClass1746A0;
+    FieldMenuWindow::create_container(associated, 36.0f, 88.0f, 15);
+    FieldMenuListNavigator::marker_tracks = 1;
+    LibScissorWidget* clip_region = new (0) LibScissorWidget;
+    LibScissorWidget* reset_clip = new (0) LibScissorWidget;
     panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 568.0f, 340.0f, 88.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, panel);
+    lib_container_attach_widget(FieldMenuWindow::window_container, panel);
     lib_scissor_init_rectangle(clip_region, 16.0f, 16.0f, 560.0f, 110.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, clip_region);
+    lib_container_attach_widget(FieldMenuWindow::window_container, clip_region);
 
     for (s32 row = 0; row < 5; row++)
     {
-        item_names[row] = new (0) LibObject172410;
+        item_names[row] = new (0) LibItemCodeWidget;
         lib_item_code_init_rectangle(item_names[row], 30.0f, 16.0f + 28.0f * row, SHOP_ITEM_NAME_WIDTH, SHOP_ITEM_NAME_HEIGHT, 100, 0, 0);
         item_names[row]->set_scale(SHOP_ITEM_NAME_SCALE, SHOP_ITEM_NAME_SCALE);
         set_shop_item_name_auto_fit(item_names[row], 1);
         set_shop_item_name_spacing(item_names[row], -1.0f);
         item_names[row]->visible = 1;
-        lib_container_attach_widget(FieldClass15AE70::unk10, item_names[row]);
-        sale_prices[row] = new (0) LibObject174F20;
+        lib_container_attach_widget(FieldMenuWindow::window_container, item_names[row]);
+        sale_prices[row] = new (0) LibNumberWidget;
         sale_prices[row]->init_numeric_resource_rectangle(490.0f, 12.0f + 30.0f * row, 28.0f, 24.0f, 0, 0, 1);
-        lib_container_attach_widget(FieldClass15AE70::unk10, sale_prices[row]);
+        lib_container_attach_widget(FieldMenuWindow::window_container, sale_prices[row]);
     }
 
     lib_scissor_init_reset(reset_clip, 1);
-    lib_container_attach_widget(FieldClass15AE70::unk10, reset_clip);
-    factor_separator = new (0) ItemCreationClass172870;
+    lib_container_attach_widget(FieldMenuWindow::window_container, reset_clip);
+    factor_separator = new (0) LibMarker;
     lib_marker_init_rectangle(factor_separator, 24.0f, 135.0f, 520.0f, 4.0f);
-    ItemCreationClass172870* separator = factor_separator;
-    separator->unk50 = 0xDC6464;
+    LibMarker* separator = factor_separator;
+    separator->fill_color = 0xDC6464;
     separator->needs_redraw = 1;
-    lib_container_attach_widget(FieldClass15AE70::unk10, factor_separator);
+    lib_container_attach_widget(FieldMenuWindow::window_container, factor_separator);
     FieldRuntime* runtime = g_field_runtime;
     runtime->text_banks[1].resource_slot = static_cast<s32>(associated);
     runtime->text_banks[1].base_key = SHOP_MSG_FACTORS + 1;
 
     for (s32 factor_index = 0; factor_index < 8; factor_index++)
     {
-        factors[factor_index] = new (0) LibObject172440;
+        factors[factor_index] = new (0) LibDetailCodeWidget;
         lib_detail_code_init_rectangle(factors[factor_index], 0, 1, 0, 24.0f, 148 + 22 * factor_index, 0.0f, 0.0f);
-        LibObject172440* factor_display = factors[factor_index];
+        LibDetailCodeWidget* factor_display = factors[factor_index];
         factor_display->draw_scale = 0.8f;
         factor_display->draw_scale_y = 0.8f;
         factor_display->needs_redraw = 1;
         factors[factor_index]->visible = 0;
-        lib_container_attach_widget(FieldClass15AE70::unk10, factors[factor_index]);
+        lib_container_attach_widget(FieldMenuWindow::window_container, factors[factor_index]);
     }
 
     LibTextWidget* sell_all_help = new (0) LibTextWidget;
     sell_all_help->init_resource_rectangle(435.0f, 270.0f, 0.0f, 0.0f, static_cast<s32>(associated), SHOP_MSG_SELL_ALL_HELP, 0);
-    lib_container_attach_widget(FieldClass15AE70::unk10, sell_all_help);
+    lib_container_attach_widget(FieldMenuWindow::window_container, sell_all_help);
     LibTextWidget* back_help = new (0) LibTextWidget;
     back_help->init_resource_rectangle(415.0f, 300.0f, 0.0f, 0.0f, static_cast<s32>(associated), SHOP_MSG_SELL_BACK_HELP, 0);
-    lib_container_attach_widget(FieldClass15AE70::unk10, back_help);
-    FieldClass15AE60::unk34 = 28.0f;
-    FieldClass15AE60::unk38 = 28.0f;
-    LibClass175030* selection_cursor = new (0) LibClass175030;
-    FieldClass15AE60::unk04 = selection_cursor;
-    lib_moving_widget_init_position(static_cast<LibClass175030*>(FieldClass15AE60::unk04), 28.0f, 28.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, FieldClass15AE60::unk04);
-    FieldClass15AE60::unk04->visible = 0;
-    LibClass1725D0* scrollbar = new (0) LibClass1725D0;
-    FieldClass15AE60::unk00 = scrollbar;
-    lib_list_indicator_init(static_cast<LibClass1725D0*>(FieldClass15AE60::unk00), 540.0f, 14.0f, 110.0f, 10.0f, 0.0f);
-    FieldClass15AE60::unk00->visible = 0;
-    lib_container_attach_widget(FieldClass15AE70::unk10, FieldClass15AE60::unk00);
-    func_002CE420(&static_cast<FieldClass15AE60&>(*this), 1, 4, 378, 28);
-    FieldClass15AE60::unk2b = 3;
-    FieldClass15AE60::unk84 = 0;
-    FieldClass15AE60::unk85 = 0;
-    func_slot110(1);
-    func_slot10c(1, 1);
+    lib_container_attach_widget(FieldMenuWindow::window_container, back_help);
+    FieldMenuListNavigator::cursor_origin_x = 28.0f;
+    FieldMenuListNavigator::cursor_origin_y = 28.0f;
+    LibMovingWidget* selection_cursor = new (0) LibMovingWidget;
+    FieldMenuListNavigator::list_cursor = selection_cursor;
+    lib_moving_widget_init_position(static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor), 28.0f, 28.0f);
+    lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListNavigator::list_cursor);
+    FieldMenuListNavigator::list_cursor->visible = 0;
+    LibListIndicator* scrollbar = new (0) LibListIndicator;
+    FieldMenuListNavigator::scroll_indicator = scrollbar;
+    lib_list_indicator_init(static_cast<LibListIndicator*>(FieldMenuListNavigator::scroll_indicator), 540.0f, 14.0f, 110.0f, 10.0f, 0.0f);
+    FieldMenuListNavigator::scroll_indicator->visible = 0;
+    lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListNavigator::scroll_indicator);
+    configure_list_layout(&static_cast<FieldMenuListNavigator&>(*this), 1, 4, 378, 28);
+    FieldMenuListNavigator::enabled_directions = 3;
+    FieldMenuListNavigator::input_active = 0;
+    FieldMenuListNavigator::refresh_pending = 0;
+    set_input_active(1);
+    set_list_visible(1, 1);
     shop_refresh_sale_item_range(this);
     return 1;
 }
 
 /**
- * @brief Store the list byte at offset 0x12C.
- * @param value Unsigned byte to store.
+ * @brief Turn the list's input handling on or off.
+ * @param value Nonzero to take input.
  */
-void FieldClass15AD40::func_slot110(u8 value)
+void FieldMenuListWindow::set_input_active(u8 value)
 {
-    FieldClass15AE60::unk84 = value;
+    FieldMenuListNavigator::input_active = value;
 }
 
 /**
@@ -1378,7 +1433,7 @@ void FieldClass15AD40::func_slot110(u8 value)
  * @param value Value stored in the display flags using its low byte.
  * @param selected Value tested for zero and stored in the optional control flags.
  */
-void ShopSellListWindow::func_slot10c(u32 value, u32 selected)
+void ShopSellListWindow::set_list_visible(u32 value, u32 selected)
 {
     item_names[0]->visible = value;
     item_counts[0]->visible = value;
@@ -1396,40 +1451,40 @@ void ShopSellListWindow::func_slot10c(u32 value, u32 selected)
         panel->visible = 1;
     }
 
-    if (FieldClass15AE60::unk04 != 0)
+    if (FieldMenuListNavigator::list_cursor != 0)
     {
-        FieldClass15AE60::unk04->visible = selected;
+        FieldMenuListNavigator::list_cursor->visible = selected;
 
         if (selected != 0)
         {
-            LibClass175030* selection_cursor = static_cast<LibClass175030*>(FieldClass15AE60::unk04);
+            LibMovingWidget* selection_cursor = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
             selection_cursor->LibMovementState::alpha = SHOP_CURSOR_FOCUSED_OPACITY;
             selection_cursor->needs_redraw = 1;
         }
         else
         {
-            LibClass175030* selection_cursor = static_cast<LibClass175030*>(FieldClass15AE60::unk04);
+            LibMovingWidget* selection_cursor = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
             selection_cursor->LibMovementState::alpha = SHOP_CURSOR_UNFOCUSED_OPACITY;
             selection_cursor->needs_redraw = 1;
         }
     }
 
-    if (FieldClass15AE60::unk00 != 0)
+    if (FieldMenuListNavigator::scroll_indicator != 0)
     {
-        FieldClass15AE60::unk00->visible = selected;
+        FieldMenuListNavigator::scroll_indicator->visible = selected;
     }
 }
 
 s32 shop_next_sell_category(void* object)
 {
-    shop_change_category(D_001B643C->callbacks->shop, 1);
+    shop_change_category(g_menu_runtime->callbacks->shop, 1);
     shop_refresh_sell_list(object, 1);
     return 1;
 }
 
 s32 shop_previous_sell_category(void* object)
 {
-    shop_change_category(D_001B643C->callbacks->shop, -1);
+    shop_change_category(g_menu_runtime->callbacks->shop, -1);
     shop_refresh_sell_list(object, 1);
     return 1;
 }
@@ -1441,7 +1496,7 @@ s32 shop_previous_sell_category(void* object)
  */
 s32 shop_toggle_sell_parameters(void* object)
 {
-    ShopDescriptionWindow* description_window = D_001B643C->callbacks->shop->description_window;
+    ShopDescriptionWindow* description_window = g_menu_runtime->callbacks->shop->description_window;
     description_window->show_parameters = !description_window->show_parameters;
     return 1;
 }
@@ -1453,20 +1508,20 @@ s32 shop_toggle_sell_parameters(void* object)
  */
 s32 shop_cancel_sell(void* object)
 {
-    shop_set_mode(D_001B643C->callbacks->shop, SHOP_MODE_ACTION);
+    shop_set_mode(g_menu_runtime->callbacks->shop, SHOP_MODE_ACTION);
     return 2;
 }
 
-u8 ShopSellListWindow::func_slotb0()
+u8 ShopSellListWindow::on_confirm()
 {
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
 
-    if (FieldClass15AE60::unk88 != 0)
+    if (FieldMenuListNavigator::list_entry_count != 0)
     {
         ShopSaleItemWindow* window = new (0) ShopSaleItemWindow;
-        window->func_slot104(state->get_resource_slot());
+        window->create_list_widgets(state->get_resource_slot());
         state->add_child(window);
-        state->func_00263C70(window);
+        state->set_focus_window(window);
     }
     else
     {
@@ -1477,29 +1532,29 @@ u8 ShopSellListWindow::func_slotb0()
 }
 
 /** @brief Update the current catalog selection and its highlight. */
-void ShopSellListWindow::func_slot5c()
+void ShopSellListWindow::update()
 {
-    if (D_001B643C->callbacks->shop->func_00261150() == this)
+    if (g_menu_runtime->callbacks->shop->get_focus_window() == this)
     {
-        LibClass175030* selection_cursor = static_cast<LibClass175030*>(FieldClass15AE60::unk04);
+        LibMovingWidget* selection_cursor = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
         selection_cursor->LibMovementState::alpha = SHOP_CURSOR_FOCUSED_OPACITY;
         selection_cursor->needs_redraw = 1;
     }
     else
     {
-        LibClass175030* selection_cursor = static_cast<LibClass175030*>(FieldClass15AE60::unk04);
+        LibMovingWidget* selection_cursor = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
         selection_cursor->LibMovementState::alpha = SHOP_CURSOR_UNFOCUSED_OPACITY;
         selection_cursor->needs_redraw = 1;
         return;
     }
 
-    FieldClass15AD40::func_slot5c();
-    ShopState* state = D_001B643C->callbacks->shop;
+    FieldMenuListWindow::update();
+    ShopState* state = g_menu_runtime->callbacks->shop;
 
-    if (FieldClass15AE60::unk88 != 0)
+    if (FieldMenuListNavigator::list_entry_count != 0)
     {
-        state->selected_item = item_codes[FieldClass15AE60::unk24];
-        LibObject172410* item_name = item_names[FieldClass15AE60::unk28];
+        state->selected_item = item_codes[FieldMenuListNavigator::selected_index];
+        LibItemCodeWidget* item_name = item_names[FieldMenuListNavigator::cursor_cell];
         set_selection_marker(item_name, item_name->tint);
     }
     else
@@ -1521,10 +1576,10 @@ void ShopSellListWindow::set_scroll_position(float scroll_offset)
     do
     {
         LibWidget* item_name = this->item_names[row];
-        item_name->unk18.unk04 = row_y;
+        item_name->rect.y = row_y;
         item_name->needs_redraw = 1;
         LibWidget* item_count_display = this->item_counts[row];
-        item_count_display->unk18.unk04 = row_y;
+        item_count_display->rect.y = row_y;
         item_count_display->needs_redraw = 1;
         row_y += 28.0f;
         row++;
@@ -1539,14 +1594,14 @@ void ShopSellListWindow::refresh_rows(s32 offset)
 {
     for (s32 i = 0; i < 6; i++)
     {
-        this->item_names[i]->unk3d = 0;
-        this->item_counts[i]->unk3d = 0;
+        this->item_names[i]->enabled = 0;
+        this->item_counts[i]->enabled = 0;
         s32 item_code = this->item_codes[offset + i];
 
         if (item_code != 0)
         {
             u16 item_identifier = item_code;
-            ItemCreationCategoryRecord* item_record = shop_item_record(D_001B64F8, item_identifier);
+            ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, item_identifier);
 
             if (item_record != 0)
             {
@@ -1558,14 +1613,14 @@ void ShopSellListWindow::refresh_rows(s32 offset)
                     color = 0x805050;
                 }
 
-                LibObject172410* item_name = this->item_names[i];
+                LibItemCodeWidget* item_name = this->item_names[i];
                 item_name->unkfc = item_identifier;
                 item_name->unkfe = 0;
                 item_name->needs_redraw = 1;
                 this->item_names[i]->set_tint(color);
-                this->item_names[i]->unk3d = 1;
+                this->item_names[i]->enabled = 1;
                 set_shop_number(this->item_counts[i], item_record->inventory_count);
-                this->item_counts[i]->unk3d = 1;
+                this->item_counts[i]->enabled = 1;
             }
         }
     }
@@ -1578,7 +1633,7 @@ void ShopSellListWindow::refresh_rows(s32 offset)
  */
 static inline ItemCreationCategoryDefinition* shop_definition(const ItemCreationCategoryRecord* record)
 {
-    return &D_001B64F0[record->catalog_index];
+    return &g_item_catalog[record->catalog_index];
 }
 
 /**
@@ -1599,13 +1654,13 @@ static inline u8 shop_definition_category(const ItemCreationCategoryDefinition* 
 void shop_refresh_sell_list(void* receiver, u8 reset_selection)
 {
     ShopSellListWindow* object = static_cast<ShopSellListWindow*>(receiver);
-    object->FieldClass15AE60::unk88 = 0;
-    ShopState* state = D_001B643C->callbacks->shop;
+    object->FieldMenuListNavigator::list_entry_count = 0;
+    ShopState* state = g_menu_runtime->callbacks->shop;
     s32 item_count = 0;
 
     for (s32 item_code = 1; item_code <= 750; item_code++)
     {
-        ItemCreationCategoryRecord* item_record = shop_item_record(D_001B64F8, item_code);
+        ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, item_code);
 
         if (item_record == 0)
         {
@@ -1634,16 +1689,16 @@ void shop_refresh_sell_list(void* receiver, u8 reset_selection)
         }
     }
 
-    object->FieldClass15AE60::unk88 = item_count;
+    object->FieldMenuListNavigator::list_entry_count = item_count;
 
     for (; item_count < 750; item_count++)
     {
         object->item_codes[item_count] = 0;
     }
 
-    item_count = object->FieldClass15AE60::unk88;
+    item_count = object->FieldMenuListNavigator::list_entry_count;
     s32 visible_rows = item_count >= 5 ? 5 : item_count;
-    s32 first_item = object->FieldClass15AE60::unk22;
+    s32 first_item = object->FieldMenuListNavigator::top_row;
 
     if (item_count < first_item + 5)
     {
@@ -1655,7 +1710,7 @@ void shop_refresh_sell_list(void* receiver, u8 reset_selection)
         first_item = 0;
     }
 
-    s32 selected_row = object->FieldClass15AE60::unk28;
+    s32 selected_row = object->FieldMenuListNavigator::cursor_cell;
 
     if (selected_row >= visible_rows)
     {
@@ -1673,8 +1728,8 @@ void shop_refresh_sell_list(void* receiver, u8 reset_selection)
         first_item = 0;
     }
 
-    func_002CE420(&static_cast<FieldClass15AE60&>(*object), 1, visible_rows, 378, 28);
-    object->FieldClass15AE60::configure_selection(object->FieldClass15AE60::unk88, first_item, selected_row);
+    configure_list_layout(&static_cast<FieldMenuListNavigator&>(*object), 1, visible_rows, 378, 28);
+    object->FieldMenuListNavigator::configure_selection(object->FieldMenuListNavigator::list_entry_count, first_item, selected_row);
 }
 
 /**
@@ -1682,66 +1737,66 @@ void shop_refresh_sell_list(void* receiver, u8 reset_selection)
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 ShopSellListWindow::func_slot104(u32 associated)
+s32 ShopSellListWindow::create_list_widgets(u32 associated)
 {
-    FieldClass15AE70::func_slot14(associated, 0, 9, 1800, 16.0f, 260.0f, 0.0f);
-    FieldClass15AE60::unk3c = 1;
-    LibClass1746A0* clip_region = new (0) LibClass1746A0;
-    LibClass1746A0* reset_clip = new (0) LibClass1746A0;
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 1800, 16.0f, 260.0f, 0.0f);
+    FieldMenuListNavigator::marker_tracks = 1;
+    LibScissorWidget* clip_region = new (0) LibScissorWidget;
+    LibScissorWidget* reset_clip = new (0) LibScissorWidget;
     panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 608.0f, 178.0f, 88.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, panel);
+    lib_container_attach_widget(FieldMenuWindow::window_container, panel);
     lib_scissor_init_rectangle(clip_region, 16.0f, 16.0f, 580.0f, 140.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, clip_region);
+    lib_container_attach_widget(FieldMenuWindow::window_container, clip_region);
 
     for (s32 row = 0; row < 6; row++)
     {
-        item_names[row] = new (0) LibObject172410;
+        item_names[row] = new (0) LibItemCodeWidget;
         lib_item_code_init_rectangle(item_names[row], 30.0f, 16.0f + 28.0f * row, SHOP_ITEM_NAME_WIDTH, SHOP_ITEM_NAME_HEIGHT, 100, 0, 0);
         item_names[row]->set_scale(SHOP_ITEM_NAME_SCALE, SHOP_ITEM_NAME_SCALE);
         set_shop_item_name_auto_fit(item_names[row], 1);
         set_shop_item_name_spacing(item_names[row], -1.0f);
         item_names[row]->visible = 1;
-        lib_container_attach_widget(FieldClass15AE70::unk10, item_names[row]);
-        item_counts[row] = new (0) LibObject174F20;
+        lib_container_attach_widget(FieldMenuWindow::window_container, item_names[row]);
+        item_counts[row] = new (0) LibNumberWidget;
         item_counts[row]->init_numeric_resource_rectangle(544.0f, 12.0f + 30.0f * row, 28.0f, 24.0f, 0, 0, 1);
-        lib_container_attach_widget(FieldClass15AE70::unk10, item_counts[row]);
+        lib_container_attach_widget(FieldMenuWindow::window_container, item_counts[row]);
     }
 
     lib_scissor_init_reset(reset_clip, 1);
-    lib_container_attach_widget(FieldClass15AE70::unk10, reset_clip);
-    FieldClass15AE60::unk34 = 28.0f;
-    FieldClass15AE60::unk38 = 28.0f;
-    LibClass175030* selection_cursor = new (0) LibClass175030;
-    FieldClass15AE60::unk04 = selection_cursor;
-    lib_moving_widget_init_position(static_cast<LibClass175030*>(FieldClass15AE60::unk04), 28.0f, 28.0f);
-    FieldClass15AE60::unk04->visible = 0;
-    lib_container_attach_widget(FieldClass15AE70::unk10, FieldClass15AE60::unk04);
-    LibClass1725D0* scrollbar = new (0) LibClass1725D0;
-    FieldClass15AE60::unk00 = scrollbar;
-    lib_list_indicator_init(static_cast<LibClass1725D0*>(FieldClass15AE60::unk00), 580.0f, 14.0f, 145.0f, 10.0f, 0.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, FieldClass15AE60::unk00);
-    FieldClass15AE60::unk00->visible = 0;
-    func_002CE420(&static_cast<FieldClass15AE60&>(*this), 1, 5, 378, 28);
-    FieldClass15AE60::unk2b = 3;
-    FieldClass15AE60::unk84 = 0;
-    FieldClass15AE60::unk85 = 0;
-    func_slot10c(0, 0);
+    lib_container_attach_widget(FieldMenuWindow::window_container, reset_clip);
+    FieldMenuListNavigator::cursor_origin_x = 28.0f;
+    FieldMenuListNavigator::cursor_origin_y = 28.0f;
+    LibMovingWidget* selection_cursor = new (0) LibMovingWidget;
+    FieldMenuListNavigator::list_cursor = selection_cursor;
+    lib_moving_widget_init_position(static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor), 28.0f, 28.0f);
+    FieldMenuListNavigator::list_cursor->visible = 0;
+    lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListNavigator::list_cursor);
+    LibListIndicator* scrollbar = new (0) LibListIndicator;
+    FieldMenuListNavigator::scroll_indicator = scrollbar;
+    lib_list_indicator_init(static_cast<LibListIndicator*>(FieldMenuListNavigator::scroll_indicator), 580.0f, 14.0f, 145.0f, 10.0f, 0.0f);
+    lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListNavigator::scroll_indicator);
+    FieldMenuListNavigator::scroll_indicator->visible = 0;
+    configure_list_layout(&static_cast<FieldMenuListNavigator&>(*this), 1, 5, 378, 28);
+    FieldMenuListNavigator::enabled_directions = 3;
+    FieldMenuListNavigator::input_active = 0;
+    FieldMenuListNavigator::refresh_pending = 0;
+    set_list_visible(0, 0);
     return 1;
 }
 
-void ShopItemDetailWindow::func_slot5c()
+void ShopItemDetailWindow::update()
 {
-    if (closing != 0 && func_002FD480(item_model))
+    if (closing != 0 && item_model->is_idle())
     {
         if (item_model != 0)
         {
-            item_model->func_001DD7B0();
+            item_model->release();
             item_model = 0;
         }
 
-        field_queue_window_removal(reinterpret_cast<FieldWindowRemovalContext*>(D_001B643C->callbacks), this);
-        shop_set_mode(D_001B643C->callbacks->shop, SHOP_MODE_BUY);
+        field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->callbacks), this);
+        shop_set_mode(g_menu_runtime->callbacks->shop, SHOP_MODE_BUY);
         closing = 0;
     }
 }
@@ -1750,27 +1805,16 @@ void ShopItemDetailWindow::func_slot5c()
  * @brief Request cancellation of the attached status window when present.
  * @return Always two.
  */
-u8 ShopItemDetailWindow::func_slotb4()
+u8 ShopItemDetailWindow::on_cancel()
 {
     if (item_model != 0)
     {
-        field_cancel_model_request(item_model);
+        item_model->cancel_request();
         closing = 1;
     }
 
     return 2;
 }
-
-/**
- * @brief Configure the packed allocation record and its detail values.
- * @param record Allocation record to configure.
- * @param item_code One-based item code.
- * @param modification_number Item type's factor-change count, or zero for an unmodified item.
- * @param factors Eight factor codes, or null for catalog defaults.
- * @param new_item Mark the item as new in inventory lists.
- * @param suppress_allocation_id Suppress the resident allocation identifier when the record checksum is valid.
- */
-extern "C" void lib_allocation_initialize(ItemCreationAllocationRecord* record, u16 item_code, u8 modification_number, const u16* factors, bool new_item, bool suppress_allocation_id);
 
 /**
  * @brief Load a text resource into the multiline text widget.
@@ -1799,7 +1843,7 @@ struct ShopFooterPositions
 {
     float values[5];
 };
-extern "C" ShopFooterPositions D_00351F80;
+extern ShopFooterPositions D_00351F80;
 
 /** Partial saved display settings used to frame the item model preview. */
 struct ShopDisplaySettings
@@ -1814,7 +1858,7 @@ struct ShopDisplaySettings
  */
 static inline s32 shop_selected_item()
 {
-    return D_001B643C->callbacks->shop->selected_item;
+    return g_menu_runtime->callbacks->shop->selected_item;
 }
 
 /**
@@ -1822,7 +1866,7 @@ static inline s32 shop_selected_item()
  * @param object Item name display.
  * @param code One-based catalog code selecting the item name.
  */
-static inline void set_shop_item_name_code(LibObject172410* object, u16 code)
+static inline void set_shop_item_name_code(LibItemCodeWidget* object, u16 code)
 {
     object->unkfc = code;
     object->unkfe = 0;
@@ -1834,42 +1878,42 @@ static inline void set_shop_item_name_code(LibObject172410* object, u16 code)
  * @param associated Resource source word.
  * @return Always one.
  */
-s32 ShopItemDetailWindow::func_slotf4(u32 associated)
+s32 ShopItemDetailWindow::create_widgets(u32 associated)
 {
-    FieldClass15AE70::func_slot14(associated, 0, 9, 2200, 28.0f, 87.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 2200, 28.0f, 87.0f, 0.0f);
     detail_container = new (0) LibContainer;
     lib_container_init(detail_container, 5, 28.0f, 87.0f, 0, 0.0f, 0);
     lib_queue_display_object(g_field_runtime, detail_container);
     panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 584.0f, 369.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
+    lib_container_attach_widget(window_container, panel);
     lib_panel_init_transform(panel, 1500.0f);
     s32 item_code = shop_selected_item();
     ItemCreationAllocationRecord preview_allocation __attribute__((aligned(16)));
     preview_allocation.reset(0);
-    ItemCreationCategoryRecord* item_record = shop_item_record(D_001B64F8, item_code);
+    ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, item_code);
     initialize_shop_item_allocation(&preview_allocation, item_record, 0);
     category_label = new (0) LibTextWidget;
-    category_label->init_resource_rectangle(16.0f, 12.0f, 0.0f, 0.0f, associated, shop_definition_category(&D_001B64F0[preview_allocation.definition_index()]) + SHOP_MSG_WEAPONS, 0);
+    category_label->init_resource_rectangle(16.0f, 12.0f, 0.0f, 0.0f, associated, shop_definition_category(&g_item_catalog[preview_allocation.definition_index()]) + SHOP_MSG_WEAPONS, 0);
     LibTextWidget* category_heading = category_label;
     category_heading->unk88 = -1.0f;
     category_heading->needs_redraw = 1;
     category_label->set_scale(0.8f, 0.8f);
     category_label->set_tint(0x805050);
     category_label->set_horizontal_align(0);
-    lib_container_attach_widget(unk10, category_label);
-    item_name = new (0) LibObject172410;
+    lib_container_attach_widget(window_container, category_label);
+    item_name = new (0) LibItemCodeWidget;
     lib_item_code_init_rectangle(item_name, 24.0f, 34.0f, 0.0f, 0.0f, associated, item_code + SHOP_MSG_ITEM_NAMES, 0);
     set_shop_item_name_spacing(item_name, -1.0f);
     item_name->set_scale(1.2f, 1.2f);
     set_shop_item_name_code(item_name, preview_allocation.definition_index() + 1);
-    lib_container_attach_widget(unk10, item_name);
-    factor_separator = new (0) ItemCreationClass172870;
+    lib_container_attach_widget(window_container, item_name);
+    factor_separator = new (0) LibMarker;
     lib_marker_init_rectangle(factor_separator, 8.0f, 66.0f, 568.0f, 3.0f);
-    ItemCreationClass172870* separator = factor_separator;
-    separator->unk50 = 0x606060;
+    LibMarker* separator = factor_separator;
+    separator->fill_color = 0x606060;
     separator->needs_redraw = 1;
-    lib_container_attach_widget(unk10, factor_separator);
+    lib_container_attach_widget(window_container, factor_separator);
     description_text = new (0) LibTextWidget;
     description_text->init_resource_rectangle(24.0f, 78.0f, 534.0f, 66.0f, static_cast<s32>(associated), item_code + SHOP_MSG_DETAIL_DESCRIPTIONS, 0);
     description_text->set_horizontal_align(0);
@@ -1886,16 +1930,16 @@ s32 ShopItemDetailWindow::func_slotf4(u32 associated)
     LibTextWidget* factor_heading_widget = factor_heading;
     factor_heading_widget->unk88 = -1.0f;
     factor_heading_widget->needs_redraw = 1;
-    lib_container_attach_widget(unk10, factor_heading);
+    lib_container_attach_widget(window_container, factor_heading);
     FieldRuntime* runtime = g_field_runtime;
     runtime->text_banks[1].resource_slot = static_cast<s32>(associated);
     runtime->text_banks[1].base_key = SHOP_MSG_FACTORS + 1;
 
     for (s32 i = 0; i < 8; i++)
     {
-        factors[i] = new (0) LibObject172440;
+        factors[i] = new (0) LibDetailCodeWidget;
         lib_detail_code_init_rectangle(factors[i], 0, 1, 0, 26.0f, 172.0f + 23 * i, 0.0f, 0.0f);
-        LibObject172440* factor_display = factors[i];
+        LibDetailCodeWidget* factor_display = factors[i];
         factor_display->unk88 = -1.0f;
         factor_display->needs_redraw = 1;
         factors[i]->set_scale(0.8f, 0.8f);
@@ -1907,11 +1951,11 @@ s32 ShopItemDetailWindow::func_slotf4(u32 associated)
 
     for (s32 i = 0; i < 8; i++)
     {
-        u16 factor_id = func_0040D930(&preview_allocation, i);
+        u16 factor_id = lib_allocation_factor(&preview_allocation, i);
 
         if (factor_id != SHOP_FACTOR_NONE && factor_id != SHOP_FACTOR_NOTHING)
         {
-            LibObject172440* factor_display = factors[factor_count];
+            LibDetailCodeWidget* factor_display = factors[factor_count];
             factor_display->unkfc = factor_id;
             factor_display->needs_redraw = 1;
             factors[factor_count]->visible = 1;
@@ -1924,21 +1968,21 @@ s32 ShopItemDetailWindow::func_slotf4(u32 associated)
     footer->init_resource_rectangle(12.0f, positions.values[4] - 8.0f, 560.0f, 24.0f, static_cast<s32>(associated), SHOP_MSG_BACK_HELP, 0);
     footer->set_horizontal_align(2);
     lib_container_attach_widget(detail_container, footer);
-    s32 model_resource_key = static_cast<u16>(D_001B64F0[item_record->catalog_index].model_index) + 0x88;
+    s32 model_resource_key = static_cast<u16>(g_item_catalog[item_record->catalog_index].model_index) + 0x88;
     closing = 0;
-    item_model = new (0) FieldClass15BB90;
-    field_request_model_resource(item_model, model_resource_key);
-    item_model->unk5b = 1;
-    field_replace_model_camera(item_model, D_001B643C->field_camera);
-    field_attach_model_display(item_model);
+    item_model = new (0) FieldStatusModelWindow;
+    item_model->request_resource(model_resource_key);
+    item_model->animating = 1;
+    item_model->replace_camera(g_menu_runtime->field_camera);
+    item_model->attach_display();
 
     if (reinterpret_cast<ShopDisplaySettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->widescreen != 0)
     {
-        func_002FD1B0(reinterpret_cast<FieldFloatState5C*>(item_model), 0.5235988f, 600.0f, 0.34906584f, 120.0f, 35.0f);
+        item_model->start_orbit(0.5235988f, 600.0f, 0.34906584f, 120.0f, 35.0f);
     }
     else
     {
-        func_002FD1B0(reinterpret_cast<FieldFloatState5C*>(item_model), 0.5235988f, 500.0f, 0.34906584f, 90.0f, 50.0f);
+        item_model->start_orbit(0.5235988f, 500.0f, 0.34906584f, 90.0f, 50.0f);
     }
 
     g_update_list->append_node(item_model, -1);
@@ -1950,10 +1994,10 @@ LibListReceiver::~LibListReceiver()
 {
 }
 
-void ShopItemDetailWindow::func_slot0c()
+void ShopItemDetailWindow::destroy_window()
 {
     detail_container->destroy();
-    FieldClass15AE70::func_slot0c();
+    FieldMenuWindow::destroy_window();
 }
 
 ShopItemDetailWindow::~ShopItemDetailWindow()
@@ -1980,7 +2024,7 @@ ShopItemDetailWindow::ShopItemDetailWindow()
     factors[6] = 0;
     factors[7] = 0;
     panel = 0;
-    FieldClass15AE70();
+    FieldMenuWindow();
 }
 
 /**
@@ -1988,7 +2032,7 @@ ShopItemDetailWindow::ShopItemDetailWindow()
  * @param value Value stored in the display flags using its low byte.
  * @param selected Value tested for zero and stored in the optional control flags.
  */
-void ShopBuyListWindow::func_slot10c(u32 value, u32 selected)
+void ShopBuyListWindow::set_list_visible(u32 value, u32 selected)
 {
     s32 i = 0;
     value &= 0xFF;
@@ -2008,39 +2052,39 @@ void ShopBuyListWindow::func_slot10c(u32 value, u32 selected)
         panel->visible = 1;
     }
 
-    if (FieldClass15AE60::unk04 != 0)
+    if (FieldMenuListNavigator::list_cursor != 0)
     {
-        FieldClass15AE60::unk04->visible = selected;
+        FieldMenuListNavigator::list_cursor->visible = selected;
 
         if (selected != 0)
         {
-            LibClass175030* selection_cursor = static_cast<LibClass175030*>(FieldClass15AE60::unk04);
+            LibMovingWidget* selection_cursor = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
             selection_cursor->LibMovementState::alpha = SHOP_CURSOR_FOCUSED_OPACITY;
             selection_cursor->needs_redraw = 1;
         }
         else
         {
-            LibClass175030* selection_cursor = static_cast<LibClass175030*>(FieldClass15AE60::unk04);
+            LibMovingWidget* selection_cursor = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
             selection_cursor->LibMovementState::alpha = SHOP_CURSOR_UNFOCUSED_OPACITY;
             selection_cursor->needs_redraw = 1;
         }
     }
 
-    if (FieldClass15AE60::unk00 != 0)
+    if (FieldMenuListNavigator::scroll_indicator != 0)
     {
-        FieldClass15AE60::unk00->visible = selected;
+        FieldMenuListNavigator::scroll_indicator->visible = selected;
     }
 }
 
-void ShopBuyListWindow::func_slot74()
+void ShopBuyListWindow::on_right_repeat()
 {
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
     ShopTransaction* transaction = &state->transaction;
 
-    if (shop_increase_quantity(transaction, shop_get_category_item(transaction, state->category, FieldClass15AE60::unk24)))
+    if (shop_increase_quantity(transaction, shop_get_category_item(transaction, state->category, FieldMenuListNavigator::selected_index)))
     {
         resident_sound_play(g_sound, 0, 0, 0, 127, 64, 0);
-        refresh_rows(FieldClass15AE60::unk22);
+        refresh_rows(FieldMenuListNavigator::top_row);
     }
     else if (error_sound_timer < 0)
     {
@@ -2049,15 +2093,15 @@ void ShopBuyListWindow::func_slot74()
     }
 }
 
-void ShopBuyListWindow::func_slot70()
+void ShopBuyListWindow::on_left_repeat()
 {
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
     ShopTransaction* transaction = &state->transaction;
 
-    if (shop_decrease_quantity(transaction, shop_get_category_item(transaction, state->category, FieldClass15AE60::unk24)))
+    if (shop_decrease_quantity(transaction, shop_get_category_item(transaction, state->category, FieldMenuListNavigator::selected_index)))
     {
         resident_sound_play(g_sound, 0, 0, 0, 127, 64, 0);
-        refresh_rows(FieldClass15AE60::unk22);
+        refresh_rows(FieldMenuListNavigator::top_row);
     }
     else if (error_sound_timer < 0)
     {
@@ -2068,14 +2112,14 @@ void ShopBuyListWindow::func_slot70()
 
 s32 shop_next_buy_category(void* object)
 {
-    shop_change_category(D_001B643C->callbacks->shop, 1);
+    shop_change_category(g_menu_runtime->callbacks->shop, 1);
     shop_refresh_buy_list(object, 0);
     return 1;
 }
 
 s32 shop_previous_buy_category(void* object)
 {
-    shop_change_category(D_001B643C->callbacks->shop, -1);
+    shop_change_category(g_menu_runtime->callbacks->shop, -1);
     shop_refresh_buy_list(object, 0);
     return 1;
 }
@@ -2087,7 +2131,7 @@ s32 shop_previous_buy_category(void* object)
  */
 s32 shop_toggle_parameters(void* object)
 {
-    ShopDescriptionWindow* description_window = D_001B643C->callbacks->shop->description_window;
+    ShopDescriptionWindow* description_window = g_menu_runtime->callbacks->shop->description_window;
     description_window->show_parameters = !description_window->show_parameters;
     return 1;
 }
@@ -2098,11 +2142,11 @@ s32 shop_toggle_parameters(void* object)
  */
 s32 shop_open_item_details(void)
 {
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
     ShopItemDetailWindow* detail_window = new (0) ShopItemDetailWindow;
-    detail_window->func_slotf4(state->get_resource_slot());
+    detail_window->create_widgets(state->get_resource_slot());
     state->add_child(detail_window);
-    state->func_00263C70(detail_window);
+    state->set_focus_window(detail_window);
     return 1;
 }
 
@@ -2113,7 +2157,7 @@ s32 shop_open_item_details(void)
  */
 s32 shop_cancel_purchase(void* object)
 {
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
     shop_clear_purchases(&state->transaction);
     shop_set_mode(state, SHOP_MODE_ACTION);
     return 2;
@@ -2126,15 +2170,15 @@ s32 shop_cancel_purchase(void* object)
  */
 s32 shop_open_buy_confirmation(void* receiver)
 {
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
 
     if ((u16)(state->transaction.pending_unsellable_count + state->transaction.pending_sellable_count))
     {
         ShopBuyConfirmWindow* confirmation_window = new (0) ShopBuyConfirmWindow;
-        confirmation_window->func_slotf4(state->get_resource_slot());
-        confirmation_window->func_slot40(receiver);
+        confirmation_window->create_widgets(state->get_resource_slot());
+        confirmation_window->set_parent_window(receiver);
         state->add_child(confirmation_window);
-        state->func_00263C70(confirmation_window);
+        state->set_focus_window(confirmation_window);
     }
     else
     {
@@ -2145,29 +2189,29 @@ s32 shop_open_buy_confirmation(void* receiver)
 }
 
 /** @brief Update the current bucket selection, highlight, and countdown. */
-void ShopBuyListWindow::func_slot5c()
+void ShopBuyListWindow::update()
 {
-    if (D_001B643C->callbacks->shop->func_00261150() == this)
+    if (g_menu_runtime->callbacks->shop->get_focus_window() == this)
     {
-        LibClass175030* selection_cursor = static_cast<LibClass175030*>(FieldClass15AE60::unk04);
+        LibMovingWidget* selection_cursor = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
         selection_cursor->LibMovementState::alpha = SHOP_CURSOR_FOCUSED_OPACITY;
         selection_cursor->needs_redraw = 1;
     }
     else
     {
-        LibClass175030* selection_cursor = static_cast<LibClass175030*>(FieldClass15AE60::unk04);
+        LibMovingWidget* selection_cursor = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
         selection_cursor->LibMovementState::alpha = SHOP_CURSOR_UNFOCUSED_OPACITY;
         selection_cursor->needs_redraw = 1;
         return;
     }
 
-    FieldClass15AD40::func_slot5c();
-    ShopState* state = D_001B643C->callbacks->shop;
-    state->selected_item = shop_get_category_item(&state->transaction, state->category, FieldClass15AE60::unk24);
+    FieldMenuListWindow::update();
+    ShopState* state = g_menu_runtime->callbacks->shop;
+    state->selected_item = shop_get_category_item(&state->transaction, state->category, FieldMenuListNavigator::selected_index);
 
-    if (FieldClass15AE60::unk24 >= 0)
+    if (FieldMenuListNavigator::selected_index >= 0)
     {
-        LibObject172410* item_name = item_names[FieldClass15AE60::unk28];
+        LibItemCodeWidget* item_name = item_names[FieldMenuListNavigator::cursor_cell];
         set_selection_marker(item_name, item_name->tint);
     }
 
@@ -2201,13 +2245,13 @@ static inline s32 shop_category_item_count(ShopTransaction* transaction, u8 cate
 void shop_refresh_buy_list(void* receiver, u8 reset_selection)
 {
     ShopBuyListWindow* object = static_cast<ShopBuyListWindow*>(receiver);
-    object->FieldClass15AE60::unk88 = 0;
-    ShopState* state = D_001B643C->callbacks->shop;
+    object->FieldMenuListNavigator::list_entry_count = 0;
+    ShopState* state = g_menu_runtime->callbacks->shop;
     ShopTransaction* transaction = &state->transaction;
-    object->FieldClass15AE60::unk88 = shop_category_item_count(transaction, state->category);
-    s32 item_count = object->FieldClass15AE60::unk88;
+    object->FieldMenuListNavigator::list_entry_count = shop_category_item_count(transaction, state->category);
+    s32 item_count = object->FieldMenuListNavigator::list_entry_count;
     s32 visible_rows = item_count >= 5 ? 5 : item_count;
-    s32 first_item = object->FieldClass15AE60::unk22;
+    s32 first_item = object->FieldMenuListNavigator::top_row;
 
     if (item_count < first_item + 5)
     {
@@ -2219,7 +2263,7 @@ void shop_refresh_buy_list(void* receiver, u8 reset_selection)
         first_item = 0;
     }
 
-    s32 selected_row = object->FieldClass15AE60::unk28;
+    s32 selected_row = object->FieldMenuListNavigator::cursor_cell;
 
     if (selected_row >= visible_rows)
     {
@@ -2237,8 +2281,8 @@ void shop_refresh_buy_list(void* receiver, u8 reset_selection)
         first_item = 0;
     }
 
-    func_002CE420(&static_cast<FieldClass15AE60&>(*object), 1, visible_rows, 378, 28);
-    object->FieldClass15AE60::configure_selection(object->FieldClass15AE60::unk88, first_item, selected_row);
+    configure_list_layout(&static_cast<FieldMenuListNavigator&>(*object), 1, visible_rows, 378, 28);
+    object->FieldMenuListNavigator::configure_selection(object->FieldMenuListNavigator::list_entry_count, first_item, selected_row);
 }
 
 /**
@@ -2252,22 +2296,22 @@ void ShopBuyListWindow::set_scroll_position(float scroll_offset)
     for (s32 row = 0; row < 6; row++)
     {
         LibWidget* row_widget = this->item_names[row];
-        row_widget->unk18.unk04 = row_y;
+        row_widget->rect.y = row_y;
         row_widget->needs_redraw = 1;
         row_widget = this->price_displays[row];
-        row_widget->unk18.unk04 = row_y;
+        row_widget->rect.y = row_y;
         row_widget->needs_redraw = 1;
         row_widget = this->multiply_labels[row];
-        row_widget->unk18.unk04 = row_y;
+        row_widget->rect.y = row_y;
         row_widget->needs_redraw = 1;
         row_widget = this->quantity_displays[row];
-        row_widget->unk18.unk04 = row_y;
+        row_widget->rect.y = row_y;
         row_widget->needs_redraw = 1;
         row_widget = this->separator_labels[row];
-        row_widget->unk18.unk04 = row_y;
+        row_widget->rect.y = row_y;
         row_widget->needs_redraw = 1;
         row_widget = this->buy_limit_displays[row];
-        row_widget->unk18.unk04 = row_y;
+        row_widget->rect.y = row_y;
         row_widget->needs_redraw = 1;
         row_y += 28.0f;
     }
@@ -2302,22 +2346,22 @@ static inline u8 shop_purchase_quantity(ShopTransaction* transaction, s32 code)
  */
 void ShopBuyListWindow::refresh_rows(s32 offset)
 {
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
     ShopTransaction* transaction = &state->transaction;
 
     for (s32 i = 0; i < 6; i++)
     {
-        this->item_names[i]->unk3d = 0;
-        this->price_displays[i]->unk3d = 0;
-        this->quantity_displays[i]->unk3d = 0;
-        this->multiply_labels[i]->unk3d = 0;
-        this->separator_labels[i]->unk3d = 0;
-        this->buy_limit_displays[i]->unk3d = 0;
+        this->item_names[i]->enabled = 0;
+        this->price_displays[i]->enabled = 0;
+        this->quantity_displays[i]->enabled = 0;
+        this->multiply_labels[i]->enabled = 0;
+        this->separator_labels[i]->enabled = 0;
+        this->buy_limit_displays[i]->enabled = 0;
 
         if (offset + i < shop_category_item_count(transaction, state->category))
         {
             s32 item_code = shop_get_category_item(transaction, state->category, offset + i);
-            ItemCreationCategoryRecord* item_record = shop_item_record(D_001B64F8, item_code);
+            ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, item_code);
 
             if (item_record != 0)
             {
@@ -2329,7 +2373,7 @@ void ShopBuyListWindow::refresh_rows(s32 offset)
                     color = 0x808050;
                 }
 
-                LibObject172410* item_name = this->item_names[i];
+                LibItemCodeWidget* item_name = this->item_names[i];
                 item_name->unkfc = item_code;
                 item_name->unkfe = 0;
                 item_name->needs_redraw = 1;
@@ -2337,12 +2381,12 @@ void ShopBuyListWindow::refresh_rows(s32 offset)
                 set_shop_number(this->price_displays[i], shop_get_buy_price(transaction, static_cast<u16>(item_code)));
                 set_shop_number(this->quantity_displays[i], shop_purchase_quantity(transaction, item_code));
                 set_shop_number(this->buy_limit_displays[i], shop_get_buy_limit(transaction, item_code));
-                this->item_names[i]->unk3d = 1;
-                this->price_displays[i]->unk3d = 1;
-                this->quantity_displays[i]->unk3d = 1;
-                this->separator_labels[i]->unk3d = 1;
-                this->multiply_labels[i]->unk3d = 1;
-                this->buy_limit_displays[i]->unk3d = 1;
+                this->item_names[i]->enabled = 1;
+                this->price_displays[i]->enabled = 1;
+                this->quantity_displays[i]->enabled = 1;
+                this->separator_labels[i]->enabled = 1;
+                this->multiply_labels[i]->enabled = 1;
+                this->buy_limit_displays[i]->enabled = 1;
             }
         }
     }
@@ -2353,64 +2397,64 @@ void ShopBuyListWindow::refresh_rows(s32 offset)
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 ShopBuyListWindow::func_slot104(u32 associated)
+s32 ShopBuyListWindow::create_list_widgets(u32 associated)
 {
-    FieldClass15AE70::func_slot14(associated, 0, 9, 1800, 16.0f, 260.0f, 0.0f);
-    FieldClass15AE60::unk3c = 1;
-    LibClass1746A0* clip_region = new (0) LibClass1746A0;
-    LibClass1746A0* reset_clip = new (0) LibClass1746A0;
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 1800, 16.0f, 260.0f, 0.0f);
+    FieldMenuListNavigator::marker_tracks = 1;
+    LibScissorWidget* clip_region = new (0) LibScissorWidget;
+    LibScissorWidget* reset_clip = new (0) LibScissorWidget;
     panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 608.0f, 168.0f, 88.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, panel);
+    lib_container_attach_widget(FieldMenuWindow::window_container, panel);
     lib_scissor_init_rectangle(clip_region, 16.0f, 16.0f, 580.0f, 140.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, clip_region);
+    lib_container_attach_widget(FieldMenuWindow::window_container, clip_region);
 
     for (s32 row = 0; row < 6; row++)
     {
-        item_names[row] = new (0) LibObject172410;
+        item_names[row] = new (0) LibItemCodeWidget;
         lib_item_code_init_rectangle(item_names[row], 30.0f, 16.0f + 28.0f * row, SHOP_ITEM_NAME_WIDTH, SHOP_ITEM_NAME_HEIGHT, 100, 0, 0);
         item_names[row]->set_scale(SHOP_ITEM_NAME_SCALE, SHOP_ITEM_NAME_SCALE);
         set_shop_item_name_auto_fit(item_names[row], 1);
         set_shop_item_name_spacing(item_names[row], -1.0f);
         item_names[row]->visible = 1;
-        lib_container_attach_widget(FieldClass15AE70::unk10, item_names[row]);
-        price_displays[row] = new (0) LibObject174F20;
+        lib_container_attach_widget(FieldMenuWindow::window_container, item_names[row]);
+        price_displays[row] = new (0) LibNumberWidget;
         float row_y = 12.0f + 30.0f * row;
         price_displays[row]->init_numeric_resource_rectangle(360.0f, row_y, 126.0f, 24.0f, 0, 0, 0);
-        lib_container_attach_widget(FieldClass15AE70::unk10, price_displays[row]);
+        lib_container_attach_widget(FieldMenuWindow::window_container, price_displays[row]);
         multiply_labels[row] = new (0) LibTextWidget;
         multiply_labels[row]->init_resource_rectangle(486.0f, row_y, 0.0f, 0.0f, static_cast<s32>(associated), SHOP_MSG_MULTIPLY, 1);
-        lib_container_attach_widget(FieldClass15AE70::unk10, multiply_labels[row]);
-        quantity_displays[row] = new (0) LibObject174F20;
+        lib_container_attach_widget(FieldMenuWindow::window_container, multiply_labels[row]);
+        quantity_displays[row] = new (0) LibNumberWidget;
         quantity_displays[row]->init_numeric_resource_rectangle(506.0f, row_y, 28.0f, 24.0f, 0, 0, 0);
-        lib_container_attach_widget(FieldClass15AE70::unk10, quantity_displays[row]);
+        lib_container_attach_widget(FieldMenuWindow::window_container, quantity_displays[row]);
         separator_labels[row] = new (0) LibTextWidget;
         separator_labels[row]->init_resource_rectangle(534.0f, row_y, 0.0f, 0.0f, static_cast<s32>(associated), SHOP_MSG_QUANTITY_SEPARATOR, 1);
-        lib_container_attach_widget(FieldClass15AE70::unk10, separator_labels[row]);
-        buy_limit_displays[row] = new (0) LibObject174F20;
+        lib_container_attach_widget(FieldMenuWindow::window_container, separator_labels[row]);
+        buy_limit_displays[row] = new (0) LibNumberWidget;
         buy_limit_displays[row]->init_numeric_resource_rectangle(544.0f, row_y, 28.0f, 24.0f, 0, 0, 1);
-        lib_container_attach_widget(FieldClass15AE70::unk10, buy_limit_displays[row]);
+        lib_container_attach_widget(FieldMenuWindow::window_container, buy_limit_displays[row]);
     }
 
     lib_scissor_init_reset(reset_clip, 1);
-    lib_container_attach_widget(FieldClass15AE70::unk10, reset_clip);
-    FieldClass15AE60::unk34 = 28.0f;
-    FieldClass15AE60::unk38 = 28.0f;
-    LibClass175030* selection_cursor = new (0) LibClass175030;
-    FieldClass15AE60::unk04 = selection_cursor;
-    lib_moving_widget_init_position(static_cast<LibClass175030*>(FieldClass15AE60::unk04), 28.0f, 28.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, FieldClass15AE60::unk04);
-    FieldClass15AE60::unk04->visible = 0;
-    LibClass1725D0* scrollbar = new (0) LibClass1725D0;
-    FieldClass15AE60::unk00 = scrollbar;
-    lib_list_indicator_init(static_cast<LibClass1725D0*>(FieldClass15AE60::unk00), 580.0f, 14.0f, 145.0f, 10.0f, 0.0f);
-    lib_container_attach_widget(FieldClass15AE70::unk10, FieldClass15AE60::unk00);
-    FieldClass15AE60::unk00->visible = 0;
-    func_002CE420(&static_cast<FieldClass15AE60&>(*this), 1, 5, 378, 28);
-    FieldClass15AE60::unk2b = 3;
-    FieldClass15AE60::unk84 = 0;
-    FieldClass15AE60::unk85 = 0;
-    func_slot10c(0, 0);
+    lib_container_attach_widget(FieldMenuWindow::window_container, reset_clip);
+    FieldMenuListNavigator::cursor_origin_x = 28.0f;
+    FieldMenuListNavigator::cursor_origin_y = 28.0f;
+    LibMovingWidget* selection_cursor = new (0) LibMovingWidget;
+    FieldMenuListNavigator::list_cursor = selection_cursor;
+    lib_moving_widget_init_position(static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor), 28.0f, 28.0f);
+    lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListNavigator::list_cursor);
+    FieldMenuListNavigator::list_cursor->visible = 0;
+    LibListIndicator* scrollbar = new (0) LibListIndicator;
+    FieldMenuListNavigator::scroll_indicator = scrollbar;
+    lib_list_indicator_init(static_cast<LibListIndicator*>(FieldMenuListNavigator::scroll_indicator), 580.0f, 14.0f, 145.0f, 10.0f, 0.0f);
+    lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListNavigator::scroll_indicator);
+    FieldMenuListNavigator::scroll_indicator->visible = 0;
+    configure_list_layout(&static_cast<FieldMenuListNavigator&>(*this), 1, 5, 378, 28);
+    FieldMenuListNavigator::enabled_directions = 3;
+    FieldMenuListNavigator::input_active = 0;
+    FieldMenuListNavigator::refresh_pending = 0;
+    set_list_visible(0, 0);
     return 1;
 }
 
@@ -2425,7 +2469,7 @@ ShopBuyListWindow::ShopBuyListWindow()
     }
 
     error_sound_timer = 0;
-    FieldClass15AD40();
+    FieldMenuListWindow();
 }
 
 /**
@@ -2435,14 +2479,14 @@ ShopBuyListWindow::ShopBuyListWindow()
 void shop_update_fol(ShopValueDisplay* object)
 {
     s32 current_fol;
-    ShopState* state = D_001B643C->callbacks->shop;
-    ResidentCheckedRecord* saved_record = D_001B643C->saved_record;
+    ShopState* state = g_menu_runtime->callbacks->shop;
+    LibSystemSettings* saved_record = g_menu_runtime->saved_record;
     ShopTransaction* transaction = &state->transaction;
     ItemCreationAllocationRecord* allocation = state->selected_allocation;
     u16 checksum = saved_record->checksum;
     const u8* end = (const u8*)&saved_record->checksum;
 
-    if (checksum != lib_compute_checksum(saved_record->checksum_seed, (u8*)saved_record + 0x26, end - ((const u8*)saved_record + 0x26)))
+    if (checksum != lib_compute_checksum(saved_record->key, (u8*)saved_record + 0x26, end - ((const u8*)saved_record + 0x26)))
     {
         current_fol = 0;
     }
@@ -2481,41 +2525,41 @@ void shop_update_fol(ShopValueDisplay* object)
     set_shop_number(object->current_fol, current_fol);
 }
 
-s32 ShopFolWindow::func_slotf4(u32 associated)
+s32 ShopFolWindow::create_widgets(u32 associated)
 {
     if (associated == 0)
     {
         return 0;
     }
 
-    FieldClass15AE70::func_slot14(associated, 0, 9, 2000, 16.0f, 428.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 2000, 16.0f, 428.0f, 0.0f);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 608.0f, 40.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
+    lib_container_attach_widget(window_container, panel);
     LibTextWidget* label = new (0) LibTextWidget;
     label->init_resource_rectangle(24.0f, 8.0f, 0.0f, 0.0f, static_cast<s32>(associated), SHOP_MSG_CURRENT_FOL, 1);
-    lib_container_attach_widget(unk10, label);
+    lib_container_attach_widget(window_container, label);
     label = new (0) LibTextWidget;
     label->init_resource_rectangle(204.0f, 8.0f, 0.0f, 0.0f, static_cast<s32>(associated), SHOP_MSG_TOTAL_FOL, 1);
-    lib_container_attach_widget(unk10, label);
+    lib_container_attach_widget(window_container, label);
     label = new (0) LibTextWidget;
     label->init_resource_rectangle(396.0f, 8.0f, 0.0f, 0.0f, static_cast<s32>(associated), SHOP_MSG_REMAINING_FOL, 1);
-    lib_container_attach_widget(unk10, label);
-    current_fol = new (0) LibObject174F20;
-    transaction_total = new (0) LibObject174F20;
-    remaining_fol = new (0) LibObject174F20;
+    lib_container_attach_widget(window_container, label);
+    current_fol = new (0) LibNumberWidget;
+    transaction_total = new (0) LibNumberWidget;
+    remaining_fol = new (0) LibNumberWidget;
     current_fol->init_numeric_resource_rectangle(64.0f, 8.0f, 126.0f, 24.0f, 0, 0, 0);
-    lib_container_attach_widget(unk10, current_fol);
+    lib_container_attach_widget(window_container, current_fol);
     transaction_total->init_numeric_resource_rectangle(260.0f, 8.0f, 126.0f, 24.0f, 0, 0, 0);
-    lib_container_attach_widget(unk10, transaction_total);
+    lib_container_attach_widget(window_container, transaction_total);
     remaining_fol->init_numeric_resource_rectangle(464.0f, 8.0f, 126.0f, 24.0f, 0, 0, 0);
-    lib_container_attach_widget(unk10, remaining_fol);
+    lib_container_attach_widget(window_container, remaining_fol);
     return 1;
 }
 
-void ShopActionWindow::func_slot74()
+void ShopActionWindow::on_right_repeat()
 {
-    if (func_slot28())
+    if (is_input_locked())
     {
         return;
     }
@@ -2526,9 +2570,9 @@ void ShopActionWindow::func_slot74()
     }
 }
 
-void ShopActionWindow::func_slot70()
+void ShopActionWindow::on_left_repeat()
 {
-    if (func_slot28())
+    if (is_input_locked())
     {
         return;
     }
@@ -2541,9 +2585,9 @@ void ShopActionWindow::func_slot70()
 
 s32 shop_cancel_action(void* receiver)
 {
-    FieldClass15AE70* object = static_cast<FieldClass15AE70*>(receiver);
+    FieldMenuWindow* object = static_cast<FieldMenuWindow*>(receiver);
 
-    if (object->func_slot28())
+    if (object->is_input_locked())
     {
         return 0;
     }
@@ -2556,12 +2600,12 @@ s32 shop_select_action(void* receiver)
 {
     ShopActionWindow* object = static_cast<ShopActionWindow*>(receiver);
 
-    if (object->func_slot28())
+    if (object->is_input_locked())
     {
         return 0;
     }
 
-    shop_set_mode(D_001B643C->callbacks->shop, object->choice->unk114 != 0 ? SHOP_MODE_SELL : SHOP_MODE_BUY);
+    shop_set_mode(g_menu_runtime->callbacks->shop, object->choice->selected != 0 ? SHOP_MODE_SELL : SHOP_MODE_BUY);
     return 1;
 }
 
@@ -2570,7 +2614,7 @@ s32 shop_select_action(void* receiver)
  * @param choice Choice grid.
  * @param opacity Cursor opacity before drawing.
  */
-static inline void set_shop_choice_opacity(FieldObject23CEA0* choice, float opacity)
+static inline void set_shop_choice_opacity(FieldGridSelector* choice, float opacity)
 {
     choice->LibMovementState::alpha = opacity;
     choice->geometry_dirty = 1;
@@ -2579,11 +2623,11 @@ static inline void set_shop_choice_opacity(FieldObject23CEA0* choice, float opac
 /**
  * @brief Update cursor opacity, the selected action, and category text.
  */
-void ShopActionWindow::func_slot5c()
+void ShopActionWindow::update()
 {
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
 
-    if (state->func_00261150() == this)
+    if (state->get_focus_window() == this)
     {
         set_shop_choice_opacity(choice, SHOP_CURSOR_FOCUSED_OPACITY);
     }
@@ -2592,11 +2636,11 @@ void ShopActionWindow::func_slot5c()
         set_shop_choice_opacity(choice, SHOP_CURSOR_UNFOCUSED_OPACITY);
     }
 
-    state->selected_action = choice->unk114;
+    state->selected_action = choice->selected;
 
     if (choice != 0)
     {
-        s16 selected_action = choice->unk114;
+        s16 selected_action = choice->selected;
 
         if (buy_label != 0)
         {
@@ -2631,52 +2675,52 @@ void ShopActionWindow::func_slot5c()
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 ShopActionWindow::func_slotf4(u32 associated)
+s32 ShopActionWindow::create_widgets(u32 associated)
 {
-    FieldClass15AE70::func_slot14(associated, 0, 9, 2000, 16.0f, 220.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 2000, 16.0f, 220.0f, 0.0f);
     LibPanel* action_panel = new (0) LibPanel;
     lib_panel_init_rectangle(action_panel, 0, 0.0f, 0.0f, 250.0f, 40.0f, 88.0f);
-    lib_container_attach_widget(unk10, action_panel);
+    lib_container_attach_widget(window_container, action_panel);
     buy_label = new (0) LibTextWidget;
     sell_label = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(buy_label, static_cast<s32>(associated), SHOP_MSG_BUY, 1, 34.0f, 8.0f, 0.0f, 0.0f);
     lib_text_init_resource_rectangle(sell_label, static_cast<s32>(associated), SHOP_MSG_SELL, 1, 142.0f, 8.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, buy_label);
-    lib_container_attach_widget(unk10, sell_label);
-    choice = new (0) FieldObject23CEA0;
-    choice->func_0023CE80(2, 1);
-    choice->func_0023CE60(108.0f, 0.0f);
-    choice->unkF2 = 0;
-    choice->func_0023CF50(0, 40.0f, 224.0f);
+    lib_container_attach_widget(window_container, buy_label);
+    lib_container_attach_widget(window_container, sell_label);
+    choice = new (0) FieldGridSelector;
+    choice->set_grid_dimensions(2, 1);
+    choice->set_grid_spacing(108.0f, 0.0f);
+    choice->layout = 0;
+    choice->position_grid(0, 40.0f, 224.0f);
     choice->set_codes_and_z(0, 9, 0.0f, 2000, 0);
-    shop_append_choice(&unk74, choice);
+    shop_append_choice(&grids, choice);
     LibPanel* category_panel = new (0) LibPanel;
     lib_panel_init_rectangle(category_panel, 0, 250.0f, 0.0f, 358.0f, 40.0f, 88.0f);
-    lib_container_attach_widget(unk10, category_panel);
+    lib_container_attach_widget(window_container, category_panel);
     previous_category_icon = new (0) LibClass174C40;
     lib_indexed_resource_init(previous_category_icon, 280.0f, 3.0f, 10);
-    lib_container_attach_widget(unk10, previous_category_icon);
+    lib_container_attach_widget(window_container, previous_category_icon);
     category_label = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(category_label, static_cast<s32>(associated), SHOP_MSG_WEAPONS, 1, 274.0f, 8.0f, 310.0f, 8.0f);
     category_label->set_tint(0x508050);
     category_label->set_horizontal_align(1);
-    lib_container_attach_widget(unk10, category_label);
+    lib_container_attach_widget(window_container, category_label);
     next_category_icon = new (0) LibClass174C40;
     lib_indexed_resource_init(next_category_icon, 554.0f, 3.0f, 11);
-    lib_container_attach_widget(unk10, next_category_icon);
+    lib_container_attach_widget(window_container, next_category_icon);
     return 1;
 }
 
-ItemCreationClass175110::~ItemCreationClass175110()
+LibImageWidget::~LibImageWidget()
 {
 }
 
 /**
  * @brief Show the selected item description or base parameters.
  */
-void ShopDescriptionWindow::func_slot5c()
+void ShopDescriptionWindow::update()
 {
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
 
     if (state->selected_item >= 0)
     {
@@ -2687,13 +2731,13 @@ void ShopDescriptionWindow::func_slot5c()
             parameters_heading->visible = 1;
             ItemCreationAllocationRecord preview_allocation __attribute__((aligned(16)));
             preview_allocation.reset(0);
-            ItemCreationCategoryRecord* item_record = shop_item_record(D_001B64F8, state->selected_item);
+            ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, state->selected_item);
             initialize_shop_item_allocation(&preview_allocation, item_record, 0);
-            set_shop_number(parameter_values[0], D_001B64F0[preview_allocation.definition_index()].attack);
-            set_shop_number(parameter_values[1], D_001B64F0[preview_allocation.definition_index()].hit);
-            set_shop_number(parameter_values[2], D_001B64F0[preview_allocation.definition_index()].defense);
-            set_shop_number(parameter_values[3], D_001B64F0[preview_allocation.definition_index()].agility);
-            set_shop_number(parameter_values[4], D_001B64F0[preview_allocation.definition_index()].intelligence);
+            set_shop_number(parameter_values[0], g_item_catalog[preview_allocation.definition_index()].attack);
+            set_shop_number(parameter_values[1], g_item_catalog[preview_allocation.definition_index()].hit);
+            set_shop_number(parameter_values[2], g_item_catalog[preview_allocation.definition_index()].defense);
+            set_shop_number(parameter_values[3], g_item_catalog[preview_allocation.definition_index()].agility);
+            set_shop_number(parameter_values[4], g_item_catalog[preview_allocation.definition_index()].intelligence);
 
             for (s32 parameter_index = 0; parameter_index < 5; parameter_index++)
             {
@@ -2710,8 +2754,8 @@ void ShopDescriptionWindow::func_slot5c()
             {
                 help_text->visible = 0;
                 description->visible = 1;
-                lib_multiline_text_set_resource(description, func_slot54(), item_description_key, 8, 1);
-                LibObject174D90* description_text = description;
+                lib_multiline_text_set_resource(description, get_resource_slot(), item_description_key, 8, 1);
+                LibMultilineText* description_text = description;
                 description_text->draw_scale = 0.8f;
                 description_text->draw_scale_y = 0.8f;
                 description_text->needs_redraw = 1;
@@ -2750,34 +2794,34 @@ void ShopDescriptionWindow::func_slot5c()
  * @param associated Full resource source word.
  * @return One when created, or zero when the resource source is absent.
  */
-s32 ShopDescriptionWindow::func_slotf4(u32 associated)
+s32 ShopDescriptionWindow::create_widgets(u32 associated)
 {
     if (associated == 0)
     {
         return 0;
     }
 
-    FieldClass15AE70::func_slot14(associated, 0, 9, 1800, 220.0f, 80.0f, 0.0f);
-    unk10->set_codes_and_z(0, 9, 0.0f, 1800, 100);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 1800, 220.0f, 80.0f, 0.0f);
+    window_container->set_codes_and_z(0, 9, 0.0f, 1800, 100);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 404.0f, 140.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
-    description = new (0) LibObject174D90;
+    lib_container_attach_widget(window_container, panel);
+    description = new (0) LibMultilineText;
     description->init_multiline_resource_rectangle(32.0f, 13.0f, 362.0f, 140.0f, static_cast<s32>(associated), SHOP_MSG_DESCRIPTION_HELP, 8, 0);
-    LibObject174D90* description_text = description;
-    description_text->unk52c = 0.0f;
-    description_text->unk524 = 0.0f;
-    lib_container_attach_widget(unk10, description);
+    LibMultilineText* description_text = description;
+    description_text->char_delay = 0.0f;
+    description_text->base_char_delay = 0.0f;
+    lib_container_attach_widget(window_container, description);
     description->visible = 0;
     help_text = new (0) LibTextWidget;
     help_text->init_resource_rectangle(40.0f, 13.0f, 0.0f, 0.0f, static_cast<s32>(associated), SHOP_MSG_DESCRIPTION_HELP, 0);
-    lib_container_attach_widget(unk10, help_text);
+    lib_container_attach_widget(window_container, help_text);
     help_text->visible = 0;
     parameters_heading = new (0) LibTextWidget;
     parameters_heading->init_resource_rectangle(40.0f, 16.0f, 0.0f, 0.0f, static_cast<s32>(associated), SHOP_MSG_BASE_PARAMETERS, 0);
     parameters_heading->set_tint(0x806080);
     parameters_heading->set_scale(0.75f, 0.75f);
-    lib_container_attach_widget(unk10, parameters_heading);
+    lib_container_attach_widget(window_container, parameters_heading);
     parameters_heading->visible = 0;
 
     for (s32 parameter_index = 0; parameter_index < 5; parameter_index++)
@@ -2787,24 +2831,24 @@ s32 ShopDescriptionWindow::func_slotf4(u32 associated)
         parameter_labels[parameter_index]->init_resource_rectangle(50.0f + static_cast<float>(190 * (parameter_index % 2)), parameter_y, 0.0f, 0.0f,
                                                      static_cast<s32>(associated), SHOP_MSG_ATK + parameter_index, 0);
         parameter_labels[parameter_index]->set_tint(0x805050);
-        lib_container_attach_widget(unk10, parameter_labels[parameter_index]);
+        lib_container_attach_widget(window_container, parameter_labels[parameter_index]);
         parameter_labels[parameter_index]->visible = 0;
         parameter_separators[parameter_index] = new (0) LibTextWidget;
         parameter_separators[parameter_index]->init_resource_rectangle(100.0f + static_cast<float>(190 * (parameter_index % 2)), parameter_y, 0.0f, 0.0f,
                                                      static_cast<s32>(associated), SHOP_MSG_PARAMETER_SEPARATOR, 0);
         parameter_separators[parameter_index]->set_tint(0x805050);
-        lib_container_attach_widget(unk10, parameter_separators[parameter_index]);
+        lib_container_attach_widget(window_container, parameter_separators[parameter_index]);
         parameter_separators[parameter_index]->visible = 0;
-        parameter_values[parameter_index] = new (0) LibObject174F20;
+        parameter_values[parameter_index] = new (0) LibNumberWidget;
         parameter_values[parameter_index]->init_numeric_resource_rectangle(90.0f + static_cast<float>(190 * (parameter_index % 2)), parameter_y, 80.0f, 30.0f, 0,
                                                     static_cast<s32>(associated), 1);
-        lib_container_attach_widget(unk10, parameter_values[parameter_index]);
+        lib_container_attach_widget(window_container, parameter_values[parameter_index]);
         parameter_values[parameter_index]->visible = 0;
     }
 
     switch_hint = new (0) LibTextWidget;
     switch_hint->init_resource_rectangle(285.0f, 104.0f, 0.0f, 0.0f, static_cast<s32>(associated), SHOP_MSG_SWITCH_HELP, 0);
-    lib_container_attach_widget(unk10, switch_hint);
+    lib_container_attach_widget(window_container, switch_hint);
     return 1;
 }
 
@@ -2908,16 +2952,6 @@ struct ShopCharacterEquipment
 };
 
 /**
- * @brief Apply an allocation to copied character and equipment data.
- * @param record Record copy to update.
- * @param equipment Equipment copy to update.
- * @param allocation Allocation record to apply.
- * @param index Statistic group to apply.
- * @return One on success, or zero when either copied record is null.
- */
-extern "C" s32 lib_character_recalculate_stats(ShopCharacterRecord* record, ShopCharacterEquipment* equipment, ItemCreationAllocationRecord* allocation, s32 index);
-
-/**
  * @brief Read the checksum-protected attack value.
  * @param character Character record.
  * @return Decoded statistic, or zero when its checksum is invalid.
@@ -2992,7 +3026,7 @@ static inline s16 shop_equipment_allocation_id(const ShopCharacterEquipment* equ
  */
 static inline ItemCreationAllocationRecord* shop_allocation_record(s16 index)
 {
-    ShopInventoryState* base = D_001B64F8;
+    ShopInventoryState* base = g_game_state;
     u8 valid = index >= 1 && index <= 3000;
 
     if (valid)
@@ -3008,11 +3042,11 @@ static inline ItemCreationAllocationRecord* shop_allocation_record(s16 index)
  * @param object Character display.
  * @param value Scale for all three colour channels.
  */
-static inline void set_shop_character_brightness(ItemCreationOptionResourceDisplay* object, float value)
+static inline void set_shop_character_brightness(FieldImageResourceWidget* object, float value)
 {
-    object->unk50.unk44 = value;
-    object->unk50.unk48 = value;
-    object->unk50.unk4c = value;
+    object->animation.red = value;
+    object->animation.green = value;
+    object->animation.blue = value;
     object->needs_redraw = 1;
 }
 
@@ -3089,13 +3123,13 @@ static inline u16 shop_allocation_definition_index(const ItemCreationAllocationR
 /**
  * @brief Highlight eligible characters and compare attack or defense with the selected equipment applied.
  */
-void ShopEquipmentPreviewWindow::func_slot5c()
+void ShopEquipmentPreviewWindow::update()
 {
-    ShopState* state = D_001B643C->callbacks->shop;
+    ShopState* state = g_menu_runtime->callbacks->shop;
 
     for (s32 i = 0; i < 8; i++)
     {
-        ItemCreationOptionResourceDisplay* character_display = character_displays[i];
+        FieldImageResourceWidget* character_display = character_displays[i];
 
         if (character_display != 0)
         {
@@ -3119,7 +3153,7 @@ void ShopEquipmentPreviewWindow::func_slot5c()
 
     if (state->selected_item >= 0)
     {
-        const ItemCreationCategoryRecord* item_record = shop_item_record(D_001B64F8, state->selected_item);
+        const ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, state->selected_item);
 
         if (shop_definition_category(shop_definition(item_record)) != SHOP_CATEGORY_WEAPONS &&
             shop_definition_category(shop_definition(item_record)) != SHOP_CATEGORY_ARMOR &&
@@ -3137,9 +3171,9 @@ void ShopEquipmentPreviewWindow::func_slot5c()
             bool already_equipped;
             s32 equipment_slot;
             FieldRecordSelection* selection = shop_record_selection(state);
-            FieldRecord* character_record = &selection->records[static_cast<s16>(i)];
+            LibCharacterRecord* character_record = &selection->records[static_cast<s16>(i)];
             s8 character_slot = selection->slots[static_cast<s16>(i)];
-            const ShopCharacterEquipment* equipment = &static_cast<const ShopCharacterEquipment*>(selection->unk04)[static_cast<s16>(i)];
+            const ShopCharacterEquipment* equipment = &static_cast<const ShopCharacterEquipment*>(selection->equipment)[static_cast<s16>(i)];
 
             if (character_slot <= 0)
             {
@@ -3193,7 +3227,8 @@ void ShopEquipmentPreviewWindow::func_slot5c()
             switch (shop_definition_category(shop_definition(item_record)))
             {
             case SHOP_CATEGORY_WEAPONS:
-                lib_character_recalculate_stats(&character_copy, &equipment_copy, &preview_allocation, 0);
+                lib_character_recalculate_stats(reinterpret_cast<LibCharacterRecord*>(&character_copy),
+                                                reinterpret_cast<LibCharacterEquipment*>(&equipment_copy), &preview_allocation, 0);
                 comparison_labels[i]->visible = 1;
 
                 if (shop_character_attack(character_copy) > shop_character_attack(*character))
@@ -3217,7 +3252,8 @@ void ShopEquipmentPreviewWindow::func_slot5c()
 
                 break;
             case SHOP_CATEGORY_ARMOR:
-                lib_character_recalculate_stats(&character_copy, &equipment_copy, &preview_allocation, 1);
+                lib_character_recalculate_stats(reinterpret_cast<LibCharacterRecord*>(&character_copy),
+                                                reinterpret_cast<LibCharacterEquipment*>(&equipment_copy), &preview_allocation, 1);
                 comparison_labels[i]->visible = 1;
 
                 if (shop_character_defense(character_copy) > shop_character_defense(*character))
@@ -3253,7 +3289,7 @@ void ShopEquipmentPreviewWindow::func_slot5c()
  * @param associated Resource source word.
  * @return One on success, or zero when no source word is given.
  */
-s32 ShopEquipmentPreviewWindow::func_slotf4(u32 associated)
+s32 ShopEquipmentPreviewWindow::create_widgets(u32 associated)
 {
     if (associated == 0)
     {
@@ -3262,12 +3298,12 @@ s32 ShopEquipmentPreviewWindow::func_slotf4(u32 associated)
 
     pulse_level = 0;
     pulse_step = 1;
-    FieldClass15AE70::func_slot14(associated, 0, 9, 2000, 16.0f, 68.0f, 0.0f);
-    unk10->LibCallbackTransform::set_codes_and_z(0, 9, 0.0f, 2000, 200);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 2000, 16.0f, 68.0f, 0.0f);
+    window_container->LibCallbackTransform::set_codes_and_z(0, 9, 0.0f, 2000, 200);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 232.0f, 152.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
-    ShopState* state = D_001B643C->callbacks->shop;
+    lib_container_attach_widget(window_container, panel);
+    ShopState* state = g_menu_runtime->callbacks->shop;
     FieldRecordSelection* selection;
     s32 character_resource_slot;
     u16 column;
@@ -3278,24 +3314,24 @@ s32 ShopEquipmentPreviewWindow::func_slotf4(u32 associated)
         selection = &state->selection;
         character_resource_slot = static_cast<u16>(selection->slots[static_cast<s16>(i)]);
         // TODO: Recover the purpose of this unused record pointer.
-        FieldRecord* unused_record = &selection->records[static_cast<s16>(i)];
+        LibCharacterRecord* unused_record = &selection->records[static_cast<s16>(i)];
         column = i % 4;
         row = i / 4;
 
         if (character_resource_slot != 0)
         {
-            character_displays[i] = new (0) ItemCreationOptionResourceDisplay;
-            void* character_buffer = field_get_aligned_allocation(D_001B643C->resource_buffers, static_cast<u8>(character_resource_slot));
-            FieldResourceRecord* display_record = field_find_resource_record(D_001B643C->resource_buffers, 4);
-            character_displays[i]->unkcc = character_buffer;
-            character_displays[i]->unkd0 = character_resource_slot;
-            character_displays[i]->func_002D6440(20.0f + 50.0f * column, 12.0f + 68.0f * row, display_record);
-            ItemCreationOptionResourceDisplay* character_display = character_displays[i];
-            character_display->unk50.unk30 = 0.62f;
-            character_display->unk50.unk34 = 0.72f;
+            character_displays[i] = new (0) FieldImageResourceWidget;
+            void* character_buffer = field_get_aligned_allocation(g_menu_runtime->resource_buffers, static_cast<u8>(character_resource_slot));
+            FieldResourceRecord* display_record = field_find_resource_record(g_menu_runtime->resource_buffers, 4);
+            character_displays[i]->image_buffer = character_buffer;
+            character_displays[i]->image_slot = character_resource_slot;
+            character_displays[i]->init_image_display(20.0f + 50.0f * column, 12.0f + 68.0f * row, display_record);
+            FieldImageResourceWidget* character_display = character_displays[i];
+            character_display->animation.scale_x = 0.62f;
+            character_display->animation.scale_y = 0.72f;
             character_display->needs_redraw = 1;
-            character_displays[i]->unk34 = 3;
-            lib_container_attach_widget(unk10, character_displays[i]);
+            character_displays[i]->depth_offset = 3;
+            lib_container_attach_widget(window_container, character_displays[i]);
         }
         else
         {
@@ -3310,7 +3346,7 @@ s32 ShopEquipmentPreviewWindow::func_slotf4(u32 associated)
         comparison_label->draw_scale = 0.8f;
         comparison_label->needs_redraw = 1;
         comparison_labels[i]->visible = 0;
-        lib_container_attach_widget(unk10, comparison_labels[i]);
+        lib_container_attach_widget(window_container, comparison_labels[i]);
     }
 
     return 1;
@@ -3325,7 +3361,7 @@ void shop_set_help_text(ShopScrollingWindow* object, s32 action_index)
 {
     object->scrolling = 0;
     object->scroll_timer = 0;
-    lib_text_set_resource(object->help_text, object->func_slot54(), action_index + SHOP_MSG_BUY_HELP, 1);
+    lib_text_set_resource(object->help_text, object->get_resource_slot(), action_index + SHOP_MSG_BUY_HELP, 1);
     object->help_text_width = static_cast<s32>(lib_text_measure_bounds(object->help_text)->width) + 6;
     object->help_action = action_index;
 }
@@ -3336,26 +3372,26 @@ void shop_set_help_text(ShopScrollingWindow* object, s32 action_index)
  */
 void shop_update_help_text(ShopScrollingWindow* object)
 {
-    ShopState* state = D_001B643C->callbacks->shop;
-    object->help_text->unk3d = 1;
+    ShopState* state = g_menu_runtime->callbacks->shop;
+    object->help_text->enabled = 1;
 
     if (object->help_action != state->selected_action)
     {
-        object->func_slot60(state->selected_action);
+        object->show_help(state->selected_action);
     }
 
     LibTextWidget* help_text = object->help_text;
-    float text_x = help_text->unk18.unk00;
-    float text_y = help_text->unk18.unk04;
-    float display_width = help_text->unk18.unk08;
-    float display_height = help_text->unk18.unk0c;
+    float text_x = help_text->rect.x;
+    float text_y = help_text->rect.y;
+    float display_width = help_text->rect.width;
+    float display_height = help_text->rect.height;
 
     if (object->scrolling == 0)
     {
-        help_text->unk18.unk00 = object->help_start_x;
-        help_text->unk18.unk04 = text_y;
-        help_text->unk18.unk08 = display_width;
-        help_text->unk18.unk0c = display_height;
+        help_text->rect.x = object->help_start_x;
+        help_text->rect.y = text_y;
+        help_text->rect.width = display_width;
+        help_text->rect.height = display_height;
         help_text->needs_redraw = 1;
         object->scroll_timer++;
 
@@ -3376,10 +3412,10 @@ void shop_update_help_text(ShopScrollingWindow* object)
         text_x = 2.0f + (clip_left + object->help_clip_width);
     }
 
-    help_text->unk18.unk00 = text_x;
-    help_text->unk18.unk04 = text_y;
-    help_text->unk18.unk08 = display_width;
-    help_text->unk18.unk0c = display_height;
+    help_text->rect.x = text_x;
+    help_text->rect.y = text_y;
+    help_text->rect.width = display_width;
+    help_text->rect.height = display_height;
     help_text->needs_redraw = 1;
 }
 
@@ -3388,13 +3424,13 @@ void shop_update_help_text(ShopScrollingWindow* object)
  * @param associated Full resource source word.
  * @return One on success, or zero if initialization fails.
  */
-s32 ShopHelpWindow::func_slotf4(u32 associated)
+s32 ShopHelpWindow::create_widgets(u32 associated)
 {
-    FieldClass15AE70::func_slot14(associated, 0, 9, 1400, 16.0f, 16.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 1400, 16.0f, 16.0f, 0.0f);
     help_text = new (0) LibTextWidget;
     LibTextWidget* title_text = new (0) LibTextWidget;
-    LibClass1746A0* clip_region = new (0) LibClass1746A0;
-    LibClass1746A0* reset_clip = new (0) LibClass1746A0;
+    LibScissorWidget* clip_region = new (0) LibScissorWidget;
+    LibScissorWidget* reset_clip = new (0) LibScissorWidget;
 
     if (help_text == 0 || clip_region == 0 || reset_clip == 0)
     {
@@ -3402,27 +3438,27 @@ s32 ShopHelpWindow::func_slotf4(u32 associated)
     }
 
     LibTextWidget* shop_name = new (0) LibTextWidget;
-    shop_name->init_resource_rectangle(16.0f, 6.0f, 0.0f, 0.0f, static_cast<s32>(associated), D_001B643C->callbacks->shop->shop_id + SHOP_MSG_SHOP_NAMES, 0);
-    lib_container_attach_widget(unk10, shop_name);
+    shop_name->init_resource_rectangle(16.0f, 6.0f, 0.0f, 0.0f, static_cast<s32>(associated), g_menu_runtime->callbacks->shop->shop_id + SHOP_MSG_SHOP_NAMES, 0);
+    lib_container_attach_widget(window_container, shop_name);
     shop_name_width = lib_text_measure_bounds(shop_name)->width;
     help_clip_left = 18.0f + shop_name_width;
     float right_padding = 32.0f;
     help_clip_width = 640.0f - (16.0f + (help_clip_left + right_padding));
     help_start_x = 24.0f + shop_name_width;
     lib_scissor_init_rectangle(clip_region, help_clip_left, 0.0f, help_clip_width, 56.0f);
-    lib_container_attach_widget(unk10, clip_region);
-    shop_append_frame(&unk20, clip_region);
+    lib_container_attach_widget(window_container, clip_region);
+    shop_append_frame(&scissors, clip_region);
     lib_text_init_resource_rectangle(help_text, static_cast<s32>(associated), SHOP_MSG_BUY_HELP, 0, help_clip_left, 6.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, help_text);
-    help_text->unk3d = 0;
-    shop_append_text(&unk2c, help_text);
+    lib_container_attach_widget(window_container, help_text);
+    help_text->enabled = 0;
+    shop_append_text(&texts, help_text);
     lib_scissor_init_reset(reset_clip, 1);
-    lib_container_attach_widget(unk10, reset_clip);
-    shop_append_frame(&unk20, reset_clip);
+    lib_container_attach_widget(window_container, reset_clip);
+    shop_append_frame(&scissors, reset_clip);
     lib_text_init_resource_rectangle(title_text, static_cast<s32>(associated), SHOP_MSG_TITLE, 0, 36.0f, 39.0f, 0.0f, 0.0f);
     title_text->set_scale(0.65f, 0.65f);
-    lib_container_attach_widget(unk10, title_text);
-    func_slot60(0);
+    lib_container_attach_widget(window_container, title_text);
+    show_help(0);
     return 1;
 }
 
@@ -3431,28 +3467,28 @@ s32 ShopHelpWindow::func_slotf4(u32 associated)
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 ShopBackgroundWindow::func_slotf4(u32 associated)
+s32 ShopBackgroundWindow::create_widgets(u32 associated)
 {
-    FieldClass15AE70::func_slot14(associated, 0, 9, 1200, 16.0f, 16.0f, 0.0f);
-    ItemCreationOptionResourceDisplay* left_image = new (0) ItemCreationOptionResourceDisplay;
-    ItemCreationOptionResourceDisplay* middle_image = new (0) ItemCreationOptionResourceDisplay;
-    ItemCreationOptionResourceDisplay* right_image = new (0) ItemCreationOptionResourceDisplay;
-    void* background_buffer = field_get_aligned_allocation(D_001B643C->resource_buffers, 11);
-    left_image->unkcc = background_buffer;
-    middle_image->unkcc = background_buffer;
-    right_image->unkcc = background_buffer;
-    left_image->unkd0 = 11;
-    middle_image->unkd0 = 11;
-    right_image->unkd0 = 11;
-    FieldResourceRecord* image_record = field_find_resource_record(D_001B643C->resource_buffers, 5);
-    left_image->func_002D6440(0.0f, 0.0f, image_record);
-    image_record = field_find_resource_record(D_001B643C->resource_buffers, 6);
-    middle_image->func_002D6440(256.0f, 0.0f, image_record);
-    image_record = field_find_resource_record(D_001B643C->resource_buffers, 7);
-    right_image->func_002D6440(512.0f, 0.0f, image_record);
-    lib_container_attach_widget(unk10, left_image);
-    lib_container_attach_widget(unk10, middle_image);
-    lib_container_attach_widget(unk10, right_image);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 1200, 16.0f, 16.0f, 0.0f);
+    FieldImageResourceWidget* left_image = new (0) FieldImageResourceWidget;
+    FieldImageResourceWidget* middle_image = new (0) FieldImageResourceWidget;
+    FieldImageResourceWidget* right_image = new (0) FieldImageResourceWidget;
+    void* background_buffer = field_get_aligned_allocation(g_menu_runtime->resource_buffers, 11);
+    left_image->image_buffer = background_buffer;
+    middle_image->image_buffer = background_buffer;
+    right_image->image_buffer = background_buffer;
+    left_image->image_slot = 11;
+    middle_image->image_slot = 11;
+    right_image->image_slot = 11;
+    FieldResourceRecord* image_record = field_find_resource_record(g_menu_runtime->resource_buffers, 5);
+    left_image->init_image_display(0.0f, 0.0f, image_record);
+    image_record = field_find_resource_record(g_menu_runtime->resource_buffers, 6);
+    middle_image->init_image_display(256.0f, 0.0f, image_record);
+    image_record = field_find_resource_record(g_menu_runtime->resource_buffers, 7);
+    right_image->init_image_display(512.0f, 0.0f, image_record);
+    lib_container_attach_widget(window_container, left_image);
+    lib_container_attach_widget(window_container, middle_image);
+    lib_container_attach_widget(window_container, right_image);
     return 1;
 }
 
@@ -3526,10 +3562,10 @@ void shop_change_category(ShopState* object, s32 direction)
 
             for (item_code = 1; item_code <= 750; item_code++)
             {
-                ItemCreationCategoryRecord* item_record = shop_item_record(D_001B64F8, item_code);
+                ItemCreationCategoryRecord* item_record = shop_item_record(g_game_state, item_code);
 
                 if (item_record != 0 && item_record->inventory_count != 0 &&
-                    (object->category == SHOP_CATEGORY_ALL || object->category == shop_definition_category(&D_001B64F0[item_record->catalog_index])))
+                    (object->category == SHOP_CATEGORY_ALL || object->category == shop_definition_category(&g_item_catalog[item_record->catalog_index])))
                 {
                     break;
                 }
@@ -3564,27 +3600,27 @@ void shop_set_mode(ShopState* object, u32 mode)
     switch (object->mode)
     {
     case SHOP_MODE_ACTION:
-        object->buy_window->func_slot20(0);
-        object->sell_window->func_slot20(0);
-        object->func_00263C70(object->action_window);
+        object->buy_window->set_visible(0);
+        object->sell_window->set_visible(0);
+        object->set_focus_window(object->action_window);
         object->selected_item = -1;
         object->category = SHOP_CATEGORY_ALL;
         break;
     case SHOP_MODE_BUY:
-        object->sell_window->func_slot20(0);
-        object->buy_window->func_slot20(1);
-        object->buy_window->func_slot110(1);
-        object->buy_window->func_slot10c(1, 1);
+        object->sell_window->set_visible(0);
+        object->buy_window->set_visible(1);
+        object->buy_window->set_input_active(1);
+        object->buy_window->set_list_visible(1, 1);
         shop_refresh_buy_list(object->buy_window, previous_mode != object->mode);
-        object->func_00263C70(object->buy_window);
+        object->set_focus_window(object->buy_window);
         break;
     case SHOP_MODE_SELL:
-        object->buy_window->func_slot20(0);
-        object->sell_window->func_slot20(1);
-        object->sell_window->func_slot110(1);
-        object->sell_window->func_slot10c(1, 1);
+        object->buy_window->set_visible(0);
+        object->sell_window->set_visible(1);
+        object->sell_window->set_input_active(1);
+        object->sell_window->set_list_visible(1, 1);
         shop_refresh_sell_list(object->sell_window, previous_mode != object->mode);
-        object->func_00263C70(object->sell_window);
+        object->set_focus_window(object->sell_window);
         break;
     }
 }
@@ -3614,7 +3650,7 @@ void shop_set_id(ShopState* object, u16 shop_id)
         discount_percent = 30;
     }
 
-    if (shop_runtime_flags()->invincibility_timer > 0)
+    if (shop_runtime_flags()->fixed.shops_free > 0)
     {
         discount_percent = 100;
     }
@@ -3626,7 +3662,7 @@ void shop_set_id(ShopState* object, u16 shop_id)
  * @brief Release the shop resources and controller, then clear the discount flags.
  * @param object Shop controller.
  */
-void ShopState::func_slot5c()
+void ShopState::destroy_menu()
 {
     if (resource_slot != 0)
     {
@@ -3634,13 +3670,13 @@ void ShopState::func_slot5c()
     }
 
     lib_object_detach_owner(this);
-    func_001DD7B0();
+    release();
     clear_shop_runtime_flag(SHOP_DISCOUNT_10_PERCENT);
     clear_shop_runtime_flag(SHOP_DISCOUNT_20_PERCENT);
     clear_shop_runtime_flag(SHOP_DISCOUNT_30_PERCENT);
 }
 
-void ShopState::func_001DD7B0()
+void ShopState::release()
 {
     resident_enqueue_object(g_resident_release_queues, this);
 }
@@ -3660,27 +3696,27 @@ s32 ShopState::init_windows()
     buy_window = new (0) ShopBuyListWindow;
     sell_window = new (0) ShopSellListWindow;
     fol_window = new (0) ShopFolWindow;
-    background_window->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(background_window);
-    help_window->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(help_window);
-    unk24 = help_window;
-    help_window->func_slot40(background_window);
-    equipment_window->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(equipment_window);
-    description_window->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(description_window);
-    action_window->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(action_window);
-    buy_window->func_slot104(resource_slot);
-    FieldClass153E30::add_child(buy_window);
-    buy_window->func_slot20(0);
-    sell_window->func_slot104(resource_slot);
-    FieldClass153E30::add_child(sell_window);
-    sell_window->func_slot20(0);
-    fol_window->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(fol_window);
-    unk20 = action_window;
+    background_window->create_widgets(resource_slot);
+    FieldMenuController::add_child(background_window);
+    help_window->create_widgets(resource_slot);
+    FieldMenuController::add_child(help_window);
+    help = help_window;
+    help_window->set_parent_window(background_window);
+    equipment_window->create_widgets(resource_slot);
+    FieldMenuController::add_child(equipment_window);
+    description_window->create_widgets(resource_slot);
+    FieldMenuController::add_child(description_window);
+    action_window->create_widgets(resource_slot);
+    FieldMenuController::add_child(action_window);
+    buy_window->create_list_widgets(resource_slot);
+    FieldMenuController::add_child(buy_window);
+    buy_window->set_visible(0);
+    sell_window->create_list_widgets(resource_slot);
+    FieldMenuController::add_child(sell_window);
+    sell_window->set_visible(0);
+    fol_window->create_widgets(resource_slot);
+    FieldMenuController::add_child(fol_window);
+    focus = action_window;
     windows_initialized = 1;
     shop_set_mode(this, SHOP_MODE_ACTION);
     return 1;
@@ -3712,7 +3748,7 @@ s32 ShopState::on_resource_loaded(void* buffer)
     ShopAlignedResource* resource = aligned_shop_resource(buffer);
     s32 allocation_size = resource->byte_count + 0x80;
     void* previous_heap = resident_get_allocation_heap();
-    void* resource_heap = g_field_context_ref->context->unk70;
+    void* resource_heap = g_field_context_ref->context->resident_heap;
     void* heap_probe = resident_heap_allocate(resource_heap, allocation_size);
 
     if (heap_probe != 0)
@@ -3734,9 +3770,9 @@ s32 ShopState::on_resource_loaded(void* buffer)
  * @param object Shop controller.
  * @return One when both selection tables are present, or zero otherwise.
  */
-u8 ShopState::func_00264110()
+u8 ShopState::setup()
 {
-    return static_cast<u8>(field_record_selection_load(&selection)) != 0;
+    return static_cast<u8>(select_nonzero_entries(&selection)) != 0;
 }
 
 /** @brief Initialize the shop controller and its record selection. */
@@ -3763,7 +3799,7 @@ void ShopState::update()
 {
 }
 
-void ShopState::func_001DD410()
+void ShopState::reserved_slot_5()
 {
 }
 
@@ -3784,11 +3820,13 @@ ShopSaleItemWindow::~ShopSaleItemWindow()
 {
 }
 
-void FieldClass15AE70::func_slot70()
+/** @brief Handle left on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_left_repeat()
 {
 }
 
-void FieldClass15AE70::func_slot74()
+/** @brief Handle right on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_right_repeat()
 {
 }
 
@@ -3796,7 +3834,12 @@ ShopSellListWindow::~ShopSellListWindow()
 {
 }
 
-u8 FieldClass15AE70::func_slotb0()
+/**
+ * @brief Handle a press of the configured confirm button.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+u8 FieldMenuWindow::on_confirm()
 {
     return 0;
 }
@@ -3809,7 +3852,12 @@ ShopFolWindow::~ShopFolWindow()
 {
 }
 
-u8 FieldClass15AE70::func_slotb4()
+/**
+ * @brief Handle a press of the configured cancel button.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+u8 FieldMenuWindow::on_cancel()
 {
     return 0;
 }
@@ -3853,37 +3901,37 @@ s32 ShopState::get_default_list_kind()
     return 4;
 }
 
-void ShopState::func_00263C80(void* value)
+void ShopState::set_help_window(void* value)
 {
-    unk24 = value;
+    help = value;
 }
 
-void* ShopState::func_00263C90()
+void* ShopState::get_help_window()
 {
-    return unk24;
+    return help;
 }
 
-void ShopState::func_00263CA0(s8 value)
+void ShopState::set_menu_argument(s8 value)
 {
-    unk28 = value;
+    menu_argument = value;
 }
 
-s8 ShopState::func_00263CB0()
+s8 ShopState::get_menu_argument()
 {
-    return unk28;
+    return menu_argument;
 }
 
-s32 ShopState::func_slot60()
-{
-    return 0;
-}
-
-s32 ShopState::func_slot64()
+s32 ShopState::get_card_task()
 {
     return 0;
 }
 
-void ShopState::func_slot68()
+s32 ShopState::get_save_data()
+{
+    return 0;
+}
+
+void ShopState::unused_slot_68()
 {
 }
 
@@ -3892,29 +3940,29 @@ FieldRecordSelection* ShopState::selected_records()
     return 0;
 }
 
-void ShopState::func_slot70()
+void ShopState::unused_slot_70()
 {
 }
 
-void ShopState::func_slot74()
+void ShopState::unused_slot_74()
 {
 }
 
-void ShopState::func_slot78()
+void ShopState::unused_slot_78()
 {
 }
 
-s32 ShopState::func_slot7c()
-{
-    return 0;
-}
-
-s32 ShopState::func_slot80()
+s32 ShopState::unused_slot_7c()
 {
     return 0;
 }
 
-s32 ShopState::func_slot84()
+s32 ShopState::unused_slot_80()
+{
+    return 0;
+}
+
+s32 ShopState::unused_slot_84()
 {
     return 0;
 }

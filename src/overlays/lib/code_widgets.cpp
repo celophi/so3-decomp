@@ -26,8 +26,9 @@
 #include "overlays/lib/marker_inlines.h"
 #include "main/system.h"
 #include "main/input.h"
+#include "overlays/lib/draw_widget.h"
 
-extern "C" ResidentObject1B64F8* D_001B64F8;
+extern LibGameState* g_game_state;
 
 /** Opaque 0x50-byte runtime resource slot. */
 typedef struct LibCodeResourceSlot
@@ -57,90 +58,83 @@ typedef struct LibCodeWidgetState
     u8 variation;
 } LibCodeWidgetState;
 
-/**
- * @brief Return the resident game state.
- * @return Game state at D_001B64F8.
- */
-static inline LibGameState* lib_game_state()
-{
-    return reinterpret_cast<LibGameState*>(D_001B64F8);
-}
-
-s32 func_0040B330(s32 id);
-
 /** @brief Destroy the widget. */
-LibObject172410::~LibObject172410()
+LibItemCodeWidget::~LibItemCodeWidget()
 {
 }
 
-void LibWidget::func_00413D20()
+void LibWidget::update_widget()
 {
 }
 
-// TODO: Declared here with a u8 variant: the definition in text_0045AD10 only matches with an s32 one, and this
-// caller only matches loading the ID before the variant.
-extern "C" void func_00463DD0(LibDrawWidget* widget, u16 id, u8 variant);
+// TODO: The layout_code calls below only match with the ID and variant copied to s32 locals first: passing the fields
+// straight in converts the variant byte before loading the ID.
 
 /**
  * @brief Lay the item code widget's text out off screen and measure it.
- * @param object Item code widget to measure.
  * @return Extent of the laid-out text.
  */
-extern "C" LibTextExtent* func_00413D30(LibObject172410* object)
+LibTextExtent* LibItemCodeWidget::func_00413D30()
 {
     LibDrawRecord records[0x40];
-    object->begin_layout(records, 0.0f);
-    func_00463DD0(object, object->unkfc, object->unkfe);
-    object->func_004637A0(records, object->record_count);
-    object->align_records_vertically(records, object->record_count);
-    return &object->extent;
+    begin_layout(records, 0.0f);
+    s32 id = unkfc;
+    s32 variant = unkfe;
+    layout_code(id, variant);
+    func_004637A0(records, record_count);
+    align_records_vertically(records, record_count);
+    return &extent;
 }
 
 /**
  * @brief Lay the item code out in the scratchpad and draw it, once; when fitting is on, a code wider or taller than the
  *        widget is laid out again at a smaller scale, and the scale is put back after drawing.
  */
-void LibObject172410::draw()
+void LibItemCodeWidget::draw()
 {
     if (unkfc == 0)
     {
-        unk3b = 0;
+        packet_ready = 0;
         return;
     }
 
-    if (!unk3b)
+    if (!packet_ready)
     {
         lib_restore_texture_cache(static_cast<LibRenderer*>(g_renderer));
         LibDrawRecord* records = reinterpret_cast<LibDrawRecord*>(0x70000000);
         float scale_x = draw_scale;
         float scale_y = draw_scale_y;
         begin_layout(records, 0.0f);
-        func_00463DD0(this, unkfc, unkfe);
+        s32 id = unkfc;
+        s32 variant = unkfe;
+        layout_code(id, variant);
         func_004637A0(records, record_count);
         align_records_vertically(records, record_count);
 
         if (unkfa)
         {
             bool fitted = false;
-            LibUiRect16* box = &unk18;
+            LibUiRect* box = &rect;
             LibTextExtent* size = &extent;
 
-            if (!(size->width <= box->unk08))
+            if (!(size->width <= box->width))
             {
-                draw_scale = scale_x * (box->unk08 / size->width);
+                draw_scale = scale_x * (box->width / size->width);
                 fitted = true;
             }
 
-            if (!(size->height <= box->unk0c))
+            if (!(size->height <= box->height))
             {
-                draw_scale_y = scale_y * (box->unk0c / size->height);
+                draw_scale_y = scale_y * (box->height / size->height);
                 fitted = true;
             }
 
             if (fitted)
             {
                 begin_layout(records, 0.0f);
-                func_00463DD0(this, unkfc, unkfe);
+                s32 id = unkfc;
+                s32 variant = unkfe;
+                layout_code(id, variant);
                 func_004637A0(records, record_count);
                 align_records_vertically(records, record_count);
             }
@@ -149,7 +143,7 @@ void LibObject172410::draw()
         draw_records(records, record_count);
         draw_scale = scale_x;
         draw_scale_y = scale_y;
-        unk3b = 1;
+        packet_ready = 1;
     }
 }
 
@@ -165,7 +159,7 @@ void LibObject172410::draw()
  * @param flag Drawing state flag.
  * @return One on successful initialization, otherwise zero.
  */
-s32 lib_item_code_init_rectangle(LibObject172410* object, float x, float y, float width, float height, u16 code, u8 variation, u8 flag)
+s32 lib_item_code_init_rectangle(LibItemCodeWidget* object, float x, float y, float width, float height, u16 code, u8 variation, u8 flag)
 {
     LibCodeWidgetState* state = (LibCodeWidgetState*)object;
     LibRuntimeCodeResources* resources;
@@ -186,14 +180,14 @@ s32 lib_item_code_init_rectangle(LibObject172410* object, float x, float y, floa
 }
 
 /**
- * @brief Collect the codes of the game state bitsets an item type is marked in, one bit per code.
+ * @brief Collect the shop IDs of the dynamic shops that sell an item type, one bit per shop ID minus one.
  * @param record Item type's category record.
- * @param mask Receives the 64-bit code mask as two words.
+ * @param mask Receives the 64-bit shop mask as two words.
  */
-extern "C" void func_00414010(const ItemCreationCategoryRecord* record, u32* mask)
+void lib_collect_item_shops(const ItemCreationCategoryRecord* record, u32* mask)
 {
     u32 codes[2];
-    LibGameStateBitset* bitset;
+    LibDynamicShop* shop;
     s32 i;
     u32* low;
     u32* high;
@@ -203,16 +197,16 @@ extern "C" void func_00414010(const ItemCreationCategoryRecord* record, u32* mas
     high = &codes[1];
     *high = 0;
     *low = 0;
-    bitset = lib_game_state()->bitsets;
+    shop = g_game_state->dynamic_shops;
 
-    for (i = 0; i < LIB_GAME_STATE_BITSET_COUNT; i++)
+    for (i = 0; i < LIB_DYNAMIC_SHOP_COUNT; i++)
     {
         u16 item_type = record->catalog_index + 1;
         s32 index = item_type - 1;
 
-        if ((u8)(bitset->bits[index / 8] & (1 << (index & 7))))
+        if ((u8)(shop->item_flags[index / 8] & (1 << (index & 7))))
         {
-            s32 code = func_0040B330(i + 1);
+            s32 code = lib_dynamic_shop_id(i + 1);
 
             if (code)
             {
@@ -221,7 +215,7 @@ extern "C" void func_00414010(const ItemCreationCategoryRecord* record, u32* mas
             }
         }
 
-        bitset++;
+        shop++;
     }
 
     mask[0] = *low;
@@ -274,9 +268,9 @@ static inline u16 definition_factor(const ItemCreationCategoryDefinition* defini
  * @param record Item type's category record.
  * @return The price, at most 99999999.
  */
-u32 func_00414130(const ItemCreationCategoryRecord* record)
+u32 lib_item_catalog_price(const ItemCreationCategoryRecord* record)
 {
-    const ItemCreationCategoryDefinition* definition = &D_001B64F0[record->catalog_index];
+    const ItemCreationCategoryDefinition* definition = &g_item_catalog[record->catalog_index];
     u32 price = definition->base_price;
 
     for (s32 i = 0; i < 8; i++)
@@ -285,7 +279,7 @@ u32 func_00414130(const ItemCreationCategoryRecord* record)
 
         if (factor)
         {
-            price += D_00504AA0[factor - 1].price;
+            price += g_factor_records[factor - 1].price;
         }
     }
 
@@ -298,37 +292,29 @@ u32 func_00414130(const ItemCreationCategoryRecord* record)
 }
 
 /** @brief Destroy the widget. */
-LibObject172440::~LibObject172440()
+LibDetailCodeWidget::~LibDetailCodeWidget()
 {
 }
 
-/**
- * @brief Lay out the text for a 16-bit ID glyph by glyph.
- * @param widget Widget to lay out into.
- * @param id ID passed to the code lookup.
- * @param variant Second lookup argument.
- */
-extern "C" void func_00463C00(LibDrawWidget* widget, s32 id, u8 variant);
-
 /** @brief Lay the detail code out in the scratchpad and draw it, once. */
-void LibObject172440::draw()
+void LibDetailCodeWidget::draw()
 {
     if (unkfc == 0)
     {
-        unk3b = 0;
+        packet_ready = 0;
         return;
     }
 
-    if (!unk3b)
+    if (!packet_ready)
     {
         lib_restore_texture_cache(static_cast<LibRenderer*>(g_renderer));
         LibDrawRecord* records = reinterpret_cast<LibDrawRecord*>(0x70000000);
         begin_layout(records, 0.0f);
-        func_00463C00(this, unkfc, unkfe);
+        func_00463C00(unkfc, unkfe);
         func_004637A0(records, record_count);
         align_records_vertically(records, record_count);
         draw_records(records, record_count);
-        unk3b = 1;
+        packet_ready = 1;
     }
 }
 
@@ -344,7 +330,7 @@ void LibObject172440::draw()
  * @param height Rectangle height.
  * @return One on successful initialization, otherwise zero.
  */
-s32 lib_detail_code_init_rectangle(LibObject172440* object, u16 code, u8 variation, u8 flag, float x, float y, float width, float height)
+s32 lib_detail_code_init_rectangle(LibDetailCodeWidget* object, u16 code, u8 variation, u8 flag, float x, float y, float width, float height)
 {
     LibCodeWidgetState* state = (LibCodeWidgetState*)object;
     LibRuntimeCodeResources* resources;
@@ -365,5 +351,5 @@ s32 lib_detail_code_init_rectangle(LibObject172440* object, u16 code, u8 variati
 }
 
 // TODO: the compiler emits its out-of-line copies of inline destructors with whatever inline depth is set here at
-// the end of the file. The list aggregate's copies (LibClass172320, LibClass1723F0) only match at depth one.
+// the end of the file. The list aggregate's copies (LibAggregateContainer, LibWidgetAggregate) only match at depth one.
 #pragma inline_depth(1)

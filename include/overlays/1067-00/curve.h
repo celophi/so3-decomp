@@ -3,49 +3,55 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-class FieldClass1514F8;
+class FieldComponentCurve;
 struct FieldVec4B;
-#else
-typedef struct FieldVec4B FieldVec4B;
-#endif
 
-#ifndef __cplusplus
-
-/** C view of the curve owner's data prefix and trailing vtable pointer. */
-typedef struct FieldClass1514F8
-{
-    s32 unk00;
-    struct FieldVec4B* unk04;
-    void* unk08;
-} FieldClass1514F8;
-#endif
-#ifdef __cplusplus
-
-/** Twelve-byte owner of a counted vector array, with table D_1514F8. */
-class FieldClass1514F8
+/**
+ * Natural cubic spline through points added in increasing position order, with vtable D_1514F8 in main data. Each
+ * point holds its position in x, its value in y and, once built, its spline coefficient in z.
+ */
+class FieldComponentCurve
 {
 public:
-    s32 unk00;
-    FieldVec4B* unk04;
+    /**
+     * @brief Solve the spline coefficients of the added points; needs at least three.
+     */
+    void build_spline();
 
-    /** @brief Initialize an empty vector array. */
-    FieldClass1514F8()
+    /**
+     * @brief Evaluate the spline.
+     * @param position Position to evaluate at.
+     * @return Interpolated value, or zero when the curve has fewer than two points.
+     */
+    float evaluate(float position);
+
+    /**
+     * @brief Add a point to the preallocated point array.
+     * @param first Position of the point, after every point added so far.
+     * @param second Value at that position.
+     * @return Index of the new point.
+     */
+    s32 add_point(float first, float second);
+
+    s32 count;
+    FieldVec4B* points;
+
+    /** @brief Start with no points. */
+    FieldComponentCurve()
     {
-        unk04 = 0;
-        unk00 = 0;
+        points = 0;
+        count = 0;
     }
 
-    /** @brief Release the owned vector array. */
-    virtual ~FieldClass1514F8()
+    /** @brief Release the point array. */
+    virtual ~FieldComponentCurve()
     {
-        if (unk04)
+        if (points)
         {
-            delete[] unk04;
-            unk04 = 0;
+            delete[] points;
+            points = 0;
         }
     }
 };
-#endif
 
 #endif

@@ -4,35 +4,17 @@
 #include "types.h"
 #include "overlays/1067-00/rigid_body.h"
 
-#ifdef __cplusplus
-class FieldClass151570;
-class FieldClass1515B0;
-struct FieldClass1515D0;
-class FieldClass151620;
-class FieldClass151640;
-struct FieldShapeData10;
-struct FieldShapeOwner18;
+class FieldTransformAttachment;
+class FieldShapeNode;
+struct FieldShapeResource;
+class FieldShapeEntry;
+class FieldMapShapeChannel;
+struct FieldShapeHeader;
+struct FieldShapeDescriptor;
 struct FieldVec4A;
 struct FieldVec4B;
 class LibListObject;
 struct LibUpdateList;
-#else
-typedef struct FieldClass151570 FieldClass151570;
-typedef struct FieldClass1515B0 FieldClass1515B0;
-typedef struct FieldClass1515D0 FieldClass1515D0;
-typedef struct FieldClass151620 FieldClass151620;
-typedef struct FieldClass151640 FieldClass151640;
-typedef struct FieldShapeData10 FieldShapeData10;
-typedef struct FieldShapeOwner18 FieldShapeOwner18;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct FieldVec4B FieldVec4B;
-typedef struct LibListObject LibListObject;
-typedef struct LibUpdateList LibUpdateList;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Find a camera entry for a shape node passing the position query.
@@ -40,73 +22,28 @@ extern "C" {
  * @param query Query position.
  * @return Camera entry handle, or null.
  */
-void* func_0020CC50(struct FieldClass151640* object, struct FieldVec4A* query);
+void* find_camera_entry(struct FieldMapShapeChannel* object, struct FieldVec4A* query);
 
 /**
- * @brief Create specialized nodes for descriptors and mark their associated records.
- * @param object Receiver supplying shape data and the destination list.
+ * @brief Create a water node for each kind 1 descriptor in a shape tree and mark its records for testing every
+ *        third frame.
+ * @param object Map shape channel receiving the nodes.
  * @param shape First descriptor in the terminated array.
  */
-void func_0020D810(struct FieldClass151640* object, struct FieldShapeOwner18* shape);
+void create_water_nodes(struct FieldMapShapeChannel* object, struct FieldShapeDescriptor* shape);
 
-/**
- * @brief Test the attached shape and its listed entries against two vectors.
- * @param object Shape storage and list owner.
- * @param query Two contiguous query vectors.
- * @return One when a predicate succeeds, otherwise zero.
- */
-s32 func_0020D1A0(struct FieldClass154D20* object, struct FieldVec4B* query);
+class LibTransformOwner;
+class LibWaterGrid;
 
-/**
- * @brief Test a specialized node against a shape descriptor.
- * @param node Node supplying the shape resource and record index.
- * @param other Other descriptor to test.
- * @return Predicate status.
- */
-s32 func_0020C230(struct FieldClass1515B0* node, struct FieldShapeOwner18* other);
-
-/**
- * @brief Create nodes for range-kind descriptors and mark their records.
- * @param object Shape data and node lists.
- * @param shape First descriptor in the terminated array.
- */
-void func_0020DA30(struct FieldClass151640* object, struct FieldShapeOwner18* shape);
-
-/**
- * @brief Create shape nodes for descriptors.
- * @param object Shape data and destination lists.
- * @param shape First descriptor in the terminated array.
- */
-void func_0020DBD0(struct FieldClass151640* object, struct FieldShapeOwner18* shape);
-
-/**
- * @brief Refresh the named transforms of the attached shape entries.
- * @param object Shape data and list owner.
- */
-void func_0020DE80(struct FieldClass151640* object);
-
-/**
- * @brief Move source nodes into the inherited shape list.
- * @param object Destination shape list owner.
- * @param source Source list.
- */
-void func_0020DEF0(struct FieldClass151640* object, struct LibUpdateList* source);
-#ifdef __cplusplus
-}
-#endif
-
-typedef struct FieldCbEntry { FieldCbLink link; u8 padC[0x62]; u16 kind; } FieldCbEntry;
-#ifdef __cplusplus
-
-/** Shape node base identified by MAIN vtable D_1515B0. */
-class FieldClass1515B0 : public FieldListObject
+/** Node for one map shape descriptor and its run of records, identified by MAIN vtable D_1515B0. */
+class FieldShapeNode : public FieldListObject
 {
 public:
-    FieldClass1515B0()
+    FieldShapeNode()
     {
     }
 
-    virtual ~FieldClass1515B0()
+    virtual ~FieldShapeNode()
     {
     }
 
@@ -116,108 +53,128 @@ public:
      * @param data Shape data supplying the records.
      * @param index Starting record index.
      */
-    virtual void func_0020DBC0(FieldShapeOwner18* shape, FieldShapeData10* data, s32 index);
-
-    FieldShapeData10* unk14;
-    FieldShapeOwner18* unk18;
-    s32 unk1c;
-};
-
-/** 0x24-byte specialized shape node, identified by MAIN vtable D_1515E0. */
-class FieldClass1515E0 : public FieldClass1515B0
-{
-public:
-    /** @brief Initialize the optional associated list node. */
-    FieldClass1515E0()
-    {
-        unk20 = 0;
-    }
-
-    virtual ~FieldClass1515E0();
+    virtual void bind_shape_data(FieldShapeDescriptor* shape, FieldShapeHeader* data, s32 index);
 
     /**
-     * @brief Bind shape data and find the transform's associated kind-seven node.
+     * @brief Test a specialized node against a shape descriptor.
+     * @param other Other descriptor to test.
+     * @return Predicate status.
+     */
+    s32 test_node(FieldShapeDescriptor* other);
+
+    /**
+     * @brief Test whether a point stands on or inside a shape node's cylinder.
+     * @param query Point to test; w is set to 1 for a floor hit, 2 for a body hit, otherwise 0.
+     * @return The node's transform for a floor hit, its parent for a body hit, otherwise null.
+     */
+    LibTransformOwner* is_point_in_cylinder(FieldVec4B* query);
+
+    FieldShapeHeader* shape_data;
+    FieldShapeDescriptor* descriptor;
+    s32 record_index;
+};
+
+/**
+ * Node for a water shape (a kind 1 descriptor) and the water grid model under its transform; rigid bodies float on
+ * it. MAIN vtable D_1515E0.
+ */
+class FieldWaterShapeNode : public FieldShapeNode
+{
+public:
+    /** @brief Start with no water grid. */
+    FieldWaterShapeNode()
+    {
+        water_grid = 0;
+    }
+
+    virtual ~FieldWaterShapeNode();
+
+    /**
+     * @brief Bind shape data and find the water grid among the model's children (object kind 7).
      * @param shape Descriptor associated with the node.
      * @param data Shape data supplying the records.
      * @param index Starting record index.
      */
-    virtual void func_0020DBC0(FieldShapeOwner18* shape, FieldShapeData10* data, s32 index);
+    virtual void bind_shape_data(FieldShapeDescriptor* shape, FieldShapeHeader* data, s32 index);
 
-    LibListObject* unk20;
+    LibWaterGrid* water_grid;
 };
 
-/** Shape node used for descriptors whose kind lies in the range 0x40-0x7E. */
-class FieldClass151590 : public FieldClass1515B0
+/** Camera zone: node for a descriptor of kind 0x40 + n, which selects the scene's camera "Camera" n + 1. */
+class FieldCameraZoneNode : public FieldShapeNode
 {
 public:
-    FieldClass151590()
+    FieldCameraZoneNode()
     {
     }
 
-    virtual ~FieldClass151590();
+    virtual ~FieldCameraZoneNode();
 };
 
-/** Matrix and plane shape node identified by MAIN vtable D_151600. */
-class FieldClass151600 : public FieldClass1515B0
+/** Mirror node: the mirror's plane and the matrix that reflects through it, identified by MAIN vtable D_151600. */
+class FieldPlaneShapeNode : public FieldShapeNode
 {
 public:
-    FieldClass151600()
+    FieldPlaneShapeNode()
     {
     }
 
-    virtual ~FieldClass151600();
+    virtual ~FieldPlaneShapeNode();
 
     /**
-     * @brief Bind the descriptor and compute its matrix and plane.
+     * @brief Bind the descriptor and compute its plane and mirror matrix.
      * @param shape Associated shape descriptor.
      * @param data Shape data supplying the record.
      * @param index Record index.
      */
-    virtual void func_0020DBC0(FieldShapeOwner18* shape, FieldShapeData10* data, s32 index);
+    virtual void bind_shape_data(FieldShapeDescriptor* shape, FieldShapeHeader* data, s32 index);
 
-    LibMatrix44Value unk20;
-    FieldVec4A unk60;
+    /**
+     * @brief Mirror a point in the node's plane.
+     * @param point Point to mirror.
+     * @return The mirrored point, with w = 1.
+     */
+    FieldVec4B mirror_point(const FieldVec4A& point) const;
+
+    LibMatrix44Value mirror_matrix;
+    FieldVec4A plane;
 };
 
-/** Partial transform receiver with a parent transform link. */
-struct FieldTransformParentLink20C
-{
-    u8 unk00[0x208];
-    LibTransformOwner* unk208;
-};
-
-/** Transform attachment with two matrices and an optional owner. */
-class FieldClass151570 : public FieldListObject
+/**
+ * Follows the animated transform that moves a shape descriptor: keeps the transform's matrix from the last update
+ * and the motion since then, so points standing on the shape can be carried along.
+ */
+class FieldTransformAttachment : public FieldListObject
 {
 public:
     /** @brief Initialize an unattached object and its identity matrix. */
-    FieldClass151570()
+    FieldTransformAttachment()
     {
-        unk14 = 0;
-        unk70.set_identity();
-        unk20 = 0;
+        shape_transform = 0;
+        motion_matrix.set_identity();
+        entry = 0;
     }
 
     /** @brief Detach the optional owner, then destroy the inherited node. */
-    virtual ~FieldClass151570();
+    virtual ~FieldTransformAttachment();
 
     /** @brief Detach this node and enqueue it for deferred removal. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
-    /** @brief Update both matrices from the attached transform. */
+    /** @brief Store the motion since the last update and the transform's current matrix. */
     virtual void update();
 
-    LibTransformOwner* unk14;
-    LibTransformOwner* unk18;
-    FieldShapeOwner18* unk1c;
-    FieldClass151620* unk20;
+    LibTransformOwner* shape_transform;
+    LibTransformOwner* animated_transform;
+    FieldShapeDescriptor* descriptor;
+    FieldShapeEntry* entry;
     u8 unk24[0xC];
-    LibMatrix44Value unk30;
-    LibMatrix44Value unk70;
+    LibMatrix44Value previous_matrix;
+    LibMatrix44Value motion_matrix;
 };
 
 /** A0-byte shape entry identified by MAIN vtable151620 and caller1FCD60. */
-class FieldClass151620 : public FieldListObject
+class FieldShapeEntry : public FieldListObject
 {
 public:
     /**
@@ -234,28 +191,28 @@ public:
     static void operator delete(void* object);
 
     /** @brief Start with a cleared shape, label and attachment. */
-    FieldClass151620()
+    FieldShapeEntry()
     {
-        shape.unk08[0] = 3;
-        shape.unk0b = 0;
-        shape.unk0c = 0;
-        shape.unk0e = -1;
+        shape.shape_masks[0] = 3;
+        shape.kind = 0;
+        shape.entry_index = 0;
+        shape.record_index = -1;
         // TODO: Only FieldVec4B's by-value assignment gives the extra stack copy, so unk10 may really be one.
-        reinterpret_cast<FieldVec4B&>(shape.unk10) = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-        memset_guess(&label, 0, 0x14);
-        unk80 = 0;
+        reinterpret_cast<FieldVec4B&>(shape.bounding_sphere) = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        memset(&label, 0, 0x14);
+        attachment = 0;
     }
 
     /** @brief Detach the optional attachment and destroy the inherited list node. */
-    virtual ~FieldClass151620();
+    virtual ~FieldShapeEntry();
 
     u8 unk14[0xC];
-    FieldShapeOwner18 shape;
+    FieldShapeDescriptor shape;
     FieldShapeLabel label;
     u8 unk58[8];
-    FieldShapeRecord20 record;
-    FieldClass151570* unk80;
-    char unk84[17];
+    FieldShapeRecord record;
+    FieldTransformAttachment* attachment;
+    char transform_name[17];
 };
 
 /** Attribute resource header followed by the shape data bound by the Lib loader. */
@@ -263,33 +220,83 @@ struct FieldShapeAttributeResource
 {
     u32 tag;
     u8 unk04[0xC];
-    FieldShapeData30 data;
+    FieldShapeAttributes data;
 };
 
+class FieldListObject;
+class FieldMapAnimationList;
+
 /** Shape-resource and list owner identified by MAIN vtable D_151640. */
-class FieldClass151640 : public FieldClass154D20, public FieldClass1502A0
+class FieldMapShapeChannel : public FieldShapeChannel, public FieldUpdateList
 {
 public:
     /** @brief Destroy all shape lists and the inherited resource storage. */
-    virtual ~FieldClass151640();
+    virtual ~FieldMapShapeChannel();
 
-    /** @brief Update the list at offset 0x88. */
-    virtual void func_0020BDA0();
+    /** @brief Update the transform attachments. */
+    virtual void update_channel();
 
     /**
      * @brief Return this shape resource.
      * @return The inherited resource receiver.
      */
-    virtual FieldClass1515D0* func_001DDCD0();
+    virtual FieldShapeResource* get_shape();
 
     /** @brief Delete all nodes in the inherited list. */
-    virtual void func_001DD730();
+    virtual void release_nodes();
 
-    FieldClass1502A0 unk88;
-    FieldClass1502A0 unk100;
-    FieldClass1502A0 unk178;
-    FieldClass1502A0 unk1f0;
+    /**
+     * @brief Allocate a transform attachment and append it to the receiver's list.
+     * @param shape Shape descriptor supplying the transform receiver.
+     */
+    void add_transform_attachment(FieldShapeDescriptor* shape);
+
+    /**
+     * @brief Create camera zone nodes for descriptors of the camera kinds and mark their records.
+     * @param shape First descriptor in the terminated array.
+     */
+    void create_range_nodes(FieldShapeDescriptor* shape);
+
+    /**
+     * @brief Create mirror nodes for the records of mirror descriptors.
+     * @param shape First descriptor in the terminated array.
+     */
+    void create_shape_nodes(FieldShapeDescriptor* shape);
+
+    /**
+     * @brief Create the mirror, camera zone and kind-1 nodes, and the attachments for animated descriptors.
+     * @param context Optional animation context.
+     */
+    void create_shape_nodes_with_animation(FieldMapAnimationList* context);
+
+    /**
+     * @brief Refresh the named transforms of the attached shape entries.
+     */
+    void refresh_named_transforms();
+
+    /**
+     * @brief Move source nodes into the inherited shape list.
+     * @param source Source list.
+     */
+    void move_source_nodes(LibUpdateList* source);
+
+    /**
+     * @brief Detach and delete an optional shape node.
+     * @param node Node to remove, or null.
+     */
+    void delete_shape_node(FieldListObject* node);
+
+    /**
+     * @brief Test the shape entries with a temporary borrowed attribute resource.
+     * @param query Input passed to the shape predicate.
+     * @return One when a shape passes the predicate, otherwise zero.
+     */
+    s32 test_with_borrowed_attributes(void* query);
+
+    FieldUpdateList attachments;
+    FieldUpdateList mirror_nodes;
+    FieldUpdateList camera_zone_nodes;
+    FieldUpdateList water_nodes;
 };
-#endif
 
 #endif

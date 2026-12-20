@@ -1,7 +1,7 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_003B7870.h"
 
-extern "C" void func_003AAF50(void* object);
+void func_003AAF50(void* object);
 
 struct FloatScaleStateView
 {
@@ -113,11 +113,11 @@ struct BattleByte518View
     u8 value518;
 };
 
-extern "C" float func_003C9460(BattleNestedStateView* state, s32 index);
+float func_003C9460(BattleNestedStateView* state, s32 index);
 
-extern "C" void func_003ADF00(void* object);
+void func_003ADF00(void* object);
 
-extern "C" void func_003AEAB0(void* object);
+void func_003AEAB0(void* object);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_003B7870", func_003B7870);
 

@@ -1,4 +1,6 @@
 #include "include_asm.h"
+#include "overlays/lib/model_entries.h"
+#include "overlays/lib/image_model.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/timed_quads.h"
 #include "overlays/1067-00/foot_placement.h"
@@ -44,7 +46,7 @@ s32 FieldTimedQuadController::accepts_source(const void* actor, const void* sour
 }
 
 /** @brief Detach and queue the controller, releasing its rendering resources. */
-void FieldTimedQuadController::func_001DD7B0()
+void FieldTimedQuadController::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -60,7 +62,7 @@ void FieldTimedQuadController::func_001DD7B0()
 }
 
 /** @brief Release all records and resources, then unset the texture and count. */
-void FieldTimedQuadController::func_00272220()
+void FieldTimedQuadController::release_resources()
 {
     for (s32 i = 0; i < RECORD_COUNT; i++)
     {
@@ -85,7 +87,7 @@ void FieldTimedQuadController::func_00272220()
 }
 
 /** @brief Set the low flag bit on the attached transform when present. */
-void FieldTimedQuadController::func_00272130()
+void FieldTimedQuadController::set_attached_flag()
 {
     LibTransform* target = attached_object;
 
@@ -96,7 +98,7 @@ void FieldTimedQuadController::func_00272130()
 }
 
 /** @brief Clear the low flag bit on the attached transform when present. */
-void FieldTimedQuadController::func_002721A0()
+void FieldTimedQuadController::clear_attached_flag()
 {
     LibTransform* target = attached_object;
 
@@ -107,13 +109,13 @@ void FieldTimedQuadController::func_002721A0()
 }
 
 /**
- * @brief Test whether an object is hidden from foot shadows.
- * @param object Object to test.
- * @return 1 when either hide bit is set, otherwise 0.
+ * @brief Test whether an actor leaves no footprints.
+ * @param object Actor to test.
+ * @return 1 when it is on an edge or has its foot effects off, otherwise 0.
  */
-static inline s32 is_hidden(const FieldClass152430* object)
+static inline s32 is_hidden(const FieldActor* object)
 {
-    if (object->unk204 & 0x80200)
+    if (object->actor_flags & (ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_NO_FOOT_EFFECTS))
     {
         return 1;
     }
@@ -157,19 +159,18 @@ static inline FieldVec4B offset_point(const FieldVec4B& point, const FieldVec4A&
 }
 
 /**
- * @brief Add a shadow quad under the first planted foot of an actor.
- * @param controller Quad controller receiving the quad.
- * @param object Actor casting the shadow.
+ * @brief Add a footprint quad under the first foot an actor has just lifted, faded by the actor's tint alpha.
+ * @param object Actor leaving the footprint.
  * @param height Height added to each corner.
  */
-extern "C" void func_002AFDD0(FieldTimedQuadController* controller, FieldClass152430* object, float height)
+void FieldTimedQuadController::add_footprint(FieldActor* object, float height)
 {
-    if (!controller->unk1C_0 || !(object->unk78 & 8))
+    if (!started || !(object->type_flags & FIELD_TYPE_CHARACTER))
     {
         return;
     }
 
-    FieldClass152F00* actor = static_cast<FieldClass152F00*>(object);
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(object);
 
     u8 hidden = is_hidden(object);
 
@@ -180,20 +181,20 @@ extern "C" void func_002AFDD0(FieldTimedQuadController* controller, FieldClass15
 
     for (s32 side = 0; side < 2; side++)
     {
-        FieldFootPlacement* foot = static_cast<FieldFootPlacement*>(side == 0 ? actor->unk57c : actor->unk580);
+        FieldFootPlacement* foot = side == 0 ? actor->left_foot : actor->right_foot;
 
-        if (!foot || !foot->unkac_0)
+        if (!foot || !foot->just_lifted)
         {
             continue;
         }
 
-        if (!controller->accepts_source(actor, foot))
+        if (!accepts_source(actor, foot))
         {
             continue;
         }
 
         LibMatrix44Value matrix;
-        vu0_start_microprogram_720_vf5(&actor->unk30);
+        vu0_start_microprogram_720_vf5(&actor->rotation);
         matrix_row_vector(matrix, 3).x = 0.0f;
         matrix_row_vector(matrix, 3).y = 0.0f;
         matrix_row_vector(matrix, 3).z = 0.0f;
@@ -226,18 +227,18 @@ extern "C" void func_002AFDD0(FieldTimedQuadController* controller, FieldClass15
             }
 
             corner.y += height;
-            func_004336E0(&corner, &corner);
+            lib_transform_vector_loaded(&corner, &corner);
             reinterpret_cast<FieldVec4B&>(vertices[i]) = offset_point(base, corner);
         }
 
-        u8 alpha = actor->unk208 >> 24;
+        u8 alpha = actor->tint_flags >> 24;
 
         if (!alpha)
         {
             alpha = 0x40;
         }
 
-        controller->add_quad(vertices, side, alpha);
+        add_quad(vertices, side, alpha);
         return;
     }
 }
@@ -285,10 +286,10 @@ void FieldTimedQuadController::add_quad(const FieldVector4* vertices, u8 side, u
 }
 
 /** Model drawn in bucket 4, with vtables D_158EF0 and D_158FA4 in main data. */
-class FieldClass158EF0 : public LibModel
+class FieldFootprintModel : public LibModel
 {
 public:
-    virtual ~FieldClass158EF0();
+    virtual ~FieldFootprintModel();
 
     /** @brief Draw in bucket 4. */
     virtual void set_default_draw_bucket();
@@ -301,9 +302,7 @@ struct FieldQuadTexcoords
     u32 second;
 };
 
-extern "C" const u32 D_30E9B4[];
-
-extern "C" void lib_draw_buffer_end(LibDrawBuffer* buffer, u8 mode, float distance, s32 flag);
+extern const u32 g_footprint_texcoords[];
 
 /**
  * @brief Fill draw settings with the defaults for a triangle strip.
@@ -381,16 +380,16 @@ static inline void set_bounds(FieldTimedQuadController* controller)
 }
 
 /**
- * @brief Set both low flags of a model's offset 0x59D unless D_001B6550 is set.
+ * @brief Set a model's alpha bit and mark its header dirty, unless the renderer's extra pass is on.
  * @param model Model to change.
  * @param enabled New flag state.
  */
-static inline void set_model_flag(LibModel* model, u8 enabled)
+static inline void set_model_alpha_bit(LibModel* model, u8 enabled)
 {
-    if (!D_001B6550)
+    if (!g_renderer_extra_enabled)
     {
-        model->unk59d_1 = enabled;
-        model->unk59d_0 = enabled;
+        model->sets_alpha_bit = enabled;
+        model->header_dirty = enabled;
     }
 }
 
@@ -401,30 +400,30 @@ static inline void set_model_flag(LibModel* model, u8 enabled)
  */
 void FieldTimedQuadController::update()
 {
-    if (!unk1C_0)
+    if (!started)
     {
         renderer = new (0) LibDrawBuffer;
 
         if (renderer && renderer->allocate_storage(2, 0x88B8, 8, 8))
         {
-            void* data = func_00201EA0(g_field_context_ref->context->unk2c, 0x50534946, 3, 0);
+            void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 3, 0);
 
             if (data)
             {
                 texture_index = lib_draw_buffer_add_texture(renderer, reinterpret_cast<LibImageResource*>(((u32)data + 0x7F) & ~0x7F));
             }
 
-            attached_object = new (0) FieldClass158EF0;
+            attached_object = new (0) FieldFootprintModel;
 
             if (attached_object)
             {
                 set_bounds(this);
                 static_cast<LibModel*>(attached_object)->light_mask = 1;
-                set_model_flag(static_cast<LibModel*>(attached_object), 1);
+                set_model_alpha_bit(static_cast<LibModel*>(attached_object), 1);
             }
         }
 
-        unk1C_0 = 1;
+        started = 1;
     }
 
     if (texture_index == -1)
@@ -464,7 +463,7 @@ void FieldTimedQuadController::update()
     settings.unk19 = 0x20;
     settings.texture_index = texture_index;
     lib_draw_buffer_apply_settings(buffer, &settings);
-    const FieldQuadTexcoords* texcoords = reinterpret_cast<const FieldQuadTexcoords*>(D_30E9B4);
+    const FieldQuadTexcoords* texcoords = reinterpret_cast<const FieldQuadTexcoords*>(g_footprint_texcoords);
     u32 first = texcoords->first;
     u32 second = texcoords->second;
 
@@ -525,26 +524,14 @@ void FieldTimedQuadController::update()
 
     LibModel* model = static_cast<LibModel*>(attached_object);
 
-    if (model->unk793 < 4)
-    {
-        model->unk793++;
-    }
-
-    model->unk795 = 1;
-
-    for (s32 i = 0; i < 0x20; i++)
-    {
-        model->unk728[i] = 0;
-    }
-
-    model->unk797_1 = 1;
+    model->invalidate();
 }
 
 /** @brief Initialize the quad pool and rendering state. */
 FieldTimedQuadController::FieldTimedQuadController()
 {
     unk18 = 5;
-    memset_guess(records, 0, sizeof(records));
+    memset(records, 0, sizeof(records));
     texture_index = -1;
     record_count = 0;
     renderer = 0;
@@ -553,12 +540,12 @@ FieldTimedQuadController::FieldTimedQuadController()
 }
 
 /** @brief Destroy the model. */
-FieldClass158EF0::~FieldClass158EF0()
+FieldFootprintModel::~FieldFootprintModel()
 {
 }
 
 /** @brief Draw in bucket 4. */
-void FieldClass158EF0::set_default_draw_bucket()
+void FieldFootprintModel::set_default_draw_bucket()
 {
     draw_bucket = 4;
 }

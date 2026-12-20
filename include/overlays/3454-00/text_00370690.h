@@ -3,10 +3,7 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
 void func_00375280(u8* receiver, void* value1, void* value2, void* value3);
-#endif
 
 /** Forward the receiver to the corresponding shared animation helper. */
 void func_00370920(void* object);
@@ -52,9 +49,5 @@ void func_00373DC0(void* object);
  * @param object Receiver or first argument; unused.
  */
 void func_00370A40(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

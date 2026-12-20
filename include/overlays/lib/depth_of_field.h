@@ -11,26 +11,14 @@
 #include "overlays/lib/display_manager.h"
 #include "overlays/lib/image_capture.h"
 
-#ifdef __cplusplus
-
 #define LIB_CLASS_1745F0_STRIP_WORDS 64
 #define LIB_CLASS_1745F0_CAPTURE_COUNT 5
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /** Return the fixed integer value 14. */
 s32 func_0044A5E0(void* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** List object that keeps up to five VRAM captures and their positions, with vtable D_1745F0 in main data. */
-class LibClass1745F0 : public LibListObject
+class LibVramCaptureList : public LibListObject
 {
 public:
     /**
@@ -38,10 +26,10 @@ public:
      * @param display Display the captures read from.
      * @param unk78 Object whose transform the update reads.
      */
-    LibClass1745F0(LibCameraContext* display, void* unk78);
+    LibVramCaptureList(LibDisplay* display, void* unk78);
 
     /** @brief Destroy the captures, then the list object. */
-    virtual ~LibClass1745F0();
+    virtual ~LibVramCaptureList();
 
     /**
      * @brief Return the fixed list kind 14.
@@ -78,7 +66,7 @@ public:
     u8 unk14[0xC];
     FieldVec4A positions[LIB_CLASS_1745F0_CAPTURE_COUNT];
     s32 capture_count;
-    LibCameraContext* display;
+    LibDisplay* display;
     void* unk78;
     float focus;
     float focus_velocity;
@@ -97,7 +85,7 @@ public:
     /** @brief Start as a type 0x800 object with draw flag 0x400. */
     LibClass174570()
     {
-        unk65 = 1;
+        build_pass = 1;
         type_id = 0x800;
         draw_flags = 0x400;
     }
@@ -125,6 +113,5 @@ public:
 
     LibDisplayManager* manager;
 };
-#endif
 
 #endif

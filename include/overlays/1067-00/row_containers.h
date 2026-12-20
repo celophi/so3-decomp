@@ -5,140 +5,83 @@
 #include "overlays/lib/model_base.h"
 #include "overlays/1067-00/object_lists.h"
 
-#ifdef __cplusplus
-class FieldClass15B300;
-class FieldClass15B670;
-class FieldClass15B770;
-class FieldScalarTransition2D6AF0;
-#else
-typedef struct FieldClass15B300 FieldClass15B300;
-typedef struct FieldClass15B670 FieldClass15B670;
-typedef struct FieldClass15B770 FieldClass15B770;
-typedef struct FieldScalarTransition2D6AF0 FieldScalarTransition2D6AF0;
-#endif
+class FieldImageUploadBatch;
+class LibContainer;
+class LibWidgetAggregate;
+struct LibImageFormat;
 
-#ifndef __cplusplus
-
-typedef struct FieldClass15B300 FieldClass15B300;
-typedef struct FieldClass15B670 FieldClass15B670;
-typedef struct FieldClass15B770 FieldClass15B770;
-#endif
-
-/** Packed source fields in a 0x18-byte table entry, with the image file they came from. */
-typedef struct FieldPackedEntry2D79D0
+/** One image of an upload batch: its file, its hook, and the TEX0 words of its texture and palette once loaded. */
+typedef struct FieldImageBatchEntry
 {
-#ifdef __cplusplus
     /** @brief Start empty. */
-    FieldPackedEntry2D79D0()
+    FieldImageBatchEntry()
     {
         image_buffer = 0;
-        unk14 = 0;
+        hook = 0;
     }
-#endif
 
-    u64 unk00;
-    u64 unk08;
+    u64 tex0;
+    u64 clut_tex0;
     void* image_buffer;
-    void* unk14;
-} FieldPackedEntry2D79D0;
-
-/** Unpacked eight-byte record written by func_002D79D0. */
-typedef struct FieldPackedValues2D79D0
-{
-    u16 unk00;
-    u16 unk02;
-    u8 unk04;
-    u8 unk05;
-    u8 unk06;
-    u8 unk07;
-} FieldPackedValues2D79D0;
+    void* hook;
+} FieldImageBatchEntry;
 
 /** Start of an image file in a batch entry's buffer: a 16-byte block, then the image header. */
-typedef struct FieldImageFile15B770
+typedef struct FieldImageFile
 {
     u8 unk00[0x10];
     LibImageHeader header;
-} FieldImageFile15B770;
-#ifdef __cplusplus
+} FieldImageFile;
 
 /**
- * @brief Configure the container transform and panel, then attach the panel and store the supplied value.
- * @param object Container to initialize.
- * @param value Word to store after panel setup succeeds.
- * @param mode Signed byte passed to the container transform setup.
- * @param transform Third transform setup argument.
- * @param x Container horizontal position.
- * @param y Container vertical position.
- * @param width Panel width.
- * @param height Panel height.
- * @return One on panel setup success, otherwise zero.
+ * @brief Fill the visible rows with the entries from a scroll row on; the base has no rows.
+ * @param aggregate Aggregate; unused.
+ * @param index First entry row shown; unused.
  */
-extern "C" s32 func_002D7820(FieldClass15B670* object, u32 value, s8 mode, s32 transform,
-                  float x, float y, float width, float height);
+void aggregate_refresh_rows(LibWidgetAggregate* aggregate, s32 index);
 
 /**
- * @brief Advance the flagged scalar transition and dispatch its updated value.
- * @param object Scalar transition state.
- * @return One when a transition flag is set, otherwise zero.
+ * @brief Lay the rows out from a scroll offset; the base has no rows.
+ * @param aggregate Aggregate; unused.
+ * @param value Scroll offset of the first row; unused.
  */
-extern "C" s32 func_002D6AF0(FieldScalarTransition2D6AF0* object);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+void aggregate_arrange_rows(LibWidgetAggregate* aggregate, float value);
 
 /**
- * @brief Return the default float value.
- * @param object Receiver to query.
- * @return Always zero.
+ * @brief Report the width the selection markers take when they have none of their own.
+ * @param aggregate Aggregate; unused.
+ * @return Zero in the base.
  */
-float func_002D8000(void* object);
+float aggregate_get_selected_width(LibWidgetAggregate* aggregate);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Run the default container state hook; the base does nothing.
+ * @param container Container; unused.
  */
-void func_002D7FE0(void* object);
+void container_update_state(LibContainer* container);
 
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002D7FF0(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002D8010(void* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 /** Optional hook of a batch entry; build_packet calls it once the entry's uploads are in the batch. */
-class FieldBatchHook15B770
+class FieldImageBatchHook
 {
 public:
-    virtual ~FieldBatchHook15B770();
+    virtual ~FieldImageBatchHook();
 
     /**
      * @brief Add to the batch after the entry's uploads.
      * @param batch Batch being built.
      */
-    virtual void build(FieldClass15B770* batch);
+    virtual void build(FieldImageUploadBatch* batch);
 };
 
-/** Packet batch that hands its prepared packets to the packet queue, with its completion callback at 0x90. */
-class FieldClass15B770 : public LibClass172000, public FieldClass1DD400
+/** Uploads the textures and palettes of up to 32 image files in one DMA batch and reports where they went. */
+class FieldImageUploadBatch : public LibSecondPassTransform, public FieldCallback
 {
 public:
     /** @brief Start with an empty table at the screen depth, stamping the textures it loads. */
-    inline FieldClass15B770();
+    inline FieldImageUploadBatch();
 
     /** @brief Release the textures of the loaded images. */
-    virtual ~FieldClass15B770();
+    virtual ~FieldImageUploadBatch();
 
     /**
      * @brief Report this object's default list kind.
@@ -158,23 +101,23 @@ public:
      * @brief Mark the batch drawn and finish its packet.
      * @param argument Unused.
      */
-    virtual void func_001DDB30(void* argument);
+    virtual void on_notify(void* argument);
 
     /**
-     * @brief Unpack one table entry once the batch has been drawn.
-     * @param index Entry index to read.
-     * @param output Eight-byte destination for the unpacked fields.
-     * @return One when data is available, otherwise zero.
+     * @brief Read back an image's texture layout once the batch has been drawn.
+     * @param index Image slot.
+     * @param output Receives the texture layout.
+     * @return One when the batch has been drawn, otherwise zero.
      */
-    s32 func_002D79D0(s32 index, FieldPackedValues2D79D0* output);
+    s32 unpack_entry(s32 index, LibImageFormat* output);
 
     /**
-     * @brief Store two pointers in the first empty slot.
-     * @param first First pointer to store.
-     * @param second Second pointer to store.
+     * @brief Add an image file to the first empty slot.
+     * @param image_buffer Image file buffer.
+     * @param hook Optional FieldImageBatchHook called after the image's uploads, or null.
      * @return Slot index, or -1 when the table is full.
      */
-    s32 func_002D7A50(void* first, void* second);
+    s32 store_in_empty_slot(void* image_buffer, void* hook);
 
     /**
      * @brief Release the texture of the entry's image and empty the entry.
@@ -194,15 +137,14 @@ public:
     u8 packet_buffer[0x1000];
     u64* packet_cursor;
     u8 unk10a4[4];
-    FieldPackedEntry2D79D0 entries[32];
+    FieldImageBatchEntry entries[32];
     u32 packet_addresses[64];
     s32 packet_count;
     u8 drawn : 1;
-    u8 unk14ac_1 : 1;
-    u8 unk14ac_2 : 1;
+    u8 stamp_textures_1 : 1;
+    u8 stamp_textures_2 : 1;
     u8 unk14ac_3_7 : 5;
     u8 unk14ad[3];
 };
-#endif
 
 #endif

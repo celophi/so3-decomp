@@ -2,179 +2,89 @@
 #define SO3_OVERLAYS_1067_00_RIGID_BODY_H
 
 #include "types.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/1067-00/actor_base.h"
 
-#ifdef __cplusplus
-class FieldClass1504F0;
-class FieldClass151640;
-class FieldClass153330;
-struct FieldShapeData10;
-struct FieldShapeOwner18;
+class FieldActionPrompt;
+class FieldMapShapeChannel;
+class FieldRigidBody;
+struct FieldShapeHeader;
+struct FieldShapeDescriptor;
 struct FieldVec4A;
 struct FieldVec4B;
-#else
-typedef struct FieldClass1504F0 FieldClass1504F0;
-typedef struct FieldClass151640 FieldClass151640;
-typedef struct FieldClass153330 FieldClass153330;
-typedef struct FieldShapeData10 FieldShapeData10;
-typedef struct FieldShapeOwner18 FieldShapeOwner18;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct FieldVec4B FieldVec4B;
-#endif
 
-/** Partial receiver with a bit flag at byte offset 0x8C. */
-typedef struct FieldFlags8C
+enum
 {
-    u8 unk00[0x8C];
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
-} FieldFlags8C;
+    BOX_CORNER_COUNT = 8,
+    BOX_FACE_COUNT = 6,
+    BOX_EDGE_COUNT = 12
+};
 
-/** Partial receiver with rows of six signed bytes at offset 0x66. */
-typedef struct FieldRows66
+/** One box's side of a box-against-box test. */
+struct FieldBoxTest
 {
-    u8 unk00[0x66];
-    s8 rows[4][6];
-} FieldRows66;
+    /** @brief Clear the done flags and touch counts, and empty the touch lists. */
+    FieldBoxTest()
+    {
+        memset(corners_done, 0, sizeof(corners_done));
+        memset(faces_done, 0, sizeof(faces_done));
+        memset(face_counts, 0, sizeof(face_counts));
+        memset(face_touches, 0xFF, sizeof(face_touches));
+    }
 
-/** Partial receiver with eight box corner flags at offset 0x8A, followed by the six face flags. */
-typedef struct FieldBoxFlags8A
-{
-    u8 unk00[0x8A];
-    u8 corners[8];
-    u8 faces[6];
-} FieldBoxFlags8A;
+    /**
+     * @brief Report whether a face touches at least two of a corner's three faces (its touch list ends at 0xFF).
+     * @param corner Corner index.
+     * @param face Face index.
+     * @return One when at least two matches are found, otherwise zero.
+     */
+    s32 face_touches_corner(s32 corner, s32 face);
 
-/** Partial receiver with an aligned 128-bit slot at offset 0x20. */
-typedef struct FieldVectorSlot20
-{
-    u8 unk00[0x20];
-    unsigned __int128 value;
-} FieldVectorSlot20;
+    /**
+     * @brief Report whether an edge's two faces together touch the other edge's faces at least four times.
+     * @param edge Edge whose faces' touch lists are searched.
+     * @param other Edge whose faces are looked for.
+     * @return True when at least four matches are found.
+     */
+    bool edge_touches_edge(s32 edge, s32 other);
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+    /** @brief Mark each corner whose three adjoining faces are all done; other corner flags are left as they are. */
+    void mark_done_corners();
 
-/** Partial rigid body: linear velocity at 0x300, angular velocity at 0x320 and centre of rotation at 0x460. */
-typedef struct FieldRigidBody246B50
-{
-    u8 unk00[0x300];
-    LibVector4 linear_velocity;
-    u8 unk310[0x10];
-    LibVector4 angular_velocity;
-    u8 unk330[0x130];
-    LibVector4 centre;
-} FieldRigidBody246B50;
-#ifdef __cplusplus
-}
-#endif
+    LibMatrix44Value matrix;
+    FieldVec4A low;
+    FieldVec4A high;
+    s8 face_counts[BOX_FACE_COUNT];
+    s8 face_touches[BOX_FACE_COUNT][BOX_FACE_COUNT];
+    u8 corners_done[BOX_CORNER_COUNT];
+    u8 faces_done[BOX_FACE_COUNT];
+    u8 edges[BOX_EDGE_COUNT];
+};
 
-#ifdef __cplusplus
+struct LibVector4;
 
-/** The current FieldClass1504F0, or null. */
-extern "C" FieldClass1504F0* D_001B6428;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+/** The current FieldActionPrompt, or null. */
+extern FieldActionPrompt* g_action_prompt;
 
 /**
- * @brief Find a specialized node passing the shape test and its vertical offset.
- * @param object Shape list and resource owner.
- * @param other Other descriptor to test.
- * @param data Resource supplying the other descriptor's records.
- * @param height Receives the transformed record's vertical offset.
- * @return Matching specialized node, or null.
+ * @brief Find the first water shape a shape tree touches, and the height of its surface.
+ * @param object Map shape channel holding the water nodes.
+ * @param other Shape tree to test.
+ * @param data Shape data supplying the tree's records.
+ * @param height Receives the top of the water shape's record in world space.
+ * @return The touched water node, or null.
  */
-struct FieldClass1515B0* func_0020CB70(struct FieldClass151640* object,
-    struct FieldShapeOwner18* other, struct FieldShapeData10* data, float* height);
+class FieldWaterShapeNode* find_water_surface(struct FieldMapShapeChannel* object,
+    struct FieldShapeDescriptor* other, struct FieldShapeHeader* data, float* height);
 
-extern struct FieldShapeRecord20* D_001B6570;
+extern struct FieldShapeRecord* g_second_shape_test_records;
 
-/**
- * @brief Update bit five of the receiver byte when enabled.
- * @param object Receiver containing the flag byte.
- * @param value Bit is set when this value is zero.
- * @param enable Nonzero to update the bit.
- */
-void func_0023D3E0(FieldFlags8C* object, u32 value, u32 enable);
+/** The three faces that meet at each box corner. */
+extern const s8 g_box_corner_faces[][3];
 
-/**
- * @brief Copy a 128-bit value into the receiver when one is supplied.
- * @param object Receiver containing the destination slot.
- * @param value Optional aligned value to copy.
- */
-void func_0023D420(FieldVectorSlot20* object, const unsigned __int128* value);
-
-/**
- * @brief Set each corner flag whose three adjoining face flags are all set; clear flags are left as they are.
- * @param box Receiver holding the corner and face flags.
- */
-void func_0023D750(FieldBoxFlags8A* box);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_0023D390(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_0023D3A0(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_0023D3B0(void* object);
-
-/** Triples of values that func_0023D5D0 looks for in a row. */
-extern const s8 D_3025B0[][3];
-
-/**
- * @brief Report whether a row holds at least two values of a reference triple before its first 0xFF.
- * @param object Receiver with the rows.
- * @param set Reference triple index.
- * @param row Row index.
- * @return One when at least two matches are found, otherwise zero.
- */
-s32 func_0023D5D0(FieldRows66* object, s32 set, s32 row);
-
-extern const s8 D_302570[][2];
-
-/**
- * @brief Report whether two rows together hold at least four values of a reference pair before their first 0xFF.
- * @param object Receiver with the rows.
- * @param rows Index of the pair of rows to search.
- * @param pair Index of the reference pair.
- * @return True when at least four matches are found.
- */
-bool func_0023D680(FieldRows66* object, s32 rows, s32 pair);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Transform each of the body's shapes by its matrix and work out the box around all of them: the corners of
- *        each box shape, or the box around each sphere shape.
- * @param body Body owning the shapes.
- * @param min Receives the minimum corner.
- * @param max Receives the maximum corner.
- */
-extern "C" void func_0023DB10(FieldClass153330* body, FieldVec4A* min, FieldVec4A* max);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+/** The two faces that meet at each box edge. */
+extern const s8 g_box_edge_faces[][2];
 
 /**
  * @brief Intersect a line with a plane.
@@ -183,7 +93,7 @@ extern "C" {
  * @param direction 16-byte aligned line direction.
  * @param output 16-byte aligned destination; receives the intersection with w = 1.
  */
-void func_0023E2A0(const void* plane, const void* origin, const void* direction, void* output);
+void intersect_line_plane(const void* plane, const void* origin, const void* direction, void* output);
 
 /**
  * @brief Project a triangle onto an axis.
@@ -193,55 +103,40 @@ void func_0023E2A0(const void* plane, const void* origin, const void* direction,
  * @param min Receives the smallest projection.
  * @param max Receives the largest projection.
  */
-void func_00243AB0(void* object, const FieldVec4A* axis, const FieldVec4A* const* vertices, float* min, float* max);
+void project_triangle(void* object, const FieldVec4A* axis, const FieldVec4A* const* vertices, float* min, float* max);
 
 /**
- * @brief Compute the plane through a triangle; FieldClass150250 uses it for each face of its box.
+ * @brief Compute the plane through a triangle; FieldBoundingBox uses it for each face of its box.
  * @param triangle Three 16-byte aligned points.
  * @param plane 16-byte aligned destination: unit normal in x, y and z, distance in w.
  */
-void func_0023E2F0(const FieldVec4A* triangle, FieldVec4A* plane);
-
-/**
- * @brief Compute the velocity of a point on the body, with w set to one.
- * @param body Rigid body.
- * @param point Aligned point.
- * @param velocity Aligned vector receiving the velocity.
- */
-void func_00246B50(const FieldRigidBody246B50* body, const LibVector4* point, LibVector4* velocity);
-#ifdef __cplusplus
-}
-#endif
+void triangle_plane(const FieldVec4A* triangle, FieldVec4A* plane);
 
 /** Nonzero while hits on the current object are ignored. */
-extern "C" u8 D_001B6440;
-#ifdef __cplusplus
+extern u8 g_ignore_object_hits;
 
-/** One 0x20-byte record of a FieldNameGroup24BE00. */
-struct FieldNameRecord24BE00
+enum
 {
-    u8 unk00[8];
-    u8 unk08;
-    u8 unk09;
-    u8 unk0a[2];
-    s16 name_index;
-    u8 unk0E[0x12];
+    FIELD_CONTACT_COUNT = 8,
+    FIELD_MOTION_SAMPLE_COUNT = 16
 };
 
-/** 16-byte aligned 4x4 float matrix stored as four rows; column 3 of the first three rows holds the translation. */
-struct FieldMatrix44
+/** Contact kinds, also collected with the water and nudge bits in a body's contact flags. */
+enum
 {
-    float m[4][4];
-} __attribute__((aligned(16)));
+    FIELD_CONTACT_FIELD = 0x1,
+    FIELD_CONTACT_GROUND = 0x2,
+    FIELD_CONTACT_BODY = 0x4,
+    FIELD_CONTACT_WATER = 0x10,
+    FIELD_CONTACT_NUDGE = 0x20
+};
 
-/** Partial source record for FieldClass150220: three floats followed by a vector at offset 0x10. */
-struct FieldRecord150220
+/** Motion sample kept per step in the contact table: scaled spin, speed and the position change. */
+struct FieldMotionSample
 {
-    float unk00;
-    float unk04;
-    float unk08;
-    u8 unk0c[4];
-    FieldVec4A unk10;
+    float spin;
+    float speed;
+    float movement;
 };
 
 /** 0x30-byte contact record in a body's contact table. */
@@ -251,33 +146,38 @@ struct FieldContact
     FieldContact()
     {
         active = 0;
-        unk10 = FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
-        unk20 = 0;
-        unk24 = 0;
+        correction = FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
+        other_body = 0;
+        kind = 0;
     }
 
     FieldVec4A position;
-    FieldVec4B unk10;
-    u32 unk20;
-    u8 unk24;
+    FieldVec4B correction;
+    FieldRigidBody* other_body;
+    u8 kind;
     u8 active : 1;
     u8 unk25_1_7 : 7;
     u8 unk26[0xA];
 };
 
-/** Contact table of a body: a header vector, a block cleared on reset, and eight contact records. */
+/** Contact table of a body: the averaged contact correction and state, the motion samples, and the contact records. */
 struct FieldContactTable
 {
-    FieldVec4A unk00;
-    u8 unk10[0xC0];
-    FieldContact records[8];
+    FieldVec4A average_correction;
+    FieldMotionSample motion_samples[FIELD_MOTION_SAMPLE_COUNT];
+    FieldContact records[FIELD_CONTACT_COUNT];
 };
 
+class FieldBoundingSphere;
+class FieldBoundingShape;
+class FieldBoundingBox;
+class LibWaterGrid;
+
 /**
- * Partial FieldClass152430 with vtable D_153330 in main data. Its constructor sets type bit 0x400 in unk78. Its
- * seven new virtual slots (32-38) are not declared yet.
+ * FieldActor moved as a rigid body: momentum, an inertia tensor, box and sphere collision shapes and a contact table.
+ * Vtable D_153330 in main data.
  */
-class FieldClass153330 : public FieldClass152430
+class FieldRigidBody : public FieldActor
 {
 public:
     /**
@@ -286,121 +186,355 @@ public:
      */
     static void operator delete(void* object);
 
-    /** @brief Initialize the actor and set type bit 0x400. */
-    FieldClass153330();
+    /** @brief Initialize the actor, mark it as a rigid body and stop its motion. */
+    FieldRigidBody();
 
     /** @brief Destroy the object. */
-    virtual ~FieldClass153330();
+    virtual ~FieldRigidBody();
 
     /** @brief Update the node list, then apply gravity and update the children while the body is active. */
     virtual void update();
 
     /**
-     * @brief Run the base handler, free the buffer at offset 0x4B8, clear the attached objects and set bit 0 at 0x8C.
+     * @brief Run the base handler, free the contact table, drop the transform and shapes, and mark the body unloaded.
      * @param value Release mode; the release ring passes zero.
      */
-    virtual void func_00204E40(s32 value);
+    virtual void unload(s32 value);
 
     /**
-     * @brief Allocate the actor's attachment buffer.
-     * @return One on success.
+     * @brief Create the contact table if needed, clear it, and reset the base state.
+     * @return Zero when the table cannot be created, otherwise one.
      */
-    virtual s32 func_00205140();
+    virtual s32 reload();
 
-    /** @brief Update the motion of the actor. */
-    virtual void func_001DE3D0();
+    /**
+     * @brief Advance the body by one frame: damp the momenta, move the centre, then turn the rotation by a Runge-Kutta
+     *        step of the angular velocity.
+     */
+    virtual void step_motion();
 
-    /** @brief Virtual handler slot 0x64. */
-    virtual void func_00227CC0();
+    /**
+     * @brief Collide an awake body with the map shapes, then average its active contacts' corrections into the
+     *        contact table and float it on any water.
+     */
+    virtual void resolve_collisions();
 
     /**
      * @brief While the body has a time step and is active, select the default shape layers; unless the body is
      * frozen, step the body and mark it stepped.
      */
-    virtual void func_001DE3C0();
+    virtual void step_physics();
 
-    /** @brief Virtual handler slot 0x74. */
-    virtual void func_00228DD0();
+    /** @brief Clear the momenta, velocities and impulses, put the body to sleep and clear its contacts. */
+    virtual void stop_motion();
 
     /**
      * @brief Set up the body from its transform owner and shapes: create the shapes, find the centre of mass, and
      *        build the inertia tensor, its inverse and the inverse in the current rotation.
-     * @param arg0 Transform owner.
-     * @param arg1 Root shape owner.
-     * @param arg2 Shape data.
-     * @param value Value stored at offset 0x4A8.
+     * @param transform_owner Transform owner.
+     * @param root Root shape owner.
+     * @param data Shape data holding the records.
+     * @param body_friction Friction other bodies meet against this one.
      */
-    virtual void func_002485B0(void* arg0, void* arg1, void* arg2, float value);
+    virtual void bind_source(void* transform_owner, void* root, void* data, float body_friction);
 
     /**
-     * @brief Default handler that performs no work.
-     * @param position Hit position the overrides use.
-     * @param vector Vector whose length the overrides use.
+     * @brief Hook run after a contact is resolved; the default does nothing.
+     * @param position Point on the other surface.
+     * @param vector Impulse applied to the body.
      */
-    virtual void func_0023D390(const FieldVec4A* position, const FieldVec4A* vector);
+    virtual void on_impact(const FieldVec4A* position, const FieldVec4A* vector);
 
     /**
-     * @brief Default handler that performs no work.
-     * @param position Position passed by the caller.
-     * @param vector Vector passed by the caller.
-     * @param id ID passed by the caller.
+     * @brief Hook run for a part of the body rising through the water surface; the default does nothing.
+     * @param position Point on the water surface.
+     * @param vector The part's movement over this frame.
+     * @param id Sound key: the object ID with bit 31 set, and the box corner in bits 16-23.
      */
-    virtual void func_0023D3A0(const FieldVec4A* position, const FieldVec4A* vector, u32 id);
+    virtual void on_splash(const FieldVec4A* position, const FieldVec4A* vector, u32 id);
 
     /**
-     * @brief Default handler that performs no work.
-     * @param position Point the overrides use.
-     * @param level Surface height the overrides use.
+     * @brief Hook run for each submerged corner or sphere edge while the body has only just entered the water; the
+     *        default does nothing.
+     * @param position Submerged point.
+     * @param level Height of the water surface.
      */
-    virtual void func_0023D3B0(const FieldVec4A* position, float level);
+    virtual void on_water_entry(const FieldVec4A* position, float level);
 
-    /** @brief Virtual handler slot 36. */
-    virtual void func_00247940();
+    /** @brief Wake every sleeping body whose shapes touch this body's enlarged bounding sphere. */
+    virtual void wake_nearby_bodies();
 
     /**
-     * @brief Virtual handler slot 37.
-     * @param flag Value whose meaning is not yet known; func_001DD860 passes 1.
+     * @brief Restore the initial position and rotation, stop the body, rebuild the world inverse inertia and mark every
+     *        shape for transforming again.
+     * @param flag Unused here; FieldListLinks::reset_object_states passes 1.
      */
-    virtual void func_0023DE90(s32 flag);
+    virtual void reset_to_initial_pose(s32 flag);
 
     /**
-     * @brief Set bit 0 of the flag byte at offset 0x4B5.
-     * @param value New bit value.
+     * @brief Set or clear the asleep flag; callers pass zero to wake the body.
+     * @param value New flag value.
      */
-    virtual void func_0023D3C0(u8 value);
+    virtual void set_asleep(u8 value);
 
-    FieldVec4A unk2f0;
-    FieldVec4A unk300;
-    FieldVec4A unk310;
-    FieldVec4A unk320;
-    FieldVec4A unk330;
-    FieldVec4A unk340;
-    u8 unk350[0x80];
-    FieldClass1502A0 unk3d0;
-    void* unk448;
-    u8 unk44c[0x18];
-    float unk464;
-    u8 unk468[0x18];
-    FieldVec4A unk480;
-    FieldVec4A unk490;
-    u8 unk4a0[4];
-    float unk4a4;
-    float unk4a8;
-    float unk4ac;
-    float unk4b0;
-    u8 unk4b4;
-    u8 unk4b5_0 : 1;
-    u8 unk4b5_1 : 1;
-    u8 unk4b5_2 : 1;
-    u8 unk4b5_3 : 1;
-    u8 unk4b5_4 : 1;
-    u8 unk4b5_5 : 1;
-    u8 unk4b5_6 : 1;
-    u8 unk4b5_7 : 1;
-    u8 unk4b6_0 : 1;
-    u8 unk4b6_1 : 1;
-    u8 unk4b6_2 : 1;
-    u8 unk4b6_3 : 1;
+    /**
+     * @brief Report whether the body has a transform and shapes and isn't hidden.
+     * @return True when active.
+     */
+    virtual bool is_active();
+
+    /**
+     * @brief Only store the hidden flag, leaving the scene alone.
+     * @param enable Nonzero to show.
+     * @param update Nonzero to store !enable in the hidden flag.
+     */
+    virtual void set_visible(u8 enable, s32 update);
+
+    /**
+     * @brief Copy the new position when one is given, without snapping to the ground.
+     * @param value New position, or null.
+     */
+    virtual void set_position(const FieldVec4A* value);
+
+    /**
+     * @brief Transform each of the body's shapes by its matrix and work out the box around all of them: the corners of
+     *        each box shape, or the box around each sphere shape.
+     * @param min Receives the minimum corner.
+     * @param max Receives the maximum corner.
+     */
+    void compute_bounds(FieldVec4A* min, FieldVec4A* max);
+
+    /**
+     * @brief Compute the velocity of a point on the body, with w set to one.
+     * @param point Aligned point.
+     * @param velocity Aligned vector receiving the velocity.
+     */
+    void point_velocity(const FieldVec4A* point, FieldVec4A* velocity) const;
+
+    /**
+     * @brief Find a free contact record, unless an active one is within 2.5 of the point.
+     * @param point Point to test, or null to skip the distance check.
+     * @return First inactive record, or null when a contact is too close or none is free.
+     */
+    FieldContact* find_free_contact(const FieldVec4A* point);
+
+    /**
+     * @brief Record a contact between two spheres of a body.
+     * @param contact Free contact record.
+     * @param point Point on the first sphere's surface facing the second.
+     * @param normal Unit direction from the second sphere's centre to the first's.
+     * @param offset From the first point to the far side of the second sphere.
+     * @return Nonzero when the contact was recorded.
+     */
+    s32 record_sphere_contact(FieldContact* contact, const FieldVec4A* point, const FieldVec4A* normal, const FieldVec4A* offset);
+
+    /**
+     * @brief Apply a force to the body at an offset from its centre, against a surface normal.
+     * @param force Force to apply.
+     * @param offset Offset from the body's centre.
+     * @param normal Surface normal.
+     * @param friction_factor Friction against the surface, scaling the momentum change kept along it.
+     */
+    void apply_force(const FieldVec4B* force, const FieldVec4B* offset, const FieldVec4B* normal, float friction_factor);
+
+    /**
+     * @brief Move the body's contact vectors by a delta unless it is held, and pass the move on to the bodies it touches.
+     * @param delta Movement to add.
+     * @param exclude Body that started the move; it is not visited again.
+     */
+    void move_contacts(const FieldVec4B* delta, void* exclude);
+
+    /**
+     * @brief Resolve a contact between a body and a target: push both apart along the normal, then record the contact
+     * on whichever of them is free to move.
+     * @param contact Free contact slot.
+     * @param other Body the contact is against, or null for the field.
+     * @param point Contact point.
+     * @param normal Contact normal.
+     * @param offset Offset to the other surface.
+     * @return Always one.
+     */
+    s32 resolve_contact(FieldContact* contact, FieldRigidBody* other, const FieldVec4A* point, const FieldVec4A* normal, const FieldVec4A* offset);
+
+    /**
+     * @brief Push each dome point of a sphere shape that sank below the ground back out along the ground's normal.
+     * @param shape Shape to handle.
+     */
+    void push_sphere_out_of_ground(FieldBoundingShape* shape);
+
+    /**
+     * @brief Push each corner of a kind-0 shape that sank below the ground back out along the ground's normal.
+     * @param shape Shape to handle.
+     */
+    void push_box_out_of_ground(FieldBoundingShape* shape);
+
+    /**
+     * @brief Transform every attached shape by the body's matrix, then run its kind's handler.
+     */
+    void transform_shapes();
+
+    /**
+     * @brief Record a contact between two spheres of a body along the line through their centres.
+     * @param first First sphere.
+     * @param second Second sphere.
+     * @return One when a contact was recorded, zero when none is free or close enough to an existing one.
+     */
+    s32 record_sphere_pair_contact(FieldBoundingSphere* first, FieldBoundingSphere* second, void* unused3, void* unused4);
+
+    /**
+     * @brief Record a contact between a box and a sphere of a body.
+     * @param shape Box shape.
+     * @param sphere Sphere shape.
+     * @param owner Shape record whose transform places the box.
+     * @param unused4 Not used.
+     * @return One when a contact was recorded, otherwise zero.
+     */
+    s32 record_box_sphere_contact(FieldBoundingShape* shape, FieldBoundingSphere* sphere, FieldShapeDescriptor* owner, void* unused4);
+
+    /**
+     * @brief Record a contact against a target between two spheres of a body along the line through their centres.
+     * @param first First sphere.
+     * @param second Second sphere.
+     * @param unused3 Not used.
+     * @param unused4 Not used.
+     * @param target Target passed on with the contact.
+     * @return One when a contact was recorded, zero when none is free or close enough to an existing one.
+     */
+    u8 record_target_sphere_contact(FieldBoundingSphere* first, FieldBoundingSphere* second, void* unused3, void* unused4, FieldRigidBody* target);
+
+    /**
+     * @brief Record contacts against a target between a sphere and a box of a body, at points on the sphere.
+     * @param sphere Sphere shape.
+     * @param box Box shape.
+     * @param unused3 Not used.
+     * @param owner Shape record whose transform places the box.
+     * @param target Target passed on with the contacts; its velocity is taken off the body's.
+     * @return Nonzero when a contact was recorded.
+     */
+    u8 record_target_sphere_box_contacts(FieldBoundingSphere* sphere, FieldBoundingBox* box, void* unused3, FieldShapeDescriptor* owner, FieldRigidBody* target);
+
+    /**
+     * @brief Record contacts against a target between a box and a sphere of a body.
+     * @param box Box shape.
+     * @param sphere Sphere shape.
+     * @param owner Shape record whose transform places the box.
+     * @param unused4 Not used.
+     * @param target Target passed on with the contacts; its velocity is taken off the body's.
+     * @return Nonzero when a contact was recorded.
+     */
+    u8 record_target_box_sphere_contacts(FieldBoundingBox* box, FieldBoundingSphere* sphere, FieldShapeDescriptor* owner, void* unused4, FieldRigidBody* target);
+
+    /**
+     * @brief Collide two boxes of a body: faces, then corners of each box in the other, then edges.
+     * @param first First box.
+     * @param second Second box.
+     * @param first_owner Shape record that owns the first box.
+     * @param second_owner Shape record that owns the second box.
+     * @param target Body the second box belongs to, or null for the field.
+     * @return Nonzero when a contact was recorded.
+     */
+    u8 collide_boxes(FieldBoundingBox* first, FieldBoundingBox* second, FieldShapeDescriptor* first_owner, FieldShapeDescriptor* second_owner,
+                     FieldRigidBody* target);
+
+    /**
+     * @brief Collide a body's shapes with a shape tree, building a sphere for each touching record of the tree.
+     *
+     * The bounding spheres are checked first, with the tree shape's transform in vf1-vf4 and the body shape's in vf5-vf8.
+     * The caller's vf1-vf9 always come back.
+     * @param first Shape tree to test against.
+     * @param second The body's own shape record.
+     * @return One when a contact was recorded, otherwise zero.
+     */
+    s32 collide_with_shape_tree(FieldShapeDescriptor* first, FieldShapeDescriptor* second);
+
+    /**
+     * @brief Collide the body with the current object's shape resource; on a hit, knock the object back and start a
+     * FieldReturnTransition effect at the hit.
+     */
+    void collide_with_player();
+
+    /**
+     * @brief Collide the body with the shapes of the other active bodies in the field's object list.
+     *
+     * An ungrouped body meets every other body; a grouped body meets the awake grouped ones first, then the ungrouped ones.
+     */
+    void collide_with_bodies();
+
+    /**
+     * @brief Sum the body's shape volumes lying above a level, each scaled by the fraction of its height above it.
+     * @param level Height to measure from.
+     * @return The summed volume.
+     */
+    float submerged_volume(float level);
+
+    /**
+     * @brief Push the body with the water: the normal at its position, scaled by half the sampled height over
+     * the time step, applied at the position's offset from the body.
+     * @param position Position to sample.
+     * @param grid Water grid.
+     */
+    void push_with_water_grid(const FieldVec4A* position, LibWaterGrid* grid);
+
+    /**
+     * @brief Float the body on the water under it: push each submerged shape up by the displaced volume, splash and
+     * drag at the corners and sphere edges, and count the time spent in the water.
+     */
+    void float_on_water();
+
+    /**
+     * @brief Collide the body against the current object's map shapes: the shape resource first, then every listed shape
+     * node, with the body's shape flags forced on for the pass.
+     */
+    void collide_with_map_shapes();
+
+    /**
+     * @brief Average the active contacts into the body's position, clear them, record this step's motion and put the
+     *        body to sleep once the recorded motion has stayed small and nonzero for every kept step.
+     */
+    void apply_contacts();
+
+    /**
+     * @brief Create the box and sphere shapes of an owner's records, then of its children, adding each shape's mass to
+     *        the running total and moving the body's centre of mass towards it.
+     * @param owner Shape owner whose records and children are added.
+     * @param total_mass Running mass total, updated in place.
+     */
+    void create_shapes(FieldShapeDescriptor* owner, float* total_mass);
+
+    FieldVec4A linear_momentum;
+    FieldVec4A linear_velocity;
+    FieldVec4A angular_momentum;
+    FieldVec4A angular_velocity;
+    FieldVec4A impulse;
+    FieldVec4A angular_impulse;
+    LibMatrix44Value inverse_inertia;
+    LibMatrix44Value world_inverse_inertia;
+    FieldUpdateList shapes;
+    FieldShapeDescriptor* shape_root;
+    FieldShapeHeader* body_shapes;
+    FieldVec4B local_centre;
+    FieldVec4B world_centre;
+    FieldVec4B previous_world_centre;
+    FieldVec4A initial_position;
+    FieldVec4A initial_rotation;
+    const LibMatrix44Value* transform_matrix;
+    float time_step;
+    float friction;
+    float mass;
+    float water_time;
+    u8 contact_flags;
+    u8 asleep : 1;
+    u8 neighbours_woken : 1;
+    u8 wakes_neighbours : 1;
+    u8 collided : 1;
+    u8 in_water : 1;
+    u8 grouped : 1;
+    u8 held : 1;
+    u8 moving_contacts : 1;
+    u8 ignore_player : 1;
+    u8 shapes_frozen : 1;
+    u8 ignore_map_shapes : 1;
+    u8 ignore_bodies : 1;
     u8 unk4b6_4_7 : 4;
     u8 unk4b7;
     FieldContactTable* contacts;
@@ -416,7 +550,6 @@ static inline void field_copy_vector(FieldVec4B* destination, const FieldVec4B& 
     const FieldVec4B* source = &value;
     destination->set(*source);
 }
-#endif
 
 /**
  * @brief Build the rotation matrix of a quaternion.
@@ -453,7 +586,7 @@ static inline float dot3(const void* left, const void* right)
  * @param node Current node.
  * @return True at the head.
  */
-static inline bool object_list_end(const FieldClass150060* list, const FieldClass150060* node)
+static inline bool object_list_end(const FieldListLinks* list, const FieldListLinks* node)
 {
     if (list == node)
     {

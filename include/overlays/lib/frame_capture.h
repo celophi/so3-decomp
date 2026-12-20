@@ -10,53 +10,27 @@
 #include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/lib/label_widgets.h"
 
-#ifdef __cplusplus
 #define LIB_TEXTURE_TAG_LATF 0x4674404C
-#endif
 
 /** Partial receiver whose byte at offset 0x60 is set by func_0044D070. */
 typedef struct LibObjectByte60
 {
+    /**
+     * @brief Set the receiver's byte at offset 0x60 to 8.
+     */
+    void func_0044D070();
+
     u8 unk00[0x60];
     u8 unk60;
 } LibObjectByte60;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Set the receiver's byte at offset 0x60 to 8.
- * @param object Receiver to update.
- */
-void func_0044D070(LibObjectByte60* object);
 
 /**
  * @brief Return the address of D_00508230.
  * @return The data symbol's address.
  */
 const void* func_0044D080(void);
-#ifdef __cplusplus
-}
-#endif
 
-#ifdef __cplusplus
-
-/**
- * @brief Clear the intrusive owner and invoke the base transform release.
- * @param object Transform owner to detach.
- */
-extern "C" void func_0044D090(LibTransformOwner* object);
-
-/**
- * @brief Queue the receiver's DMA callback interface.
- * @param object Transform receiver.
- * @return Queue insertion result.
- */
-extern "C" s32 func_0044C110(LibCallbackTransform* object);
-#endif
-extern "C" float D_001B6558;
-#ifdef __cplusplus
+extern float D_001B6558;
 
 /** Transform owner with vtable D_001747C0 in main data that expires the cached texture 1 when it's drawn. */
 class LibClass1747C0 : public LibTransformOwner
@@ -65,7 +39,7 @@ public:
     /** @brief Set the type ID and draw flags after the base constructors. */
     LibClass1747C0()
     {
-        unk65 = 0;
+        build_pass = 0;
         set_type_id(0x901);
         set_draw_flags(0x400);
     }
@@ -161,6 +135,5 @@ public:
     u32 unke4;
     u8 unke8[0x18];
 };
-#endif
 
 #endif

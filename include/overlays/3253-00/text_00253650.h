@@ -3,14 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 void func_0025F920(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

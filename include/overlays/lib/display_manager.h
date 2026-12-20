@@ -10,13 +10,7 @@
 #include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/lib/camera_context.h"
 
-#ifdef __cplusplus
 class LibDisplayManager;
-#else
-typedef struct LibDisplayManager LibDisplayManager;
-#endif
-
-#ifdef __cplusplus
 
 /** 0x98-byte display manager with a list interface and secondary intrusive receiver. */
 class LibDisplayManager : public LibUpdateList, public LibListObject
@@ -46,10 +40,10 @@ public:
      * @param level Effect level; it picks the two scales passed to the display.
      * @param mask Passed to the display unchanged.
      */
-    void set_display_effect(LibCameraContext* display, bool enabled, bool first_flag, bool second_flag, s32 level,
+    void set_display_effect(LibDisplay* display, bool enabled, bool first_flag, bool second_flag, s32 level,
                             u32 mask);
 
-    /** @brief Run LibCamera::func_004E1E70 on the current camera, if there is one. */
+    /** @brief Run LibCamera::send_state_packet on the current camera, if there is one. */
     void func_004DB0F0();
 
     /** @brief Queue the current camera, if there is one, for VIF1 DMA. */
@@ -58,7 +52,12 @@ public:
     /** @brief Set unk94 and write the current camera's matrices, if there is one. */
     void prepare_camera();
 
-    LibCameraContext* effect_display;
+    /**
+     * @brief Step the manager's current camera with Lib's two camera work buffers when the step is enabled.
+     */
+    void apply_screen_step();
+
+    LibDisplay* effect_display;
     LibListObject* current_display;
     u8 unk94;
     u8 effect_enabled;
@@ -67,11 +66,11 @@ public:
 };
 
 /** Update list that is also a list object (vtables D_00178F30 and D_00178F68 in main data); only its destructor is known. */
-class LibClass178F30 : public LibUpdateList, public LibListObject
+class LibUpdateListObject : public LibUpdateList, public LibListObject
 {
 public:
     /** @brief Start with nothing displayed and object kind bit 2 set. */
-    inline LibClass178F30();
+    inline LibUpdateListObject();
 
     /**
      * @brief Return the list kind.
@@ -82,15 +81,14 @@ public:
     /** @brief Update the display list. */
     virtual void update();
 
-    virtual ~LibClass178F30();
+    virtual ~LibUpdateListObject();
 
-    LibCameraContext* effect_display;
+    LibDisplay* effect_display;
     LibListObject* current_display;
     u8 unk94;
     u8 effect_enabled;
     u8 unk96;
     s8 effect_level;
 };
-#endif
 
 #endif

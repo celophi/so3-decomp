@@ -27,9 +27,21 @@ public:
     virtual ~LibClass171DA0();
 
     /** @brief Restart the animation when asked, otherwise step it unless it's paused. */
-    virtual void func_00413D20();
+    virtual void update_widget();
 
     virtual void draw();
+
+    /**
+     * @brief Place the image widget, allocate its drawing storage and queue an image to start.
+     * @param unkb4 Value for unkb4.
+     * @param resource Image resource to start.
+     * @param frame Frame to start from.
+     * @param paused Nonzero to start paused.
+     * @param x Horizontal position.
+     * @param y Vertical position.
+     * @return Nonzero once the storage is allocated.
+     */
+    s32 func_003EED40(u32 unkb4, void* resource, s32 frame, u8 paused, float x, float y);
 
     LibStorageBlock0C unk40;
     u8 unk4c[4];
@@ -68,7 +80,7 @@ void LibListObject::render()
 /** @brief Draw the animation's current frame into the widget's packet, when it has one. */
 void LibClass171DA0::draw()
 {
-    unk3b = 0;
+    packet_ready = 0;
     u64* start = reinterpret_cast<u64*>(unk40.dma_address);
     u64* cursor = start;
     packet = start;
@@ -76,22 +88,22 @@ void LibClass171DA0::draw()
 
     if (func_00453150(&animation, &cursor, 0))
     {
-        animation.set_position(unk18.unk00, unk18.unk04);
-        animation.unk50 = draw_alpha;
+        animation.set_position(rect.x, rect.y);
+        animation.alpha = draw_alpha;
         packet_tag = cursor;
         cursor += 2;
         LibContainer* owner = container;
         LibCallbackTransform& transform = *owner;
 
-        func_004535B0(&animation, &cursor, &transform.translation, transform.unka4 + unk34, owner->unkE0, 0);
+        lib_write_animation_quad(&animation, &cursor, &transform.translation, transform.depth + depth_offset, owner->alpha, 0);
         *packet_tag = DMA_TAG((reinterpret_cast<u32>(cursor) - reinterpret_cast<u32>(packet_tag) - LIB_DRAW_QWORD_SIZE) / LIB_DRAW_QWORD_SIZE, DMA_TAG_ID_END, 0);
-        unk3b = 1;
+        packet_ready = 1;
         needs_redraw = 1;
     }
 }
 
 /** @brief Restart the animation when asked, otherwise step it unless it's paused. */
-void LibClass171DA0::func_00413D20()
+void LibClass171DA0::update_widget()
 {
     if (pending_resource)
     {
@@ -110,7 +122,6 @@ void LibClass171DA0::func_00413D20()
 
 /**
  * @brief Place the image widget, allocate its drawing storage and queue an image to start.
- * @param object Image widget.
  * @param unkb4 Value for unkb4.
  * @param resource Image resource to start.
  * @param frame Frame to start from.
@@ -119,23 +130,23 @@ void LibClass171DA0::func_00413D20()
  * @param y Vertical position.
  * @return Nonzero once the storage is allocated.
  */
-extern "C" s32 func_003EED40(LibClass171DA0* object, u32 unkb4, void* resource, s32 frame, u8 paused, float x, float y)
+s32 LibClass171DA0::func_003EED40(u32 unkb4, void* resource, s32 frame, u8 paused, float x, float y)
 {
-    object->unk18.unk00 = x;
-    object->unk18.unk04 = y;
+    rect.x = x;
+    rect.y = y;
 
-    if (!lib_allocate_drawing_storage(&object->unk40, 0x3A))
+    if (!lib_allocate_drawing_storage(&unk40, 0x3A))
     {
         return 0;
     }
 
-    object->unkb4 = unkb4;
-    object->pending_resource = resource;
-    object->pending_frame = frame;
-    object->paused = paused;
-    object->restart = 1;
-    object->unk34 = 6;
-    object->unk39 = 1;
+    this->unkb4 = unkb4;
+    pending_resource = resource;
+    pending_frame = frame;
+    this->paused = paused;
+    restart = 1;
+    depth_offset = 6;
+    active = 1;
     return 1;
 }
 
@@ -373,7 +384,7 @@ void LibClipRegion::build_packet(const void* matrix, void* context)
 
     if (display)
     {
-        *cursor++ = func_004DBCA0(display, 3);
+        *cursor++ = display->func_004DBCA0(3);
     }
     else
     {
@@ -385,7 +396,7 @@ void LibClipRegion::build_packet(const void* matrix, void* context)
     packet_quadwords = resident_packet_end_unmask_path3(packet);
     *direct = VIF_DIRECTHL(packet_quadwords - 2);
     packet_address = resident_packet_get_address(packet);
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Delete the packet and destroy the region. */
@@ -406,7 +417,7 @@ LibPacketBuffer::~LibPacketBuffer()
 /** @brief Start as an unattached kind-2 object with a 16-quadword packet and no camera. */
 LibClipRegion::LibClipRegion()
 {
-    unk65 = 0;
+    build_pass = 0;
     type_id = 0x1300;
     draw_flags = 0x400;
     packet = new (0) LibPacketBuffer(16);

@@ -39,11 +39,9 @@
 #include "main/resource_queue.h"
 
 /** @brief Leave the element uninitialized. */
-inline LibClass173490Entry::LibClass173490Entry()
+inline LibVectorEntry::LibVectorEntry()
 {
 }
-
-extern "C" {
 
 /** @brief Free the shared font (archive resources 8 and 9) and remove it from the entry table. */
 void lib_release_shared_font(void)
@@ -51,7 +49,7 @@ void lib_release_shared_font(void)
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
     void* font = (void*)resident_find_entry(table, LIB_ENTRY_SHARED_FONT);
     resident_remove_entry(table, LIB_ENTRY_SHARED_FONT);
-    free_guess(font);
+    free(font);
 }
 
 /**
@@ -59,19 +57,19 @@ void lib_release_shared_font(void)
  * @param vector 16-byte aligned source vector.
  * @param result 16-byte aligned destination; may equal vector.
  */
-void func_004336E0(const void* vector, void* result)
+void lib_transform_vector_loaded(const void* vector, void* result)
 {
     vu0_load_vf15(vector);
     vu0_dot_rows_vf15(result);
 }
 
 /**
- * @brief Load a 4x4 matrix into vf1-vf4, then multiply a vector by it as func_004336E0 does.
+ * @brief Load a 4x4 matrix into vf1-vf4, then multiply a vector by it as lib_transform_vector_loaded does.
  * @param matrix 16-byte aligned matrix of four rows.
  * @param vector 16-byte aligned source vector.
  * @param result 16-byte aligned destination.
  */
-void func_00433730(const void* matrix, const void* vector, void* result)
+void lib_transform_vector(const void* matrix, const void* vector, void* result)
 {
     vu0_load_vf15(vector);
     vu0_load_matrix(matrix);
@@ -86,7 +84,7 @@ static inline void lib_free_block(void* block)
 {
     if (block)
     {
-        free_guess(block);
+        free(block);
     }
 }
 
@@ -98,14 +96,14 @@ static inline void lib_free_block(void* block)
  * @param reserve Bytes to leave free, besides 0x20.
  * @return The block, or null when the reserve doesn't fit.
  */
-extern "C" void* func_00433790(s32 reserve)
+void* func_00433790(s32 reserve)
 {
     s32 step = 0x2000000;
     s32 size = step;
 
     do
     {
-        void* block = malloc_guess(size);
+        void* block = malloc(size);
 
         if (block == 0)
         {
@@ -127,12 +125,12 @@ extern "C" void* func_00433790(s32 reserve)
         return 0;
     }
 
-    void* block = malloc_guess(size);
+    void* block = malloc(size);
 
     if ((u32)(reserve + ((u32)block + size)) > 0x1EFD000)
     {
         lib_free_block(block);
-        block = malloc_guess(size - 0x1400);
+        block = malloc(size - 0x1400);
     }
 
     return block;
@@ -144,7 +142,7 @@ extern "C" void* func_00433790(s32 reserve)
  * @param alignment Buffer alignment in bytes.
  * @return The buffer, or null when allocation fails.
  */
-void* func_00433880(u32 size, u32 alignment)
+void* lib_allocate_highest(u32 size, u32 alignment)
 {
     void* blocks[0x400];
 
@@ -195,7 +193,7 @@ void* func_00433880(u32 size, u32 alignment)
         }
     }
 
-    blocks[0] = malloc_guess(0x1400);
+    blocks[0] = malloc(0x1400);
     lib_free_block(blocks[0]);
     return result;
 }
@@ -204,20 +202,20 @@ void* func_00433880(u32 size, u32 alignment)
  * @brief Find, to within a few bytes, the largest block the heap can hand out below 0x1FE0000.
  * @return Block size.
  */
-extern "C" s32 func_004339F0(void)
+s32 lib_largest_free_block(void)
 {
     s32 step = 0x1000000;
     s32 size = step;
 
     do
     {
-        void* block = malloc_guess(size);
+        void* block = malloc(size);
 
         if (block == 0 || (u32)block >= 0x1FE0000)
         {
             if (block)
             {
-                free_guess(block);
+                free(block);
             }
 
             step /= 2;
@@ -227,7 +225,7 @@ extern "C" s32 func_004339F0(void)
         {
             if (block)
             {
-                free_guess(block);
+                free(block);
             }
 
             step /= 2;
@@ -242,7 +240,7 @@ extern "C" s32 func_004339F0(void)
  * @brief Allocate blocks from the C library heap, halving the size whenever one fails, then free them all, the
  *        highest one last.
  */
-void func_00433AA0(void)
+void lib_settle_c_heap(void)
 {
     void* blocks[0x100];
     s32 count;
@@ -250,7 +248,7 @@ void func_00433AA0(void)
 
     for (count = 0; count < 0x100; count++)
     {
-        blocks[count] = malloc_guess(size);
+        blocks[count] = malloc(size);
 
         if (blocks[count] == 0)
         {
@@ -287,5 +285,10 @@ void func_00433AA0(void)
     lib_free_block(blocks[best]);
 }
 
-void* func_00433BE0(u32 alignment, u32 size) { return memalign(alignment, size); }
-}
+/**
+ * @brief Allocate an aligned buffer from the C heap.
+ * @param alignment Buffer alignment in bytes.
+ * @param size Buffer size in bytes.
+ * @return The buffer, or null when the heap is full.
+ */
+void* lib_memalign(u32 alignment, u32 size) { return memalign(alignment, size); }

@@ -155,7 +155,7 @@ static inline void vu0_multiply_xyzw_vf1(void* out, const void* left, const void
 /**
  * @brief Load a 4x4 matrix into vf1-vf4.
  *
- * Callers then run Lib's func_004336E0 once per vector.
+ * Callers then run Lib's lib_transform_vector_loaded once per vector.
  * @param matrix 16-byte aligned matrix.
  * @see shMulMatrix in Silent Hill 2 (https://github.com/dreamingmoths/memory-of-alessa,
  *      SH2_common/sh_vu0.c).
@@ -189,7 +189,7 @@ static inline void vu0_load_vf1(const void* vector)
 /**
  * @brief Load a vector into vf15 for vu0_dot_rows_vf15.
  * @param vector 16-byte aligned vector.
- * @see func_004336E0 and func_00433730 in Lib.
+ * @see lib_transform_vector_loaded and lib_transform_vector in Lib.
  */
 static inline void vu0_load_vf15(const void* vector)
 {
@@ -203,7 +203,7 @@ static inline void vu0_load_vf15(const void* vector)
  * is built in vf5.
  * @param result 16-byte aligned destination.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf).
- * @see func_004336E0 and func_00433730 in Lib; about 120 more copies in Lib and the field and battle modules.
+ * @see lib_transform_vector_loaded and lib_transform_vector in Lib; about 120 more copies in Lib and the field and battle modules.
  */
 static inline void vu0_dot_rows_vf15(void* result)
 {
@@ -236,7 +236,7 @@ static inline void vu0_dot_rows_vf15(void* result)
  * @param vector 16-byte aligned vector.
  * @param result 16-byte aligned destination.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf).
- * @see LibClass1748D0::get_bounding_sphere in Lib; about 120 copies in Lib and the field and battle modules.
+ * @see LibPacketTransform::get_bounding_sphere in Lib; about 120 copies in Lib and the field and battle modules.
  */
 static inline void vu0_dot_matrix_rows(const void* matrix, const void* vector, void* result)
 {
@@ -360,7 +360,7 @@ static inline void vu0_apply_matrix(const void* matrix, const void* vector, void
  * @param matrix 16-byte aligned matrix.
  * @param vector 16-byte aligned vector.
  * @param out 16-byte aligned destination.
- * @see sceVu0ApplyMatrix in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibObject1751A0::update
+ * @see sceVu0ApplyMatrix in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibImageModel::update
  *      in Lib.
  */
 static inline void vu0_apply_matrix_vector_first(const void* matrix, const void* vector, void* out)
@@ -440,7 +440,7 @@ static inline void vu0_start_microprogram_1b0_vf5(const void* vector)
  * @param left 16-byte aligned left factor.
  * @param right 16-byte aligned right factor.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6).
- * @see func_004CF7C0 in Lib.
+ * @see lib_multiply_matrices in Lib.
  */
 static inline void vu0_start_microprogram_250_vf1_vf8(const void* left, const void* right)
 {
@@ -484,7 +484,7 @@ static inline void vu0_start_microprogram_2d0_vf1_vf4(const void* matrix)
  * has this one nop.
  * @param quaternion 16-byte aligned quaternion.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6).
- * @see func_004CE930 in Lib; func_0020A9D0 in 1067-00.
+ * @see lib_quaternion_to_matrix in Lib; func_0020A9D0 in 1067-00.
  */
 static inline void vu0_start_microprogram_720_vf5(const void* quaternion)
 {
@@ -527,9 +527,9 @@ static inline void vu0_store_vf8_vf11(void* matrix)
  * program 0. Every site has the same two nops.
  * @param matrix 16-byte aligned matrix.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6).
- * @see func_004D3780, func_004D4010, LibClass178F30::update (0x4DB190), func_0044A5F0, func_004D5870, func_004E1670 and
+ * @see func_004D3780, lib_renderer_cull_objects, LibUpdateListObject::update (0x4DB190), func_0044A5F0, func_004D5870, build_clip_geometry and
  *      LibCamera::update_projection in Lib, func_0020E9B0, resolve_field_object_display_position and
- *      func_0028BD20 in 1067-00, and func_00230A20 and func_00288830 in 1070-00.
+ *      build_movie_frame_packet in 1067-00, and func_00230A20 and func_00288830 in 1070-00.
  */
 static inline void vu0_start_microprogram_1f0_vf5_vf8(const void* matrix)
 {
@@ -547,7 +547,7 @@ static inline void vu0_start_microprogram_1f0_vf5_vf8(const void* matrix)
  *
  * Lib's renderer does this right after vu0_start_microprogram_1f0_vf5_vf8, so I
  * think the sphere test at 0xB60 reads the view-projection matrix from vf20-vf23.
- * @see func_004D3780 and func_004D4010 in Lib.
+ * @see func_004D3780 and lib_renderer_cull_objects in Lib.
  */
 static inline void vu0_copy_vf1_vf4_to_vf20_vf23(void)
 {
@@ -577,7 +577,7 @@ static inline void vu0_load_vf24_vf27(const void* matrix)
  * when it's zero, so I think this is the view test for the sphere.
  * @param sphere 16-byte aligned centre (xyz) and radius (w).
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6).
- * @see func_004D3780 and func_004D4010 in Lib.
+ * @see func_004D3780 and lib_renderer_cull_objects in Lib.
  */
 static inline void vu0_start_microprogram_b60_vf5(const void* sphere)
 {
@@ -656,7 +656,7 @@ static inline void vu0_wait_microprogram(void)
  * with one to tell an unscaled matrix from a scaled one.
  * @param matrix 16-byte aligned matrix.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6). Lib starts it the same way in
- *      func_004D9E70 and func_0045F2B0, and 1067-00 in func_00222D20.
+ *      update_inverse and load_shape_pair, and 1067-00 in sphere_touches_record.
  */
 static inline void vu0_start_microprogram_7f0_rows(const void* matrix)
 {
@@ -671,7 +671,7 @@ static inline void vu0_start_microprogram_7f0_rows(const void* matrix)
  * @brief Turn the row scales the microprogram at 0x7F0 left in vf6 into their distance from one.
  *
  * Read the result with vu0_read_vf6.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf). Lib's func_004D9E70 uses it to tell an
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf). Lib's update_inverse uses it to tell an
  *      unscaled transform from a scaled one.
  */
 static inline void vu0_scale_error_vf6(void)
@@ -699,7 +699,7 @@ static inline void vu0_store_vf12(void* output)
  * @brief Store vf30.
  * @param output Aligned destination.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf). Lib's box point test (vu0_box_point_local in
- *      0x45E240) and 1067-00's triangle overlap test (func_00243B30) store their results this way.
+ *      0x45E240) and 1067-00's triangle overlap test (triangles_overlap) store their results this way.
  */
 static inline void vu0_store_vf30(void* output)
 {

@@ -5,23 +5,23 @@
 #include "main/main.h"
 #include "overlays/lib/transform.h"
 
-#ifdef __cplusplus
+struct LibVector4;
 
 /**
- * Transform that draws one VIF1 packet of its own, with vtables D_1748D0 and D_174954 in main data; LibClass172080
+ * Transform that draws one VIF1 packet of its own, with vtables D_1748D0 and D_174954 in main data; LibExpandingRings
  * and the other emitter-like classes derive from it.
  */
-class LibClass1748D0 : public LibTransform, public DmaSubmission
+class LibPacketTransform : public LibTransform, public DmaSubmission
 {
 public:
     /** @brief Start with no packet buffer, type ID 0xA00 and the class's draw bucket. */
-    LibClass1748D0();
+    LibPacketTransform();
 
     /** @brief Draw in bucket 8. */
     virtual void set_default_draw_bucket();
 
     /** @brief Delete the packet buffer. */
-    virtual ~LibClass1748D0();
+    virtual ~LibPacketTransform();
 
     /** @brief Update the transform and mark the renderer's first pass ready. */
     virtual void update();
@@ -45,6 +45,32 @@ public:
      */
     virtual void complete_dma(u32 channel);
 
+    /**
+     * @brief Write a Gouraud-shaded strip or fan of perspective-textured vertices into the object's packet: each vertex's
+     *        colour, its ST from the projected screen point, and its XYZF2, with the drawing kick suppressed for the
+     *        vertex and the two after it when a vertex falls outside the drawing area or the depth range.
+     * @param count Number of vertices.
+     * @param positions Vertex positions.
+     * @param attributes Per-vertex attribute vectors for the 0x958 microprogram.
+     * @param colors Packed RGBA colour of each vertex.
+     * @param blend Nonzero to alpha blend.
+     * @param fan Nonzero for a fan, zero for a strip.
+     */
+    void func_0044D1D0(s32 count, LibVector4* positions, LibVector4* attributes, u32* colors, u8 blend, s32 fan);
+
+    /**
+     * @brief Add a textured, perspective-projected triangle strip or fan to the object's packet: each point is
+     *        transformed by the matrix in vf1-vf4, its ST coordinates come from the screen position scaled by unk24c /
+     *        unk250, and a vertex whose last three points left the screen or depth range is drawn without a kick.
+     * @param count Number of vertices.
+     * @param positions Vertex positions.
+     * @param attributes Vertex vectors for microprogram 0x958.
+     * @param color Vertex color.
+     * @param blend Nonzero to alpha blend.
+     * @param fan Nonzero for a fan, zero for a strip.
+     */
+    void func_0044D600(s32 count, LibVector4* positions, LibVector4* attributes, u32 color, u8 blend, s32 fan);
+
     u8 unk214[0xC];
     LibVector4 bounding_sphere;
     LibPacketBuffer* packet;
@@ -59,8 +85,8 @@ public:
     float unk250;
 };
 
-/** LibClass1748D0 with its own packet builder, with vtables D_174970 and D_1749F4 in main data. */
-class LibClass174970 : public LibClass1748D0
+/** LibPacketTransform with its own packet builder, with vtables D_174970 and D_1749F4 in main data. */
+class LibClass174970 : public LibPacketTransform
 {
 public:
     /** @brief Start with type ID 0xA02 and no buffers. */
@@ -95,8 +121,8 @@ public:
     u32 alpha;
 };
 
-/** LibClass1748D0 that LibClass174AC0 and LibClass174B70 build on, with vtables D_174A10 and D_174A94 in main data. */
-class LibClass174A10 : public LibClass1748D0
+/** LibPacketTransform that LibClass174AC0 and LibClass174B70 build on, with vtables D_174A10 and D_174A94 in main data. */
+class LibClass174A10 : public LibPacketTransform
 {
 public:
     LibClass174A10()
@@ -193,6 +219,5 @@ public:
     u32 alpha;
     u8 unk298[8];
 };
-#endif
 
 #endif

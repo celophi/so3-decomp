@@ -8,61 +8,75 @@
 #include "overlays/lib/camera_context.h"
 #include "main/utility.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
+#include "overlays/1067-00/script_object.h"
 
-struct FieldFloat2C
+enum
 {
-    u8 pad[0x2C];
-    float value;
-};
-
-struct FieldEntry50
-{
-    u8 data[0x50];
-};
-
-struct FieldCollection50
-{
-    u8 pad[0x14];
-    FieldEntry50* entries;
+    FIELD_STREAM_BOOSTED = 1 << 0,
+    FIELD_STREAM_FILLED = 1 << 1
 };
 
 /** @brief Destroy the object. */
-FieldClass15A040::~FieldClass15A040()
+FieldStreamParticles::~FieldStreamParticles()
 {
 }
 
-extern "C" int func_002C0550(void* object)
+/**
+ * @brief Report the cell features the emitters may fill in.
+ * @return The mask 3.
+ */
+u32 FieldStreamParticleBatch::feature_mask()
 {
     return 3;
 }
 
-extern "C" void func_002C0560(FieldWord28* self)
+/** @brief Start the next batch at the first row. */
+void FieldStreamParticleBatch::reset_cursor()
 {
-    self->value = 0;
+    cursor = 0;
 }
 
-extern "C" float func_002C0570(const FieldFloat2C* self)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return The stream's travel length.
+ */
+float FieldStreamParticleBatch::bounds_padding() const
 {
-    return self->value;
+    return length;
 }
 
-extern "C" int func_002C0580(void* object)
+/**
+ * @brief Report whether the cells changed since the last pass.
+ * @return Always one.
+ */
+s32 FieldStreamParticleBatch::cells_changed()
 {
     return 1;
 }
 
-extern "C" FieldCell40* func_002C0590(FieldGrid40* self, s32 row, s32 column)
+/**
+ * @brief Address a cell's secondary element.
+ * @param row Cell index.
+ * @param column Element index, counted from the cell.
+ * @return The element.
+ */
+void* FieldStreamParticleArray::cell_at(s32 row, s32 column)
 {
-    return &self->cells[row * (self->width - 1) + column];
+    return sub_elements + (row * (columns - 1) + column) * sizeof(FieldGridSubElement);
 }
 
-extern "C" FieldEntry50* func_002C05B0(FieldCollection50* self, s32 index)
+/**
+ * @brief Address a cell.
+ * @param index Cell index.
+ * @return The cell.
+ */
+void* FieldStreamParticleArray::row_at(s32 index)
 {
-    return &self->entries[index];
+    return cells + index * sizeof(FieldStreamParticle);
 }
 
-/** Partial grid cell moved by func_002C0AF0: position at 0x10 and velocity at 0x30. */
-struct FieldDriftCell
+/** A stream cell's secondary element: the far end of its line and the cell's velocity. */
+struct FieldStreamTrail
 {
     u8 unk00[0x10];
     FieldVec4A position;
@@ -70,25 +84,12 @@ struct FieldDriftCell
     FieldVec4A velocity;
 };
 
-/** Partial FieldClass15A040 row cell: position, colour, brightness, distance travelled, speed, size and a flag. */
-struct FieldDriftParticle
-{
-    u8 unk00[0x10];
-    FieldVec4A position;
-    FieldVec4A colour;
-    float brightness;
-    float distance;
-    float speed;
-    float size;
-    u8 unk40_0 : 1;
-};
-
 /**
  * @brief Find a particle's colour.
  * @param particle Particle to read.
  * @return Its colour.
  */
-static inline FieldVec4A* drift_colour(FieldDriftParticle* particle)
+static inline FieldVec4A* drift_colour(FieldStreamParticle* particle)
 {
     return &particle->colour;
 }
@@ -103,41 +104,41 @@ static inline FieldVec4A* drift_colour(FieldDriftParticle* particle)
  * @param output FieldParticleOutput records.
  * @return Entries used.
  */
-s32 FieldClass15A040::func_slot18(s32 capacity, void* output)
+s32 FieldStreamParticles::fill_batch(s32 capacity, void* output)
 {
     FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
     s32 processed = 0;
-    float step = g_frame_seconds * unk38;
+    float step = g_frame_seconds * speed_scale;
 
-    while (processed < capacity && unk28 < unk0C)
+    while (processed < capacity && cursor < cell_count)
     {
-        if (!unk1C->test(unk28))
+        if (!live_cells->test(cursor))
         {
-            unk28++;
+            cursor++;
             continue;
         }
 
-        FieldDriftParticle* particle = static_cast<FieldDriftParticle*>(row_at(unk28));
-        FieldDriftCell* cell = static_cast<FieldDriftCell*>(cell_at(unk28, 0));
+        FieldStreamParticle* particle = static_cast<FieldStreamParticle*>(row_at(cursor));
+        FieldStreamTrail* cell = static_cast<FieldStreamTrail*>(cell_at(cursor, 0));
         reinterpret_cast<FieldVec4B&>(particle->position) += reinterpret_cast<const FieldVec4B&>(cell->velocity) * step;
         FieldVec4A trail = particle->position;
-        trail.x += unk34 * static_cast<float>(particle->size);
-        trail.z += unk30 * static_cast<float>(particle->size);
+        trail.x += direction_x * static_cast<float>(particle->size);
+        trail.z += direction_z * static_cast<float>(particle->size);
         cell->position = trail;
-        record->unk00.set(particle->position);
-        vu0_load_vf1(&record->unk00);
-        record->unk10.set(*drift_colour(particle));
-        field_copy_vector(&record->unk20, FieldVec4B(6.0f, 0.0f, 0.0f, 1.0f));
+        record->position.set(particle->position);
+        vu0_load_vf1(&record->position);
+        record->colour.set(*drift_colour(particle));
+        field_copy_vector(&record->size, FieldVec4B(6.0f, 0.0f, 0.0f, 1.0f));
         vu0_extend_bounds_vf1();
-        field_copy_vector(&record[1].unk00, reinterpret_cast<const FieldVec4B&>(cell->position));
-        record[1].unk10.set(*drift_colour(particle));
-        field_copy_vector(&record[1].unk20, FieldVec4B(6.0f, 0.0f, 0.0f, 1.0f));
+        field_copy_vector(&record[1].position, reinterpret_cast<const FieldVec4B&>(cell->position));
+        record[1].colour.set(*drift_colour(particle));
+        field_copy_vector(&record[1].size, FieldVec4B(6.0f, 0.0f, 0.0f, 1.0f));
 
-        if (!particle->unk40_0)
+        if (!particle->lit)
         {
             bool full = true;
             FieldVec4A* red = &particle->colour;
-            float limit = unk40 * static_cast<float>(particle->brightness);
+            float limit = red_scale * static_cast<float>(particle->brightness);
             float rise = 240.0f * g_frame_seconds;
             red->x += rise;
 
@@ -151,7 +152,7 @@ s32 FieldClass15A040::func_slot18(s32 capacity, void* output)
             }
 
             particle->colour.y += rise;
-            limit = unk44 * static_cast<float>(particle->brightness);
+            limit = green_scale * static_cast<float>(particle->brightness);
 
             FieldVec4A* green = &particle->colour;
 
@@ -165,7 +166,7 @@ s32 FieldClass15A040::func_slot18(s32 capacity, void* output)
             }
 
             particle->colour.z += rise;
-            limit = unk48 * static_cast<float>(particle->brightness);
+            limit = blue_scale * static_cast<float>(particle->brightness);
 
             FieldVec4A* blue = &particle->colour;
 
@@ -180,11 +181,11 @@ s32 FieldClass15A040::func_slot18(s32 capacity, void* output)
 
             if (full)
             {
-                particle->unk40_0 = 1;
+                particle->lit = 1;
             }
         }
 
-        if (unk50_0)
+        if (boosted)
         {
             float size = 3200.0f * g_frame_seconds + static_cast<float>(particle->size);
 
@@ -194,7 +195,7 @@ s32 FieldClass15A040::func_slot18(s32 capacity, void* output)
             }
         }
 
-        if (!(particle->size <= 6.0f) && !unk50_0)
+        if (!(particle->size <= 6.0f) && !boosted)
         {
             float size = particle->size - 1600.0f * g_frame_seconds;
 
@@ -209,9 +210,9 @@ s32 FieldClass15A040::func_slot18(s32 capacity, void* output)
         float travelled = particle->distance + step * particle->speed;
         particle->distance = travelled;
 
-        if (!(travelled < unk2c))
+        if (!(travelled < length))
         {
-            particle->unk40_0 = 1;
+            particle->lit = 1;
             bool dark = true;
             float fall = 240.0f * g_frame_seconds;
             FieldVec4A* red = &particle->colour;
@@ -252,13 +253,13 @@ s32 FieldClass15A040::func_slot18(s32 capacity, void* output)
 
             if (dark)
             {
-                unk1C->reset(unk28);
+                live_cells->reset(cursor);
             }
         }
 
-        record += unk10;
-        unk28++;
-        processed += unk10;
+        record += columns;
+        cursor++;
+        processed += columns;
     }
 
     return processed;
@@ -301,7 +302,7 @@ static inline float drift_distance(const FieldVec4B& v)
  * @param particle Particle to update.
  * @param alpha Alpha component.
  */
-static inline void set_drift_alpha(FieldDriftParticle* particle, float alpha)
+static inline void set_drift_alpha(FieldStreamParticle* particle, float alpha)
 {
     set_drift_colour(&particle->colour, &FieldVec4A(0.0f, 0.0f, 0.0f, alpha));
 }
@@ -311,141 +312,144 @@ static inline void set_drift_alpha(FieldDriftParticle* particle, float alpha)
  * @param particle Particle to update.
  * @param brightness New brightness.
  */
-static inline void set_drift_brightness(FieldDriftParticle* particle, float brightness)
+static inline void set_drift_brightness(FieldStreamParticle* particle, float brightness)
 {
     particle->brightness = brightness;
 }
 
 /**
- * @brief Spawn the object's particles on a random arc around its position.
+ * @brief Start a batch of cells on random points of the ring at the tube's entry, one per unit of the grid's speed
+ *        scale.
  *
  * Stops early when the grid has no free cell.
- * @param object Emitter.
  */
-extern "C" void func_002C0AF0(FieldClass15A1E0* object)
+void FieldStreamEffect::spawn_particles_on_arc()
 {
-    FieldDriftParticle* particle = 0;
+    FieldStreamParticle* particle = 0;
     s32 index = 0;
-    s32 count = static_cast<FieldClass15A040*>(object->unk1c)->unk38;
+    s32 count = static_cast<FieldStreamParticles*>(particle_grid)->speed_scale;
 
     for (s32 i = 0; i < count;)
     {
         FieldVec4B position;
         copy_vector(reinterpret_cast<LibVector4*>(&position), reinterpret_cast<const LibVector4*>(&FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f)));
-        float half_width;
-        float angle = 0.01f * resident_random_range(-314, 314);
-        half_width = 0.5f * -object->unk80;
-        float radius = object->unk84 * lib_cosine_degree9(angle);
-        position.x = object->unk9c * half_width + object->unk98 * radius;
-        position.y = object->unk84 * lib_sine_degree9(angle);
-        position.z = object->unk98 * half_width - object->unk9c * radius;
-        position += object->unk30;
-        s32 slot = object->unk18->claim_cell(reinterpret_cast<const LibVector4*>(&position),
-                                                reinterpret_cast<LibClass174228**>(&particle), &index);
+        float along;
+        float angle = random_angle();
+        along = 0.5f * -length;
+        float radius = this->radius * lib_cosine_degree9(angle);
+        position.x = direction_x * along + direction_z * radius;
+        position.y = this->radius * lib_sine_degree9(angle);
+        position.z = direction_z * along - direction_x * radius;
+        position += centre;
+        s32 slot = image_model->claim_cell(reinterpret_cast<const LibVector4*>(&position),
+                                                reinterpret_cast<LibCommonGridCell**>(&particle), &index);
 
         if (slot == -1)
         {
             return;
         }
 
-        FieldDriftCell* cell = static_cast<FieldDriftCell*>(object->unk1c->cell_at(slot, 0));
+        FieldStreamTrail* cell = static_cast<FieldStreamTrail*>(particle_grid->cell_at(slot, 0));
         cell->position = reinterpret_cast<const FieldVec4A&>(position);
-        float scale = 0.01f * resident_random_range(80, 120);
-        half_width = scale * object->unk88;
-        position.x = object->unk9c * half_width;
+        float scale = random_hundredths(80, 120);
+        along = scale * speed;
+        position.x = direction_x * along;
         position.y = 0.0f;
-        position.z = object->unk98 * half_width;
+        position.z = direction_z * along;
         cell->velocity = reinterpret_cast<const FieldVec4A&>(position);
         particle->speed = drift_distance(position);
         set_drift_brightness(particle, resident_random_range(196, 255));
-        FieldDriftParticle* claimed = particle;
+        FieldStreamParticle* claimed = particle;
         claimed->distance = 0.0f;
         claimed->size = 6.0f;
-        claimed->unk40_0 = 0;
+        claimed->lit = 0;
         set_drift_alpha(claimed, 128.0f);
         i++;
     }
 }
 
-/** @brief Update the base; spawn the first particles once, then on a timer, and fade the grid in or out. */
-void FieldClass15A1E0::update()
+/**
+ * @brief Update the base; fill the whole tube with cells once, then start new cells at its entry on a timer, and
+ *        boost or calm the grid as the script's grid effect flag changes.
+ */
+void FieldStreamEffect::update()
 {
-    FieldClass154EF0::update();
+    FieldEffect::update();
 
-    if (unk20_2)
+    if (model_created)
     {
-        if (!(unka4 & 2))
+        if (!(flags & FIELD_STREAM_FILLED))
         {
-            unka4 |= 2;
+            flags |= FIELD_STREAM_FILLED;
             FieldVec4B position;
             position.w = 1.0f;
-            FieldDriftParticle* particle = 0;
+            FieldStreamParticle* particle = 0;
             s32 index = 0;
-            float step = unk90 * (unk88 * g_frame_seconds);
+            float step = spawn_interval * (this->speed * g_frame_seconds);
 
-            for (float offset = 0.0f; offset < unk80; offset += step)
+            for (float offset = 0.0f; offset < length; offset += step)
             {
                 copy_vector(reinterpret_cast<LibVector4*>(&position), reinterpret_cast<const LibVector4*>(&FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f)));
-                float angle = 0.01f * resident_random_range(-314, 314);
-                float along = 0.5f * -unk80 + offset;
-                float radius = unk84 * lib_cosine_degree9(angle);
-                position.x = unk9c * along + unk98 * radius;
-                position.y = unk84 * lib_sine_degree9(angle);
-                position.z = unk98 * along - unk9c * radius;
-                position += unk30;
-                s32 slot = unk18->claim_cell(reinterpret_cast<const LibVector4*>(&position),
-                                             reinterpret_cast<LibClass174228**>(&particle), &index);
+                float angle = random_angle();
+                float along = 0.5f * -length + offset;
+                float radius = this->radius * lib_cosine_degree9(angle);
+                position.x = direction_x * along + direction_z * radius;
+                position.y = this->radius * lib_sine_degree9(angle);
+                position.z = direction_z * along - direction_x * radius;
+                position += centre;
+                s32 slot = image_model->claim_cell(reinterpret_cast<const LibVector4*>(&position),
+                                             reinterpret_cast<LibCommonGridCell**>(&particle), &index);
 
                 if (slot == -1)
                 {
                     break;
                 }
 
-                FieldDriftCell* cell = static_cast<FieldDriftCell*>(unk1c->cell_at(slot, 0));
+                FieldStreamTrail* cell = static_cast<FieldStreamTrail*>(particle_grid->cell_at(slot, 0));
                 cell->position = reinterpret_cast<const FieldVec4A&>(position);
-                float scale = 0.01f * resident_random_range(80, 120);
-                along = scale * unk88;
-                position.x = unk9c * along;
+                float scale = random_hundredths(80, 120);
+                along = scale * speed;
+                position.x = direction_x * along;
                 position.y = 0.0f;
-                position.z = unk98 * along;
+                position.z = direction_z * along;
                 cell->velocity = reinterpret_cast<const FieldVec4A&>(position);
                 particle->speed = drift_distance(position);
                 set_drift_brightness(particle, resident_random_range(196, 255));
-                FieldDriftParticle* claimed = particle;
+                FieldStreamParticle* claimed = particle;
                 claimed->distance = 0.0f;
                 claimed->size = 6.0f;
-                claimed->unk40_0 = 0;
+                claimed->lit = 0;
                 set_drift_alpha(claimed, 128.0f);
             }
         }
 
         float ticks = g_frame_ticks;
-        unk94 -= ticks;
+        spawn_timer -= ticks;
 
-        if (unk94 <= 0.0f)
+        if (spawn_timer <= 0.0f)
         {
-            unk94 = unk90;
-            func_002C0AF0(this);
+            spawn_timer = spawn_interval;
+            spawn_particles_on_arc();
         }
 
-        ResidentContextObject38* context = g_field_context_ref->context->unk38;
-        FieldClass15A040* grid = static_cast<FieldClass15A040*>(unk1c);
+        FieldDisplayScript* context = g_field_context_ref->context->script;
+        FieldStreamParticles* grid = static_cast<FieldStreamParticles*>(particle_grid);
 
-        if (!(unka4 & 1) && context->unk44c)
+        if (!(flags & FIELD_STREAM_BOOSTED) && context->variables[SCRIPT_VAR_GRID_EFFECT])
         {
-            unka4 |= 1;
-            grid->unk50_0 = 1;
+            flags |= FIELD_STREAM_BOOSTED;
+            grid->boosted = 1;
         }
 
-        if ((unka4 & 1) && !context->unk44c)
+        if ((flags & FIELD_STREAM_BOOSTED) && !context->variables[SCRIPT_VAR_GRID_EFFECT])
         {
-            unka4 &= ~1;
-            grid->unk50_0 = 0;
+            flags &= ~FIELD_STREAM_BOOSTED;
+            grid->boosted = 0;
         }
 
-        float scale = grid->unk38;
+        float scale = grid->speed_scale;
 
-        if (unka4 & 1)
+        if (flags & FIELD_STREAM_BOOSTED)
         {
             if (scale < 12.0f)
             {
@@ -462,75 +466,78 @@ void FieldClass15A1E0::update()
             }
         }
 
-        grid->unk38 = scale;
+        grid->speed_scale = scale;
     }
 }
 
 /**
- * @brief Set up the object's placement, count, angle and colour.
- * @param object Object to set up.
- * @param x Value stored at 0x80.
- * @param y Value stored at 0x84.
- * @param count Count stored as a float at 0x90.
- * @param z Value stored at 0x88.
- * @param position Position copied to 0x30.
- * @param angle Angle in radians; its negated cosine and sine are stored too.
+ * @brief Set up the stream's tube, timing and colour.
+ * @param length Length of the tube.
+ * @param radius Radius of the tube.
+ * @param spawn_interval Ticks between batches of new cells.
+ * @param speed Flow speed.
+ * @param position Centre of the tube.
+ * @param angle Heading of the tube in radians.
  * @param color Packed colour, one byte per channel.
  */
-extern "C" void func_002C1190(FieldClass15A1E0* object, float x, float y, u32 count, float z, const FieldVec4A* position, float angle, u32 color)
+void FieldStreamEffect::setup_placement(float length, float radius, u32 spawn_interval, float speed, const FieldVec4A* position,
+                                       float angle, u32 color)
 {
-    object->unk80 = x;
-    object->unk84 = y;
-    object->unk90 = count;
-    object->unk88 = z;
-    object->unk30 = *position;
-    object->unk8c = angle;
-    object->unka0 = color;
-    object->unk98 = -lib_cosine_degree9(angle);
-    object->unk9c = lib_sine_degree9(angle);
+    this->length = length;
+    this->radius = radius;
+    this->spawn_interval = spawn_interval;
+    this->speed = speed;
+    centre = *position;
+    this->angle = angle;
+    this->color = color;
+    direction_z = -lib_cosine_degree9(angle);
+    direction_x = lib_sine_degree9(angle);
 }
 
 /**
- * @brief Set the linked model to primitive kind 2 without blending, and turn its fog off.
- * @param target Linked model.
+ * @brief Set the image model to primitive kind 2 without blending, and turn its fog off.
+ * @param target The image model.
  */
-void FieldClass15A1E0::func_slot1c(LibObject1751A0* target)
+void FieldStreamEffect::setup_model(LibImageModel* target)
 {
     target->set_primitive(2, 0, 0, 0.5f);
     target->set_fog_enabled(0);
-    target->unkadf = 0;
-    target->unkabc = 0.0f;
-    target->unkae0 = 1;
-    target->unkaa4 = 1.0f;
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
 }
 
 /** @brief Destroy the object. */
-FieldClass15A1E0::~FieldClass15A1E0()
-{
-}
-
-extern "C" void func_002C1370(void* object)
+FieldStreamEffect::~FieldStreamEffect()
 {
 }
 
 /**
- * @brief Store a grid's scale and placement.
- * @param grid Grid to set up.
- * @param scale Value stored at 0x2C.
- * @param x Value stored at 0x30.
- * @param y Value stored at 0x34.
+ * @brief Run one emission step; the stream emits from its own update.
  */
-static inline void set_grid_placement(FieldClass15A040* grid, float scale, float x, float y)
+void FieldStreamEffect::emit_step()
 {
-    grid->unk2c = scale;
-    grid->unk30 = x;
-    grid->unk34 = y;
 }
 
-/** @brief Create a 3000-cell grid in the resident heap, with the placement and colour from this object. */
-void FieldClass15A1E0::func_slot30()
+/**
+ * @brief Store how far a grid's cells travel and the direction they flow in.
+ * @param grid Grid to set up.
+ * @param length Distance a cell travels before it fades.
+ * @param direction_z Flow direction's z component.
+ * @param direction_x Flow direction's x component.
+ */
+static inline void set_grid_placement(FieldStreamParticles* grid, float length, float direction_z, float direction_x)
 {
-    FieldClass15A040* grid = new (0) FieldClass15A040;
+    grid->length = length;
+    grid->direction_z = direction_z;
+    grid->direction_x = direction_x;
+}
+
+/** @brief Create a 3000-cell, two-column grid in the resident heap with the stream's length, direction and colour. */
+void FieldStreamEffect::create_grid()
+{
+    FieldStreamParticles* grid = new (0) FieldStreamParticles;
 
     if (grid)
     {
@@ -538,322 +545,394 @@ void FieldClass15A1E0::func_slot30()
         grid->resize(3000, 2);
         resident_exchange_allocation_heap(heap);
 
-        u32 color = unka0;
+        u32 color = this->color;
 
-        set_grid_placement(grid, unk80, unk98, unk9c);
-        grid->unk40 = (float)(color & 0xFF) / 256.0f;
-        grid->unk44 = (float)((color >> 8) & 0xFF) / 256.0f;
-        grid->unk48 = (float)((color >> 16) & 0xFF) / 256.0f;
-        unk1c = grid;
+        set_grid_placement(grid, length, direction_z, direction_x);
+        grid->red_scale = (float)(color & 0xFF) / 256.0f;
+        grid->green_scale = (float)((color >> 8) & 0xFF) / 256.0f;
+        grid->blue_scale = (float)((color >> 16) & 0xFF) / 256.0f;
+        particle_grid = grid;
     }
 }
 
-extern "C" int func_002C1580(void* object)
+/**
+ * @brief Report the value handed back with a claimed cell.
+ * @return Always zero.
+ */
+s32 FieldStreamParticleBatch::cell_value()
 {
     return 0;
 }
 
-extern "C" void func_002C1590(void* object)
+/**
+ * @brief Do nothing when an image model finishes a draw pass.
+ */
+void FieldStreamParticleBatch::finish_pass()
 {
 }
 
-extern "C" float func_002C15A0(void* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 100.
+ */
+float FieldStreamParticleBatch::batch_bounds_padding()
 {
-    return 100.0f;
+    return FIELD_PARTICLE_BATCH_BOUNDS_PADDING;
 }
 
-extern "C" void func_002C15B0(void* object)
-{
-}
-
-extern "C" void func_002C15C0(void* object)
-{
-}
-
-extern "C" void func_002C15D0(void* object)
-{
-}
-
-extern "C" void func_002C15E0(void* object)
+/**
+ * @brief Ignore a particle size; the bounds padding is fixed.
+ * @param value Particle size; unused.
+ */
+void FieldStreamParticleBatch::set_particle_size(float value)
 {
 }
 
-extern "C" void func_002C15F0(void* object)
+/**
+ * @brief Take a frame header and records without keeping them.
+ * @param header Frame header supplied by the caller.
+ * @param records Frame records supplied by the caller.
+ */
+void FieldStreamParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 }
 
-extern "C" void func_002C1600(void* object)
+/**
+ * @brief Ignore a trail colour mode; these cells draw no trails.
+ * @param value Trail colour mode; unused.
+ */
+void FieldStreamParticleBatch::set_trail_color_mode(u8 value)
 {
 }
 
-extern "C" int func_002C1610(void* object)
-{
-    return 0;
-}
-
-extern "C" void func_002C1620(void* object)
-{
-}
-
-extern "C" void func_002C1630(void* object)
+/**
+ * @brief Ignore a trail alpha step; these cells draw no trails.
+ * @param value Alpha step; unused.
+ */
+void FieldStreamParticleBatch::set_trail_alpha_step(float value)
 {
 }
 
-extern "C" void func_002C1640(void* object)
+/**
+ * @brief Ignore a trail spacing; these cells draw no trails.
+ * @param value Trail spacing; unused.
+ */
+void FieldStreamParticleBatch::set_trail_spacing(float value)
 {
 }
 
-extern "C" int func_002C1650(void* object)
-{
-    return 0;
-}
-
-extern "C" void func_002C1660(void* object)
-{
-}
-
-extern "C" void func_002C1670(void* object)
+/**
+ * @brief Ignore a primary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldStreamParticleBatch::set_primary_emitter(LibParticleEmitter* value)
 {
 }
 
-extern "C" void func_002C1680(void* object)
-{
-}
-
-extern "C" void func_002C1690(void* object)
-{
-}
-
-extern "C" void func_002C16A0(void* object)
-{
-}
-
-extern "C" int func_002C16B0(void* object)
+/**
+ * @brief Report that the grid keeps no primary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldStreamParticleBatch::get_primary_emitter() const
 {
     return 0;
 }
 
-extern "C" void func_002C16C0(void* object)
+/**
+ * @brief Ignore a primary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldStreamParticleBatch::set_primary_emission_count(u8 value)
 {
 }
 
-extern "C" int func_002C16D0(void* object)
+/**
+ * @brief Ignore primary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldStreamParticleBatch::set_primary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldStreamParticleBatch::set_secondary_emitter(LibParticleEmitter* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no secondary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldStreamParticleBatch::get_secondary_emitter() const
 {
     return 0;
 }
 
-extern "C" void func_002C16E0(void* object)
+/**
+ * @brief Ignore a secondary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldStreamParticleBatch::set_secondary_emission_count(u8 value)
 {
 }
 
-extern "C" float func_002C16F0(void* object)
+/**
+ * @brief Ignore a secondary emission interval; this grid emits nothing.
+ * @param value Interval in seconds; unused.
+ */
+void FieldStreamParticleBatch::set_secondary_emission_interval(float value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emission offset scale; this grid emits nothing.
+ * @param value Offset scale; unused.
+ */
+void FieldStreamParticleBatch::set_secondary_emission_scale(float value)
+{
+}
+
+/**
+ * @brief Ignore secondary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldStreamParticleBatch::set_secondary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldStreamParticleBatch::set_lights(FieldGridLightList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldStreamParticleBatch::get_lights()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
+ */
+void FieldStreamParticleBatch::set_colliders(FieldGridColliderList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
+ */
+FieldGridColliderList* FieldStreamParticleBatch::get_colliders()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore an emission value; this grid emits nothing.
+ * @param value Emission value; unused.
+ */
+void FieldStreamParticleBatch::set_emission_value(float value)
+{
+}
+
+/**
+ * @brief Report the emission value of a grid that emits nothing.
+ * @return Always zero.
+ */
+float FieldStreamParticleBatch::get_emission_value()
 {
     return 0.0f;
 }
 
-extern "C" void func_002C1700(void* object)
+/**
+ * @brief Ignore a request to step a secondary row out from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Size flag; unused.
+ * @param position_step Position step; unused.
+ * @param angle_pair Starting angles; unused.
+ * @param axis_radii Axis radii; unused.
+ * @param angle_step Angle step; unused.
+ * @param radius_step Radius step; unused.
+ */
+void FieldStreamParticleBatch::position_secondary_row(void* cell, FieldGridSubElement* row, s32 index,
+                                                      const FieldVector4* position_step,
+                                                      const FieldVector4* angle_pair, const FieldVector4* axis_radii,
+                                                      const FieldVector4* angle_step, const FieldVector4* radius_step)
 {
 }
 
-extern "C" void func_002C1710(void* object)
+/**
+ * @brief Ignore a request to fill a secondary row from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Unused.
+ * @param source Vector to copy; unused.
+ */
+void FieldStreamParticleBatch::fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
 }
 
-extern "C" int func_002C1720(void* object)
+/**
+ * @brief Report the trail colour mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldStreamParticleBatch::get_trail_color_mode()
 {
     return 0;
 }
 
-extern "C" void func_002C1730(void* object)
+/**
+ * @brief Ignore a trail mode; these cells draw no trails.
+ * @param value Trail mode; unused.
+ */
+void FieldStreamParticleBatch::set_trail_mode(u8 value)
 {
 }
 
-extern "C" int func_002C1740(void* object)
+/**
+ * @brief Report the trail mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldStreamParticleBatch::get_trail_mode()
 {
     return 0;
 }
 
-extern "C" void func_002C1750(void* object)
+/**
+ * @brief Ignore a trail scale; these cells draw no trails.
+ * @param value Trail scale; unused.
+ */
+void FieldStreamParticleBatch::set_trail_scale(float value)
 {
 }
 
-extern "C" float func_002C1760(void* object)
+/**
+ * @brief Report the trail scale of a grid without trails.
+ * @return Always zero.
+ */
+float FieldStreamParticleBatch::get_trail_scale()
 {
     return 0.0f;
 }
 
-extern "C" void func_002C1770(void* object)
+/**
+ * @brief Do nothing when the image model clears its image.
+ */
+void FieldStreamParticleBatch::on_image_cleared()
 {
 }
 
 /** @brief Clear the links, owner and buffers. */
-FieldClass15A230::FieldClass15A230()
+FieldStreamParticleArray::FieldStreamParticleArray()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1C = 0;
-    unk20 = 0;
-    unk24 = 0;
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    sub_elements = 0;
+    sub_element_storage = 0;
 }
 
-extern "C" u32 func_002C17E0(const FieldWord1C* object)
+/**
+ * @brief Get the live-cell bit set.
+ * @return The bit set.
+ */
+FieldGridBitset* FieldStreamParticleArray::get_live_cells()
 {
-    return object->value;
+    return live_cells;
 }
 
-extern "C" u32 func_002C17F0(const FieldWord0C* object)
+/**
+ * @brief Get the row count.
+ * @return Rows allocated.
+ */
+s32 FieldStreamParticleArray::get_cell_count()
 {
-    return object->value;
+    return cell_count;
 }
 
-extern "C" u32 func_002C1800(const FieldWord10* object)
+/**
+ * @brief Get the column count.
+ * @return Secondary elements per cell plus one.
+ */
+s32 FieldStreamParticleArray::get_columns()
 {
-    return object->value;
+    return columns;
 }
 
-extern "C" int func_002C1810(void* object)
+/**
+ * @brief Report the cell features the emitters may fill in.
+ * @return The mask 1.
+ */
+u32 FieldStreamParticleArray::feature_mask()
 {
     return 1;
 }
 
-extern "C" bool func_002C1820(const FieldWord14* object)
+/**
+ * @brief Report whether the cells are allocated.
+ * @return Nonzero once the cells exist.
+ */
+s32 FieldStreamParticleArray::has_storage()
 {
-    return object->value != 0;
+    return cells != 0;
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-extern "C" void func_002C1830(FieldClass15A230* object, const FieldClass15A230* other)
+void FieldStreamParticleArray::copy_settings(const FieldStreamParticleArray* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-extern "C" void func_002C1870(FieldClass15A230* object, s32 rows, s32 columns)
+void FieldStreamParticleArray::resize(s32 rows, s32 columns)
 {
-    object->unk14 = 0;
-    object->unk20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass15A220[rows + 2];
-
-    if (object->unk18 == 0)
-    {
-        return;
-    }
-
-    delete object->unk1C;
-
-    if (g_field_allocation_heap != 0)
-    {
-        void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
-
-        if (object->unk1C == 0)
-        {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            resident_exchange_allocation_heap(heap);
-            return;
-        }
-
-        if (object->unk1C->unk08 == 0)
-        {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
-            resident_exchange_allocation_heap(heap);
-            return;
-        }
-
-        resident_exchange_allocation_heap(heap);
-    }
-    else
-    {
-        object->unk1C = new (0) FieldBitset154E80(rows);
-
-        if (object->unk1C == 0)
-        {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            return;
-        }
-
-        if (object->unk1C->unk08 == 0)
-        {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
-            return;
-        }
-    }
-
-    if (columns > 1)
-    {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
-
-        if (object->unk24 == 0)
-        {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
-            return;
-        }
-    }
-    else
-    {
-        delete[] object->unk24;
-        object->unk24 = 0;
-    }
-
-    if (object->unk18 != 0)
-    {
-        object->unk14 = (u8*)(object->unk18 + 1);
-    }
-
-    if (object->unk24 != 0)
-    {
-        object->unk20 = (u8*)(object->unk24 + 1);
-    }
-
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    resize_particle_grid<FieldStreamParticle>(this, rows, columns);
 }
 
 /** @brief Construct the empty base. */
-FieldClass15A220::FieldClass15A220()
+FieldStreamParticle::FieldStreamParticle()
 {
 }
 
 /** @brief Destroy the object. */
-FieldClass15A220::~FieldClass15A220()
+FieldStreamParticle::~FieldStreamParticle()
 {
 }
 
 /** @brief Free the buffers, then destroy the object. */
-FieldClass15A230::~FieldClass15A230()
+FieldStreamParticleArray::~FieldStreamParticleArray()
 {
-    delete[] unk18;
-    delete unk1C;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] sub_element_storage;
 }
 
-extern "C" float func_002C1F70(void* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always one.
+ */
+float FieldStreamParticleArray::bounds_padding()
 {
     return 1.0f;
 }

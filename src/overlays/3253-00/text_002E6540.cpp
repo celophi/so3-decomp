@@ -1,16 +1,16 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_002E6540.h"
 
-extern "C" void func_002EDC10(void* object, void* context);
+void func_002EDC10(void* object, void* context);
 
-extern "C" void func_003AF250(void* object);
+void func_003AF250(void* object);
 
-extern "C" void func_002B3270(void* object);
+void func_002B3270(void* object);
 
-extern "C" u32 func_4A0B70(u32 value, const void* data);
+u32 func_4A0B70(u32 value, const void* data);
 
-extern "C" const u8 D_3E3600[];
-extern "C" const u8 D_3E42F8[];
+extern const u8 D_3E3600[];
+extern const u8 D_3E42F8[];
 
 struct N57Owner5D0
 {
@@ -144,7 +144,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002E6540", func_002EFF
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002E6540", func_002F0040);
 
-extern "C" void func_002F0A00(void* object)
+void func_002F0A00(void* object)
 {
     u8* receiver = static_cast<u8*>(object);
     func_003AF250(receiver + 0x290);

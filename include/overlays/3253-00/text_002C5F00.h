@@ -10,10 +10,6 @@ struct BattleObject5FA0View;
 struct BattleObject67A0View;
 struct BattleObject7760View;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Initialize a four-component value to the identity quaternion.
  * @param value Value to initialize.
@@ -61,9 +57,5 @@ s32 func_002C7760(BattleObject7760View* object);
  * @param object Receiver to update.
  */
 void func_002CBED0(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

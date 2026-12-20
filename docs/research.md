@@ -106,19 +106,23 @@ Each piece is listed in
 with a hash of each function and the reason I think it's library code, and the
 build checks it.
 
-Library functions have their real names where they match exactly. Anything
-that's an assumption has `_guess` in its name and needs more research:
+Library functions have their real names where they match exactly. The rest
+are named from what they do: `memcpy`, `memset`, `strcpy` and `strncpy` are the
+R5900 versions that copy and scan a quadword at a time, `malloc` and `free` hand
+off to the reentrant allocator, `sprintf` writes through a string `FILE`, and
+`sinf`, `cosf` and `log10f` have the shape of newlib's. The units are still
+named as assumptions, with `_guess`, until they match a real library build:
 
 - The C library and math library are `libc_guess_...` and `libm_guess_...`.
 - Two small pieces between the `libgraph` objects (at 0x12FD10 and 0x12FF78)
   are `libgraph_guess_...`. They're probably more of `libgraph`, but they don't
   match my copy.
-- `__malloc_lock_guess` and `__malloc_unlock_guess` are two empty functions
-  the memory allocator calls on the way in and out. That's what newlib's
-  versions look like in a build without threads.
+- `__malloc_lock` and `__malloc_unlock` are two empty functions the memory
+  allocator calls on the way in and out. That's what newlib's versions look
+  like in a build without threads.
 - Two of the C++ runtime functions are newer versions of R3.04's
-  (`default_new_handler_guess__3stdFv` and `__throw_catch_compare_guess`). A
-  third could be either of two R3.04 functions, so it keeps its address name.
+  (`std::default_new_handler` and `__throw_catch_compare`). A third could be
+  either of two R3.04 functions, so it keeps its address name.
 
 The overlays call a function at 0x1330D8 that I've named `__throw`. It's called
 the way CodeWarrior calls `__throw`, but it's in the C library and doesn't look

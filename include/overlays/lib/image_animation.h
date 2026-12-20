@@ -5,28 +5,9 @@
 #include "main/main.h"
 #include "overlays/lib/clip_region.h"
 
-#ifdef __cplusplus
 struct LibImageAnimation;
-#else
-typedef struct LibImageAnimation LibImageAnimation;
-#endif
 
 typedef struct LibImageAnimation LibDrawState64;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Initialize resource pointers, drawing scales, colors, and descriptor defaults.
- * @param state State to initialize.
- */
-void lib_draw_state_init(LibDrawState64* state);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** One 16-byte entry of an image resource's animation frame list. */
 struct LibImageFrame
@@ -53,7 +34,7 @@ struct LibImageAnimation
     /** @brief Initialize resource pointers, drawing scales, colours and format defaults. */
     LibImageAnimation()
     {
-        lib_draw_state_init(this);
+        lib_draw_state_init();
     }
 
     /**
@@ -82,14 +63,19 @@ struct LibImageAnimation
     void set_display_chunk(s32 id);
 
     /**
+     * @brief Initialize resource pointers, drawing scales, colors, and descriptor defaults.
+     */
+    void lib_draw_state_init();
+
+    /**
      * @brief Set the drawing position.
      * @param x Horizontal position.
      * @param y Vertical position.
      */
     void set_position(float x, float y)
     {
-        unk18 = x;
-        unk1c = y;
+        position_x = x;
+        position_y = y;
     }
 
     u32 unk00;
@@ -98,29 +84,28 @@ struct LibImageAnimation
     u32 frame_count;
     s32 index;
     float timer;
-    float unk18;
-    float unk1c;
-    float unk20;
-    float unk24;
-    float unk28;
-    float unk2c;
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3c;
-    float unk40;
-    float unk44;
-    float unk48;
-    float unk4c;
-    float unk50;
+    float position_x;
+    float position_y;
+    float pivot_x;
+    float pivot_y;
+    float scale_centre_x;
+    float scale_centre_y;
+    float scale_x;
+    float scale_y;
+    float rotation_centre_x;
+    float rotation_centre_y;
+    float rotation;
+    float red;
+    float green;
+    float blue;
+    float alpha;
     LibImageFormat format;
     s8 state;
     u8 active;
-    s8 unk5e;
+    s8 clut_offset;
     u8 unk5f;
-    u8 unk60;
+    u8 in_front;
     u8 unk61[3];
 };
-#endif
 
 #endif

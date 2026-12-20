@@ -529,25 +529,31 @@ strncmp = 0x0013CB98; // type:func size:0x1B8
 sceVibGetProfile = 0x001428C8; // type:func size:0x80
 sceVibSetActParam = 0x00142948; // type:func size:0xF8
 
-// Runtime code I haven't matched exactly yet. Names ending in _guess are my
-// best guess and need research. The Metrowerks C++ runtime names without _guess
-// match CodeWarrior for PS2 R3.04's runtime byte for byte. See docs/research.md.
+// Runtime code I haven't matched to a library build yet. Each name comes from
+// what the function does and how the game calls it. The Metrowerks C++ runtime
+// matches CodeWarrior for PS2 R3.04's byte for byte, apart from
+// default_new_handler and __throw_catch_compare, which are newer versions of
+// R3.04's. See docs/research.md.
 __divdi3 = 0x00131E40; // type:func
 memalign = 0x00139700; // type:func
-malloc_guess = 0x00139900; // type:func
-free_guess = 0x00139928; // type:func
+malloc = 0x00139900; // type:func
+free = 0x00139928; // type:func
 exit = 0x001334A0; // type:func
 printf = 0x0013B7A8; // type:func
-memcpy_guess = 0x0013A4C0; // type:func
-memset_guess = 0x0013A678; // type:func
-sprintf_guess = 0x0013C4F0; // type:func
-strcpy_guess = 0x0013C948; // type:func
-strncpy_guess = 0x0013CD50; // type:func
-cosf_guess = 0x00141BE0; // type:func
-sinf_guess = 0x00141DD0; // type:func
-log10f_guess = 0x00142270; // type:func
-__malloc_lock_guess = 0x0013A738; // type:func
-__malloc_unlock_guess = 0x0013A740; // type:func
+memcpy = 0x0013A4C0; // type:func
+memset = 0x0013A678; // type:func
+sprintf = 0x0013C4F0; // type:func
+strcpy = 0x0013C948; // type:func
+strncpy = 0x0013CD50; // type:func
+cosf = 0x00141BE0; // type:func
+sinf = 0x00141DD0; // type:func
+tanf = 0x00141EC0; // type:func
+acosf = 0x00141F48; // type:func
+asinf = 0x00142048; // type:func
+atan2f = 0x00142148; // type:func
+log10f = 0x00142270; // type:func
+__malloc_lock = 0x0013A738; // type:func
+__malloc_unlock = 0x0013A740; // type:func
 mwOverlayInit = 0x00142A40; // type:func
 __destroy_new_array3 = 0x00142B20; // type:func
 __destroy_new_array = 0x00142C10; // type:func
@@ -556,9 +562,9 @@ __construct_array = 0x00142D20; // type:func
 __dt__26__partial_array_destructorFv = 0x00142E50; // type:func
 __construct_new_array = 0x00142F10; // type:func
 __dt__Q23std9exceptionFv = 0x00143070; // type:func
-default_new_handler_guess__3stdFv = 0x001430F0; // type:func
+default_new_handler__3stdFv = 0x001430F0; // type:func
 __nw__FUi = 0x001431E0; // type:func
-__throw_catch_compare_guess = 0x00143290; // type:func
+__throw_catch_compare = 0x00143290; // type:func
 __destroy_global_chain = 0x001435C0; // type:func
 __register_global_object = 0x00143620; // type:func
 __ptmf_scall = 0x001436B0; // type:func
@@ -1189,9 +1195,9 @@ g_dma_channel_queues = 0x001CF9C0;
 g_scheduler = 0x001CFA00;
 g_field_context_ref = 0x001B6430;
 g_fixed_frame_step = 0x001B6448;
-g_field_class_1565a0 = 0x001B644C;
-g_field_class_1563c0 = 0x001B6450;
-g_field_class_155f30 = 0x001B6458;
+g_debris_effect = 0x001B644C;
+g_smoke_effect = 0x001B6450;
+g_falling_dust_effect = 0x001B6458;
 g_field_allocation_heap = 0x001B6684;
 g_field_program_vtable = 0x00159070;
 __vt__21ResidentDebugListener = 0x0014FDE0; // size:0x10

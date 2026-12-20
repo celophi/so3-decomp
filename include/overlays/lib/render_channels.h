@@ -14,55 +14,39 @@
 #include "overlays/lib/model.h"
 #include "overlays/lib/render_channel.h"
 
-#ifdef __cplusplus
-struct LibImageSequenceHeader;
 struct LibScreenRect;
-#else
-typedef struct LibImageSequenceHeader LibImageSequenceHeader;
-typedef struct LibScreenRect LibScreenRect;
-#endif
-
-#ifdef __cplusplus
 
 #define LIB_VU1_PROGRAM_COUNT 11
 #define LIB_TEXTURE_CACHE_MAX_CLUTS 64
-#endif
 
 /** Partial object with a busy flag that something else clears; the rest is unknown. */
 typedef struct LibBusyObject
 {
+    /**
+     * @brief Queue the busy object on a channel.
+     * @param channel Channel number.
+     * @return Queue status.
+     */
+    s32 func_004D9A80(u8 channel);
+
     u8 unk00[0x50];
     volatile u8 busy;
     u8 channel;
 } LibBusyObject;
-#ifdef __cplusplus
 
 /** Data of each VU1 microprogram, for LibMicrocodeLoader::select_program. */
-extern "C" const void* const lib_vu1_programs[LIB_VU1_PROGRAM_COUNT];
+extern const void* const lib_vu1_programs[LIB_VU1_PROGRAM_COUNT];
 
 /** DMA chain that uploads Lib's resident VU1 microcode. */
-extern "C" u8 lib_vu1_upload_chain[];
-extern "C" ResidentDmaQueue* D_001B6608;
+extern u8 lib_vu1_upload_chain[];
+extern ResidentDmaQueue* D_001B6608;
 
 /**
  * @brief Stop the channel 8 queue and start a 0x291-quadword transfer from the scratchpad.
  * @param address Main memory address.
  * @param scratchpad Scratchpad address.
  */
-extern "C" void func_004D9030(void* address, void* scratchpad);
-
-/**
- * @brief Queue the busy object on a channel.
- * @param object Busy object.
- * @param channel Channel number.
- * @return Queue status.
- */
-extern "C" s32 func_004D9A80(LibBusyObject* object, u8 channel);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+void func_004D9030(void* address, void* scratchpad);
 
 /**
  * @brief LibScreenText::begin, for modules that only have their own view of the printer.
@@ -70,7 +54,7 @@ extern "C" {
  * @param x Left margin in screen pixels.
  * @param y Top line in screen pixels.
  */
-void func_4D76C0(void* object, u16 x, u16 y);
+void lib_screen_text_begin(void* object, u16 x, u16 y);
 
 /**
  * @brief Compare two strings for equality up to a signed character limit.
@@ -104,32 +88,22 @@ void lib_clear_vram(void);
  * @brief Wait until the object's busy flag clears.
  * @param object Object to wait on.
  */
-void func_004D99B0(LibBusyObject* object);
+void lib_busy_object_wait(LibBusyObject* object);
 
 /**
  * @brief Queue the object again when its DMA channel changes.
  * @param object Transfer object implementing the DMA callbacks.
  * @param channel Requested DMA channel.
  */
-void func_004D9AB0(LibBusyObject* object, u8 channel);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
+void lib_busy_object_set_channel(LibBusyObject* object, u8 channel);
 
 /** Area new colour fades cover. */
 extern LibScreenRect D_0050CD40;
-#endif
-
-extern "C" {
 
 /** DMA queue of the VIF0 channel. */
-extern "C" ResidentDmaQueue* D_001B660C;
-}
+extern ResidentDmaQueue* D_001B660C;
 
-extern "C" void func_004D90B0(void* address, void* scratchpad);
-#ifdef __cplusplus
+void func_004D90B0(void* address, void* scratchpad);
 
 /**
  * One piece of the texture area. The records form a list in address order through previous_block and
@@ -281,7 +255,7 @@ public:
      * @param user Object whose priority a hit on a user-owned texture lowers.
      * @return VRAM word address of the texture, or 0.
      */
-    u32 find_texture(LibTextureRequest* request, u32 tag, s32 id, s32 slot, u16 unk5, s32 want_address,
+    u32 find_texture(LibImageInfo* request, u32 tag, s32 id, s32 slot, u16 unk5, s32 want_address,
                      LibTextureUser* user);
 
     /**
@@ -301,7 +275,7 @@ public:
      * @return The CLUT's VRAM word address (always on a miss), or 0 on a hit without want_address or when every
      *         CLUT is in use.
      */
-    u32 func_004A6EA0(const struct LibImageHeader* image, s32 slot, u8 want_address);
+    u32 acquire_clut(const struct LibImageHeader* image, s32 slot, u8 want_address);
 
     /**
      * @brief Move an entry to the front of the most-recently-used list.
@@ -340,6 +314,14 @@ public:
     s16 clut_slot_entries[LIB_TEXTURE_CACHE_MAX_CLUTS];
     u8 stamp;
     u8 unk28f1[0x1F];
+};
+
+/** Fixed prefix followed by entry_count image-sequence entries. */
+struct LibImageSequenceHeader
+{
+    u16 entry_count;
+    u16 playback_mode;
+    u32 duration;
 };
 
 /** Image-sequence channel backed by linked FIS chunks. */
@@ -453,7 +435,7 @@ struct LibScreenRect
  * @param rect Area in screen pixels.
  * @param depth Depth the fades draw at.
  */
-extern "C" void lib_set_color_fade_area(const LibScreenRect* rect, s32 depth);
+void lib_set_color_fade_area(const LibScreenRect* rect, s32 depth);
 
 /**
  * @brief Set the area and depth that new colour fades use.
@@ -508,6 +490,5 @@ public:
     /** @brief Destroy the printer. */
     virtual ~LibScreenText();
 };
-#endif
 
 #endif

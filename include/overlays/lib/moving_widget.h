@@ -4,23 +4,7 @@
 #include "types.h"
 #include "overlays/lib/ui_object.h"
 
-#ifdef __cplusplus
-class ItemCreationClass175030;
-#else
-typedef struct ItemCreationClass175030 ItemCreationClass175030;
-#endif
-
-#ifndef __cplusplus
-typedef struct ItemCreationClass175030 LibClass175030;
-#endif
-#ifdef __cplusplus
-
-typedef ItemCreationClass175030 LibClass175030;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+class LibMovingWidget;
 
 /**
  * @brief Initialize the moving widget's storage and position.
@@ -29,12 +13,8 @@ extern "C" {
  * @param y Vertical position.
  * @return One on successful setup, otherwise zero.
  */
-s32 lib_moving_widget_init_position(LibClass175030* object, float x, float y);
-#ifdef __cplusplus
-}
-#endif
+s32 lib_moving_widget_init_position(LibMovingWidget* object, float x, float y);
 
-#ifdef __cplusplus
 /** Two-dimensional screen position. */
 struct LibPoint2
 {
@@ -118,19 +98,19 @@ public:
 };
 
 /** Partial kind-9 widget with a storage base at offset 0x40. */
-class ItemCreationClass175030 : public LibWidget, public LibMovementState
+class LibMovingWidget : public LibWidget, public LibMovementState
 {
 public:
     /** @brief Initialize the widget and select kind 9. */
-    inline ItemCreationClass175030();
+    inline LibMovingWidget();
 
     /** @brief Update the movement state and its refresh flag. */
-    virtual void func_00413D20();
+    virtual void update_widget();
 
     /** @brief Draw the moving widget. */
     virtual void draw();
 
-    virtual ~ItemCreationClass175030();
+    virtual ~LibMovingWidget();
 
     /**
      * @brief Put the widget at a position without moving there, and mark it for redraw.
@@ -145,6 +125,5 @@ public:
         needs_redraw = 1;
     }
 };
-#endif
 
 #endif

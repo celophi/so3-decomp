@@ -1,7 +1,7 @@
 #include "include_asm.h"
 #include "overlays/3454-00/text_003D1A40.h"
+#include "main/archive.h"
 
-extern "C" {
 void func_4D00B0(void* object);
 
 void resident_packet_submit(void* owner, void* object);
@@ -11,8 +11,6 @@ typedef struct ConstantByteSetterOwnertext_003D1A40
     u8 unk00[0x60];
     u8 unk60;
 } ConstantByteSetterOwnertext_003D1A40;
-
-
 
 void func_003D1A40(void* object)
 {
@@ -1201,7 +1199,14 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003D1A40", func_003DB0
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003D1A40", func_003DB120);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003D1A40", func_003DB180);
+/**
+ * @brief Disc power-off callback: wake the power-off thread.
+ * @param argument Power-off thread.
+ */
+void func_003DB180(void* argument)
+{
+    resident_thread_wakeup(argument);
+}
 
 /** Store 0x9 at receiver offset 0x60. */
 void func_003DB1A0(void* object)
@@ -1253,4 +1258,3 @@ void func_003DC050(void* object)
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003D1A40", func_003DC060);
 
-}

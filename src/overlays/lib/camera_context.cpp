@@ -48,7 +48,7 @@
 #include "main/debug.h"
 
 /** Lib heap, or null to use the C library. */
-extern "C" ResidentHeap* D_001B6698;
+extern ResidentHeap* g_lib_heap;
 
 // TODO: The target unrolls the recursion eight calls deep and calls the node count getter's out-of-line copy (kept
 // in text_0046AE20) at the last level, so the getter is inline in this unit and auto inlining runs at depth eight.
@@ -65,16 +65,6 @@ inline u32 LibListReceiver::get_node_count() const
     return node_count;
 }
 #pragma pop
-
-/**
- * @brief Allocate an aligned area from the texture side of the VRAM allocator.
- * @param vram Allocator.
- * @param size Size in bytes.
- * @param alignment Alignment in bytes.
- * @param slot Slot to reuse, or LIB_VRAM_NEW_SLOT.
- * @return Slot of the area, or -1 when VRAM is full.
- */
-extern "C" s16 func_004DCA70(LibVramAllocator* vram, u32 size, u32 alignment, s16 slot);
 
 /** 0x80-byte packet a ring slot holds: two float quadwords around ten doubleword fields. */
 struct LibRingPacket
@@ -103,7 +93,7 @@ struct LibRingPacket
  * @param value Doubleword stored at 0x20.
  * @return The slot.
  */
-extern "C" LibRingPacket* func_004DB410(LibPacketRing* ring, const LibRingPacket* packet, u64 value)
+LibRingPacket* lib_ring_push_packet(LibPacketRing* ring, const LibRingPacket* packet, u64 value)
 {
     if (++ring->next_slot >= 0xFF)
     {
@@ -130,17 +120,17 @@ LibPacketRing::LibPacketRing()
  * @brief Free memory from the Lib heap when one is installed, otherwise from the C library.
  * @param memory Allocation, or null.
  */
-extern "C" void func_004DB570(void* memory)
+void lib_free(void* memory)
 {
     if (memory != 0)
     {
-        if (D_001B6698 != 0)
+        if (g_lib_heap != 0)
         {
             resident_heap_release(memory);
         }
         else
         {
-            free_guess(memory);
+            free(memory);
         }
     }
 }
@@ -150,17 +140,17 @@ extern "C" void func_004DB570(void* memory)
  * @param size Size in bytes.
  * @return Allocation, or null.
  */
-extern "C" void* func_004DB5B0(u32 size)
+void* lib_allocate(u32 size)
 {
     void* memory;
 
-    if (D_001B6698 != 0)
+    if (g_lib_heap != 0)
     {
-        memory = resident_heap_allocate(D_001B6698, size);
+        memory = resident_heap_allocate(g_lib_heap, size);
     }
     else
     {
-        memory = malloc_guess(size);
+        memory = malloc(size);
     }
 
     if (memory == 0)
@@ -185,7 +175,7 @@ extern "C" void* func_004DB5B0(u32 size)
  * @param alpha Alpha component.
  * @param depth Depth the cleared pixels get.
  */
-void LibCameraContext::func_004DB600(LibScreenClear* clear, s16 depth_method, s16 x, s16 y, s16 width, s16 height, u8 red,
+void LibDisplay::func_004DB600(LibScreenClear* clear, s16 depth_method, s16 x, s16 y, s16 width, s16 height, u8 red,
                                      u8 green, u8 blue, u8 alpha, u32 depth)
 {
     clear->test.address = GS_REGISTER_TEST_2;
@@ -250,7 +240,7 @@ void LibCameraContext::func_004DB600(LibScreenClear* clear, s16 depth_method, s1
  * @param alpha Alpha component.
  * @param depth Depth the cleared pixels get.
  */
-void LibCameraContext::build_clear(LibScreenClear* clear, s16 depth_method, s16 x, s16 y, s16 width, s16 height, u8 red,
+void LibDisplay::build_clear(LibScreenClear* clear, s16 depth_method, s16 x, s16 y, s16 width, s16 height, u8 red,
                                    u8 green, u8 blue, u8 alpha, u32 depth)
 {
     clear->test.address = GS_REGISTER_TEST_1;
@@ -300,16 +290,15 @@ void LibCameraContext::build_clear(LibScreenClear* clear, s16 depth_method, s16 
 
 /**
  * @brief Queue the packets that draw a rectangle into both draw buffers, using the next free pair of packets.
- * @param display Display.
  * @param x Rectangle left edge.
  * @param y Rectangle top edge.
  * @param width Rectangle width.
  * @param height Rectangle height.
  * @return Nonzero when the packets were queued; zero when all six pairs are in use or the rectangle is empty.
  */
-extern "C" s32 func_004DB9E0(LibCameraContext* display, s32 x, s32 y, s32 width, s32 height)
+s32 LibDisplay::queue_rect_copy(s32 x, s32 y, s32 width, s32 height)
 {
-    if (display->unk3E78 >= 6)
+    if (unk3E78 >= 6)
     {
         return 0;
     }
@@ -321,33 +310,36 @@ extern "C" s32 func_004DB9E0(LibCameraContext* display, s32 x, s32 y, s32 width,
 
     u32 depth_mask = 0xFFFF;
 
-    if (display->display_area.depth_format == 0x30)
+    if (display_area.depth_format == 0x30)
     {
         depth_mask = 0xFFFFFFFF;
     }
-    else if (display->display_area.depth_format == 0x31)
+    else if (display_area.depth_format == 0x31)
     {
         depth_mask = 0xFFFFFF;
     }
 
-    s32 set = display->unk3E7A;
+    s32 set = unk3E7A;
 
     for (s32 i = 0; i < 2; i++)
     {
-        s32 index = display->unk3E78 * 2 + i + 6;
-        display->packet_sizes[set][index] = func_004DEA70(
-            display, display->packets[set][index] + 0x40, i != 0,
-            display->buffers[0].environment.context2.frame.base_pointer, display->display_area.unk10,
-            display->display_area.width, display->display_area.height, display->display_area.base_width,
-            display->display_area.base_height, depth_mask, 0, 0x80, 0, 0, 0, 1, x, y, width, height);
+        s32 index = unk3E78 * 2 + i + 6;
+        packet_sizes[set][index] = func_004DEA70(packets[set][index] + 0x40, i != 0,
+            buffers[0].environment.context2.frame.base_pointer, display_area.pixel_format,
+            display_area.width, display_area.height, display_area.base_width,
+            display_area.base_height, depth_mask, 0, 0x80, 0, 0, 0, 1, x, y, width, height);
     }
 
-    display->unk3E78++;
+    unk3E78++;
     FlushCache(0);
     return 1;
 }
 
-void func_004DBB70(LibCameraContext* display)
+/**
+ * @brief Forget the rectangles LibDisplay::queue_rect_copy queued and switch to the other packet set.
+ * @param display Display to update.
+ */
+void lib_display_reset_rect_copies(LibDisplay* display)
 {
     display->unk3E78 = 0;
     display->unk3E7A ^= 1;
@@ -359,7 +351,7 @@ void func_004DBB70(LibCameraContext* display)
  * @param x Receives the horizontal scale.
  * @param y Receives the vertical scale.
  */
-void LibCameraContext::get_area_scale(float* x, float* y)
+void LibDisplay::get_area_scale(float* x, float* y)
 {
     *x = (float)display_area.width / display_area.base_width;
     ResidentSystem* system = resident_get_system();
@@ -369,37 +361,35 @@ void LibCameraContext::get_area_scale(float* x, float* y)
 
 /**
  * @brief Return the frame buffer page of the draw buffer the display is on.
- * @param display Display to read.
  * @return FRAME base pointer of the second drawing context of draw buffer 0 or 1.
  */
-extern "C" s32 func_004DBC70(LibCameraContext* display)
+s32 LibDisplay::func_004DBC70()
 {
-    return display->current_buffer == 0 ? (s32)display->buffers[0].environment.context2.frame.base_pointer :
-                                          (s32)display->buffers[1].environment.context2.frame.base_pointer;
+    return current_buffer == 0 ? (s32)buffers[0].environment.context2.frame.base_pointer :
+                                          (s32)buffers[1].environment.context2.frame.base_pointer;
 }
 
 /**
  * @brief Read one register of the first drawing context of the draw buffer the display is on, as its raw word.
- * @param display Display to read.
  * @param index 0 FRAME, 1 ZBUF, 2 XYOFFSET, 3 SCISSOR, 4 TEST.
  * @return The register, or zero for another index.
  */
-extern "C" u64 func_004DBCA0(LibCameraContext* display, s32 index)
+u64 LibDisplay::func_004DBCA0(s32 index)
 {
-    if (display->current_buffer == 0)
+    if (current_buffer == 0)
     {
         switch (index)
         {
         case 0:
-            return *reinterpret_cast<const u64*>(&display->buffers[0].environment.context1.frame);
+            return *reinterpret_cast<const u64*>(&buffers[0].environment.context1.frame);
         case 1:
-            return *reinterpret_cast<const u64*>(&display->buffers[0].environment.context1.depth_buffer);
+            return *reinterpret_cast<const u64*>(&buffers[0].environment.context1.depth_buffer);
         case 2:
-            return display->buffers[0].environment.context1.offset;
+            return buffers[0].environment.context1.offset;
         case 3:
-            return *reinterpret_cast<const u64*>(&display->buffers[0].environment.context1.scissor);
+            return *reinterpret_cast<const u64*>(&buffers[0].environment.context1.scissor);
         case 4:
-            return *reinterpret_cast<const u64*>(&display->buffers[0].environment.context1.test);
+            return *reinterpret_cast<const u64*>(&buffers[0].environment.context1.test);
         }
     }
     else
@@ -407,15 +397,15 @@ extern "C" u64 func_004DBCA0(LibCameraContext* display, s32 index)
         switch (index)
         {
         case 0:
-            return *reinterpret_cast<const u64*>(&display->buffers[1].environment.context1.frame);
+            return *reinterpret_cast<const u64*>(&buffers[1].environment.context1.frame);
         case 1:
-            return *reinterpret_cast<const u64*>(&display->buffers[1].environment.context1.depth_buffer);
+            return *reinterpret_cast<const u64*>(&buffers[1].environment.context1.depth_buffer);
         case 2:
-            return display->buffers[1].environment.context1.offset;
+            return buffers[1].environment.context1.offset;
         case 3:
-            return *reinterpret_cast<const u64*>(&display->buffers[1].environment.context1.scissor);
+            return *reinterpret_cast<const u64*>(&buffers[1].environment.context1.scissor);
         case 4:
-            return *reinterpret_cast<const u64*>(&display->buffers[1].environment.context1.test);
+            return *reinterpret_cast<const u64*>(&buffers[1].environment.context1.test);
         }
     }
 
@@ -423,61 +413,60 @@ extern "C" u64 func_004DBCA0(LibCameraContext* display, s32 index)
 }
 
 /**
- * @brief Test whether any slot after the write index, up to the read index, holds an operation other than 5.
- * @param queue Packet queue.
- * @return One when such an operation is found, otherwise zero.
+ * @brief Test whether anything other than a stream handover is still queued behind the operation in flight.
+ * @return One when such an operation is queued, otherwise zero.
  */
-s32 func_004DBD80(LibPacketQueue* queue)
+s32 LibPacketQueue::has_pending_packets()
 {
     LibInterruptLock interrupts;
-    s16 index = queue->write_index + 1;
+    s16 index = head + 1;
 
-    if (index >= queue->capacity)
+    if (index >= capacity)
     {
         index = 0;
     }
 
-    if (index == queue->read_index)
+    if (index == tail)
     {
         return 0;
     }
 
     do
     {
-        if (queue->entries[index].operation != 5)
+        if (entries[index].operation != LIB_PACKET_STREAM)
         {
             return 1;
         }
 
         index++;
 
-        if (index >= queue->capacity)
+        if (index >= capacity)
         {
             index = 0;
         }
-    } while (index != queue->read_index);
+    } while (index != tail);
 
     return 0;
 }
 
 /**
- * @brief Sync the GS path once the packet queue is full; with a zero flag, wait for that.
+ * @brief Sync the GS path once the packet queue has drained; with a zero flag, wait for that.
  * @param queue Packet queue.
- * @param flag Nonzero checks once and syncs with that value; zero waits until the queue is full and syncs with zero.
- * @return The sync result, or 0x8000 when the queue had room.
+ * @param flag Nonzero checks once and syncs with that value; zero waits until the queue is empty and syncs with zero.
+ * @return The sync result, or 0x8000 when operations were still queued.
  */
-s32 func_004DBEE0(LibPacketQueue* queue, s32 flag)
+s32 lib_packet_queue_sync(LibPacketQueue* queue, s32 flag)
 {
     do
     {
-        s16 next = queue->write_index + 1;
+        s16 next = queue->head + 1;
 
         if (next >= queue->capacity)
         {
             next = 0;
         }
 
-        if (next == queue->read_index)
+        if (next == queue->tail)
         {
             if (flag)
             {
@@ -494,38 +483,37 @@ s32 func_004DBEE0(LibPacketQueue* queue, s32 flag)
 /**
  * @brief Finish the packet operation at the queue's head: release an image upload's buffers when asked and tell
  * the operation's completion object.
- * @param queue Packet queue.
  */
-void func_004DBFB0(LibPacketQueue* queue)
+void LibPacketQueue::finish_head()
 {
-    if (!queue->unk0E)
+    if (!busy)
     {
         return;
     }
 
-    s32 read_index = queue->read_index;
+    s32 tail = this->tail;
 
-    if (read_index >= queue->capacity)
+    if (tail >= capacity)
     {
-        read_index = 0;
+        tail = 0;
     }
 
-    s16 next = queue->write_index + 1;
+    s16 next = head + 1;
 
-    if (next >= queue->capacity)
+    if (next >= capacity)
     {
         next = 0;
     }
 
-    if (next == read_index)
+    if (next == tail)
     {
-        queue->unk0E = 0;
+        busy = 0;
     }
 
-    s32 operation = queue->entries[queue->write_index].operation;
-    u16 flags = queue->entries[queue->write_index].flags;
-    queue->entries[queue->write_index].flags = 0;
-    const void* packet = queue->entries[queue->write_index].packet;
+    s32 operation = entries[head].operation;
+    u16 flags = entries[head].flags;
+    entries[head].flags = 0;
+    const void* packet = entries[head].packet;
     ResidentReleaseQueues* release = resident_system_get_release_queues(&g_system);
 
     switch (operation)
@@ -544,12 +532,12 @@ void func_004DBFB0(LibPacketQueue* queue)
         break;
     }
 
-    if (queue->entries[queue->write_index].completion)
+    if (entries[head].completion)
     {
-        queue->entries[queue->write_index].completion->on_packet_complete((u32)packet);
+        entries[head].completion->on_packet_complete((u32)packet);
     }
 
-    queue->unk11 = 0;
+    sending = 0;
 }
 
 /**
@@ -557,12 +545,12 @@ void func_004DBFB0(LibPacketQueue* queue)
  * @param channel DMA channel.
  * @return One.
  */
-s32 func_004DC140(s32 channel)
+s32 lib_packet_queue_interrupt(s32 channel)
 {
     if (channel == 2)
     {
-        func_004DBFB0(g_interrupt_packet_queue);
-        func_004DC200(g_interrupt_packet_queue, 1);
+        g_interrupt_packet_queue->finish_head();
+        g_interrupt_packet_queue->start_next(1);
     }
 
     ee_exit_handler();
@@ -571,16 +559,15 @@ s32 func_004DC140(s32 channel)
 
 /**
  * @brief Test whether a live entry holds an operation for a packet.
- * @param queue Packet queue.
  * @param operation Operation number.
  * @param packet Packet or object the operation is for.
  * @return One when such an entry is queued.
  */
-s32 func_004DC180(LibPacketQueue* queue, u16 operation, const void* packet)
+s32 LibPacketQueue::is_queued(u16 operation, const void* packet)
 {
-    for (s32 i = 0; i < queue->capacity; i++)
+    for (s32 i = 0; i < capacity; i++)
     {
-        if ((queue->entries[i].flags & LIB_PACKET_ENTRY_LIVE) && queue->entries[i].operation == operation && queue->entries[i].packet == packet)
+        if ((entries[i].flags & LIB_PACKET_ENTRY_LIVE) && entries[i].operation == operation && entries[i].packet == packet)
         {
             return 1;
         }
@@ -589,44 +576,43 @@ s32 func_004DC180(LibPacketQueue* queue, u16 operation, const void* packet)
     return 0;
 }
 
-extern "C" const char lib_packet_queue_bad_operation_error[];
-extern "C" const char lib_packet_queue_bad_operation_detail[];
+extern const char lib_packet_queue_bad_operation_error[];
+extern const char lib_packet_queue_bad_operation_detail[];
 
 /**
  * @brief Start the next queued packet operation when the queue has work and is enabled.
- * @param queue Packet queue.
- * @param value Passed on by the DMA completion path; func_004DC420 passes zero.
+ * @param value Passed on by the DMA completion path; set_enabled passes zero.
  */
-void func_004DC200(LibPacketQueue* queue, s32 value)
+void LibPacketQueue::start_next(s32 value)
 {
-    if (!queue->unk0E)
+    if (!busy)
     {
         return;
     }
 
-    if (!queue->enabled)
+    if (!enabled)
     {
         return;
     }
 
-    s16 next = queue->write_index + 1;
-    queue->write_index = next;
+    s16 next = head + 1;
+    head = next;
 
-    if (next >= queue->capacity)
+    if (next >= capacity)
     {
-        queue->write_index = 0;
+        head = 0;
     }
 
-    s32 operation = queue->entries[queue->write_index].operation;
-    const void* packet = queue->entries[queue->write_index].packet;
+    s32 operation = entries[head].operation;
+    const void* packet = entries[head].packet;
 
     if ((u32)packet >= EE_SCRATCHPAD)
     {
         packet = (const void*)((u32)packet | DMA_ADDRESS_SCRATCHPAD);
     }
 
-    u32 size = queue->entries[queue->write_index].value;
-    queue->unk11 = 1;
+    u32 size = entries[head].value;
+    sending = 1;
 
     switch (operation)
     {
@@ -634,11 +620,11 @@ void func_004DC200(LibPacketQueue* queue, s32 value)
         sceGsExecLoadImage((GsLoadImage*)&static_cast<const LibImageUpload*>(packet)->packet, (void*)static_cast<const LibImageUpload*>(packet)->pixels);
         break;
 
-    case 2:
+    case LIB_PACKET_SEND:
         sceDmaSendN(sceDmaGetChan(2), (void*)packet, size);
         break;
 
-    case 3:
+    case LIB_PACKET_SEND_CHAIN:
     {
         DmaChannel* channel = sceDmaGetChan(2);
         channel->chcr.tag_transfer_enable = 0;
@@ -646,7 +632,7 @@ void func_004DC200(LibPacketQueue* queue, s32 value)
         break;
     }
 
-    case 4:
+    case LIB_PACKET_SEND_TAGGED:
     {
         DmaChannel* channel = sceDmaGetChan(2);
 
@@ -659,20 +645,20 @@ void func_004DC200(LibPacketQueue* queue, s32 value)
         break;
     }
 
-    case 5:
+    case LIB_PACKET_STREAM:
         resident_stream_dma_take_channel((ResidentStreamDma*)packet);
-        func_004DBFB0(queue);
-        func_004DC200(queue, 1);
+        finish_head();
+        start_next(1);
         break;
 
-    case 6:
-        func_004332F0((LibImageCapture*)packet);
-        func_004DBFB0(queue);
+    case LIB_PACKET_CAPTURE:
+        ((LibImageCapture*)packet)->func_004332F0();
+        finish_head();
         break;
 
     default:
-        scePrintf(lib_packet_queue_bad_operation_error, operation, queue->write_index, queue->entries[queue->write_index].operation);
-        scePrintf(lib_packet_queue_bad_operation_detail, packet, size, queue->read_index);
+        scePrintf(lib_packet_queue_bad_operation_error, operation, head, entries[head].operation);
+        scePrintf(lib_packet_queue_bad_operation_detail, packet, size, tail);
         break;
     }
 }
@@ -681,31 +667,29 @@ void func_004DC200(LibPacketQueue* queue, s32 value)
  * @brief Let queued packets start, or hold them back.
  *
  * Enabling a queue that has work waiting and isn't sending kicks the next operation.
- * @param queue Packet queue.
  * @param enable Nonzero lets packets start.
  */
-void func_004DC420(LibPacketQueue* queue, s32 enable)
+void LibPacketQueue::set_enabled(s32 enable)
 {
     LibInterruptLock interrupts;
 
     if (enable)
     {
-        queue->enabled = 1;
+        enabled = 1;
 
-        if (queue->unk0E && !queue->unk11)
+        if (busy && !sending)
         {
-            func_004DC200(queue, 0);
+            start_next(0);
         }
     }
     else
     {
-        queue->enabled = 0;
+        enabled = 0;
     }
 }
 
 /**
  * @brief Queue a packet operation, and start the queue if it's idle.
- * @param queue Packet queue.
  * @param operation Operation number.
  * @param flags Operation flags.
  * @param packet Packet to send, or the object the operation is for.
@@ -713,30 +697,30 @@ void func_004DC420(LibPacketQueue* queue, s32 enable)
  * @param completion Object told when the operation finishes, or null.
  * @return One when queued, zero when the queue is full.
  */
-u8 func_004DC4F0(LibPacketQueue* queue, u32 operation, u32 flags, const void* packet, u32 value, void* completion)
+u8 LibPacketQueue::enqueue(u32 operation, u32 flags, const void* packet, u32 value, void* completion)
 {
-    if (queue->write_index == queue->read_index)
+    if (head == tail)
     {
         return 0;
     }
 
     LibInterruptLock interrupts;
-    queue->entries[queue->read_index].operation = operation;
-    queue->entries[queue->read_index].flags = (u16)flags | LIB_PACKET_ENTRY_LIVE;
-    queue->entries[queue->read_index].packet = packet;
-    queue->entries[queue->read_index].value = value;
-    queue->entries[queue->read_index].completion = static_cast<LibDmaCallbacks*>(completion);
-    queue->read_index++;
+    entries[tail].operation = operation;
+    entries[tail].flags = (u16)flags | LIB_PACKET_ENTRY_LIVE;
+    entries[tail].packet = packet;
+    entries[tail].value = value;
+    entries[tail].completion = static_cast<LibDmaCallbacks*>(completion);
+    tail++;
 
-    if (queue->read_index >= queue->capacity)
+    if (tail >= capacity)
     {
-        queue->read_index = 0;
+        tail = 0;
     }
 
-    if (!queue->unk0E)
+    if (!busy)
     {
-        queue->unk0E = 1;
-        func_004DC200(queue, 0);
+        busy = 1;
+        start_next(0);
     }
 
     return 1;
@@ -745,23 +729,23 @@ u8 func_004DC4F0(LibPacketQueue* queue, u32 operation, u32 flags, const void* pa
 /** @brief Remove the interrupt handler, stop the channel and finish the operation in flight. */
 LibPacketQueue::~LibPacketQueue()
 {
-    if (unk0F)
+    if (dmac_enabled)
     {
         DisableDmac(2);
     }
 
-    RemoveDmacHandler(2, unk00);
-    unk0E = 0;
+    RemoveDmacHandler(2, handler_id);
+    busy = 0;
     DmaChannel* channel = sceDmaGetChan(2);
-    read_index = write_index + 1;
+    tail = head + 1;
 
-    if (read_index >= capacity)
+    if (tail >= capacity)
     {
-        read_index = 0;
+        tail = 0;
     }
 
     sceDmaPause(channel);
-    func_004DBFB0(this);
+    finish_head();
     delete[] entries;
 }
 
@@ -774,34 +758,33 @@ LibPacketQueue::LibPacketQueue(s16 capacity)
     this->capacity = capacity;
     entries = new (0) LibPacketQueueEntry[this->capacity];
     enabled = 1;
-    write_index = this->capacity - 1;
-    read_index = 0;
-    unk0E = 0;
-    unk11 = 0;
+    head = this->capacity - 1;
+    tail = 0;
+    busy = 0;
+    sending = 0;
     g_interrupt_packet_queue = this;
-    unk00 = AddDmacHandler(2, func_004DC140, 0);
-    unk0F = EnableDmac(2) != 0;
+    handler_id = AddDmacHandler(2, lib_packet_queue_interrupt, 0);
+    dmac_enabled = EnableDmac(2) != 0;
 }
 
 /**
- * @brief Measure how far the allocator's unk14 address is past its base address.
+ * @brief Count the VRAM words left between the allocator's next free address and its end.
  * @param vram VRAM allocator.
- * @return Distance in words.
+ * @return Free words.
  */
-u32 func_004DC7F0(LibVramAllocator* vram)
+u32 lib_vram_free_words(LibVramAllocator* vram)
 {
     return vram->unk14 - vram->base_address;
 }
 
 /**
  * @brief Build the CLUT half of a TEX0 value for a VRAM slot.
- * @param vram Allocator holding the slot's CLUT address.
  * @param slot VRAM slot.
  * @param entry CLUT entry offset (CSA).
  * @param mode CLUT load mode.
  * @return CBP, CSA and CLD bits of TEX0.
  */
-u64 func_004DC800(LibVramAllocator* vram, s16 slot, s16 entry, s32 mode)
+u64 LibVramAllocator::func_004DC800(s16 slot, s16 entry, s32 mode)
 {
     u64 csa = ((u64)entry & 0x1F) << 56;
     u64 cld;
@@ -823,40 +806,39 @@ u64 func_004DC800(LibVramAllocator* vram, s16 slot, s16 entry, s32 mode)
         break;
     }
 
-    return cld | (csa | ((u64)vram->allocations[slot] << 32));
+    return cld | (csa | ((u64)this->allocations[slot] << 32));
 }
 
 /**
  * @brief Allocate VRAM after the allocator's base address and record it in a slot.
  *
  * The slot gets the upper word of a TEX0 with the address as CBP, in 64-word blocks.
- * @param vram VRAM allocator.
  * @param size Size in words.
  * @param slot Slot to record the allocation in, or LIB_VRAM_NEW_SLOT for the next free one.
  * @return The slot, or -1 when there's no slot or room left.
  */
-extern "C" s16 func_004DC8B0(LibVramAllocator* vram, u32 size, s16 slot)
+s16 LibVramAllocator::func_004DC8B0(u32 size, s16 slot)
 {
     s32 index = slot;
 
     if (index == LIB_VRAM_NEW_SLOT)
     {
-        index = vram->allocation_count++;
+        index = allocation_count++;
 
-        if (vram->allocation_count >= vram->allocation_capacity)
+        if (allocation_count >= allocation_capacity)
         {
             return -1;
         }
     }
 
-    if (vram->base_address + size >= vram->unk14)
+    if (base_address + size >= unk14)
     {
         return -1;
     }
 
-    vram->allocations[index] = (((u64)vram->base_address & ~0x3F) << 31) >> 32;
+    allocations[index] = (((u64)base_address & ~0x3F) << 31) >> 32;
     size = (size + 0x3F) & ~0x3F;
-    vram->base_address += size;
+    base_address += size;
     return index;
 }
 
@@ -880,21 +862,20 @@ static inline s32 clut_entry_words(s16 format)
  * @brief Allocate VRAM for a CLUT after the allocator's base address and record its TEX0 CBP and CPSM in a slot.
  *
  * A slot holds the upper word of TEX0: CBP (the address in 64-word blocks) at bit 37 and CPSM at bit 51.
- * @param vram VRAM allocator.
  * @param format CLUT pixel format (CPSM); a nonzero format takes two words per entry.
  * @param size Entry count.
  * @param slot Slot to record the allocation in, or LIB_VRAM_NEW_SLOT for the next free one.
  * @return The slot, or -1 when there's no slot or room left.
  */
-extern "C" s16 func_004DC970(LibVramAllocator* vram, s16 format, s16 size, s32 slot)
+s16 LibVramAllocator::func_004DC970(s16 format, s16 size, s32 slot)
 {
     s32 index = (s16)slot;
 
     if (index == LIB_VRAM_NEW_SLOT)
     {
-        index = vram->allocation_count++;
+        index = allocation_count++;
 
-        if (vram->allocation_count >= vram->allocation_capacity)
+        if (allocation_count >= allocation_capacity)
         {
             return -1;
         }
@@ -903,48 +884,47 @@ extern "C" s16 func_004DC970(LibVramAllocator* vram, s16 format, s16 size, s32 s
     u32 words = clut_entry_words(format);
     words *= size;
 
-    if (vram->base_address + words >= vram->unk14)
+    if (base_address + words >= unk14)
     {
         return -1;
     }
 
-    vram->allocations[index] = ((((u64)vram->base_address & ~0x3F) << 31) | ((u64)format << 51)) >> 32;
+    allocations[index] = ((((u64)base_address & ~0x3F) << 31) | ((u64)format << 51)) >> 32;
     words = (words + 0x3F) & ~0x3F;
-    vram->base_address += words;
+    base_address += words;
     return index;
 }
 
 /**
  * @brief Allocate an aligned area from the texture side of the VRAM allocator.
- * @param vram Allocator.
  * @param size Size in bytes.
  * @param alignment Alignment in bytes.
  * @param slot Slot to reuse, or -1 for a new one.
  * @return Slot of the area, or -1 when VRAM is full.
  */
-extern "C" s16 func_004DCA70(LibVramAllocator* vram, u32 size, u32 alignment, s16 slot)
+s16 LibVramAllocator::func_004DCA70(u32 size, u32 alignment, s16 slot)
 {
     s32 index = slot;
 
-    vram->base_address = (vram->base_address + alignment - 1) & -alignment;
+    base_address = (base_address + alignment - 1) & -alignment;
 
     if (index == -1)
     {
-        index = vram->unk04_count++;
+        index = unk04_count++;
 
-        if (vram->unk04_count >= vram->unk04_capacity)
+        if (unk04_count >= unk04_capacity)
         {
             return -1;
         }
     }
 
-    if (vram->base_address + size >= vram->unk14)
+    if (base_address + size >= unk14)
     {
         return -1;
     }
 
-    vram->unk04[index] = (u64)(vram->base_address >> 6);
-    vram->base_address += (size + 63) & ~63;
+    unk04[index] = (u64)(base_address >> 6);
+    base_address += (size + 63) & ~63;
     return index;
 }
 
@@ -952,22 +932,21 @@ extern "C" s16 func_004DCA70(LibVramAllocator* vram, u32 size, u32 alignment, s1
  * @brief Reserve VRAM for a width x height image and record it in the image table.
  *
  * An image slot holds the lower word of TEX0: TBP0 (the address in 64-word blocks), TBW and PSM.
- * @param vram VRAM allocator.
  * @param format Pixel format (PSM).
  * @param width Image width in pixels.
  * @param height Image height in pixels.
  * @param slot Slot to record the allocation in, or LIB_VRAM_NEW_SLOT for the next free one.
  * @return The slot, or -1 when there's no slot or room left.
  */
-extern "C" s16 func_004DCB30(LibVramAllocator* vram, s16 format, s16 width, s16 height, s32 slot)
+s16 LibVramAllocator::func_004DCB30(s16 format, s16 width, s16 height, s32 slot)
 {
     s32 index = (s16)slot;
 
     if (index == LIB_VRAM_NEW_SLOT)
     {
-        index = vram->unk04_count++;
+        index = unk04_count++;
 
-        if (vram->unk04_count >= vram->unk04_capacity)
+        if (unk04_count >= unk04_capacity)
         {
             return -1;
         }
@@ -975,14 +954,14 @@ extern "C" s16 func_004DCB30(LibVramAllocator* vram, s16 format, s16 width, s16 
 
     u32 size = width * height;
 
-    if (vram->base_address + size >= vram->unk14)
+    if (base_address + size >= unk14)
     {
         return -1;
     }
 
-    vram->unk04[index] = (u64)((format << 20) | ((vram->base_address >> 6) | ((width & ~63) << 8)));
+    unk04[index] = (u64)((format << 20) | ((base_address >> 6) | ((width & ~63) << 8)));
     size = (size + 0x3F) & ~0x3F;
-    vram->base_address += size;
+    base_address += size;
     return index;
 }
 
@@ -1032,15 +1011,14 @@ LibVramAllocator::LibVramAllocator(s16 first_capacity, s16 allocation_capacity)
 
 /**
  * @brief Store a new unk3E40 and rewrite the word the context's unk3E38 points at from its top half and unk3E44.
- * @param display Camera context; nothing happens without a packet at unk3E34.
  * @param value New unk3E40.
  */
-extern "C" void func_004DCDA0(LibCameraContext* display, s32 value)
+void LibDisplay::func_004DCDA0(s32 value)
 {
-    if (display->unk3E34)
+    if (unk3E34)
     {
-        display->unk3E40 = value;
-        *display->unk3E38 = (u32)(display->unk3E44 | ((display->unk3E40 >> 16) << 24));
+        unk3E40 = value;
+        *unk3E38 = (u32)(unk3E44 | ((unk3E40 >> 16) << 24));
     }
 }
 
@@ -1052,7 +1030,6 @@ extern "C" void func_004DCDA0(LibCameraContext* display, s32 value)
  *
  * Level zero turns the effect off and levels above six are clamped. Turning it on the first time allocates the two
  * effect buffers; if either allocation fails both are freed and the effect stays off.
- * @param display Display.
  * @param enabled Turn the effect on.
  * @param first_flag Effect flag.
  * @param second_flag Effect flag.
@@ -1061,8 +1038,7 @@ extern "C" void func_004DCDA0(LibCameraContext* display, s32 value)
  * @param first_scale First scale.
  * @param second_scale Second scale.
  */
-void func_004DCDE0(LibCameraContext* display, bool enabled, bool first_flag, bool second_flag, s32 level, u32 mask,
-                   float first_scale, float second_scale)
+void LibDisplay::func_004DCDE0(bool enabled, bool first_flag, bool second_flag, s32 level, u32 mask, float first_scale, float second_scale)
 {
     if (level == 0)
     {
@@ -1074,26 +1050,26 @@ void func_004DCDE0(LibCameraContext* display, bool enabled, bool first_flag, boo
         level = LIB_EFFECT_LEVEL_MAX;
     }
 
-    display->effect_enabled = enabled;
-    display->effect_first_flag = first_flag;
-    display->effect_second_flag = second_flag;
-    display->effect_level = level;
-    display->effect_first_scale = first_scale;
-    display->effect_second_scale = second_scale;
-    display->effect_mask = mask;
+    effect_enabled = enabled;
+    effect_first_flag = first_flag;
+    effect_second_flag = second_flag;
+    effect_level = level;
+    effect_first_scale = first_scale;
+    effect_second_scale = second_scale;
+    effect_mask = mask;
 
-    if (enabled && display->effect_buffers[0] == 0)
+    if (enabled && effect_buffers[0] == 0)
     {
-        display->effect_buffers[0] = new (0) u8[LIB_EFFECT_BUFFER_SIZE];
-        display->effect_buffers[1] = new (0) u8[LIB_EFFECT_BUFFER_SIZE];
+        effect_buffers[0] = new (0) u8[LIB_EFFECT_BUFFER_SIZE];
+        effect_buffers[1] = new (0) u8[LIB_EFFECT_BUFFER_SIZE];
 
-        if (display->effect_buffers[0] == 0 || display->effect_buffers[1] == 0)
+        if (effect_buffers[0] == 0 || effect_buffers[1] == 0)
         {
-            ::operator delete(display->effect_buffers[0]);
-            ::operator delete(display->effect_buffers[1]);
-            display->effect_buffers[0] = 0;
-            display->effect_buffers[1] = 0;
-            display->effect_enabled = 0;
+            ::operator delete(effect_buffers[0]);
+            ::operator delete(effect_buffers[1]);
+            effect_buffers[0] = 0;
+            effect_buffers[1] = 0;
+            effect_enabled = 0;
         }
     }
 }
@@ -1103,7 +1079,7 @@ void func_004DCDE0(LibCameraContext* display, bool enabled, bool first_flag, boo
  * @param enabled Show read circuit 2.
  * @param circuit1 Also show read circuit 1.
  */
-void LibCameraContext::set_output(bool enabled, bool circuit1)
+void LibDisplay::set_output(bool enabled, bool circuit1)
 {
     s32 i;
 
@@ -1137,7 +1113,7 @@ void LibCameraContext::set_output(bool enabled, bool circuit1)
 }
 
 /** @brief Rebuild the scaled display's packets, if it's scaled and has a draw area. */
-void LibCameraContext::refresh_scaled_packets()
+void LibDisplay::refresh_scaled_packets()
 {
     if (display_area.scaled && display_area.width > 0 && display_area.height > 0)
     {
@@ -1161,7 +1137,7 @@ static inline void set_half_offset(LibDrawEnvironment* environment, u32 field)
  * @param frame Render iteration, which picks the draw buffer.
  * @return Field the frame is drawn for (always 0 for progressive output).
  */
-u32 LibCameraContext::wait_for_field(s32 frame)
+u32 LibDisplay::wait_for_field(s32 frame)
 {
     ResidentInputSystem* input = resident_system_get_input(&g_system);
     u32 field;
@@ -1253,7 +1229,7 @@ u32 LibCameraContext::wait_for_field(s32 frame)
  * @param blue Blue component.
  * @param alpha Alpha component.
  */
-extern "C" void func_004DD310(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha)
+void lib_set_screen_clear_color(LibDisplay* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha)
 {
     s16 width = display->screens[index].width;
     s16 height = display->screens[index].height;
@@ -1298,16 +1274,16 @@ static inline s32 lib_buffer_pages(s16 pixel_format, s16 width, s16 height)
  *        screen is left alone there.
  * @param index Screen index.
  * @param enabled Nonzero to show the screen.
- * @param unk3 Stored at 0xA53.
+ * @param from_own_buffer Nonzero to copy the screen from its own second buffer instead of the display's first buffer.
  * @param circuit1 Show the screen on read circuit 1.
  * @param circuit2 Show the screen on read circuit 2.
- * @param unk6 Stored at 0xA56.
+ * @param reserve_vram Nonzero to reserve VRAM pages for the screen's first buffer when the display is sized.
  * @param field Interlaced field the screen is shown in.
  * @param pixel_format Pixel format of the screen's buffers.
  * @param width Screen width in pixels.
  * @param height Screen height in pixels.
  */
-void LibCameraContext::configure_screen(s32 index, u8 enabled, u8 unk3, u8 circuit1, u8 circuit2, u8 unk6, u8 field, s16 pixel_format, s16 width, s16 height)
+void LibDisplay::configure_screen(s32 index, u8 enabled, u8 from_own_buffer, u8 circuit1, u8 circuit2, u8 reserve_vram, u8 field, s16 pixel_format, s16 width, s16 height)
 {
     if (resident_get_system()->progressive && circuit2)
     {
@@ -1317,10 +1293,10 @@ void LibCameraContext::configure_screen(s32 index, u8 enabled, u8 unk3, u8 circu
     screens[index].unkA51 = 0;
     screens[index].unkA57 = 0;
     screens[index].enabled = enabled;
-    screens[index].unkA53 = unk3;
+    screens[index].from_own_buffer = from_own_buffer;
     screens[index].circuit1 = circuit1;
     screens[index].circuit2 = circuit2;
-    screens[index].unkA56 = unk6;
+    screens[index].reserve_vram = reserve_vram;
     screens[index].pixel_format = pixel_format;
     screens[index].width = width;
     screens[index].height = height;
@@ -1332,7 +1308,7 @@ void LibCameraContext::configure_screen(s32 index, u8 enabled, u8 unk3, u8 circu
  *        is scaled and no screen is on circuit 2, send the packets that draw the scaled area.
  * @param field Interlaced field (0 or 1) from GS CSR.
  */
-void LibCameraContext::vblank(s32 field)
+void LibDisplay::vblank(s32 field)
 {
     bool circuit2_screen;
     s32 i;
@@ -1375,14 +1351,14 @@ void LibCameraContext::vblank(s32 field)
             }
         }
 
-        if (!unk3E6B && unk3E6A && packet_queue != 0 && !circuit2_screen && !func_004DBD80(packet_queue) && packet_queue->enabled)
+        if (!unk3E6B && unk3E6A && packet_queue != 0 && !circuit2_screen && !packet_queue->has_pending_packets() && packet_queue->enabled)
         {
-            func_004DC4F0(packet_queue, 4, 0, &buffers[1], 0, 0);
-            func_004DC4F0(packet_queue, 2, 0, packets[packet_set][field] + 0x40, packet_sizes[packet_set][field], 0);
+            packet_queue->enqueue(LIB_PACKET_SEND_TAGGED, 0, &buffers[1], 0, 0);
+            packet_queue->enqueue(LIB_PACKET_SEND, 0, packets[packet_set][field] + 0x40, packet_sizes[packet_set][field], 0);
 
             if (unk3E48)
             {
-                func_004DC4F0(packet_queue, 2, 0, unk3E34, unk3E3C, 0);
+                packet_queue->enqueue(LIB_PACKET_SEND, 0, unk3E34, unk3E3C, 0);
             }
 
             if (unk3E30 == 2)
@@ -1432,7 +1408,7 @@ static inline bool lib_screen_off_field(const LibDisplayScreen* screen, s32 fiel
  * @param frame Render iteration.
  * @param queue Packet queue the frame's packets go to.
  */
-void LibCameraContext::flip(s32 frame, LibPacketQueue* queue)
+void LibDisplay::flip(s32 frame, LibPacketQueue* queue)
 {
     s32 field;
 
@@ -1451,8 +1427,8 @@ void LibCameraContext::flip(s32 frame, LibPacketQueue* queue)
 
         if (unk3E67)
         {
-            func_004DC4F0(queue, 4, 0, &buffers[1], 0, 0);
-            func_004DC4F0(queue, 2, 0, packets[packet_set][field] + 0x40, packet_sizes[packet_set][field], 0);
+            queue->enqueue(LIB_PACKET_SEND_TAGGED, 0, &buffers[1], 0, 0);
+            queue->enqueue(LIB_PACKET_SEND, 0, packets[packet_set][field] + 0x40, packet_sizes[packet_set][field], 0);
 
             if (unk3E78)
             {
@@ -1460,13 +1436,13 @@ void LibCameraContext::flip(s32 frame, LibPacketQueue* queue)
                 {
                     s32 slot = field + i * 2 + 6;
 
-                    func_004DC4F0(queue, 2, 0, packets[unk3E7A][slot] + 0x40, packet_sizes[unk3E7A][slot], 0);
+                    queue->enqueue(LIB_PACKET_SEND, 0, packets[unk3E7A][slot] + 0x40, packet_sizes[unk3E7A][slot], 0);
                 }
             }
 
             if (unk3E48)
             {
-                func_004DC4F0(queue, 2, 0, unk3E34, unk3E3C, 0);
+                queue->enqueue(LIB_PACKET_SEND, 0, unk3E34, unk3E3C, 0);
             }
         }
 
@@ -1485,8 +1461,8 @@ void LibCameraContext::flip(s32 frame, LibPacketQueue* queue)
             {
                 if (screens[i].enabled && screens[i].circuit2 && lib_screen_off_field(&screens[i], field))
                 {
-                    func_004DC4F0(queue, 4, 0, &screens[i].buffers[0], 0, 0);
-                    func_004DC4F0(queue, 2, 0, packets[packet_set][i + 2] + 0x40, packet_sizes[packet_set][i + 2], 0);
+                    queue->enqueue(LIB_PACKET_SEND_TAGGED, 0, &screens[i].buffers[0], 0, 0);
+                    queue->enqueue(LIB_PACKET_SEND, 0, packets[packet_set][i + 2] + 0x40, packet_sizes[packet_set][i + 2], 0);
 
                     if (unk3E78)
                     {
@@ -1494,13 +1470,13 @@ void LibCameraContext::flip(s32 frame, LibPacketQueue* queue)
                         {
                             s32 slot = (field ^ 1) + j * 2 + 6;
 
-                            func_004DC4F0(queue, 2, 0, packets[unk3E7A][slot] + 0x40, packet_sizes[unk3E7A][slot], 0);
+                            queue->enqueue(LIB_PACKET_SEND, 0, packets[unk3E7A][slot] + 0x40, packet_sizes[unk3E7A][slot], 0);
                         }
                     }
 
                     if (unk3E48)
                     {
-                        func_004DC4F0(queue, 2, 0, unk3E34, unk3E3C, 0);
+                        queue->enqueue(LIB_PACKET_SEND, 0, unk3E34, unk3E3C, 0);
                     }
 
                     screens[i].unkA57 = 1;
@@ -1545,7 +1521,7 @@ void LibCameraContext::flip(s32 frame, LibPacketQueue* queue)
             }
         }
 
-        func_004DC4F0(queue, 4, 0, &buffers[0], 0, 0);
+        queue->enqueue(LIB_PACKET_SEND_TAGGED, 0, &buffers[0], 0, 0);
         current_buffer = 0;
 
         for (s32 i = 0; i < LIB_DISPLAY_SCREEN_COUNT; i++)
@@ -1685,7 +1661,7 @@ void LibCameraContext::flip(s32 frame, LibPacketQueue* queue)
  * @param field Interlaced field whose list is sent.
  * @param per_screen Put back the environments of the field's circuit-2 screens instead of buffers[1]'s.
  */
-void LibCameraContext::send_packet_list(s32 field, bool per_screen)
+void LibDisplay::send_packet_list(s32 field, bool per_screen)
 {
     s32 list = send_list_set * 2 + field;
     s32 count;
@@ -1707,7 +1683,7 @@ void LibCameraContext::send_packet_list(s32 field, bool per_screen)
         {
             if (!alternate)
             {
-                func_004DC4F0(packet_queue, 2, 0, environments, sizeof(LibDrawEnvironment) / sizeof(unsigned __int128), 0);
+                packet_queue->enqueue(LIB_PACKET_SEND, 0, environments, sizeof(LibDrawEnvironment) / sizeof(unsigned __int128), 0);
                 alternate = true;
             }
         }
@@ -1719,28 +1695,28 @@ void LibCameraContext::send_packet_list(s32 field, bool per_screen)
                 {
                     if (screens[j].enabled && screens[j].circuit2 && screens[j].field == field)
                     {
-                        func_004DC4F0(packet_queue, 4, 0, &screens[j].buffers[0], 0, 0);
+                        packet_queue->enqueue(LIB_PACKET_SEND_TAGGED, 0, &screens[j].buffers[0], 0, 0);
                     }
                 }
             }
             else
             {
-                func_004DC4F0(packet_queue, 4, 0, &buffers[1], 0, 0);
+                packet_queue->enqueue(LIB_PACKET_SEND_TAGGED, 0, &buffers[1], 0, 0);
             }
 
             alternate = false;
         }
 
-        func_004DC4F0(packet_queue, 2, 0, list_packets[list][i], list_sizes[list][i], 0);
+        packet_queue->enqueue(LIB_PACKET_SEND, 0, list_packets[list][i], list_sizes[list][i], 0);
     }
 }
 
 /** @brief Send the ready packet, once, if there is one and a packet queue to send it to. */
-void LibCameraContext::send_ready_packet()
+void LibDisplay::send_ready_packet()
 {
     if (packet_queue != 0 && ready_sizes[ready_index] != 0 && ready_packets[ready_index] != 0)
     {
-        func_004DC4F0(packet_queue, 2, 0, ready_packets[ready_index], ready_sizes[ready_index], 0);
+        packet_queue->enqueue(LIB_PACKET_SEND, 0, ready_packets[ready_index], ready_sizes[ready_index], 0);
         ready_packets[ready_index] = 0;
     }
 }
@@ -1753,7 +1729,7 @@ void LibCameraContext::send_ready_packet()
  * @param width Width in pixels.
  * @param height Height in pixels.
  */
-void LibCameraContext::set_screen_view(s32 index, s32 x, s32 y, s32 width, s32 height)
+void LibDisplay::set_screen_view(s32 index, s32 x, s32 y, s32 width, s32 height)
 {
     screens[index].view_x = x;
     screens[index].view_y = y;
@@ -1762,7 +1738,7 @@ void LibCameraContext::set_screen_view(s32 index, s32 x, s32 y, s32 width, s32 h
 }
 
 /** @brief Build the packets that draw the scaled draw area onto each screen. */
-void LibCameraContext::build_scaled_packets()
+void LibDisplay::build_scaled_packets()
 {
     s32 set = packet_set ^ 1;
     u32 depth_mask = 0xFFFF;
@@ -1778,9 +1754,8 @@ void LibCameraContext::build_scaled_packets()
 
     for (s32 i = 0; i < 2; i++)
     {
-        packet_sizes[set][i] = func_004DEA70(
-            this, packets[set][i] + 0x40, i != 0, buffers[0].environment.context2.frame.base_pointer,
-            display_area.unk10, display_area.width, display_area.height, display_area.base_width,
+        packet_sizes[set][i] = func_004DEA70(packets[set][i] + 0x40, i != 0, buffers[0].environment.context2.frame.base_pointer,
+            display_area.pixel_format, display_area.width, display_area.height, display_area.base_width,
             display_area.base_height, depth_mask, blend_enabled, (s32)(128.0f * blend_alpha), 0, 0, 0, 1, 0, 0, -1, -1);
     }
 
@@ -1795,19 +1770,17 @@ void LibCameraContext::build_scaled_packets()
 
         u8* packet = packets[set][i + 2] + 0x40;
 
-        if (screen->unkA53)
+        if (screen->from_own_buffer)
         {
-            packet_sizes[set][i + 2] = func_004DEA70(
-                this, packet, screen->field,
+            packet_sizes[set][i + 2] = func_004DEA70(packet, screen->field,
                 screen->buffers[1].environment.context2.frame.base_pointer, screen->pixel_format, screen->view_width,
                 screen->view_height, screen->width, screen->height, depth_mask, blend_enabled,
                 (s32)(128.0f * blend_alpha), 0, 0, 0, 1, 0, 0, -1, -1);
         }
         else
         {
-            packet_sizes[set][i + 2] = func_004DEA70(
-                this, packet, screen->field, buffers[0].environment.context2.frame.base_pointer,
-                display_area.unk10, screen->view_width, screen->view_height, screen->width, screen->height,
+            packet_sizes[set][i + 2] = func_004DEA70(packet, screen->field, buffers[0].environment.context2.frame.base_pointer,
+                display_area.pixel_format, screen->view_width, screen->view_height, screen->width, screen->height,
                 depth_mask, blend_enabled, (s32)(128.0f * blend_alpha), 0, 0, 0, 1, 0, 0, -1, -1);
         }
     }
@@ -1837,24 +1810,20 @@ struct LibAlphaFillTail
     GsRegisterValue depth_buffer;
 };
 
-extern "C" u32 func_004DF270(LibCameraContext* display, LibAlphaFillHead* head, s32 width, s32 height, s32 alpha,
-                             u32 depth);
-
 /**
  * @brief Build the display effect's packet in the next effect buffer: for each level, an alpha fill and a copy of the
  * frame offset around a circle, a first pass and an optional second pass with its own depths.
- * @param display Display.
  */
-extern "C" void func_004DE500(LibCameraContext* display)
+void LibDisplay::func_004DE500()
 {
-    if (!display->effect_enabled && display->effect_level != 0)
+    if (!effect_enabled && effect_level != 0)
     {
         return;
     }
 
-    display->unk3CB0 ^= 1;
-    display->unk3C90[display->unk3CB0] = 0;
-    u8* packet = display->effect_buffers[display->unk3CB0];
+    unk3CB0 ^= 1;
+    unk3C90[unk3CB0] = 0;
+    u8* packet = effect_buffers[unk3CB0];
 
     if (packet == 0)
     {
@@ -1864,87 +1833,87 @@ extern "C" void func_004DE500(LibCameraContext* display)
     u32 size = 0;
     u32 depth_mask = 0xFFFF;
 
-    if (display->display_area.depth_format == GS_PSMZ32)
+    if (display_area.depth_format == GS_PSMZ32)
     {
         depth_mask = 0xFFFFFFFF;
     }
-    else if (display->display_area.depth_format == GS_PSMZ24)
+    else if (display_area.depth_format == GS_PSMZ24)
     {
         depth_mask = 0xFFFFFF;
     }
 
-    if (display->effect_first_flag)
+    if (effect_first_flag)
     {
-        u32 count = func_004DF270(display, reinterpret_cast<LibAlphaFillHead*>(packet), display->display_area.width,
-                                  display->display_area.height, 0, depth_mask);
+        u32 count = func_004DF270(reinterpret_cast<LibAlphaFillHead*>(packet), display_area.width,
+                                  display_area.height, 0, depth_mask);
         packet += count * 16;
         size += count;
     }
 
-    for (s32 i = 0; i < display->effect_level; i++)
+    for (s32 i = 0; i < effect_level; i++)
     {
-        float radius = display->effect_first_scale +
-            i * (display->effect_second_scale - display->effect_first_scale) / (display->effect_level - 1);
+        float radius = effect_first_scale +
+            i * (effect_second_scale - effect_first_scale) / (effect_level - 1);
         float angle = TWO_PI * i;
-        s32 x = radius * (16.0f * cosf_guess(angle / display->effect_level));
-        s32 y = radius * (16.0f * sinf_guess(angle / display->effect_level));
+        s32 x = radius * (16.0f * cosf(angle / effect_level));
+        s32 y = radius * (16.0f * sinf(angle / effect_level));
         u32 count;
 
-        if (display->effect_first_flag)
+        if (effect_first_flag)
         {
-            count = func_004DF270(display, reinterpret_cast<LibAlphaFillHead*>(packet), display->display_area.width,
-                                  display->display_area.height, i + 0x40, display->effect_first_depths[i]);
+            count = func_004DF270(reinterpret_cast<LibAlphaFillHead*>(packet), display_area.width,
+                                  display_area.height, i + 0x40, effect_first_depths[i]);
             packet += count * 16;
             size += count;
-            count = func_004DEA70(display, packet, 0, display->buffers[0].environment.context2.frame.base_pointer,
-                                  display->display_area.unk10, display->display_area.width, display->display_area.height,
-                                  display->display_area.width, display->display_area.height,
-                                  display->effect_first_depths[i], 1, 0x80, x, y, i + 0x40,
-                                  i == display->effect_level - 1 && !display->effect_second_flag, 0, 0, -1, -1);
+            count = func_004DEA70(packet, 0, buffers[0].environment.context2.frame.base_pointer,
+                                  display_area.pixel_format, display_area.width, display_area.height,
+                                  display_area.width, display_area.height,
+                                  effect_first_depths[i], 1, 0x80, x, y, i + 0x40,
+                                  i == effect_level - 1 && !effect_second_flag, 0, 0, -1, -1);
         }
         else
         {
-            count = func_004DEA70(display, packet, 0, display->buffers[0].environment.context2.frame.base_pointer,
-                                  display->display_area.unk10, display->display_area.width, display->display_area.height,
-                                  display->display_area.width, display->display_area.height,
-                                  display->effect_first_depths[i], 1, 0x40, x, y, 0,
-                                  i == display->effect_level - 1 && !display->effect_second_flag, 0, 0, -1, -1);
+            count = func_004DEA70(packet, 0, buffers[0].environment.context2.frame.base_pointer,
+                                  display_area.pixel_format, display_area.width, display_area.height,
+                                  display_area.width, display_area.height,
+                                  effect_first_depths[i], 1, 0x40, x, y, 0,
+                                  i == effect_level - 1 && !effect_second_flag, 0, 0, -1, -1);
         }
 
         packet += count * 16;
         size += count;
     }
 
-    if (display->effect_second_flag)
+    if (effect_second_flag)
     {
-        u32 count = func_004DF270(display, reinterpret_cast<LibAlphaFillHead*>(packet), display->display_area.width,
-                                  display->display_area.height, 0x80, display->effect_mask);
+        u32 count = func_004DF270(reinterpret_cast<LibAlphaFillHead*>(packet), display_area.width,
+                                  display_area.height, 0x80, effect_mask);
         packet += count * 16;
         size += count;
         float alpha = 0.75f;
 
-        for (s32 i = 0; i < display->effect_level; i++)
+        for (s32 i = 0; i < effect_level; i++)
         {
-            float radius = display->effect_first_scale +
-                i * (display->effect_second_scale - display->effect_first_scale) / (display->effect_level - 1);
+            float radius = effect_first_scale +
+                i * (effect_second_scale - effect_first_scale) / (effect_level - 1);
             float angle = TWO_PI * i;
-            s32 x = radius * (24.0f * lib_cosine_degree9(angle / display->effect_level));
-            s32 y = radius * (24.0f * lib_sine_degree9(angle / display->effect_level));
-            count = func_004DF270(display, reinterpret_cast<LibAlphaFillHead*>(packet), display->display_area.width,
-                                  display->display_area.height, 0, display->effect_second_depths[i]);
+            s32 x = radius * (24.0f * lib_cosine_degree9(angle / effect_level));
+            s32 y = radius * (24.0f * lib_sine_degree9(angle / effect_level));
+            count = func_004DF270(reinterpret_cast<LibAlphaFillHead*>(packet), display_area.width,
+                                  display_area.height, 0, effect_second_depths[i]);
             packet += count * 16;
             size += count;
-            count = func_004DEA70(display, packet, 0, display->buffers[0].environment.context2.frame.base_pointer,
-                                  display->display_area.unk10, display->display_area.width, display->display_area.height,
-                                  display->display_area.width, display->display_area.height, depth_mask, 1,
-                                  (s32)(128.0f * alpha), x, y, 1, i == display->effect_level - 1 ? 1 : 0, 0, 0, -1, -1);
+            count = func_004DEA70(packet, 0, buffers[0].environment.context2.frame.base_pointer,
+                                  display_area.pixel_format, display_area.width, display_area.height,
+                                  display_area.width, display_area.height, depth_mask, 1,
+                                  (s32)(128.0f * alpha), x, y, 1, i == effect_level - 1 ? 1 : 0, 0, 0, -1, -1);
             packet += count * 16;
             size += count;
         }
     }
 
-    display->unk3CA8[display->unk3CB0] = display->effect_buffers[display->unk3CB0];
-    display->unk3C90[display->unk3CB0] = size;
+    unk3CA8[unk3CB0] = effect_buffers[unk3CB0];
+    unk3C90[unk3CB0] = size;
     FlushCache(0);
 }
 
@@ -1975,7 +1944,6 @@ struct LibCopyRectHead
 /**
  * @brief Build a packet that draws a rectangle of one of the display's buffers back into it as 32-pixel textured
  * sprite strips, scaled from the buffer size to the draw size, optionally offset and alpha blended.
- * @param display Display.
  * @param packet Packet to fill.
  * @param field Interlaced field the packet draws.
  * @param frame_base Frame buffer page.
@@ -1987,19 +1955,19 @@ struct LibCopyRectHead
  * @param depth_mask Depth the sprites are drawn at.
  * @param blend Nonzero to blend with the texture's alpha.
  * @param alpha Blend alpha, 0x80 for one.
- * @param unk12 Horizontal offset in 1/16 pixels.
- * @param unk13 Vertical offset in 1/16 pixels, halved.
- * @param unk14 Alpha test reference, or zero for no alpha test.
- * @param unk15 Nonzero to end the packet with an EOP tag.
+ * @param offset_x Horizontal offset in 1/16 pixels.
+ * @param offset_y Vertical offset in 1/16 pixels, halved.
+ * @param alpha_reference Alpha test reference, or zero for no alpha test.
+ * @param end_packet Nonzero to end the packet with an EOP tag.
  * @param x Rectangle left edge.
  * @param y Rectangle top edge.
  * @param rect_width Rectangle width, or -1 for the draw width.
  * @param rect_height Rectangle height, or -1 for the draw height.
  * @return Packet size in quadwords.
  */
-extern "C" u32 func_004DEA70(LibCameraContext* display, u8* packet, u8 field, u32 frame_base, s16 pixel_format, s16 width,
-                             s16 height, s16 base_width, s16 base_height, u32 depth_mask, u8 blend, s32 alpha, s32 unk12,
-                             s32 unk13, s32 unk14, u8 unk15, s32 x, s32 y, s32 rect_width, s32 rect_height)
+u32 LibDisplay::func_004DEA70(u8* packet, u8 field, u32 frame_base, s16 pixel_format, s16 width, s16 height, s16 base_width, s16 base_height,
+                                    u32 depth_mask, u8 blend, s32 alpha, s32 offset_x, s32 offset_y, s32 alpha_reference, u8 end_packet, s32 x, s32 y, s32 rect_width,
+                                    s32 rect_height)
 {
     u64* cursor = reinterpret_cast<u64*>(packet);
 
@@ -2026,18 +1994,18 @@ extern "C" u32 func_004DEA70(LibCameraContext* display, u8* packet, u8 field, u3
     head->setup_tag.fields.register0 = GIF_REGISTER_AD;
     head->frame_alpha.data = 0;
     head->frame_alpha.address = GS_REGISTER_FBA_2;
-    head->texture1.data = display->display_area.unk17 ? (u64)0x61 : (u64)1;
+    head->texture1.data = display_area.filtered ? (u64)0x61 : (u64)1;
     head->texture1.address = GS_REGISTER_TEX1_2;
     head->clamp.data = 5;
     head->clamp.address = GS_REGISTER_CLAMP_2;
     head->alpha.data = GS_ALPHA_NORMAL;
     head->alpha.address = GS_REGISTER_ALPHA_2;
-    head->depth_buffer.data = *reinterpret_cast<const u32*>(&display->buffers[0].environment.context1.depth_buffer) | ((u64)1 << 32);
+    head->depth_buffer.data = *reinterpret_cast<const u32*>(&buffers[0].environment.context1.depth_buffer) | ((u64)1 << 32);
     head->depth_buffer.address = GS_REGISTER_ZBUF_2;
 
-    if (unk14 != 0)
+    if (alpha_reference != 0)
     {
-        head->test.data = (s32)(unk14 << 4 | 0x5000B);
+        head->test.data = (s32)(alpha_reference << 4 | 0x5000B);
         head->test.address = GS_REGISTER_TEST_2;
         cursor += sizeof(LibCopyRectHead) / sizeof(u64);
     }
@@ -2051,7 +2019,7 @@ extern "C" u32 func_004DEA70(LibCameraContext* display, u8* packet, u8 field, u3
     *cursor++ = (s32)((blend ? 0x40 : 0) | 0x316);
     *cursor++ = GS_REGISTER_PRIM;
 
-    if (blend && unk14 == 0)
+    if (blend && alpha_reference == 0)
     {
         *cursor++ = (s32)(format << 20 | (texture_base | (width / 64) << 14) | 10 << 26) | GS_TEX0_TH(10);
     }
@@ -2067,9 +2035,9 @@ extern "C" u32 func_004DEA70(LibCameraContext* display, u8* packet, u8 field, u3
     *cursor++ = GS_REGISTER_RGBAQ;
     s32 field_offset = field * 8 * height / base_height;
     s32 left = GS_COORDINATE_CENTRE - (base_width >> 1);
-    float position = (left << 4) + unk12;
+    float position = (left << 4) + offset_x;
     s32 top = GS_COORDINATE_CENTRE - (base_height >> 1);
-    top = (top << 4) + unk13 / 2;
+    top = (top << 4) + offset_y / 2;
     GsGifTag* tag = reinterpret_cast<GsGifTag*>(cursor);
     tag->tag = strips | GIF_TAG_NREG(4) | GIF_TAG_FLG_REGLIST;
     tag->registers = 0;
@@ -2079,7 +2047,7 @@ extern "C" u32 func_004DEA70(LibCameraContext* display, u8* packet, u8 field, u3
     tag->fields.register3 = GIF_REGISTER_XYZ2;
     cursor += 2;
 
-    if (unk12 != 0 || unk13 != 0)
+    if (offset_x != 0 || offset_y != 0)
     {
         for (s32 i = 0; i < strips; i++)
         {
@@ -2140,7 +2108,7 @@ extern "C" u32 func_004DEA70(LibCameraContext* display, u8* packet, u8 field, u3
     *cursor++ = 0x5000B;
     *cursor++ = GS_REGISTER_TEST_2;
 
-    if (unk15)
+    if (end_packet)
     {
         *cursor++ = GIF_TAG_EOP;
         *cursor++ = 0;
@@ -2152,7 +2120,6 @@ extern "C" u32 func_004DEA70(LibCameraContext* display, u8* packet, u8 field, u3
 /**
  * @brief Build a packet that writes an alpha value into the frame buffer wherever the depth test against a depth
  * passes, with sprites 64 pixels wide over a centred area. Only the alpha channel and no depth are written.
- * @param display Display whose first buffer's frame and depth buffer context 2 uses.
  * @param head Packet to build.
  * @param width Area width in pixels.
  * @param height Area height in pixels.
@@ -2160,22 +2127,21 @@ extern "C" u32 func_004DEA70(LibCameraContext* display, u8* packet, u8 field, u3
  * @param depth Depth the sprites are drawn at.
  * @return Packet size in quadwords.
  */
-extern "C" u32 func_004DF270(LibCameraContext* display, LibAlphaFillHead* head, s32 width, s32 height, s32 alpha,
-                             u32 depth)
+u32 LibDisplay::func_004DF270(LibAlphaFillHead* head, s32 width, s32 height, s32 alpha, u32 depth)
 {
     u64* vertex = reinterpret_cast<u64*>(head);
     head->setup_tag.tag = GIF_TAG_NREG(1) | 6;
     head->setup_tag.registers = 0;
     head->setup_tag.fields.register0 = GIF_REGISTER_AD;
     head->frame.data =
-        *reinterpret_cast<const u64*>(&display->buffers[0].environment.context1.frame) | ((u64)0xFFFFFF << 32);
+        *reinterpret_cast<const u64*>(&buffers[0].environment.context1.frame) | ((u64)0xFFFFFF << 32);
     head->frame.address = GS_REGISTER_FRAME_2;
     head->frame_alpha.data = 0;
     head->frame_alpha.address = GS_REGISTER_FBA_2;
     head->test.data = 0x50000;
     head->test.address = GS_REGISTER_TEST_2;
     head->depth_buffer.data =
-        *reinterpret_cast<const u32*>(&display->buffers[0].environment.context1.depth_buffer) | ((u64)1 << 32);
+        *reinterpret_cast<const u32*>(&buffers[0].environment.context1.depth_buffer) | ((u64)1 << 32);
     head->depth_buffer.address = GS_REGISTER_ZBUF_2;
     head->primitive.data = 0x206;
     head->primitive.address = GS_REGISTER_PRIM;
@@ -2200,9 +2166,9 @@ extern "C" u32 func_004DF270(LibCameraContext* display, LibAlphaFillHead* head, 
     tail->tag.tag = GIF_TAG_NREG(1) | 2;
     tail->tag.registers = 0;
     tail->tag.fields.register0 = GIF_REGISTER_AD;
-    tail->frame.data = *reinterpret_cast<const u64*>(&display->buffers[0].environment.context1.frame);
+    tail->frame.data = *reinterpret_cast<const u64*>(&buffers[0].environment.context1.frame);
     tail->frame.address = GS_REGISTER_FRAME_2;
-    tail->depth_buffer.data = *reinterpret_cast<const u32*>(&display->buffers[0].environment.context1.depth_buffer);
+    tail->depth_buffer.data = *reinterpret_cast<const u32*>(&buffers[0].environment.context1.depth_buffer);
     tail->depth_buffer.address = GS_REGISTER_ZBUF_2;
     return (u32)((u8*)(tail + 1) - (u8*)head) >> 4;
 }
@@ -2214,7 +2180,7 @@ extern "C" u32 func_004DF270(LibCameraContext* display, LibAlphaFillHead* head, 
  * @param blue Blue component.
  * @param alpha Alpha component.
  */
-void LibCameraContext::set_clear_color(u8 red, u8 green, u8 blue, u8 alpha)
+void LibDisplay::set_clear_color(u8 red, u8 green, u8 blue, u8 alpha)
 {
     s32 width = buffers[0].environment.context1.scissor.x1 + 1;
     s32 height = buffers[0].environment.context1.scissor.y1 + 1;
@@ -2237,7 +2203,7 @@ void LibCameraContext::set_clear_color(u8 red, u8 green, u8 blue, u8 alpha)
  * @param depth_test Depth test method; 0 for no depth buffer.
  * @param depth_format Depth buffer pixel format.
  */
-void LibCameraContext::configure_buffers(s16 pixel_format, s16 width, s16 height, s16 depth_test, s16 depth_format)
+void LibDisplay::configure_buffers(s16 pixel_format, s16 width, s16 height, s16 depth_test, s16 depth_format)
 {
     s16 y;
     s32 fields;
@@ -2268,17 +2234,17 @@ void LibCameraContext::configure_buffers(s16 pixel_format, s16 width, s16 height
     display_area.depth_test = depth_test;
     display_area.depth_format = depth_format;
 
-    if (display_area.unk10 == -1)
+    if (display_area.pixel_format == -1)
     {
-        display_area.unk10 = pixel_format;
+        display_area.pixel_format = pixel_format;
     }
 
     resize_display_area();
 
     if (display_area.scaled)
     {
-        sceGsSetDefDrawEnv(&buffers[0].environment.context1, display_area.unk10, display_area.width, display_area.height, depth_test, depth_format);
-        sceGsSetDefDrawEnv2(&buffers[0].environment.context2, display_area.unk10, display_area.width, display_area.height, depth_test, depth_format);
+        sceGsSetDefDrawEnv(&buffers[0].environment.context1, display_area.pixel_format, display_area.width, display_area.height, depth_test, depth_format);
+        sceGsSetDefDrawEnv2(&buffers[0].environment.context2, display_area.pixel_format, display_area.width, display_area.height, depth_test, depth_format);
     }
     else
     {
@@ -2296,7 +2262,7 @@ void LibCameraContext::configure_buffers(s16 pixel_format, s16 width, s16 height
         buffers[1].environment.context1.depth_buffer.base_pointer = buffers[1].environment.context2.depth_buffer.base_pointer =
             buffers[0].environment.context1.depth_buffer.base_pointer = buffers[0].environment.context2.depth_buffer.base_pointer = vram_base_page;
         // TODO: This is overwritten before anything reads it, but the target still tests the area's format here.
-        depth_bytes = display_area.unk10 == GS_PSMCT16 || display_area.unk10 == GS_PSMCT16S ? 2 : 4;
+        depth_bytes = display_area.pixel_format == GS_PSMCT16 || display_area.pixel_format == GS_PSMCT16S ? 2 : 4;
     }
     else
     {
@@ -2321,7 +2287,7 @@ void LibCameraContext::configure_buffers(s16 pixel_format, s16 width, s16 height
         depth_buffer_pages = pages;
 
         vram_free_page = vram_base_page + depth_buffer_pages + lib_buffer_pages(pixel_format, width, field_height) +
-                         lib_buffer_pages(display_area.unk10, display_area.width, display_area.height);
+                         lib_buffer_pages(display_area.pixel_format, display_area.width, display_area.height);
 
         for (i = 0; i < LIB_DISPLAY_SCREEN_COUNT; i++)
         {
@@ -2347,7 +2313,7 @@ void LibCameraContext::configure_buffers(s16 pixel_format, s16 width, s16 height
                 screens[i].buffers[1].environment.context1.frame.base_pointer = screens[i].buffers[1].environment.context2.frame.base_pointer =
                     vram_base_page + depth_buffer_pages + lib_buffer_pages(pixel_format, width, height);
 
-                if (screens[i].unkA56)
+                if (screens[i].reserve_vram)
                 {
                     vram_free_page += lib_buffer_pages(screens[i].pixel_format, screens[i].width, screens[i].height);
                 }
@@ -2391,7 +2357,7 @@ void LibCameraContext::configure_buffers(s16 pixel_format, s16 width, s16 height
  * @param display Camera context.
  * @param alpha Alpha from zero to one.
  */
-extern "C" void func_004E02C0(LibCameraContext* display, float alpha)
+void lib_display_set_output_alpha(LibDisplay* display, float alpha)
 {
     s32 value = (s32)(255.0f * alpha);
 
@@ -2424,7 +2390,7 @@ extern "C" void func_004E02C0(LibCameraContext* display, float alpha)
  * @param width Frame width in pixels.
  * @param height Frame height in pixels.
  */
-void LibCameraContext::configure_display(s16 pixel_format, s16 width, s16 height)
+void LibDisplay::configure_display(s16 pixel_format, s16 width, s16 height)
 {
     s16 y;
     s32 i;
@@ -2488,7 +2454,7 @@ void LibCameraContext::configure_display(s16 pixel_format, s16 width, s16 height
  * @brief Set up the display's GIF tags and default state, size the draw area and allocate its buffers.
  * @param frame_buffer_count Frame buffers the display cycles through.
  */
-void LibCameraContext::initialize(s32 frame_buffer_count)
+void LibDisplay::initialize(s32 frame_buffer_count)
 {
     s32 i;
 
@@ -2520,14 +2486,14 @@ void LibCameraContext::initialize(s32 frame_buffer_count)
 
 /**
  * @brief Set the draw area's scale and resize it. A scaled display draws its second buffer's environment on its own.
- * @param unk3C77 Stored at 0x3C77.
+ * @param filtered Nonzero to copy the scaled area back with bilinear filtering.
  * @param scale_x Horizontal scale.
  * @param scale_y Vertical scale.
- * @param unk3C70 Stored at 0x3C70.
+ * @param pixel_format Pixel format of the scaled area.
  */
-void LibCameraContext::set_scale(u8 unk3C77, float scale_x, float scale_y, s16 unk3C70)
+void LibDisplay::set_scale(u8 filtered, float scale_x, float scale_y, s16 pixel_format)
 {
-    apply_scale(unk3C77, scale_x, scale_y, unk3C70);
+    apply_scale(filtered, scale_x, scale_y, pixel_format);
 }
 
 /**
@@ -2543,7 +2509,7 @@ static inline void lib_release_allocation(void* allocation)
 }
 
 /** @brief Destroy the display. */
-LibCameraContext::~LibCameraContext()
+LibDisplay::~LibDisplay()
 {
     for (s32 i = 0; i < LIB_DISPLAY_PACKET_COUNT; i++)
     {
@@ -2569,16 +2535,16 @@ LibCameraContext::~LibCameraContext()
 }
 
 /** @brief Initialize the display. */
-LibCameraContext::LibCameraContext()
+LibDisplay::LibDisplay()
 {
-    display_area.unk10 = -1;
+    display_area.pixel_format = -1;
     unk3E6A = 0;
     unk3E6B = 0;
     packet_queue = 0;
 
     for (s32 i = 0; i < LIB_DISPLAY_SCREEN_COUNT; i++)
     {
-        memset_guess(&screens[i], 0, sizeof(LibDisplayScreen));
+        memset(&screens[i], 0, sizeof(LibDisplayScreen));
     }
 
     current_buffer = 0;

@@ -1,18 +1,17 @@
 #include "include_asm.h"
 #include "types.h"
 
-extern "C" void func_003776F0(void* first, void* second, void* third, void* fourth, u32 flags);
+void func_003776F0(void* first, void* second, void* third, void* fourth, u32 flags);
 
-extern "C" void func_0035D2B0(void* object, s32 value);
+void func_0035D2B0(void* object, s32 value);
 
-extern "C" void func_00338840(void* object, s32 value);
+void func_00338840(void* object, s32 value);
 
-extern "C" void func_00335240(void* object, s32 value);
+void func_00335240(void* object, s32 value);
 
-extern "C" void func_0032E520(void* object, s32 value);
+void func_0032E520(void* object, s32 value);
 #include "overlays/3454-00/text_00370690.h"
 
-extern "C" {
 void func_0027E740(void* object);
 
 void func_0027EAF0(void* object);
@@ -106,7 +105,7 @@ void func_003712C0(void* object)
     func_0032E520(object, 0);
 }
 
-extern "C" void func_003712E0(void* object)
+void func_003712E0(void* object)
 {
     func_0032E520(object, 1);
 }
@@ -134,7 +133,7 @@ void func_00371730(void* object)
     func_00335240(object, 0);
 }
 
-extern "C" void func_00371750(void* object)
+void func_00371750(void* object)
 {
     func_00335240(object, 1);
 }
@@ -179,12 +178,12 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_00370690", func_003719
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_00370690", func_00371A00);
 
-extern "C" void func_00371A70(void* object)
+void func_00371A70(void* object)
 {
     func_00338840(object, 2);
 }
 
-extern "C" void func_00371A90(void* object)
+void func_00371A90(void* object)
 {
     func_00338840(object, 5);
 }
@@ -381,7 +380,7 @@ void func_003737F0(void* object)
     func_0035D2B0(object, 0);
 }
 
-extern "C" void func_00373810(void* object)
+void func_00373810(void* object)
 {
     func_0035D2B0(object, 1);
 }
@@ -754,4 +753,3 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_00370690", func_003802
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_00370690", func_00380530);
 
-}

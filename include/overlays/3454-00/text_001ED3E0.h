@@ -3,10 +3,7 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
 void func_001F84D0(u8* object);
-#endif
 
 /** Forward the receiver to func_001F30E0. */
 void func_001F3300(void* object);
@@ -204,9 +201,5 @@ void func_001F5E10(StateF5E10* state);
  * @param state Object containing the fields.
  */
 void func_001F5E60(StateF5E60* state);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

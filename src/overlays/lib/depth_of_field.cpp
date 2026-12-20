@@ -84,16 +84,16 @@ void LibClass174570::build_packet(const void* matrix, void* context)
 {
     if (manager->effect_enabled)
     {
-        LibCameraContext* display = manager->effect_display;
+        LibDisplay* display = manager->effect_display;
         display->ready_index = display->unk3CB0;
         display->ready_packets[display->unk3CB0] = display->unk3CA8[display->unk3CB0];
         display->unk3CA8[display->unk3CB0] = 0;
         display->ready_sizes[display->unk3CB0] = display->unk3C90[display->unk3CB0];
-        unk63 = 1;
+        packet_built = 1;
     }
     else
     {
-        unk63 = 0;
+        packet_built = 0;
     }
 }
 
@@ -113,7 +113,7 @@ s32 func_0044A5E0(void* object)
  * @brief Read back an 8 by 8 depth block at each capture position, then ease the camera's focus depth towards the
  *        nearest-to-far depth found, through the inverse projection.
  */
-void LibClass1745F0::update()
+void LibVramCaptureList::update()
 {
     LibDisplayArea* area = &display->display_area;
     s32 width = display->display_area.width;
@@ -144,7 +144,7 @@ void LibClass1745F0::update()
     }
 
     LibMatrix44Value inverse = camera->projection_matrix;
-    func_004CF1C0(&inverse, &inverse);
+    lib_invert_matrix(&inverse, &inverse);
     vu0_start_microprogram_1f0_vf5_vf8(&inverse);
     u32 farthest = 0;
 
@@ -294,17 +294,17 @@ void LibClass1745F0::update()
         }
     }
 
-    camera->unk3d3 = 0;
-    camera->unk244 = focus;
+    camera->track_focus_distance = 0;
+    camera->focus_distance = focus;
 }
 
-class LibCameraContext;
+class LibDisplay;
 
 /**
  * @brief Destroy the current captures and create new ones, registering each with the renderer.
  * @param count Captures to create.
  */
-void LibClass1745F0::set_capture_count(s32 count)
+void LibVramCaptureList::set_capture_count(s32 count)
 {
     capture_count = count;
     release_captures();
@@ -323,14 +323,14 @@ void LibClass1745F0::set_capture_count(s32 count)
 }
 
 /** @brief Destroy the captures, then queue the object for release. */
-void LibClass1745F0::destroy()
+void LibVramCaptureList::destroy()
 {
     release_captures();
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /** @brief Destroy the captures, then the list object. */
-LibClass1745F0::~LibClass1745F0()
+LibVramCaptureList::~LibVramCaptureList()
 {
     release_captures();
 }
@@ -340,7 +340,7 @@ LibClass1745F0::~LibClass1745F0()
  * @param display Display the captures read from.
  * @param unk78 Object whose transform the update reads.
  */
-LibClass1745F0::LibClass1745F0(LibCameraContext* display, void* unk78)
+LibVramCaptureList::LibVramCaptureList(LibDisplay* display, void* unk78)
 {
     positions[0] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     positions[1] = FieldVec4A(160.0f, 0.0f, 0.0f, 1.0f);
@@ -370,6 +370,6 @@ LibClass1745F0::LibClass1745F0(LibCameraContext* display, void* unk78)
 
 // TODO: The resource widget's destructor inlines its base's, which other modules keep out of line, so the base
 // destructor is only inline in this unit.
-inline ItemCreationClass175110::~ItemCreationClass175110()
+inline LibImageWidget::~LibImageWidget()
 {
 }

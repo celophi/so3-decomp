@@ -2,31 +2,34 @@
 #include "overlays/1070-00/text_002E55F0.h"
 #include "overlays/1070-00/text_002649B0.h"
 #include "overlays/1070-00/text_001E2B40.h"
+#include "overlays/1067-00/list_window.h"
+#include "overlays/1067-00/item_panel.h"
+#include "overlays/1067-00/resource_widgets.h"
 
-extern "C" void func_494D80(void* object);
+void func_494D80(void* object);
 
-extern "C" u8 D_179D40[];
-extern "C" void* D_001B6620;
+extern u8 D_179D40[];
+extern void* D_001B6620;
 
-extern "C" void func_121E80(void* owner, void* object);
+void func_121E80(void* owner, void* object);
 
-extern "C" FieldContextRef* D_001B64B0;
+extern FieldContextRef* D_001B64B0;
 
-extern "C" void func_001E30E0(void* object, float value, s32 first, s32 second);
+void func_001E30E0(void* object, float value, s32 first, s32 second);
 
-extern "C" u8 D_329170[];
+extern u8 D_329170[];
 
-extern "C" void func_001FDB60(void);
+void func_001FDB60(void);
 
-extern "C" void func_001FD9E0(void* object);
+void func_001FD9E0(void* object);
 
-extern "C" void func_462CF0(void);
+void func_462CF0(void);
 
-extern "C" void func_001EEA50(void* object);
+void func_001EEA50(void* object);
 
-extern "C" void func_4EABF0(void);
+void func_4EABF0(void);
 
-extern "C" void func_4D7EB0(void* object);
+void func_4D7EB0(void* object);
 
 /** Partial callback interface with a method at offset 0x10. */
 class FieldCallbackDispatch10Local
@@ -118,7 +121,7 @@ s32 func_002E5890(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E58A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E5910);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __ct__19FieldMenuListWindowFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E59D0);
 
@@ -143,7 +146,7 @@ void func_002E62E0(FieldFloatResetState* object, u8 first, u8 second, u16 third,
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E6310);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E6380);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", set_state__15FieldMenuWindowFUcUs);
 
 void func_002E63D0(FieldByteTargetOwner10* object, u8 value)
 {
@@ -163,9 +166,9 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E67
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E6920);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E69F0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __dt__15FieldMenuWindowFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E6AE0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __ct__15FieldMenuWindowFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E6BA0);
 
@@ -242,7 +245,7 @@ s32 func_002E7E60(void* object)
     return 3;
 }
 
-void func_002E7E70(void* object, s32 enabled)
+void field_queue_window_removal(void* object, s32 enabled)
 {
     if (enabled != 0)
     {
@@ -260,7 +263,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E8E
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E9210);
 
-extern "C" s32 func_002E9550(void* object, u8 value, s32 flags)
+s32 func_002E9550(void* object, u8 value, s32 flags)
 {
     u8* state = (u8*)object;
     state[0x18] = value;
@@ -298,9 +301,9 @@ void func_002E9590(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E95C0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __dt__16FieldMenuManagerFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E9660);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __ct__16FieldMenuManagerFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E9750);
 
@@ -380,31 +383,81 @@ void func_002EBA70(void* object)
 {
 }
 
-s32 func_002EBA80(const FieldBufferSlots* object, s32 index)
+/**
+ * @brief Read the size of an indexed buffer slot.
+ * @param index Slot index, from 0 through 2.
+ * @return The stored buffer size.
+ */
+s32 FieldBufferSlots::get_buffer_slot_size(s32 index) const
 {
-    return object->unk134[index];
+    return buffer_sizes[index];
 }
 
-void* func_002EBA90(const FieldBufferSlots* object, s32 index)
+/**
+ * @brief Read the aligned pointer of an indexed buffer slot.
+ * @param index Slot index, from 0 through 2.
+ * @return The stored aligned buffer pointer.
+ */
+void* FieldBufferSlots::get_aligned_buffer_slot(s32 index) const
 {
-    return object->unk128[index];
+    return aligned_buffers[index];
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EBAA0);
-
-FieldResourceRecord* func_002EBB20(const FieldBufferSlots* object, s32 index)
+/**
+ * @brief Attach an allocation to an empty buffer slot and store its aligned address.
+ * @param allocation Allocation to attach.
+ * @param size Allocation size; must be positive.
+ * @param index Slot index from zero to two.
+ * @return One when attached, or zero when rejected.
+ */
+u8 FieldBufferSlots::attach_buffer_slot(void* allocation, s32 size, s32 index)
 {
     if (index < 0)
     {
         return 0;
     }
 
-    if (object->unk114 == 0)
+    if (index > 2)
     {
         return 0;
     }
 
-    FieldResourceRecord* record = (FieldResourceRecord*)(((u32)object->unk114 + 127) & ~0x7F);
+    if (size <= 0)
+    {
+        return 0;
+    }
+
+    if (buffer_allocations[index] != 0)
+    {
+        return 0;
+    }
+
+    void*& buffer = buffer_allocations[index];
+    buffer_sizes[index] = size;
+    buffer = allocation;
+    aligned_buffers[index] = (void*)(((u32)buffer + 127) & ~0x7F);
+    return 1;
+}
+
+/**
+ * @brief Find an indexed record by following relative offsets in the aligned resource allocation.
+ * @param object Receiver containing the resource allocation.
+ * @param index Zero-based record index.
+ * @return The record header, or null if the allocation or indexed record is absent.
+ */
+FieldResourceRecord* field_find_resource_record(const FieldBufferSlots* object, s32 index)
+{
+    if (index < 0)
+    {
+        return 0;
+    }
+
+    if (object->block_chain_allocation == 0)
+    {
+        return 0;
+    }
+
+    FieldResourceRecord* record = (FieldResourceRecord*)(((u32)object->block_chain_allocation + 127) & ~0x7F);
 
     for (s32 position = 0; ; position++)
     {
@@ -424,37 +477,49 @@ FieldResourceRecord* func_002EBB20(const FieldBufferSlots* object, s32 index)
     return 0;
 }
 
-u8 func_002EBBA0(FieldBufferSlots* object, void* allocation, s32 size)
+/**
+ * @brief Store a size and install the allocation if the size is positive and the slot is empty.
+ * @param allocation Allocation to install.
+ * @param size Allocation size to store.
+ * @return One if the allocation was installed, otherwise zero.
+ */
+u8 FieldBufferSlots::attach_resource_chain(void* allocation, s32 size)
 {
-    object->unk118 = size;
+    block_chain_size = size;
 
-    if (object->unk118 <= 0)
+    if (block_chain_size <= 0)
     {
         return 0;
     }
 
-    if (object->unk114 != 0)
+    if (block_chain_allocation != 0)
     {
         return 0;
     }
 
-    object->unk114 = allocation;
+    block_chain_allocation = allocation;
     return 1;
 }
 
-void* func_002EBBE0(const FieldBufferSlots* object, u8 index)
+void* field_get_aligned_allocation(const FieldBufferSlots* object, u8 index)
 {
     if (index >= 64)
     {
         return 0;
     }
 
-    return (void*)(((u32)object->unk14[index] + 127) & ~0x7F);
+    return (void*)(((u32)object->allocations[index] + 127) & ~0x7F);
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EBC20);
 
-u8 func_002EBCA0(FieldBufferSlots* object, void* allocation, u8 index)
+/**
+ * @brief Install an allocation into an empty table entry.
+ * @param allocation Non-null allocation to install.
+ * @param index Table index, from 0 through 63.
+ * @return One if the allocation was installed, otherwise zero.
+ */
+u8 FieldBufferSlots::attach_allocation(void* allocation, u8 index)
 {
     if (allocation == 0)
     {
@@ -471,12 +536,12 @@ u8 func_002EBCA0(FieldBufferSlots* object, void* allocation, u8 index)
         return 0;
     }
 
-    if (object->unk14[index] != 0)
+    if (allocations[index] != 0)
     {
         return 0;
     }
 
-    object->unk14[index] = allocation;
+    allocations[index] = allocation;
     return 1;
 }
 
@@ -485,9 +550,9 @@ void* func_002EBD10(void)
     return D_329170;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EBD20);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __dt__16FieldBufferSlotsFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EBE90);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __ct__16FieldBufferSlotsFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EBF60);
 
@@ -508,9 +573,60 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EC6
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EC7B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EC8C0);
+/** @brief Drop every listed occluder's renderer occluder, keeping the nodes so it can be rebuilt. */
+void FieldOccluderList::release_occluders()
+{
+    FieldListLinks* link = list_head();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EC930);
+    for (;;)
+    {
+        link = link->next;
+
+        if (list_head() == link)
+        {
+            break;
+        }
+
+        FieldOccluder* current = static_cast<FieldOccluder*>(link);
+
+        if (current->occluder == 0)
+        {
+            continue;
+        }
+
+        lib_object_detach_owner(current->occluder);
+        current->occluder->destroy();
+        current->occluder = 0;
+    }
+}
+
+/**
+ * @brief Detach and release every listed occluder with the given id.
+ * @param id Id to remove.
+ */
+void FieldOccluderList::release_by_id(s32 id)
+{
+    FieldOccluder* node;
+    FieldOccluder* current = static_cast<FieldOccluder*>(list_head()->next);
+
+    for (;;)
+    {
+        node = current;
+
+        if (current == 0 || list_head() == current)
+        {
+            break;
+        }
+
+        current = current->get_next();
+
+        if (id == node->id)
+        {
+            lib_object_detach_owner(node);
+            node->release();
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EC9C0);
 
@@ -557,9 +673,9 @@ void func_002ED110(const void* object, float first, float second)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002ED140);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002ED8B0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __dt__15FieldBevelPanelFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002ED900);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __ct__15FieldBevelPanelFP12LibContainerUc);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002ED960);
 
@@ -600,7 +716,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EE4
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EE540);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EE5A0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", update_transform_matrix__25FieldExtraMatrixTransformFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EE7D0);
 
@@ -632,7 +748,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EF2
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EF360);
 
-extern "C" void* func_002EF540(void* object)
+void* func_002EF540(void* object)
 {
     func_494D80(object);
     *(void**)object = D_179D40;
@@ -700,7 +816,7 @@ struct FieldFlagAt12AC
  * @brief Set the receiver flag at offset 0x12AC and notify func_4EABF0.
  * @param object Receiver whose flag is updated.
  */
-extern "C" void func_002EFB40(FieldFlagAt12AC* object)
+void func_002EFB40(FieldFlagAt12AC* object)
 {
     object->unk12ac_0 = 1;
     func_4EABF0();
@@ -814,7 +930,7 @@ void func_002F2290(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F22C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F2F30);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __as__20FieldTransformMotionFRC20FieldTransformMotion);
 
 void func_002F2FD0(void* object)
 {
@@ -869,7 +985,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F41
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F4250);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F42A0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __dt__16FieldMotionTrackFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F4330);
 
@@ -916,7 +1032,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F4D
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F4EC0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F52B0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __ct__18FieldMotionKeyNodeFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F5300);
 

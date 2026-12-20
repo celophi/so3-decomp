@@ -3,14 +3,12 @@
 
 #include "overlays/lib/indicators.h"
 
-#ifdef __cplusplus
 inline LibListIndicator::~LibListIndicator()
 {
 }
 
-inline ItemCreationClass172600::~ItemCreationClass172600()
+inline LibSelectionBox::~LibSelectionBox()
 {
 }
-#endif
 
 #endif

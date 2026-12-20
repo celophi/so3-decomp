@@ -4,61 +4,11 @@
 #include "types.h"
 #include "overlays/1067-00/camera_commands.h"
 
-#ifdef __cplusplus
-class FieldClass1514D0;
-struct FieldMotion3;
-struct FieldMotion4;
+class FieldCameraMotion;
 struct FieldVec4A;
 struct FieldVec4B;
 class LibCamera;
 class LibLookAtTransform;
-#else
-typedef struct FieldClass1514D0 FieldClass1514D0;
-typedef struct FieldMotion3 FieldMotion3;
-typedef struct FieldMotion4 FieldMotion4;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct FieldVec4B FieldVec4B;
-typedef struct LibCamera LibCamera;
-typedef struct LibLookAtTransform LibLookAtTransform;
-#endif
-
-/** Partial receiver containing float and aligned 16-byte copy fields. */
-typedef struct FieldCopyState
-{
-    u8 pad00[0x94]; float src94;
-    u8 pad98[4]; float dst9C;
-    u8 padA0[0x10]; float srcB0;
-    u8 padB4[4]; float dstB8;
-    u8 padBC[0xC]; float srcC8;
-    u8 padCC[4]; float dstD0;
-    u8 padD4[0x1C]; unsigned __int128 srcF0;
-    u8 pad100[0x10]; unsigned __int128 dst110;
-    u8 pad120[0x20]; unsigned __int128 src140;
-    unsigned __int128 dst150;
-} FieldCopyState;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Copy the receiver's float and aligned vector fields.
- * @param object Receiver to update.
- */
-void func_00209B30(FieldCopyState* object);
-
-/**
- * @brief Set the second motion target and rate, substituting the fallback sentinel.
- * @param object Motion receiver.
- * @param target New value or sentinel.
- * @param duration Duration used for the rate.
- */
-void func_00209C20(FieldMotion3* object, float target, float duration);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /**
  * @brief Start the camera motion's screen offset, or with a zero x stop it and clear the offsets and velocities.
@@ -66,212 +16,278 @@ void func_00209C20(FieldMotion3* object, float target, float duration);
  * @param x Horizontal offset; zero stops the offset.
  * @param y Vertical offset.
  */
-extern "C" void func_002097F0(FieldClass1514D0* motion, float x, float y);
+void start_screen_offset(FieldCameraMotion* motion, float x, float y);
+
+class FieldActor;
 
 /**
- * @brief Turn the camera motion's yaw by an angle, wrapped to [0, 2pi): over a duration, or at once by rebuilding the
- * matrix and placing the camera at the field origin plus its rotated offset.
- * @param object Camera motion.
- * @param angle Angle to add to the yaw.
- * @param duration Time the turn takes; zero or less applies it at once.
+ * Flags of a FieldTransformMotion: which of its values are easing toward a target, and whether the focus follows its
+ * object.
  */
-/**
- * @brief Set the camera motion's yaw, wrapped to [0, 2pi): over a duration, or at once by rebuilding the matrix and
- * placing the camera at the field origin plus its rotated offset.
- * @param object Camera motion.
- * @param angle New yaw.
- * @param duration Time the turn takes; zero or less applies it at once.
- */
-extern "C" void func_0020A470(FieldClass1514D0* object, float angle, float duration);
-
-/**
- * @brief Restore the saved scale, view offsets, field of view and offset, clear the motion flags, turn back to the
- * saved yaw and place the camera at the field camera's position plus its rotated offset.
- * @param object Camera motion.
- */
-extern "C" void func_002099B0(FieldClass1514D0* object);
+enum FieldCameraMotionFlags
+{
+    CAMERA_TURN_EASING = 0x1,
+    CAMERA_ROLL_EASING = 0x2,
+    CAMERA_HEIGHT_EASING = 0x4,
+    CAMERA_DISTANCE_EASING = 0x8,
+    CAMERA_FOLLOWING_TARGET = 0x10,
+    CAMERA_ZOOM_EASING = 0x20,
+    CAMERA_FOV_EASING = 0x40,
+    CAMERA_AIM_TURN = 0x80,
+    CAMERA_RANGE_EASING = 0x100,
+    CAMERA_FOG_EASING = 0x200
+};
 
 /**
- * @brief Measure the camera's look-at target: store the height and ground distance from the camera, and return the
- * heading of the target around the camera.
- * @param object Camera controller; receives the height in unkF0.y and the distance in unkF0.z.
- * @param camera Camera transform.
- * @return Heading in radians, or zero when the camera has no target.
+ * Motion of the field camera, vtable D_1514D0 in main data: an offset from the focus turned by a yaw, with eased
+ * roll, zoom, field of view, near fog and range, a lean after turns and a random sway.
  */
-extern "C" float func_0020A340(FieldClass1514D0* object, LibLookAtTransform* camera);
-
-/**
- * @brief Move the camera behind a followed object: read its position, add the camera offset rotated by its
- *        orientation, then turn toward the camera source and rebuild the yaw quaternion and matrix.
- * @param object Camera controller.
- * @param target Followed object.
- * @param position Receives the camera position.
- */
-extern "C" void func_0020A790(FieldClass1514D0* object, FieldClass152430* target, FieldVec4B* position);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Create the motion's eased-value object unless it already has one.
- * @param motion Motion state.
- * @return One when the motion has the object, zero when it could not be allocated.
- */
-s32 func_002094E0(FieldMotionF0* motion);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/** Motion with scale, orientation and a matrix, vtable D_1514D0 in main data. */
-class FieldClass1514D0 : public FieldClass151460
+class FieldCameraMotion : public FieldTransformMotion
 {
 public:
-    /** @brief Set the default scale, view offset, axes and matrix. */
-    FieldClass1514D0();
+    /** @brief Start with no roll, unit zoom, the default offset behind and above the focus, and no turn or sway. */
+    FieldCameraMotion();
 
     /**
      * @brief Copy the motion state.
      * @param other Motion to copy.
      * @return This motion.
      */
-    FieldClass1514D0& operator=(const FieldClass1514D0& other)
+    FieldCameraMotion& operator=(const FieldCameraMotion& other)
     {
-        FieldClass151460::operator=(other);
-        unk90 = other.unk90;
-        unk94 = other.unk94;
-        unk98 = other.unk98;
-        unk9C = other.unk9C;
-        unkA0 = other.unkA0;
+        FieldTransformMotion::operator=(other);
+        zoom_curve = other.zoom_curve;
+        roll = other.roll;
+        roll_goal = other.roll_goal;
+        saved_roll = other.saved_roll;
+        roll_time = other.roll_time;
         unkA4 = other.unkA4;
-        unkA8 = other.unkA8;
-        unkAC = other.unkAC;
-        unkB0 = other.unkB0;
-        unkB4 = other.unkB4;
-        unkB8 = other.unkB8;
-        unkBC = other.unkBC;
-        unkC0 = other.unkC0;
-        unkC4 = other.unkC4;
-        unkC8 = other.unkC8;
-        unkCC = other.unkCC;
-        unkD0 = other.unkD0;
-        unkD4 = other.unkD4;
-        unkD8 = other.unkD8;
-        unkDC = other.unkDC;
-        unkE0 = other.unkE0;
-        unkE4 = other.unkE4;
-        unkE8 = other.unkE8;
-        unkEC = other.unkEC;
-        unkF0 = other.unkF0;
-        reinterpret_cast<FieldVec4B&>(unk100) = reinterpret_cast<const FieldVec4B&>(other.unk100);
-        unk110 = other.unk110;
-        unk120 = other.unk120;
-        unk124 = other.unk124;
-        unk128 = other.unk128;
+        roll_rate = other.roll_rate;
+        roll_end = other.roll_end;
+        zoom = other.zoom;
+        zoom_goal = other.zoom_goal;
+        saved_zoom = other.saved_zoom;
+        zoom_time = other.zoom_time;
+        zoom_rate = other.zoom_rate;
+        zoom_end = other.zoom_end;
+        fov = other.fov;
+        fov_goal = other.fov_goal;
+        saved_fov = other.saved_fov;
+        fov_time = other.fov_time;
+        fov_rate = other.fov_rate;
+        fov_end = other.fov_end;
+        near_fog = other.near_fog;
+        near_fog_end = other.near_fog_end;
+        near_fog_time = other.near_fog_time;
+        near_fog_rate = other.near_fog_rate;
+        offset = other.offset;
+        reinterpret_cast<FieldVec4B&>(follow_offset) = reinterpret_cast<const FieldVec4B&>(other.follow_offset);
+        saved_offset = other.saved_offset;
+        distance_time = other.distance_time;
+        distance_rate = other.distance_rate;
+        distance_end = other.distance_end;
         unk12C = other.unk12C;
-        unk130 = other.unk130;
-        reinterpret_cast<FieldVec4B&>(unk140) = reinterpret_cast<const FieldVec4B&>(other.unk140);
-        reinterpret_cast<FieldVec4B&>(unk150) = reinterpret_cast<const FieldVec4B&>(other.unk150);
-        reinterpret_cast<FieldVec4C&>(unk160) = reinterpret_cast<const FieldVec4C&>(other.unk160);
-        reinterpret_cast<FieldVec4C&>(unk170) = reinterpret_cast<const FieldVec4C&>(other.unk170);
-        unk180 = other.unk180;
-        unk184 = other.unk184;
-        unk188 = other.unk188;
-        unk18C = other.unk18C;
-        unk190 = other.unk190;
-        unk194 = other.unk194;
-        reinterpret_cast<FieldVec4B&>(unk1A0) = reinterpret_cast<const FieldVec4B&>(other.unk1A0);
-        reinterpret_cast<FieldVec4B&>(unk1B0) = reinterpret_cast<const FieldVec4B&>(other.unk1B0);
-        unk1C0 = other.unk1C0;
-        unk1C4 = other.unk1C4;
-        unk1C8 = other.unk1C8;
-        unk1D0 = other.unk1D0;
+        heading = other.heading;
+        reinterpret_cast<FieldVec4B&>(rotation) = reinterpret_cast<const FieldVec4B&>(other.rotation);
+        reinterpret_cast<FieldVec4B&>(saved_rotation) = reinterpret_cast<const FieldVec4B&>(other.saved_rotation);
+        reinterpret_cast<FieldVec4C&>(turn_start) = reinterpret_cast<const FieldVec4C&>(other.turn_start);
+        reinterpret_cast<FieldVec4C&>(orientation) = reinterpret_cast<const FieldVec4C&>(other.orientation);
+        turn_progress = other.turn_progress;
+        turn_duration = other.turn_duration;
+        range = other.range;
+        range_target = other.range_target;
+        range_time = other.range_time;
+        range_rate = other.range_rate;
+        reinterpret_cast<FieldVec4B&>(sway_target) = reinterpret_cast<const FieldVec4B&>(other.sway_target);
+        reinterpret_cast<FieldVec4B&>(sway_velocity) = reinterpret_cast<const FieldVec4B&>(other.sway_velocity);
+        sway_amplitude = other.sway_amplitude;
+        sway_speed = other.sway_speed;
+        sway_timer = other.sway_timer;
+        yaw_matrix = other.yaw_matrix;
         reinterpret_cast<u8*>(this)[0x210] = reinterpret_cast<const u8*>(&other)[0x210];
         return *this;
     }
 
-    /** @brief Delete the eased-value object, then destroy the base motion. */
-    virtual ~FieldClass1514D0();
+    /** @brief Delete the zoom curve, then destroy the base motion. */
+    virtual ~FieldCameraMotion();
 
     /**
      * @brief Follow a new transform, then refresh the distance to the camera and the sound listener.
      * @param source Transform to follow, or null.
      * @param flags Bit 0 and bit 1 select extra updates.
      */
-    virtual void func_00209160(void* source, u32 flags);
+    virtual void follow_transform(void* source, u32 flags);
 
     /** @brief Update the camera motion. */
-    virtual void func_00208E60();
+    virtual void update_motion();
 
     /** @brief Reset the base motion, then the scale, the turn state and the motion flags. */
-    virtual void func_00208AB0();
+    virtual void reset_motion();
 
     /**
      * @brief Report whether the motion is busy.
-     * @return True while interpolating or while one of the low four motion flags is set.
+     * @return True while interpolating or while the yaw, roll, height or distance is easing.
      */
-    virtual bool func_00208C80() const;
+    virtual bool is_busy() const;
 
-    class FieldObject1573D0* unk90;
-    float unk94;
-    float unk98;
-    float unk9C;
-    float unkA0;
+    /**
+     * @brief Ease the camera offset's height to a target over a duration.
+     * @param target Height to reach, or FLT_MAX for the followed height.
+     * @param duration Time the change takes.
+     */
+    virtual void set_height_target(float target, float duration);
+
+    /**
+     * @brief Ease the camera offset's ground distance to a target over a duration.
+     * @param target Distance to reach, or FLT_MAX for the followed camera's distance.
+     * @param duration Time the change takes.
+     */
+    void set_distance_target(float target, float duration);
+
+    /**
+     * @brief Restore the saved scale, view offsets, field of view and offset, clear the motion flags, turn back to the
+     * saved yaw and place the camera at the field camera's position plus its rotated offset.
+     */
+    void restore_saved_view();
+
+    /** @brief Save the scale, view offsets, field of view, offset and yaw for restore_saved_view. */
+    void save_view();
+
+    /**
+     * @brief Create the motion's zoom curve unless it already has one.
+     * @return One when the motion has the curve, zero when it could not be allocated.
+     */
+    s32 create_zoom_curve();
+
+    /** @brief Delete the motion's zoom curve and clear its ready flag. */
+    void delete_zoom_curve();
+
+    /**
+     * @brief Ease the camera's range to a target, or set it at once.
+     * @param target Range to reach, or zero for the camera's distance to the field camera's centre.
+     * @param duration Time the change takes; zero sets the range at once.
+     */
+    void set_range_target(float target, float duration);
+
+    /**
+     * @brief Ease the camera's zoom to a target over a duration, or set it at once.
+     * @param target Zoom to reach.
+     * @param duration Time the change takes; zero sets the zoom at once.
+     */
+    void set_zoom_target(float target, float duration);
+
+    /**
+     * @brief Turn the camera's roll towards a target by the shorter way: at once with no duration, otherwise over it.
+     * @param target Angle to reach.
+     * @param duration Time the turn takes; zero applies it at once.
+     */
+    void set_roll_target(float target, float duration);
+
+    /**
+     * @brief Ease the camera's near fog from its current value to a target.
+     * @param target Near fog fraction to reach.
+     * @param duration Time the change takes; zero or less jumps there on the next update.
+     */
+    void set_fog_target(float target, float duration);
+
+    /**
+     * @brief Aim a camera controller over a duration.
+     * @param source Source passed to the controller's aim handler.
+     * @param duration Time the changes take.
+     */
+    void aim_controller(void* source, float duration);
+
+    /**
+     * @brief Measure the camera's look-at target: store the height and ground distance from the camera, and return the
+     * heading of the target around the camera.
+     * @param camera Camera transform.
+     * @return Heading in radians, or zero when the camera has no target.
+     */
+    float measure_look_at_target(LibLookAtTransform* camera);
+
+    /**
+     * @brief Set the camera motion's yaw, wrapped to [0, 2pi): over a duration, or at once by rebuilding the matrix and
+     * placing the camera at the field origin plus its rotated offset.
+     * @param angle New yaw.
+     * @param duration Time the turn takes; zero or less applies it at once.
+     */
+    void set_yaw(float angle, float duration);
+
+    /**
+     * @brief Move the camera behind a followed object: read its position, add the camera offset rotated by its
+     *        orientation, then turn toward the camera source and rebuild the yaw quaternion and matrix.
+     * @param target Followed object.
+     * @param position Receives the camera position.
+     */
+    void move_behind_target(FieldActor* target, FieldVec4B* position);
+
+    /**
+     * @brief Rebuild the yaw quaternion and matrix from the stored yaw, then place the object at the camera origin plus its rotated offset.
+     */
+    void update_placement();
+
+    /**
+     * @brief Store a rotation, turn its yaw by the turn rate wrapped to one revolution, and rebuild the yaw quaternion.
+     * @param rotation Rotation to store; its y component is the yaw.
+     */
+    void set_rotation(FieldVec4A rotation);
+
+    class FieldEasedValue* zoom_curve;
+    float roll;
+    float roll_goal;
+    float saved_roll;
+    float roll_time;
     float unkA4;
-    float unkA8;
-    float unkAC;
-    float unkB0;
-    float unkB4;
-    float unkB8;
-    float unkBC;
-    float unkC0;
-    float unkC4;
-    float unkC8;
-    float unkCC;
-    float unkD0;
-    float unkD4;
-    float unkD8;
-    float unkDC;
-    float unkE0;
-    float unkE4;
-    float unkE8;
-    float unkEC;
-    FieldVec4B unkF0;
-    FieldVec4A unk100;
-    FieldVec4B unk110;
-    float unk120;
-    float unk124;
-    float unk128;
+    float roll_rate;
+    float roll_end;
+    float zoom;
+    float zoom_goal;
+    float saved_zoom;
+    float zoom_time;
+    float zoom_rate;
+    float zoom_end;
+    float fov;
+    float fov_goal;
+    float saved_fov;
+    float fov_time;
+    float fov_rate;
+    float fov_end;
+    float near_fog;
+    float near_fog_end;
+    float near_fog_time;
+    float near_fog_rate;
+    FieldVec4B offset;
+    FieldVec4A follow_offset;
+    FieldVec4B saved_offset;
+    float distance_time;
+    float distance_rate;
+    float distance_end;
     float unk12C;
-    float unk130;
+    float heading;
     u8 unk134[0xC];
-    FieldVec4A unk140;
-    FieldVec4A unk150;
-    FieldVec4A unk160;
-    FieldVec4A unk170;
-    float unk180;
-    float unk184;
-    float unk188;
-    float unk18C;
-    float unk190;
-    float unk194;
+    FieldVec4A rotation;
+    FieldVec4A saved_rotation;
+    FieldVec4A turn_start;
+    FieldVec4A orientation;
+    float turn_progress;
+    float turn_duration;
+    float range;
+    float range_target;
+    float range_time;
+    float range_rate;
     u8 unk198[8];
-    FieldVec4A unk1A0;
-    FieldVec4A unk1B0;
-    float unk1C0;
-    float unk1C4;
-    float unk1C8;
+    FieldVec4A sway_target;
+    FieldVec4A sway_velocity;
+    float sway_amplitude;
+    float sway_speed;
+    float sway_timer;
     u8 unk1CC[4];
-    LibMatrix44Value unk1D0;
-    u8 unk210_0_1 : 2;
-    u8 unk210_2 : 1;
-    u8 unk210_3 : 1;
-    u8 unk210_4 : 1;
+    LibMatrix44Value yaw_matrix;
+    u8 lean_mode : 2;
+    u8 script_flag : 1;
+    u8 swaying : 1;
+    u8 zoom_curve_ready : 1;
     u8 unk210_5_7 : 3;
 };
-#endif
 
 #endif

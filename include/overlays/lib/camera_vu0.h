@@ -63,7 +63,7 @@ static inline void vu0_upload_clip_geometry(const void* points, const void* norm
  *
  * Also sets vf31 to one and vf30 to minus one, which the normal builders use.
  * @param points Ten 16-byte aligned points.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); Lib's func_004E1670 is the only site.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); Lib's build_clip_geometry is the only site.
  */
 static inline void vu0_transform_clip_points(const void* address)
 {

@@ -3,10 +3,7 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
 void func_00268FB0(void* receiver);
-#endif
 
 /** Install the record's pointer at offset 0x200, reset it, and return it. */
 void* func_002634F0(void* object);
@@ -260,10 +257,8 @@ void func_0026C720(void* object);
  */
 void func_0026C730(void* object);
 
-
 /** Return the unsigned byte at receiver offset 0x794. */
 u8 func_00261A70(const void* object);
-
 
 /** Store the byte constant at receiver offset 0x60. */
 void func_00261BB0(void* object);
@@ -313,8 +308,6 @@ void* func_00260CF0(void* object);
 /** Return the receiver address at byte offset 0x79C. */
 void* func_00261A60(void* object);
 
-
-#ifdef __cplusplus
 /** Return the second pointer argument unchanged. */
 void* func_00261B10(void* object, void* value);
 
@@ -323,8 +316,5 @@ void func_00260ED0(void* object);
 
 /** Initialize the object, vtable, and word at offset 0x78, then return it. */
 void* func_002650C0(void* receiver);
-
-}
-#endif
 
 #endif

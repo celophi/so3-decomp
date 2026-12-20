@@ -3,10 +3,7 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
 void func_002B60A0(u8* receiver, void* value1, void* value2, void* value3);
-#endif
 
 /**
  * @brief Count the set entries for the supplied object.
@@ -432,9 +429,5 @@ void func_002C4540(void* receiver);
  * @param receiver Object containing the input and result words.
  */
 void func_002C5800(void* receiver);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

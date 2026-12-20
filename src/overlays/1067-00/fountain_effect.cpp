@@ -12,52 +12,46 @@
 #include "ee.h"
 #include "overlays/1067-00/field_random.h"
 
-struct FieldInputMode2C29D0
-{
-    u8 pad[0x2C];
-    u8* input;
-    u32 unk30;
-    u8 mode;
-};
-
-struct FieldCollection
-{
-    u8 pad00[0xC];
-    s32 unk0C;
-    s32 unk10;
-    char* unk14;
-    u8 pad18[4];
-    s32 unk1C;
-    char* unk20;
-};
-
 /** @brief Destroy the object. */
-FieldClass15A300::~FieldClass15A300()
+FieldFountainParticles::~FieldFountainParticles()
 {
 }
 
-extern "C" int func_002C2000(void* object)
+/**
+ * @brief Report the cell features the emitters may fill in.
+ * @return The mask 3.
+ */
+u32 FieldFountainParticleBatch::feature_mask()
 {
     return 3;
 }
 
-extern "C" void func_002C2010(FieldWord28* object)
+/** @brief Start the next batch at the first row. */
+void FieldFountainParticleBatch::reset_cursor()
 {
-    object->value = 0;
+    cursor = 0;
 }
 
-extern "C" float func_002C2020(void* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return The padding.
+ */
+float FieldFountainParticleBatch::bounds_padding()
 {
-    return 2500.0f;
+    return FIELD_PARTICLE_BOUNDS_PADDING;
 }
 
-extern "C" int func_002C2040(void* object)
+/**
+ * @brief Report whether the cells changed since the last pass.
+ * @return Always one.
+ */
+s32 FieldFountainParticleBatch::cells_changed()
 {
     return 1;
 }
 
-/** The fields FieldClass15A300's pass reads from each 0xA0-byte FieldClass15A5B0 cell. */
-struct FieldFadingCell15A300
+/** The fields FieldFountainParticles's pass reads from each 160-byte FieldFountainParticle cell. */
+struct FieldFountainCell
 {
     u8 unk00[0x10];
     FieldVec4B position;
@@ -78,7 +72,7 @@ struct FieldFadingCell15A300
  * @param cell Cell to advance.
  * @return True once the cell is fully transparent.
  */
-static inline bool fade_cell(FieldFadingCell15A300* cell)
+static inline bool fade_cell(FieldFountainCell* cell)
 {
     bool retire = false;
 
@@ -111,20 +105,20 @@ static inline bool fade_cell(FieldFadingCell15A300* cell)
  * @param output FieldParticleOutput records.
  * @return Entries used.
  */
-s32 FieldClass15A300::func_slot18(s32 capacity, void* output)
+s32 FieldFountainParticles::fill_batch(s32 capacity, void* output)
 {
     FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
     s32 processed = 0;
 
-    while (processed < capacity && unk28 < unk0C)
+    while (processed < capacity && cursor < cell_count)
     {
-        if (!unk1C->test(unk28))
+        if (!live_cells->test(cursor))
         {
-            unk28++;
+            cursor++;
             continue;
         }
 
-        FieldFadingCell15A300* cell = reinterpret_cast<FieldFadingCell15A300*>(unk14 + unk28 * 160);
+        FieldFountainCell* cell = reinterpret_cast<FieldFountainCell*>(cells + cursor * sizeof(FieldFountainCell));
         vu0_add_scaled_xyz(&cell->velocity, &cell->acceleration, &cell->velocity, g_frame_seconds);
         FieldVec4B* origin = &cell->position;
         vu0_add_scaled_xyz(&cell->position, &cell->velocity, origin, g_frame_seconds);
@@ -132,29 +126,32 @@ s32 FieldClass15A300::func_slot18(s32 capacity, void* output)
         cell->size += cell->growth * ticks;
         bool retire = fade_cell(cell);
         FieldVec4B* position = &cell->position;
-        record->unk00.set(*position);
-        vu0_load_vf1(&record->unk00);
+        record->position.set(*position);
+        vu0_load_vf1(&record->position);
         FieldVec4A* colour = &cell->colour;
-        record->unk10.set(*colour);
-        record->unk20.x = 0.0f;
-        record->unk20.y = record->unk20.z = cell->size;
-        record->unk20.w = 0.0f;
+        record->colour.set(*colour);
+        record->size.x = 0.0f;
+        record->size.y = record->size.z = cell->size;
+        record->size.w = 0.0f;
         vu0_extend_bounds_vf1();
 
         if (retire)
         {
-            unk1C->reset(unk28);
+            live_cells->reset(cursor);
         }
 
-        processed += unk10;
-        record += unk10;
-        unk28++;
+        processed += columns;
+        record += columns;
+        cursor++;
     }
 
     return processed;
 }
 
-extern "C" void func_002C2240(void* object)
+/**
+ * @brief Do nothing in place of writing the batch's second stream.
+ */
+void FieldFountainParticleBatch::skip_second_stream()
 {
 }
 
@@ -169,7 +166,7 @@ extern "C" void func_002C2240(void* object)
  * @param alpha Starting alpha.
  * @param fade Alpha removed per tick.
  */
-static inline void start_fading_cell(FieldFadingCell15A300* cell, const FieldVec4A& velocity, const FieldVec4A& acceleration,
+static inline void start_fading_cell(FieldFountainCell* cell, const FieldVec4A& velocity, const FieldVec4A& acceleration,
                                      float size, float growth, float delay, float alpha, float fade)
 {
     reinterpret_cast<FieldVec4A&>(cell->velocity) = velocity;
@@ -183,87 +180,87 @@ static inline void start_fading_cell(FieldFadingCell15A300* cell, const FieldVec
 }
 
 /** @brief Update the base; until the lifetime runs out, claim a cell per interval and send it off in a random direction. */
-void FieldClass15A570::update()
+void FieldFountainEffect::update()
 {
-    FieldClass154EF0::update();
+    FieldEffect::update();
 
-    if (unk20_2)
+    if (model_created)
     {
-        if (settings.unk04 <= 0.0f)
+        if (settings.lifetime <= 0.0f)
         {
             if (!has_set_bits())
             {
-                func_001DD7B0();
+                release();
             }
 
             return;
         }
 
-        settings.unk04 -= g_frame_ticks;
-        unkc0 += g_frame_ticks;
+        settings.lifetime -= g_frame_ticks;
+        emit_timer += g_frame_ticks;
 
-        if (unkc0 < settings.unk00)
+        if (emit_timer < settings.emit_interval)
         {
             return;
         }
 
-        u32 color = settings.unk28;
+        u32 color = settings.color;
         FieldVec4A colour(color & 0xFF, (color >> 8) & 0xFF, (color >> 16) & 0xFF, 128.0f);
 
-        while (unkc0 > 0.0f)
+        while (emit_timer > 0.0f)
         {
-            LibClass174228* claimed;
+            LibCommonGridCell* claimed;
             s32 index = 0;
 
-            if (unk18->claim_cell(reinterpret_cast<const LibVector4*>(&position), &claimed, &index) != -1)
+            if (image_model->claim_cell(reinterpret_cast<const LibVector4*>(&position), &claimed, &index) != -1)
             {
-                reinterpret_cast<FieldFadingCell15A300*>(claimed)->colour = colour;
-                float alpha = ((u32)settings.unk28 >> 24) * (0.01f * resident_random_range(90, 110));
-                float fade = alpha / settings.unk0c;
+                reinterpret_cast<FieldFountainCell*>(claimed)->colour = colour;
+                float alpha = ((u32)settings.color >> 24) * random_hundredths(90, 110);
+                float fade = alpha / settings.fade_time;
                 FieldVec4A direction(0.0f, 0.0f, 0.0f, 1.0f);
-                float angle = 0.01f * resident_random_range(-314, 314);
+                float angle = random_angle();
                 direction.x = lib_cosine_degree9(angle);
                 direction.y = 0.01f * (field_random_spread(20) + 90);
                 direction.z = lib_sine_degree9(angle);
-                func_00433730(&unk30, &direction, &direction);
-                func_004CF640(&direction.x);
+                lib_transform_vector(&rotation_row0, &direction, &direction);
+                lib_normalize4(&direction.x);
                 FieldVec4A velocity;
-                velocity.x = direction.x * settings.unk10;
-                velocity.y = direction.y * settings.unk20;
-                velocity.z = direction.z * settings.unk10;
+                velocity.x = direction.x * settings.speed;
+                velocity.y = direction.y * settings.rise_speed;
+                velocity.z = direction.z * settings.speed;
                 FieldVec4A acceleration;
-                acceleration.x = direction.x * settings.unk14;
-                acceleration.y = direction.y * settings.unk24;
-                acceleration.z = direction.z * settings.unk14;
-                start_fading_cell(reinterpret_cast<FieldFadingCell15A300*>(claimed), velocity, acceleration, settings.unk18,
-                                  settings.unk1c, settings.unk08, alpha, fade);
+                acceleration.x = direction.x * settings.acceleration;
+                acceleration.y = direction.y * settings.rise_acceleration;
+                acceleration.z = direction.z * settings.acceleration;
+                start_fading_cell(reinterpret_cast<FieldFountainCell*>(claimed), velocity, acceleration, settings.size,
+                                  settings.growth, settings.fade_delay, alpha, fade);
             }
 
-            unkc0 -= settings.unk00;
+            emit_timer -= settings.emit_interval;
         }
     }
 }
 
 /**
- * @brief Set up the linked image model: primitive, fog off, flags, and the FISP image the settings select.
- * @param target Linked image model.
+ * @brief Set up the image model: primitive, fog off, flags, and the FISP image the settings select.
+ * @param target The image model.
  */
-void FieldClass15A570::func_slot1c(LibObject1751A0* target)
+void FieldFountainEffect::setup_model(LibImageModel* target)
 {
     target->set_primitive(3, 1, 1, 0.5f);
     target->set_fog_enabled(0);
-    target->unkadf = 0;
-    target->unkabc = 0.0f;
-    target->unkae0 = 1;
-    target->unkaa4 = 1.0f;
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
 
-    void* data = func_00201EA0(g_field_context_ref->context->unk2c, LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+    void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
 
     if (data)
     {
         u32 image;
 
-        switch ((u8)settings.unk2c)
+        switch ((u8)settings.image_kind)
         {
         case 0:
             image = 1;
@@ -281,18 +278,18 @@ void FieldClass15A570::func_slot1c(LibObject1751A0* target)
 }
 
 /** @brief Destroy the object. */
-FieldClass15A570::~FieldClass15A570()
+FieldFountainEffect::~FieldFountainEffect()
 {
 }
 
-/** @brief Create the grid, sized from the settings and capped at 500 cells. */
-void FieldClass15A570::func_slot30()
+/** @brief Create a grid big enough for every cell alive at once, capped at 500 cells. */
+void FieldFountainEffect::create_grid()
 {
-    FieldClass15A300* grid = new (0) FieldClass15A300;
+    FieldFountainParticles* grid = new (0) FieldFountainParticles;
 
     if (grid)
     {
-        s32 count = (settings.unk08 + settings.unk0c) / settings.unk00;
+        s32 count = (settings.fade_delay + settings.fade_time) / settings.emit_interval;
 
         if (count > 500)
         {
@@ -300,338 +297,423 @@ void FieldClass15A570::func_slot30()
         }
 
         grid->resize(count, 1);
-        unk1c = grid;
+        particle_grid = grid;
     }
 }
 
-extern "C" void func_002C29D0(FieldInputMode2C29D0* state, u8* input, u32 unk30)
+/**
+ * @brief Bind the frame header and records, playing the frames unless the header holds a single frame.
+ * @param header Frame header to bind.
+ * @param records Frame records to bind.
+ */
+void FieldAnimatedFountainParticleBatch::bind_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
-    state->input = input;
-    state->unk30 = unk30;
+    frame_header = header;
+    frame_records = records;
 
-    if (state->input[0] == 1)
+    if (frame_header->frame_count == 1)
     {
-        state->mode = 1;
+        skip_frame_playback = 1;
     }
     else
     {
-        state->mode = 0;
+        skip_frame_playback = 0;
     }
 }
 
-extern "C" int func_002C2A10(void* object)
+/**
+ * @brief Report the value handed back with a claimed cell.
+ * @return Always zero.
+ */
+s32 FieldFountainParticleBatch::cell_value()
 {
     return 0;
 }
 
-extern "C" void func_002C2A20(void* object)
+/**
+ * @brief Do nothing when an image model finishes a draw pass.
+ */
+void FieldFountainParticleBatch::finish_pass()
 {
 }
 
-extern "C" float func_002C2A30(void* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 100.
+ */
+float FieldFountainParticleBatch::batch_bounds_padding()
 {
-    return 100.0f;
+    return FIELD_PARTICLE_BATCH_BOUNDS_PADDING;
 }
 
-extern "C" void func_002C2A40(void* object)
-{
-}
-
-extern "C" void func_002C2A50(void* object)
-{
-}
-
-extern "C" void func_002C2A60(void* object)
-{
-}
-
-extern "C" void func_002C2A70(void* object)
+/**
+ * @brief Ignore a particle size; the bounds padding is fixed.
+ * @param value Particle size; unused.
+ */
+void FieldFountainParticleBatch::set_particle_size(float value)
 {
 }
 
-extern "C" void func_002C2A80(void* object)
+/**
+ * @brief Take a frame header and records without keeping them.
+ * @param header Frame header supplied by the caller.
+ * @param records Frame records supplied by the caller.
+ */
+void FieldFountainParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 }
 
-extern "C" void func_002C2A90(void* object)
+/**
+ * @brief Ignore a trail colour mode; these cells draw no trails.
+ * @param value Trail colour mode; unused.
+ */
+void FieldFountainParticleBatch::set_trail_color_mode(u8 value)
 {
 }
 
-extern "C" int func_002C2AA0(void* object)
-{
-    return 0;
-}
-
-extern "C" void func_002C2AB0(void* object)
-{
-}
-
-extern "C" void func_002C2AC0(void* object)
+/**
+ * @brief Ignore a trail alpha step; these cells draw no trails.
+ * @param value Alpha step; unused.
+ */
+void FieldFountainParticleBatch::set_trail_alpha_step(float value)
 {
 }
 
-extern "C" void func_002C2AD0(void* object)
+/**
+ * @brief Ignore a trail spacing; these cells draw no trails.
+ * @param value Trail spacing; unused.
+ */
+void FieldFountainParticleBatch::set_trail_spacing(float value)
 {
 }
 
-extern "C" int func_002C2AE0(void* object)
-{
-    return 0;
-}
-
-extern "C" void func_002C2AF0(void* object)
-{
-}
-
-extern "C" void func_002C2B00(void* object)
+/**
+ * @brief Ignore a primary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldFountainParticleBatch::set_primary_emitter(LibParticleEmitter* value)
 {
 }
 
-extern "C" void func_002C2B10(void* object)
-{
-}
-
-extern "C" void func_002C2B20(void* object)
-{
-}
-
-extern "C" void func_002C2B30(void* object)
-{
-}
-
-extern "C" int func_002C2B40(void* object)
+/**
+ * @brief Report that the grid keeps no primary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldFountainParticleBatch::get_primary_emitter() const
 {
     return 0;
 }
 
-extern "C" void func_002C2B50(void* object)
+/**
+ * @brief Ignore a primary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldFountainParticleBatch::set_primary_emission_count(u8 value)
 {
 }
 
-extern "C" int func_002C2B60(void* object)
+/**
+ * @brief Ignore primary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldFountainParticleBatch::set_primary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldFountainParticleBatch::set_secondary_emitter(LibParticleEmitter* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no secondary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldFountainParticleBatch::get_secondary_emitter() const
 {
     return 0;
 }
 
-extern "C" void func_002C2B70(void* object)
+/**
+ * @brief Ignore a secondary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldFountainParticleBatch::set_secondary_emission_count(u8 value)
 {
 }
 
-extern "C" float func_002C2B80(void* object)
+/**
+ * @brief Ignore a secondary emission interval; this grid emits nothing.
+ * @param value Interval in seconds; unused.
+ */
+void FieldFountainParticleBatch::set_secondary_emission_interval(float value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emission offset scale; this grid emits nothing.
+ * @param value Offset scale; unused.
+ */
+void FieldFountainParticleBatch::set_secondary_emission_scale(float value)
+{
+}
+
+/**
+ * @brief Ignore secondary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldFountainParticleBatch::set_secondary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldFountainParticleBatch::set_lights(FieldGridLightList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldFountainParticleBatch::get_lights()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
+ */
+void FieldFountainParticleBatch::set_colliders(FieldGridColliderList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
+ */
+FieldGridColliderList* FieldFountainParticleBatch::get_colliders()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore an emission value; this grid emits nothing.
+ * @param value Emission value; unused.
+ */
+void FieldFountainParticleBatch::set_emission_value(float value)
+{
+}
+
+/**
+ * @brief Report the emission value of a grid that emits nothing.
+ * @return Always zero.
+ */
+float FieldFountainParticleBatch::get_emission_value()
 {
     return 0.0f;
 }
 
-extern "C" void func_002C2B90(void* object)
+/**
+ * @brief Ignore a request to step a secondary row out from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Size flag; unused.
+ * @param position_step Position step; unused.
+ * @param angle_pair Starting angles; unused.
+ * @param axis_radii Axis radii; unused.
+ * @param angle_step Angle step; unused.
+ * @param radius_step Radius step; unused.
+ */
+void FieldFountainParticleBatch::position_secondary_row(void* cell, FieldGridSubElement* row, s32 index,
+                                                        const FieldVector4* position_step,
+                                                        const FieldVector4* angle_pair, const FieldVector4* axis_radii,
+                                                        const FieldVector4* angle_step,
+                                                        const FieldVector4* radius_step)
 {
 }
 
-extern "C" void func_002C2BA0(void* object)
+/**
+ * @brief Ignore a request to fill a secondary row from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Unused.
+ * @param source Vector to copy; unused.
+ */
+void FieldFountainParticleBatch::fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
 }
 
-extern "C" int func_002C2BB0(void* object)
+/**
+ * @brief Report the trail colour mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldFountainParticleBatch::get_trail_color_mode()
 {
     return 0;
 }
 
-extern "C" void func_002C2BC0(void* object)
+/**
+ * @brief Ignore a trail mode; these cells draw no trails.
+ * @param value Trail mode; unused.
+ */
+void FieldFountainParticleBatch::set_trail_mode(u8 value)
 {
 }
 
-extern "C" int func_002C2BD0(void* object)
+/**
+ * @brief Report the trail mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldFountainParticleBatch::get_trail_mode()
 {
     return 0;
 }
 
-extern "C" void func_002C2BE0(void* object)
+/**
+ * @brief Ignore a trail scale; these cells draw no trails.
+ * @param value Trail scale; unused.
+ */
+void FieldFountainParticleBatch::set_trail_scale(float value)
 {
 }
 
-extern "C" float func_002C2BF0(void* object)
+/**
+ * @brief Report the trail scale of a grid without trails.
+ * @return Always zero.
+ */
+float FieldFountainParticleBatch::get_trail_scale()
 {
     return 0.0f;
 }
 
-extern "C" void func_002C2C00(void* object)
+/**
+ * @brief Do nothing when the image model clears its image.
+ */
+void FieldFountainParticleBatch::on_image_cleared()
 {
 }
 
 /** @brief Clear the links, owner and buffers. */
-FieldClass15A5C0::FieldClass15A5C0()
+FieldFountainParticleArray::FieldFountainParticleArray()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1C = 0;
-    unk20 = 0;
-    unk24 = 0;
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    sub_elements = 0;
+    sub_element_storage = 0;
 }
 
-extern "C" char* func_002C2C70(FieldCollection* object, s32 index)
+/**
+ * @brief Address a cell.
+ * @param index Cell index.
+ * @return The cell.
+ */
+void* FieldFountainParticleArray::row_at(s32 index)
 {
-    return object->unk14 + index * 160;
+    return cells + index * sizeof(FieldFountainParticle);
 }
 
-extern "C" char* func_002C2C90(FieldCollection* object, s32 row, s32 column)
+/**
+ * @brief Address a cell's secondary element.
+ * @param row Cell index.
+ * @param column Element index, counted from the cell.
+ * @return The element.
+ */
+void* FieldFountainParticleArray::cell_at(s32 row, s32 column)
 {
-    return object->unk20 + (column + row * (object->unk10 - 1)) * 64;
+    return sub_elements + (row * (columns - 1) + column) * sizeof(FieldGridSubElement);
 }
 
-extern "C" s32 func_002C2CB0(FieldCollection* object)
+/**
+ * @brief Get the live-cell bit set.
+ * @return The bit set.
+ */
+FieldGridBitset* FieldFountainParticleArray::get_live_cells()
 {
-    return object->unk1C;
+    return live_cells;
 }
 
-extern "C" s32 func_002C2CC0(FieldCollection* object)
+/**
+ * @brief Get the row count.
+ * @return Rows allocated.
+ */
+s32 FieldFountainParticleArray::get_cell_count()
 {
-    return object->unk0C;
+    return cell_count;
 }
 
-extern "C" s32 func_002C2CD0(FieldCollection* object)
+/**
+ * @brief Get the column count.
+ * @return Secondary elements per cell plus one.
+ */
+s32 FieldFountainParticleArray::get_columns()
 {
-    return object->unk10;
+    return columns;
 }
 
-extern "C" int func_002C2CE0(void* object)
+/**
+ * @brief Report the cell features the emitters may fill in.
+ * @return The mask 32.
+ */
+u32 FieldFountainParticleArray::feature_mask()
 {
     return 32;
 }
 
-extern "C" bool func_002C2CF0(FieldCollection* object)
+/**
+ * @brief Report whether the cells are allocated.
+ * @return Nonzero once the cells exist.
+ */
+s32 FieldFountainParticleArray::has_storage()
 {
-    return object->unk14 != 0;
+    return cells != 0;
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-extern "C" void func_002C2D00(FieldClass15A5C0* object, const FieldClass15A5C0* other)
+void FieldFountainParticleArray::copy_settings(const FieldFountainParticleArray* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-extern "C" void func_002C2D40(FieldClass15A5C0* object, s32 rows, s32 columns)
+void FieldFountainParticleArray::resize(s32 rows, s32 columns)
 {
-    object->unk14 = 0;
-    object->unk20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass15A5B0[rows + 2];
-
-    if (object->unk18 == 0)
-    {
-        return;
-    }
-
-    delete object->unk1C;
-
-    if (g_field_allocation_heap != 0)
-    {
-        void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
-
-        if (object->unk1C == 0)
-        {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            resident_exchange_allocation_heap(heap);
-            return;
-        }
-
-        if (object->unk1C->unk08 == 0)
-        {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
-            resident_exchange_allocation_heap(heap);
-            return;
-        }
-
-        resident_exchange_allocation_heap(heap);
-    }
-    else
-    {
-        object->unk1C = new (0) FieldBitset154E80(rows);
-
-        if (object->unk1C == 0)
-        {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            return;
-        }
-
-        if (object->unk1C->unk08 == 0)
-        {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
-            return;
-        }
-    }
-
-    if (columns > 1)
-    {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
-
-        if (object->unk24 == 0)
-        {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
-            return;
-        }
-    }
-    else
-    {
-        delete[] object->unk24;
-        object->unk24 = 0;
-    }
-
-    if (object->unk18 != 0)
-    {
-        object->unk14 = (u8*)(object->unk18 + 1);
-    }
-
-    if (object->unk24 != 0)
-    {
-        object->unk20 = (u8*)(object->unk24 + 1);
-    }
-
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    resize_particle_grid<FieldFountainParticle>(this, rows, columns);
 }
 
 /** @brief Construct the empty base. */
-FieldClass15A5B0::FieldClass15A5B0()
+FieldFountainParticle::FieldFountainParticle()
 {
 }
 
 /** @brief Destroy the object. */
-FieldClass15A5B0::~FieldClass15A5B0()
+FieldFountainParticle::~FieldFountainParticle()
 {
 }
 
 /** @brief Free the buffers, then destroy the object. */
-FieldClass15A5C0::~FieldClass15A5C0()
+FieldFountainParticleArray::~FieldFountainParticleArray()
 {
-    delete[] unk18;
-    delete unk1C;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] sub_element_storage;
 }
 
 /**
@@ -640,266 +722,16 @@ FieldClass15A5C0::~FieldClass15A5C0()
  * @param output FieldGridOutputRecord records, each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
  */
-void FieldClass15A4A0::func_002729A0(s32 capacity, void* output, s32 preserve_row_vector)
+void FieldAnimatedFountainParticleBatch::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
-    if (frame_header == 0)
-    {
-        return;
-    }
-
-    FieldGridOutputRecord* record = static_cast<FieldGridOutputRecord*>(output);
-    s32 columns = unk10;
-    s32 index = unk28;
-    s32 cells = unk0C;
-    u64* words = unk1C->unk08;
-    u64 mask = (u64)1 << (index & 63);
-    s32 word_index = index / 64;
-    u64 active_word = words[word_index++];
-
-    if (skip_frame_playback != 0)
-    {
-        s32 consumed = 0;
-        vu0_set_grid_frame_delta(g_frame_seconds);
-
-        if (columns == 1)
-        {
-            while (consumed < capacity && index < cells)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &reinterpret_cast<FieldClass15A5B0*>(unk14)[index];
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&reinterpret_cast<FieldClass15A5B0*>(unk14)[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
-        }
-        else
-        {
-            while (consumed < capacity && index < cells)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &reinterpret_cast<FieldClass15A5B0*>(unk14)[index];
-
-                if (unk20 != 0)
-                {
-                    FieldGridFrameVector* previous = &reinterpret_cast<FieldObject154E60*>(unk20)[index * (columns - 1)].unk30;
-
-                    if (preserve_row_vector == 0)
-                    {
-                        previous->packed = state->value.packed;
-                    }
-
-                    previous->components.frame_index = 0;
-                }
-
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-                index++;
-                ee_prefetch(&reinterpret_cast<FieldClass15A5B0*>(unk14)[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
-        }
-    }
-    else
-    {
-        s32 consumed = 0;
-        s32 frame_count = frame_header->frame_count;
-        s32 loop_mode = frame_header->loop_mode;
-        float frame_seconds = 1.0f / 60.0f;
-        vu0_set_grid_frame_delta(g_frame_seconds);
-
-        if (columns == 1)
-        {
-            while (consumed < capacity && index < cells)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &reinterpret_cast<FieldClass15A5B0*>(unk14)[index];
-                FieldGridFrameState* frame = &state->frame;
-                frame->remaining_time -= g_frame_seconds;
-                s32 frame_index = frame->frame_index;
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-
-                while (frame->remaining_time <= 0.0f)
-                {
-                    frame_index += frame->reverse != 0 ? -1 : 1;
-
-                    if (frame_index >= frame_count)
-                    {
-                        switch (loop_mode)
-                        {
-                        case FIELD_GRID_FRAME_WRAP:
-                            frame_index = 0;
-                            break;
-
-                        case FIELD_GRID_FRAME_PING_PONG:
-                            frame->reverse = 1;
-                            frame_index--;
-                            break;
-
-                        case FIELD_GRID_FRAME_HOLD_LAST:
-                            frame_index--;
-                            break;
-                        }
-
-                        frame->boundary_count++;
-                    }
-                    else if (frame_index < 0)
-                    {
-                        frame->reverse = 0;
-                        frame_index = 0;
-                        frame->boundary_count++;
-                    }
-
-                    frame->frame_index = frame_index;
-                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
-                }
-
-                index++;
-                ee_prefetch(&reinterpret_cast<FieldClass15A5B0*>(unk14)[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                record->frame_vector.components.frame_index = frame_index;
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
-        }
-        else
-        {
-            while (consumed < capacity && index < cells)
-            {
-                u64 active = active_word & mask;
-                mask <<= 1;
-
-                if (mask == 0)
-                {
-                    mask = 1;
-                    active_word = words[word_index++];
-                }
-
-                if (active == 0)
-                {
-                    index++;
-                    continue;
-                }
-
-                FieldGridFrameMotion* state = &reinterpret_cast<FieldClass15A5B0*>(unk14)[index];
-                FieldGridFrameState* frame = &state->frame;
-                frame->remaining_time -= g_frame_seconds;
-                s32 frame_index = frame->frame_index;
-
-                if (unk20 != 0)
-                {
-                    FieldGridFrameVector* previous = &reinterpret_cast<FieldObject154E60*>(unk20)[index * (columns - 1)].unk30;
-
-                    if (preserve_row_vector == 0)
-                    {
-                        previous->packed = state->value.packed;
-                    }
-
-                    previous->components.frame_index = frame_index;
-                }
-
-                vu0_load_grid_frame_vectors(&state->value, &state->rate);
-
-                while (frame->remaining_time <= 0.0f)
-                {
-                    frame_index += frame->reverse != 0 ? -1 : 1;
-
-                    if (frame_index >= frame_count)
-                    {
-                        switch (loop_mode)
-                        {
-                        case FIELD_GRID_FRAME_WRAP:
-                            frame_index = 0;
-                            break;
-
-                        case FIELD_GRID_FRAME_PING_PONG:
-                            frame->reverse = 1;
-                            frame_index--;
-                            break;
-
-                        case FIELD_GRID_FRAME_HOLD_LAST:
-                            frame_index--;
-                            break;
-                        }
-
-                        frame->boundary_count++;
-                    }
-                    else if (frame_index < 0)
-                    {
-                        frame->reverse = 0;
-                        frame_index = 0;
-                        frame->boundary_count++;
-                    }
-
-                    frame->frame_index = frame_index;
-                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
-                }
-
-                index++;
-                ee_prefetch(&reinterpret_cast<FieldClass15A5B0*>(unk14)[index]);
-                vu0_advance_grid_frame_vector();
-                consumed += columns;
-                vu0_store_grid_frame_vector(&record->frame_vector);
-                record->frame_vector.components.frame_index = frame_index;
-                vu0_store_grid_frame_vector(&state->value);
-                record += columns;
-            }
-        }
-    }
+    advance_frame_batch<FieldFountainParticle>(this, capacity, output, preserve_row_vector);
 }
 
-extern "C" float func_002C3AC0(void* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always one.
+ */
+float FieldFountainParticleArray::bounds_padding()
 {
     return 1.0f;
 }

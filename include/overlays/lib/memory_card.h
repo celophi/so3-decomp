@@ -4,30 +4,32 @@
 #include "types.h"
 #include "main/thread.h"
 #include "overlays/lib/clip_region.h"
+#include "sdk/main/libmc_0012BB10.h"
 
-#ifdef __cplusplus
 struct LibCardFileRequest;
 class LibMemoryCard;
-#else
-typedef struct LibCardFileRequest LibCardFileRequest;
-typedef struct LibMemoryCard LibMemoryCard;
-#endif
 
 #define LIB_MEMORY_CARD_SLOT_COUNT 2
 #define LIB_MEMORY_CARD_SLOT_OPEN 0x2
-#define LIB_MEMORY_CARD_STATE_READY 2
+#define LIB_MEMORY_CARD_SLOT_SAME_CARD 0x4
+#define LIB_MEMORY_CARD_TYPE_PS2 2
+#define LIB_MEMORY_CARD_READ_SIZE_COUNT 10
+
+#define LIB_CARD_ATTRIBUTE_COPY_PROTECTED 0x8
+#define LIB_CARD_FILE_INFO_ATTRIBUTES 0x4
 
 #define LIB_MEMORY_CARD_STATUS_GROUP_MASK 0xF8
 #define LIB_MEMORY_CARD_STATUS_DONE 0x10
+#define LIB_MEMORY_CARD_STATUS_FINISHING 0x18
 
 /** Operation codes written to a slot's status (or busy byte when it's already running one). */
 enum LibMemoryCardOperation
 {
-    LIB_MEMORY_CARD_OP_20 = 0x20,
-    LIB_MEMORY_CARD_OP_TRANSFER = 0x30,
-    LIB_MEMORY_CARD_OP_40 = 0x40,
-    LIB_MEMORY_CARD_OP_PROBE_FILE = 0x60,
-    LIB_MEMORY_CARD_OP_C0 = 0xC0
+    LIB_MEMORY_CARD_OP_FORMAT = 0x20,
+    LIB_MEMORY_CARD_OP_READ = 0x30,
+    LIB_MEMORY_CARD_OP_WRITE = 0x40,
+    LIB_MEMORY_CARD_OP_GET_DIR = 0x60,
+    LIB_MEMORY_CARD_OP_SET_FILE_INFO = 0xC0
 };
 
 enum LibCardSlotMask
@@ -36,30 +38,36 @@ enum LibCardSlotMask
     LIB_CARD_SLOT_2 = 0x2
 };
 
-/** Partial 0x100-byte record the memory card object keeps per slot. */
+/**
+ * Partial 0x100-byte record the memory card object keeps per slot. Its config holds the card port in bits 4 and up
+ * and the card slot in the low bits; its status is an operation code plus a step.
+ */
 struct LibMemoryCardSlot
 {
     u8 unk00[0x40];
     u16 config;
     u16 state_flags;
-    u16 unk44;
+    u16 file_index;
     u8 status;
     u8 busy;
-    s32 card_state;
+    s32 card_type;
     s32 free_space;
     s32 formatted;
     s32 result;
     s32 fd;
     struct LibCardFileRequest* request;
     u8 unk60[0x14];
-    u8* buffer;
-    s32 unk78;
-    s32 unk7C;
+    u8* entries;
+    s32 count_or_flags;
+    s32 directory_mode;
     char name[0x40];
     u8 unkC0[0x40];
 };
 
-/** Partial 0x58-byte memory card object that runs the two transfer modes. */
+/**
+ * Partial 0x58-byte memory card object: it polls both slots' cards and runs one operation per slot (read or write a file
+ * request, list a directory, set file information, format), one card command per update.
+ */
 class LibMemoryCard : public LibListObject
 {
     public:
@@ -90,31 +98,32 @@ class LibMemoryCard : public LibListObject
         s32 get_result(s32 slot, s32* result);
 
         /**
-         * @brief Start looking for a file on the card in a slot.
+         * @brief Start listing the card directory entries that match a name (sceMcGetDir) in a slot; the result is the
+         *        number of entries read.
          * @param slot Slot index.
-         * @param name File to look for.
-         * @param unk7C Stored in the slot at 0x7C.
-         * @param unk78 Stored in the slot at 0x78.
-         * @param buffer Buffer the probe reads into; it is aligned to 64 bytes first.
+         * @param pattern Directory or file name pattern.
+         * @param mode Zero to start a listing, nonzero to continue it.
+         * @param max_entries Most entries to read.
+         * @param entries Entry table the listing goes to; it is aligned to 64 bytes first.
          * @return 0 once started, -1 when the slot can't start an operation.
          */
-        s32 probe_file(u32 slot, const char* name, s32 unk7C, s32 unk78, u8* buffer);
+        s32 start_list_directory(u32 slot, const char* pattern, s32 mode, s32 max_entries, u8* entries);
 
         /**
-         * @brief Start a file transfer on the card in a slot.
+         * @brief Start reading a file request's files from the card in a slot.
          * @param slot Slot index.
-         * @param request Files to transfer; the slot keeps the pointer until it finishes.
+         * @param request Files to read; the slot keeps the pointer until it finishes.
          * @return 0 once started, -1 when the slot can't start an operation.
          */
-        s32 start_transfer(u32 slot, LibCardFileRequest* request);
+        s32 start_read(u32 slot, LibCardFileRequest* request);
 
         /**
          * @brief Open a slot that isn't running anything: clear its record and mark it open.
          * @param slot Slot index.
-         * @param enabled Low bit goes to bit 4 of the slot's config.
-         * @param flags Low two bits go to bits 0-1 of the slot's config.
+         * @param port Card port; its low bit goes to bit 4 of the slot's config.
+         * @param card_slot Card slot on that port; its low two bits go to bits 0-1 of the slot's config.
          */
-        void open_slot(s32 slot, u32 enabled, u32 flags);
+        void open_slot(s32 slot, u32 port, u32 card_slot);
 
         /**
          * @brief Set up the card library and the slot records, then add the card to an update list.
@@ -123,59 +132,72 @@ class LibMemoryCard : public LibListObject
          */
         s32 init(LibUpdateList* list);
 
-        /** @brief Set unk54 and every unk2c entry to -1. */
-        void func_00431730();
+        /** @brief Forget every recorded read size and stop recording. */
+        void reset_read_sizes();
 
         /**
-         * @brief Read an unk2c entry.
-         * @param index Entry index; the check lets 10 through, which reads unk54.
-         * @return The entry, or -1 when the index is out of range.
+         * @brief Get a recorded read size.
+         * @param index Index the size was recorded under; the check lets 10 through, which reads the record index.
+         * @return Byte count of that read, or -1 when the index is out of range or nothing was recorded.
          */
-        s32 func_00431770(s32 index);
+        s32 get_read_size(s32 index);
 
         /**
-         * @brief Store a value from 0 to 10 in unk54.
-         * @param value Value to store.
-         * @return 1 once stored, 0 when the value is out of range.
+         * @brief Record the byte count of the next file read under an index.
+         * @param index Index from 0 to 10; zero records nothing.
+         * @return 1 once set, 0 when the index is out of range.
          */
-        s32 func_004317B0(s32 value);
+        s32 record_next_read_size(s32 index);
 
         /**
          * @brief Advance a slot's card check: start reading the card info, wait for it, or wait for the running command.
          * @param record Slot record to advance.
          */
-        void func_00432090(LibMemoryCardSlot* record);
+        void update_card_check(LibMemoryCardSlot* record);
 
         /**
-         * @brief Start operation 0xC0 on the card in a slot for a named file.
+         * @brief Start changing a file's information (sceMcSetFileInfo) on the card in a slot.
          * @param slot Slot index.
          * @param name File name, copied into the slot.
-         * @param unk78 Stored in the slot at 0x78.
-         * @param buffer Stored as the slot's buffer, without aligning it.
+         * @param flags Which parts of the information to change.
+         * @param info New information, a directory entry; not aligned.
          * @return 0 once started, -1 when the slot can't start an operation.
          */
-        s32 func_004323E0(u32 slot, const char* name, s32 unk78, u8* buffer);
+        s32 start_set_file_info(u32 slot, const char* name, s32 flags, u8* info);
 
         /**
-         * @brief Start operation 0x40 on the card in a slot for a file request.
+         * @brief Start writing a file request's files to the card in a slot, making the directory when it's missing.
          * @param slot Slot index.
-         * @param request Files to work on; the slot keeps the pointer until it finishes.
+         * @param request Files to write; the slot keeps the pointer until it finishes.
          * @return 0 once started, -1 when the slot can't start an operation.
          */
-        s32 func_004324D0(u32 slot, LibCardFileRequest* request);
+        s32 start_write(u32 slot, LibCardFileRequest* request);
 
         /**
-         * @brief Start operation 0x20 on the card in a slot.
+         * @brief Start formatting the card in a slot.
          * @param slot Slot index.
          * @return 0 once started, -1 when the slot can't start an operation.
          */
-        s32 func_004325A0(u32 slot);
+        s32 start_format(u32 slot);
 
         /**
-         * @brief Set the card's word at 0x24.
-         * @param value New value.
+         * @brief Set the mode writes open their files with.
+         * @param mode sceMcOpen mode flags.
          */
-        void func_00432710(u32 value);
+        void set_open_mode(u32 mode);
+
+    /**
+     * @brief Advance a slot's file read: open, seek, read, close each file of the request.
+     * @param record Slot record to advance.
+     */
+    void update_read(LibMemoryCardSlot* record);
+
+    /**
+     * @brief Advance a slot's file write: enter (or make) the request's directory, then open, seek, write, close each
+     *        file; a file without data only has its size reserved by seeking.
+     * @param record Slot record to advance.
+     */
+    void update_write(LibMemoryCardSlot* record);
 
         LibMemoryCardSlot* slots;
         u8* slot_storage;
@@ -183,14 +205,14 @@ class LibMemoryCard : public LibListObject
         u8 unk1c_bits : 7;
 
         u8 unk1d;
-        u16 unk1e;
+        u16 polled_slot;
         u8 ready;
         u8 unk21[3];
-        u32 unk24;
-        u8 unk28;
+        u32 open_mode;
+        u8 write_finished;
         u8 unk29[3];
-        s32 unk2c[10];
-        s32 unk54;
+        s32 read_sizes[LIB_MEMORY_CARD_READ_SIZE_COUNT];
+        s32 read_size_index;
 };
 
 /** One entry of a memory card directory listing (Sony's sceMcTblGetDir). */

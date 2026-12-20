@@ -4,128 +4,166 @@
 #include "types.h"
 #include "overlays/1067-00/selection_widgets.h"
 
-#ifdef __cplusplus
-class FieldClass15BB90;
+class FieldStatusModelWindow;
 struct LibAnimation;
 class LibListObject;
 class LibScene;
 class LibTransform;
-#else
-typedef struct FieldClass15BB90 FieldClass15BB90;
-typedef struct LibAnimation LibAnimation;
-typedef struct LibListObject LibListObject;
-typedef struct LibScene LibScene;
-typedef struct LibTransform LibTransform;
-#endif
 
-#ifdef __cplusplus
-typedef FieldClass15BB90 FieldStatus14;
-#endif
-#ifndef __cplusplus
-/** Partial receiver with a signed halfword at offset 0x14. */
-typedef struct FieldStatus14
+
+/** FieldStatusModelWindow::status: the steps from requesting the model resources to releasing the model. */
+enum FieldModelWindowStatus
 {
-    u8 unk00[0x14];
-    s16 status;
-} FieldStatus14;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Orbit the preview camera around the window's model and aim it at an offset point.
- * @param object Model window containing the camera and its look-at transform.
- * @param distance Distance from the model centre along the view direction.
- * @param pitch Vertical view angle, inverted before use.
- * @param yaw Horizontal view angle.
- * @param side Sideways offset of the look-at point.
- * @param height Vertical offset of the look-at point, inverted before use.
- */
-void func_002FD2E0(FieldStatus14* object, float distance, float pitch, float yaw, float side, float height);
+    MODEL_WINDOW_IDLE = 0,
+    MODEL_WINDOW_LOADING = 1,
+    MODEL_WINDOW_DECODING = 2,
+    MODEL_WINDOW_BUILDING = 3,
+    MODEL_WINDOW_READY = 4,
+    MODEL_WINDOW_RELEASING = 5,
+    MODEL_WINDOW_RELEASED = 6,
+    MODEL_WINDOW_FAILED = 7,
+    MODEL_WINDOW_CANCELLING = 8
+};
 
 /**
- * @brief Advance the window's model animation; at the end of a loop switch to a random animation set.
- * @param object Model window.
+ * Model preview window: loads a model and up to four animations from one or two resources, builds their scenes and
+ * shows them through its own camera orbiting the model.
  */
-void func_002FD490(FieldStatus14* object);
-
-/**
- * @brief Release the window's animations, resource buffers, model objects and allocations.
- * @param object Model window.
- */
-void func_002FD800(FieldStatus14* object);
-
-/**
- * @brief Build the window's model scenes and animations from the loaded resources.
- * @param object Model window whose resources finished loading.
- * @return One on success, or zero when an object couldn't be created.
- */
-s32 func_002FDCD0(FieldStatus14* object);
-
-/**
- * @brief Decode the next block of the window's loaded model resources.
- * @param object Model window whose resources are being decoded.
- */
-void func_002FE020(FieldStatus14* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/** Status window with an owned transform/display object. */
-class FieldClass15BB90 : public FieldListObject
+class FieldStatusModelWindow : public FieldListObject
 {
 public:
     /** @brief Initialize the window and its owned display object. */
-    FieldClass15BB90();
+    FieldStatusModelWindow();
 
-    virtual ~FieldClass15BB90();
+    virtual ~FieldStatusModelWindow();
+
+    /**
+     * @brief Decode the next block of the window's loaded model resources.
+     */
+    void decode_next_block();
+
+    /**
+     * @brief Build the window's model scenes and animations from the loaded resources.
+     * @return One on success, or zero when an object couldn't be created.
+     */
+    s32 build_scenes();
+
+    /**
+     * @brief Allocate an aligned buffer and request a model resource for an idle window.
+     * @param key Resident resource key.
+     * @return One when the request is accepted, or zero when busy, allocation fails or submission fails.
+     */
+    s32 request_resource(s32 key);
+
+    /**
+     * @brief Allocate aligned buffers and request two model resources for an idle window.
+     * @param first_key Resident resource key of the first resource.
+     * @param second_key Resident resource key of the second resource.
+     * @return One when both requests are accepted, or zero when busy, an allocation fails or a submission fails.
+     */
+    s32 request_resources(s32 first_key, s32 second_key);
+
+    /**
+     * @brief Cancel pending model requests or restore and release an attached preview camera.
+     */
+    void cancel_request();
+
+    /**
+     * @brief Return whether the model window is idle.
+     * @return Nonzero when no model is loading, shown or being released.
+     */
+    s32 is_idle() const;
+
+    /**
+     * @brief Orbit the preview camera around the window's model and aim it at an offset point.
+     * @param distance Distance from the model centre along the view direction.
+     * @param pitch Vertical view angle, inverted before use.
+     * @param yaw Horizontal view angle.
+     * @param side Sideways offset of the look-at point.
+     * @param height Vertical offset of the look-at point, inverted before use.
+     */
+    void orbit_camera(float distance, float pitch, float yaw, float side, float height);
+
+    /**
+     * @brief Replace the model preview camera with a copy of the source camera.
+     * @param source Camera supplying the view and projection state.
+     */
+    void replace_camera(void* source);
+
+    /**
+     * @brief Attach the window's preview camera to the resident display manager.
+     */
+    void attach_display();
+
+    /**
+     * @brief Start orbiting the preview camera around the window's model.
+     * @param speed Orbit speed in radians per second.
+     * @param distance Camera distance from the model.
+     * @param pitch Vertical view angle.
+     * @param side Sideways offset of the look-at point.
+     * @param height Vertical offset of the look-at point.
+     */
+    void start_orbit(float speed, float distance, float pitch, float side, float height);
 
     /** @brief Release the window resources. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Update the window state. */
     virtual void update();
 
+    /**
+     * @brief Advance the window's model animation; at the end of a loop switch to a random animation set.
+     */
+    void advance_animation();
+
+    /**
+     * @brief Switch the window's model to one of its two animation sets.
+     * @param index Animation set, zero or one.
+     * @param blend Blend duration from the previous set, or zero to restart without blending.
+     * @return Starting frame after the switch, or zero when nothing changed.
+     */
+    float switch_animation_set(s32 index, float blend);
+
+    /**
+     * @brief Release the window's animations, resource buffers, model objects and allocations.
+     */
+    void release_model();
+
     s16 status;
-    u8 unk16;
-    u8 unk17;
+    u8 decode_stage;
+    u8 decode_block;
     u8 unk18[4];
-    u32 unk1c;
-    u32 unk20;
-    u8* unk24;
-    u8* unk28;
-    u8* unk2c[4];
-    LibScene* unk3c;
-    LibScene* unk40;
-    LibAnimation* unk44[4];
-    LibTransformOwner* unk54;
-    u8 unk58;
-    s8 unk59;
-    s8 unk5a;
-    u8 unk5b;
-    u8 unk5c;
+    u32 first_buffer_address;
+    u32 second_buffer_address;
+    u8* scene_data;
+    u8* linked_scene_data;
+    u8* animation_data[4];
+    LibScene* scene;
+    LibScene* linked_scene;
+    LibAnimation* animations[4];
+    LibTransformOwner* root_transform;
+    u8 second_animations;
+    s8 scene_count;
+    s8 animation_count;
+    u8 animating;
+    u8 orbiting;
     u8 display_attached;
     u8 unk5e[2];
     float rotation;
-    float values[5];
-    float unk78;
+    float orbit[5];
+    float animation_length;
     u8 unk7c[4];
-    LibVector4 unk80;
-    LibVector4 unk90;
+    LibVector4 model_position;
+    LibVector4 model_orientation;
     LibListObject* display;
     LibListObject* previous_display;
     u8 unka8[8];
-    LibTransform member;
-    u8 unk2c0;
+    LibTransform look_at_target;
+    u8 animation_set;
     u8 unk2c1[3];
-    float unk2c4;
+    float animation_frame;
     u8 unk2c8[8];
 };
-#endif
 
 /** Model request keys at offsets 18 and 1A and raw buffer addresses at 1C and 20. */
 struct FieldModelRequests

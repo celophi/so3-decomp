@@ -6,7 +6,7 @@
 #include "overlays/lib/vector_inlines.h"
 
 /** @brief Destroy the object. */
-FieldClass15B270::~FieldClass15B270()
+FieldExtraMatrixTransform::~FieldExtraMatrixTransform()
 {
 }
 
@@ -24,7 +24,7 @@ static inline void apply_extra_matrix(LibTransform* object, const LibMatrix44Val
 }
 
 /** @brief Update the object transformation, then apply the enabled extra matrices to the base and combined matrices. */
-void FieldClass15B270::update_transform_matrix()
+void FieldExtraMatrixTransform::update_transform_matrix()
 {
     u8 was_dirty = unk51;
 
@@ -32,45 +32,44 @@ void FieldClass15B270::update_transform_matrix()
 
     if (was_dirty == 0 && unk51 == 1)
     {
-        if (unk290_0)
+        if (mirror_enabled)
         {
-            apply_extra_matrix(this, &unk210);
+            apply_extra_matrix(this, &mirror_matrix);
         }
 
-        if (unk290_1)
+        if (look_enabled)
         {
-            apply_extra_matrix(this, &unk250);
+            apply_extra_matrix(this, &look_rotation);
         }
     }
 }
 
 /**
  * @brief Build the second extra matrix's rotation from three angles and mark the transform dirty.
- * @param object Transform to update.
  * @param angles Angles in radians about x, y and z.
  */
-extern "C" void func_002D68F0(FieldClass15B270* object, const float* angles)
+void FieldExtraMatrixTransform::set_look_rotation(const float* angles)
 {
     FieldVec4B quaternion;
 
     lib_quaternion_from_euler(&quaternion, angles);
     vu0_start_microprogram_720_vf5(&quaternion);
-    matrix_row_vector(object->unk250, 3).x = 0.0f;
-    matrix_row_vector(object->unk250, 3).y = 0.0f;
-    matrix_row_vector(object->unk250, 3).z = 0.0f;
-    matrix_row_vector(object->unk250, 3).w = 1.0f;
+    matrix_row_vector(look_rotation, 3).x = 0.0f;
+    matrix_row_vector(look_rotation, 3).y = 0.0f;
+    matrix_row_vector(look_rotation, 3).z = 0.0f;
+    matrix_row_vector(look_rotation, 3).w = 1.0f;
     vu0_wait_microprogram();
-    vu0_store_rows_vf8_vf10(&object->unk250);
-    object->unk290_1 = 1;
-    object->transform_dirty = 1;
+    vu0_store_rows_vf8_vf10(&look_rotation);
+    look_enabled = 1;
+    transform_dirty = 1;
 }
 
 /** @brief Initialize the transform and its two extra matrices. */
-FieldClass15B270::FieldClass15B270()
+FieldExtraMatrixTransform::FieldExtraMatrixTransform()
 {
-    unk210.set_identity();
-    unk250.set_identity();
-    unk290_0 = 0;
-    unk290_1 = 0;
+    mirror_matrix.set_identity();
+    look_rotation.set_identity();
+    mirror_enabled = 0;
+    look_enabled = 0;
     type_id = 0x4000;
 }

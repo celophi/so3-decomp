@@ -30,37 +30,15 @@
 #define LIB_PAYLOAD_BUFFER_EXTRA 0x80
 
 /** Heap payload buffers come from when set; otherwise they're malloc'd. */
-extern "C" void* D_001B65A8;
+extern void* g_payload_heap;
 
-extern "C" u8 D_001B65A0;
-
-/**
- * @brief Bind a child list to a model and add it to a display list.
- * @param list List to bind.
- * @param model Model the list's payloads are drawn by.
- * @param links Display list the list is added to.
- */
-extern "C" void func_004AB360(LibClass177A20* list, LibModel* model, LibUpdateList* links);
-
-/**
- * @brief Return the size of the payload a model draws.
- * @param model Model to measure.
- * @return Size in bytes.
- */
-extern "C" u32 func_004D5F50(LibModel* model);
-
-/**
- * @brief Build a packet set's payload in its buffer.
- * @param list List whose payload to build.
- * @param set Packet set.
- */
-extern "C" void func_004AAFF0(LibClass177A20* list, s32 set);
+extern u8 g_single_payload_lists;
 
 /**
  * @brief Return the entry's type code.
  * @return Zero for the base entry.
  */
-s32 LibClass1779F0::func_slot14()
+s32 LibModelEntry::func_slot14()
 {
     return 0;
 }
@@ -70,16 +48,16 @@ s32 LibClass1779F0::func_slot14()
  * @param model Model whose children list to join.
  * @param links Display list passed on to the list's binding.
  */
-void LibClass1779F0::attach(LibModel* model, LibUpdateList* links)
+void LibModelEntry::attach(LibModel* model, LibUpdateList* links)
 {
-    LibClass177A20* children = &model->children;
+    LibModelEntryList* children = &model->children;
     list = children;
-    func_004AB360(children, model, links);
+    children->func_004AB360(model, links);
     children->append(this);
 }
 
 /** @brief Leave the list, then free the data unless it's borrowed. */
-LibClass1779F0::~LibClass1779F0()
+LibModelEntry::~LibModelEntry()
 {
     if (list != 0)
     {
@@ -95,7 +73,7 @@ LibClass1779F0::~LibClass1779F0()
 }
 
 /** @brief Start unattached, with no data. */
-LibClass1779F0::LibClass1779F0()
+LibModelEntry::LibModelEntry()
 {
     data_is_borrowed = 0;
     data = 0;
@@ -103,14 +81,14 @@ LibClass1779F0::LibClass1779F0()
     listed = 1;
     unk18 = 1;
     unk19 = 0;
-    unk0f = 0;
+    kind = 0;
 }
 
 /**
  * @brief Report the list kind used when registration requests the default.
  * @return Eleven.
  */
-s32 LibClass177A20::get_default_list_kind()
+s32 LibModelEntryList::get_default_list_kind()
 {
     return 11;
 }
@@ -122,16 +100,15 @@ s32 LibClass177A20::get_default_list_kind()
 
 /**
  * @brief Test whether any entry in the list has type flag 0x40.
- * @param list Entry list.
  * @return 1 when one has.
  */
-extern "C" s32 func_004A9000(LibClass177A20* list)
+s32 LibModelEntryList::has_flag40_entry()
 {
-    LibListSentinel* node = list->sentinel.next;
+    LibListSentinel* node = sentinel.next;
 
-    while (&list->sentinel != node)
+    while (&sentinel != node)
     {
-        if (static_cast<LibClass1779F0*>(node)->func_slot14() & 0x40)
+        if (static_cast<LibModelEntry*>(node)->func_slot14() & 0x40)
         {
             return 1;
         }
@@ -148,9 +125,9 @@ extern "C" s32 func_004A9000(LibClass177A20* list)
  * @param set Packet set to select; only set zero when the list has a single payload.
  * @return The previously selected set, or -1 when the set isn't available.
  */
-s32 LibClass177A20::select_payload_set(s32 set)
+s32 LibModelEntryList::select_payload_set(s32 set)
 {
-    if (set && unk8d_0)
+    if (set && single_payload)
     {
         return -1;
     }
@@ -170,13 +147,13 @@ s32 LibClass177A20::select_payload_set(s32 set)
  * @brief Test whether any entry in the list is listed.
  * @return Nonzero when one is.
  */
-u8 LibClass177A20::has_listed_entry()
+u8 LibModelEntryList::has_listed_entry()
 {
     LibListSentinel* node = sentinel.next;
 
     while (&sentinel != node)
     {
-        if (static_cast<LibClass1779F0*>(node)->listed)
+        if (static_cast<LibModelEntry*>(node)->listed)
         {
             return 1;
         }
@@ -193,9 +170,9 @@ u8 LibClass177A20::has_listed_entry()
  * @param model Model to give the payload to.
  * @return Nonzero on success.
  */
-s32 LibClass177A20::apply_payload(LibModel* model)
+s32 LibModelEntryList::apply_payload(LibModel* model)
 {
-    if (unk8d_0)
+    if (single_payload)
     {
         if (payload_buffers[0] == 0)
         {
@@ -221,7 +198,7 @@ s32 LibClass177A20::apply_payload(LibModel* model)
 }
 
 /** @brief Queue the list for deferred destruction. */
-void LibClass177A20::destroy()
+void LibModelEntryList::destroy()
 {
     resident_enqueue_object(g_resident_release_queues, static_cast<LibListObject*>(this));
 }
@@ -230,7 +207,7 @@ void LibClass177A20::destroy()
  * @brief Complete the queued DMA transfer; the list does nothing.
  * @param channel DMA channel number.
  */
-void LibClass177A20::complete_dma(u32 channel)
+void LibModelEntryList::complete_dma(u32 channel)
 {
 }
 
@@ -238,7 +215,7 @@ void LibClass177A20::complete_dma(u32 channel)
  * @brief Start the queued DMA transfer; the list does nothing.
  * @param channel DMA channel number.
  */
-void LibClass177A20::submit_dma(u32 channel)
+void LibModelEntryList::submit_dma(u32 channel)
 {
 }
 
@@ -267,7 +244,7 @@ void LibClass177A80::func_slot10(LibEntryOutput* output, s32 index)
     u8* bones;
     LibVector4* vectors;
     u32* weights;
-    LibClass173490Entry* values;
+    LibVectorEntry* values;
     s32 count;
 
     record = static_cast<LibSkinRecord*>(output->records[index]);
@@ -433,11 +410,11 @@ void LibClass1789C0::func_slot10(LibEntryOutput* output, s32 index)
     LibMorphRecordEntry* entry = record->entries;
     LibVector4* vectors = output->vectors;
     ee_prefetch(entry);
-    LibClass173490Entry* values = output->values;
+    LibVectorEntry* values = output->values;
     vu0_morph_load_weights(&clamped_weight);
     s32 vertex = entry->vertex;
     LibVector4* vector = &vectors[vertex];
-    LibClass173490Entry* value = &values[vertex];
+    LibVectorEntry* value = &values[vertex];
     vu0_morph_load(vector, value, entry);
     vu0_morph_start_after_load();
     s32 count = ((LibMorphRecord*)cursor)->count;
@@ -454,9 +431,9 @@ void LibClass1789C0::func_slot10(LibEntryOutput* output, s32 index)
     entry++;
     vertex = entry->vertex;
     LibVector4* next_vector = &vectors[vertex];
-    LibClass173490Entry* next_value = &values[vertex];
+    LibVectorEntry* next_value = &values[vertex];
     LibVector4* last_vector;
-    LibClass173490Entry* last_value;
+    LibVectorEntry* last_value;
     s32 i = 1;
     vu0_morph_load(next_vector, next_value, entry);
     i++;
@@ -490,21 +467,7 @@ void LibClass1789C0::func_slot10(LibEntryOutput* output, s32 index)
     cursor += ((LibMorphRecord*)cursor)->size;
 }
 
-/**
- * @brief Build a payload set's DMA chain from the model's parts.
- * @param list List whose current payload set to build.
- * @param count Child slots per part.
- */
-extern "C" void func_004AA420(LibClass177A20* list, s32 count);
-
-/**
- * @brief Build the bone matrices into the next of the two uncached matrix buffers.
- * @param object Skin entry.
- * @param root Model transform the bones are relative to.
- */
-extern "C" void func_004ABAC0(LibClass177A80* object, LibTransform* root);
-
-extern "C" u8 D_001B65A4;
+extern u8 D_001B65A4;
 
 // TODO: D_001B664C is the LibClass1791E0 defined in text_004DD440.cpp; this is the part of it read here.
 struct LibFrameParityView
@@ -513,14 +476,14 @@ struct LibFrameParityView
     s32 parity;
 };
 
-extern "C" LibFrameParityView* D_001B664C;
+extern LibFrameParityView* D_001B664C;
 
 /**
  * @brief Test whether a child list is listed and has data to contribute.
  * @param child Child list.
  * @return True when it does.
  */
-static inline bool lib_payload_child_active(LibClass1779F0* child)
+static inline bool lib_payload_child_active(LibModelEntry* child)
 {
     return child->listed && child->unk18;
 }
@@ -530,33 +493,33 @@ static inline bool lib_payload_child_active(LibClass1779F0* child)
  * @param list List to allocate for.
  * @param set Packet set; set one is skipped when the list has a single payload.
  */
-static inline void lib_payload_list_allocate(LibClass177A20* list, s32 set)
+static inline void lib_payload_list_allocate(LibModelEntryList* list, s32 set)
 {
-    // TODO: LibClass177A20::update inlines allocate_payload, which is defined after it; this is the same body.
-    if (list->unk8d_0 && set == 1)
+    // TODO: LibModelEntryList::update inlines allocate_payload, which is defined after it; this is the same body.
+    if (list->single_payload && set == 1)
     {
         return;
     }
 
-    if (D_001B65A8 != 0)
+    if (g_payload_heap != 0)
     {
         if (list->payload_buffers[set] != 0)
         {
             resident_heap_release(list->payload_buffers[set]);
         }
 
-        list->payload_buffers[set] = resident_heap_allocate(D_001B65A8, func_004D5F50(list->model) + LIB_PAYLOAD_BUFFER_EXTRA);
+        list->payload_buffers[set] = resident_heap_allocate(g_payload_heap, list->model->payload_size() + LIB_PAYLOAD_BUFFER_EXTRA);
     }
     else
     {
-        free_guess(list->payload_buffers[set]);
-        list->payload_buffers[set] = malloc_guess(func_004D5F50(list->model) + LIB_PAYLOAD_BUFFER_EXTRA);
+        free(list->payload_buffers[set]);
+        list->payload_buffers[set] = malloc(list->model->payload_size() + LIB_PAYLOAD_BUFFER_EXTRA);
     }
 
     if (list->payload_buffers[set] != 0)
     {
         FlushCache(0);
-        func_004AAFF0(list, set);
+        list->func_004AAFF0(set);
     }
 }
 
@@ -621,9 +584,9 @@ static inline bool lib_bitset_differs(const LibResourceBitset* bits, const LibRe
 /** @brief Wait for the VIF0 channel object, queue it on channel 0 again and wait once more. */
 static inline void lib_payload_list_finish(void)
 {
-    func_004D99B0(D_001B65FC);
-    func_004D9AB0(D_001B65FC, 0);
-    func_004D99B0(D_001B65FC);
+    lib_busy_object_wait(g_vif0_channel);
+    lib_busy_object_set_channel(g_vif0_channel, 0);
+    lib_busy_object_wait(g_vif0_channel);
 }
 
 /**
@@ -631,19 +594,19 @@ static inline void lib_payload_list_finish(void)
  *        touch, rebuild the payload's DMA chain when those changed, then send the chain batch by batch through the
  *        scratchpad ring (channel 9 in, channel 8 out) while the entries fill each batch.
  */
-void LibClass177A20::update()
+void LibModelEntryList::update()
 {
     // TODO: plain locals stay in registers; the target keeps the next record's address and tag in memory.
     volatile u32 address;
     volatile u32 tag;
-    LibClass1779F0* entries[16];
+    LibModelEntry* entries[16];
     LibClass177A80* skin = reinterpret_cast<LibClass177A80*>(model->unk638);
 
     if (skin != 0 && !lib_payload_child_active(skin))
     {
         if (!(model->draw_flags & 0x59) || unk88 == 2)
         {
-            func_004ABAC0(skin, model);
+            skin->func_004ABAC0(model);
         }
     }
 
@@ -684,8 +647,8 @@ void LibClass177A20::update()
 
     while (!at_list_end(&sentinel, node))
     {
-        entries[count] = static_cast<LibClass1779F0*>(node);
-        LibClass1779F0* entry = static_cast<LibClass1779F0*>(node);
+        entries[count] = static_cast<LibModelEntry*>(node);
+        LibModelEntry* entry = static_cast<LibModelEntry*>(node);
         node = node->next;
 
         if (!lib_payload_child_active(entry))
@@ -728,14 +691,14 @@ void LibClass177A20::update()
         return;
     }
 
-    func_004D9AB0(D_001B65FC, 1);
+    lib_busy_object_set_channel(g_vif0_channel, 1);
 
-    if (unk8d_0)
+    if (single_payload)
     {
         // TODO: the target re-reads the flag through a kept pointer on every pass.
-        volatile u8* pending = &model->unk63;
+        volatile u8* pending = &model->packet_built;
 
-        while (*pending && !model->unk62)
+        while (*pending && !model->packet_done)
         {
         }
     }
@@ -799,7 +762,7 @@ void LibClass177A20::update()
 
     if (unk8c)
     {
-        func_004AA420(this, count);
+        func_004AA420(count);
     }
 
     if (unk84 > 0)
@@ -807,7 +770,7 @@ void LibClass177A20::update()
         unk86 = 0;
         D_001B6604->stop();
         D_001B6608->wait_idle();
-        func_004D99B0(D_001B65FC);
+        lib_busy_object_wait(g_vif0_channel);
         D_001B6608->stop();
         *D9_SADR = reinterpret_cast<u32*>((&unk68)[payload_set])[2];
         *D9_QWC = 0;
@@ -850,7 +813,7 @@ void LibClass177A20::update()
 
             for (s32 i = 0; i < count; i++)
             {
-                LibClass1779F0* entry = entries[i];
+                LibModelEntry* entry = entries[i];
                 u8 all = entry->unk19;
 
                 for (s32 j = 0; j < records; j++)
@@ -894,9 +857,9 @@ void LibClass177A20::update()
         }
     }
 
-    func_004D9AB0(D_001B65FC, 0);
+    lib_busy_object_set_channel(g_vif0_channel, 0);
 
-    if (!unk8d_0)
+    if (!single_payload)
     {
         payload_set ^= 1;
     }
@@ -904,7 +867,7 @@ void LibClass177A20::update()
     unk8d_3 = 0;
     EnableDmac(D_001B6608->channel);
     EnableDmac(D_001B6604->channel);
-    func_004D99B0(D_001B65FC);
+    lib_busy_object_wait(g_vif0_channel);
 }
 
 /**
@@ -956,42 +919,41 @@ struct LibPayloadReference
 /**
  * @brief Build a payload set's DMA chain from the model's parts: per part, CNT/REF tag pairs for each enabled vertex
  *        stream and the children's streams, split into batches that fit the scratchpad ring.
- * @param list List whose current payload set to build.
  * @param count Child slots per part.
  */
-extern "C" void func_004AA420(LibClass177A20* list, s32 count)
+void LibModelEntryList::func_004AA420(s32 count)
 {
     u32 length;
     void* records[16];
     s32 sizes[16];
     LibPayloadReference references[64];
-    LibResourceBuffer* resource = list->model->resource;
+    LibResourceBuffer* resource = model->resource;
     s32 parts = reinterpret_cast<LibMeshHeader*>(lib_resource_payload(resource))->part_count;
-    u32 flags = reinterpret_cast<u32>(list->unk58);
+    u32 flags = reinterpret_cast<u32>(unk58);
     func_004D5BB0(resource);
     func_004D5C10(resource);
 
-    if (!list->payload_set)
+    if (!payload_set)
     {
-        list->unk8c &= ~1;
+        unk8c &= ~1;
     }
     else
     {
-        list->unk8c &= ~2;
+        unk8c &= ~2;
     }
 
-    if (list->unk8d_0)
+    if (single_payload)
     {
-        list->unk8c = 0;
+        unk8c = 0;
     }
 
     s32 batch_count = 0;
-    list->unk84 = -1;
+    unk84 = -1;
     s32 first = 0;
     LibPayloadReference* reference;
     s32 ring;
     u32 address;
-    u64* tags = reinterpret_cast<u64*>((reinterpret_cast<u32>((&list->unk5c)[list->payload_set]) + 0x40) | 0x30000000);
+    u64* tags = reinterpret_cast<u64*>((reinterpret_cast<u32>((&unk5c)[payload_set]) + 0x40) | 0x30000000);
     reference = references;
     ring = 0;
     address = 0x70000180;
@@ -1004,18 +966,18 @@ extern "C" void func_004AA420(LibClass177A20* list, s32 count)
 
     for (s32 i = 0; i <= parts; i++)
     {
-        if (!list->unk8d_2 && i < parts && !((list->unk40.words[(u32)i >> 5] >> (i & 31)) & 1))
+        if (!unk8d_2 && i < parts && !((unk40.words[(u32)i >> 5] >> (i & 31)) & 1))
         {
-            static_cast<LibPayloadEntry*>(list->unk70)[i].count = 0;
+            static_cast<LibPayloadEntry*>(unk70)[i].count = 0;
             batch_count++;
-            func_004D5A90(resource);
-            func_004D5AC0(resource);
+            resource->func_004D5A90();
+            resource->func_004D5AC0();
 
             if (flags & 0x20)
             {
                 for (s32 k = 0; k < count; k++)
                 {
-                    static_cast<LibPayloadEntry*>(list->unk70)[i].children[k] = 0;
+                    static_cast<LibPayloadEntry*>(unk70)[i].children[k] = 0;
                 }
             }
 
@@ -1024,8 +986,8 @@ extern "C" void func_004AA420(LibClass177A20* list, s32 count)
 
         if (i < parts)
         {
-            part = static_cast<LibPayloadPartRecord*>(func_004D5A90(resource));
-            data = static_cast<u8*>(func_004D5AC0(resource));
+            part = static_cast<LibPayloadPartRecord*>(resource->func_004D5A90());
+            data = static_cast<u8*>(resource->func_004D5AC0());
             vertex_count = part->vertex_count;
             size = 0;
 
@@ -1057,10 +1019,10 @@ extern "C" void func_004AA420(LibClass177A20* list, s32 count)
 
             if (flags & 0x20)
             {
-                LibClass1779F0* child = static_cast<LibClass1779F0*>(list->sentinel.next);
+                LibModelEntry* child = static_cast<LibModelEntry*>(sentinel.next);
                 s32 k = 0;
 
-                for (; !at_list_end(&list->sentinel, child); child = static_cast<LibClass1779F0*>(child->next))
+                for (; !at_list_end(&sentinel, child); child = static_cast<LibModelEntry*>(child->next))
                 {
                     if (lib_payload_child_active(child))
                     {
@@ -1092,7 +1054,7 @@ extern "C" void func_004AA420(LibClass177A20* list, s32 count)
         {
             u32 next = address + 16;
 
-            if (list->unk84 >= 0)
+            if (unk84 >= 0)
             {
                 tags[0] = 0x10000001;
                 tags[2] = 0x70000000;
@@ -1100,7 +1062,7 @@ extern "C" void func_004AA420(LibClass177A20* list, s32 count)
 
                 if (flags & 0x20)
                 {
-                    static_cast<LibPayloadBatch*>((&list->unk68)[list->payload_set])[list->unk84].children = next;
+                    static_cast<LibPayloadBatch*>((&unk68)[payload_set])[unk84].children = next;
 
                     for (LibPayloadReference* copy = references; reference != copy; copy++)
                     {
@@ -1113,22 +1075,22 @@ extern "C" void func_004AA420(LibClass177A20* list, s32 count)
                 }
                 else
                 {
-                    static_cast<LibPayloadBatch*>((&list->unk68)[list->payload_set])[list->unk84].children = 0;
+                    static_cast<LibPayloadBatch*>((&unk68)[payload_set])[unk84].children = 0;
                     *tags = 0x70000000;
                     tags += 2;
                 }
 
-                static_cast<LibPayloadBatch*>((&list->unk68)[list->payload_set])[list->unk84].count = batch_count;
+                static_cast<LibPayloadBatch*>((&unk68)[payload_set])[unk84].count = batch_count;
             }
 
             reference = references;
 
-            if (list->unk84 >= 0)
+            if (unk84 >= 0)
             {
                 batch_count = 0;
             }
 
-            list->unk84++;
+            unk84++;
             address = ring * 0x14D0 + 0x70000180;
 
             if (++ring > 2)
@@ -1136,20 +1098,20 @@ extern "C" void func_004AA420(LibClass177A20* list, s32 count)
                 ring = 0;
             }
 
-            static_cast<LibPayloadBatch*>((&list->unk68)[list->payload_set])[list->unk84].tags =
+            static_cast<LibPayloadBatch*>((&unk68)[payload_set])[unk84].tags =
                 reinterpret_cast<u32>(tags) & 0x0FFFFFFF;
             used = 0;
-            static_cast<LibPayloadBatch*>((&list->unk68)[list->payload_set])[list->unk84].address = address;
+            static_cast<LibPayloadBatch*>((&unk68)[payload_set])[unk84].address = address;
 
             for (; first < i; first++)
             {
                 for (s32 k = 0; k < count; k++)
                 {
-                    s32 qwords = static_cast<LibPayloadEntry*>(list->unk70)[first].children[k];
+                    s32 qwords = static_cast<LibPayloadEntry*>(unk70)[first].children[k];
 
                     if (qwords)
                     {
-                        static_cast<LibPayloadEntry*>(list->unk70)[first].children[k] = next;
+                        static_cast<LibPayloadEntry*>(unk70)[first].children[k] = next;
                         next += qwords * 16;
                     }
                 }
@@ -1165,7 +1127,7 @@ extern "C" void func_004AA420(LibClass177A20* list, s32 count)
 
         used += size;
         batch_count++;
-        static_cast<LibPayloadEntry*>(list->unk70)[i].count = part->vertex_count;
+        static_cast<LibPayloadEntry*>(unk70)[i].count = part->vertex_count;
 
         if (flags & 1)
         {
@@ -1173,14 +1135,14 @@ extern "C" void func_004AA420(LibClass177A20* list, s32 count)
             tags[0] = 0x10000001;
             tags[2] = (s64)vertex_count | 0x10000000 | (u64)(u32)(data + offset) << 32;
             address += 16;
-            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[0] = address;
+            static_cast<LibPayloadEntry*>(unk70)[i].streams[0] = address;
             tags[4] = (s64)vertex_count | 0x30000000 | (u64)(u32)(reinterpret_cast<u8*>(part) + offset) << 32;
             tags += 6;
             address += vertex_count * 16;
         }
         else
         {
-            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[0] = 0;
+            static_cast<LibPayloadEntry*>(unk70)[i].streams[0] = 0;
         }
 
         if (flags & 2)
@@ -1189,14 +1151,14 @@ extern "C" void func_004AA420(LibClass177A20* list, s32 count)
             tags[0] = 0x10000001;
             tags[2] = (s64)vertex_count | 0x10000000 | (u64)(u32)(data + offset) << 32;
             address += 16;
-            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[1] = address;
+            static_cast<LibPayloadEntry*>(unk70)[i].streams[1] = address;
             tags[4] = (s64)vertex_count | 0x30000000 | (u64)(u32)(reinterpret_cast<u8*>(part) + offset) << 32;
             tags += 6;
             address += vertex_count * 16;
         }
         else
         {
-            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[1] = 0;
+            static_cast<LibPayloadEntry*>(unk70)[i].streams[1] = 0;
         }
 
         if (flags & 8)
@@ -1206,14 +1168,14 @@ extern "C" void func_004AA420(LibClass177A20* list, s32 count)
             s32 qwords = (vertex_count + 3) / 4;
             tags[2] = (s64)qwords | 0x10000000 | (u64)(u32)(data + offset) << 32;
             address += 16;
-            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[2] = address;
+            static_cast<LibPayloadEntry*>(unk70)[i].streams[2] = address;
             tags[4] = (s64)qwords | 0x30000000 | (u64)(u32)(reinterpret_cast<u8*>(part) + offset) << 32;
             tags += 6;
             address += qwords * 16;
         }
         else
         {
-            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[2] = 0;
+            static_cast<LibPayloadEntry*>(unk70)[i].streams[2] = 0;
         }
 
         if (flags & 4)
@@ -1223,14 +1185,14 @@ extern "C" void func_004AA420(LibClass177A20* list, s32 count)
             s32 qwords = (vertex_count + 3) / 4;
             tags[2] = (s64)qwords | 0x10000000 | (u64)(u32)(data + offset) << 32;
             address += 16;
-            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[3] = address;
+            static_cast<LibPayloadEntry*>(unk70)[i].streams[3] = address;
             tags[4] = (s64)qwords | 0x30000000 | (u64)(u32)(reinterpret_cast<u8*>(part) + offset) << 32;
             tags += 6;
             address += qwords * 16;
         }
         else
         {
-            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[3] = 0;
+            static_cast<LibPayloadEntry*>(unk70)[i].streams[3] = 0;
         }
 
         if (flags & 0x10)
@@ -1239,14 +1201,14 @@ extern "C" void func_004AA420(LibClass177A20* list, s32 count)
             tags[0] = 0x10000001;
             tags[2] = (s64)fifth_count | 0x10000000 | (u64)(u32)(data + offset) << 32;
             address += 16;
-            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[4] = address;
+            static_cast<LibPayloadEntry*>(unk70)[i].streams[4] = address;
             tags[4] = (s64)fifth_count | 0x30000000 | (u64)(u32)(reinterpret_cast<u8*>(part) + offset) << 32;
             tags += 6;
             address += fifth_count * 16;
         }
         else
         {
-            static_cast<LibPayloadEntry*>(list->unk70)[i].streams[4] = 0;
+            static_cast<LibPayloadEntry*>(unk70)[i].streams[4] = 0;
         }
 
         if (flags & 0x20)
@@ -1260,11 +1222,11 @@ extern "C" void func_004AA420(LibClass177A20* list, s32 count)
                     s32 qwords = sizes[k] / 16;
                     reference->tag = (s64)qwords | 0x30000000 | (u64)(u32)record << 32;
                     reference++;
-                    static_cast<LibPayloadEntry*>(list->unk70)[i].children[k] = qwords;
+                    static_cast<LibPayloadEntry*>(unk70)[i].children[k] = qwords;
                 }
                 else
                 {
-                    static_cast<LibPayloadEntry*>(list->unk70)[i].children[k] = 0;
+                    static_cast<LibPayloadEntry*>(unk70)[i].children[k] = 0;
                 }
             }
         }
@@ -1274,16 +1236,15 @@ extern "C" void func_004AA420(LibClass177A20* list, s32 count)
 /**
  * @brief Build a packet set's payload in its buffer: align the buffer to 128 bytes, copy the model's resource payload
  *        into it through the uncached segment, then hand it to the model.
- * @param list List whose payload to build.
  * @param set Packet set.
  */
-extern "C" void func_004AAFF0(LibClass177A20* list, s32 set)
+void LibModelEntryList::func_004AAFF0(s32 set)
 {
-    list->payloads[set] = reinterpret_cast<void*>((reinterpret_cast<u32>(list->payload_buffers[set]) + 127) & ~127);
+    payloads[set] = reinterpret_cast<void*>((reinterpret_cast<u32>(payload_buffers[set]) + 127) & ~127);
     const unsigned __int128* source = reinterpret_cast<const unsigned __int128*>(
-        list->model->resource != 0 ? func_004D5B50(list->model->resource) : 0);
-    unsigned __int128* dest = reinterpret_cast<unsigned __int128*>(reinterpret_cast<u32>(list->payloads[set]) | EE_UNCACHED_ACCELERATED);
-    s32 size = func_004D5F50(list->model);
+        model->resource != 0 ? func_004D5B50(model->resource) : 0);
+    unsigned __int128* dest = reinterpret_cast<unsigned __int128*>(reinterpret_cast<u32>(payloads[set]) | EE_UNCACHED_ACCELERATED);
+    s32 size = model->payload_size();
     s32 blocks = size / 128;
 
     for (s32 i = 0; i < blocks; i++)
@@ -1307,45 +1268,45 @@ extern "C" void func_004AAFF0(LibClass177A20* list, s32 set)
         *dest++ = *source++;
     }
 
-    list->model->load_payload(list->payloads[set], set);
-    list->model->select_payload(list->payloads[set], set);
+    model->load_payload(payloads[set], set);
+    model->select_payload(payloads[set], set);
 }
 
 /**
  * @brief Allocate a packet set's payload buffer for the model's payload, then build the payload in it.
  * @param set Packet set; set one is skipped when the list has a single payload.
  */
-void LibClass177A20::allocate_payload(s32 set)
+void LibModelEntryList::allocate_payload(s32 set)
 {
-    if (unk8d_0 && set == 1)
+    if (single_payload && set == 1)
     {
         return;
     }
 
-    if (D_001B65A8 != 0)
+    if (g_payload_heap != 0)
     {
         if (payload_buffers[set] != 0)
         {
             resident_heap_release(payload_buffers[set]);
         }
 
-        payload_buffers[set] = resident_heap_allocate(D_001B65A8, func_004D5F50(model) + LIB_PAYLOAD_BUFFER_EXTRA);
+        payload_buffers[set] = resident_heap_allocate(g_payload_heap, model->payload_size() + LIB_PAYLOAD_BUFFER_EXTRA);
     }
     else
     {
-        free_guess(payload_buffers[set]);
-        payload_buffers[set] = malloc_guess(func_004D5F50(model) + LIB_PAYLOAD_BUFFER_EXTRA);
+        free(payload_buffers[set]);
+        payload_buffers[set] = malloc(model->payload_size() + LIB_PAYLOAD_BUFFER_EXTRA);
     }
 
     if (payload_buffers[set] != 0)
     {
         FlushCache(0);
-        func_004AAFF0(this, set);
+        func_004AAFF0(set);
     }
 }
 
 /** @brief Once the list is empty, detach it, clear the model's payload and free the payload buffers. */
-void LibClass177A20::release_model()
+void LibModelEntryList::release_model()
 {
     if (model != 0 && node_count == 0)
     {
@@ -1368,95 +1329,94 @@ void LibClass177A20::release_model()
 /**
  * @brief Attach a list to a model: add it to the links, size its two bitsets to the model's parts (clearing the
  *        first), and allocate its five per-part buffers, all or none.
- * @param list List with no model yet.
  * @param model Model to attach.
  * @param links List to add the list to.
  */
-extern "C" void func_004AB360(LibClass177A20* list, LibModel* model, LibUpdateList* links)
+void LibModelEntryList::func_004AB360(LibModel* model, LibUpdateList* links)
 {
-    if (list->model)
+    if (this->model)
     {
         return;
     }
 
-    links->append_node(static_cast<LibListObject*>(list), LibUpdateList::DEFAULT_NODE_KIND);
-    list->model = model;
-    u32 count = reinterpret_cast<LibMeshHeader*>(lib_resource_active_payload(list->model->resource))->part_count;
+    links->append_node(static_cast<LibListObject*>(this), LibUpdateList::DEFAULT_NODE_KIND);
+    this->model = model;
+    u32 count = reinterpret_cast<LibMeshHeader*>(lib_resource_active_payload(this->model->resource))->part_count;
 
-    if (!list->unk2c.words_are_borrowed)
+    if (!unk2c.words_are_borrowed)
     {
-        delete[] list->unk2c.words;
+        delete[] unk2c.words;
     }
 
-    list->unk2c.bit_count = count;
+    unk2c.bit_count = count;
     s32 words = (count + 31) / 32;
-    list->unk2c.word_count = words;
-    list->unk2c.words = new (0) u32[list->unk2c.word_count];
-    list->unk2c.words_are_borrowed = 0;
+    unk2c.word_count = words;
+    unk2c.words = new (0) u32[unk2c.word_count];
+    unk2c.words_are_borrowed = 0;
 
-    s32 word_count = list->unk2c.word_count;
+    s32 word_count = unk2c.word_count;
 
     for (s32 i = 0; i < word_count; i++)
     {
-        list->unk2c.words[i] = 0;
+        unk2c.words[i] = 0;
     }
 
-    if (!list->unk40.words_are_borrowed)
+    if (!unk40.words_are_borrowed)
     {
-        delete[] list->unk40.words;
+        delete[] unk40.words;
     }
 
-    list->unk40.bit_count = count;
-    list->unk40.word_count = words;
-    list->unk40.words = new (0) u32[list->unk40.word_count];
-    list->unk40.words_are_borrowed = 0;
-    delete list->unk5c;
-    delete list->unk60;
-    delete list->unk68;
-    delete list->unk6c;
-    delete list->unk70;
+    unk40.bit_count = count;
+    unk40.word_count = words;
+    unk40.words = new (0) u32[unk40.word_count];
+    unk40.words_are_borrowed = 0;
+    delete unk5c;
+    delete unk60;
+    delete unk68;
+    delete unk6c;
+    delete unk70;
 
-    if (D_001B65A8)
+    if (g_payload_heap)
     {
         u32 size = (count * 0x10 + 0x10 + count * 2) * 0x10;
-        list->unk5c = resident_heap_allocate(D_001B65A8, size);
-        list->unk60 = resident_heap_allocate(D_001B65A8, size);
+        unk5c = resident_heap_allocate(g_payload_heap, size);
+        unk60 = resident_heap_allocate(g_payload_heap, size);
         size = (count + 2) * 0x10;
-        list->unk68 = resident_heap_allocate(D_001B65A8, size);
-        list->unk6c = resident_heap_allocate(D_001B65A8, size);
-        list->unk70 = resident_heap_allocate(D_001B65A8, (count + 1) * 0x58);
+        unk68 = resident_heap_allocate(g_payload_heap, size);
+        unk6c = resident_heap_allocate(g_payload_heap, size);
+        unk70 = resident_heap_allocate(g_payload_heap, (count + 1) * 0x58);
     }
     else
     {
         u32 size = (count * 0x10 + 0x10 + count * 2) * 0x10;
-        list->unk5c = malloc_guess(size);
-        list->unk60 = malloc_guess(size);
+        unk5c = malloc(size);
+        unk60 = malloc(size);
         size = (count + 2) * 0x10;
-        list->unk68 = malloc_guess(size);
-        list->unk6c = malloc_guess(size);
-        list->unk70 = malloc_guess((count + 1) * 0x58);
+        unk68 = malloc(size);
+        unk6c = malloc(size);
+        unk70 = malloc((count + 1) * 0x58);
     }
 
     FlushCache(0);
 
-    if (!list->unk5c || !list->unk60 || !list->unk68 || !list->unk6c || !list->unk70)
+    if (!unk5c || !unk60 || !unk68 || !unk6c || !unk70)
     {
-        delete list->unk5c;
-        delete list->unk60;
-        delete list->unk68;
-        delete list->unk6c;
-        delete list->unk70;
-        list->unk5c = 0;
-        list->unk60 = 0;
-        list->unk68 = 0;
-        list->unk6c = 0;
-        list->unk70 = 0;
+        delete unk5c;
+        delete unk60;
+        delete unk68;
+        delete unk6c;
+        delete unk70;
+        unk5c = 0;
+        unk60 = 0;
+        unk68 = 0;
+        unk6c = 0;
+        unk70 = 0;
         return;
     }
 }
 
 /** @brief Release the model and the payload buffers, then destroy the list. */
-LibClass177A20::~LibClass177A20()
+LibModelEntryList::~LibModelEntryList()
 {
     if (model != 0)
     {
@@ -1480,7 +1440,7 @@ LibClass177A20::~LibClass177A20()
 }
 
 /** @brief Initialize the list. */
-LibClass177A20::LibClass177A20()
+LibModelEntryList::LibModelEntryList()
 {
     model = 0;
     payload_buffers[0] = 0;
@@ -1494,7 +1454,7 @@ LibClass177A20::LibClass177A20()
     unk84 = 0;
     unk8d_1 = 1;
     unk8c = 0;
-    unk8d_0 = D_001B65A0;
+    single_payload = g_single_payload_lists;
     unk89 = 0;
     payload_set = 0;
     unk88 = 0;

@@ -27,13 +27,13 @@
 #include "ee.h"
 #include "main/resident_data.h"
 
-extern "C" u8 D_0050CD80[];
+extern u8 D_0050CD80[];
 
 /**
  * @brief Return the shared bounding sphere every object of this class uses.
  * @return Bounding sphere.
  */
-const LibVector4* LibClass178FC0::get_bounding_sphere()
+const LibVector4* LibPacketList::get_bounding_sphere()
 {
     return reinterpret_cast<const LibVector4*>(D_0050CD80);
 }
@@ -55,21 +55,21 @@ LibOrientedTransform::LibOrientedTransform()
  * @brief Clear the packet-in-flight flag and finish the packet.
  * @param value Notification value.
  */
-void LibClass178FC0::on_packet_complete(u32 value)
+void LibPacketList::on_packet_complete(u32 value)
 {
     dma_pending = 0;
     lib_finish_packet(this);
 }
 
 /** @brief Mark the packet in flight and submit the packet buffer, notifying this object when it's sent. */
-void LibClass178FC0::render()
+void LibPacketList::render()
 {
     dma_pending = 1;
-    resident_packet_submit(unk114, static_cast<LibDmaCallbacks*>(this));
+    resident_packet_submit(packet, static_cast<LibDmaCallbacks*>(this));
 }
 
 /** @brief Update the listed nodes. */
-void LibClass178FC0::update()
+void LibPacketList::update()
 {
     update_nodes();
 }
@@ -79,11 +79,11 @@ void LibClass178FC0::update()
  * @param size Size in quadwords.
  * @return One on success, zero when the allocation failed.
  */
-s32 LibClass178FC0::func_004E10B0(s32 size)
+s32 LibPacketList::allocate_packet_buffer(s32 size)
 {
-    unk114 = new (0) LibPacketBuffer(size);
+    packet = new (0) LibPacketBuffer(size);
 
-    if (unk114 == 0)
+    if (packet == 0)
     {
         return 0;
     }
@@ -91,7 +91,7 @@ s32 LibClass178FC0::func_004E10B0(s32 size)
     return 1;
 }
 
-/** Node of LibClass178FC0's list; slot 0x28 writes into the owner's packet. */
+/** Node of LibPacketList's list; slot 0x28 adds the node's GS register data to the owner's packet. */
 class LibPacketListNode : public LibListObject
 {
 public:
@@ -109,25 +109,25 @@ public:
 };
 
 /**
- * @brief Build the packet for a camera: load its screen matrix, reset the packet, set register 0x4F and let every
- *        listed node add its data.
+ * @brief Build the packet for a camera: load its screen matrix into VU0, reset the packet, set ZBUF_2 to the camera's
+ *        depth buffer and let every listed node add its data.
  * @param matrix Camera.
  * @param context Context kept for the nodes.
  */
-void LibClass178FC0::build_packet(const void* matrix, void* context)
+void LibPacketList::build_packet(const void* matrix, void* context)
 {
     camera = static_cast<const LibCamera*>(matrix);
     this->context = context;
-    func_004D9AB0(D_001B65FC, 0);
-    func_004D99B0(D_001B65FC);
+    lib_busy_object_set_channel(g_vif0_channel, 0);
+    lib_busy_object_wait(g_vif0_channel);
     const LibMatrix44Value& view = camera->view_matrix;
     LibMatrix44Value screen;
-    screen = func_004CF7C0(camera->projection_matrix, view);
+    screen = lib_multiply_matrices(camera->projection_matrix, view);
     vu0_start_microprogram_1f0_vf5_vf8(&screen);
     LibListSentinel* node = &sentinel;
-    const LibCameraPacket5C0* packet = &camera->unk5c0;
-    resident_packet_rewind(unk114);
-    resident_packet_add_register(unk114, 0x4F, packet->unk120);
+    const LibCameraVuPacket* vu_packet = &camera->vu_packet;
+    resident_packet_rewind(packet);
+    resident_packet_add_register(packet, GS_REGISTER_ZBUF_2, vu_packet->zbuf);
 
     for (;;)
     {
@@ -138,27 +138,27 @@ void LibClass178FC0::build_packet(const void* matrix, void* context)
             break;
         }
 
-        static_cast<LibPacketListNode*>(node)->write_packet(unk114);
+        static_cast<LibPacketListNode*>(node)->write_packet(packet);
     }
 
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Delete the packet buffer. */
-LibClass178FC0::~LibClass178FC0()
+LibPacketList::~LibPacketList()
 {
-    delete unk114;
+    delete packet;
 }
 
 /** @brief Forget the packet buffer without deleting it. */
-void LibClass178FC0::func_004E13D0()
+void LibPacketList::forget_packet_buffer()
 {
-    unk114 = 0;
+    packet = 0;
 }
 
 /** @brief Start with type ID 0x200 and no packet buffer. */
-LibClass178FC0::LibClass178FC0()
+LibPacketList::LibPacketList()
 {
     type_id = 0x200;
-    unk114 = 0;
+    packet = 0;
 }

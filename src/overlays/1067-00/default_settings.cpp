@@ -5,7 +5,7 @@
  * @brief Initialize the settings record to its default values.
  * @param settings Settings record to initialize.
  */
-extern "C" void func_002BE0A0(LibDrawSettings* settings)
+void reset_draw_settings(LibDrawSettings* settings)
 {
     settings->prim = 0xC;
     settings->texture_index = 0;

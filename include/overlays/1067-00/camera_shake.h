@@ -4,52 +4,58 @@
 #include "types.h"
 #include "overlays/1067-00/script_actor_commands.h"
 
-#ifdef __cplusplus
 struct FieldVec4A;
-#else
-typedef struct FieldVec4A FieldVec4A;
-#endif
 
-#ifdef __cplusplus
-/** Partial FieldClass1507A0 object with vtable D_152E90 in main data. */
-class FieldClass152E90 : public FieldClass1507A0
+/** Field camera shake (vtable D_152E90 in main data), attached to the field script as its kind 5 object. */
+class FieldCameraShake : public FieldScriptAttachment
 {
 public:
     /** @brief Clear the queued object's state. */
-    FieldClass152E90();
+    FieldCameraShake();
 
-    virtual ~FieldClass152E90();
+    virtual ~FieldCameraShake();
 
-    /** @brief Clear the second vector, run one last step, then add this object to the resident queue. */
-    virtual void func_001DD7B0();
+    /** @brief Clear the offset, apply it once more, then add this object to the resident queue. */
+    virtual void release();
 
-    /** @brief Advance the object. */
+    /** @brief Advance the shake and apply its offset. */
     virtual void update();
 
-    /** @brief Clear the four value pairs, both vectors and the word at 0x40. */
+    /**
+     * @brief Restart the shake, ramping from the current strength to a new one.
+     * @param strength Strength to shake at.
+     * @param duration Time before the shake fades out, or zero to shake until stopped.
+     * @param ramp_duration Time to reach the new strength, or zero to switch at once.
+     * @param speed How fast the offset moves and picks new targets.
+     */
+    void start(float strength, float duration, float ramp_duration, float speed);
+
+    /** @brief Move the field camera, its follow target and the scene lights by the current offset. */
+    void apply_offset();
+
+    /** @brief Clear the strengths, timers and offsets. */
     void reset()
     {
-        unk44 = unk48 = 0.0f;
-        unk4c = unk50 = unk54 = unk58 = 0.0f;
-        unk20 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-        unk30 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-        unk40 = 0;
+        strength = previous_strength = 0.0f;
+        duration = elapsed = ramp_duration = ramp_elapsed = 0.0f;
+        offset_step = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        offset = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        retarget_timer = 0;
     }
 
     u8 unk1c[4];
-    FieldVec4A unk20;
-    FieldVec4A unk30;
-    float unk40;
-    float unk44;
-    float unk48;
-    float unk4c;
-    float unk50;
-    float unk54;
-    float unk58;
-    float unk5c;
-    float unk60;
+    FieldVec4A offset_step;
+    FieldVec4A offset;
+    float retarget_timer;
+    float strength;
+    float previous_strength;
+    float duration;
+    float elapsed;
+    float ramp_duration;
+    float ramp_elapsed;
+    float speed;
+    float light_offset_y;
     u8 unk64[0xC];
 };
-#endif
 
 #endif

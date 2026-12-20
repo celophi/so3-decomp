@@ -8,7 +8,7 @@
  * @param base Aligned base vector.
  * @param scale Scale.
  * @see vmulaw and vmsubx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf);
- *      FieldClass153330::func_001DE3D0 in 1067-00.
+ *      FieldRigidBody::step_motion in 1067-00.
  */
 static inline void vu0_subtract_scaled_xyz(void* output, const void* vector, const void* base, float scale)
 {
@@ -28,7 +28,7 @@ static inline void vu0_subtract_scaled_xyz(void* output, const void* vector, con
  * @brief Load the step weights into vf31 and the starting quaternion into vf30 for the quaternion steps.
  * @param weights Aligned step weights.
  * @param quaternion Aligned starting quaternion.
- * @see lqc2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldClass153330::func_001DE3D0 in
+ * @see lqc2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldRigidBody::step_motion in
  *      1067-00.
  */
 static inline void vu0_load_quaternion_step(const void* weights, const void* quaternion)
@@ -110,11 +110,11 @@ static inline void vu0_quaternion_rk4_sum(void* output, const void* first, const
 }
 
 /**
- * @brief Add before - vf5 to x, y and z of a point, where vf5 still holds the last result of func_00433730.
+ * @brief Add before - vf5 to x, y and z of a point, where vf5 still holds the last result of lib_transform_vector.
  * @param point Aligned point, updated in place.
  * @param before Aligned earlier value of the result.
- * @see vsub and vadd in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00433730 in Lib leaves
- *      its result in vf5; FieldClass153330::func_001DE3D0 in 1067-00.
+ * @see vsub and vadd in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); lib_transform_vector in Lib leaves
+ *      its result in vf5; FieldRigidBody::step_motion in 1067-00.
  */
 static inline void vu0_add_change_from_vf5_xyz(void* point, const void* before)
 {

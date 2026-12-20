@@ -5,48 +5,13 @@
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/1067-00/path_motion.h"
 
-extern "C" FieldTrackPool<FieldClass159130>* g_vector_curve_track_pool;
+extern LibTrackPool<FieldPooledHermiteVectorTrack>* g_vector_curve_track_pool;
 
-extern "C" FieldTrackPool<FieldClass177C70>* g_float_curve_track_pool;
+extern LibTrackPool<FieldPooledHermiteTrack>* g_float_curve_track_pool;
 
-extern "C" FieldClass177C70* func_002DCAB0(FieldTrackPool<FieldClass177C70>* pool);
+FieldPooledHermiteTrack* field_take_hermite_track(LibTrackPool<FieldPooledHermiteTrack>* pool);
 
-extern "C" FieldClass159130* func_002DCBD0(FieldTrackPool<FieldClass159130>* pool);
-
-struct FieldReset2DCA70
-{
-    u8 unused_00[0x40];
-    s32 value_40;
-    u8 unused_44[4];
-    s16 value_48;
-    u8 unused_4a[2];
-    s16 value_4c;
-    s16 value_4e;
-    s16 value_50;
-};
-
-struct FieldReset2DCA90
-{
-    u8 unused_00[0x18];
-    s32 value_18;
-    u8 unused_1c[4];
-    s16 value_20;
-    u8 unused_22[2];
-    s16 value_24;
-    s16 value_26;
-    s16 value_28;
-};
-
-struct FieldFloatState2DCCF0
-{
-    u8 unused_00[0x90];
-    float value_90;
-    s32 value_94;
-    float value_98;
-    s32 value_9c;
-    void* value_a0;
-    s32 value_a4;
-};
+FieldPooledHermiteVectorTrack* field_take_hermite_vector_track(LibTrackPool<FieldPooledHermiteVectorTrack>* pool);
 
 /**
  * @brief Subtract a point's x, y and z from a vector in place.
@@ -88,81 +53,81 @@ static inline float vector_length(const FieldVec4B& v)
 }
 
 /** @brief Rebuild both tracks from the saved keys, then free the saved keys. */
-void FieldClass15B890::func_002DBC50()
+void FieldActorMotionTrack::restore_keys()
 {
-    if (!unk9e_0)
+    if (!keys_saved)
     {
         return;
     }
 
-    unk9e_0 = 0;
+    keys_saved = 0;
 
-    if (!unk98)
+    if (!saved_keys)
     {
         return;
     }
 
-    unk78 = func_002DCBD0(g_vector_curve_track_pool);
+    track = field_take_hermite_vector_track(g_vector_curve_track_pool);
 
-    if (!unk78)
+    if (!track)
     {
         return;
     }
 
-    func_002DCA70(reinterpret_cast<FieldReset2DCA70*>(unk78));
-    unk78->func_002B9320(unk9c);
-    unk90 = func_002DCAB0(g_float_curve_track_pool);
+    track->reset_cursor();
+    track->allocate_keys(saved_key_count);
+    speed_track = field_take_hermite_track(g_float_curve_track_pool);
 
-    if (!unk90)
+    if (!speed_track)
     {
         return;
     }
 
-    func_002DCA90(reinterpret_cast<FieldReset2DCA90*>(unk90));
-    unk90->func_001DFB70(unk9c);
+    speed_track->reset_cursor();
+    speed_track->allocate_keys(saved_key_count);
 
-    for (s32 i = 0; i < unk9c; i++)
+    for (s32 i = 0; i < saved_key_count; i++)
     {
-        FieldClass15B890Key* saved = &unk98[i];
-        unk78->func_002BB970(reinterpret_cast<const FieldVec4A*>(&saved->value), reinterpret_cast<const FieldVec4A*>(&saved->first),
-                             reinterpret_cast<const FieldVec4A*>(&saved->second), saved->key);
-        unk90->append_float_curve_key(saved->key, saved->scalar, 1.0f, 1.0f);
+        FieldSavedMotionKey* saved = &saved_keys[i];
+        track->append_key(reinterpret_cast<const FieldVec4A*>(&saved->value), reinterpret_cast<const FieldVec4A*>(&saved->in_tangent),
+                             reinterpret_cast<const FieldVec4A*>(&saved->out_tangent), saved->key);
+        speed_track->append_float_curve_key(saved->key, saved->speed, 1.0f, 1.0f);
     }
 
-    delete[] unk98;
-    unk98 = 0;
+    delete[] saved_keys;
+    saved_keys = 0;
 }
 
 /**
  * @brief Save both tracks' keys, then release both tracks.
  * @param position Owner position; unused.
  */
-void FieldClass15B890::func_002DBDC0(const FieldVec4A* position)
+void FieldActorMotionTrack::save_keys(const FieldVec4A* position)
 {
-    if (unk9e_0)
+    if (keys_saved)
     {
         return;
     }
 
-    func_001DD730();
-    delete[] unk98;
-    unk98 = 0;
+    release_nodes();
+    delete[] saved_keys;
+    saved_keys = 0;
 
-    if (!unk78)
+    if (!track)
     {
         return;
     }
 
-    s16 count = unk78->func_002B8E00();
+    s16 count = track->get_key_count();
 
     if (count > 0)
     {
-        unk9e_0 = 1;
-        void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk6c);
-        unk98 = new (0) FieldClass15B890Key[count];
+        keys_saved = 1;
+        void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
+        saved_keys = new (0) FieldSavedMotionKey[count];
         resident_exchange_allocation_heap(heap);
 
-        if (unk98)
+        if (saved_keys)
         {
             for (s32 i = 0; i < count; i++)
             {
@@ -171,18 +136,18 @@ void FieldClass15B890::func_002DBDC0(const FieldVec4A* position)
                 FieldVec4B value;
                 FieldVec4B first;
                 FieldVec4B second;
-                unk78->func_001DF2E0(i, &key, &value, &first, &second);
-                FieldClass15B890Key* saved = &unk98[i];
+                track->read_key(i, &key, &value, &first, &second);
+                FieldSavedMotionKey* saved = &saved_keys[i];
                 value.w = 1.0f;
                 saved->value.set(value);
-                saved->first.set(first);
-                saved->second.set(second);
+                saved->in_tangent.set(first);
+                saved->out_tangent.set(second);
                 saved->key = key;
-                unk90->func_001DF2E0(i, &key, &scalar, 0, 0);
-                saved->scalar = scalar;
+                speed_track->read_key(i, &key, &scalar, 0, 0);
+                saved->speed = scalar;
             }
 
-            unk7c += g_frame_ticks;
+            time += g_frame_ticks;
         }
         else
         {
@@ -190,36 +155,36 @@ void FieldClass15B890::func_002DBDC0(const FieldVec4A* position)
         }
     }
 
-    unk9c = count;
+    saved_key_count = count;
 
-    if (unk78)
+    if (track)
     {
-        unk78->func_001DF230();
-        unk78 = 0;
+        track->release_track();
+        track = 0;
     }
 
-    if (unk90)
+    if (speed_track)
     {
-        unk90->func_001DF230();
-        unk90 = 0;
+        speed_track->release_track();
+        speed_track = 0;
     }
 }
 
 /** Keyed list node holding three vectors, with vtable D_15B8E0 in main data. */
-class FieldClass15B8E0 : public FieldListObject
+class FieldMotionKeyNode : public FieldListObject
 {
 public:
-    FieldClass15B8E0()
+    FieldMotionKeyNode()
     {
     }
 
     /** @brief Destroy the object. */
-    virtual ~FieldClass15B8E0();
+    virtual ~FieldMotionKeyNode();
 
     u8 unk14[0x0C];
-    FieldVec4A first;
-    FieldVec4A second;
-    FieldVec4A third;
+    FieldVec4A value;
+    FieldVec4A in_tangent;
+    FieldVec4A out_tangent;
     float key;
 };
 
@@ -228,17 +193,17 @@ public:
  * @param first Start position.
  * @param reuse Nonzero to carry the keys after the current time over to the new track.
  */
-void FieldClass15B890::func_002DD870(const float* first, s32 reuse)
+void FieldActorMotionTrack::rebuild(const float* first, s32 reuse)
 {
     bool rebuilt = false;
 
-    if (reuse && unk78)
+    if (reuse && track)
     {
-        s16 count = unk78->func_002B8E00();
+        s16 count = track->get_key_count();
 
         if (count > 1)
         {
-            if (unk7c < unk80 - 1.0f)
+            if (time < end_time - 1.0f)
             {
                 float key;
                 FieldVec4B value;
@@ -248,9 +213,9 @@ void FieldClass15B890::func_002DD870(const float* first, s32 reuse)
 
                 for (start = 0; start < count; start++)
                 {
-                    unk78->func_001DF2E0(start, &key, &value, 0, 0);
+                    track->read_key(start, &key, &value, 0, 0);
 
-                    if (!(key < unk7c))
+                    if (!(key < time))
                     {
                         break;
                     }
@@ -262,52 +227,52 @@ void FieldClass15B890::func_002DD870(const float* first, s32 reuse)
                 if (remaining > 0)
                 {
                     rebuilt = true;
-                    FieldClass15B8E0* nodes = new (0) FieldClass15B8E0[remaining];
+                    FieldMotionKeyNode* nodes = new (0) FieldMotionKeyNode[remaining];
 
                     if (!nodes)
                     {
                         return;
                     }
 
-                    FieldClass15B8E0* node = nodes;
+                    FieldMotionKeyNode* node = nodes;
 
                     for (i = start; i < count; i++, node++)
                     {
-                        unk78->func_001DF2E0(i, &key, &value, &tangent_in, &tangent_out);
-                        key -= unk7c;
-                        node->first = reinterpret_cast<FieldVec4A&>(value);
-                        node->second = reinterpret_cast<FieldVec4A&>(tangent_in);
-                        node->third = reinterpret_cast<FieldVec4A&>(tangent_out);
+                        track->read_key(i, &key, &value, &tangent_in, &tangent_out);
+                        key -= time;
+                        node->value = reinterpret_cast<FieldVec4A&>(value);
+                        node->in_tangent = reinterpret_cast<FieldVec4A&>(tangent_in);
+                        node->out_tangent = reinterpret_cast<FieldVec4A&>(tangent_out);
                         node->key = key;
                     }
 
-                    unk80 = key;
+                    end_time = key;
 
-                    if (unk78)
+                    if (track)
                     {
-                        unk78->func_001DF230();
-                        unk78 = 0;
+                        track->release_track();
+                        track = 0;
                     }
 
-                    unk78 = func_002DCBD0(g_vector_curve_track_pool);
+                    track = field_take_hermite_vector_track(g_vector_curve_track_pool);
 
-                    if (!unk78)
+                    if (!track)
                     {
                         delete[] nodes;
                         return;
                     }
 
-                    func_002DCA70(reinterpret_cast<FieldReset2DCA70*>(unk78));
-                    unk78->func_002B9320(remaining + (node_count + 1));
-                    unk78->func_002BB970(reinterpret_cast<const FieldVec4A*>(first), 0, 0, 0.0f);
+                    track->reset_cursor();
+                    track->allocate_keys(remaining + (node_count + 1));
+                    track->append_key(reinterpret_cast<const FieldVec4A*>(first), 0, 0, 0.0f);
 
                     for (s32 j = 0; j < remaining; j++)
                     {
-                        FieldClass15B8E0* entry = &nodes[j];
+                        FieldMotionKeyNode* entry = &nodes[j];
 
                         if (!(entry->key < 100.0f))
                         {
-                            unk78->func_002BB970(&entry->first, &entry->second, &entry->third, entry->key);
+                            track->append_key(&entry->value, &entry->in_tangent, &entry->out_tangent, entry->key);
                         }
                     }
 
@@ -319,21 +284,21 @@ void FieldClass15B890::func_002DD870(const float* first, s32 reuse)
 
     if (!rebuilt)
     {
-        if (unk78)
+        if (track)
         {
-            unk78->func_001DF230();
-            unk78 = 0;
+            track->release_track();
+            track = 0;
         }
 
-        unk78 = func_002DCBD0(g_vector_curve_track_pool);
+        track = field_take_hermite_vector_track(g_vector_curve_track_pool);
 
-        if (!unk78)
+        if (!track)
         {
             return;
         }
 
-        func_002DCA70(reinterpret_cast<FieldReset2DCA70*>(unk78));
-        unk78->func_002B9320(node_count + 1);
+        track->reset_cursor();
+        track->allocate_keys(node_count + 1);
 
         LibListSentinel* node = sentinel.next;
 
@@ -342,19 +307,19 @@ void FieldClass15B890::func_002DD870(const float* first, s32 reuse)
             return;
         }
 
-        unk78->func_002BB970(reinterpret_cast<const FieldVec4A*>(first), 0, 0, 0.0f);
-        unk80 = 0.0f;
+        track->append_key(reinterpret_cast<const FieldVec4A*>(first), 0, 0, 0.0f);
+        end_time = 0.0f;
     }
 
-    func_002DD7B0(&unk80);
-    unk7c = 0.0f;
-    unk84 = 0;
-    unk89_0 = 0;
-    unk78->func_002B8D90(unk88);
+    build_track(&end_time);
+    time = 0.0f;
+    cycles = 0;
+    finished = 0;
+    track->set_after_mode(repeat_mode);
 }
 
 /** @brief Destroy the node. */
-FieldClass15B8E0::~FieldClass15B8E0()
+FieldMotionKeyNode::~FieldMotionKeyNode()
 {
 }
 
@@ -362,32 +327,32 @@ FieldClass15B8E0::~FieldClass15B8E0()
  * @brief Build the scalar track and append the listed vectors.
  * @param key Running sort value, advanced by 100 for each node.
  */
-void FieldClass15B890::func_002DD7B0(float* key)
+void FieldActorMotionTrack::build_track(float* key)
 {
-    if (unk90)
+    if (speed_track)
     {
-        unk90->func_001DF230();
+        speed_track->release_track();
     }
 
-    unk90 = func_002DCAB0(g_float_curve_track_pool);
+    speed_track = field_take_hermite_track(g_float_curve_track_pool);
 
-    if (!unk90)
+    if (!speed_track)
     {
         return;
     }
 
-    func_002DCA90(reinterpret_cast<FieldReset2DCA90*>(unk90));
-    unk90->func_001DFB70(node_count + 1);
-    FieldClass150060* list = reinterpret_cast<FieldClass150060*>(&sentinel);
-    FieldClass150060* current;
-    FieldClass150060* node = list->unk08;
+    speed_track->reset_cursor();
+    speed_track->allocate_keys(node_count + 1);
+    FieldListLinks* list = list_head();
+    FieldListLinks* current;
+    FieldListLinks* node = list->next;
 
     if (!node || list == node)
     {
         return;
     }
 
-    unk90->append_float_curve_key(0.0f, static_cast<FieldClass15B8E0*>(node)->key, 1.0f, 1.0f);
+    speed_track->append_float_curve_key(0.0f, static_cast<FieldMotionKeyNode*>(node)->key, 1.0f, 1.0f);
 
     for (;;)
     {
@@ -398,13 +363,13 @@ void FieldClass15B890::func_002DD7B0(float* key)
             break;
         }
 
-        FieldClass15B8E0* entry = static_cast<FieldClass15B8E0*>(node);
+        FieldMotionKeyNode* entry = static_cast<FieldMotionKeyNode*>(node);
         *key += 100.0f;
-        unk78->func_002BB970(&entry->first, &entry->second, &entry->third, *key);
-        unk90->append_float_curve_key(*key, entry->key, 1.0f, 1.0f);
-        node = node->unk08;
+        track->append_key(&entry->value, &entry->in_tangent, &entry->out_tangent, *key);
+        speed_track->append_float_curve_key(*key, entry->key, 1.0f, 1.0f);
+        node = node->next;
         lib_object_detach_owner(current);
-        static_cast<FieldListObject*>(current)->func_001DD7B0();
+        static_cast<FieldListObject*>(current)->release();
     }
 }
 
@@ -446,9 +411,9 @@ static inline void store_vector(FieldVec4B* output, const FieldVec4B& value)
  * @param keep_height Zero to ignore the height difference.
  * @return True when a one-shot track finished.
  */
-bool FieldClass15B890::func_002DD5F0(FieldVec4B* output, s32 keep_height)
+bool FieldActorMotionTrack::advance(FieldVec4B* output, s32 keep_height)
 {
-    if (!unk78 || !unk90)
+    if (!track || !speed_track)
     {
         store_vector(output, FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
         return true;
@@ -468,8 +433,8 @@ bool FieldClass15B890::func_002DD5F0(FieldVec4B* output, s32 keep_height)
 
     for (;;)
     {
-        speed = unk90->func_001E0380(unk7c);
-        target = unk78->func_slot80(unk7c);
+        speed = speed_track->evaluate(time);
+        target = track->evaluate(time);
         FieldVec4B delta = target;
         delta -= *output;
 
@@ -480,7 +445,7 @@ bool FieldClass15B890::func_002DD5F0(FieldVec4B* output, s32 keep_height)
 
         float distance = vector_length(delta);
         float scale = speed > 1.0f ? speed : 1.0f;
-        float factor = unk94 > 0.75f ? unk94 : 0.75f;
+        float factor = move_speed > 0.75f ? move_speed : 0.75f;
 
         scale *= factor;
         float seconds = g_frame_seconds;
@@ -491,44 +456,44 @@ bool FieldClass15B890::func_002DD5F0(FieldVec4B* output, s32 keep_height)
             break;
         }
 
-        if (unk89_0)
+        if (this->finished)
         {
-            subtract_time(unk7c, g_frame_ticks);
+            subtract_time(time, g_frame_ticks);
 
-            if (unk7c <= 0.0f)
+            if (time <= 0.0f)
             {
-                unk7c += g_frame_ticks;
-                unk89_0 = 0;
-                unk84++;
+                time += g_frame_ticks;
+                this->finished = 0;
+                cycles++;
             }
         }
         else
         {
-            add_time(unk7c, g_frame_ticks);
+            add_time(time, g_frame_ticks);
 
-            if (!(unk7c < unk80))
+            if (!(time < end_time))
             {
-                unk7c = unk80;
+                time = end_time;
 
-                if (unk88 == 4)
+                if (repeat_mode == LIB_TRACK_END_EXTEND_SEGMENT)
                 {
-                    unk7c -= 0.01f;
-                    target = unk78->func_slot80(unk80);
+                    time -= 0.01f;
+                    target = track->evaluate(end_time);
                     finished = true;
-                    unk84++;
+                    cycles++;
                     break;
                 }
 
-                if (unk88 == 2)
+                if (repeat_mode == LIB_TRACK_END_CYCLE_TO_FIRST)
                 {
-                    unk7c -= unk80;
-                    unk84++;
+                    time -= end_time;
+                    cycles++;
                 }
-                else if (unk88 == 3)
+                else if (repeat_mode == LIB_TRACK_END_PING_PONG)
                 {
-                    unk7c -= 1.0f;
-                    unk89_0 = 1;
-                    unk84++;
+                    time -= 1.0f;
+                    this->finished = 1;
+                    cycles++;
                 }
             }
         }
@@ -550,56 +515,83 @@ bool FieldClass15B890::func_002DD5F0(FieldVec4B* output, s32 keep_height)
 
 /**
  * @brief Detach the object and queue it for release.
- * @param object Object to release.
  */
-void func_002DCA40(FieldListObject* object)
+void FieldListObject::queue_object_release()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-/**
- * @brief Reset a vector track's key cursor.
- * @param object Track to reset.
- */
-void func_002DCA70(FieldReset2DCA70* object)
+/** @brief Forget the keys and the cached segment: no keys, no search position and cycle zero. */
+void FieldHermiteVectorTrackBase::reset_cursor()
 {
-    object->value_48 = 0;
-    object->value_4c = -1;
-    object->value_40 = 0;
-    object->value_4e = -1;
-    object->value_50 = -1;
+    state.key_count = 0;
+    state.search_index = -1;
+    state.cycle_count = 0;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
 }
 
-/**
- * @brief Reset a float track's key cursor.
- * @param object Track to reset.
- */
-void func_002DCA90(FieldReset2DCA90* object)
+/** @brief Forget the keys and the cached segment: no keys, no search position and cycle zero. */
+void FieldPooledHermiteTrack::reset_cursor()
 {
-    object->value_20 = 0;
-    object->value_24 = -1;
-    object->value_18 = 0;
-    object->value_26 = -1;
-    object->value_28 = -1;
+    key_count = 0;
+    search_index = -1;
+    cycle_count = 0;
+    segment_lower = -1;
+    segment_upper = -1;
 }
 
 /**
  * @brief Reset a float curve track taken from its pool.
  * @param track Track to reset.
  */
-static inline void reset_pooled_track(FieldClass177C70& track)
+static inline void reset_pooled_track(FieldPooledHermiteTrack& track)
 {
-    track.func_001DFAE0();
+    track.reset();
 }
 
 /**
  * @brief Reset a vector curve track taken from its pool.
  * @param track Track to reset.
  */
-static inline void reset_pooled_track(FieldClass159130& track)
+static inline void reset_pooled_track(FieldPooledHermiteVectorTrack& track)
 {
-    track.func_002B8C50();
+    track.reset();
+}
+
+/**
+ * @brief Take a free track like LibTrackPool::allocate, but reset it with the field track's own reset.
+ * @param pool Pool to take from.
+ * @return The track with its state reset, or null when every slot is used.
+ */
+template <class T> static inline T* take_free_track(LibTrackPool<T>* pool)
+{
+    s32 index = pool->search_index;
+    s32 track_count = pool->count;
+
+    if (index >= track_count)
+    {
+        index = 0;
+    }
+
+    for (s32 i = 0; i < track_count; i++)
+    {
+        if (!((pool->slots.bits[(u32)index >> 6] >> (index & 0x3F)) & 1))
+        {
+            pool->search_index = index;
+            reset_pooled_track(pool->items[index]);
+            pool->slots.bits[(u32)index >> 6] |= 1LL << (index & 0x3F);
+            return &pool->items[index];
+        }
+
+        if (++index >= track_count)
+        {
+            index = 0;
+        }
+    }
+
+    return 0;
 }
 
 /**
@@ -607,14 +599,14 @@ static inline void reset_pooled_track(FieldClass159130& track)
  * @param pool Pool to take from; may be null.
  * @return The track with its state reset, or null when there is no pool or every slot is used.
  */
-extern "C" FieldClass177C70* func_002DCAB0(FieldTrackPool<FieldClass177C70>* pool)
+FieldPooledHermiteTrack* field_take_hermite_track(LibTrackPool<FieldPooledHermiteTrack>* pool)
 {
     if (pool == 0)
     {
         return 0;
     }
 
-    return pool->allocate();
+    return take_free_track(pool);
 }
 
 /**
@@ -622,84 +614,83 @@ extern "C" FieldClass177C70* func_002DCAB0(FieldTrackPool<FieldClass177C70>* poo
  * @param pool Pool to take from; may be null.
  * @return The track with its state reset, or null when there is no pool or every slot is used.
  */
-extern "C" FieldClass159130* func_002DCBD0(FieldTrackPool<FieldClass159130>* pool)
+FieldPooledHermiteVectorTrack* field_take_hermite_vector_track(LibTrackPool<FieldPooledHermiteVectorTrack>* pool)
 {
     if (pool == 0)
     {
         return 0;
     }
 
-    return pool->allocate();
+    return take_free_track(pool);
 }
 
 /**
- * @brief Store the timing and target values and clear the counters.
- * @param object Receiver to set up.
- * @param value_a0 Pointer stored at 0xA0.
- * @param value_a4 Value stored at 0xA4.
- * @param value_90 Duration.
- * @param value_98 Total, stored per unit of duration.
+ * @brief Give the track its timing curve points, duration and length, and start it from the beginning.
+ * @param pairs Timing curve points between (0, 0) and (1, 1), kept by reference.
+ * @param count Number of points.
+ * @param duration Time the motion takes.
+ * @param length Track length covered over the duration.
  */
-void func_002DCCF0(FieldFloatState2DCCF0* object, void* value_a0, s32 value_a4, float value_90, float value_98)
+void FieldCameraMotionTrack::set_timing(void* pairs, s32 count, float duration, float length)
 {
-    object->value_90 = value_90;
-    object->value_98 = value_98 / value_90;
-    object->value_9c = 0;
-    object->value_94 = 0;
-    object->value_a4 = value_a4;
-    object->value_a0 = value_a0;
+    this->duration = duration;
+    length_scale = length / duration;
+    travelled = 0;
+    track_key = 0;
+    timing_count = count;
+    timing_pairs = static_cast<FieldTimingPoint*>(pairs);
 }
 
 /** @brief Release the owned vector array and component allocation. */
-void FieldClass15B900::func_002DCD20()
+void FieldCameraMotionTrack::release_timing()
 {
-    delete unk8c;
-    unk8c = 0;
-    ::operator delete(unkA0);
-    unkA0 = 0;
+    delete timing_curve;
+    timing_curve = 0;
+    ::operator delete(timing_pairs);
+    timing_pairs = 0;
 }
 
 /**
  * @brief Build interpolation storage, then append the listed vectors.
  * @param key Running sort value updated for each node.
  */
-void FieldClass15B900::func_002DD7B0(float* key)
+void FieldCameraMotionTrack::build_track(float* key)
 {
-    if (unk8c)
+    if (timing_curve)
     {
-        delete unk8c;
-        unk8c = 0;
+        delete timing_curve;
+        timing_curve = 0;
     }
 
-    if (unkA0)
+    if (timing_pairs)
     {
-        unk8c = new(0) FieldClass1514F8;
+        timing_curve = new(0) FieldComponentCurve;
         s32 capacity;
-        FieldClass1514F8* array = unk8c;
+        FieldComponentCurve* array = timing_curve;
 
         if (!array)
         {
             return;
         }
 
-        capacity = unkA4 + 2;
-        array->unk00 = 0;
-        delete[] array->unk04;
-        array->unk04 = 0;
-        array->unk04 = new(0) FieldVec4B[capacity];
-        func_00272950(unk8c, 0.0f, 0.0f);
-        FieldFloatPair8* pair = unkA0;
+        capacity = timing_count + 2;
+        array->count = 0;
+        delete[] array->points;
+        array->points = 0;
+        array->points = new(0) FieldVec4B[capacity];
+        timing_curve->add_point(0.0f, 0.0f);
+        FieldTimingPoint* pair = timing_pairs;
 
-        for (s32 i = 0; i < unkA4; i++, pair++)
+        for (s32 i = 0; i < timing_count; i++, pair++)
         {
-            func_00272950(unk8c, pair->unk00, pair->unk04);
+            timing_curve->add_point(pair->position, pair->value);
         }
 
-        func_00272950(unk8c, 1.0f, 1.0f);
-        func_002723E0(unk8c);
+        timing_curve->add_point(1.0f, 1.0f);
+        timing_curve->build_spline();
     }
 
-    FieldClass15B950::func_002DD7B0(key);
+    FieldMotionTrack::build_track(key);
 }
 
 // TODO: The game samples straight into a vector that it then assigns and subtracts like a FieldVec4B; I think the two
@@ -709,75 +700,75 @@ void FieldClass15B900::func_002DD7B0(float* key)
  * @param position Position along the track.
  * @return Sampled vector, or zero without a track.
  */
-FieldVec4A FieldClass15B900::func_002DCEF0(float position)
+FieldVec4A FieldCameraMotionTrack::sample_at_distance(float position)
 {
-    if (!unk78)
+    if (!track)
     {
         return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     }
 
-    float target = position * unk98;
-    float span = unk78->func_002B8ED0();
-    float step = span / unk90 / 50.0f;
+    float target = position * length_scale;
+    float span = track->get_span();
+    float step = span / duration / 50.0f;
 
-    step = target - unk9c >= 0.0f ? step : -step;
+    step = target - travelled >= 0.0f ? step : -step;
 
-    FieldVec4A current = unk78->func_slot80(unk94);
+    FieldVec4A current = track->evaluate(track_key);
     FieldVec4B previous = current;
 
     for (;;)
     {
         if (step > 0.0f)
         {
-            unk94 += step;
+            track_key += step;
 
-            if (!(unk94 < span))
+            if (!(track_key < span))
             {
-                unk94 = span - 1e-4f;
+                track_key = span - 1e-4f;
                 break;
             }
 
-            reinterpret_cast<FieldVec4B&>(current) = unk78->func_slot80(unk94);
+            reinterpret_cast<FieldVec4B&>(current) = track->evaluate(track_key);
             FieldVec4B delta;
             delta = reinterpret_cast<FieldVec4B&>(current) - previous;
-            float distance = unk9c + vector_length(delta);
+            float distance = travelled + vector_length(delta);
 
             if (!(distance <= target))
             {
-                unk94 -= step;
+                track_key -= step;
                 break;
             }
 
-            unk9c = distance;
+            travelled = distance;
             previous = current;
         }
         else
         {
-            unk94 += step;
+            track_key += step;
 
-            if (unk94 <= 0.0f)
+            if (track_key <= 0.0f)
             {
-                unk94 = 0.0f;
+                track_key = 0.0f;
                 break;
             }
 
-            reinterpret_cast<FieldVec4B&>(current) = unk78->func_slot80(unk94);
+            reinterpret_cast<FieldVec4B&>(current) = track->evaluate(track_key);
             FieldVec4B delta;
             delta = reinterpret_cast<FieldVec4B&>(current) - previous;
-            float distance = unk9c - vector_length(delta);
+            float distance = travelled - vector_length(delta);
 
             if (distance < target)
             {
-                unk94 -= step;
+                track_key -= step;
                 break;
             }
 
-            unk9c = distance;
+            travelled = distance;
             previous = current;
         }
     }
 
-    return unk78->func_slot80(unk94);
+    return track->evaluate(track_key);
 }
 
 /**
@@ -786,54 +777,54 @@ FieldVec4A FieldClass15B900::func_002DCEF0(float position)
  * @param unused Passed on to the base handler.
  * @return True when the motion finished.
  */
-bool FieldClass15B900::func_002DD5F0(FieldVec4B* output, s32 unused)
+bool FieldCameraMotionTrack::advance(FieldVec4B* output, s32 unused)
 {
-    if (!unk78)
+    if (!track)
     {
         return false;
     }
 
-    if (unkA8 > 0.0f)
+    if (this->approach_steps > 0.0f)
     {
         float key;
         FieldVec4B start;
-        unk78->func_001DF2E0(0, &key, &start, 0, 0);
+        track->read_key(0, &key, &start, 0, 0);
 
         FieldVec4B direction = start - *output;
         direction.w = 1.0f;
-        func_004CF640(&direction.x);
-        direction *= unkAC * unkA8;
+        lib_normalize4(&direction.x);
+        direction *= approach_step_length * approach_steps;
 
         *output = start - direction;
         output->w = 1.0f;
-        unkA8 -= g_frame_ticks;
+        approach_steps -= g_frame_ticks;
         return false;
     }
 
     bool finished = false;
 
-    if (unk8c)
+    if (timing_curve)
     {
-        unk7c += g_frame_ticks;
+        time += g_frame_ticks;
 
-        if (!(unk7c < unk90))
+        if (!(time < duration))
         {
             finished = true;
-            unk84++;
+            cycles++;
         }
 
-        float t = func_00272820(unk8c, unk7c / unk90);
-        *output = func_002DCEF0(unk90 * t);
+        float t = timing_curve->evaluate(time / duration);
+        *output = sample_at_distance(duration * t);
         output->w = 1.0f;
 
         if (finished)
         {
-            func_002DDA70();
+            clear();
         }
     }
     else
     {
-        finished = FieldClass15B950::func_002DD5F0(output, unused);
+        finished = FieldMotionTrack::advance(output, unused);
     }
 
     return finished;
@@ -844,44 +835,44 @@ bool FieldClass15B900::func_002DD5F0(FieldVec4B* output, s32 unused)
  * @param first Start position.
  * @param reuse Unused.
  */
-void FieldClass15B900::func_002DD870(const float* first, s32 reuse)
+void FieldCameraMotionTrack::rebuild(const float* first, s32 reuse)
 {
-    if (unk78)
+    if (track)
     {
-        unk78->func_001DF230();
-        unk78 = 0;
+        track->release_track();
+        track = 0;
     }
 
-    unk78 = func_002DCBD0(g_vector_curve_track_pool);
+    track = field_take_hermite_vector_track(g_vector_curve_track_pool);
 
-    if (!unk78)
+    if (!track)
     {
         return;
     }
 
-    func_002DCA70(reinterpret_cast<FieldReset2DCA70*>(unk78));
-    unk78->func_002B9320(node_count + 1);
-    unk7c = 0.0f;
-    unk84 = 0;
-    unk89_0 = 0;
-    unk78->func_002B8D90(unk88);
-    unk80 = 0.0f;
-    func_002DD7B0(&unk80);
+    track->reset_cursor();
+    track->allocate_keys(node_count + 1);
+    time = 0.0f;
+    cycles = 0;
+    finished = 0;
+    track->set_after_mode(repeat_mode);
+    end_time = 0.0f;
+    build_track(&end_time);
 
     FieldVec4B start;
-    unk78->func_001DF2E0(0, 0, &start, 0, 0);
+    track->read_key(0, 0, &start, 0, 0);
     subtract_point(start, first);
     float length = vector_length(start);
 
-    if (length > unk98)
+    if (length > length_scale)
     {
-        float steps = (s32)(length / unk98);
-        unkA8 = steps;
-        unkAC = length / steps;
+        float steps = (s32)(length / length_scale);
+        approach_steps = steps;
+        approach_step_length = length / steps;
     }
     else
     {
-        unkA8 = -1.0f;
+        approach_steps = -1.0f;
     }
 }
 
@@ -891,57 +882,57 @@ void FieldClass15B900::func_002DD870(const float* first, s32 reuse)
  * @param unused Unused; callers pass 0.
  * @return One when there is no track or a one-shot track finished, otherwise zero.
  */
-bool FieldClass15B950::func_002DD5F0(FieldVec4B* output, s32 unused)
+bool FieldMotionTrack::advance(FieldVec4B* output, s32 unused)
 {
-    if (!unk78)
+    if (!track)
     {
         return true;
     }
 
     bool finished = false;
 
-    if (unk89_0)
+    if (this->finished)
     {
-        unk7c -= g_frame_ticks;
+        time -= g_frame_ticks;
 
-        if (unk7c <= 0.0f)
+        if (time <= 0.0f)
         {
-            unk7c += 1.0f;
-            unk89_0 = 0;
-            unk84++;
+            time += 1.0f;
+            this->finished = 0;
+            cycles++;
         }
     }
     else
     {
-        unk7c += g_frame_ticks;
+        time += g_frame_ticks;
 
-        if (!(unk7c < unk80))
+        if (!(time < end_time))
         {
-            switch (unk88)
+            switch (repeat_mode)
             {
-            case 4:
+            case LIB_TRACK_END_EXTEND_SEGMENT:
                 finished = true;
-                unk7c = unk80 - 0.1f;
-                unk84++;
+                time = end_time - 0.1f;
+                cycles++;
                 break;
-            case 2:
-                unk7c -= unk80;
-                unk84++;
+            case LIB_TRACK_END_CYCLE_TO_FIRST:
+                time -= end_time;
+                cycles++;
                 break;
-            case 3:
-                unk7c -= g_frame_ticks;
-                unk89_0 = 1;
-                unk84++;
+            case LIB_TRACK_END_PING_PONG:
+                time -= g_frame_ticks;
+                this->finished = 1;
+                cycles++;
                 break;
             }
         }
     }
 
-    *output = unk78->func_slot80(unk7c);
+    *output = track->evaluate(time);
 
     if (finished)
     {
-        func_002DDA70();
+        clear();
     }
 
     return finished;
@@ -951,11 +942,11 @@ bool FieldClass15B950::func_002DD5F0(FieldVec4B* output, s32 unused)
  * @brief Append the listed vectors to the track and release their nodes.
  * @param key Running sort value updated for each node.
  */
-void FieldClass15B950::func_002DD7B0(float* key)
+void FieldMotionTrack::build_track(float* key)
 {
-    FieldClass150060* list = reinterpret_cast<FieldClass150060*>(&sentinel);
-    FieldClass150060* current;
-    FieldClass150060* node = list->unk08;
+    FieldListLinks* list = list_head();
+    FieldListLinks* current;
+    FieldListLinks* node = list->next;
 
     for (;;)
     {
@@ -966,12 +957,12 @@ void FieldClass15B950::func_002DD7B0(float* key)
             break;
         }
 
-        FieldClass15B8E0* entry = static_cast<FieldClass15B8E0*>(node);
+        FieldMotionKeyNode* entry = static_cast<FieldMotionKeyNode*>(node);
         *key += entry->key;
-        unk78->func_002BB970(&entry->first, &entry->second, &entry->third, *key);
-        node = node->unk08;
+        track->append_key(&entry->value, &entry->in_tangent, &entry->out_tangent, *key);
+        node = node->next;
         lib_object_detach_owner(current);
-        static_cast<FieldListObject*>(current)->func_001DD7B0();
+        static_cast<FieldListObject*>(current)->release();
     }
 }
 
@@ -980,23 +971,23 @@ void FieldClass15B950::func_002DD7B0(float* key)
  * @param first Initial first component.
  * @param reuse Nonzero allows derived handlers to reuse existing track data.
  */
-void FieldClass15B950::func_002DD870(const float* first, s32 reuse)
+void FieldMotionTrack::rebuild(const float* first, s32 reuse)
 {
-    if (unk78)
+    if (track)
     {
-        unk78->func_001DF230();
-        unk78 = 0;
+        track->release_track();
+        track = 0;
     }
 
-    unk78 = func_002DCBD0(g_vector_curve_track_pool);
+    track = field_take_hermite_vector_track(g_vector_curve_track_pool);
 
-    if (!unk78)
+    if (!track)
     {
         return;
     }
 
-    func_002DCA70(reinterpret_cast<FieldReset2DCA70*>(unk78));
-    unk78->func_002B9320(node_count + 1);
+    track->reset_cursor();
+    track->allocate_keys(node_count + 1);
 
     LibListSentinel* node = sentinel.next;
 
@@ -1005,48 +996,46 @@ void FieldClass15B950::func_002DD870(const float* first, s32 reuse)
         return;
     }
 
-    unk78->func_002BB970(reinterpret_cast<const FieldVec4A*>(first), 0, 0, 0.0f);
-    unk80 = 0.0f;
-    func_002DD7B0(&unk80);
-    unk7c = 0.0f;
-    unk84 = 0;
-    unk89_0 = 0;
-    unk78->func_002B8D90(unk88);
+    track->append_key(reinterpret_cast<const FieldVec4A*>(first), 0, 0, 0.0f);
+    end_time = 0.0f;
+    build_track(&end_time);
+    time = 0.0f;
+    cycles = 0;
+    finished = 0;
+    track->set_after_mode(repeat_mode);
 }
 
 /**
  * @brief Append a keyed node holding three vectors to the list.
- * @param list List to append to.
  * @param first First vector.
  * @param second Second vector.
  * @param third Third vector.
  * @param key Node key.
  */
-void func_002DD990(FieldClass15B950* list, const FieldVec4A* first, const FieldVec4A* second, const FieldVec4A* third,
-                   float key)
+void FieldMotionTrack::append(const FieldVec4A* first, const FieldVec4A* second, const FieldVec4A* third, float key)
 {
-    FieldClass15B8E0* node = new (0) FieldClass15B8E0;
-    node->first = *first;
-    node->second = *second;
-    node->third = *third;
+    FieldMotionKeyNode* node = new (0) FieldMotionKeyNode;
+    node->value = *first;
+    node->in_tangent = *second;
+    node->out_tangent = *third;
     node->key = key;
-    list->append_node(node, -1);
+    append_node(node, -1);
 }
 
 /** @brief Clear the listed nodes and release the owned track. */
-void FieldClass15B950::func_002DDA70()
+void FieldMotionTrack::clear()
 {
-    func_001DD730();
+    release_nodes();
 
-    if (unk78)
+    if (track)
     {
-        unk78->func_001DF230();
-        unk78 = 0;
+        track->release_track();
+        track = 0;
     }
 }
 
 /** @brief Release the owned track, then destroy the list. */
-FieldClass15B950::~FieldClass15B950()
+FieldMotionTrack::~FieldMotionTrack()
 {
-    func_002DDA70();
+    clear();
 }

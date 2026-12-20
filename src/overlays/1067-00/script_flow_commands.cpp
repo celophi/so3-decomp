@@ -12,29 +12,30 @@
 #include "vu0.h"
 #include "overlays/lib/transform.h"
 #include "overlays/lib/heap_probe.h"
+#include "overlays/1067-00/retained_field.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/player_actor.h"
 
 /**
  * @brief Store the input system's elapsed seconds as the script result.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_0021CEC0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::store_elapsed_seconds(u32 count)
 {
-    object->unk424 = resident_input_get_seconds(g_input_system);
+    result = resident_input_get_seconds(g_input_system);
     return 1;
 }
 
 /**
  * @brief Store a random value between the next two script words as the script result.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_0021CEF0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::store_random_value(u32 count)
 {
-    s32 low = *object->unk548++;
-    object->unk424 = resident_random_range(low, *object->unk548);
+    s32 low = *current++;
+    result = resident_random_range(low, *current);
     return 1;
 }
 
@@ -43,14 +44,13 @@ s32 func_0021CEF0(FieldScriptObject151D40* object, u32 count)
  *
  * The low halfword of the next script word selects variable 0x2000 plus it; bit 0x40000 negates the value and bits
  * 0x30000 select store, and or or.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_0021CF40(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::combine_variable_truth(u32 count)
 {
-    u32 word = *object->unk548;
-    u32 value = func_00217920(object, (u16)word + 0x2000);
+    u32 word = *current;
+    u32 value = read_script_variable(this, (u16)word + 0x2000);
 
     if (word & 0x40000)
     {
@@ -60,15 +60,15 @@ s32 func_0021CF40(FieldScriptObject151D40* object, u32 count)
     switch (word & 0x30000)
     {
         case 0:
-            object->unk424 = value;
+            result = value;
             break;
 
         case 0x10000:
-            object->unk424 &= value;
+            result &= value;
             break;
 
         case 0x20000:
-            object->unk424 |= value;
+            result |= value;
             break;
     }
 
@@ -77,14 +77,13 @@ s32 func_0021CF40(FieldScriptObject151D40* object, u32 count)
 
 /**
  * @brief Set script variable 0x2000 plus the next word to the following word.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_0021D000(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::set_variable(u32 count)
 {
-    s32 key = *object->unk548++;
-    func_00217780(object, key + 0x2000, *object->unk548);
+    s32 key = *current++;
+    write_script_variable(key + 0x2000, *current);
     return 1;
 }
 
@@ -102,18 +101,17 @@ union FieldScriptOperand
  *
  * Each operand is a value under a flag word: bit 0 marks a float, bit 31 an unsigned integer and bit 30 a value
  * rather than a variable key. Assignment, increment and decrement store to the left operand's variable instead.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-extern "C" s32 func_0021D040(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::evaluate_operator(u32 count)
 {
-    FieldClass151D40* state = reinterpret_cast<FieldClass151D40*>(object);
+    FieldScript* state = this;
     FieldScriptOperand right_word;
     FieldScriptOperand left_word;
     float left;
     float right;
-    u32 operation = *object->unk548;
+    u32 operation = *current;
     u32 left_flags;
     u32 key;
 
@@ -126,7 +124,7 @@ extern "C" s32 func_0021D040(FieldScriptObject151D40* object, u32 count)
 
         if (!(key & 0x40000000))
         {
-            right_word.word = func_00217920(object, right_word.word);
+            right_word.word = read_script_variable(this, right_word.word);
         }
 
         if (key & 1)
@@ -152,7 +150,7 @@ extern "C" s32 func_0021D040(FieldScriptObject151D40* object, u32 count)
     {
         if (!(left_flags & 0x40000000))
         {
-            left_word.word = func_00217920(object, key);
+            left_word.word = read_script_variable(this, key);
         }
         else
         {
@@ -230,7 +228,7 @@ extern "C" s32 func_0021D040(FieldScriptObject151D40* object, u32 count)
         left = ee_sqrt_in_place(left);
         break;
     case 17:
-        func_00217780(object, key, right_word.word);
+        write_script_variable(key, right_word.word);
         return 1;
     case 19:
         left += 1.0f;
@@ -244,7 +242,7 @@ extern "C" s32 func_0021D040(FieldScriptObject151D40* object, u32 count)
             right_word.word = (u32)left;
         }
 
-        func_00217780(object, key, right_word.word);
+        write_script_variable(key, right_word.word);
         return 1;
     case 20:
         left -= 1.0f;
@@ -258,7 +256,7 @@ extern "C" s32 func_0021D040(FieldScriptObject151D40* object, u32 count)
             right_word.word = (u32)left;
         }
 
-        func_00217780(object, key, right_word.word);
+        write_script_variable(key, right_word.word);
         return 1;
     }
 
@@ -281,55 +279,35 @@ extern "C" s32 func_0021D040(FieldScriptObject151D40* object, u32 count)
 
 // TODO: The definition takes level as a full word (it's compared without a mask), but this caller only matches if it
 // sees u16, so I think the two units saw different declarations.
-extern "C" void func_00258AC0(ResidentContext08* manager, u32 id, u16 level, u8 mode, s8 offset);
-
-typedef struct FieldScriptWord18
-{
-    u8 unk00[0x14];
-    float unk14;
-    u32 unk18;
-    s32 depth;
-    FieldScriptStackWord stack[256];
-    u32 unk420;
-    u32 unk424;
-    u8 unk428[0x120];
-    const u32* current;
-    u8 unk54c[0x51];
-    u8 unk59d_0 : 1;
-    u8 unk59d_rest : 7;
-} FieldScriptWord18;
+void preload_battle_resources(FieldLoader* loader, u32 id, u16 level, u8 mode, s8 offset);
 
 /**
  * @brief Push the current script word, then the next one tagged with bit 30, onto the script stack.
- * @param object Script callback receiver.
  * @param count Operand count supplied by the dispatcher; unused.
  * @return Always 1.
  */
-s32 func_0021DB80(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::push_tagged_pair(u32 count)
 {
-    FieldScriptWord18* state = (FieldScriptWord18*)object;
-    state->depth++;
-    const u32* operand = state->current++;
-    state->stack[256 - state->depth].word = *operand;
-    state->depth++;
-    state->stack[256 - state->depth].word = *state->current | 0x40000000;
+    stack_depth++;
+    const u32* operand = current++;
+    stack[256 - stack_depth].word = *operand;
+    stack_depth++;
+    stack[256 - stack_depth].word = *current | 0x40000000;
     return 1;
 }
 
 /**
  * @brief Push the current script word and the next one onto the script stack.
- * @param object Script callback receiver.
  * @param count Operand count supplied by the dispatcher; unused.
  * @return Always 1.
  */
-s32 func_0021DBF0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::push_pair(u32 count)
 {
-    FieldScriptWord18* state = (FieldScriptWord18*)object;
-    state->depth++;
-    const u32* operand = state->current++;
-    state->stack[256 - state->depth].word = *operand;
-    state->depth++;
-    state->stack[256 - state->depth].word = *state->current;
+    stack_depth++;
+    const u32* operand = current++;
+    stack[256 - stack_depth].word = *operand;
+    stack_depth++;
+    stack[256 - stack_depth].word = *current;
     return 1;
 }
 
@@ -338,57 +316,56 @@ s32 func_0021DBF0(FieldScriptObject151D40* object, u32 count)
  * @param offset Script byte offset.
  * @param packet Packed event value; a high half of 0xFFFF keeps the current event's high half.
  */
-void FieldClass151D40::func_0021DC60(u32 offset, u32 packet)
+void FieldScript::select_packet(u32 offset, u32 packet)
 {
     FieldScriptStackWord* top = &stack[256];
 
     stack_depth++;
     stack[256 - stack_depth].word = instruction_index;
     stack_depth++;
-    stack[256 - stack_depth].word = unk420;
+    stack[256 - stack_depth].word = active_packet;
     stack_depth++;
-    (top - stack_depth)->number = number;
+    (top - stack_depth)->number = delay;
     previous_instruction_index = instruction_index;
     instruction_index = (offset - 0x20) >> 2;
 
     if (((packet >> 16) & 0xFFFF) == 0xFFFF)
     {
-        unk420 = (unk420 & 0xFFFF0000) | (packet & 0xFFFF);
+        active_packet = (active_packet & 0xFFFF0000) | (packet & 0xFFFF);
     }
     else
     {
-        unk420 = packet;
+        active_packet = packet;
     }
 
-    number = 0.0f;
+    delay = 0.0f;
 }
 
 /**
  * @brief Jump to one of two script targets, chosen by the guard at 0x424, skipping the command's operands.
- * @param object Script callback receiver.
  * @param count Operand count supplied by the dispatcher.
  * @return Always 0.
  */
-s32 func_0021DD20(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::jump_on_guard(u32 count)
 {
-    FieldClass151D40* script = reinterpret_cast<FieldClass151D40*>(object);
-    u32 set_packet = *object->unk548++ << 8;
-    u32 set_offset = *object->unk548++;
-    u32 clear_packet = *object->unk548++ << 8;
-    u32 clear_offset = *object->unk548;
+    FieldScript* script = this;
+    u32 set_packet = *current++ << 8;
+    u32 set_offset = *current++;
+    u32 clear_packet = *current++ << 8;
+    u32 clear_offset = *current;
 
     script->instruction_index += count + 1;
 
-    if (object->unk424)
+    if (result)
     {
         if (set_offset)
         {
-            script->func_0021DC60(set_offset, set_packet);
+            script->select_packet(set_offset, set_packet);
         }
     }
     else if (clear_offset)
     {
-        script->func_0021DC60(clear_offset, clear_packet);
+        script->select_packet(clear_offset, clear_packet);
     }
 
     return 0;
@@ -396,88 +373,123 @@ s32 func_0021DD20(FieldScriptObject151D40* object, u32 count)
 
 /**
  * @brief Jump to a script target, skipping the command's operands.
- * @param object Script callback receiver.
  * @param count Operand count supplied by the dispatcher.
  * @return Always 0.
  */
-s32 func_0021DDD0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::jump(u32 count)
 {
-    FieldClass151D40* script = reinterpret_cast<FieldClass151D40*>(object);
-    u32 packet = *object->unk548++;
-    u32 offset = *object->unk548;
+    FieldScript* script = this;
+    u32 packet = *current++;
+    u32 offset = *current;
 
     script->instruction_index += count + 1;
-    script->func_0021DC60(offset, packet << 8);
+    script->select_packet(offset, packet << 8);
     return 0;
 }
 
-s32 func_0021DE20(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Continue the script at the instruction index in the next word.
+ * @param count Number of command operand words.
+ * @return Always 0.
+ */
+s32 FieldScript::jump_to_instruction(u32 count)
 {
-    FieldScriptWord18* state = (FieldScriptWord18*)object;
-    state->unk18 = *state->current;
+    instruction_index = *current;
     return 0;
 }
 
-s32 func_0021DE40(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Continue the script at the instruction index in the next word when the script result is set.
+ * @param count Number of command operand words.
+ * @return Zero after jumping, otherwise one.
+ */
+s32 FieldScript::jump_to_instruction_if_result(u32 count)
 {
-    FieldScriptWord18* state = (FieldScriptWord18*)object;
 
-    if (state->unk424 != 0) {
-        state->unk18 = *state->current;
+    if (result != 0)
+    {
+        instruction_index = *current;
         return 0;
     }
 
     return 1;
 }
 
-s32 func_0021DE70(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Return from a script call: pop the delay, the active packet and the instruction index that select_packet
+ *        pushed.
+ * @param count Number of command operand words.
+ * @return Always 0.
+ */
+s32 FieldScript::pop_call_frame(u32 count)
 {
-    FieldScriptWord18* state = (FieldScriptWord18*)object;
-    FieldScriptStackWord* top = &state->stack[256];
-    state->unk14 = (top - state->depth)->number;
-    state->depth--;
-    state->unk420 = state->stack[256 - state->depth].word;
-    state->depth--;
-    state->unk18 = state->stack[256 - state->depth].word;
-    state->depth--;
+    FieldScriptStackWord* top = &stack[256];
+    delay = (top - stack_depth)->number;
+    stack_depth--;
+    active_packet = stack[256 - stack_depth].word;
+    stack_depth--;
+    instruction_index = stack[256 - stack_depth].word;
+    stack_depth--;
     return 0;
 }
 
-s32 func_0021DEF0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Wait the number of frames in the next word before the next command.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldScript::wait_frames(u32 count)
 {
-    FieldScriptWord18* state = (FieldScriptWord18*)object;
-    state->unk14 = (float)*state->current;
+    delay = (float)*current;
     return 1;
 }
 
-s32 func_0021DF30(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Stop the script on this command; it runs again every frame without advancing.
+ * @param count Number of command operand words.
+ * @return Always 0.
+ */
+s32 FieldScript::halt(u32 count)
 {
-    FieldScriptWord18* state = (FieldScriptWord18*)object;
-    state->unk59d_0 = 1;
-    state->unk14 = 1.0f;
+    halted = 1;
+    delay = 1.0f;
     return 0;
 }
 
-s32 func_0021DF60(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Clear every temporary flag (script keys 0x5000 and up).
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::clear_temporary_flags(u32 count)
 {
     FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
-    memset_guess(values->flags_5000, 0, sizeof(values->flags_5000));
+    memset(values->temporary_flags, 0, sizeof(values->temporary_flags));
     return 1;
 }
 
-s32 func_0021DFB0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Set temporary flag 0x5000 plus the next word to the following word.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_temporary_flag(u32 count)
 {
-    FieldScriptWord18* state = (FieldScriptWord18*)object;
-    const u32* operand = state->current++;
-    func_00217780(object, *operand + 0x5000, *state->current);
+    const u32* operand = current++;
+    write_script_variable(*operand + SCRIPT_KEY_TEMPORARY_FLAGS, *current);
     return 1;
 }
 
-s32 func_0021DFF0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Combine a temporary flag's truth value into the script result, like combine_variable_truth for key 0x5000
+ *        plus the low halfword.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::combine_temporary_flag_truth(u32 count)
 {
-    FieldScriptWord18* state = (FieldScriptWord18*)object;
-    u32 command = *state->current;
-    u32 value = func_00217920(object, (command & 0xFFFF) + 0x5000);
+    u32 command = *current;
+    u32 value = read_script_variable(this, (command & 0xFFFF) + SCRIPT_KEY_TEMPORARY_FLAGS);
 
     if (command & 0x40000)
     {
@@ -487,13 +499,13 @@ s32 func_0021DFF0(FieldScriptObject151D40* object, u32 count)
     switch (command & 0x30000)
     {
     case 0:
-        state->unk424 = value;
+        result = value;
         break;
     case 0x10000:
-        state->unk424 &= value;
+        result &= value;
         break;
     case 0x20000:
-        state->unk424 |= value;
+        result |= value;
         break;
     }
 
@@ -502,84 +514,96 @@ s32 func_0021DFF0(FieldScriptObject151D40* object, u32 count)
 
 /**
  * @brief Read the camera setup operands: a mode, a three-component vector and one or two angles.
- * @param object Script object holding the operand cursor.
  * @param count Number of operand words; with fewer than six the second angle copies the first.
  * @return Always one.
  */
-s32 func_0021E0B0(FieldScriptObject151D40* object, u32 count)
+s32 FieldDisplayScript::read_camera_setup(u32 count)
 {
-    FieldScriptWord18* state = (FieldScriptWord18*)object;
-    ResidentContextB0* setup = &g_field_context_ref->context->unkb0;
-    setup->unk02 = *state->current++;
-    setup->unk10 = (s32)*state->current++;
-    setup->unk14 = (s32)*state->current++;
-    setup->unk18 = (s32)*state->current++;
-    setup->unk04 = *state->current++;
+    ResidentScriptedBattle* setup = &g_field_context_ref->context->scripted_battle;
+    setup->resource_index = *current++;
+    setup->player_x = (s32)*current++;
+    setup->player_y = (s32)*current++;
+    setup->player_z = (s32)*current++;
+    setup->camera_degrees = *current++;
 
     if (count > 5)
     {
-        setup->unk06 = *state->current;
+        setup->player_degrees = *current;
     }
     else
     {
-        setup->unk06 = setup->unk04;
+        setup->player_degrees = setup->camera_degrees;
     }
 
     return 1;
 }
 
-s32 func_0021E160(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Set or clear the battle option bits in the next word, as the following word's bit 0 says.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_battle_options(u32 count)
 {
-    FieldScriptWord18* state = (FieldScriptWord18*)object;
-    const u32* operand = state->current++;
+    const u32* operand = current++;
     u32 mask = *operand;
-    u32 enabled = (*state->current & 1) != 0;
+    u32 enabled = (*current & 1) != 0;
 
-    if (enabled) {
-        g_field_context_ref->context->unkd0 |= mask;
-    } else {
-        g_field_context_ref->context->unkd0 &= ~mask;
+    if (enabled)
+    {
+        g_field_context_ref->context->battle_options |= mask;
+    }
+    else
+    {
+        g_field_context_ref->context->battle_options &= ~mask;
     }
 
     return 1;
 }
 
-s32 func_0021E1C0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Set the scripted battle's music from the next word.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_scripted_battle_music(u32 count)
 {
-    FieldScriptWord18* state = (FieldScriptWord18*)object;
-    g_field_context_ref->context->unkb0.unk00 = *state->current;
+    g_field_context_ref->context->scripted_battle.music = *current;
     return 1;
 }
 
-s32 func_0021E1E0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Set the field's battle music from the next word.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_battle_music(u32 count)
 {
-    FieldScriptWord18* state = (FieldScriptWord18*)object;
-    g_field_context_ref->context->unka8 = *state->current;
+    g_field_context_ref->context->battle_music = *current;
     return 1;
 }
 
 /**
  * @brief Read a resource id, a level and an optional mode word, then pass them to the field's resource handler.
- * @param object Script object holding the operand cursor.
  * @param count Number of operand words; a second word supplies the mode and, with bit 16 set, a signed offset.
  * @return Always one.
  */
-extern "C" s32 func_0021E200(FieldScriptObject151D40* object, u32 count)
+s32 FieldDisplayScript::request_resource(u32 count)
 {
-    u32 id = *object->unk548 & 0xFFFF;
+    u32 id = *current & 0xFFFF;
 
     if (id == 0xFFFF)
     {
-        s32 slot = g_field_context_ref->context->unk38->unk428;
+        s32 slot = g_field_context_ref->context->script->variables[SCRIPT_VAR_SELECTED_SLOT];
         FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
-        id = values->unk188[slot];
+        id = values->variables[slot];
     }
 
-    u32 level = (u16)(*object->unk548++ >> 16);
+    u32 level = (u16)(*current++ >> 16);
 
     if ((u16)level == 0xFFFF || (u16)level == 1)
     {
-        level = (u16)g_field_context_ref->context->unkaa;
+        level = (u16)g_field_context_ref->context->battle_area;
     }
 
     u8 mode = 0;
@@ -587,7 +611,7 @@ extern "C" s32 func_0021E200(FieldScriptObject151D40* object, u32 count)
 
     if (count > 1)
     {
-        u32 word = *object->unk548;
+        u32 word = *current;
         mode = word;
 
         if (word & 0x10000)
@@ -596,14 +620,18 @@ extern "C" s32 func_0021E200(FieldScriptObject151D40* object, u32 count)
         }
     }
 
-    func_00258AC0(g_field_context_ref->context->unk08, id, level, mode, offset);
+    preload_battle_resources(g_field_context_ref->context->loader, id, level, mode, offset);
     return 1;
 }
 
-s32 func_0021E310(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Set the battle area that encounters use when the script passes no level.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_battle_area(u32 count)
 {
-    FieldScriptWord18* state = (FieldScriptWord18*)object;
-    g_field_context_ref->context->unkaa = *state->current;
+    g_field_context_ref->context->battle_area = *current;
     return 1;
 }
 
@@ -612,12 +640,10 @@ s32 func_0021E310(FieldScriptObject151D40* object, u32 count)
  * @param script Script to read.
  * @return Operand count byte of the current command word.
  */
-static inline u32 command_operand_count(const FieldClass151D40* script)
+static inline u32 command_operand_count(const FieldScript* script)
 {
     return reinterpret_cast<const u8*>(script->script_data)[0x20 + script->instruction_index * 4];
 }
-
-extern "C" void* func_0020F520(void*);
 
 /**
  * @brief Clear a vector.
@@ -633,27 +659,26 @@ static inline const LibVector4* script_origin(LibVector4* vector)
 /**
  * @brief Start an encounter: read the battle id, level, formation and flags, roll the ambush flags from which way the
  *        script's owner and the player face each other, then queue the battle and record the owner's group.
- * @param object Script object holding the operand cursor.
  * @param count Number of operand words; a second word supplies the flags and the formation.
  * @return Always zero.
  */
-extern "C" s32 func_0021E330(FieldScriptObject151D40* object, u32 count)
+s32 FieldDisplayScript::start_encounter(u32 count)
 {
-    FieldClass151D40* script = reinterpret_cast<FieldClass151D40*>(object);
+    FieldScript* script = this;
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
     FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(table, 4);
-    u32 word = *object->unk548;
+    u32 word = *current;
     u32 id = word & 0xFFFF;
     u32 level = (u16)(word >> 16);
 
     if (id == 0xFFFF)
     {
-        id = values->unk188[g_field_context_ref->context->unk38->unk428];
+        id = values->variables[g_field_context_ref->context->script->variables[SCRIPT_VAR_SELECTED_SLOT]];
     }
 
     if ((u16)level == 0xFFFF || (u16)level == 1)
     {
-        level = (u16)g_field_context_ref->context->unkaa;
+        level = (u16)g_field_context_ref->context->battle_area;
     }
 
     u8 formation = 0;
@@ -661,8 +686,8 @@ extern "C" s32 func_0021E330(FieldScriptObject151D40* object, u32 count)
 
     if (count > 1)
     {
-        object->unk548++;
-        u32 operand = *object->unk548;
+        current++;
+        u32 operand = *current;
         flags = operand & 0xFFFFFF;
         formation = operand >> 24;
     }
@@ -671,20 +696,20 @@ extern "C" s32 func_0021E330(FieldScriptObject151D40* object, u32 count)
 
     if ((flags & 0xFF) == 0xFF)
     {
-        FieldClass150F90* owner =
-            static_cast<FieldClass150F90*>(func_0020F520(object));
+        FieldObject* owner =
+            reinterpret_cast<FieldObject*>(reinterpret_cast<FieldScriptContext*>(this)->find_owner());
         flags &= ~0xFF;
 
         if (owner)
         {
-            FieldClass150F90* player = static_cast<FieldClass150F90*>(g_field_context_ref->context->unk18);
+            FieldObject* player = g_field_context_ref->context->player;
             LibMatrix44Value inverse;
             LibVector4 local;
-            vu0_start_microprogram_2d0_vf1_vf4(&static_cast<LibTransform*>(player->unk80)->base_transform);
+            vu0_start_microprogram_2d0_vf1_vf4(&static_cast<LibTransform*>(player->transform)->base_transform);
             vu0_wait_microprogram();
             vu0_store_vf1_vf4(&inverse);
-            const FieldVec4A* owner_position = &owner->unk20;
-            func_00433730(&inverse, owner_position, &local);
+            const FieldVec4A* owner_position = &owner->position;
+            lib_transform_vector(&inverse, owner_position, &local);
             s32 roll = resident_random_range(0, 100);
 
             if (local.z < 0.0f)
@@ -702,19 +727,19 @@ extern "C" s32 func_0021E330(FieldScriptObject151D40* object, u32 count)
                     break;
                 }
             }
-            else if (g_field_context_ref->context->unkd0 & 1)
+            else if (g_field_context_ref->context->battle_options & 1)
             {
-                if (!func_00217600(g_field_context_ref->context->unk38, 0x4C2))
+                if (!test_script_flag(g_field_context_ref->context->script, 0x4C2))
                 {
                     flags |= 3;
                 }
             }
             else
             {
-                vu0_start_microprogram_2d0_vf1_vf4(&static_cast<LibTransform*>(owner->unk80)->base_transform);
+                vu0_start_microprogram_2d0_vf1_vf4(&static_cast<LibTransform*>(owner->transform)->base_transform);
                 vu0_wait_microprogram();
                 vu0_store_vf1_vf4(&inverse);
-                func_00433730(&inverse, &player->unk20, &local);
+                lib_transform_vector(&inverse, &player->position, &local);
 
                 if (!(local.z < 0.0f))
                 {
@@ -732,42 +757,42 @@ extern "C" s32 func_0021E330(FieldScriptObject151D40* object, u32 count)
         }
     }
 
-    if (g_field_context_ref->context->unkd0 & 0x40)
+    if (g_field_context_ref->context->battle_options & 0x40)
     {
         flags |= 0x40000;
     }
 
-    if (g_field_context_ref->context->unkd0 & 0x80)
+    if (g_field_context_ref->context->battle_options & 0x80)
     {
         flags |= 0x20000;
     }
 
-    if (g_field_context_ref->context->unkd0 & 0x100)
+    if (g_field_context_ref->context->battle_options & 0x100)
     {
         flags |= 0x80000;
     }
 
-    if (g_field_context_ref->context->unkd0 & 0x200)
+    if (g_field_context_ref->context->battle_options & 0x200)
     {
         flags |= 0x10000;
     }
 
     LibVector4 origin;
-    FieldClass15ACF0* battle = new (0) FieldClass15ACF0(script_origin(&origin), id, formation, (u16)level, flags);
+    FieldBattleStart* battle = new (0) FieldBattleStart(script_origin(&origin), id, formation, (u16)level, flags);
 
     g_update_list->append_node(battle, -1);
-    FieldClass150DB0* saved = reinterpret_cast<FieldClass150DB0*>(resident_find_entry(table, 5));
-    FieldFlaggedListObject* found = static_cast<FieldFlaggedListObject*>(func_0020F520(object));
+    FieldSavedState* saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(table, 5));
+    FieldObject* found = reinterpret_cast<FieldScriptContext*>(this)->find_owner();
 
-    if (found && (found->unk78 & 0x20) && reinterpret_cast<FieldClass152FE0*>(found)->unk698 != -1)
+    if (found && (found->type_flags & FIELD_TYPE_ENEMY) && reinterpret_cast<FieldEnemyActor*>(found)->battle_flag != -1)
     {
-        saved->unk8d0 = reinterpret_cast<FieldClass152FE0*>(found)->unk698;
+        saved->enemy_battle_flag = reinterpret_cast<FieldEnemyActor*>(found)->battle_flag;
     }
     else
     {
-        saved->unk8d0 = -1;
+        saved->enemy_battle_flag = -1;
     }
 
-    object->unk14 = 1.0f;
+    delay = 1.0f;
     return 0;
 }

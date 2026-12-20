@@ -17,8 +17,6 @@
 #include "overlays/lib/scene_objects.h"
 #include "overlays/lib/emission.h"
 
-extern "C" {
-
 s32 func_004B3D60(void* object)
 {
     return 0;
@@ -34,7 +32,7 @@ s32 func_004B3D70(void* object)
  * @param object Animation object.
  * @param target Bound target to remove.
  */
-extern "C" void func_004B3D80(LibAnimation* object, const void* target)
+void func_004B3D80(LibAnimation* object, const void* target)
 {
     if (object->entries)
     {
@@ -60,9 +58,9 @@ extern "C" void func_004B3D80(LibAnimation* object, const void* target)
  * @param object Animation object.
  * @param target Bound target to update.
  */
-extern "C" void lib_animation_read_channel_pose(LibAnimation* object, LibAnimationTarget* target)
+void lib_animation_read_channel_pose(LibAnimation* object, LibAnimationTarget* target)
 {
-    LibClass173180* channel = lib_animation_find_channel_inline(object, target, LIB_ANIMATION_KIND_TRANSLATION, 0);
+    LibTrackRoot* channel = lib_animation_find_channel_inline(object, target, LIB_ANIMATION_KIND_TRANSLATION, 0);
 
     if (channel)
     {
@@ -135,7 +133,7 @@ extern "C" void lib_animation_read_channel_pose(LibAnimation* object, LibAnimati
         if (found)
         {
             LibVector4 rotation;
-            func_004CE040(&rotation, &angles);
+            rotation.func_004CE040(&angles);
             copy_vector(&target->channel_rotation, &rotation);
         }
     }
@@ -180,24 +178,13 @@ extern "C" void lib_animation_read_channel_pose(LibAnimation* object, LibAnimati
 }
 
 /**
- * @brief Apply one animation entry at a frame (func_004B4840's counterpart for func_004B43C0).
- * @param object Animation object.
- * @param entry Entry to apply.
- * @param frame Frame.
- * @param mode Mode passed through.
- * @param status Status so far.
- * @return The entry's status.
- */
-extern "C" s32 func_004BD4F0(LibAnimation* object, LibAnimationEntry14* entry, float frame, s32 mode, s32 status);
-
-/**
  * @brief Apply every eligible animation entry at a frame through func_004BD4F0.
  * @param object Animation object.
  * @param frame Requested frame; a negative frame leaves the animation marked as restarting.
  * @param mode Nonzero to stop at the first entry that returns a nonzero status.
  * @return Status of the last applied entry, or 0 when the animation has no entries.
  */
-extern "C" s32 func_004B43C0(LibAnimation* object, float frame, s32 mode)
+s32 lib_animation_apply(LibAnimation* object, float frame, s32 mode)
 {
     s32 status;
     u8 restarting;
@@ -232,12 +219,12 @@ extern "C" s32 func_004B43C0(LibAnimation* object, float frame, s32 mode)
                 {
                     if (object->unk60 == entry->target)
                     {
-                        status = func_004BD4F0(object, entry, (float)(s32)frame, mode, status);
+                        status = object->func_004BD4F0(entry, (float)(s32)frame, mode, status);
                     }
                     else
                     {
                         object->unk60 = 0;
-                        status = func_004BD4F0(object, entry, frame, mode, status);
+                        status = object->func_004BD4F0(entry, frame, mode, status);
                     }
                 }
             }
@@ -299,12 +286,12 @@ s32 lib_animation_apply_frame(LibAnimation* object, float frame, s32 mode)
                 {
                     if (object->unk60 == entry->target)
                     {
-                        status = func_004B4840(object, entry, (float)(s32)frame, mode, status);
+                        status = object->func_004B4840(entry, (float)(s32)frame, mode, status);
                     }
                     else
                     {
                         object->unk60 = 0;
-                        status = func_004B4840(object, entry, frame, mode, status);
+                        status = object->func_004B4840(entry, frame, mode, status);
                     }
                 }
             }
@@ -331,7 +318,7 @@ struct LibAnimationScene
     s32 scene;
 };
 
-extern "C" LibAnimationScene* D_001B664C;
+extern LibAnimationScene* D_001B664C;
 
 /**
  * @brief Apply every entry of one target at a frame, when the animation belongs to the current scene.
@@ -341,7 +328,7 @@ extern "C" LibAnimationScene* D_001B664C;
  * @param mode Nonzero to stop at the first entry that returns a nonzero status.
  * @return Status of the last applied entry, or 0 when nothing was applied.
  */
-extern "C" s32 func_004B46E0(LibAnimation* object, LibAnimationTarget* target, float frame, s32 mode)
+s32 lib_animation_apply_target(LibAnimation* object, LibAnimationTarget* target, float frame, s32 mode)
 {
     if (object->entries == 0)
     {
@@ -367,7 +354,7 @@ extern "C" s32 func_004B46E0(LibAnimation* object, LibAnimationTarget* target, f
             {
                 if (!(entry->flags & LIB_ANIMATION_ENTRY_RESTART_ONLY) || !object->started)
                 {
-                    status = func_004B4840(object, entry, frame, mode, status);
+                    status = object->func_004B4840(entry, frame, mode, status);
                 }
             }
 
@@ -389,9 +376,9 @@ extern "C" s32 func_004B46E0(LibAnimation* object, LibAnimationTarget* target, f
 // TODO: These two are the out-of-line copies of FieldVec4B's and LibMatrix44Value's copy constructors that the
 // inline assignment operators call here for their returned copies; the copies are plain functions in
 // text_004BD360.cpp, so the calls are written out with a by-value return to get the same temporaries.
-extern "C" FieldVec4B func_004BD4C0(const FieldVec4B* value);
+FieldVec4B func_004BD4C0(const FieldVec4B* value);
 
-extern "C" LibMatrix44Value func_004BD3F0(const LibMatrix44Value* source);
+LibMatrix44Value func_004BD3F0(const LibMatrix44Value* source);
 
 /**
  * @brief Assign a vector the way the inlined FieldVec4B operator= does here, with its returned copy.
@@ -451,7 +438,7 @@ static inline void lib_set_float3(float* output, float x, float y, float z)
  */
 static inline void lib_set_entry_y(void* object, float y)
 {
-    LibClass173490Entry vector;
+    LibVectorEntry vector;
     func_00479090(&vector, func_004BD370(object));
     vector.y = y;
     func_004BD360(object, reinterpret_cast<const unsigned __int128*>(&vector));
@@ -470,7 +457,7 @@ static inline void lib_light_list_set_ambient_channel(LibLightList* lights, s32 
         value = 0.0f;
     }
 
-    func_004BD3C0(&lights->unk310.x, channel, value);
+    func_004BD3C0(&lights->ambient.x, channel, value);
 }
 
 /**
@@ -521,14 +508,13 @@ static inline void lib_camera_set_fog_color(LibCamera* camera, float red, float 
 /**
  * @brief Apply one animation entry at a frame: sample its channel and write the value to the entry's target (or
  *        sub-target) the way the entry type says, keeping the channel with the most cycles as the longest.
- * @param object Animation object.
  * @param entry Entry to apply.
  * @param frame Frame.
  * @param mode Nonzero to stop once a channel has more cycles than the status so far; 2 skips the cycle check.
  * @param status Status so far (the most cycles seen).
  * @return The new status.
  */
-extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, float frame, s32 mode, s32 status)
+s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mode, s32 status)
 {
     void* target = entry->target;
 
@@ -550,7 +536,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -571,7 +557,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -600,7 +586,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -621,7 +607,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -649,7 +635,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -669,7 +655,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -689,7 +675,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -709,7 +695,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -731,7 +717,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -753,7 +739,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -762,12 +748,12 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
             }
         }
 
-        object->unk20[entry->flags & 0xF] = value;
+        unk20[entry->flags & 0xF] = value;
 
         if ((entry->flags & 0xF) == 2)
         {
             LibVector4 orientation;
-            func_004CE040(&orientation, reinterpret_cast<const LibVector4*>(object->unk20));
+            orientation.func_004CE040(reinterpret_cast<const LibVector4*>(unk20));
             static_cast<LibOrientedTransform*>(target)->set_orientation(&orientation);
         }
 
@@ -781,7 +767,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -790,12 +776,12 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
             }
         }
 
-        object->unk20[entry->flags & 0xF] = value;
+        unk20[entry->flags & 0xF] = value;
 
         if ((entry->flags & 0xF) == 2)
         {
             LibVector4 orientation;
-            func_004CE040(&orientation, reinterpret_cast<const LibVector4*>(object->unk20));
+            orientation.func_004CE040(reinterpret_cast<const LibVector4*>(unk20));
             static_cast<LibOrientedTransform*>(target)->set_orientation(&orientation);
         }
 
@@ -809,7 +795,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -831,7 +817,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -862,7 +848,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -883,7 +869,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -899,7 +885,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
     {
         LibFloatTrackBase* track = static_cast<LibFloatTrackBase*>(entry->channel);
         float value = track->sample(frame);
-        object->unk4c = value;
+        unk4c = value;
         break;
     }
     case 20:
@@ -910,7 +896,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -919,7 +905,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
             }
         }
 
-        object->unk4c = value;
+        unk4c = value;
         break;
     }
     case 21:
@@ -930,7 +916,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -939,14 +925,14 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
             }
         }
 
-        object->unk4c = value;
+        unk4c = value;
         break;
     }
     case 22:
     {
         LibFloatTrackBase* track = static_cast<LibFloatTrackBase*>(entry->channel);
         float value = track->sample(frame);
-        func_004DA050(static_cast<LibTransform*>(target), value);
+        lib_transform_set_visibility(static_cast<LibTransform*>(target), value);
         break;
     }
     case 23:
@@ -957,7 +943,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -966,7 +952,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
             }
         }
 
-        func_004DA050(static_cast<LibTransform*>(target), value);
+        lib_transform_set_visibility(static_cast<LibTransform*>(target), value);
         break;
     }
     case 24:
@@ -977,7 +963,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -986,7 +972,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
             }
         }
 
-        func_004DA050(static_cast<LibTransform*>(target), value);
+        lib_transform_set_visibility(static_cast<LibTransform*>(target), value);
         break;
     }
     case 25:
@@ -1012,7 +998,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1023,7 +1009,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (bound->unk208 != next)
         {
-            object->unk60 = target;
+            unk60 = target;
         }
 
         if (value)
@@ -1035,7 +1021,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
     }
     case 27:
     {
-        LibClass173180* channel = entry->channel;
+        LibTrackRoot* channel = entry->channel;
         LibAimRecord* record = reinterpret_cast<LibAimRecord*>(channel);
 
         if (!record->target)
@@ -1047,7 +1033,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (static_cast<LibTransform*>(target)->parent_transform)
         {
-            lib_assign_matrix(&matrix, func_004BD420(static_cast<LibTransform*>(target)));
+            lib_assign_matrix(&matrix, static_cast<LibTransform*>(target)->func_004BD420());
         }
         else
         {
@@ -1055,14 +1041,14 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         }
 
         const FieldVec4B* origin = reinterpret_cast<const FieldVec4B*>(&static_cast<LibTransform*>(target)->translation);
-        record->roll = object->unk4c;
-        FieldVec4B orientation = func_004C3590(record, frame, &matrix, origin);
+        record->roll = unk4c;
+        FieldVec4B orientation = record->func_004C3590(frame, &matrix, origin);
         s32 cycles = channel->get_cycle_count();
 
         if (mode != 2 && status < cycles)
         {
             status = cycles;
-            object->longest_channel = channel;
+            longest_channel = channel;
 
             if (mode == 1)
             {
@@ -1087,11 +1073,11 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if ((entry->flags & 0xF) == 0)
         {
-            sub->unk2f0 = rounded;
+            sub->texture_offset_x = rounded;
             break;
         }
 
-        sub->unk2f4 = rounded;
+        sub->texture_offset_y = rounded;
         break;
     }
     case 31:
@@ -1104,7 +1090,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1122,11 +1108,11 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if ((entry->flags & 0xF) == 0)
         {
-            sub->unk2f0 = rounded;
+            sub->texture_offset_x = rounded;
             break;
         }
 
-        sub->unk2f4 = rounded;
+        sub->texture_offset_y = rounded;
         break;
     }
     case 32:
@@ -1139,7 +1125,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1157,11 +1143,11 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if ((entry->flags & 0xF) == 0)
         {
-            sub->unk2f0 = rounded;
+            sub->texture_offset_x = rounded;
             break;
         }
 
-        sub->unk2f4 = rounded;
+        sub->texture_offset_y = rounded;
         break;
     }
     case 33:
@@ -1188,7 +1174,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1216,7 +1202,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1252,7 +1238,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (static_cast<LibTransform*>(target)->type_id == 0x500)
         {
-            LibColorModel* model = static_cast<LibClass173990*>(target)->source;
+            LibColorModel* model = static_cast<LibParticleEmitter*>(target)->source;
             value.w = model->color_modulation.w;
             func_00479090(&model->color_modulation, &value);
             model->update_combined_color_factor();
@@ -1276,7 +1262,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1287,7 +1273,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (static_cast<LibTransform*>(target)->type_id == 0x500)
         {
-            LibColorModel* model = static_cast<LibClass173990*>(target)->source;
+            LibColorModel* model = static_cast<LibParticleEmitter*>(target)->source;
             value.w = model->color_modulation.w;
             func_00479090(&model->color_modulation, &value);
             model->update_combined_color_factor();
@@ -1311,7 +1297,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1322,7 +1308,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (static_cast<LibTransform*>(target)->type_id == 0x500)
         {
-            LibColorModel* model = static_cast<LibClass173990*>(target)->source;
+            LibColorModel* model = static_cast<LibParticleEmitter*>(target)->source;
             value.w = model->color_modulation.w;
             func_00479090(&model->color_modulation, &value);
             model->update_combined_color_factor();
@@ -1346,7 +1332,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1359,7 +1345,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (static_cast<LibTransform*>(target)->type_id == 0x500)
         {
-            LibColorModel* model = static_cast<LibClass173990*>(target)->source;
+            LibColorModel* model = static_cast<LibParticleEmitter*>(target)->source;
             color = *static_cast<const FieldVec4A*>(func_004BD3D0(model));
             (&color.x)[entry->flags & 0xF] = value;
             func_00479090(&model->color_modulation, &color);
@@ -1385,7 +1371,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1398,7 +1384,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (static_cast<LibTransform*>(target)->type_id == 0x500)
         {
-            LibColorModel* model = static_cast<LibClass173990*>(target)->source;
+            LibColorModel* model = static_cast<LibParticleEmitter*>(target)->source;
             color = *static_cast<const FieldVec4A*>(func_004BD3D0(model));
             (&color.x)[entry->flags & 0xF] = value;
             func_00479090(&model->color_modulation, &color);
@@ -1424,7 +1410,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (static_cast<LibTransform*>(target)->type_id == 0x500)
         {
-            LibColorModel* model = static_cast<LibClass173990*>(target)->source;
+            LibColorModel* model = static_cast<LibParticleEmitter*>(target)->source;
             color = *static_cast<const FieldVec4A*>(func_004BD3D0(model));
             color.w = value;
             func_00479090(&model->color_modulation, &color);
@@ -1450,7 +1436,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1463,7 +1449,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (static_cast<LibTransform*>(target)->type_id == 0x500)
         {
-            LibColorModel* model = static_cast<LibClass173990*>(target)->source;
+            LibColorModel* model = static_cast<LibParticleEmitter*>(target)->source;
             color = *static_cast<const FieldVec4A*>(func_004BD3D0(model));
             color.w = value;
             func_00479090(&model->color_modulation, &color);
@@ -1489,7 +1475,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1502,7 +1488,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (static_cast<LibTransform*>(target)->type_id == 0x500)
         {
-            LibColorModel* model = static_cast<LibClass173990*>(target)->source;
+            LibColorModel* model = static_cast<LibParticleEmitter*>(target)->source;
             color = *static_cast<const FieldVec4A*>(func_004BD3D0(model));
             color.w = value;
             func_00479090(&model->color_modulation, &color);
@@ -1528,7 +1514,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1548,7 +1534,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1568,7 +1554,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1588,7 +1574,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1614,7 +1600,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1667,7 +1653,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1720,7 +1706,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1746,7 +1732,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1772,7 +1758,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1798,7 +1784,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1833,7 +1819,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1854,7 +1840,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1883,7 +1869,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1904,7 +1890,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1933,7 +1919,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1954,7 +1940,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1975,7 +1961,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -1996,7 +1982,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2014,7 +2000,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         LibFloatTrackBase* track = static_cast<LibFloatTrackBase*>(entry->channel);
         float value = track->sample(frame);
         light->cone_angle = value;
-        func_004C9BA0(light);
+        lib_light_update_cone(light);
         break;
     }
     case 57:
@@ -2026,7 +2012,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2036,7 +2022,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         }
 
         light->cone_angle = value;
-        func_004C9BA0(light);
+        lib_light_update_cone(light);
         break;
     }
     case 58:
@@ -2048,7 +2034,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2058,7 +2044,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         }
 
         light->cone_angle = value;
-        func_004C9BA0(light);
+        lib_light_update_cone(light);
         break;
     }
     case 59:
@@ -2066,8 +2052,8 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         LibLight* light = static_cast<LibLight*>(target);
         LibFloatTrackBase* track = static_cast<LibFloatTrackBase*>(entry->channel);
         float value = track->sample(frame);
-        light->unk278 = value;
-        func_004C9BA0(light);
+        light->outer_cone_angle = value;
+        lib_light_update_cone(light);
         break;
     }
     case 60:
@@ -2079,7 +2065,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2088,8 +2074,8 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
             }
         }
 
-        light->unk278 = value;
-        func_004C9BA0(light);
+        light->outer_cone_angle = value;
+        lib_light_update_cone(light);
         break;
     }
     case 61:
@@ -2101,7 +2087,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2110,8 +2096,8 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
             }
         }
 
-        light->unk278 = value;
-        func_004C9BA0(light);
+        light->outer_cone_angle = value;
+        lib_light_update_cone(light);
         break;
     }
     case 62:
@@ -2135,7 +2121,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2161,7 +2147,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2196,7 +2182,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         {
             if (!sub->state)
             {
-                func_004BD380(reinterpret_cast<LibClass1779F0*>(sub), 1);
+                reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
                 sub->state = 0;
             }
         }
@@ -2215,7 +2201,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2237,7 +2223,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         {
             if (!sub->state)
             {
-                func_004BD380(reinterpret_cast<LibClass1779F0*>(sub), 1);
+                reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
                 sub->state = 0;
             }
         }
@@ -2256,7 +2242,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2278,7 +2264,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         {
             if (!sub->state)
             {
-                func_004BD380(reinterpret_cast<LibClass1779F0*>(sub), 1);
+                reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
                 sub->state = 0;
             }
         }
@@ -2300,12 +2286,12 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         FieldVec4A value = track->sample(frame);
         value.w = static_cast<LibBlendChannelWeights*>(entry->sub_target)->weights.w;
         LibBlendChannelWeights* sub = static_cast<LibBlendChannelWeights*>(entry->sub_target);
-        func_004790D0(reinterpret_cast<LibQuadword*>(&sub->weights), reinterpret_cast<const LibQuadword*>(&value));
+        reinterpret_cast<LibQuadword*>(&sub->weights)->func_004790D0(reinterpret_cast<const LibQuadword*>(&value));
 
         if (sub->weights.x != 1.0f || sub->weights.y != 1.0f || sub->weights.z != 1.0f ||
             sub->weights.w != 1.0f)
         {
-            func_004BD380(reinterpret_cast<LibClass1779F0*>(sub), 1);
+            reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
             sub->state = 0;
         }
         else
@@ -2323,7 +2309,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2339,12 +2325,12 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         value.w = static_cast<LibBlendChannelWeights*>(entry->sub_target)->weights.w;
         LibBlendChannelWeights* sub = static_cast<LibBlendChannelWeights*>(entry->sub_target);
-        func_004790D0(reinterpret_cast<LibQuadword*>(&sub->weights), reinterpret_cast<const LibQuadword*>(&value));
+        reinterpret_cast<LibQuadword*>(&sub->weights)->func_004790D0(reinterpret_cast<const LibQuadword*>(&value));
 
         if (sub->weights.x != 1.0f || sub->weights.y != 1.0f || sub->weights.z != 1.0f ||
             sub->weights.w != 1.0f)
         {
-            func_004BD380(reinterpret_cast<LibClass1779F0*>(sub), 1);
+            reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
             sub->state = 0;
         }
         else
@@ -2362,7 +2348,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2378,12 +2364,12 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         value.w = static_cast<LibBlendChannelWeights*>(entry->sub_target)->weights.w;
         LibBlendChannelWeights* sub = static_cast<LibBlendChannelWeights*>(entry->sub_target);
-        func_004790D0(reinterpret_cast<LibQuadword*>(&sub->weights), reinterpret_cast<const LibQuadword*>(&value));
+        reinterpret_cast<LibQuadword*>(&sub->weights)->func_004790D0(reinterpret_cast<const LibQuadword*>(&value));
 
         if (sub->weights.x != 1.0f || sub->weights.y != 1.0f || sub->weights.z != 1.0f ||
             sub->weights.w != 1.0f)
         {
-            func_004BD380(reinterpret_cast<LibClass1779F0*>(sub), 1);
+            reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
             sub->state = 0;
         }
         else
@@ -2401,7 +2387,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2418,12 +2404,12 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         FieldVec4A weights = static_cast<LibBlendChannelWeights*>(entry->sub_target)->weights;
         (&weights.x)[entry->flags & 0xF] = value;
         LibBlendChannelWeights* sub = static_cast<LibBlendChannelWeights*>(entry->sub_target);
-        func_004790D0(reinterpret_cast<LibQuadword*>(&sub->weights), reinterpret_cast<const LibQuadword*>(&weights));
+        reinterpret_cast<LibQuadword*>(&sub->weights)->func_004790D0(reinterpret_cast<const LibQuadword*>(&weights));
 
         if (sub->weights.x != 1.0f || sub->weights.y != 1.0f || sub->weights.z != 1.0f ||
             sub->weights.w != 1.0f)
         {
-            func_004BD380(reinterpret_cast<LibClass1779F0*>(sub), 1);
+            reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
             sub->state = 0;
         }
         else
@@ -2446,7 +2432,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2458,12 +2444,12 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         FieldVec4A weights = static_cast<LibBlendChannelWeights*>(entry->sub_target)->weights;
         (&weights.x)[entry->flags & 0xF] = value;
         LibBlendChannelWeights* sub = static_cast<LibBlendChannelWeights*>(entry->sub_target);
-        func_004790D0(reinterpret_cast<LibQuadword*>(&sub->weights), reinterpret_cast<const LibQuadword*>(&weights));
+        reinterpret_cast<LibQuadword*>(&sub->weights)->func_004790D0(reinterpret_cast<const LibQuadword*>(&weights));
 
         if (sub->weights.x != 1.0f || sub->weights.y != 1.0f || sub->weights.z != 1.0f ||
             sub->weights.w != 1.0f)
         {
-            func_004BD380(reinterpret_cast<LibClass1779F0*>(sub), 1);
+            reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
             sub->state = 0;
         }
         else
@@ -2485,12 +2471,12 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         FieldVec4A weights = static_cast<LibBlendChannelWeights*>(entry->sub_target)->weights;
         weights.w = value;
         LibBlendChannelWeights* sub = static_cast<LibBlendChannelWeights*>(entry->sub_target);
-        func_004790D0(reinterpret_cast<LibQuadword*>(&sub->weights), reinterpret_cast<const LibQuadword*>(&weights));
+        reinterpret_cast<LibQuadword*>(&sub->weights)->func_004790D0(reinterpret_cast<const LibQuadword*>(&weights));
 
         if (sub->weights.x != 1.0f || sub->weights.y != 1.0f || sub->weights.z != 1.0f ||
             sub->weights.w != 1.0f)
         {
-            func_004BD380(reinterpret_cast<LibClass1779F0*>(sub), 1);
+            reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
             sub->state = 0;
         }
         else
@@ -2508,7 +2494,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2525,12 +2511,12 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         FieldVec4A weights = static_cast<LibBlendChannelWeights*>(entry->sub_target)->weights;
         weights.w = value;
         LibBlendChannelWeights* sub = static_cast<LibBlendChannelWeights*>(entry->sub_target);
-        func_004790D0(reinterpret_cast<LibQuadword*>(&sub->weights), reinterpret_cast<const LibQuadword*>(&weights));
+        reinterpret_cast<LibQuadword*>(&sub->weights)->func_004790D0(reinterpret_cast<const LibQuadword*>(&weights));
 
         if (sub->weights.x != 1.0f || sub->weights.y != 1.0f || sub->weights.z != 1.0f ||
             sub->weights.w != 1.0f)
         {
-            func_004BD380(reinterpret_cast<LibClass1779F0*>(sub), 1);
+            reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
             sub->state = 0;
         }
         else
@@ -2548,7 +2534,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2565,12 +2551,12 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         FieldVec4A weights = static_cast<LibBlendChannelWeights*>(entry->sub_target)->weights;
         weights.w = value;
         LibBlendChannelWeights* sub = static_cast<LibBlendChannelWeights*>(entry->sub_target);
-        func_004790D0(reinterpret_cast<LibQuadword*>(&sub->weights), reinterpret_cast<const LibQuadword*>(&weights));
+        reinterpret_cast<LibQuadword*>(&sub->weights)->func_004790D0(reinterpret_cast<const LibQuadword*>(&weights));
 
         if (sub->weights.x != 1.0f || sub->weights.y != 1.0f || sub->weights.z != 1.0f ||
             sub->weights.w != 1.0f)
         {
-            func_004BD380(reinterpret_cast<LibClass1779F0*>(sub), 1);
+            reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
             sub->state = 0;
         }
         else
@@ -2601,7 +2587,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2627,7 +2613,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2653,7 +2639,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2662,7 +2648,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
             }
         }
 
-        LibGridBase* reference = static_cast<LibClass173990*>(target)->source->reference;
+        LibGridBase* reference = static_cast<LibParticleEmitter*>(target)->source->reference;
 
         if (reference)
         {
@@ -2679,7 +2665,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2688,7 +2674,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
             }
         }
 
-        LibGridBase* reference = static_cast<LibClass173990*>(target)->source->reference;
+        LibGridBase* reference = static_cast<LibParticleEmitter*>(target)->source->reference;
 
         if (reference)
         {
@@ -2706,7 +2692,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2727,7 +2713,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2748,7 +2734,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2769,7 +2755,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2790,7 +2776,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2811,7 +2797,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2832,7 +2818,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2853,7 +2839,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2874,7 +2860,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2895,7 +2881,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2916,7 +2902,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2937,7 +2923,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2958,7 +2944,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -2979,7 +2965,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3000,7 +2986,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3021,7 +3007,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3042,7 +3028,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3063,7 +3049,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3084,7 +3070,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3105,7 +3091,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3126,7 +3112,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3153,7 +3139,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3180,7 +3166,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3207,7 +3193,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3234,7 +3220,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3255,7 +3241,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3276,7 +3262,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3297,7 +3283,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3318,7 +3304,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3339,7 +3325,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3360,7 +3346,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3381,7 +3367,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3402,7 +3388,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3423,7 +3409,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3444,7 +3430,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3465,7 +3451,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3486,7 +3472,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3507,7 +3493,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3528,7 +3514,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3549,7 +3535,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3570,7 +3556,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3591,7 +3577,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3612,7 +3598,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3633,7 +3619,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3654,7 +3640,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3675,7 +3661,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3696,7 +3682,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3717,7 +3703,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3738,7 +3724,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3761,7 +3747,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3784,7 +3770,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3805,7 +3791,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3826,7 +3812,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3847,7 +3833,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3868,7 +3854,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3889,7 +3875,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3910,7 +3896,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3931,7 +3917,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3952,7 +3938,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3973,7 +3959,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -3994,7 +3980,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4015,7 +4001,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4036,7 +4022,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4058,7 +4044,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4080,7 +4066,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4101,7 +4087,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4122,7 +4108,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4144,7 +4130,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4166,7 +4152,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4187,7 +4173,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4208,7 +4194,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4229,7 +4215,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4250,7 +4236,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4271,7 +4257,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4292,7 +4278,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4313,7 +4299,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4334,7 +4320,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4355,7 +4341,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4376,7 +4362,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4398,7 +4384,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4420,7 +4406,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4442,7 +4428,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4464,7 +4450,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4486,7 +4472,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4508,7 +4494,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4530,7 +4516,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4552,7 +4538,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4574,7 +4560,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4596,7 +4582,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4617,7 +4603,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4638,7 +4624,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4660,7 +4646,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4682,7 +4668,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4703,7 +4689,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4724,7 +4710,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4746,7 +4732,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4768,7 +4754,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4789,7 +4775,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4811,7 +4797,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4834,7 +4820,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4857,7 +4843,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4880,7 +4866,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4902,7 +4888,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4923,7 +4909,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4944,7 +4930,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4965,7 +4951,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -4986,7 +4972,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5007,7 +4993,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5028,7 +5014,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5049,7 +5035,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5070,7 +5056,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5091,7 +5077,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5112,7 +5098,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5133,7 +5119,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5154,7 +5140,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5175,7 +5161,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5196,7 +5182,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5217,7 +5203,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5238,7 +5224,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5259,7 +5245,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5280,7 +5266,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5301,7 +5287,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5322,7 +5308,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5343,7 +5329,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5364,7 +5350,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5385,7 +5371,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5405,7 +5391,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5425,7 +5411,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5445,7 +5431,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5465,7 +5451,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5486,7 +5472,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5507,7 +5493,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5528,7 +5514,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5550,7 +5536,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5572,7 +5558,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5594,7 +5580,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5616,7 +5602,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5638,7 +5624,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5660,7 +5646,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5682,7 +5668,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5704,7 +5690,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5726,7 +5712,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5748,7 +5734,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5771,7 +5757,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5794,7 +5780,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5817,7 +5803,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5840,7 +5826,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5865,7 +5851,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5888,7 +5874,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5911,7 +5897,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5934,7 +5920,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5956,7 +5942,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -5978,7 +5964,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6000,7 +5986,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6022,7 +6008,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6044,7 +6030,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6066,7 +6052,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6088,7 +6074,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6111,7 +6097,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6132,7 +6118,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6154,7 +6140,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6175,7 +6161,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6197,7 +6183,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6218,7 +6204,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6240,7 +6226,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6261,7 +6247,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6282,7 +6268,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6303,7 +6289,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6324,7 +6310,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6345,7 +6331,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6365,7 +6351,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6386,7 +6372,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6407,7 +6393,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6428,7 +6414,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6449,7 +6435,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6470,7 +6456,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6491,7 +6477,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6512,7 +6498,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6533,7 +6519,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6554,7 +6540,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6575,7 +6561,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6596,7 +6582,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6617,7 +6603,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6638,7 +6624,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6659,7 +6645,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6680,7 +6666,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6701,7 +6687,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6722,7 +6708,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6743,7 +6729,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6765,7 +6751,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6787,7 +6773,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6808,7 +6794,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6829,7 +6815,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6850,7 +6836,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6871,7 +6857,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6892,7 +6878,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6913,7 +6899,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6934,7 +6920,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6955,7 +6941,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6976,7 +6962,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -6997,7 +6983,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7018,7 +7004,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7039,7 +7025,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7060,7 +7046,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7081,7 +7067,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7102,7 +7088,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7123,7 +7109,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7144,7 +7130,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7165,7 +7151,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7186,7 +7172,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7211,7 +7197,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7236,7 +7222,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7257,7 +7243,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7278,7 +7264,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7298,7 +7284,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7312,14 +7298,14 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
     }
     case 310:
     {
-        LibClass1734D0* occluder = static_cast<LibClass1734D0*>(target);
+        LibOccluder* occluder = static_cast<LibOccluder*>(target);
         LibFloatTrackBase* track = static_cast<LibFloatTrackBase*>(entry->channel);
         float value = track->sample(frame);
         s32 cycles = track->get_cycle_count();
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7329,19 +7315,19 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         }
 
         occluder->half_width = value;
-        func_00431020(occluder);
+        lib_occluder_update_corners(occluder);
         break;
     }
     case 311:
     {
-        LibClass1734D0* occluder = static_cast<LibClass1734D0*>(target);
+        LibOccluder* occluder = static_cast<LibOccluder*>(target);
         LibFloatTrackBase* track = static_cast<LibFloatTrackBase*>(entry->channel);
         float value = track->sample(frame);
         s32 cycles = track->get_cycle_count();
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7351,19 +7337,19 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         }
 
         occluder->half_width = value;
-        func_00431020(occluder);
+        lib_occluder_update_corners(occluder);
         break;
     }
     case 312:
     {
-        LibClass1734D0* occluder = static_cast<LibClass1734D0*>(target);
+        LibOccluder* occluder = static_cast<LibOccluder*>(target);
         LibFloatTrackBase* track = static_cast<LibFloatTrackBase*>(entry->channel);
         float value = track->sample(frame);
         s32 cycles = track->get_cycle_count();
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7373,19 +7359,19 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         }
 
         occluder->half_depth = value;
-        func_00431020(occluder);
+        lib_occluder_update_corners(occluder);
         break;
     }
     case 313:
     {
-        LibClass1734D0* occluder = static_cast<LibClass1734D0*>(target);
+        LibOccluder* occluder = static_cast<LibOccluder*>(target);
         LibFloatTrackBase* track = static_cast<LibFloatTrackBase*>(entry->channel);
         float value = track->sample(frame);
         s32 cycles = track->get_cycle_count();
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7395,7 +7381,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
         }
 
         occluder->half_depth = value;
-        func_00431020(occluder);
+        lib_occluder_update_corners(occluder);
         break;
     }
     case 314:
@@ -7407,7 +7393,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7428,7 +7414,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7449,7 +7435,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7470,7 +7456,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7491,7 +7477,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7512,7 +7498,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7533,7 +7519,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7554,7 +7540,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7575,7 +7561,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7596,7 +7582,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7619,7 +7605,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7642,7 +7628,7 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
 
         if (mode != 2 && status < cycles)
         {
-            object->longest_channel = track;
+            longest_channel = track;
             status = cycles;
 
             if (mode)
@@ -7657,5 +7643,4 @@ extern "C" s32 func_004B4840(LibAnimation* object, LibAnimationEntry14* entry, f
     }
 
     return status;
-}
 }

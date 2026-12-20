@@ -2,6 +2,14 @@
 #define SO3_OVERLAYS_1070_00_TEXT_00315E30_H
 
 #include "types.h"
+#include "overlays/1067-00/development_line_target.h"
+
+/** Partial receiver with a state byte at offset 0x60. */
+typedef struct FieldByteState60
+{
+    u8 unk00[0x60];
+    u8 draw_bucket;
+} FieldByteState60;
 
 /** Partial receiver containing object slots and their parallel marker bytes. */
 typedef struct FieldMarkedObjectSlots
@@ -29,38 +37,6 @@ typedef struct FieldHalfwordBuckets
     u8 unk2f0c[750];
 } FieldHalfwordBuckets;
 
-/** Partial target with an unsigned byte state. */
-typedef struct FieldByteState0A
-{
-    u8 unk00[0xA];
-    u8 unk0a;
-} FieldByteState0A;
-
-/** A 32-byte record containing a state target. */
-typedef struct FieldStateTargetEntry
-{
-    FieldByteState0A* target;
-    u8 unk04[0x18];
-    u8 unk1c;
-    u8 unk1d[2];
-    u8 unk1f;
-} FieldStateTargetEntry;
-
-/** Partial receiver containing three target entries and their populated count. */
-typedef struct FieldStateTargets
-{
-    FieldStateTargetEntry entries[3];
-    u8 unk60[0x27];
-    u8 unk87;
-} FieldStateTargets;
-
-/** Partial receiver with a state byte at offset 0x60. */
-typedef struct FieldByteState60
-{
-    u8 unk00[0x60];
-    u8 unk60;
-} FieldByteState60;
-
 /** Partial receiver containing a byte state at offset 0x45. */
 typedef struct FieldByteState45
 {
@@ -85,16 +61,11 @@ typedef struct FieldFloatPairState20
     u8 initialized;
 } FieldFloatPairState20;
 
-#ifdef __cplusplus
-extern "C" {
-
 /**
  * @brief Invoke the receiver's callback while its fourth mark byte is clear.
  * @param object Receiver containing the mark bytes and callback vtable.
  */
 void func_00316BF0(FieldMarkedObjectSlots* object);
-
-#endif
 
 /**
  * @brief Call the shared no-argument helper at 0x004EABF0.
@@ -132,13 +103,13 @@ void func_0031A780(void* object, float first, float second, float third, float f
  * @param object Receiver containing object slots and marker bytes.
  * @param target Object pointer to find.
  */
-void func_00316670(FieldMarkedObjectSlots* object, void* target);
+void field_request_object_slot_removal(FieldMarkedObjectSlots* object, void* target);
 
 /**
  * @brief Reset the byte counts and associated totals.
  * @param object Receiver containing the counts and totals.
  */
-void func_003173D0(FieldHalfwordBuckets* object);
+void shop_clear_purchases(FieldHalfwordBuckets* object);
 
 /**
  * @brief Read a halfword from an in-range category and populated bucket index.
@@ -147,7 +118,7 @@ void func_003173D0(FieldHalfwordBuckets* object);
  * @param index Index within the selected bucket.
  * @return The stored halfword, or zero when either index is out of range.
  */
-u16 func_00317CD0(const FieldHalfwordBuckets* object, u8 category, u16 index);
+u16 shop_get_category_item(const FieldHalfwordBuckets* object, u8 category, u16 index);
 
 /**
  * @brief Find a target entry by its byte key and return its state.
@@ -155,13 +126,13 @@ u16 func_00317CD0(const FieldHalfwordBuckets* object, u8 category, u16 index);
  * @param key Byte key to find.
  * @return The first matching entry state, or zero if no entry matches.
  */
-u8 func_003186B0(const FieldStateTargets* object, u8 key);
+u8 func_003186B0(const FieldLineTargets* object, u8 key);
 
 /**
  * @brief Set every populated target state to two.
  * @param object Receiver containing the target entries.
  */
-void func_00318A30(FieldStateTargets* object);
+void func_00318A30(FieldLineTargets* object);
 
 /**
  * @brief Return the fixed value 4.
@@ -198,9 +169,5 @@ s32 func_0031AA60(const FieldSignedHalfAt14* object);
  * @param second Second value to store.
  */
 void func_0031A5F0(FieldFloatPairState20* object, float first, float second);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

@@ -9,10 +9,8 @@
 #include "sdk/main/libdma_0012B2C8.h"
 #include "overlays/lib/render_channels.h"
 
-#ifdef __cplusplus
-
 /** Depth new colour fades draw at. */
-extern "C" s32 D_001B6694;
+extern s32 g_screen_overlay_depth;
 
 /** Rectangle of one colour that blends from a start colour to an end colour, then destroys itself (vtable D_179150). */
 class LibColorFade : public LibTransformOwner, public LibDmaCallbacks
@@ -27,7 +25,7 @@ public:
         end_color = 0;
         duration = 30.0f;
         set_type_id(0x300);
-        unk65 = 1;
+        build_pass = 1;
         set_draw_flags(LIB_DRAW_FLAG_0400);
     }
 
@@ -74,6 +72,5 @@ public:
     s32 depth;
     LibPacketBuffer* packet;
 };
-#endif
 
 #endif

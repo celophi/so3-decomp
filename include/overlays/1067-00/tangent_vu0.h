@@ -7,7 +7,7 @@
  * @param normal Aligned plane normal n.
  * @param tangent Aligned destination for the projected vector.
  * @param length_squared Aligned destination for the squared length.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023E9E0 in 1067-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); plane_friction in 1067-00.
  */
 static inline void vu0_plane_tangent(const void* vector, const void* normal, void* tangent, void* length_squared)
 {

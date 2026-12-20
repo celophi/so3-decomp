@@ -17,14 +17,14 @@ float atanf(float value);
  * @param angle Angle in radians.
  * @return Cosine of the angle.
  */
-float cosf_guess(float angle);
+float cosf(float angle);
 
 /**
  * @brief Compute the single-precision sine.
  * @param angle Angle in radians.
  * @return Sine of the angle.
  */
-float sinf_guess(float angle);
+float sinf(float angle);
 
 /**
  * @brief Compute the single-precision absolute value.
@@ -45,21 +45,21 @@ float sqrtf(float value);
  * @param angle Angle in radians.
  * @return Tangent of the angle.
  */
-float func_00141EC0(float angle);
+float tanf(float angle);
 
 /**
  * @brief Single-precision inverse cosine (lib turns a dot product of unit vectors into an angle with it).
  * @param value Cosine, between -1 and 1.
  * @return Angle in radians.
  */
-float func_00141F48(float value);
+float acosf(float value);
 
 /**
  * @brief Single-precision inverse sine (the Euler pitch helpers use it on matrix entries).
  * @param value Sine, between -1 and 1.
  * @return Angle in radians.
  */
-float func_00142048(float value);
+float asinf(float value);
 
 /**
  * @brief Compute the angle from two floating-point components.
@@ -67,14 +67,14 @@ float func_00142048(float value);
  * @param x Second component.
  * @return Angle in radians.
  */
-float func_00142148(float y, float x);
+float atan2f(float y, float x);
 
 /**
  * @brief Compute the single-precision base-10 logarithm.
  * @param value Value to take the logarithm of.
  * @return Base-10 logarithm of value.
  */
-float log10f_guess(float value);
+float log10f(float value);
 
 #ifdef __cplusplus
 }

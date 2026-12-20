@@ -3,31 +3,24 @@
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/menu_camera.h"
 #include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/field_loader.h"
 
 /**
- * @brief Ask every listed type-1 loader to remove itself.
- * @return True when every type-1 loader was queued for removal.
+ * @brief Ask every listed context loader to remove itself.
+ * @return True when every context loader was queued for removal.
  */
-extern "C" bool func_0025E420();
-
-/**
- * @brief Keep or start the context loader for a resource with a policy.
- * @param loader Field loader.
- * @param resource_index Resource the context loader must load.
- * @param policy Auxiliary policy the context loader must use.
- * @return The kept or new context loader.
- */
-extern "C" FieldContextResourceLoader* func_00258980(FieldClass153CD0* loader, s32 resource_index, s32 policy);
+bool remove_context_loaders();
 
 /** @brief Destroy the object. */
-FieldClass1530A0::~FieldClass1530A0()
+FieldChangeRequest::~FieldChangeRequest()
 {
 }
 
-void func_0023A6E0(FieldObject1530A0* object)
+/** @brief Detach the object and add it to the resident release queue. */
+void FieldChangeRequest::release()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -35,68 +28,68 @@ void func_0023A6E0(FieldObject1530A0* object)
  * of the resource (or wait until no scene loader is running), clear the other loaders, wait for the screen transition
  * when asked, notify the owner and delete this object.
  */
-void FieldClass1530A0::update()
+void FieldChangeRequest::update()
 {
-    if (rings_have_entries(static_cast<FieldClass153590*>(g_field_context_ref->context->unk40)))
+    if (rings_have_entries(g_field_context_ref->context->release_rings))
     {
         return;
     }
 
-    if (unk28 > 0)
+    if (start_delay > 0)
     {
-        unk28--;
+        start_delay--;
         return;
     }
 
-    if (!unk2d_3)
+    if (!keep_resources)
     {
-        if (func_0027B5F0(reinterpret_cast<FieldList27B5F0*>(g_field_context_ref->context->unk58)))
+        if (g_field_context_ref->context->sounds->any_sound_playing())
         {
             return;
         }
 
-        if (g_field_context_ref->context->unk2c)
+        if (g_field_context_ref->context->archives)
         {
-            func_00201FF0(g_field_context_ref->context->unk2c, unk2d_2);
+            g_field_context_ref->context->archives->destroy_listed(keep_flagged_archives);
         }
     }
 
-    if (g_field_context_ref->context->unk30)
+    if (g_field_context_ref->context->loader_list)
     {
-        field_request_loader_removal(static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30), 0);
+        g_field_context_ref->context->loader_list->request_loader_removal(FIELD_LOAD_KIND_SCRIPT);
     }
 
-    if (unk2d_1)
+    if (release_loader_nodes)
     {
-        static_cast<FieldClass1522C0*>(g_field_context_ref->context->unk34)->func_001DD730();
+        g_field_context_ref->context->loader_manager->release_nodes();
     }
 
     if (loader)
     {
-        if (!g_field_context_ref->context->unkde_1 && !func_00291080(g_field_context_ref))
+        if (!g_field_context_ref->context->is_suspended && !field_movie_active(g_field_context_ref))
         {
-            func_001DD7B0();
+            release();
             return;
         }
 
-        FieldResourceLoaderList* loaders = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+        FieldResourceLoaderList* loaders = g_field_context_ref->context->loader_list;
         FieldResourceLoadTask* node = reinterpret_cast<FieldResourceLoadTask*>(&loaders->sentinel);
 
         for (;;)
         {
-            node = static_cast<FieldResourceLoadTask*>(node->unk08);
+            node = static_cast<FieldResourceLoadTask*>(node->next);
 
             if (static_cast<void*>(&loaders->sentinel) == node)
             {
                 break;
             }
 
-            if (node->get_load_kind() == 1)
+            if (node->get_load_kind() == FIELD_LOAD_KIND_CONTEXT)
             {
                 FieldContextResourceLoader* candidate = static_cast<FieldContextResourceLoader*>(node);
 
-                if (kind == candidate->resource_index && policy == candidate->auxiliary_policy &&
-                    candidate->request_state == 5)
+                if (resource_index == candidate->resource_index && policy == candidate->auxiliary_policy &&
+                    candidate->request_state == FIELD_REQUEST_COMPLETE)
                 {
                     loader = candidate;
                     break;
@@ -104,7 +97,7 @@ void FieldClass1530A0::update()
             }
         }
 
-        if (loader->request_state != 5)
+        if (loader->request_state != FIELD_REQUEST_COMPLETE)
         {
             return;
         }
@@ -120,9 +113,9 @@ void FieldClass1530A0::update()
                 break;
             }
 
-            next = static_cast<FieldResourceLoadTask*>(next->unk08);
+            next = static_cast<FieldResourceLoadTask*>(next->next);
 
-            if (node->get_load_kind() != 6 && node != loader)
+            if (node->get_load_kind() != FIELD_LOAD_KIND_MUSIC && node != loader)
             {
                 node->request_removal();
                 finished = false;
@@ -136,106 +129,106 @@ void FieldClass1530A0::update()
     }
     else
     {
-        FieldResourceLoaderList* loaders = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+        FieldResourceLoaderList* loaders = g_field_context_ref->context->loader_list;
         FieldResourceLoadTask* node = reinterpret_cast<FieldResourceLoadTask*>(&loaders->sentinel);
 
         for (;;)
         {
-            node = static_cast<FieldResourceLoadTask*>(node->unk08);
+            node = static_cast<FieldResourceLoadTask*>(node->next);
 
             if (static_cast<void*>(&loaders->sentinel) == node)
             {
                 break;
             }
 
-            if (node->get_load_kind() == 1)
+            if (node->get_load_kind() == FIELD_LOAD_KIND_CONTEXT)
             {
                 return;
             }
         }
     }
 
-    if (unk20 && static_cast<FieldResourceLoadTask*>(unk20)->request_state != 5)
+    if (battle_preloader && static_cast<FieldResourceLoadTask*>(battle_preloader)->request_state != FIELD_REQUEST_COMPLETE)
     {
         return;
     }
 
-    if (!unk2d_4 && g_field_context_ref->context->unkdd.unk7)
+    if (!keep_menu && g_field_context_ref->context->state_flags.menu_active)
     {
-        FieldClass152600* transition = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->effects.transitions[0];
+        FieldColorTransition* transition = g_field_context_ref->context->script->effects.transitions[0];
 
         if (!transition)
         {
             return;
         }
 
-        if (func_0022A160(transition))
+        if (is_transition_running(transition))
         {
             return;
         }
 
-        FieldClass1537C0* camera = reinterpret_cast<FieldClass1537C0*>(g_field_context_ref->context->unk44);
+        FieldMenuCamera* camera = g_field_context_ref->context->menu_camera;
 
         if (camera->menu)
         {
-            camera->menu->func_001DD7B0();
+            camera->menu->release();
         }
 
-        camera->func_001DDB30(0);
+        camera->on_notify(0);
     }
 
-    if (unk18)
+    if (done_callback)
     {
-        unk18->func_001DDB30(loader);
+        done_callback->on_notify(loader);
     }
 
-    func_001DD7B0();
+    release();
 }
 
 /**
- * @brief Initialize the object and start the context loader for the resource, then ask the loader list to drop the
- * loaders it no longer needs.
- * @param kind Resource index, or negative for none.
- * @param flags Low six bits stored as separate flag bits at offset 0x2D.
+ * @brief Start the context loader for the next scene (unless asked to keep the resources), then ask the loader list
+ * to drop the loaders it no longer needs.
+ * @param resource_index Scene resource to load, or negative for none.
+ * @param flags FieldChangeFlags.
  */
-FieldClass1530A0::FieldClass1530A0(s32 kind, s32 flags)
+FieldChangeRequest::FieldChangeRequest(s32 resource_index, s32 flags)
 {
-    this->kind = kind;
-    unk18 = 0;
+    this->resource_index = resource_index;
+    done_callback = 0;
     loader = 0;
-    unk20 = 0;
-    unk28 = 4;
+    battle_preloader = 0;
+    start_delay = 4;
     policy = 0;
-    unk2d_0 = (flags & 1) != 0;
-    unk2d_1 = (flags & 2) != 0;
-    unk2d_2 = (flags & 4) != 0;
-    unk2d_3 = (flags & 8) != 0;
-    unk2d_4 = (flags & 0x10) != 0;
-    unk2d_5 = (flags & 0x20) != 0;
+    keep_battle_preloader = (flags & FIELD_CHANGE_KEEP_BATTLE_PRELOADER) != 0;
+    release_loader_nodes = (flags & FIELD_CHANGE_RELEASE_LOADER_NODES) != 0;
+    keep_flagged_archives = (flags & FIELD_CHANGE_KEEP_FLAGGED_ARCHIVES) != 0;
+    keep_resources = (flags & FIELD_CHANGE_KEEP_RESOURCES) != 0;
+    keep_menu = (flags & FIELD_CHANGE_KEEP_MENU) != 0;
+    skip_auxiliary = (flags & FIELD_CHANGE_SKIP_AUXILIARY) != 0;
 
-    FieldClass153CD0* field_loader = reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08);
+    FieldLoader* field_loader = g_field_context_ref->context->loader;
 
-    if (kind < 0 || unk2d_3)
+    if (resource_index < 0 || keep_resources)
     {
-        func_0025E420();
+        remove_context_loaders();
     }
     else
     {
-        u8 selected = unk2d_5 ? 2 : !unk2d_2;
+        u8 selected = skip_auxiliary ? 2 : !keep_flagged_archives;
         policy = selected;
-        loader = func_00258980(field_loader, kind, selected);
+        loader = field_loader->acquire_context_loader(resource_index, selected);
     }
 
-    FieldResourceLoaderList* loaders = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30);
+    FieldResourceLoaderList* loaders = g_field_context_ref->context->loader_list;
 
-    if (!unk2d_0)
+    if (!keep_battle_preloader)
     {
-        field_request_loader_removal(loaders, 2);
-        g_field_context_ref->context->unk1c = 0;
+        loaders->request_loader_removal(FIELD_LOAD_KIND_BATTLE);
+        g_field_context_ref->context->battle_preloader = 0;
     }
     else
     {
-        field_request_loader_removal(loaders, 6);
-        unk20 = g_field_context_ref->context->unk1c;
+        loaders->request_loader_removal(FIELD_LOAD_KIND_MUSIC);
+        battle_preloader = g_field_context_ref->context->battle_preloader;
     }
 }

@@ -5,38 +5,44 @@
 #include "overlays/lib/item_allocation.h"
 #include "overlays/lib/character.h"
 
-#ifdef __cplusplus
 struct ItemCreationAllocationRecord;
-#else
-typedef struct ItemCreationAllocationRecord ItemCreationAllocationRecord;
-#endif
+
+/** Shop item categories, in the order of the category tabs. */
+enum ShopCategory
+{
+    SHOP_CATEGORY_WEAPONS = 0,
+    SHOP_CATEGORY_ARMOR = 1,
+    SHOP_CATEGORY_ACCESSORIES = 2,
+    SHOP_CATEGORY_USABLE_ITEMS = 3,
+    SHOP_CATEGORY_FOOD = 4,
+    SHOP_CATEGORY_OTHER_ITEMS = 5,
+    SHOP_CATEGORY_MATERIALS = 6,
+    SHOP_CATEGORY_ALL = 7,
+    SHOP_CATEGORY_COUNT = 8
+};
 
 /** Item codes in one shop category, with a signed used count. */
 typedef struct ShopItemList
 {
-    u16 item_codes[750];
+    u16 item_codes[ITEM_TYPE_COUNT];
     s32 count;
 } ShopItemList;
 
 /** Shop inventory lists, pending purchases and price adjustments. */
 typedef struct ShopTransaction
 {
-    ShopItemList category_items[8];
+    ShopItemList category_items[SHOP_CATEGORY_COUNT];
     u32 play_time_seconds;
     u32 purchase_total;
     u16 pending_unsellable_count;
     u16 pending_sellable_count;
-    u8 purchase_quantities[750];
+    u8 purchase_quantities[ITEM_TYPE_COUNT];
     u8 shop_id;
     u8 shop_index;
     u8 dynamic_inventory_slot;
     u8 discount_percent;
     u8 unk31fe[2];
 } ShopTransaction;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Clear pending purchase quantities and totals.
@@ -115,29 +121,20 @@ s32 shop_get_buy_price(ShopTransaction* transaction, u32 code);
  * @return One on success, or zero for an invalid shop identifier.
  */
 s32 shop_init_transaction(ShopTransaction* transaction, u8 shop_id, u8 discount_percent);
-#ifdef __cplusplus
-}
-#endif
-
-extern "C" u32 func_414130(ItemCreationCategoryRecord* item);
-
-extern "C" u32 func_40D760(ItemCreationAllocationRecord* allocation);
-
-extern "C" s32 func_40C9F0(ResidentObject1B64F8* inventory, s16 identifier);
 
 /**
  * @brief Find an allocation by its one-based instance identifier.
- * @param inventory Resident item inventory.
+ * @param state Game state.
  * @param identifier One-based instance identifier.
  * @return Allocation, or null when the identifier is out of range.
  */
-static inline ItemCreationAllocationRecord* transaction_allocation(ResidentObject1B64F8* inventory, s16 identifier)
+static inline ItemCreationAllocationRecord* transaction_allocation(LibGameState* state, s16 identifier)
 {
-    u8 valid = identifier > 0 && identifier < 3001;
+    u8 valid = identifier > 0 && identifier < LIB_ALLOCATION_COUNT + 1;
 
     if (valid)
     {
-        return &reinterpret_cast<ItemCreationAllocationRecord*>(inventory)[identifier - 1];
+        return &reinterpret_cast<ItemCreationAllocationRecord*>(state)[identifier - 1];
     }
 
     return 0;

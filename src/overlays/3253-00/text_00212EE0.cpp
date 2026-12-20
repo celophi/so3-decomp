@@ -1,35 +1,35 @@
 #include "include_asm.h"
 #include "overlays/lib/vector.h"
 #include "overlays/3253-00/text_00212EE0.h"
+#include "overlays/boot/tracks.h"
 
 typedef struct N66Vector4Source { float x; float y; float z; float w; } N66Vector4Source;
 
+void func_4815A0(void);
 
-extern "C" void func_4815A0(void);
+void func_481620(void);
 
-extern "C" void func_481620(void);
+extern u8 D_51E050[];
+extern u8 D_158910[];
+extern u8 D_158900[];
+extern u8 D_17BB30[];
+extern u8 D_17ACD0[];
+extern u8 D_179540[];
 
-extern "C" u8 D_51E050[];
-extern "C" u8 D_158910[];
-extern "C" u8 D_158900[];
-extern "C" u8 D_17BB30[];
-extern "C" u8 D_17ACD0[];
-extern "C" u8 D_179540[];
+void func_002206A0(void);
 
-extern "C" void func_002206A0(void);
+void func_002210E0(void);
 
-extern "C" void func_002210E0(void);
+void func_00221150(void);
 
-extern "C" void func_00221150(void);
+void func_0021EE40(void* object);
 
-extern "C" void func_0021EE40(void* object);
+void func_0021FA00(void* object);
 
-extern "C" void func_0021FA00(void* object);
-
-extern "C" u8 D_1588F0[];
-extern "C" u8 D_1588E0[];
-extern "C" u8 D_1588D0[];
-extern "C" u8 D_158920[];
+extern u8 D_1588F0[];
+extern u8 D_1588E0[];
+extern u8 D_1588D0[];
+extern u8 D_158920[];
 
 struct N59Receiver0_00212EE0
 {
@@ -144,7 +144,7 @@ struct BattlePointFlagFields40
     u8 flag50;
 };
 
-extern "C" void func_4E8EE0(void* vector, ...);
+void func_4E8EE0(void* vector, ...);
 
 struct BattleVectorSlot20
 {
@@ -286,9 +286,9 @@ struct BattleStateByte60
     u8 unk60;
 };
 
-extern "C" void func_0021F310(void* object);
+void func_0021F310(void* object);
 
-extern "C" void func_0021FF30(void* object);
+void func_0021FF30(void* object);
 
 typedef struct PackedModePair
 {
@@ -468,7 +468,7 @@ void func_00218C30(void* object)
 {
 }
 
-extern "C" void func_00218C40(BattlePointFlagSlot20* object, const unsigned __int128* value)
+void func_00218C40(BattlePointFlagSlot20* object, const unsigned __int128* value)
 {
     object->flag50 = 1;
     object->value20 = *value;
@@ -483,7 +483,7 @@ void battle_set_point_vector_and_flag(BattlePointFlagFields20* object, float x, 
     object->w = 1.0f;
 }
 
-extern "C" void func_00218C80(BattlePointFlagFields30* object, float x, float y, float z, float w)
+void func_00218C80(BattlePointFlagFields30* object, float x, float y, float z, float w)
 {
     object->flag50 = 1;
     object->x = x;
@@ -492,13 +492,13 @@ extern "C" void func_00218C80(BattlePointFlagFields30* object, float x, float y,
     object->w = w;
 }
 
-extern "C" void func_00218CA0(BattlePointFlagSlot30* object, const unsigned __int128* value)
+void func_00218CA0(BattlePointFlagSlot30* object, const unsigned __int128* value)
 {
     object->flag50 = 1;
     object->value30 = *value;
 }
 
-extern "C" void func_00218CC0(BattlePointFlagSlot30* object, const unsigned __int128* value)
+void func_00218CC0(BattlePointFlagSlot30* object, const unsigned __int128* value)
 {
     object->flag50 = 1;
     object->value30 = *value;
@@ -527,19 +527,19 @@ void func_00218D40(u8* object, float x, float y, float z)
     func_4E8EE0(object + 0x30, &value.x);
 }
 
-extern "C" void func_00218D80(BattlePointFlagSlot40* object, const unsigned __int128* value)
+void func_00218D80(BattlePointFlagSlot40* object, const unsigned __int128* value)
 {
     object->flag50 = 1;
     object->value40 = *value;
 }
 
-extern "C" void func_00218DA0(BattlePointFlagSlot40* object, const unsigned __int128* value)
+void func_00218DA0(BattlePointFlagSlot40* object, const unsigned __int128* value)
 {
     object->flag50 = 1;
     object->value40 = *value;
 }
 
-extern "C" void func_00218DC0(BattlePointFlagFields40* object, float x, float y, float z)
+void func_00218DC0(BattlePointFlagFields40* object, float x, float y, float z)
 {
     object->flag50 = 1;
     object->x = x;
@@ -739,13 +739,20 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002199
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00219C60);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00219CE0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", __ct__21FieldPooledFloatTrackFv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00219D40);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00219DB0);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00219E10);
+/**
+ * @brief Release every track in the pool and its storage.
+ * @param pool Pool to clear.
+ */
+void func_00219E10(BootTrackPool<BootPooledFloatTrack>* pool)
+{
+    pool->release();
+}
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00219FB0);
 
@@ -753,13 +760,20 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021A0
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021A320);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021A3A0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", __ct__22FieldPooledVectorTrackFv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021A400);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021A470);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021A4D0);
+/**
+ * @brief Release every track in the pool and its storage.
+ * @param pool Pool to clear.
+ */
+void func_0021A4D0(BootTrackPool<BootPooledVectorTrack>* pool)
+{
+    pool->release();
+}
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021A670);
 
@@ -767,7 +781,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021A6
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021A9D0);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021AA40);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", __ct__31FieldPooledSlerpQuaternionTrackFv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021AAA0);
 
@@ -779,11 +793,18 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021AD
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021B010);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021B080);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", __ct__23FieldPooledHermiteTrackFv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021B0E0);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021B140);
+/**
+ * @brief Release every track in the pool and its storage.
+ * @param pool Pool to clear.
+ */
+void func_0021B140(BootTrackPool<BootPooledFloatCurveTrack>* pool)
+{
+    pool->release();
+}
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021B2E0);
 
@@ -791,11 +812,18 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021B3
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021B650);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021B6C0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", __ct__29FieldPooledHermiteVectorTrackFv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021B720);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021B780);
+/**
+ * @brief Release every track in the pool and its storage.
+ * @param pool Pool to clear.
+ */
+void func_0021B780(BootTrackPool<BootPooledVectorCurveTrack>* pool)
+{
+    pool->release();
+}
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021B920);
 
@@ -810,7 +838,14 @@ void* func_0021BCD0(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021BD10);
+/**
+ * @brief Release every track in the pool and its storage.
+ * @param pool Pool to clear.
+ */
+void func_0021BD10(BootTrackPool<BootPooledFloatQuaternionTrack>* pool)
+{
+    pool->release();
+}
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021BEA0);
 
@@ -825,7 +860,14 @@ void* func_0021C260(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021C2A0);
+/**
+ * @brief Release every track in the pool and its storage.
+ * @param pool Pool to clear.
+ */
+void func_0021C2A0(BootTrackPool<BootPooledQuaternionCurveTrack>* pool)
+{
+    pool->release();
+}
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021C440);
 
@@ -840,7 +882,14 @@ void* func_0021C810(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021C850);
+/**
+ * @brief Release every track in the pool and its storage.
+ * @param pool Pool to clear.
+ */
+void func_0021C850(BootTrackPool<BootPooledQuaternionTrack>* pool)
+{
+    pool->release();
+}
 
 void func_0021C9F0(void)
 {
@@ -906,9 +955,9 @@ void func_0021CC40(void* object)
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021CC80);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021D170);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", get_end_delta__14LibVectorTrackCFPv);
 
-extern "C" void func_0021D1E0(const void* object, FieldVec4B* output)
+void func_0021D1E0(const void* object, FieldVec4B* output)
 {
     *output = *(const FieldVec4A*)((const u8*)object + 0xA0);
 }
@@ -951,11 +1000,11 @@ void* func_0021D380(void* receiver)
     return receiver;
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021D3C0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", on_append_key__17LibVectorKeyTrackFPC10FieldVec4Af);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021D460);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", on_replace_key__17LibVectorKeyTrackFifPC10FieldVec4A);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021D4F0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", read_key__17LibVectorKeyTrackCFiPfPvPvPv);
 
 struct ResetVectorB0_00212EE0 { u8 pad[0xB0]; FieldVec4B value; };
 
@@ -967,30 +1016,30 @@ void func_0021D570(void* object)
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021D5B0);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021DD20);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", append_curve_key__19LibVectorCurveTrackFPC10FieldVec4APC10FieldVec4APC10FieldVec4Af);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021DE00);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021DE70);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", replace_curve_key__19LibVectorCurveTrackFifPC10FieldVec4APC10FieldVec4APC10FieldVec4A);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021DF20);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021DF90);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", replace_key__19LibVectorCurveTrackFifPCvPCvPCv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021E000);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021E070);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", read_key__19LibVectorCurveTrackCFiPfPvPvPv);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021E150);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", reset_keys__19LibVectorCurveTrackFv);
 
-extern "C" void func_0021E190(const void* object, FieldVec4B* output)
+void func_0021E190(const void* object, FieldVec4B* output)
 {
     *output = *(const FieldVec4A*)((const u8*)object + 0xC0);
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021E1B0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", get_end_delta__19LibVectorCurveTrackCFPv);
 
-extern "C" void func_0021E230(void* object)
+void func_0021E230(void* object)
 {
     BattleResetWord4CView* state = (BattleResetWord4CView*)object;
     state->unk4c = 0;
@@ -1001,11 +1050,11 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021E2
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021E2B0);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021E310);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", replace_key__18LibFloatCurveTrackFifPCvPCvPCv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021E370);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021E3D0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", reset_keys__18LibFloatCurveTrackFv);
 
 void func_0021E410(const BattleFloatFields50* object, float* output)
 {
@@ -1030,7 +1079,7 @@ void* func_0021E450(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021E470);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", set_segment__25FieldHermiteVectorSegmentFffPC10FieldVec4APC10FieldVec4APC10FieldVec4APC10FieldVec4A);
 
 void* func_0021E4D0(void* object)
 {
@@ -1145,15 +1194,15 @@ u32 func_0021EAF0(const void* object)
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021EB00);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021EB50);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", update_cycle_count__18LibVectorTrackBaseFf);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021EC30);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", find_surrounding_keys__18LibVectorTrackBaseFfPiPi);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021ED90);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021EE40);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", reset_state__18LibVectorTrackBaseFv);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021EED0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", bind_keys__18LibVectorTrackBaseFiPv);
 
 /** Set the low packed mode at 0x32 and record whether either mode equals four. */
 void func_0021EF20(void* object, u8 mode)
@@ -1227,22 +1276,36 @@ float func_0021F070(void* object)
     return last - first;
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021F0C0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", find_key_value__18LibVectorTrackBaseFf);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021F120);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021F170);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", wrap_key__18LibVectorTrackBaseCFf);
 
 u32 func_0021F200(const void* object)
 {
     return *(const u32*)((const u8*)object + 0x04);
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021F210);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", free_keys__18LibVectorTrackBaseFv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021F260);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021F310);
+/** @brief Reset the keys, counts, modes and cached indices. */
+void LibWordTrackBase::reset_state()
+{
+    key_array = 0;
+    state.before_mode = LIB_TRACK_END_CYCLE;
+    state.after_mode = LIB_TRACK_END_CYCLE;
+    state.key_capacity = 0;
+    state.key_count = 0;
+    state.search_index = -1;
+    state.cycle_count = 0;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.extends_segment = 0;
+    state.external_keys = 0;
+}
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021F3A0);
 
@@ -1290,15 +1353,15 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021F5
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021F6A0);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021F6F0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", update_cycle_count__23LibVectorCurveTrackBaseFf);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021F7E0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", find_surrounding_keys__23LibVectorCurveTrackBaseFfPiPi);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021F950);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021FA00);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021FA90);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", bind_keys__23LibVectorCurveTrackBaseFiPv);
 
 /** Set the low packed mode at 0x52 and record whether either mode equals four. */
 void func_0021FAE0(void* object, u8 mode)
@@ -1373,13 +1436,13 @@ void func_0021FC50(void* object)
     state->unk0c = 0;
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021FC70);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", get_key_span__23LibVectorCurveTrackBaseCFv);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021FCC0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", find_key_value__23LibVectorCurveTrackBaseFf);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021FD30);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021FD80);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", wrap_key__23LibVectorCurveTrackBaseCFf);
 
 u32 func_0021FE20(const void* object)
 {
@@ -1390,7 +1453,7 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021FE
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021FE80);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021FF30);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", reset_state__22LibFloatCurveTrackBaseFv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_0021FFC0);
 
@@ -1451,15 +1514,15 @@ u32 func_002201F0(const void* object)
     return *(const u32*)((const u8*)object + 0x04);
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00220200);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", free_keys__22LibFloatCurveTrackBaseFv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00220250);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002202A0);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002202F0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", wrap_key__22LibFloatCurveTrackBaseCFf);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00220380);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", find_key_value__22LibFloatCurveTrackBaseFf);
 
 /** Return the key span between the first and last entries. */
 float func_002203E0(void* object)
@@ -1498,9 +1561,9 @@ s32 func_00220430(void* object, float key)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00220480);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", bind_keys__22LibFloatCurveTrackBaseFiPv);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002204D0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", __ct__21FieldHermiteTrackBaseFv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00220540);
 
@@ -1513,9 +1576,35 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002206
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002206A0);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00220710);
+/**
+ * @brief Wrap a key by whole spans between the first and last keys.
+ * @param key Key position.
+ * @return Wrapped key.
+ */
+float LibWordTrackBase::wrap_key(float key) const
+{
+    s32 last_index = state.key_count - 1;
+    float first = key_array[0].key;
+    float span = key_array[last_index].key - first;
+    float position = (key - first) / span;
+    s32 cycles;
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002207A0);
+    if (position < 0.0f)
+    {
+        position -= 1.0f;
+    }
+
+    cycles = (s32)position;
+
+    if (cycles != 0)
+    {
+        return key - cycles * span;
+    }
+
+    return key;
+}
+
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", find_key_value__17LibFloatTrackBaseFf);
 
 /** Return the key span between the first and last entries. */
 float func_00220800(void* object)
@@ -1581,7 +1670,20 @@ s32 func_00220990(void* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002209A0);
+/**
+ * @brief Use external key storage and cache its key span.
+ * @param count Key count.
+ * @param keys External keys.
+ */
+void LibWordTrackBase::bind_keys(s32 count, void* keys)
+{
+    s32 last_index = count - 1;
+    state.external_keys = 1;
+    key_array = (LibWordTrackKey*)keys;
+    state.key_capacity = count;
+    state.key_count = count;
+    state.span = key_array[last_index].key - key_array[0].key;
+}
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002209F0);
 
@@ -1619,7 +1721,7 @@ void* func_00220C30(const void* object)
     return (void*)object;
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00220C40);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", __ct__20FieldVectorTrackBaseFv);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00220CB0);
 
@@ -1704,45 +1806,45 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002210
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00221150);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002211C0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", read_key__18LibFloatCurveTrackCFiPfPvPvPv);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00221280);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", set_single_curve_key__18LibFloatCurveTrackFPCfPCfPCff);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00221300);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", insert_curve_key__18LibFloatCurveTrackFifPCfPCfPCf);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00221420);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", replace_curve_key__18LibFloatCurveTrackFifPCfPCfPCf);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002214C0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", append_curve_key__18LibFloatCurveTrackFPCfPCfPCff);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00221580);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002219A0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", set_single_curve_key__19LibVectorCurveTrackFPC10FieldVec4APC10FieldVec4APC10FieldVec4Af);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00221A30);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", insert_curve_key__19LibVectorCurveTrackFifPC10FieldVec4APC10FieldVec4APC10FieldVec4A);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00221B70);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", on_set_single_key__16LibFloatKeyTrackFPCff);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00221BD0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", read_key__16LibFloatKeyTrackCFiPfPvPvPv);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00221C50);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", on_insert_key__16LibFloatKeyTrackFifPCf);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00221D50);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", on_replace_key__16LibFloatKeyTrackFifPCf);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00221DE0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", on_append_key__16LibFloatKeyTrackFPCff);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00221E70);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", on_set_single_key__17LibVectorKeyTrackFPC10FieldVec4Af);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00221ED0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", on_insert_key__17LibVectorKeyTrackFifPC10FieldVec4A);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00221FD0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", on_set_single_key__26LibSlerpQuaternionKeyTrackFPC10FieldVec4Af);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00222030);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", read_key__26LibSlerpQuaternionKeyTrackCFiPfPvPvPv);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002220B0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", on_insert_key__26LibSlerpQuaternionKeyTrackFifPC10FieldVec4A);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002221B0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", on_replace_key__26LibSlerpQuaternionKeyTrackFifPC10FieldVec4A);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00222240);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", on_append_key__26LibSlerpQuaternionKeyTrackFPC10FieldVec4Af);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002222E0);
 
@@ -1779,7 +1881,7 @@ void battle_set_quaternion_low_mode(BattleQuaternionTrackFields* object, s32 mod
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00222850);
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_002228D0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", push_sample__21LibLinearFloatHistoryFPCff);
 
 void func_00222950(void* object)
 {
@@ -1925,6 +2027,6 @@ float battle_quaternion_key_span(const BattleQuaternionTrackFields* object)
     return (float)last_key->key - (float)object->keys[0].key;
 }
 
-INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00222DA0);
+INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", quaternion_track_find_key_value__FP10FieldVec4AP22LibQuaternionTrackBasef);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00212EE0", func_00222E90);

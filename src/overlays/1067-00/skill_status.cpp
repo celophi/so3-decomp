@@ -7,56 +7,36 @@
 #include "main/heap.h"
 #include "overlays/lib/tooltip_frame.h"
 
-struct FieldState100
-{
-    u8 pad[0x3B];
-    u8 unk3b;
-    u8 pad3c[0x34];
-    s32 unk70;
-    u8 pad74[0x44];
-    s32 unkB8;
-    u8 padBC[0x44];
-    s32 unk100;
-};
-
-extern "C" void func_4C74E0(FieldState100* state);
-
-extern "C" void func_462320(FieldState100* state, s32, s32);
-
-struct FieldProgressState
-{
-    u8 pad00[0xCE];
-    u8 changed;
-    u8 padCF[0x11];
-    float progress;
-    u8 padE4[0x174];
-    u16 mode;
-};
-
 /** Partial LibWidget panel with vtable D_159FE0 in main data. */
-class FieldClass159FE0 : public LibWidget
+class SkillStatusPanel : public LibWidget
 {
 public:
     /** @brief Release the widget storage and destroy its base. */
-    virtual ~FieldClass159FE0()
+    virtual ~SkillStatusPanel()
     {
     }
 
     /** @brief Draw the panel rectangle with a two-pixel border, building the packet once. */
     virtual void draw();
 
-    LibStorageBlock0C unk40;
+    LibStorageBlock0C storage;
 };
 
 /** Partial LibTextWidget text widget with vtable D_15A010 in main data. */
-class FieldClass15A010 : public LibTextWidget
+class SkillStatusText : public LibTextWidget
 {
 public:
     /** @brief Destroy the object. */
-    virtual ~FieldClass15A010()
-    {
-    }
+    virtual ~SkillStatusText();
+
+    /** @brief Build the text packet once while there is text; without text, mark it unbuilt. */
+    virtual void draw();
 };
+
+/** @brief Destroy the object. */
+inline SkillStatusText::~SkillStatusText()
+{
+}
 
 /** Fading container with an embedded panel and text widget, with vtable D_159F20 in main data. */
 class SkillStatusAttachment : public LibContainer
@@ -71,11 +51,22 @@ public:
      */
     u8 initialize();
 
+    /** @brief While fading in, raise the alpha to opaque over one second. */
+    virtual void update_state();
+
     u32 resource_source;
-    FieldClass159FE0 panel;
+    SkillStatusPanel panel;
     u8 unk140[4];
-    FieldClass15A010 text;
+    SkillStatusText text;
     u16 fade_state;
+};
+
+static const float OPAQUE_ALPHA = 128.0f;
+
+enum SkillStatusFade
+{
+    SKILL_STATUS_STILL = 0,
+    SKILL_STATUS_FADING_IN = 1
 };
 
 /** @brief Release the embedded widgets and container. */
@@ -83,19 +74,20 @@ SkillStatusAttachment::~SkillStatusAttachment()
 {
 }
 
-extern "C" void func_002BFF40(FieldProgressState* self)
+/** @brief While fading in, raise the alpha to opaque over one second. */
+void SkillStatusAttachment::update_state()
 {
-    if (self->mode == 1)
+    if (fade_state == SKILL_STATUS_FADING_IN)
     {
-        self->progress += 128.0f * g_field_runtime->rate;
+        alpha += OPAQUE_ALPHA * g_field_runtime->rate;
 
-        if (self->progress >= 128.0f)
+        if (alpha >= OPAQUE_ALPHA)
         {
-            self->progress = 128.0f;
-            self->mode = 0;
+            alpha = OPAQUE_ALPHA;
+            fade_state = SKILL_STATUS_STILL;
         }
 
-        self->changed = 1;
+        geometry_dirty = 1;
     }
 }
 
@@ -104,16 +96,16 @@ extern "C" void func_002BFF40(FieldProgressState* self)
  * @param panel Panel to set up.
  * @return Whether the storage was allocated.
  */
-static inline bool skill_status_panel_init(FieldClass159FE0* panel)
+static inline bool skill_status_panel_init(SkillStatusPanel* panel)
 {
-    u8 allocated = lib_allocate_drawing_storage(&panel->unk40, 0x12);
+    u8 allocated = lib_allocate_drawing_storage(&panel->storage, 0x12);
 
     if (!allocated)
     {
         return false;
     }
 
-    panel->unk39 = 1;
+    panel->active = 1;
     return true;
 }
 
@@ -134,7 +126,7 @@ static inline bool skill_status_text_init(LibTextWidget* text)
     text->resource_slot = 0;
     text->unk100 = 0;
     text->unk70 = reinterpret_cast<u8*>(0x70000000);
-    text->unk39 = 1;
+    text->active = 1;
     return true;
 }
 
@@ -164,32 +156,31 @@ u8 SkillStatusAttachment::initialize()
     text.set_scale(0.9f, 0.9f);
     text.set_glyph_spacing(-1.0f);
     lib_container_attach_widget(this, &text);
-    fade_state = 0;
-    unkab = 0;
+    fade_state = SKILL_STATUS_STILL;
+    visible = 0;
     return 1;
 }
 
 /** @brief Build the packet once: a background inset by two pixels, then a two-pixel border on each side. */
-
-void FieldClass159FE0::draw()
+void SkillStatusPanel::draw()
 {
-    if (!unk3b)
+    if (!packet_ready)
     {
         LibContainer* owner = container;
         LibCallbackTransform& transform = *owner;
         float alpha = (draw_alpha * lib_container_alpha(owner)) / 128.0f;
-        float left = transform.translation.x + unk18.unk00;
-        float top = transform.translation.y + unk18.unk04;
-        s32 depth = transform.unka4;
+        float left = transform.translation.x + rect.x;
+        float top = transform.translation.y + rect.y;
+        s32 depth = transform.depth;
         FieldRuntime* runtime = g_field_runtime;
         float scale_x = runtime->screen_scale_x;
         float offset_x = runtime->screen_offset_x;
         float scale_y = runtime->screen_scale_y;
         float offset_y = runtime->screen_offset_y;
-        float right = left + unk18.unk08;
-        float bottom = top + unk18.unk0c;
+        float right = left + rect.width;
+        float bottom = top + rect.height;
         u64 color = (u32)alpha << 24;
-        u64* cursor = reinterpret_cast<u64*>(unk40.dma_address);
+        u64* cursor = reinterpret_cast<u64*>(storage.dma_address);
         packet = packet_tag = cursor;
         cursor[0] = 0x70000008;
         cursor[2] = GIF_TAG_NREG(14) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
@@ -216,23 +207,24 @@ void FieldClass159FE0::draw()
         cursor[15] = lib_frame_xyz(outer_left, inner_bottom, depth);
         cursor[16] = lib_frame_xyz(outer_right, outer_bottom, depth);
         cursor[17] = 0;
-        unk3b = 1;
+        packet_ready = 1;
     }
 }
 
-extern "C" void func_002C0390(FieldState100* state)
+/** @brief Build the text packet once while there is text; without text, mark it unbuilt. */
+void SkillStatusText::draw()
 {
-    if (state->unk100 == 0)
+    if (unk100 == 0)
     {
-        state->unk3b = 0;
+        packet_ready = 0;
         return;
     }
 
-    if (state->unk3b == 0)
+    if (packet_ready == 0)
     {
         resident_heap_do_nothing();
-        func_4C74E0(state);
-        func_462320(state, state->unk70, state->unkB8);
-        state->unk3b = 1;
+        layout_text();
+        draw_records(reinterpret_cast<LibDrawRecord*>(unk70), record_count);
+        packet_ready = 1;
     }
 }

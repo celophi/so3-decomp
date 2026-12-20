@@ -4,82 +4,81 @@
 #include "types.h"
 #include "overlays/1067-00/field_object.h"
 
-#ifdef __cplusplus
-struct FieldFlagTarget;
-struct FieldItem10;
-struct FieldPlaneOwner60;
+struct FieldReflectionPart;
 struct FieldVec4A;
 struct FieldVec4B;
-class LibClass1788B0;
-#else
-typedef struct FieldFlagTarget FieldFlagTarget;
-typedef struct FieldItem10 FieldItem10;
-typedef struct FieldPlaneOwner60 FieldPlaneOwner60;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct FieldVec4B FieldVec4B;
-typedef struct LibClass1788B0 LibClass1788B0;
-#endif
-
-#ifdef __cplusplus
 
 /**
- * @brief Mirror a point in the owner's plane.
- * @param owner Object holding the plane: normal in x, y and z, distance in w.
- * @param point Point to mirror.
- * @return The mirrored point, with w = 1.
+ * Mirror image of a field object in the map's reflective floors and walls, with vtable D_1511F0 in main data. It
+ * keeps one part per named entry of the source object's scene: a model copy for each renderable entry, a transform
+ * copy for the rest.
  */
-extern "C" FieldVec4B func_0020C360(const FieldPlaneOwner60* owner, const FieldVec4A& point);
-
-/** Partial FieldClass150F90 with vtable D_1511F0 in main data. */
-class FieldClass1511F0 : public FieldClass150F90
+class FieldReflectionObject : public FieldObject
 {
 public:
-    /** @brief Clear the item table, select mode two and mark the object type. */
-    FieldClass1511F0()
+    /** @brief Start with no source and no parts, shown, and mark the object type. */
+    FieldReflectionObject()
     {
-        unka0 = 0;
+        source_object = 0;
         items = 0;
         count = 0;
-        unkac = 2;
-        unkad_0 = 0;
-        set_type_bits(0x40);
+        show_state = 2;
+        updated = 0;
+        set_type_bits(FIELD_TYPE_REFLECTION);
     }
 
-    virtual ~FieldClass1511F0();
+    virtual ~FieldReflectionObject();
 
-    /** @brief Run the item helper and clear the pending bit when an item source is present. */
+    /** @brief Follow the source object once this frame, then allow the next frame's update. */
     virtual void update();
 
     /**
-     * @brief Virtual handler slot 11.
-     * @param arg Argument whose meaning is not yet known.
+     * @brief Store a blend mode and apply it and the object's colour to the model parts.
+     * @param arg Blend mode, or -1 to keep the stored one.
      */
-    virtual void func_00204EC0(void* arg);
+    virtual void apply_blend_mode(void* arg);
 
     /**
-     * @brief Show or hide the targets of the active items with a mode.
-     * @param enable Nonzero clears the targets' hidden bit; zero sets it.
+     * @brief Show or hide the model parts that copy shadow models.
+     * @param enable Nonzero to show.
      */
-    virtual void func_002042A0(u8 enable);
+    virtual void set_models_visible(u8 enable);
 
-    /** @brief Release the base object, then release every item target and free the item array. */
-    virtual void func_001DD7B0();
+    /** @brief Release the base object, then release every part's copy and free the parts. */
+    virtual void release();
 
-    void* unka0;
-    FieldItem10* items;
+    /**
+     * @brief Once per frame, find the mirror shape the source stands on or in and follow it: on a floor stand on the
+     *        floor upside down, in a wall copy the wall's mirror matrix and mirror the position in its plane; then copy
+     *        the source's transforms to the parts. Without a mirror, hide the model parts again.
+     * @return Whether the reflection is shown.
+     */
+    s32 update_reflection();
+
+    /**
+     * @brief Add a scene entry and its children to the parts, depth first, skipping unnamed entries and kinds
+     * 0x17-0x1E.
+     * @param manager Scene whose entries to walk.
+     * @param handle Entry to add, or null.
+     * @param count Parts already added.
+     * @return Parts added afterwards.
+     */
+    s32 add_entry_tree(LibEntryManager* manager, void* handle, s32 count);
+
+    /**
+     * @brief Build the parts from a source object's scene: one part per named entry, then a model copy of each
+     * renderable entry, linked to its parent's copy.
+     * @param source Object to reflect.
+     */
+    void build_items(FieldObject* source);
+
+    FieldObject* source_object;
+    FieldReflectionPart* items;
     s32 count;
-    s8 unkac;
-    u8 unkad_0 : 1;
+    s8 show_state;
+    u8 updated : 1;
     u8 unkad_1_7 : 7;
     u8 unkae[2];
 };
-
-/** Partial object with a plane at offset 0x60: normal in x, y and z, distance in w. */
-struct FieldPlaneOwner60
-{
-    u8 unk00[0x60];
-    FieldVec4A plane;
-};
-#endif
 
 #endif

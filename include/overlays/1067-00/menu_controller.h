@@ -5,258 +5,297 @@
 #include "overlays/1067-00/selection_widgets.h"
 #include "overlays/1067-00/record_selection.h"
 
-#ifdef __cplusplus
-class FieldClass153E30;
-#else
-typedef struct FieldClass153E30 FieldClass153E30;
-#endif
+class FieldMenuController;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/** Partial field object with two object pointers and a signed state byte. */
-typedef struct FieldObject153E20
-{
-    u8 unk00[0x20];
-    void* unk20;
-    void* unk24;
-    s8 unk28;
-} FieldObject153E20;
-#ifdef __cplusplus
-}
-#endif
-
-/** Head or value node in a linked list of opaque display payloads. */
+/** Node of a FieldCountedList; the list's head node holds no value. */
 typedef struct FieldListNode
 {
     void* value;
     struct FieldListNode* next;
-#ifdef __cplusplus
 
     ~FieldListNode()
     {
     }
-#endif
 } FieldListNode;
 
-/** Linked display list with its head node and value count. */
+/**
+ * Singly linked pointer list with a dummy head node and a count. Each list type in the menus has its own copy of
+ * these operations at its own address, hence the many address-named twins.
+ */
 typedef struct FieldCountedList
 {
+    /**
+     * @brief Append a value at the tail of the list.
+     * @param value Value to append.
+     */
+    void append_window(void* value);
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void clear_markers();
+
+    /**
+     * @brief Unlink and free a node.
+     * @param node Node to remove.
+     * @return One when the node was found, otherwise zero.
+     */
+    s32 remove_window_node(FieldListNode* node);
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void clear_steppers();
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void clear_windows();
+
+    /**
+     * @brief Remove the first value from the list.
+     * @param value Receives the removed value.
+     * @return One when a value was removed, otherwise zero.
+     */
+    s32 pop_stepper(void** value);
+
+    /**
+     * @brief Find the node holding a value.
+     * @param value Value to find.
+     * @param after Node to search after, or null to search from the start.
+     * @return The matching node, or null.
+     */
+    FieldListNode* find_window(void* value, FieldListNode* after);
+
+    /**
+     * @brief Remove the first value from the list.
+     * @param value Receives the removed value.
+     * @return One when a value was removed, otherwise zero.
+     */
+    s32 pop_window(void** value);
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void clear_grids();
+
+    /**
+     * @brief Remove the first value from the list.
+     * @param value Receives the removed value.
+     * @return One when a value was removed, otherwise zero.
+     */
+    s32 pop_grid(void** value);
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void clear_unused_list_2();
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void clear_images();
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void clear_unused_list_1();
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void clear_labels();
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void clear_numbers();
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void clear_texts();
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void clear_scissors();
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void clear_panels();
+
+    /**
+     * @brief Append a value at the tail of the list.
+     * @param value Value to append.
+     */
+    void append_save_header_node(void* value);
+
+    /**
+     * @brief Unlink and delete the node at an index.
+     * @param index Zero-based node index.
+     * @return One when the node existed, otherwise zero.
+     */
+    s32 remove_save_header_node(s32 index);
+
+    /**
+     * @brief Delete every node after the head node and reset the count.
+     */
+    void clear_save_header_nodes();
+
+    /**
+     * @brief Remove the first value from the list.
+     * @param value Receives the removed value.
+     * @return One when a value was removed, otherwise zero.
+     */
+    s32 pop_save_header_node(void** value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void append_gauge(void* value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void append_marker(void* value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void append_stepper(void* value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void append_grid(void* value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void append_string_label(void* value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void append_number(void* value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void append_text(void* value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void append_scissor(void* value);
+
+    /**
+     * @brief Append a value at the tail of a list.
+     * @param value Value to append.
+     */
+    void append_panel(void* value);
+
     FieldListNode* head;
     s32 count;
 } FieldCountedList;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/** @brief Store the object pointer at offset 0x20. */
-void func_00263C70(FieldObject153E20* object, void* value);
-
-/** @brief Store the object pointer at offset 0x24. */
-void func_00263C80(FieldObject153E20* object, void* value);
-
-/** @brief Read the object pointer at offset 0x24. */
-void* func_00263C90(const FieldObject153E20* object);
-
-/** @brief Store the signed state byte at offset 0x28. */
-void func_00263CA0(FieldObject153E20* object, s8 value);
-
-/** @brief Read the signed state byte at offset 0x28. */
-s8 func_00263CB0(const FieldObject153E20* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00263CC0(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00263CD0(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00263CE0(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00263CF0(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00263D00(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00263D10(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00263D20(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00263D30(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00263D40(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00263D50(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00263D60(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00263D70(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00263E80(void* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Release every child the receiver holds.
- * @param receiver Callback receiver.
- * @return Always one.
- */
-extern "C" s32 func_00264010(FieldClass153E30* receiver);
-#endif
-
-extern "C" void func_00264580(FieldCountedList* list);
-
-extern "C" void func_00264460(FieldCountedList* list, void* value);
-
-extern "C" s32 func_00264650(FieldCountedList* list, void** value);
-#ifdef __cplusplus
-/** Pointer list with vtable D_153EC0 in main data. */
-class FieldClass153EC0 : public FieldCountedList
+/** List of a menu controller's windows. */
+class FieldMenuWindowList : public FieldCountedList
 {
 public:
     /** @brief Allocate the head node and initialize the empty list. */
-    FieldClass153EC0();
+    FieldMenuWindowList();
 
     /** @brief Release the list nodes and head node storage. */
-    virtual ~FieldClass153EC0();
+    virtual ~FieldMenuWindowList();
 };
 
-/** Partial FieldListObject receiver with MAIN vtable 0x153E30. */
-class FieldClass153E30 : public FieldListObject
+/**
+ * Base of the menu controllers (the main menu here, one per c* menu overlay): owns the menu's windows, the focus and
+ * help windows, the shared cursor grid and the cursor parker.
+ */
+class FieldMenuController : public FieldListObject
 {
 public:
-    /** @brief Initialize the callback receiver and its Field base storage. */
-    FieldClass153E30();
+    /** @brief Start with no windows, no cursor and the menu argument at -128. */
+    FieldMenuController();
 
-    virtual ~FieldClass153E30();
+    virtual ~FieldMenuController();
+
+    /** @brief Release the cursor and every window through destroy_menu. */
+    virtual void release();
 
     /**
-     * @brief Release the callback receiver through its virtual handler.
+     * @brief Create the shared cursor grid and the cursor parker, and queue the parker for updates.
+     * @return One on success, or zero when an allocation or the parker's cursor fails.
      */
-    virtual void func_001DD7B0();
+    virtual u8 setup();
 
     /**
-     * @brief Report the receiver state.
-     * @return Receiver state byte.
-     */
-    virtual u8 func_00264110();
-
-    /**
-     * @brief Append a non-null display child to the receiver list.
-     * @param value Child to append.
-     * @return One when a child was supplied, otherwise zero.
+     * @brief Add a window to the menu.
+     * @param value Window to add.
+     * @return One when a window was supplied, otherwise zero.
      */
     virtual s32 add_child(void* value);
 
     /**
-     * @brief Unlink a registered display child and invoke its release hook.
-     * @param value Child to remove.
-     * @return Zero for a null child, otherwise one.
+     * @brief Remove a window from the menu and destroy it.
+     * @param value Window to remove.
+     * @return Zero for a null window, otherwise one.
      */
     virtual s32 remove_child(void* value);
 
     /**
-     * @brief Report the handler state.
-     * @return Handler result.
+     * @brief Delete every window of the menu.
+     * @return Always one.
      */
-    virtual s32 func_00264080();
+    virtual s32 delete_children();
 
     /**
-     * @brief Store the pointer at offset 0x20.
-     * @param value Pointer to store.
+     * @brief Give a window the input focus.
+     * @param value Window that receives the button hooks.
      */
-    virtual void func_00263C70(void* value);
+    virtual void set_focus_window(void* value);
 
     /**
-     * @brief Get the pointer at offset 0x20.
-     * @return Stored pointer.
+     * @brief Return the window with the input focus.
+     * @return Focus window.
      */
-    virtual void* func_00261150();
+    virtual void* get_focus_window();
 
     /**
-     * @brief Store the pointer at offset 0x24.
-     * @param value Pointer to store.
+     * @brief Register the window that shows help lines.
+     * @param value Help window.
      */
-    virtual void func_00263C80(void* value);
+    virtual void set_help_window(void* value);
 
     /**
-     * @brief Get the pointer at offset 0x24.
-     * @return Stored pointer.
+     * @brief Return the window that shows help lines.
+     * @return Help window.
      */
-    virtual void* func_00263C90();
+    virtual void* get_help_window();
 
     /**
-     * @brief Store the byte at offset 0x28.
-     * @param value Byte to store.
+     * @brief Store the argument the menu was opened with.
+     * @param value Menu argument.
      */
-    virtual void func_00263CA0(s8 value);
+    virtual void set_menu_argument(s8 value);
 
     /**
-     * @brief Get the signed byte at offset 0x28.
-     * @return Stored byte.
+     * @brief Return the argument the menu was opened with.
+     * @return Menu argument, -128 when none was given.
      */
-    virtual s8 func_00263CB0();
+    virtual s8 get_menu_argument();
 
     /**
      * @brief Return the loaded resource slot.
@@ -264,10 +303,8 @@ public:
      */
     virtual u32 get_resource_slot();
 
-    /**
-     * @brief Update the callback receiver.
-     */
-    virtual void func_00263E90();
+    /** @brief Park the cursor once it stops moving, then update every window once they are ready. */
+    virtual void update_windows();
 
     /**
      * @brief Report whether window setup finished.
@@ -289,28 +326,28 @@ public:
     virtual s32 init_windows();
 
     /**
-     * @brief Forward the flag to each child with all seven list bits selected.
-     * @param flag Flag forwarded without narrowing.
+     * @brief Show or hide every widget of every window.
+     * @param flag Visibility flag.
      */
-    virtual void func_00263E20(u32 flag);
+    virtual void set_windows_visible(u32 flag);
 
-    /** @brief Release the receiver's associated objects and queued children. */
-    virtual void func_slot5c();
-
-    /**
-     * @brief Default receiver hook.
-     * @return Zero.
-     */
-    virtual s32 func_slot60();
+    /** @brief Destroy the cursor grid, release the cursor parker and destroy every window. */
+    virtual void destroy_menu();
 
     /**
      * @brief Default receiver hook.
      * @return Zero.
      */
-    virtual s32 func_slot64();
+    virtual s32 get_card_task();
+
+    /**
+     * @brief Default receiver hook.
+     * @return Zero.
+     */
+    virtual s32 get_save_data();
 
     /** @brief Default receiver hook. */
-    virtual void func_slot68();
+    virtual void unused_slot_68();
 
     /**
      * @brief Return the receiver's selection object.
@@ -319,44 +356,49 @@ public:
     virtual FieldRecordSelection* selected_records();
 
     /** @brief Default receiver hook. */
-    virtual void func_slot70();
+    virtual void unused_slot_70();
 
     /** @brief Default receiver hook. */
-    virtual void func_slot74();
+    virtual void unused_slot_74();
 
     /** @brief Default receiver hook. */
-    virtual void func_slot78();
+    virtual void unused_slot_78();
 
     /**
      * @brief Default receiver hook.
      * @return Zero.
      */
-    virtual s32 func_slot7c();
+    virtual s32 unused_slot_7c();
 
     /**
      * @brief Default receiver hook.
      * @return Zero.
      */
-    virtual s32 func_slot80();
+    virtual s32 unused_slot_80();
 
     /**
      * @brief Default receiver hook.
      * @return Zero.
      */
-    virtual s32 func_slot84();
+    virtual s32 unused_slot_84();
 
     /** @brief Default receiver hook. */
-    virtual void func_slot88();
+    virtual void unused_slot_88();
 
-    FieldClass153EC0 unk14;
-    void* unk20;
-    void* unk24;
-    s8 unk28;
-    u8 unk29;
+    /**
+     * @brief Destroy every window of the menu.
+     * @return Always one.
+     */
+    s32 release_children();
+
+    FieldMenuWindowList windows;
+    void* focus;
+    void* help;
+    s8 menu_argument;
+    u8 park_cursor;
     u8 unk2a[2];
-    void* unk2c;
-    class FieldClass153270* unk30;
+    struct FieldGridSelector* cursor_grid;
+    class FieldCursorParker* cursor_parker;
 };
-#endif
 
 #endif

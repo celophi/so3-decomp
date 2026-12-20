@@ -58,13 +58,13 @@ void LibTransformOwner::destroy()
     resident_enqueue_object(g_resident_release_queues, this);
 
     u32 mask = ~unk8c;
-    u32 previous = D_001B65BC;
+    u32 previous = g_active_layer_mask;
     unk8c &= mask;
-    D_001B65BC &= mask;
+    g_active_layer_mask &= mask;
 
-    if (previous != D_001B65BC)
+    if (previous != g_active_layer_mask)
     {
-        D_001B65C0 = 1;
+        g_layer_mask_changed = 1;
     }
 
     unk8c = 0;
@@ -92,12 +92,12 @@ const LibMatrix44Value* LibTransformOwner::get_transform_matrix()
  * ticks it took. A main-list packet lets the packet queue start again; a bucket-list packet flags the display.
  * @param object Object whose packet completed.
  */
-extern "C" void lib_finish_packet(LibTransformOwner* object)
+void lib_finish_packet(LibTransformOwner* object)
 {
     object->dma_pending = 0;
-    object->unk62 = 1;
+    object->packet_done = 1;
 
-    if (object->unk65 == 0)
+    if (object->build_pass == 0)
     {
         LibRenderer* renderer = static_cast<LibRenderer*>(g_renderer);
 
@@ -105,7 +105,7 @@ extern "C" void lib_finish_packet(LibTransformOwner* object)
         {
             renderer->main_packet_busy = 0;
             renderer->packet_ticks = TIMER0_COUNT - renderer->packet_start_time;
-            func_004DC420(g_packet_queue, 1);
+            g_packet_queue->set_enabled(1);
             renderer->main_packet = 0;
         }
     }
@@ -126,7 +126,7 @@ extern "C" void lib_finish_packet(LibTransformOwner* object)
     }
 }
 
-extern "C" void lib_object_detach_owner(void* object);
+void lib_object_detach_owner(void* object);
 
 // TODO: The target unrolls the recursion eight calls deep and calls the node count getter's out-of-line copy (kept
 // in text_0046AE20) at the last level, so the getter is inline in this unit and auto inlining runs at depth eight.
@@ -144,4 +144,3 @@ inline u32 LibListReceiver::get_node_count() const
 }
 #pragma pop
 
-void func_004DC420(LibPacketQueue* queue, s32 enable);

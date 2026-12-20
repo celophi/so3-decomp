@@ -34,83 +34,83 @@ struct RequestQueue;
 void* operator new(u32 size, s32 line, const char* file);
 
 /** The string "FldSsfHandler.cpp". */
-extern "C" const char D_335730[];
+extern const char D_335730[];
 
-extern "C" void* func_49EB30(void* object, u8 kind);
+void* func_49EB30(void* object, u8 kind);
 
 /** Debug array allocator taking the caller's source line and file name. */
 void* operator new[](u32 size, s32 line, const char* file);
 
 /** The string "progparticles.h". */
-extern "C" const char D_3358F0[];
+extern const char D_3358F0[];
 /** The string "progparticles.h". */
-extern "C" const char D_3358E0[];
+extern const char D_3358E0[];
 
-extern "C" void* func_4997C0(void* object, FieldParticleDesc296870* desc);
+void* func_4997C0(void* object, FieldParticleDesc296870* desc);
 
-extern "C" void* func_100CA0(void* heap);
+void* func_100CA0(void* heap);
 
-extern "C" void func_452C90(void* object, s32 count, FieldScaleEntry296670* entries);
+void func_452C90(void* object, s32 count, FieldScaleEntry296670* entries);
 
-extern "C" RequestQueue* g_update_list;
-extern "C" FieldContextRef* D_001B64B0;
-extern "C" const char D_335660[];
-extern "C" const char D_335680[];
-extern "C" const char D_3356F0[];
-extern "C" const char D_3356D0[];
-extern "C" const char D_335690[];
-extern "C" const char D_3356B0[];
+extern RequestQueue* g_request_queue;
+extern FieldContextRef* D_001B64B0;
+extern const char D_335660[];
+extern const char D_335680[];
+extern const char D_3356F0[];
+extern const char D_3356D0[];
+extern const char D_335690[];
+extern const char D_3356B0[];
 
-extern "C" void func_13DAA0(s32 value);
+void func_13DAA0(s32 value);
 
-extern "C" FieldRequestGuard6610* D_001B6610;
+extern FieldRequestGuard6610* D_001B6610;
 
-extern "C" s32 func_102D90(RequestQueue* queue);
+s32 func_102D90(RequestQueue* queue);
 
-extern "C" void func_103FD0(void* queue, s32 handle, u32 address, u32 flags, u32 byte_count, u32 argument);
+void func_103FD0(void* queue, s32 handle, u32 address, u32 flags, u32 byte_count, u32 argument);
 
-extern "C" void func_104320(RequestQueue*, s32, u32, u32, s32, FieldRequestObserver294DA0*, u32, s32, u64);
+void func_104320(RequestQueue*, s32, u32, u32, s32, FieldRequestObserver294DA0*, u32, s32, u64);
 
-extern "C" u32 func_103AF0(RequestQueue*, s32, u32, u32, u32, s32);
+u32 func_103AF0(RequestQueue*, s32, u32, u32, u32, s32);
 
-extern "C" void func_139128(const char*, ...);
+void func_139128(const char*, ...);
 
-extern "C" void func_4EA000(FieldQuad128* vector);
+void func_4EA000(FieldQuad128* vector);
 
-extern "C" float D_001B66B4;
-extern "C" u8 D_001B64CC;
-extern "C" float D_001B66BC;
+extern float D_001B66B4;
+extern u8 g_fixed_frame_time_flag;
+extern float D_001B66BC;
 
-extern "C" u8 func_43E360(void* object, void* context);
+u8 func_43E360(void* object, void* context);
 
-extern "C" void func_428520(void* object);
+void func_428520(void* object);
 
-extern "C" void func_426AD0(void* object);
+void func_426AD0(void* object);
 
-extern "C" void func_424F20(void* object);
+void func_424F20(void* object);
 
-extern "C" void func_425100(void* object);
+void func_425100(void* object);
 
-extern "C" void* D_001B6554;
-extern "C" u8 D_001B6560;
+extern void* D_001B6554;
+extern u8 D_001B6560;
 
-extern "C" void func_460160();
+void func_460160();
 
-extern "C" s32 func_45FF30(u32 value, s32 size);
+s32 func_45FF30(u32 value, s32 size);
 
-extern "C" s32 func_460280(s32 size, u32 value);
+s32 func_460280(s32 size, u32 value);
 
-extern "C" void* func_10E3B0();
+void* func_10E3B0();
 
-extern "C" void* func_101570(void* value);
+void* func_101570(void* value);
 
-extern "C" FieldByteState07* func_101720(void* value, s32 index);
+FieldByteState07* func_101720(void* value, s32 index);
 
-extern "C" void func_115C20(s32 arg0, const char* file, s32 arg2, s32 arg3, s32 arg4, s32 arg5,
+void func_115C20(s32 arg0, const char* file, s32 arg2, s32 arg3, s32 arg4, s32 arg5,
                             s32 arg6);
 
 /** The string "progparticles.h". */
-extern "C" char D_3357D0[];
+extern char D_3357D0[];
 
 void func_00294DA0(FieldRequestState294DA0* object)
 {
@@ -118,9 +118,9 @@ void func_00294DA0(FieldRequestState294DA0* object)
 
     if (entry->rounded_unk04())
     {
-        func_104320(g_update_list, entry->unk0c, entry->rounded_unk04(), 0x80000000,
+        func_104320(g_request_queue, entry->unk0c, entry->rounded_unk04(), 0x80000000,
                     object->unk28, static_cast<FieldRequestObserver294DA0*>(object), entry->byte_count(), 0, 1);
-        entry->unk10 = func_103AF0(g_update_list, entry->unk0c, entry->rounded_unk04(), 0x80000000, entry->byte_count(), 0);
+        entry->unk10 = func_103AF0(g_request_queue, entry->unk0c, entry->rounded_unk04(), 0x80000000, entry->byte_count(), 0);
         func_139128(D_335660, entry->unk0c, entry->rounded_unk04(), entry->rounded_unk04() + entry->byte_count(), entry->byte_count());
 
         if (object->unk2c != -1)
@@ -215,7 +215,7 @@ void FieldClass16C970::func_slot1c(s32 flag)
                 FieldEntry1C* record = &unk1c[i];
                 u32 word = record->unk00;
                 u32 size = record->rounded_unk04();
-                func_103FD0(g_update_list, record->unk0c, size, 0x80000000, word, 0);
+                func_103FD0(g_request_queue, record->unk0c, size, 0x80000000, word, 0);
             }
 
             unk15 = 9;
@@ -226,7 +226,7 @@ void FieldClass16C970::func_slot1c(s32 flag)
             u32 word = record->unk00;
             u32 size = record->rounded_unk04();
 
-            if (!func_103AF0(g_update_list, record->unk0c, size, 0x80000000, word, 0))
+            if (!func_103AF0(g_request_queue, record->unk0c, size, 0x80000000, word, 0))
             {
                 func_slot0c(0);
             }
@@ -250,7 +250,7 @@ void FieldClass16C970::func_slot1c(s32 flag)
             FieldEntry1C* record = &records[i];
             u32 word = record->unk00;
             u32 size = record->rounded_unk04();
-            record->unk10 = func_103AF0(g_update_list, record->unk0c, size, 0x80000000, word, 0);
+            record->unk10 = func_103AF0(g_request_queue, record->unk0c, size, 0x80000000, word, 0);
 
             if (record->unk10)
             {
@@ -258,7 +258,7 @@ void FieldClass16C970::func_slot1c(s32 flag)
             }
         }
 
-        if (D_001B6610->unkf17b || func_102D90(g_update_list))
+        if (D_001B6610->unkf17b || func_102D90(g_request_queue))
         {
             done = false;
         }
@@ -286,7 +286,7 @@ void FieldClass16C970::func_slot1c(s32 flag)
         {
             u32 word = record->unk00;
             u32 size = record->rounded_unk04();
-            record->unk10 = func_103AF0(g_update_list, record->unk0c, size, 0x80000000, word, 0);
+            record->unk10 = func_103AF0(g_request_queue, record->unk0c, size, 0x80000000, word, 0);
 
             if (record->unk10)
             {
@@ -294,7 +294,7 @@ void FieldClass16C970::func_slot1c(s32 flag)
             }
         }
 
-        if (D_001B6610->unkf17b || func_102D90(g_update_list))
+        if (D_001B6610->unkf17b || func_102D90(g_request_queue))
         {
             done = false;
         }
@@ -332,7 +332,7 @@ s32 FieldClass16C970::func_slot20()
 
             if (!entry->unk08_0)
             {
-                func_103FD0(g_update_list, entry->unk0c, entry->rounded_unk04(),
+                func_103FD0(g_request_queue, entry->unk0c, entry->rounded_unk04(),
                     0x80000000, entry->byte_count(), 0);
             }
         }
@@ -343,7 +343,7 @@ s32 FieldClass16C970::func_slot20()
     case 10:
         break;
     case 9:
-        if (D_001B6610->unkf17b || func_102D90(g_update_list))
+        if (D_001B6610->unkf17b || func_102D90(g_request_queue))
         {
             break;
         }
@@ -409,7 +409,7 @@ s32 FieldClass16C970::func_slot24()
     {
         if (!entry->unk08_0)
         {
-            func_103FD0(g_update_list, entry->unk0c, entry->rounded_unk04(),
+            func_103FD0(g_request_queue, entry->unk0c, entry->rounded_unk04(),
                 0x80000000, entry->byte_count(), 0);
         }
     }
@@ -606,7 +606,7 @@ u8 func_00296620(void* object, void* context)
     float previous = D_001B66BC;
     u8 result;
 
-    if (D_001B64CC)
+    if (g_fixed_frame_time_flag)
     {
         D_001B66BC = 1.0f / 60.0f;
     }

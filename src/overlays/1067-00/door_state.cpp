@@ -12,83 +12,105 @@
 #include "main/main.h"
 #include "overlays/lib/heap_probe.h"
 
-// TODO: The game inlines the whole FieldClass152740 constructor chain here, two levels more than the unit's
+enum DoorSounds
+{
+    DOOR_SOUND_NORMAL_OPEN = 0x1000000,
+    DOOR_SOUND_SLIDE = 0x1000001,
+    DOOR_SOUND_AUTO = 0x1000002,
+    DOOR_SOUND_NORMAL_CLOSE = 0x1000003,
+    DOOR_SOUND_VOLUME = 0x7F
+};
+
+enum DoorMotions
+{
+    DOOR_MOTION_SLIDE_FRONT = 0x3C,
+    DOOR_MOTION_SLIDE_BACK = 0x3D,
+    DOOR_MOTION_NORMAL_BACK = 0x3E,
+    DOOR_MOTION_NORMAL_FRONT = 0x3F,
+    DOOR_MOTION_FIRST = DOOR_MOTION_SLIDE_FRONT
+};
+
+static const float DOOR_OPEN_FRAME = 30.0f;
+static const float DOOR_SHUT_FRAME = 60.0f;
+
+// TODO: The game inlines the whole FieldPlacedSound constructor chain here, two levels more than the unit's
 // default depth, so this function gets inline_depth(6).
 
 /**
- * @brief Clear the state's key and start fading it out, or stop it at once when the time is zero.
- * @param object State to update.
- * @param value Word stored at offset 0xD8.
- * @param time Fade time; zero stops the state at once.
+ * @brief Let go of the door's actor and swing the door shut, or shut it at once when the speed is zero. A door opened
+ * moments ago stays open.
+ * @param object Door to close.
+ * @param sound Close sound: a sound number, zero for the door kind's default, or -1 for none.
+ * @param speed Swing speed; zero closes the door at once.
  */
-void func_00289EF0(FieldFadeState289EF0* object, s32 value, float time)
+void close_door(FieldDoor* object, s32 sound, float speed)
 {
     object->actor = 0;
     object->key = -1;
-    object->unkd8 = value;
+    object->close_sound = sound;
 
-    if (time == 0.0f)
+    if (speed == 0.0f)
     {
-        func_0028A030(object, object->unkbc, 0.0f, 1);
-        object->state = 0;
+        pose_scene_node(object, object->door_node, 0.0f, 1);
+        object->state = DOOR_STATE_CLOSED;
     }
-    else if (object->unke0 > 0.0f)
+    else if (object->open_timer > 0.0f)
     {
-        object->unke0 = 1.0f;
+        object->open_timer = 1.0f;
     }
     else
     {
-        if (object->state == 9 || object->state == 0)
+        if (object->state == DOOR_STATE_SWING_SHUT || object->state == DOOR_STATE_CLOSED)
         {
             return;
         }
 
-        object->state = 9;
-        object->unkdc = time;
-        object->unke8 = 30.0f;
+        object->state = DOOR_STATE_SWING_SHUT;
+        object->swing_speed = speed;
+        object->frame = DOOR_OPEN_FRAME;
 
-        if (object->unke6 == 2)
+        if (object->kind == DOOR_KIND_AUTO)
         {
-            func_0028A410(object);
+            play_close_sound(object);
         }
     }
 }
 
 /**
- * @brief Clear the state's key and stop it, or start fading it in over the given time.
- * @param object State to update.
- * @param value Word stored at offset 0xD4.
- * @param time Fade time; zero stops the state.
+ * @brief Let go of the door's actor and swing the door open, or open it at once when the speed is zero.
+ * @param object Door to open.
+ * @param sound Open sound: a sound number, zero for the door kind's default, or -1 for none.
+ * @param speed Swing speed; zero opens the door at once.
  */
-void func_00289FB0(FieldFadeState289EF0* object, s32 value, float time)
+void open_door(FieldDoor* object, s32 sound, float speed)
 {
     object->actor = 0;
     object->key = -1;
-    object->unkd4 = value;
+    object->open_sound = sound;
 
-    if (time == 0.0f)
+    if (speed == 0.0f)
     {
-        object->unke8 = 30.0f;
-        object->state = 6;
+        object->frame = DOOR_OPEN_FRAME;
+        object->state = DOOR_STATE_OPEN;
         return;
     }
 
-    object->unke0 = 2.0f;
+    object->open_timer = 2.0f;
 
-    if (object->state == 8 || object->state == 6)
+    if (object->state == DOOR_STATE_SWING_OPEN || object->state == DOOR_STATE_OPEN)
     {
         return;
     }
 
-    object->state = 8;
-    object->unkdc = time;
-    object->unke8 = 0.0f;
-    func_0028A6C0(object);
+    object->state = DOOR_STATE_SWING_OPEN;
+    object->swing_speed = speed;
+    object->frame = 0.0f;
+    play_open_sound(object);
 }
 
 #include "overlays/lib/vector_inlines.h"
 
-extern "C" const char D_31AD50[];
+extern const char g_right_hand_bone_name[];
 
 // TODO: The game inlines this recursion three times into itself before it calls itself, which only auto-inlining to
 // depth three reproduces.
@@ -97,435 +119,434 @@ extern "C" const char D_31AD50[];
 #pragma inline_depth(3)
 /**
  * @brief Pose a scene node and all its children at the given animation time.
- * @param object State holding the animation and the scene entries.
+ * @param object Door holding the animation and the scene entries.
  * @param node Node to pose.
  * @param time Animation time.
  * @param flag Mode passed to the animation.
  */
-void func_0028A030(FieldFadeState289EF0* object, u32 node, float time, s32 flag)
+void pose_scene_node(FieldDoor* object, u32 node, float time, s32 flag)
 {
-    func_004B46E0(object->animation, reinterpret_cast<LibAnimationTarget*>(node), time, flag);
+    lib_animation_apply_target(object->animation, reinterpret_cast<LibAnimationTarget*>(node), time, flag);
     s32 index = lib_find_entry_index(object->entries, (void*)node);
     s32 count = lib_get_entry_child_count(object->entries, index);
 
     for (s32 i = 0; i < count; i++)
     {
-        func_0028A030(object, (u32)lib_get_entry_child(object->entries, index, i), time, flag);
+        pose_scene_node(object, (u32)lib_get_entry_child(object->entries, index, i), time, flag);
     }
 }
 #pragma pop
 
 /**
- * @brief Attach the state to an actor and start it: unless the state is of kind 2, ease the actor's list to the
- * point on the side of the state the position lies on (or the other one, as the side's flag says) and keep the
- * side in bit 1 at offset 0xE7.
- * @param object State to start.
- * @param position Position to test, in the space of the state's matrix.
- * @param actor Actor to drive.
- * @param key Key stored with the state.
- * @param value Word stored at offset 0xD4.
+ * @brief Have an actor open a door: unless the door is automatic, walk the actor to the stand point on its side of
+ * the door (or the other side's, when only that side has a knob) and remember the side; an automatic door starts
+ * opening at once.
+ * @param object Door to open.
+ * @param position Actor's position relative to the door.
+ * @param actor Actor opening the door.
+ * @param key ID of the actor, kept as the door's key.
+ * @param sound Open sound: a sound number, zero for the door kind's default, or -1 for none.
  */
-extern "C" void func_0028A260(FieldFadeState289EF0* object, const FieldVec4A* position, FieldClass152430* actor, s32 key, s32 value)
+void open_door_for_actor(FieldDoor* object, const FieldVec4A* position, FieldActor* actor, s32 key, s32 sound)
 {
     object->actor = actor;
     object->key = key;
-    object->unkd4 = value;
-    object->unke0 = 0.0f;
-    object->unke8 = 4.0f;
+    object->open_sound = sound;
+    object->open_timer = 0.0f;
+    object->frame = 4.0f;
 
-    if (object->unke6 != 2)
+    if (object->kind != DOOR_KIND_AUTO)
     {
-        FieldVec4A local = func_004CF6C0(object->unk70, *position);
-        object->unke7_1 = !(local.x < 0.0f);
+        FieldVec4A point = lib_multiply_matrix_vector(object->door_matrix, *position);
+        object->on_back_side = !(point.x < 0.0f);
         const FieldVec4B* target;
 
-        if (!object->unke7_1)
+        if (!object->on_back_side)
         {
-            if (object->unkc0)
+            if (object->front_knob)
             {
-                target = &object->unk30;
+                target = &object->front_stand_point;
             }
             else
             {
-                target = &object->unk40;
+                target = &object->back_stand_point;
             }
         }
         else
         {
-            if (object->unkc4)
+            if (object->back_knob)
             {
-                target = &object->unk40;
+                target = &object->back_stand_point;
             }
             else
             {
-                target = &object->unk30;
+                target = &object->front_stand_point;
             }
         }
 
-        local = reinterpret_cast<const FieldVec4A&>(*target);
-        actor->unk204 |= 8;
-        actor->unk204 &= ~0x6000;
-        FieldClass15B950* list = actor->unk144;
+        point = reinterpret_cast<const FieldVec4A&>(*target);
+        actor->actor_flags |= ACTOR_FLAG_NO_COLLISION;
+        actor->actor_flags &= ~(ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_DEFLECTED);
+        FieldMotionTrack* track = actor->motion_track;
         FieldVec4A one(1.0f);
-        func_002DD990(list, &local, &one, &one, 2.0f);
-        list->func_002DD870(&actor->unk20.x, 0);
-        actor->func_002039B0(0, 0.0f);
-        object->state = 1;
+        track->append(&point, &one, &one, 2.0f);
+        track->rebuild(&actor->position.x, 0);
+        actor->set_motion_state(0, 0.0f);
+        object->state = DOOR_STATE_APPROACH;
     }
     else
     {
-        object->state = 4;
-        func_0028A6C0(object);
+        object->state = DOOR_STATE_OPENING;
+        play_open_sound(object);
     }
 
-    actor->unk204 |= 0x10000;
+    actor->actor_flags |= 0x10000;
 }
 
-// TODO: The game inlines the whole FieldClass1556C0 constructor chain here, two levels more than the unit's
+// TODO: The game inlines the whole FieldSceneEntrySound constructor chain here, two levels more than the unit's
 // default depth, so this function gets inline_depth(6).
 #pragma push
 #pragma inline_depth(6)
 /**
- * @brief Start the state's fade-out sound, unless its sound word is -1, and add it to the field's sound list.
- * @param object State whose sound to start.
+ * @brief Play the door's close sound from its node, unless the sound is -1.
+ * @param object Door whose sound to play.
  */
-extern "C" void func_0028A410(FieldFadeState289EF0* object)
+void play_close_sound(FieldDoor* object)
 {
-    if (object->unkd8 == -1)
+    if (object->close_sound == -1)
     {
         return;
     }
 
-    FieldClass1556C0* sound = new FieldClass1556C0;
+    FieldSceneEntrySound* sound = new FieldSceneEntrySound;
 
     if (!sound)
     {
         return;
     }
 
-    if (object->unkd8 == 0)
+    if (object->close_sound == 0)
     {
-        switch (object->unke6)
+        switch (object->kind)
         {
-        case 0:
-            func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, 0x1000003, 0x7F, 0, 0);
+        case DOOR_KIND_NORMAL:
+            setup_scene_entry_sound(sound, -1, object->door_node, 0, DOOR_SOUND_NORMAL_CLOSE, DOOR_SOUND_VOLUME, 0, 0);
             break;
-        case 1:
-            func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, 0x1000001, 0x7F, 0, 0);
+        case DOOR_KIND_SLIDE:
+            setup_scene_entry_sound(sound, -1, object->door_node, 0, DOOR_SOUND_SLIDE, DOOR_SOUND_VOLUME, 0, 0);
             break;
-        case 2:
-            func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, 0x1000002, 0x7F, 0, 0);
+        case DOOR_KIND_AUTO:
+            setup_scene_entry_sound(sound, -1, object->door_node, 0, DOOR_SOUND_AUTO, DOOR_SOUND_VOLUME, 0, 0);
             break;
         }
     }
     else
     {
-        func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, object->unkd8, 0x7F, 0, 0);
+        setup_scene_entry_sound(sound, -1, object->door_node, 0, object->close_sound, DOOR_SOUND_VOLUME, 0, 0);
     }
 
-    reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+    g_field_context_ref->context->sounds->append_node(sound, -1);
 }
 
 /**
- * @brief Start the state's fade-in sound, unless its sound word is -1, and add it to the field's sound list.
- * @param object State whose sound to start.
+ * @brief Play the door's open sound from its node, unless the sound is -1.
+ * @param object Door whose sound to play.
  */
-extern "C" void func_0028A6C0(FieldFadeState289EF0* object)
+void play_open_sound(FieldDoor* object)
 {
-    if (object->unkd4 == -1)
+    if (object->open_sound == -1)
     {
         return;
     }
 
-    FieldClass1556C0* sound = new FieldClass1556C0;
+    FieldSceneEntrySound* sound = new FieldSceneEntrySound;
 
     if (!sound)
     {
         return;
     }
 
-    if (object->unkd4 == 0)
+    if (object->open_sound == 0)
     {
-        switch (object->unke6)
+        switch (object->kind)
         {
-        case 0:
-            func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, 0x1000000, 0x7F, 0, 0);
+        case DOOR_KIND_NORMAL:
+            setup_scene_entry_sound(sound, -1, object->door_node, 0, DOOR_SOUND_NORMAL_OPEN, DOOR_SOUND_VOLUME, 0, 0);
             break;
-        case 1:
-            func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, 0x1000001, 0x7F, 0, 0);
+        case DOOR_KIND_SLIDE:
+            setup_scene_entry_sound(sound, -1, object->door_node, 0, DOOR_SOUND_SLIDE, DOOR_SOUND_VOLUME, 0, 0);
             break;
-        case 2:
-            func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, 0x1000002, 0x7F, 0, 0);
+        case DOOR_KIND_AUTO:
+            setup_scene_entry_sound(sound, -1, object->door_node, 0, DOOR_SOUND_AUTO, DOOR_SOUND_VOLUME, 0, 0);
             break;
         }
     }
     else
     {
-        func_0027A6F0(reinterpret_cast<FieldState2A550*>(sound), -1, object->unkbc, 0, object->unkd4, 0x7F, 0, 0);
+        setup_scene_entry_sound(sound, -1, object->door_node, 0, object->open_sound, DOOR_SOUND_VOLUME, 0, 0);
     }
 
-    reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+    g_field_context_ref->context->sounds->append_node(sound, -1);
 }
 
 /**
- * @brief Step a door's open state: face the actor to the door, play its open motion, wait for the grab frame, turn
- * the door while the hand follows the knob, then hand the actor back to its idle motion; states 8 and 9 swing the
- * door at the stored speed.
- * @param object Door state to step.
+ * @brief Step a door: when an actor opens it, face the actor to the knob, play its open motion, wait for the grab,
+ * turn the door while the hand follows the knob, then hand the actor back to its idle motion; a script's swing moves
+ * the door at its swing speed.
  */
-extern "C" void func_0028A970(FieldFadeState289EF0* object)
+void FieldDoor::update()
 {
-    void func_0028A030(FieldFadeState289EF0* object, u32 node, float time, s32 flag);
+    void pose_scene_node(FieldDoor* object, u32 node, float time, s32 flag);
 
-    switch (object->state)
+    switch (state)
     {
-    case 0:
-    case 7:
+    case DOOR_STATE_CLOSED:
+    case DOOR_STATE_IDLE:
         break;
-    case 1:
+    case DOOR_STATE_APPROACH:
     {
-        if (static_cast<FieldClass152F00*>(object->actor)->unk5c4 == 3)
+        if (static_cast<FieldCharacterActor*>(actor)->move_mode == MOVE_MODE_TRACK)
         {
             break;
         }
 
-        FieldVec4B local;
-        object->unkc8 = 0;
+        FieldVec4B face_point;
+        knob = 0;
 
-        if (object->unkc0 || object->unkc4)
+        if (front_knob || back_knob)
         {
-            if (!object->unkc0)
+            if (!front_knob)
             {
-                object->unkc8 = object->unkc4;
-                local.set(object->unk60);
+                knob = back_knob;
+                face_point.set(back_face_point);
             }
-            else if (!object->unkc4)
+            else if (!back_knob)
             {
-                object->unkc8 = object->unkc0;
-                local.set(object->unk50);
+                knob = front_knob;
+                face_point.set(front_face_point);
             }
-            else if (!object->unke7_1)
+            else if (!on_back_side)
             {
-                object->unkc8 = object->unkc0;
-                local.set(object->unk50);
+                knob = front_knob;
+                face_point.set(front_face_point);
             }
             else
             {
-                object->unkc8 = object->unkc4;
-                local.set(object->unk60);
+                knob = back_knob;
+                face_point.set(back_face_point);
             }
         }
         else
         {
-            LibTransform* transform = reinterpret_cast<LibTransform*>(object->unkbc);
-            local.x = transform->base_transform.m[0][3];
-            local.y = transform->base_transform.m[1][3];
-            local.z = transform->base_transform.m[2][3];
-            local.w = 1.0f;
+            LibTransform* transform = reinterpret_cast<LibTransform*>(door_node);
+            face_point.x = transform->base_transform.m[0][3];
+            face_point.y = transform->base_transform.m[1][3];
+            face_point.z = transform->base_transform.m[2][3];
+            face_point.w = 1.0f;
         }
 
-        local -= reinterpret_cast<const FieldVec4B&>(object->actor->unk20);
-        local.y = 0.0f;
-        object->actor->unk1c0 = reinterpret_cast<const FieldVec4A&>(local);
-        object->state = 2;
+        face_point -= reinterpret_cast<const FieldVec4B&>(actor->position);
+        face_point.y = 0.0f;
+        actor->velocity = reinterpret_cast<const FieldVec4A&>(face_point);
+        state = DOOR_STATE_FACE_KNOB;
         break;
     }
-    case 2:
+    case DOOR_STATE_FACE_KNOB:
     {
-        if (object->unke8 > 0.0f)
+        if (frame > 0.0f)
         {
-            object->unke8 -= g_frame_ticks;
+            frame -= g_frame_ticks;
             break;
         }
 
-        object->unke8 = 0.0f;
+        frame = 0.0f;
 
-        if (object->unke6 == 2)
+        if (kind == DOOR_KIND_AUTO)
         {
             break;
         }
 
-        object->state = 3;
-        FieldClass1502E0* motion = static_cast<FieldClass150EB0*>(object->actor)->unk3a0;
-        bind_motion_target(motion, static_cast<FieldClass152F00*>(object->actor)->unk578);
+        state = DOOR_STATE_REACH;
+        FieldMotionList* motion = static_cast<FieldAnimatedActor*>(actor)->motion_list;
+        bind_motion_target(motion, static_cast<FieldCharacterActor*>(actor)->head_entry);
 
-        FieldClass150280* node = motion->unk7c;
+        FieldMotionNode* node = motion->current;
 
         if (node)
         {
-            node->unk40.set(FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
+            node->root_motion.set(FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
         }
 
-        s32 key;
+        s32 motion_key;
 
-        if (object->unke6 == 0)
+        if (kind == DOOR_KIND_NORMAL)
         {
-            if (object->unke7_1)
+            if (on_back_side)
             {
-                key = 0x3E;
+                motion_key = DOOR_MOTION_NORMAL_BACK;
             }
             else
             {
-                key = 0x3F;
+                motion_key = DOOR_MOTION_NORMAL_FRONT;
             }
         }
         else
         {
-            if (object->unke7_1)
+            if (on_back_side)
             {
-                key = 0x3D;
+                motion_key = DOOR_MOTION_SLIDE_BACK;
             }
             else
             {
-                key = 0x3C;
+                motion_key = DOOR_MOTION_SLIDE_FRONT;
             }
         }
 
-        FieldClass150D30* command =
-            new FieldClass150D30(key, static_cast<FieldClass150EB0*>(object->actor)->unk3ac, 1, 1.0f, 0.0f, -1.0f, 10.0f, 0);
-        static_cast<FieldClass150EB0*>(object->actor)->unk384->append_node(command, -1);
-        func_002004E0(static_cast<FieldClass150D50*>(static_cast<FieldClass150EB0*>(object->actor)->unk384), 2);
-        static_cast<FieldClass150EB0*>(object->actor)->unk308 = 2;
+        FieldStartAnimationCommand* command =
+            new FieldStartAnimationCommand(motion_key, static_cast<FieldAnimatedActor*>(actor)->motion_set, 1, 1.0f, 0.0f, -1.0f, 10.0f, 0);
+        static_cast<FieldAnimatedActor*>(actor)->idle_commands->append_node(command, -1);
+        start_queued_commands(static_cast<FieldAnimatedActor*>(actor)->idle_commands, IDLE_START_MOTION_FLAG_100);
+        static_cast<FieldAnimatedActor*>(actor)->motion_options = 2;
         break;
     }
-    case 3:
+    case DOOR_STATE_REACH:
     {
-        if (!object->channel)
+        if (!channel)
         {
-            object->state = 4;
+            state = DOOR_STATE_OPENING;
             break;
         }
 
-        FieldClass1502E0* motion = static_cast<FieldClass150EB0*>(object->actor)->unk3a0;
-        float value = motion->unk7c ? motion->unk7c->func_001E7660() : 0.0f;
+        FieldMotionList* motion = static_cast<FieldAnimatedActor*>(actor)->motion_list;
+        float value = motion->current ? motion->current->evaluate_channel() : 0.0f;
 
         if (value == 0.0f)
         {
             break;
         }
 
-        float frame;
+        float motion_frame;
 
-        if (motion->unk7c)
+        if (motion->current)
         {
-            float length = motion->unk7c->unk14->unk64;
-            frame = field_wrap(motion->unk7c->unk2c, length);
+            float length = motion->current->animation->length;
+            motion_frame = field_wrap(motion->current->frame, length);
         }
         else
         {
-            frame = 0.0f;
+            motion_frame = 0.0f;
         }
 
-        if (frame < 0.0f)
+        if (motion_frame < 0.0f)
         {
             break;
         }
 
-        object->unkcc = object->actor->unk7c ? reinterpret_cast<u32>(lib_find_named_entry(static_cast<LibScene*>(object->actor->unk7c), D_31AD50)) : 0;
-        object->state = 4;
-        func_0028A6C0(object);
+        hand = actor->scene ? reinterpret_cast<u32>(lib_find_named_entry(actor->scene, g_right_hand_bone_name)) : 0;
+        state = DOOR_STATE_OPENING;
+        play_open_sound(this);
     }
-    case 4:
+    case DOOR_STATE_OPENING:
     {
-        object->unke8 += g_frame_ticks;
+        frame += g_frame_ticks;
         float weight;
 
-        if (object->channel)
+        if (channel)
         {
-            object->channel->evaluate(object->unke8, &weight);
+            channel->evaluate(frame, &weight);
         }
         else
         {
             weight = 1.0f;
         }
 
-        func_0028A030(object, object->unkbc, object->unke8, 1);
+        pose_scene_node(this, door_node, frame, 1);
 
         if (weight < 1.0f)
         {
-            if (object->unkcc && object->unke6 != 2)
+            if (hand && kind != DOOR_KIND_AUTO)
             {
-                LibTransform* knob = static_cast<LibTransform*>(object->unkc8);
+                LibTransform* knob_transform = static_cast<LibTransform*>(knob);
 
-                if (!knob->matrix_ready)
+                if (!knob_transform->matrix_ready)
                 {
-                    knob->update_transform_matrix();
+                    knob_transform->update_transform_matrix();
                 }
 
-                knob = static_cast<LibTransform*>(object->unkc8);
+                knob_transform = static_cast<LibTransform*>(knob);
                 FieldVec4A point;
-                point.x = knob->base_transform.m[0][3];
-                point.y = knob->base_transform.m[1][3];
-                point.z = knob->base_transform.m[2][3];
+                point.x = knob_transform->base_transform.m[0][3];
+                point.y = knob_transform->base_transform.m[1][3];
+                point.z = knob_transform->base_transform.m[2][3];
                 point.w = 1.0f;
-                lib_solve_ik_chain(reinterpret_cast<LibTransform*>(object->unkcc), reinterpret_cast<const LibVector4*>(&point), 3, 4, 0, 0.34f);
+                lib_solve_ik_chain(reinterpret_cast<LibTransform*>(hand), reinterpret_cast<const LibVector4*>(&point), 3, 4, 0, 0.34f);
             }
         }
         else
         {
-            object->state = 5;
+            state = DOOR_STATE_RELEASE;
         }
 
         break;
     }
-    case 5:
+    case DOOR_STATE_RELEASE:
     {
-        FieldClass1502E0* motion = static_cast<FieldClass150EB0*>(object->actor)->unk3a0;
+        FieldMotionList* motion = static_cast<FieldAnimatedActor*>(actor)->motion_list;
 
-        if (motion->unk7c && static_cast<u32>(motion->unk7c->unk54) >> 16 < 0x3C)
+        if (motion->current && static_cast<u32>(motion->current->key) >> 16 < DOOR_MOTION_FIRST)
         {
-            bind_motion_target(motion, static_cast<FieldClass150EB0*>(object->actor)->unk380);
-            object->actor->unk204 &= ~0x10000;
-            object->state = 6;
+            bind_motion_target(motion, static_cast<FieldAnimatedActor*>(actor)->root_entry);
+            actor->actor_flags &= ~0x10000;
+            state = DOOR_STATE_OPEN;
         }
     }
-    case 6:
-        func_0028A030(object, object->unkbc, object->unke8, 0);
+    case DOOR_STATE_OPEN:
+        pose_scene_node(this, door_node, frame, 0);
 
-        if (object->unke0 > 0.0f)
+        if (open_timer > 0.0f)
         {
-            object->unke0 -= g_frame_ticks;
+            open_timer -= g_frame_ticks;
         }
 
         break;
-    case 8:
-        object->unke8 += object->unkdc * g_frame_ticks;
+    case DOOR_STATE_SWING_OPEN:
+        frame += swing_speed * g_frame_ticks;
 
-        if (!(object->unke8 < 30.0f))
+        if (!(frame < DOOR_OPEN_FRAME))
         {
-            object->unke8 = 30.0f;
-            object->state = 6;
+            frame = DOOR_OPEN_FRAME;
+            state = DOOR_STATE_OPEN;
         }
 
-        func_0028A030(object, object->unkbc, object->unke8, 1);
+        pose_scene_node(this, door_node, frame, 1);
 
-        if (object->unke0 > 0.0f)
+        if (open_timer > 0.0f)
         {
-            object->unke0 -= g_frame_ticks;
+            open_timer -= g_frame_ticks;
         }
 
         break;
-    case 9:
-        object->unke8 += object->unkdc * g_frame_ticks;
+    case DOOR_STATE_SWING_SHUT:
+        frame += swing_speed * g_frame_ticks;
 
-        if (!(object->unke8 < 60.0f))
+        if (!(frame < DOOR_SHUT_FRAME))
         {
-            object->unke8 = 0.0f;
-            object->state = 0;
+            frame = 0.0f;
+            state = DOOR_STATE_CLOSED;
 
-            if (object->unke6 != 2)
+            if (kind != DOOR_KIND_AUTO)
             {
-                func_0028A410(object);
+                play_close_sound(this);
             }
         }
 
-        func_0028A030(object, object->unkbc, object->unke8, 1);
+        pose_scene_node(this, door_node, frame, 1);
         break;
     }
 
-    if (object->state != 6 && object->state != 8)
+    if (state != DOOR_STATE_OPEN && state != DOOR_STATE_SWING_OPEN)
     {
-        object->unke0 = 0.0f;
+        open_timer = 0.0f;
     }
 }
 #pragma pop
@@ -554,7 +575,7 @@ static inline const float* matrix_row(LibTransform* transform, s32 row)
     return transform->base_transform.m[row];
 }
 
-// TODO: The last two reads of func_0028B0E0 address each matrix row from the transform before reading its last
+// TODO: The last two reads of setup_door_geometry address each matrix row from the transform before reading its last
 // component, which only going through a row accessor gives; the other reads use the plain form.
 /**
  * @brief Read a transform's translation as a point, one matrix row at a time.
@@ -569,7 +590,7 @@ static inline void read_row_translation(LibTransform* transform, FieldVec4B* poi
     point->w = 1.0f;
 }
 
-// TODO: func_0028B0E0 reads its (0, 0, 0, 1) temporaries back through their addresses, which only a copy through
+// TODO: setup_door_geometry reads its (0, 0, 0, 1) temporaries back through their addresses, which only a copy through
 // pointers gives.
 /**
  * @brief Copy a vector through pointers.
@@ -582,20 +603,19 @@ static inline void copy_vector(FieldVec4B* output, const FieldVec4B* value)
 }
 
 /**
- * @brief Set up a door once: its centre, the inverse of its facing matrix, and the two pairs of points an actor
- * stands at on either side of it (offsets 0x50/0x30 and 0x60/0x40); swaps the two knobs when the first one lies on
- * the door's positive x side.
- * @param object Door state to set up.
+ * @brief Set up a door's geometry once: its centre, its world-to-door matrix, and the stand and face points of each
+ * side; swaps the two knobs when the front one lies on the door's positive x side.
+ * @param object Door to set up.
  */
-void func_0028B0E0(FieldFadeState289EF0* object)
+void setup_door_geometry(FieldDoor* object)
 {
-    if (object->unke7_0)
+    if (object->geometry_ready)
     {
         return;
     }
 
-    object->unke7_0 = 1;
-    LibTransform* door = reinterpret_cast<LibTransform*>(object->unkbc);
+    object->geometry_ready = 1;
+    LibTransform* door = reinterpret_cast<LibTransform*>(object->door_node);
 
     if (!door->matrix_ready)
     {
@@ -603,157 +623,155 @@ void func_0028B0E0(FieldFadeState289EF0* object)
     }
 
     FieldVec4B point;
-    door = reinterpret_cast<LibTransform*>(object->unkbc);
+    door = reinterpret_cast<LibTransform*>(object->door_node);
     FieldVec4B center;
     read_translation(door, &center);
 
-    if (object->unkc0)
+    if (object->front_knob)
     {
-        LibTransform* knob = static_cast<LibTransform*>(object->unkc0);
+        LibTransform* knob = static_cast<LibTransform*>(object->front_knob);
 
         if (!knob->matrix_ready)
         {
             knob->update_transform_matrix();
         }
 
-        read_translation(static_cast<LibTransform*>(object->unkc0), &point);
+        read_translation(static_cast<LibTransform*>(object->front_knob), &point);
         center = (center + point) * 0.5f;
     }
 
-    object->unk20.set(center);
+    object->center.set(center);
 
-    if (!object->unkc0 && !object->unkc4)
+    if (!object->front_knob && !object->back_knob)
     {
         return;
     }
 
     copy_vector(&center, &FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f));
 
-    if (object->unkc0)
+    if (object->front_knob)
     {
-        LibTransform* knob = static_cast<LibTransform*>(object->unkc0);
+        LibTransform* knob = static_cast<LibTransform*>(object->front_knob);
 
         if (!knob->matrix_ready)
         {
             knob->update_transform_matrix();
         }
 
-        read_translation(static_cast<LibTransform*>(object->unkc0), &center);
+        read_translation(static_cast<LibTransform*>(object->front_knob), &center);
     }
 
-    if (object->unkc4)
+    if (object->back_knob)
     {
-        LibTransform* knob = static_cast<LibTransform*>(object->unkc4);
+        LibTransform* knob = static_cast<LibTransform*>(object->back_knob);
 
         if (!knob->matrix_ready)
         {
             knob->update_transform_matrix();
         }
 
-        read_translation(static_cast<LibTransform*>(object->unkc4), &point);
+        read_translation(static_cast<LibTransform*>(object->back_knob), &point);
         center += point;
 
-        if (object->unkc0)
+        if (object->front_knob)
         {
             center *= 0.5f;
         }
     }
 
-    read_translation(reinterpret_cast<LibTransform*>(object->unkbc), &point);
+    read_translation(reinterpret_cast<LibTransform*>(object->door_node), &point);
     center -= point;
     copy_vector(&point, &FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f));
     center.y = 0.0f;
     lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&point), reinterpret_cast<LibVector4*>(&center), 0.0f);
     FieldVec4B rotation;
     lib_quaternion_from_euler(&rotation, &point.x);
-    LibMatrix44Value matrix = func_004CE930(rotation);
+    LibMatrix44Value matrix = lib_quaternion_to_matrix(rotation);
     vu0_start_microprogram_2d0_vf1_vf4(&matrix);
     vu0_wait_microprogram();
-    vu0_store_vf1_vf4(&object->unk70);
+    vu0_store_vf1_vf4(&object->door_matrix);
 
-    read_row_translation(reinterpret_cast<LibTransform*>(object->unkbc), &center);
-    read_row_translation(static_cast<LibTransform*>(object->unkc0), &point);
+    read_row_translation(reinterpret_cast<LibTransform*>(object->door_node), &center);
+    read_row_translation(static_cast<LibTransform*>(object->front_knob), &point);
     point -= center;
     point.y = 0.0f;
     point.w = 1.0f;
     FieldVec4B offset;
-    func_00433730(&object->unk70, &point, &offset);
+    lib_transform_vector(&object->door_matrix, &point, &offset);
 
-    if (object->unkc0 && object->unkc4 && !(point.x <= 0.0f))
+    if (object->front_knob && object->back_knob && !(point.x <= 0.0f))
     {
-        void* knob = object->unkc4;
-        object->unkc4 = object->unkc0;
-        object->unkc0 = knob;
+        void* knob = object->back_knob;
+        object->back_knob = object->front_knob;
+        object->front_knob = knob;
     }
 
-    if (object->unke6 == 0)
+    if (object->kind == DOOR_KIND_NORMAL)
     {
         center.set(offset);
         center.x -= 90.0f;
-        object->unk50.set(center);
-        func_00433730(&matrix, &center, &center);
-        read_translation(reinterpret_cast<LibTransform*>(object->unkbc), &point);
-        object->unk30 = center + point;
-        object->unk50.x += 90.0f;
-        func_00433730(&matrix, &object->unk50, &object->unk50);
-        read_translation(reinterpret_cast<LibTransform*>(object->unkbc), &point);
-        object->unk50 += point;
+        object->front_face_point.set(center);
+        lib_transform_vector(&matrix, &center, &center);
+        read_translation(reinterpret_cast<LibTransform*>(object->door_node), &point);
+        object->front_stand_point = center + point;
+        object->front_face_point.x += 90.0f;
+        lib_transform_vector(&matrix, &object->front_face_point, &object->front_face_point);
+        read_translation(reinterpret_cast<LibTransform*>(object->door_node), &point);
+        object->front_face_point += point;
 
         center.set(offset);
         center.x += 90.0f;
-        object->unk60.set(center);
-        func_00433730(&matrix, &center, &center);
-        read_translation(reinterpret_cast<LibTransform*>(object->unkbc), &point);
-        object->unk40 = center + point;
-        object->unk60.x -= 90.0f;
-        func_00433730(&matrix, &object->unk60, &object->unk60);
-        read_translation(reinterpret_cast<LibTransform*>(object->unkbc), &point);
-        object->unk60 += point;
+        object->back_face_point.set(center);
+        lib_transform_vector(&matrix, &center, &center);
+        read_translation(reinterpret_cast<LibTransform*>(object->door_node), &point);
+        object->back_stand_point = center + point;
+        object->back_face_point.x -= 90.0f;
+        lib_transform_vector(&matrix, &object->back_face_point, &object->back_face_point);
+        read_translation(reinterpret_cast<LibTransform*>(object->door_node), &point);
+        object->back_face_point += point;
     }
     else
     {
         center.set(offset);
         center.x -= 30.0f;
         center.z -= 40.0f;
-        object->unk50.set(center);
-        func_00433730(&matrix, &center, &center);
-        read_translation(reinterpret_cast<LibTransform*>(object->unkbc), &point);
-        object->unk30 = center + point;
-        object->unk50.x += 70.0f;
-        func_00433730(&matrix, &object->unk50, &object->unk50);
-        read_translation(reinterpret_cast<LibTransform*>(object->unkbc), &point);
-        object->unk50 += point;
+        object->front_face_point.set(center);
+        lib_transform_vector(&matrix, &center, &center);
+        read_translation(reinterpret_cast<LibTransform*>(object->door_node), &point);
+        object->front_stand_point = center + point;
+        object->front_face_point.x += 70.0f;
+        lib_transform_vector(&matrix, &object->front_face_point, &object->front_face_point);
+        read_translation(reinterpret_cast<LibTransform*>(object->door_node), &point);
+        object->front_face_point += point;
 
         center.set(offset);
         center.x += 30.0f;
         center.z -= 50.0f;
-        object->unk60.set(center);
-        func_00433730(&matrix, &center, &center);
-        read_translation(reinterpret_cast<LibTransform*>(object->unkbc), &point);
-        object->unk40 = center + point;
-        object->unk60.x -= 70.0f;
-        func_00433730(&matrix, &object->unk60, &object->unk60);
-        read_translation(reinterpret_cast<LibTransform*>(object->unkbc), &point);
-        object->unk60 += point;
+        object->back_face_point.set(center);
+        lib_transform_vector(&matrix, &center, &center);
+        read_translation(reinterpret_cast<LibTransform*>(object->door_node), &point);
+        object->back_stand_point = center + point;
+        object->back_face_point.x -= 70.0f;
+        lib_transform_vector(&matrix, &object->back_face_point, &object->back_face_point);
+        read_translation(reinterpret_cast<LibTransform*>(object->door_node), &point);
+        object->back_face_point += point;
     }
 }
 
-extern "C" {
-extern const char D_31AD88[];
-extern const char D_31AD98[];
-extern const char D_31ADA8[];
-extern const char D_31ADB8[];
-}
+extern const char g_door_normal_name[];
+extern const char g_door_slide_name[];
+extern const char g_door_auto_name[];
+extern const char g_door_knob_name[];
 
 /**
- * @brief Bind the state to a door node, read the door kind from its name and find its knobs.
- * @param object State to set up.
+ * @brief Bind the door to its scene node, read the door kind from the node's name and find its knobs.
+ * @param object Door to set up.
  * @param node Door node.
  * @param entries Entry manager that owns the node.
  * @param animation Animation driving the node.
  * @return One when the door is automatic or has a knob, otherwise zero.
  */
-s32 func_0028BA70(FieldFadeState289EF0* object, void* node, LibEntryManager* entries, LibAnimation* animation)
+s32 bind_door_node(FieldDoor* object, void* node, LibEntryManager* entries, LibAnimation* animation)
 {
     char name[32];
 
@@ -762,25 +780,25 @@ s32 func_0028BA70(FieldFadeState289EF0* object, void* node, LibEntryManager* ent
         return 0;
     }
 
-    object->unkbc = reinterpret_cast<u32>(node);
+    object->door_node = reinterpret_cast<u32>(node);
     object->animation = animation;
     object->entries = entries;
-    object->channel = lib_animation_find_channel(animation, reinterpret_cast<void*>(object->unkbc), 10, 0);
+    object->channel = lib_animation_find_channel(animation, reinterpret_cast<void*>(object->door_node), 10, 0);
     lib_copy_handle_entry_name(entries, node, name);
-    memcpy_guess(object->name, name, 16);
+    memcpy(object->name, name, 16);
     object->name[16] = 0;
 
-    if (lib_compare_bounded_strings(name, D_31AD88, 10) == 0)
+    if (lib_compare_bounded_strings(name, g_door_normal_name, 10) == 0)
     {
-        object->unke6 = 0;
+        object->kind = DOOR_KIND_NORMAL;
     }
-    else if (lib_compare_bounded_strings(name, D_31AD98, 9) == 0)
+    else if (lib_compare_bounded_strings(name, g_door_slide_name, 9) == 0)
     {
-        object->unke6 = 1;
+        object->kind = DOOR_KIND_SLIDE;
     }
-    else if (lib_compare_bounded_strings(name, D_31ADA8, 8) == 0)
+    else if (lib_compare_bounded_strings(name, g_door_auto_name, 8) == 0)
     {
-        object->unke6 = 2;
+        object->kind = DOOR_KIND_AUTO;
     }
 
     s32 index = lib_find_entry_index(entries, node);
@@ -794,21 +812,21 @@ s32 func_0028BA70(FieldFadeState289EF0* object, void* node, LibEntryManager* ent
         {
             lib_copy_handle_entry_name(entries, child, name);
 
-            if (lib_compare_bounded_strings(name, D_31ADB8, 8) == 0)
+            if (lib_compare_bounded_strings(name, g_door_knob_name, 8) == 0)
             {
-                if (object->unkc0 == 0)
+                if (object->front_knob == 0)
                 {
-                    object->unkc0 = child;
+                    object->front_knob = child;
                 }
-                else if (object->unkc4 == 0)
+                else if (object->back_knob == 0)
                 {
-                    object->unkc4 = child;
+                    object->back_knob = child;
                 }
             }
         }
     }
 
-    if (object->unke6 != 2 && object->unkc0 == 0 && object->unkc4 == 0)
+    if (object->kind != DOOR_KIND_AUTO && object->front_knob == 0 && object->back_knob == 0)
     {
         return 0;
     }

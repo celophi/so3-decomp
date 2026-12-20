@@ -3,6 +3,7 @@
 
 #include "overlays/1070-00/text_00254730.h"
 #include "overlays/lib/vector.h"
+#include "overlays/1067-00/animated_actor.h"
 
 /** Partial value copied by func_00270000. */
 typedef struct FieldCopyValue14
@@ -64,16 +65,6 @@ typedef struct FieldKeyedFloatOwner3A0
     u8 unk3bb_3_7 : 5;
 } FieldKeyedFloatOwner3A0;
 
-/** Partial receiver combining an owner key with two key fragments. */
-typedef struct FieldPackedKeySource
-{
-    u8 unk00[8];
-    FieldKeyedFloatOwner3A0* unk08;
-    u16* unk0c;
-    u8 unk10[4];
-    u32 unk14;
-} FieldPackedKeySource;
-
 /** Partial receiver containing the low state flag at offset 0x20. */
 typedef struct FieldFlagAt20
 {
@@ -100,8 +91,6 @@ typedef struct FieldVectorAssignmentState300
     FieldVectorStoreTarget220* target;
 } FieldVectorAssignmentState300;
 
-#ifdef __cplusplus
-extern "C" {
 void* func_0026D230(void* receiver);
 
 /**
@@ -137,7 +126,6 @@ s32 func_0026D600(void* object);
  * @return One after the helper call.
  */
 s32 func_0026D9E0(void* object);
-
 
 /**
  * @brief Advance the receiver's word cursor and update shared context.
@@ -195,7 +183,6 @@ void func_0026A8E0(void* object, const void* source);
  */
 s32 func_0026D500(void* object);
 
-
 /**
  * @brief Pass the receiver's value at offset 0x74 to its callback at 0x20.
  * @param object Receiver with the callback value at offset 0x74.
@@ -219,7 +206,6 @@ FieldCopyValue14* func_00270000(FieldCopyValue14* destination, const FieldCopyVa
  * @param source Receiver supplying the value.
  */
 void func_00267470(void* destination, const void* source);
-#endif
 
 /**
  * @brief Store the source and word, and set the state byte when the first source byte is one.
@@ -298,13 +284,6 @@ FieldTableEntry40* func_0026A750(const FieldIndexedRows40* object, s32 index, s3
  * @return Entry at index times (the stored indexing word minus one), plus entry_index.
  */
 FieldTableEntry40* func_0026A870(const FieldIndexedRows40* object, s32 index, s32 entry_index);
-
-/**
- * @brief Combine the owner key with the halfword and word key fragments.
- * @param object Receiver containing the owner and key fragments.
- * @return The combined packed key.
- */
-u32 func_0026F810(FieldPackedKeySource* object);
 
 /**
  * @brief Clear the owner scalar and reset the attached keyed float state.
@@ -2114,9 +2093,5 @@ float func_00274740(void* object);
  * @return Always 1.
  */
 s32 func_00274760(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

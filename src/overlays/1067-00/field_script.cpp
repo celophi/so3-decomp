@@ -9,111 +9,104 @@
 #include "overlays/lib/movie_player.h"
 #include "overlays/lib/field_runtime.h"
 
-typedef struct FieldAttached217CE0
-{
-    u8 unk00[0xCD];
-    u8 flag;
-} FieldAttached217CE0;
 
-struct FieldObject217CE0
+enum
 {
-    u8 unk00[0x554];
-    FieldAttached217CE0* slots[16];
-    FieldAttached217CE0* special;
+    RUNTIME_FLAG_COUNT = 3072,
+    GAME_COMMAND_FLAG_BASE = 1900
 };
 
-extern "C" u32 D_001B65B4;
-
 /**
- * @brief Set the command flag from the next script word when its low nibble is below two, otherwise store the flag as
- * the script result.
- * @param object Script command receiver.
+ * @brief Switch the event camera with the next script word when its low nibble is 0 or 1, otherwise store whether
+ * the event mode is on as the script result.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_00212560(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::event_camera_command(u32 count)
 {
-    s32 word = *object->unk548;
+    s32 word = *current;
 
     if ((word & 0xF) < 2)
     {
-        reinterpret_cast<FieldClass151D40*>(object)->func_slot3B8(word);
+        set_event_camera(word);
     }
     else
     {
-        object->unk424 = object->unk4C8_0;
+        result = event_active;
     }
 
     return 1;
 }
 
-void func_002125C0(FieldScriptObject151D40* object, u32 value)
+/**
+ * @brief The base script's event camera switch: only record the event mode.
+ * @param flags Bit 0 turns the event mode on.
+ */
+void FieldScript::set_event_camera(u32 flags)
 {
-    object->unk4C8_0 = (value & 1) != 0;
+    event_active = (flags & 1) != 0;
 }
 
 /**
- * @brief Read a key, a mode, five parameters, a position and a colour, and start them on the script's effect object,
- * creating it first; nothing happens when the object already exists.
- * @param object Script command receiver.
+ * @brief Create the script's movie slot and set it up from the operands: the movie key, the colour it fades in to,
+ * the fade time, the frame width and height, the screen position, then the placement translation and rotation.
+ * Nothing happens when the slot already exists.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_002125E0(FieldScriptObject151D40* object, u32 count)
+s32 FieldDisplayScript::start_movie_slot(u32 count)
 {
-    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(object);
-    FieldVec4A position;
-    FieldVec4A colour;
-    s32 key = *object->unk548++;
-    s32 mode = *object->unk548++;
-    float a = *reinterpret_cast<const float*>(object->unk548++);
-    float b = *reinterpret_cast<const float*>(object->unk548++);
-    float c = *reinterpret_cast<const float*>(object->unk548++);
-    float d = *reinterpret_cast<const float*>(object->unk548++);
-    float e = *reinterpret_cast<const float*>(object->unk548++);
-    position.x = *reinterpret_cast<const float*>(object->unk548++);
-    position.y = *reinterpret_cast<const float*>(object->unk548++);
-    position.z = *reinterpret_cast<const float*>(object->unk548++);
-    position.w = 1.0f;
-    colour.x = *reinterpret_cast<const float*>(object->unk548++);
-    colour.y = *reinterpret_cast<const float*>(object->unk548++);
-    colour.z = *reinterpret_cast<const float*>(object->unk548++);
-    colour.w = *reinterpret_cast<const float*>(object->unk548++);
+    FieldVec4A translation;
+    FieldVec4A rotation;
+    s32 key = *current++;
+    s32 colour = *current++;
+    float fade_duration = *reinterpret_cast<const float*>(current++);
+    float width = *reinterpret_cast<const float*>(current++);
+    float height = *reinterpret_cast<const float*>(current++);
+    float x = *reinterpret_cast<const float*>(current++);
+    float y = *reinterpret_cast<const float*>(current++);
+    translation.x = *reinterpret_cast<const float*>(current++);
+    translation.y = *reinterpret_cast<const float*>(current++);
+    translation.z = *reinterpret_cast<const float*>(current++);
+    translation.w = 1.0f;
+    rotation.x = *reinterpret_cast<const float*>(current++);
+    rotation.y = *reinterpret_cast<const float*>(current++);
+    rotation.z = *reinterpret_cast<const float*>(current++);
+    rotation.w = *reinterpret_cast<const float*>(current++);
 
-    if (!script->unk5d0)
+    if (!movie_slot)
     {
-        script->unk5d0 = new (0) FieldClass157020;
+        movie_slot = new (0) FieldMovieSlot;
 
-        if (script->unk5d0)
+        if (movie_slot)
         {
-            g_update_list->append_node(script->unk5d0, -1);
-            func_0028CD10(script->unk5d0, key, mode, a, d, e, b, c, &position, &colour);
+            g_update_list->append_node(movie_slot, -1);
+            movie_slot->setup_movie(key, colour, fade_duration, x, y, width, height, &translation, &rotation);
         }
     }
 
     return 1;
 }
 
-s32 func_002127C0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Script command 0xD9, which does nothing in the field program.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::ignore_opcode_d9(u32 count)
 {
     return 1;
 }
 
-s32 func_002127D0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Script command 0xD8, which does nothing in the field program.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::ignore_opcode_d8(u32 count)
 {
     return 1;
 }
-
-/** Partial view of the script's FieldClass157020 movie slot. */
-struct FieldMovieSlot157020
-{
-    u8 unk00[0x18];
-    LibMoviePlayer* movie;
-    u8 unk1c[8];
-    u8 unk24_0 : 1;
-    u8 unk24_1 : 1;
-    u8 unk24_2_7 : 6;
-};
 
 /**
  * @brief Read a movie's current frame.
@@ -131,9 +124,9 @@ static inline s32 movie_frame(const LibMoviePlayer* movie)
  * @param movie Slot's movie.
  * @return Zero before the slot starts, otherwise the frame, at least one.
  */
-static inline s32 slot_frame(const FieldMovieSlot157020* slot, const LibMoviePlayer* movie)
+static inline s32 slot_frame(const FieldMovieSlot* slot, const LibMoviePlayer* movie)
 {
-    if (!slot->unk24_1)
+    if (!slot->playing)
     {
         return 0;
     }
@@ -159,9 +152,9 @@ static inline s32 slot_frame(const FieldMovieSlot157020* slot, const LibMoviePla
  * @param movie Player's movie.
  * @return Zero before the player starts, otherwise the frame.
  */
-static inline s32 player_frame(const FieldClass157040* player, const LibMoviePlayer* movie)
+static inline s32 player_frame(const FieldChangeMovie* player, const LibMoviePlayer* movie)
 {
-    if (!player->unk30_1)
+    if (!player->playing)
     {
         return 0;
     }
@@ -172,77 +165,75 @@ static inline s32 player_frame(const FieldClass157040* player, const LibMoviePla
 /**
  * @brief Wait on the script's movie: a negative operand stores its frame as the result, zero waits for it to end,
  * and a positive operand waits until it reaches that frame unless skipping is flagged.
- * @param object Script command receiver.
  * @param count Number of command operand words.
  * @return Zero to run the command again, otherwise one.
  */
-s32 func_002127E0(FieldScriptObject151D40* object, u32 count)
+s32 FieldDisplayScript::wait_for_movie(u32 count)
 {
-    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(object);
     s32 target = 0;
     s32 frame;
-    LibMoviePlayer* movie;
+    LibMoviePlayer* movie_player;
 
     if (count)
     {
-        target = *object->unk548;
+        target = *current;
     }
 
-    FieldMovieSlot157020* slot = reinterpret_cast<FieldMovieSlot157020*>(script->unk5d0);
-    movie = 0;
+    FieldMovieSlot* slot = movie_slot;
+    movie_player = 0;
 
     if (slot)
     {
-        movie = slot->movie;
+        movie_player = slot->player;
 
-        if (!movie)
+        if (!movie_player)
         {
-            object->unk14 = 1.0f;
+            delay = 1.0f;
             return 0;
         }
 
-        frame = slot_frame(slot, movie);
+        frame = slot_frame(slot, movie_player);
     }
 
-    FieldClass157040* other = reinterpret_cast<FieldClass157040*>(script->unk5cc);
+    FieldChangeMovie* other = movie;
 
     if (other)
     {
-        movie = other->player;
+        movie_player = other->player;
 
-        if (!movie)
+        if (!movie_player)
         {
-            object->unk14 = 1.0f;
+            delay = 1.0f;
             return 0;
         }
 
-        frame = player_frame(other, movie);
+        frame = player_frame(other, movie_player);
     }
 
     if (target < 0)
     {
-        if (movie)
+        if (movie_player)
         {
-            object->unk424 = frame;
+            result = frame;
         }
         else
         {
-            object->unk424 = 0;
+            result = 0;
         }
     }
     else if (target == 0)
     {
-        if (movie)
+        if (movie_player)
         {
-            object->unk14 = 1.0f;
+            delay = 1.0f;
             return 0;
         }
 
-        g_field_context_ref->context->unkdf_2 = false;
+        g_field_context_ref->context->movie_skipped = false;
     }
-    else if (movie && !g_field_context_ref->context->unkdf_2 && movie_frame(movie) < target)
+    else if (movie_player && !g_field_context_ref->context->movie_skipped && movie_frame(movie_player) < target)
     {
-        object->unk14 = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
@@ -250,1038 +241,2001 @@ s32 func_002127E0(FieldScriptObject151D40* object, u32 count)
 }
 
 /**
- * @brief Create the script's FieldClass157040 once, add it to the update list and give it the next two script words.
- * @param object Script command receiver.
+ * @brief Create the script's FieldChangeMovie once, add it to the update list and give it the next two script words.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 func_002129A0(FieldScriptObject151D40* object, u32 count)
+s32 FieldDisplayScript::start_movie(u32 count)
 {
-    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(object);
 
-    if (script->unk5cc)
+    if (movie)
     {
         return 1;
     }
 
-    script->unk5cc = (LibListObject*)new (0) FieldClass157040;
+    movie = new (0) FieldChangeMovie;
 
-    if (!script->unk5cc)
+    if (!movie)
     {
-        object->unk14 = 1.0f;
+        delay = 1.0f;
         return 1;
     }
 
-    g_update_list->append_node(script->unk5cc, -1);
-    s32 first = *object->unk548++;
-    func_0028DF10((FieldClass157040*)script->unk5cc, first, *object->unk548);
-    object->unk14 = 2.0f;
+    g_update_list->append_node(movie, -1);
+    s32 first = *current++;
+    movie->queue_movie(first, *current);
+    delay = 2.0f;
     return 1;
 }
 
-s32 func_00212A50(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::run_subcommand(u32 count)
 {
     return 1;
 }
 
-s32 func_00212A60(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_event_skip_window(u32 count)
 {
     return 1;
 }
 
-s32 func_00212A70(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::start_transition(u32 count)
 {
     return 1;
 }
 
-s32 func_00212A80(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_transition(u32 count)
 {
     return 1;
 }
 
-s32 func_00212A90(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::vibrate_pad(u32 count)
 {
     return 1;
 }
 
-s32 func_00212AA0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_save_point(u32 count)
 {
     return 1;
 }
 
-s32 func_00212AB0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_treasure_chest(u32 count)
 {
     return 1;
 }
 
-s32 func_00212AC0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::show_save_points(u32 count)
 {
     return 1;
 }
 
-s32 func_00212AD0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::lock_menu(u32 count)
 {
     return 1;
 }
 
-s32 func_00212AE0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_time_scale(u32 count)
 {
     return 1;
 }
 
-s32 func_00212AF0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_blend_alpha(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B00(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_menu(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B10(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_script_map_flag(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B20(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::run_timed_transition(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B30(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_transition_packet(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B40(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_player_move_scales(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B50(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_menu_open_packet(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B60(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_menu_close_packet(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B70(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::enable_action_prompt(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B80(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_cylinder_script_shape(u32 count)
 {
     return 1;
 }
 
-s32 func_00212B90(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_conditional_cylinder_shape(u32 count)
 {
     return 1;
 }
 
-s32 func_00212BA0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_owner_shapes(u32 count)
 {
     return 1;
 }
 
-s32 func_00212BB0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_rect_script_shape(u32 count)
 {
     return 1;
 }
 
-s32 func_00212BC0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_conditional_rect_shape(u32 count)
 {
     return 1;
 }
 
-s32 func_00212BD0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_delay(u32 count)
 {
     return 1;
 }
 
-s32 func_00212BE0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_remove_actor(u32 count)
 {
     return 1;
 }
 
-s32 func_00212BF0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_alpha_fade(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C00(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_alpha_fade(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C10(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_start_track(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C20(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_append_track_keys(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C30(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_track_repeat_mode(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C40(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_movement(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C50(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_movement_mode(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C60(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_select_event(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C70(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_position(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C80(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_move_speed(u32 count)
 {
     return 1;
 }
 
-s32 func_00212C90(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_turn(u32 count)
 {
     return 1;
 }
 
-s32 func_00212CA0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_face_object(u32 count)
 {
     return 1;
 }
 
-s32 func_00212CB0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_scale(u32 count)
 {
     return 1;
 }
 
-s32 func_00212CC0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_enemy_behavior(u32 count)
 {
     return 1;
 }
 
-s32 func_00212CD0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_actor_features(u32 count)
 {
     return 1;
 }
 
-s32 func_00212CE0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_jump(u32 count)
 {
     return 1;
 }
 
-s32 func_00212CF0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_landing(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D00(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_talk_script(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D10(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_touch_script(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D20(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_look_at(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D30(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_select_motion_set(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D40(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_break_named_actor(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D50(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_hold_body(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D60(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_fade_light_intensity(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D70(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_follow_object(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D80(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_tint_flags(u32 count)
 {
     return 1;
 }
 
-s32 func_00212D90(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_face_morph(u32 count)
 {
     return 1;
 }
 
-s32 func_00212DA0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_eye_blend_mode(u32 count)
 {
     return 1;
 }
 
-s32 func_00212DB0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_play_sound(u32 count)
 {
     return 1;
 }
 
-s32 func_00212DC0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_stop_sound(u32 count)
 {
     return 1;
 }
 
-s32 func_00212DD0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_change_sound(u32 count)
 {
     return 1;
 }
 
-s32 func_00212DE0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_then_react(u32 count)
 {
     return 1;
 }
 
-s32 func_00212DF0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_idle_animation_command(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E00(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_left_foot(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E10(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_right_foot(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E20(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_attach_actor(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E30(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_move_face_coordinates(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E40(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_face_cell(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E50(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_restore_transform(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E60(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_break_flag(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E70(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_packed_bytes(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E80(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::load_alternative_models(u32 count)
 {
     return 1;
 }
 
-s32 func_00212E90(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::snap_to_object(u32 count)
 {
     return 1;
 }
 
-s32 func_00212EA0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_select_model_node(u32 count)
 {
     return 1;
 }
 
-s32 func_00212EB0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_draw_layers(u32 count)
 {
     return 1;
 }
 
-s32 func_00212EC0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_physics_delay(u32 count)
 {
     return 1;
 }
 
-s32 func_00212ED0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_light_mask(u32 count)
 {
     return 1;
 }
 
-s32 func_00212EE0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_enable_scene_entry(u32 count)
 {
     return 1;
 }
 
-s32 func_00212EF0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_link_fast_forward(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F00(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_start_animation(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F10(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_start_idle_commands(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F20(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_idle_commands(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F30(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_idle_delay(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F40(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_restart_idle_commands(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F50(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_actor_after_previous(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F60(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_enemy_actor(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F70(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_actor_when_timer_allows(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F80(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_actor_when_focused(u32 count)
 {
     return 1;
 }
 
-s32 func_00212F90(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_named_actor_when_timer_allows(u32 count)
 {
     return 1;
 }
 
-s32 func_00212FA0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_actor_at(u32 count)
 {
     return 1;
 }
 
-s32 func_00212FB0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_step_sound_kind(u32 count)
 {
     return 1;
 }
 
-s32 func_00212FC0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_step_sound(u32 count)
 {
     return 1;
 }
 
-s32 func_00212FD0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_light_actor(u32 count)
 {
     return 1;
 }
 
-s32 func_00212FE0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_selected_object(u32 count)
 {
     return 1;
 }
 
-s32 func_00212FF0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_actor(u32 count)
 {
     return 1;
 }
 
-s32 func_00213000(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::reset_actor_command_queue(u32 count)
 {
     return 1;
 }
 
-s32 func_00213010(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::restart_idle_motion(u32 count)
 {
     return 1;
 }
 
-s32 func_00213020(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_actor_commands(u32 count)
 {
     return 1;
 }
 
-s32 func_00213030(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_resource_loader(u32 count)
 {
     return 1;
 }
 
-s32 func_00213040(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_resource_loader(u32 count)
 {
     return 1;
 }
 
-s32 func_00213050(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_resource_entries(u32 count)
 {
     return 1;
 }
 
-s32 func_00213060(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_actor_dangling_slots(u32 count)
 {
     return 1;
 }
 
-s32 func_00213070(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_linked_actors(u32 count)
 {
     return 1;
 }
 
-s32 func_00213080(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_turn_duration_scale(u32 count)
 {
     return 1;
 }
 
-s32 func_00213090(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_foot_height_offset(u32 count)
 {
     return 1;
 }
 
-s32 func_002130A0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_drive_nearest_door(u32 count)
 {
     return 1;
 }
 
-s32 func_002130B0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_door(u32 count)
 {
     return 1;
 }
 
-s32 func_002130C0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_close_nearby_door(u32 count)
 {
     return 1;
 }
 
-s32 func_002130D0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Set the screen step: the pixels the camera adds to the screen width when it builds its stepped projection.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_screen_step(u32 count)
 {
-    D_001B65B4 = *object->unk548;
+    g_screen_step = *current;
     return 1;
 }
 
-s32 func_002130F0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::schedule_player_shadow_switch(u32 count)
 {
     return 1;
 }
 
-s32 func_00213100(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_enemies_visible(u32 count)
 {
     return 1;
 }
 
-s32 func_00213110(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_enemy_models_visible(u32 count)
 {
     return 1;
 }
 
-s32 func_00213120(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::store_selected_position(u32 count)
 {
     return 1;
 }
 
-s32 func_00213130(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::switch_named_camera(u32 count)
 {
     return 1;
 }
 
-s32 func_00213140(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_position(u32 count)
 {
     return 1;
 }
 
-s32 func_00213150(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_track(u32 count)
 {
     return 1;
 }
 
-s32 func_00213160(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_distance(u32 count)
 {
     return 1;
 }
 
-s32 func_00213170(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_offset_length(u32 count)
 {
     return 1;
 }
 
-s32 func_00213180(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_zoom(u32 count)
 {
     return 1;
 }
 
-s32 func_00213190(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_height(u32 count)
 {
     return 1;
 }
 
-s32 func_002131A0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_roll(u32 count)
 {
     return 1;
 }
 
-s32 func_002131B0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_turn(u32 count)
 {
     return 1;
 }
 
-s32 func_002131C0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_start_camera_track(u32 count)
 {
     return 1;
 }
 
-s32 func_002131D0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_follow_target(u32 count)
 {
     return 1;
 }
 
-s32 func_002131E0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_camera_motion(u32 count)
 {
     return 1;
 }
 
-s32 func_002131F0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_delay(u32 count)
 {
     return 1;
 }
 
-s32 func_00213200(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::clear_camera_commands(u32 count)
 {
     return 1;
 }
 
-s32 func_00213210(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::save_camera_view(u32 count)
 {
     return 1;
 }
 
-s32 func_00213220(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::restore_camera_view(u32 count)
 {
     return 1;
 }
 
-s32 func_00213230(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_camera_commands(u32 count)
 {
     return 1;
 }
 
-s32 func_00213240(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_script_flag(u32 count)
 {
     return 1;
 }
 
-s32 func_00213250(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_color_fade(u32 count)
 {
     return 1;
 }
 
-s32 func_00213260(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_color_fade(u32 count)
 {
     return 1;
 }
 
-s32 func_00213270(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_aperture(u32 count)
 {
     return 1;
 }
 
-s32 func_00213280(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_display_effect(u32 count)
 {
     return 1;
 }
 
-s32 func_00213290(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_range(u32 count)
 {
     return 1;
 }
 
-s32 func_002132A0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_lean(u32 count)
 {
     return 1;
 }
 
-s32 func_002132B0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_sway(u32 count)
 {
     return 1;
 }
 
-s32 func_002132C0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_near_fog(u32 count)
 {
     return 1;
 }
 
-s32 func_002132D0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_zoom_curve(u32 count)
 {
     return 1;
 }
 
-s32 func_002132E0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::ignore_opcode_d0(u32 count)
 {
     return 1;
 }
 
-s32 func_002132F0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_depth_range(u32 count)
 {
     return 1;
 }
 
-s32 func_00213300(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::change_map(u32 count)
 {
     return 1;
 }
 
-s32 func_00213310(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::tint_map(u32 count)
 {
     return 1;
 }
 
-s32 func_00213320(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_event_map_load(u32 count)
 {
     return 1;
 }
 
-s32 func_00213330(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::shake_camera(u32 count)
 {
     return 1;
 }
 
-s32 func_00213340(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::stop_camera_shake(u32 count)
 {
     return 1;
 }
 
-s32 func_00213350(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_map_shape(u32 count)
 {
     return 1;
 }
 
-s32 func_00213360(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_map_shape(u32 count)
 {
     return 1;
 }
 
-s32 func_00213370(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_map_shape_flag(u32 count)
 {
     return 1;
 }
 
-s32 func_00213380(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::play_map_animation(u32 count)
 {
     return 1;
 }
 
-s32 func_00213390(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_map_animation(u32 count)
 {
     return 1;
 }
 
-s32 func_002133A0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_map_caption(u32 count)
 {
     return 1;
 }
 
-s32 func_002133B0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::fade_light_scale(u32 count)
 {
     return 1;
 }
 
-s32 func_002133C0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_step_sounds(u32 count)
 {
     return 1;
 }
 
-s32 func_002133D0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_map_flags(u32 count)
 {
     return 1;
 }
 
-s32 func_002133E0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_scene_entry_visibility(u32 count)
 {
     return 1;
 }
 
-s32 func_002133F0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_named_door(u32 count)
 {
     return 1;
 }
 
-s32 func_00213400(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::close_named_door(u32 count)
 {
     return 1;
 }
 
-s32 func_00213410(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_screen_pass_command(u32 count)
 {
     return 1;
 }
 
-s32 func_00213420(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_force_field(u32 count)
 {
     return 1;
 }
 
-s32 func_00213430(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_occluder(u32 count)
 {
     return 1;
 }
 
-s32 func_00213440(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_occluders(u32 count)
 {
     return 1;
 }
 
-s32 func_00213450(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_capsule_shape(u32 count)
 {
     return 1;
 }
 
-s32 func_00213460(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_box_shape(u32 count)
 {
     return 1;
 }
 
-s32 func_00213470(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::move_shapes_by_owner(u32 count)
 {
     return 1;
 }
 
-s32 func_00213480(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_shapes_by_owner(u32 count)
 {
     return 1;
 }
 
-s32 func_00213490(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_physics_substeps(u32 count)
 {
     return 1;
 }
 
-s32 func_002134A0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::start_encounter(u32 count)
 {
     return 1;
 }
 
-s32 func_002134B0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_battle_area(u32 count)
 {
     return 1;
 }
 
-s32 func_002134C0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::request_resource(u32 count)
 {
     return 1;
 }
 
-s32 func_002134D0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_battle_music(u32 count)
 {
     return 1;
 }
 
-s32 func_002134E0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_scripted_battle_music(u32 count)
 {
     return 1;
 }
 
-s32 func_002134F0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_battle_options(u32 count)
 {
     return 1;
 }
 
-s32 func_00213500(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::read_camera_setup(u32 count)
 {
     return 1;
 }
 
-s32 func_00213510(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::combine_temporary_flag_truth(u32 count)
 {
     return 1;
 }
 
-s32 func_00213520(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_temporary_flag(u32 count)
 {
     return 1;
 }
 
-s32 func_00213530(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::clear_temporary_flags(u32 count)
 {
     return 1;
 }
 
-s32 func_00213540(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::show_script_label(u32 count)
 {
     return 1;
 }
 
-s32 func_00213550(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_shop_menu(u32 count)
 {
     return 1;
 }
 
-s32 func_00213560(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_item_creation_menu(u32 count)
 {
     return 1;
 }
 
-s32 func_00213570(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_sound_object_with_vectors(u32 count)
 {
     return 1;
 }
 
-s32 func_00213580(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_named_sound_object(u32 count)
 {
     return 1;
 }
 
-s32 func_00213590(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::ignore_opcode_c2(u32 count)
 {
     return 1;
 }
 
-s32 func_002135A0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::ignore_opcode_c3(u32 count)
 {
     return 1;
 }
 
-s32 func_002135B0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::ignore_opcode_c4(u32 count)
 {
     return 1;
 }
 
-s32 func_002135C0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::move_music_level(u32 count)
 {
     return 1;
 }
 
-s32 func_002135D0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_scene_loader(u32 count)
 {
     return 1;
 }
 
-s32 func_002135E0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_loader(u32 count)
 {
     return 1;
 }
 
-s32 func_002135F0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::release_scene_loader(u32 count)
 {
     return 1;
 }
 
-s32 func_00213600(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::ignore_opcode_d7(u32 count)
 {
     return 1;
 }
 
-s32 func_00213610(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::load_music_command(u32 count)
 {
     return 1;
 }
 
-s32 func_00213620(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_music_load(u32 count)
 {
     return 1;
 }
 
-s32 func_00213630(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::stop_music_command(u32 count)
 {
     return 1;
 }
 
-s32 func_00213640(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_reverb(u32 count)
 {
     return 1;
 }
 
-s32 func_00213650(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_music_position(u32 count)
 {
     return 1;
 }
 
-s32 func_00213660(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::request_music_command(u32 count)
 {
     return 1;
 }
 
-s32 func_00213670(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::start_movie(u32 count)
 {
     return 1;
 }
 
-s32 func_00213680(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_movie(u32 count)
 {
     return 1;
 }
 
-s32 func_00213690(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::ignore_opcode_d8(u32 count)
 {
     return 1;
 }
 
-s32 func_002136A0(FieldScriptObject151D40* object, u32 count)
+s32 FieldScript::ignore_opcode_d9(u32 count)
 {
     return 1;
 }
 
-s32 func_002136B0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::start_movie_slot(u32 count)
 {
     return 1;
 }
 
-s32 func_002136C0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_rising_message(u32 count)
 {
     return 1;
 }
 
-s32 func_002136D0(FieldScriptObject151D40* object, u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_tactics_menu(u32 count)
 {
     return 1;
 }
 
 /** Script command handler, called with the number of operand words; returns zero to wait. */
-typedef s32 (FieldClass151D40::*FieldScriptHandler)(u32 count);
+typedef s32 (FieldScript::*FieldScriptHandler)(u32 count);
 
 // TODO: The game assigns member-function constants here; ours are read back from the data they compiled to.
 struct FieldScriptHandlerConstant
@@ -1289,268 +2243,265 @@ struct FieldScriptHandlerConstant
     FieldScriptHandler handler;
 } __attribute__((aligned(16)));
 
-extern "C" FieldScriptHandler D_32A900[253];
-extern "C" const FieldScriptHandlerConstant D_3015A0[248];
+extern FieldScriptHandler g_script_handlers[253];
+extern const FieldScriptHandlerConstant g_script_handler_constants[248];
 
 /**
  * @brief Fill the script command handler table.
- * @param script Unused.
  */
-extern "C" void func_002136E0(FieldClass151D40* script)
+void FieldScript::fill_command_tables()
 {
-    D_32A900[0] = D_3015A0[0].handler;
-    D_32A900[1] = D_3015A0[1].handler;
-    D_32A900[2] = D_3015A0[2].handler;
-    D_32A900[3] = D_3015A0[3].handler;
-    D_32A900[4] = D_3015A0[4].handler;
-    D_32A900[5] = D_3015A0[5].handler;
-    D_32A900[6] = D_3015A0[6].handler;
-    D_32A900[7] = D_3015A0[7].handler;
-    D_32A900[9] = D_3015A0[8].handler;
-    D_32A900[10] = D_3015A0[9].handler;
-    D_32A900[11] = D_3015A0[10].handler;
-    D_32A900[12] = D_3015A0[11].handler;
-    D_32A900[13] = D_3015A0[12].handler;
-    D_32A900[14] = D_3015A0[13].handler;
-    D_32A900[16] = D_3015A0[14].handler;
-    D_32A900[17] = D_3015A0[15].handler;
-    D_32A900[18] = D_3015A0[16].handler;
-    D_32A900[19] = D_3015A0[17].handler;
-    D_32A900[20] = D_3015A0[18].handler;
-    D_32A900[21] = D_3015A0[19].handler;
-    D_32A900[22] = D_3015A0[20].handler;
-    D_32A900[23] = D_3015A0[21].handler;
-    D_32A900[24] = D_3015A0[22].handler;
-    D_32A900[25] = D_3015A0[23].handler;
-    D_32A900[26] = D_3015A0[24].handler;
-    D_32A900[27] = D_3015A0[25].handler;
-    D_32A900[28] = D_3015A0[26].handler;
-    D_32A900[29] = D_3015A0[27].handler;
-    D_32A900[30] = D_3015A0[28].handler;
-    D_32A900[31] = D_3015A0[29].handler;
-    D_32A900[32] = D_3015A0[30].handler;
-    D_32A900[33] = D_3015A0[31].handler;
-    D_32A900[34] = D_3015A0[32].handler;
-    D_32A900[35] = D_3015A0[33].handler;
-    D_32A900[36] = D_3015A0[34].handler;
-    D_32A900[37] = D_3015A0[35].handler;
-    D_32A900[38] = D_3015A0[36].handler;
-    D_32A900[39] = D_3015A0[37].handler;
-    D_32A900[40] = D_3015A0[38].handler;
-    D_32A900[41] = D_3015A0[39].handler;
-    D_32A900[42] = D_3015A0[40].handler;
-    D_32A900[43] = D_3015A0[41].handler;
-    D_32A900[44] = D_3015A0[42].handler;
-    D_32A900[45] = D_3015A0[43].handler;
-    D_32A900[46] = D_3015A0[44].handler;
-    D_32A900[47] = D_3015A0[45].handler;
-    D_32A900[48] = D_3015A0[46].handler;
-    D_32A900[49] = D_3015A0[47].handler;
-    D_32A900[50] = D_3015A0[48].handler;
-    D_32A900[51] = D_3015A0[49].handler;
-    D_32A900[52] = D_3015A0[50].handler;
-    D_32A900[53] = D_3015A0[51].handler;
-    D_32A900[54] = D_3015A0[52].handler;
-    D_32A900[55] = D_3015A0[53].handler;
-    D_32A900[56] = D_3015A0[54].handler;
-    D_32A900[57] = D_3015A0[55].handler;
-    D_32A900[58] = D_3015A0[56].handler;
-    D_32A900[59] = D_3015A0[57].handler;
-    D_32A900[60] = D_3015A0[58].handler;
-    D_32A900[61] = D_3015A0[59].handler;
-    D_32A900[62] = D_3015A0[60].handler;
-    D_32A900[63] = D_3015A0[61].handler;
-    D_32A900[64] = D_3015A0[62].handler;
-    D_32A900[65] = D_3015A0[63].handler;
-    D_32A900[66] = D_3015A0[64].handler;
-    D_32A900[67] = D_3015A0[65].handler;
-    D_32A900[68] = D_3015A0[66].handler;
-    D_32A900[69] = D_3015A0[67].handler;
-    D_32A900[70] = D_3015A0[68].handler;
-    D_32A900[71] = D_3015A0[69].handler;
-    D_32A900[72] = D_3015A0[70].handler;
-    D_32A900[73] = D_3015A0[71].handler;
-    D_32A900[74] = D_3015A0[72].handler;
-    D_32A900[75] = D_3015A0[73].handler;
-    D_32A900[76] = D_3015A0[74].handler;
-    D_32A900[77] = D_3015A0[75].handler;
-    D_32A900[78] = D_3015A0[76].handler;
-    D_32A900[79] = D_3015A0[77].handler;
-    D_32A900[80] = D_3015A0[78].handler;
-    D_32A900[81] = D_3015A0[79].handler;
-    D_32A900[82] = D_3015A0[80].handler;
-    D_32A900[83] = D_3015A0[81].handler;
-    D_32A900[84] = D_3015A0[82].handler;
-    D_32A900[85] = D_3015A0[83].handler;
-    D_32A900[86] = D_3015A0[84].handler;
-    D_32A900[87] = D_3015A0[85].handler;
-    D_32A900[88] = D_3015A0[86].handler;
-    D_32A900[89] = D_3015A0[87].handler;
-    D_32A900[90] = D_3015A0[88].handler;
-    D_32A900[91] = D_3015A0[89].handler;
-    D_32A900[92] = D_3015A0[90].handler;
-    D_32A900[94] = D_3015A0[91].handler;
-    D_32A900[95] = D_3015A0[92].handler;
-    D_32A900[96] = D_3015A0[93].handler;
-    D_32A900[97] = D_3015A0[94].handler;
-    D_32A900[98] = D_3015A0[95].handler;
-    D_32A900[99] = D_3015A0[96].handler;
-    D_32A900[100] = D_3015A0[97].handler;
-    D_32A900[101] = D_3015A0[98].handler;
-    D_32A900[102] = D_3015A0[99].handler;
-    D_32A900[103] = D_3015A0[100].handler;
-    D_32A900[104] = D_3015A0[101].handler;
-    D_32A900[105] = D_3015A0[102].handler;
-    D_32A900[106] = D_3015A0[103].handler;
-    D_32A900[107] = D_3015A0[104].handler;
-    D_32A900[108] = D_3015A0[105].handler;
-    D_32A900[109] = D_3015A0[106].handler;
-    D_32A900[110] = D_3015A0[107].handler;
-    D_32A900[111] = D_3015A0[108].handler;
-    D_32A900[112] = D_3015A0[109].handler;
-    D_32A900[113] = D_3015A0[110].handler;
-    D_32A900[114] = D_3015A0[111].handler;
-    D_32A900[115] = D_3015A0[112].handler;
-    D_32A900[116] = D_3015A0[113].handler;
-    D_32A900[117] = D_3015A0[114].handler;
-    D_32A900[118] = D_3015A0[115].handler;
-    D_32A900[119] = D_3015A0[116].handler;
-    D_32A900[120] = D_3015A0[117].handler;
-    D_32A900[121] = D_3015A0[118].handler;
-    D_32A900[122] = D_3015A0[119].handler;
-    D_32A900[123] = D_3015A0[120].handler;
-    D_32A900[124] = D_3015A0[121].handler;
-    D_32A900[125] = D_3015A0[122].handler;
-    D_32A900[126] = D_3015A0[123].handler;
-    D_32A900[127] = D_3015A0[124].handler;
-    D_32A900[128] = D_3015A0[125].handler;
-    D_32A900[129] = D_3015A0[126].handler;
-    D_32A900[131] = D_3015A0[127].handler;
-    D_32A900[132] = D_3015A0[128].handler;
-    D_32A900[133] = D_3015A0[129].handler;
-    D_32A900[134] = D_3015A0[130].handler;
-    D_32A900[135] = D_3015A0[131].handler;
-    D_32A900[136] = D_3015A0[132].handler;
-    D_32A900[137] = D_3015A0[133].handler;
-    D_32A900[138] = D_3015A0[134].handler;
-    D_32A900[139] = D_3015A0[135].handler;
-    D_32A900[140] = D_3015A0[136].handler;
-    D_32A900[141] = D_3015A0[137].handler;
-    D_32A900[142] = D_3015A0[138].handler;
-    D_32A900[143] = D_3015A0[139].handler;
-    D_32A900[144] = D_3015A0[140].handler;
-    D_32A900[145] = D_3015A0[141].handler;
-    D_32A900[146] = D_3015A0[142].handler;
-    D_32A900[147] = D_3015A0[143].handler;
-    D_32A900[148] = D_3015A0[144].handler;
-    D_32A900[149] = D_3015A0[145].handler;
-    D_32A900[150] = D_3015A0[146].handler;
-    D_32A900[151] = D_3015A0[147].handler;
-    D_32A900[152] = D_3015A0[148].handler;
-    D_32A900[153] = D_3015A0[149].handler;
-    D_32A900[154] = D_3015A0[150].handler;
-    D_32A900[155] = D_3015A0[151].handler;
-    D_32A900[156] = D_3015A0[152].handler;
-    D_32A900[157] = D_3015A0[153].handler;
-    D_32A900[158] = D_3015A0[154].handler;
-    D_32A900[159] = D_3015A0[155].handler;
-    D_32A900[160] = D_3015A0[156].handler;
-    D_32A900[161] = D_3015A0[157].handler;
-    D_32A900[162] = D_3015A0[158].handler;
-    D_32A900[163] = D_3015A0[159].handler;
-    D_32A900[164] = D_3015A0[160].handler;
-    D_32A900[165] = D_3015A0[161].handler;
-    D_32A900[166] = D_3015A0[162].handler;
-    D_32A900[167] = D_3015A0[163].handler;
-    D_32A900[168] = D_3015A0[164].handler;
-    D_32A900[169] = D_3015A0[165].handler;
-    D_32A900[170] = D_3015A0[166].handler;
-    D_32A900[171] = D_3015A0[167].handler;
-    D_32A900[172] = D_3015A0[168].handler;
-    D_32A900[173] = D_3015A0[169].handler;
-    D_32A900[174] = D_3015A0[170].handler;
-    D_32A900[175] = D_3015A0[171].handler;
-    D_32A900[177] = D_3015A0[172].handler;
-    D_32A900[178] = D_3015A0[173].handler;
-    D_32A900[179] = D_3015A0[174].handler;
-    D_32A900[180] = D_3015A0[175].handler;
-    D_32A900[181] = D_3015A0[176].handler;
-    D_32A900[182] = D_3015A0[177].handler;
-    D_32A900[183] = D_3015A0[178].handler;
-    D_32A900[184] = D_3015A0[179].handler;
-    D_32A900[185] = D_3015A0[180].handler;
-    D_32A900[186] = D_3015A0[181].handler;
-    D_32A900[187] = D_3015A0[182].handler;
-    D_32A900[188] = D_3015A0[183].handler;
-    D_32A900[189] = D_3015A0[184].handler;
-    D_32A900[190] = D_3015A0[185].handler;
-    D_32A900[191] = D_3015A0[186].handler;
-    D_32A900[192] = D_3015A0[187].handler;
-    D_32A900[193] = D_3015A0[188].handler;
-    D_32A900[194] = D_3015A0[189].handler;
-    D_32A900[195] = D_3015A0[190].handler;
-    D_32A900[196] = D_3015A0[191].handler;
-    D_32A900[197] = D_3015A0[192].handler;
-    D_32A900[198] = D_3015A0[193].handler;
-    D_32A900[199] = D_3015A0[194].handler;
-    D_32A900[200] = D_3015A0[195].handler;
-    D_32A900[201] = D_3015A0[196].handler;
-    D_32A900[202] = D_3015A0[197].handler;
-    D_32A900[203] = D_3015A0[198].handler;
-    D_32A900[204] = D_3015A0[199].handler;
-    D_32A900[205] = D_3015A0[200].handler;
-    D_32A900[206] = D_3015A0[201].handler;
-    D_32A900[207] = D_3015A0[202].handler;
-    D_32A900[208] = D_3015A0[203].handler;
-    D_32A900[209] = D_3015A0[204].handler;
-    D_32A900[210] = D_3015A0[205].handler;
-    D_32A900[211] = D_3015A0[206].handler;
-    D_32A900[212] = D_3015A0[207].handler;
-    D_32A900[213] = D_3015A0[208].handler;
-    D_32A900[214] = D_3015A0[209].handler;
-    D_32A900[215] = D_3015A0[210].handler;
-    D_32A900[216] = D_3015A0[211].handler;
-    D_32A900[217] = D_3015A0[212].handler;
-    D_32A900[218] = D_3015A0[213].handler;
-    D_32A900[219] = D_3015A0[214].handler;
-    D_32A900[220] = D_3015A0[215].handler;
-    D_32A900[221] = D_3015A0[216].handler;
-    D_32A900[222] = D_3015A0[217].handler;
-    D_32A900[223] = D_3015A0[218].handler;
-    D_32A900[224] = D_3015A0[219].handler;
-    D_32A900[225] = D_3015A0[220].handler;
-    D_32A900[226] = D_3015A0[221].handler;
-    D_32A900[227] = D_3015A0[222].handler;
-    D_32A900[228] = D_3015A0[223].handler;
-    D_32A900[229] = D_3015A0[224].handler;
-    D_32A900[230] = D_3015A0[225].handler;
-    D_32A900[231] = D_3015A0[226].handler;
-    D_32A900[232] = D_3015A0[227].handler;
-    D_32A900[233] = D_3015A0[228].handler;
-    D_32A900[234] = D_3015A0[229].handler;
-    D_32A900[235] = D_3015A0[230].handler;
-    D_32A900[236] = D_3015A0[231].handler;
-    D_32A900[237] = D_3015A0[232].handler;
-    D_32A900[238] = D_3015A0[233].handler;
-    D_32A900[239] = D_3015A0[234].handler;
-    D_32A900[240] = D_3015A0[235].handler;
-    D_32A900[241] = D_3015A0[236].handler;
-    D_32A900[242] = D_3015A0[237].handler;
-    D_32A900[243] = D_3015A0[238].handler;
-    D_32A900[244] = D_3015A0[239].handler;
-    D_32A900[245] = D_3015A0[240].handler;
-    D_32A900[246] = D_3015A0[241].handler;
-    D_32A900[247] = D_3015A0[242].handler;
-    D_32A900[248] = D_3015A0[243].handler;
-    D_32A900[249] = D_3015A0[244].handler;
-    D_32A900[250] = D_3015A0[245].handler;
-    D_32A900[251] = D_3015A0[246].handler;
-    D_32A900[252] = D_3015A0[247].handler;
+    g_script_handlers[0] = g_script_handler_constants[0].handler;
+    g_script_handlers[1] = g_script_handler_constants[1].handler;
+    g_script_handlers[2] = g_script_handler_constants[2].handler;
+    g_script_handlers[3] = g_script_handler_constants[3].handler;
+    g_script_handlers[4] = g_script_handler_constants[4].handler;
+    g_script_handlers[5] = g_script_handler_constants[5].handler;
+    g_script_handlers[6] = g_script_handler_constants[6].handler;
+    g_script_handlers[7] = g_script_handler_constants[7].handler;
+    g_script_handlers[9] = g_script_handler_constants[8].handler;
+    g_script_handlers[10] = g_script_handler_constants[9].handler;
+    g_script_handlers[11] = g_script_handler_constants[10].handler;
+    g_script_handlers[12] = g_script_handler_constants[11].handler;
+    g_script_handlers[13] = g_script_handler_constants[12].handler;
+    g_script_handlers[14] = g_script_handler_constants[13].handler;
+    g_script_handlers[16] = g_script_handler_constants[14].handler;
+    g_script_handlers[17] = g_script_handler_constants[15].handler;
+    g_script_handlers[18] = g_script_handler_constants[16].handler;
+    g_script_handlers[19] = g_script_handler_constants[17].handler;
+    g_script_handlers[20] = g_script_handler_constants[18].handler;
+    g_script_handlers[21] = g_script_handler_constants[19].handler;
+    g_script_handlers[22] = g_script_handler_constants[20].handler;
+    g_script_handlers[23] = g_script_handler_constants[21].handler;
+    g_script_handlers[24] = g_script_handler_constants[22].handler;
+    g_script_handlers[25] = g_script_handler_constants[23].handler;
+    g_script_handlers[26] = g_script_handler_constants[24].handler;
+    g_script_handlers[27] = g_script_handler_constants[25].handler;
+    g_script_handlers[28] = g_script_handler_constants[26].handler;
+    g_script_handlers[29] = g_script_handler_constants[27].handler;
+    g_script_handlers[30] = g_script_handler_constants[28].handler;
+    g_script_handlers[31] = g_script_handler_constants[29].handler;
+    g_script_handlers[32] = g_script_handler_constants[30].handler;
+    g_script_handlers[33] = g_script_handler_constants[31].handler;
+    g_script_handlers[34] = g_script_handler_constants[32].handler;
+    g_script_handlers[35] = g_script_handler_constants[33].handler;
+    g_script_handlers[36] = g_script_handler_constants[34].handler;
+    g_script_handlers[37] = g_script_handler_constants[35].handler;
+    g_script_handlers[38] = g_script_handler_constants[36].handler;
+    g_script_handlers[39] = g_script_handler_constants[37].handler;
+    g_script_handlers[40] = g_script_handler_constants[38].handler;
+    g_script_handlers[41] = g_script_handler_constants[39].handler;
+    g_script_handlers[42] = g_script_handler_constants[40].handler;
+    g_script_handlers[43] = g_script_handler_constants[41].handler;
+    g_script_handlers[44] = g_script_handler_constants[42].handler;
+    g_script_handlers[45] = g_script_handler_constants[43].handler;
+    g_script_handlers[46] = g_script_handler_constants[44].handler;
+    g_script_handlers[47] = g_script_handler_constants[45].handler;
+    g_script_handlers[48] = g_script_handler_constants[46].handler;
+    g_script_handlers[49] = g_script_handler_constants[47].handler;
+    g_script_handlers[50] = g_script_handler_constants[48].handler;
+    g_script_handlers[51] = g_script_handler_constants[49].handler;
+    g_script_handlers[52] = g_script_handler_constants[50].handler;
+    g_script_handlers[53] = g_script_handler_constants[51].handler;
+    g_script_handlers[54] = g_script_handler_constants[52].handler;
+    g_script_handlers[55] = g_script_handler_constants[53].handler;
+    g_script_handlers[56] = g_script_handler_constants[54].handler;
+    g_script_handlers[57] = g_script_handler_constants[55].handler;
+    g_script_handlers[58] = g_script_handler_constants[56].handler;
+    g_script_handlers[59] = g_script_handler_constants[57].handler;
+    g_script_handlers[60] = g_script_handler_constants[58].handler;
+    g_script_handlers[61] = g_script_handler_constants[59].handler;
+    g_script_handlers[62] = g_script_handler_constants[60].handler;
+    g_script_handlers[63] = g_script_handler_constants[61].handler;
+    g_script_handlers[64] = g_script_handler_constants[62].handler;
+    g_script_handlers[65] = g_script_handler_constants[63].handler;
+    g_script_handlers[66] = g_script_handler_constants[64].handler;
+    g_script_handlers[67] = g_script_handler_constants[65].handler;
+    g_script_handlers[68] = g_script_handler_constants[66].handler;
+    g_script_handlers[69] = g_script_handler_constants[67].handler;
+    g_script_handlers[70] = g_script_handler_constants[68].handler;
+    g_script_handlers[71] = g_script_handler_constants[69].handler;
+    g_script_handlers[72] = g_script_handler_constants[70].handler;
+    g_script_handlers[73] = g_script_handler_constants[71].handler;
+    g_script_handlers[74] = g_script_handler_constants[72].handler;
+    g_script_handlers[75] = g_script_handler_constants[73].handler;
+    g_script_handlers[76] = g_script_handler_constants[74].handler;
+    g_script_handlers[77] = g_script_handler_constants[75].handler;
+    g_script_handlers[78] = g_script_handler_constants[76].handler;
+    g_script_handlers[79] = g_script_handler_constants[77].handler;
+    g_script_handlers[80] = g_script_handler_constants[78].handler;
+    g_script_handlers[81] = g_script_handler_constants[79].handler;
+    g_script_handlers[82] = g_script_handler_constants[80].handler;
+    g_script_handlers[83] = g_script_handler_constants[81].handler;
+    g_script_handlers[84] = g_script_handler_constants[82].handler;
+    g_script_handlers[85] = g_script_handler_constants[83].handler;
+    g_script_handlers[86] = g_script_handler_constants[84].handler;
+    g_script_handlers[87] = g_script_handler_constants[85].handler;
+    g_script_handlers[88] = g_script_handler_constants[86].handler;
+    g_script_handlers[89] = g_script_handler_constants[87].handler;
+    g_script_handlers[90] = g_script_handler_constants[88].handler;
+    g_script_handlers[91] = g_script_handler_constants[89].handler;
+    g_script_handlers[92] = g_script_handler_constants[90].handler;
+    g_script_handlers[94] = g_script_handler_constants[91].handler;
+    g_script_handlers[95] = g_script_handler_constants[92].handler;
+    g_script_handlers[96] = g_script_handler_constants[93].handler;
+    g_script_handlers[97] = g_script_handler_constants[94].handler;
+    g_script_handlers[98] = g_script_handler_constants[95].handler;
+    g_script_handlers[99] = g_script_handler_constants[96].handler;
+    g_script_handlers[100] = g_script_handler_constants[97].handler;
+    g_script_handlers[101] = g_script_handler_constants[98].handler;
+    g_script_handlers[102] = g_script_handler_constants[99].handler;
+    g_script_handlers[103] = g_script_handler_constants[100].handler;
+    g_script_handlers[104] = g_script_handler_constants[101].handler;
+    g_script_handlers[105] = g_script_handler_constants[102].handler;
+    g_script_handlers[106] = g_script_handler_constants[103].handler;
+    g_script_handlers[107] = g_script_handler_constants[104].handler;
+    g_script_handlers[108] = g_script_handler_constants[105].handler;
+    g_script_handlers[109] = g_script_handler_constants[106].handler;
+    g_script_handlers[110] = g_script_handler_constants[107].handler;
+    g_script_handlers[111] = g_script_handler_constants[108].handler;
+    g_script_handlers[112] = g_script_handler_constants[109].handler;
+    g_script_handlers[113] = g_script_handler_constants[110].handler;
+    g_script_handlers[114] = g_script_handler_constants[111].handler;
+    g_script_handlers[115] = g_script_handler_constants[112].handler;
+    g_script_handlers[116] = g_script_handler_constants[113].handler;
+    g_script_handlers[117] = g_script_handler_constants[114].handler;
+    g_script_handlers[118] = g_script_handler_constants[115].handler;
+    g_script_handlers[119] = g_script_handler_constants[116].handler;
+    g_script_handlers[120] = g_script_handler_constants[117].handler;
+    g_script_handlers[121] = g_script_handler_constants[118].handler;
+    g_script_handlers[122] = g_script_handler_constants[119].handler;
+    g_script_handlers[123] = g_script_handler_constants[120].handler;
+    g_script_handlers[124] = g_script_handler_constants[121].handler;
+    g_script_handlers[125] = g_script_handler_constants[122].handler;
+    g_script_handlers[126] = g_script_handler_constants[123].handler;
+    g_script_handlers[127] = g_script_handler_constants[124].handler;
+    g_script_handlers[128] = g_script_handler_constants[125].handler;
+    g_script_handlers[129] = g_script_handler_constants[126].handler;
+    g_script_handlers[131] = g_script_handler_constants[127].handler;
+    g_script_handlers[132] = g_script_handler_constants[128].handler;
+    g_script_handlers[133] = g_script_handler_constants[129].handler;
+    g_script_handlers[134] = g_script_handler_constants[130].handler;
+    g_script_handlers[135] = g_script_handler_constants[131].handler;
+    g_script_handlers[136] = g_script_handler_constants[132].handler;
+    g_script_handlers[137] = g_script_handler_constants[133].handler;
+    g_script_handlers[138] = g_script_handler_constants[134].handler;
+    g_script_handlers[139] = g_script_handler_constants[135].handler;
+    g_script_handlers[140] = g_script_handler_constants[136].handler;
+    g_script_handlers[141] = g_script_handler_constants[137].handler;
+    g_script_handlers[142] = g_script_handler_constants[138].handler;
+    g_script_handlers[143] = g_script_handler_constants[139].handler;
+    g_script_handlers[144] = g_script_handler_constants[140].handler;
+    g_script_handlers[145] = g_script_handler_constants[141].handler;
+    g_script_handlers[146] = g_script_handler_constants[142].handler;
+    g_script_handlers[147] = g_script_handler_constants[143].handler;
+    g_script_handlers[148] = g_script_handler_constants[144].handler;
+    g_script_handlers[149] = g_script_handler_constants[145].handler;
+    g_script_handlers[150] = g_script_handler_constants[146].handler;
+    g_script_handlers[151] = g_script_handler_constants[147].handler;
+    g_script_handlers[152] = g_script_handler_constants[148].handler;
+    g_script_handlers[153] = g_script_handler_constants[149].handler;
+    g_script_handlers[154] = g_script_handler_constants[150].handler;
+    g_script_handlers[155] = g_script_handler_constants[151].handler;
+    g_script_handlers[156] = g_script_handler_constants[152].handler;
+    g_script_handlers[157] = g_script_handler_constants[153].handler;
+    g_script_handlers[158] = g_script_handler_constants[154].handler;
+    g_script_handlers[159] = g_script_handler_constants[155].handler;
+    g_script_handlers[160] = g_script_handler_constants[156].handler;
+    g_script_handlers[161] = g_script_handler_constants[157].handler;
+    g_script_handlers[162] = g_script_handler_constants[158].handler;
+    g_script_handlers[163] = g_script_handler_constants[159].handler;
+    g_script_handlers[164] = g_script_handler_constants[160].handler;
+    g_script_handlers[165] = g_script_handler_constants[161].handler;
+    g_script_handlers[166] = g_script_handler_constants[162].handler;
+    g_script_handlers[167] = g_script_handler_constants[163].handler;
+    g_script_handlers[168] = g_script_handler_constants[164].handler;
+    g_script_handlers[169] = g_script_handler_constants[165].handler;
+    g_script_handlers[170] = g_script_handler_constants[166].handler;
+    g_script_handlers[171] = g_script_handler_constants[167].handler;
+    g_script_handlers[172] = g_script_handler_constants[168].handler;
+    g_script_handlers[173] = g_script_handler_constants[169].handler;
+    g_script_handlers[174] = g_script_handler_constants[170].handler;
+    g_script_handlers[175] = g_script_handler_constants[171].handler;
+    g_script_handlers[177] = g_script_handler_constants[172].handler;
+    g_script_handlers[178] = g_script_handler_constants[173].handler;
+    g_script_handlers[179] = g_script_handler_constants[174].handler;
+    g_script_handlers[180] = g_script_handler_constants[175].handler;
+    g_script_handlers[181] = g_script_handler_constants[176].handler;
+    g_script_handlers[182] = g_script_handler_constants[177].handler;
+    g_script_handlers[183] = g_script_handler_constants[178].handler;
+    g_script_handlers[184] = g_script_handler_constants[179].handler;
+    g_script_handlers[185] = g_script_handler_constants[180].handler;
+    g_script_handlers[186] = g_script_handler_constants[181].handler;
+    g_script_handlers[187] = g_script_handler_constants[182].handler;
+    g_script_handlers[188] = g_script_handler_constants[183].handler;
+    g_script_handlers[189] = g_script_handler_constants[184].handler;
+    g_script_handlers[190] = g_script_handler_constants[185].handler;
+    g_script_handlers[191] = g_script_handler_constants[186].handler;
+    g_script_handlers[192] = g_script_handler_constants[187].handler;
+    g_script_handlers[193] = g_script_handler_constants[188].handler;
+    g_script_handlers[194] = g_script_handler_constants[189].handler;
+    g_script_handlers[195] = g_script_handler_constants[190].handler;
+    g_script_handlers[196] = g_script_handler_constants[191].handler;
+    g_script_handlers[197] = g_script_handler_constants[192].handler;
+    g_script_handlers[198] = g_script_handler_constants[193].handler;
+    g_script_handlers[199] = g_script_handler_constants[194].handler;
+    g_script_handlers[200] = g_script_handler_constants[195].handler;
+    g_script_handlers[201] = g_script_handler_constants[196].handler;
+    g_script_handlers[202] = g_script_handler_constants[197].handler;
+    g_script_handlers[203] = g_script_handler_constants[198].handler;
+    g_script_handlers[204] = g_script_handler_constants[199].handler;
+    g_script_handlers[205] = g_script_handler_constants[200].handler;
+    g_script_handlers[206] = g_script_handler_constants[201].handler;
+    g_script_handlers[207] = g_script_handler_constants[202].handler;
+    g_script_handlers[208] = g_script_handler_constants[203].handler;
+    g_script_handlers[209] = g_script_handler_constants[204].handler;
+    g_script_handlers[210] = g_script_handler_constants[205].handler;
+    g_script_handlers[211] = g_script_handler_constants[206].handler;
+    g_script_handlers[212] = g_script_handler_constants[207].handler;
+    g_script_handlers[213] = g_script_handler_constants[208].handler;
+    g_script_handlers[214] = g_script_handler_constants[209].handler;
+    g_script_handlers[215] = g_script_handler_constants[210].handler;
+    g_script_handlers[216] = g_script_handler_constants[211].handler;
+    g_script_handlers[217] = g_script_handler_constants[212].handler;
+    g_script_handlers[218] = g_script_handler_constants[213].handler;
+    g_script_handlers[219] = g_script_handler_constants[214].handler;
+    g_script_handlers[220] = g_script_handler_constants[215].handler;
+    g_script_handlers[221] = g_script_handler_constants[216].handler;
+    g_script_handlers[222] = g_script_handler_constants[217].handler;
+    g_script_handlers[223] = g_script_handler_constants[218].handler;
+    g_script_handlers[224] = g_script_handler_constants[219].handler;
+    g_script_handlers[225] = g_script_handler_constants[220].handler;
+    g_script_handlers[226] = g_script_handler_constants[221].handler;
+    g_script_handlers[227] = g_script_handler_constants[222].handler;
+    g_script_handlers[228] = g_script_handler_constants[223].handler;
+    g_script_handlers[229] = g_script_handler_constants[224].handler;
+    g_script_handlers[230] = g_script_handler_constants[225].handler;
+    g_script_handlers[231] = g_script_handler_constants[226].handler;
+    g_script_handlers[232] = g_script_handler_constants[227].handler;
+    g_script_handlers[233] = g_script_handler_constants[228].handler;
+    g_script_handlers[234] = g_script_handler_constants[229].handler;
+    g_script_handlers[235] = g_script_handler_constants[230].handler;
+    g_script_handlers[236] = g_script_handler_constants[231].handler;
+    g_script_handlers[237] = g_script_handler_constants[232].handler;
+    g_script_handlers[238] = g_script_handler_constants[233].handler;
+    g_script_handlers[239] = g_script_handler_constants[234].handler;
+    g_script_handlers[240] = g_script_handler_constants[235].handler;
+    g_script_handlers[241] = g_script_handler_constants[236].handler;
+    g_script_handlers[242] = g_script_handler_constants[237].handler;
+    g_script_handlers[243] = g_script_handler_constants[238].handler;
+    g_script_handlers[244] = g_script_handler_constants[239].handler;
+    g_script_handlers[245] = g_script_handler_constants[240].handler;
+    g_script_handlers[246] = g_script_handler_constants[241].handler;
+    g_script_handlers[247] = g_script_handler_constants[242].handler;
+    g_script_handlers[248] = g_script_handler_constants[243].handler;
+    g_script_handlers[249] = g_script_handler_constants[244].handler;
+    g_script_handlers[250] = g_script_handler_constants[245].handler;
+    g_script_handlers[251] = g_script_handler_constants[246].handler;
+    g_script_handlers[252] = g_script_handler_constants[247].handler;
 }
 
-extern "C" ResidentObject1B64F8* D_001B64F8;
-
-extern "C" s32 func_40C8F0(ResidentObject1B64F8* inventory, u16 item_type);
+extern LibGameState* g_game_state;
 
 /**
  * @brief Find an item type's record.
@@ -1558,9 +2509,9 @@ extern "C" s32 func_40C8F0(ResidentObject1B64F8* inventory, u16 item_type);
  * @param item_type Item type, 1 to 750.
  * @return The record, or null for an out-of-range type.
  */
-static inline ItemCreationCategoryRecord* item_type_record(ResidentObject1B64F8* state, u16 item_type)
+static inline ItemCreationCategoryRecord* item_type_record(LibGameState* state, u16 item_type)
 {
-    u8 valid = item_type > 0 && item_type < 751;
+    u8 valid = item_type > 0 && item_type <= ITEM_TYPE_COUNT;
 
     if (valid)
     {
@@ -1573,31 +2524,31 @@ static inline ItemCreationCategoryRecord* item_type_record(ResidentObject1B64F8*
 /**
  * @brief Set or clear one packed runtime flag.
  * @param values Runtime values holding the flags.
- * @param bit Flag index; 3072 and above are ignored.
+ * @param bit Flag index; RUNTIME_FLAG_COUNT and above are ignored.
  * @param value New flag state.
  */
 static inline void write_flag(FieldRuntimeValues* values, s32 bit, bool value)
 {
-    if (bit < 3072)
+    if (bit < RUNTIME_FLAG_COUNT)
     {
-        values->unk04[bit / 8] = (values->unk04[bit / 8] & ~(1 << (bit % 8))) | ((value != 0) << (bit % 8));
+        values->flags[bit / 8] = (values->flags[bit / 8] & ~(1 << (bit % 8))) | ((value != 0) << (bit % 8));
     }
 }
 
 /**
  * @brief Read one packed runtime flag.
  * @param values Runtime values holding the flags.
- * @param bit Flag index; 3072 and above read as clear.
+ * @param bit Flag index; RUNTIME_FLAG_COUNT and above read as clear.
  * @return One when the flag is set, otherwise zero.
  */
 static inline u8 read_flag(FieldRuntimeValues* values, s32 bit)
 {
-    if (bit >= 3072)
+    if (bit >= RUNTIME_FLAG_COUNT)
     {
         return 0;
     }
 
-    return (values->unk04[bit / 8] & (1 << (bit % 8))) != 0;
+    return (values->flags[bit / 8] & (1 << (bit % 8))) != 0;
 }
 
 /**
@@ -1605,12 +2556,11 @@ static inline u8 read_flag(FieldRuntimeValues* values, s32 bit)
  *
  * With bit 31 of first set, the rest of first numbers a flag after the first 1900: a positive second sets it, a
  * negative one clears it. Otherwise second items of type first are added (positive) or removed (negative).
- * @param object Script command receiver; unused.
  * @param first Flag number with bit 31 set, or item type.
  * @param second Signed change.
  * @return The flag's state, or the type's inventory count (-1 when an item can't be added).
  */
-s32 func_00217320(FieldScriptObject151D40* object, u32 first, u32 second)
+s32 FieldScript::game_flag_command(u32 first, u32 second)
 {
     FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
@@ -1621,14 +2571,14 @@ s32 func_00217320(FieldScriptObject151D40* object, u32 first, u32 second)
 
         if (count > 0)
         {
-            write_flag(values, index + 1900, true);
+            write_flag(values, index + GAME_COMMAND_FLAG_BASE, true);
         }
         else if (count < 0)
         {
-            write_flag(values, index + 1900, false);
+            write_flag(values, index + GAME_COMMAND_FLAG_BASE, false);
         }
 
-        return read_flag(values, index + 1900);
+        return read_flag(values, index + GAME_COMMAND_FLAG_BASE);
     }
 
     s32 count = second;
@@ -1639,7 +2589,7 @@ s32 func_00217320(FieldScriptObject151D40* object, u32 first, u32 second)
 
         for (s32 i = 0; i < count; i++)
         {
-            if (!(result = func_40CC70(D_001B64F8, first, 0, 0, 0, true)))
+            if (!(result = reinterpret_cast<LibGameState*>(g_game_state)->create_item(first, 0, 0, 0, true)))
             {
                 break;
             }
@@ -1654,45 +2604,50 @@ s32 func_00217320(FieldScriptObject151D40* object, u32 first, u32 second)
     {
         for (s32 i = 0; i > count; i--)
         {
-            func_40C8F0(D_001B64F8, first);
+            reinterpret_cast<LibGameState*>(g_game_state)->remove_unequipped_item(first);
         }
     }
 
-    return item_type_record(D_001B64F8, first)->inventory_count;
+    return item_type_record(g_game_state, first)->inventory_count;
 }
 
-FieldScriptRecord217590* func_00217590(FieldScriptObject151D40* object, s32 key)
+/**
+ * @brief Find a record in the script resource's sentinel-terminated table.
+ * @param key Record key to find, or -1 to return the first record.
+ * @return Matching record, or null when the table is absent or the key is missing.
+ */
+FieldScriptRecord* FieldScript::find_resource_record(s32 key)
 {
-    FieldScriptRecord217590* record;
+    FieldScriptRecord* record;
     u32 offset;
-    FieldScriptData217590* data;
+    FieldScriptData* data;
 
-    data = object->unk544;
-    offset = data->unk08;
+    data = static_cast<FieldScriptData*>(script_data);
+    offset = data->record_offset;
 
     if (offset == 0)
     {
         return 0;
     }
 
-    record = (FieldScriptRecord217590*)((u8*)data + offset);
+    record = (FieldScriptRecord*)((u8*)data + offset);
 
     if (key == -1)
     {
         return record;
     }
 
-    if (record->unk00 != -1)
+    if (record->key != -1)
     {
         do
         {
-            if (record->unk00 == key)
+            if (record->key == key)
             {
                 return record;
             }
 
             record++;
-        } while (record->unk00 != -1);
+        } while (record->key != -1);
     }
 
     return 0;
@@ -1700,101 +2655,99 @@ FieldScriptRecord217590* func_00217590(FieldScriptObject151D40* object, s32 key)
 
 /**
  * @brief Read a script variable word or a packed runtime flag.
- * @param object Script receiver containing local variable words.
- * @param key Encoded storage selector and index, or 0xFFFF for the current word.
+ * @param object Script holding the local variables.
+ * @param key Storage kind in the top nibble and index in the low 12 bits, or 0xFFFF for the result.
  * @return Stored word or normalized flag value; zero for an unknown selector.
  */
-static inline u32 read_script_value(FieldScriptObject151D40* object, s32 key)
+static inline u32 read_script_value(FieldScript* object, s32 key)
 {
     FieldRuntimeValues* values;
     s32 index;
 
-    if (key == 0xFFFF)
+    if (key == SCRIPT_KEY_RESULT)
     {
-        return object->unk424;
+        return object->result;
     }
 
     values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
-    switch (key & 0xF000)
+    switch (key & SCRIPT_KEY_KIND_MASK)
     {
-    case 0:
-        return object->unk428[key & 0xFFF];
-    case 0x1000:
-        return values->unk188[key & 0xFFF];
-    case 0x2000:
-    case 0x3000:
-    case 0x4000:
-        index = (key & 0xFFFF) - 0x2000;
-        return (values->unk04[index / 8] & (1 << (index % 8))) != 0;
-    case 0x5000:
-        index = key & 0xFFF;
-        return (values->flags_5000[index / 8] & (1 << (index % 8))) != 0;
+    case SCRIPT_KEY_LOCAL:
+        return object->variables[key & SCRIPT_KEY_INDEX_MASK];
+    case SCRIPT_KEY_GLOBAL:
+        return values->variables[key & SCRIPT_KEY_INDEX_MASK];
+    case SCRIPT_KEY_FLAG:
+    case SCRIPT_KEY_FLAG_PAGE_2:
+    case SCRIPT_KEY_FLAG_PAGE_3:
+        index = (key & 0xFFFF) - SCRIPT_KEY_FLAG;
+        return (values->flags[index / 8] & (1 << (index % 8))) != 0;
+    case SCRIPT_KEY_TEMPORARY_FLAGS:
+        index = key & SCRIPT_KEY_INDEX_MASK;
+        return (values->temporary_flags[index / 8] & (1 << (index % 8))) != 0;
     default:
         return 0;
     }
 }
 
 /**
- * @brief Test the resident state for a key.
- * @param object Resident state receiver.
- * @param key Key tested after conversion to a halfword.
- * @return Nonzero when the key is set.
+ * @brief Test one of the script's packed runtime flags.
+ * @param script Field script.
+ * @param key Flag number; only its low halfword is used.
+ * @return Nonzero when the flag is set.
  */
-s32 func_00217600(ResidentContextObject38* object, s32 key)
+s32 test_script_flag(FieldScript* script, s32 key)
 {
-    FieldScriptObject151D40* script = (FieldScriptObject151D40*)object;
-    return read_script_value(script, (u16)key + 0x2000) != 0;
+    return read_script_value(script, (u16)key + SCRIPT_KEY_FLAG) != 0;
 }
 
 /**
  * @brief Write a script variable word or packed runtime flag.
- * @param object Script receiver containing local variable words.
- * @param key Encoded storage selector and index, or 0xFFFF for the current word.
+ * @param key Storage kind in the top nibble and index in the low 12 bits, or 0xFFFF for the result.
  * @param value Value to write; packed flags use its truth value.
  */
-void func_00217780(FieldScriptObject151D40* object, s32 key, u32 value)
+void FieldScript::write_script_variable(s32 key, u32 value)
 {
     FieldRuntimeValues* values;
     s32 index;
     s32 flag;
 
-    if (key == 0xFFFF)
+    if (key == SCRIPT_KEY_RESULT)
     {
-        object->unk424 = value;
+        result = value;
         return;
     }
 
     values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
-    switch (key & 0xF000)
+    switch (key & SCRIPT_KEY_KIND_MASK)
     {
-    case 0:
-        object->unk428[key & 0xFFF] = value;
+    case SCRIPT_KEY_LOCAL:
+        variables[key & SCRIPT_KEY_INDEX_MASK] = value;
         break;
-    case 0x1000:
-        values->unk188[key & 0xFFF] = value;
+    case SCRIPT_KEY_GLOBAL:
+        values->variables[key & SCRIPT_KEY_INDEX_MASK] = value;
         break;
-    case 0x2000:
-    case 0x3000:
-    case 0x4000:
-        index = (key & 0xFFFF) - 0x2000;
-        values->unk04[index / 8] = (values->unk04[index / 8] & ~(1 << (index % 8))) | ((value != 0) << (index % 8));
+    case SCRIPT_KEY_FLAG:
+    case SCRIPT_KEY_FLAG_PAGE_2:
+    case SCRIPT_KEY_FLAG_PAGE_3:
+        index = (key & 0xFFFF) - SCRIPT_KEY_FLAG;
+        values->flags[index / 8] = (values->flags[index / 8] & ~(1 << (index % 8))) | ((value != 0) << (index % 8));
         break;
-    case 0x5000:
-        flag = key & 0xFFF;
-        values->flags_5000[flag / 8] = (values->flags_5000[flag / 8] & ~(1 << (flag % 8))) | ((value != 0) << (flag % 8));
+    case SCRIPT_KEY_TEMPORARY_FLAGS:
+        flag = key & SCRIPT_KEY_INDEX_MASK;
+        values->temporary_flags[flag / 8] = (values->temporary_flags[flag / 8] & ~(1 << (flag % 8))) | ((value != 0) << (flag % 8));
         break;
     }
 }
 
 /**
  * @brief Read a script variable word or a packed runtime flag.
- * @param object Script receiver containing local variable words.
- * @param key Encoded storage selector and index, or 0xFFFF for the current word.
+ * @param object Script holding the local variables.
+ * @param key Storage kind in the top nibble and index in the low 12 bits, or 0xFFFF for the result.
  * @return Stored word or normalized flag value; zero for an unknown selector.
  */
-u32 func_00217920(FieldScriptObject151D40* object, s32 key)
+u32 read_script_variable(FieldScript* object, s32 key)
 {
     return read_script_value(object, key);
 }
@@ -1805,9 +2758,9 @@ u32 func_00217920(FieldScriptObject151D40* object, s32 key)
  * @param key Key stored in the object.
  * @return The object, or null when none has the key.
  */
-FieldClass1507A0* func_00217A90(FieldClass151D40* script, s32 key)
+FieldScriptAttachment* find_attached_object(FieldScript* script, s32 key)
 {
-    LibListSentinel* node = &script->FieldClass1502A0::sentinel;
+    LibListSentinel* node = &script->FieldUpdateList::sentinel;
     LibListSentinel* head = node;
 
     for (;;)
@@ -1816,7 +2769,7 @@ FieldClass1507A0* func_00217A90(FieldClass151D40* script, s32 key)
 
         if (head != node)
         {
-            if (key == reinterpret_cast<FieldClass1507A0*>(node)->unk18)
+            if (key == reinterpret_cast<FieldScriptAttachment*>(node)->key)
             {
                 break;
             }
@@ -1828,127 +2781,130 @@ FieldClass1507A0* func_00217A90(FieldClass151D40* script, s32 key)
         break;
     }
 
-    return reinterpret_cast<FieldClass1507A0*>(node);
+    return reinterpret_cast<FieldScriptAttachment*>(node);
 }
 
 /**
  * @brief Destroy the script's attachments and its special attachment.
  * @param script Script context.
  */
-static inline void release_attachments(FieldClass151D40* script)
+static inline void release_attachments(FieldScript* script)
 {
     for (s32 i = 0; i < 16; i++)
     {
-        if (script->attachments[i])
+        if (script->windows[i])
         {
-            static_cast<LibContainer*>(script->attachments[i])->destroy();
-            script->attachments[i] = 0;
+            static_cast<LibContainer*>(script->windows[i])->destroy();
+            script->windows[i] = 0;
         }
     }
 
-    if (script->special)
+    if (script->choice_window)
     {
-        static_cast<LibContainer*>(script->special)->destroy();
-        script->special = 0;
+        static_cast<LibContainer*>(script->choice_window)->destroy();
+        script->choice_window = 0;
     }
 }
 
 /**
- * @brief Reset the script to new data: release its resource slot and attachments, take the data and load its
+ * @brief Reset the script to new data: release its resource slot and windows, take the data and load its
  *        resource slot, and unless kept, clear the script state.
- * @param first_data Script data; its second word is the offset of its resource data, zero for none.
- * @param second_data Fallback resource data.
- * @param mode Nonzero keeps the instruction index, the number and the stack.
+ * @param data Script data; its second word is the offset of its resource data, zero for none.
+ * @param fallback_resources Resource data loaded when the script data has none.
+ * @param keep_state Nonzero keeps the instruction index, the delay and the stack.
  */
-void FieldClass151D40::func_00217AD0(void* first_data, void* second_data, s32 mode)
+void FieldScript::load_script(void* data, void* fallback_resources, s32 keep_state)
 {
-    if (static_cast<s32>(unk550) > 0)
+    if (static_cast<s32>(resource_slot) > 0)
     {
-        lib_release_resource_slot(g_field_runtime, unk550);
-        unk550 = 0;
+        lib_release_resource_slot(g_field_runtime, resource_slot);
+        resource_slot = 0;
     }
 
     release_attachments(this);
-    func_001DD730();
+    release_nodes();
     script_data = 0;
-    unk54c = 0;
-    unk59d_0 = false;
-    unk59d_1 = false;
-    unk59d_2 = false;
+    this->fallback_resources = 0;
+    halted = false;
+    locked_messages = false;
+    invention_info_open = false;
 
-    if (second_data)
+    if (fallback_resources)
     {
-        unk54c = second_data;
-        unk59d_3 = 1;
+        this->fallback_resources = fallback_resources;
+        use_fallback_resources = 1;
     }
     else
     {
-        unk59d_3 = false;
+        use_fallback_resources = false;
     }
 
-    if (first_data)
+    if (data)
     {
-        script_data = first_data;
+        script_data = data;
 
-        if (script_data && static_cast<s32>(unk550) <= 0)
+        if (script_data && static_cast<s32>(resource_slot) <= 0)
         {
-            u32 offset = static_cast<u32*>(script_data)[1];
+            u32 offset = static_cast<FieldScriptData*>(script_data)->resource_offset;
 
             if (offset)
             {
-                unk550 = lib_load_resource_slot(g_field_runtime, static_cast<u8*>(script_data) + offset);
+                resource_slot = lib_load_resource_slot(g_field_runtime, static_cast<u8*>(script_data) + offset);
             }
-            else if (unk59d_3 && unk54c)
+            else if (use_fallback_resources && this->fallback_resources)
             {
-                unk550 = lib_load_resource_slot(g_field_runtime, unk54c);
+                resource_slot = lib_load_resource_slot(g_field_runtime, this->fallback_resources);
             }
         }
     }
 
-    if (!mode)
+    if (!keep_state)
     {
-        number = 0;
+        delay = 0;
         stack_depth = 0;
         instruction_index = 0;
-        unk4c8_0 = false;
-        unk420 = 0;
+        event_active = false;
+        active_packet = 0;
     }
 }
 
-void func_00217CE0(FieldObject217CE0* object, u8 value)
+/**
+ * @brief Turn drawing of every message window and of the choice window on or off.
+ * @param value Nonzero to draw them.
+ */
+void FieldScript::set_windows_drawn(u8 value)
 {
     s32 i;
 
     for (i = 0; i < 16; i++)
     {
-        FieldAttached217CE0* attached = object->slots[i];
+        FieldScriptMessageWindow* window = windows[i];
 
-        if (attached != 0)
+        if (window != 0)
         {
-            attached->flag = value;
+            window->draws_enabled = value;
         }
     }
 
-    if (object->special != 0)
+    if (choice_window != 0)
     {
-        object->special->flag = value;
+        choice_window->draws_enabled = value;
     }
 }
 
 /**
  * @brief Destroy the script's attachments and its special attachment.
- * @param script Script context.
  */
-void func_00217D20(FieldClass151D40* script)
+void FieldScript::destroy_attachments()
 {
-    release_attachments(script);
+    release_attachments(this);
 }
 
 /** @brief Destroy the attachments and the listed objects. */
-FieldClass151D40::~FieldClass151D40()
+FieldScript::~FieldScript()
 {
     release_attachments(this);
-    func_001DD730();
+    release_nodes();
 }
 
 /**
@@ -1965,23 +2921,23 @@ static inline void set_message_argument(u32 index, u32 value)
  * @brief Run the script's commands until one waits or a delay is running, then copy its variables to the message
  * arguments and update the node list.
  */
-void FieldClass151D40::update()
+void FieldScript::update()
 {
-    if (script_data && func_00201520())
+    if (script_data && can_run_scripts())
     {
         for (;;)
         {
-            if (number > 0.0f)
+            if (delay > 0.0f)
             {
-                number -= func_00201530();
+                delay -= current_scale();
                 break;
             }
 
-            unk59d_0 = false;
+            halted = false;
             current = reinterpret_cast<const u32*>(static_cast<u8*>(script_data) + instruction_index * 4 + 0x20);
             u32 word = *current++;
 
-            if ((this->*D_32A900[word >> 8])(word & 0xFF))
+            if ((this->*g_script_handlers[word >> 8])(word & 0xFF))
             {
                 instruction_index++;
                 instruction_index += (u8)word;

@@ -24,7 +24,7 @@ INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/mslgcc_00142A40", func_001430C
 
 INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/mslgcc_00142A40", func_001430D0);
 
-INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/mslgcc_00142A40", default_new_handler_guess__3stdFv);
+INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/mslgcc_00142A40", default_new_handler__3stdFv);
 
 INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/mslgcc_00142A40", func_00143170);
 
@@ -32,7 +32,7 @@ INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/mslgcc_00142A40", func_001431D
 
 INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/mslgcc_00142A40", __nw__FUi);
 
-INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/mslgcc_00142A40", __throw_catch_compare_guess);
+INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/mslgcc_00142A40", __throw_catch_compare);
 
 INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/mslgcc_00142A40", func_00143510);
 

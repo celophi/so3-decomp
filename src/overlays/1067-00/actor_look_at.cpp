@@ -1,6 +1,8 @@
 #include "include_asm.h"
+#include "overlays/lib/texture_scroll_channel.h"
 #include "overlays/1067-00/foot_placement.h"
 #include "overlays/lib/animation.h"
+#include "overlays/1067-00/field_camera.h"
 #include "overlays/lib/model.h"
 #include "overlays/lib/transform.h"
 #include "overlays/lib/vector_inlines.h"
@@ -10,6 +12,30 @@
 #include "overlays/lib/heap_probe.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/lib/animation_channels.h"
+
+enum LookAtFlags
+{
+    LOOK_AT_USE_SPINE = 0x1,
+    LOOK_AT_CAMERA = 0x2,
+    LOOK_AT_OBJECT = 0x4
+};
+
+enum LookAtModes
+{
+    LOOK_AT_OFF = 0,
+    LOOK_AT_KIND_MASK = 0xF
+};
+
+enum LookAtGestures
+{
+    LOOK_GESTURE_SHAKE = 1,
+    LOOK_GESTURE_NOD = 2
+};
+
+enum
+{
+    EYE_CELLS_PER_ROW = 3
+};
 
 /**
  * @brief Measure the vector's xyz length.
@@ -22,15 +48,6 @@ static inline float field_length(const FieldVec4B& v)
     vu0_length_xyz(&out, &v);
     return out.x;
 }
-
-/** Partial camera object at context offset 0x14 with two positions a look-at can follow. */
-struct FieldCameraVectors
-{
-    u8 unk00[0x40];
-    FieldVec4A unk40;
-    u8 unk50[0x210];
-    FieldVec4A unk260;
-};
 
 /**
  * @brief Measure the sideways angle of a direction, or zero when it points almost straight ahead.
@@ -75,16 +92,15 @@ static inline void field_mark_moved(LibTransform* transform)
 
 /**
  * @brief Turn the actor's head (and spine) toward the look-at target, adding any nod or shake gesture.
- * @param look Look-at helper to update.
  */
-void func_0028E890(FieldLookAt588* look)
+void FieldLookAtState::turn_head()
 {
-    if (!look->head)
+    if (!this->head)
     {
         return;
     }
 
-    if (!look->actor->func_00204420())
+    if (!actor->is_active())
     {
         return;
     }
@@ -95,52 +111,52 @@ void func_0028E890(FieldLookAt588* look)
     }
 
     bool active = 1;
-    u8 kind = look->mode & 0xF;
-    u8 gesture = look->mode >> 4 & 0xF;
+    u8 kind = mode & LOOK_AT_KIND_MASK;
+    u8 gesture = mode >> 4 & 0xF;
     FieldVec4B target;
 
-    if (kind == 0)
+    if (kind == LOOK_AT_OFF)
     {
         active = 0;
     }
-    else if ((look->flags & 4) && look->unk40)
+    else if ((this->flags & LOOK_AT_OBJECT) && target_object)
     {
-        target.set(look->unk40->unk20);
-        target.y += look->unk68;
+        target.set(target_object->position);
+        target.y += target_height;
     }
-    else if (look->flags & 2)
+    else if (this->flags & LOOK_AT_CAMERA)
     {
-        FieldCameraVectors* camera = static_cast<FieldCameraVectors*>(g_field_context_ref->context->unk14);
+        FieldCamera* camera = g_field_context_ref->context->camera;
 
-        if (look->index == 0)
+        if (index == 0)
         {
-            target.set(camera->unk40);
+            target.set(camera->motion.current_position);
         }
         else
         {
-            target.set(camera->unk260);
+            target.set(camera->focus.current_position);
         }
     }
     else
     {
-        FieldFlaggedListObject* object =
-            func_001DEE30(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), look->index, -1);
+        FieldObject* object =
+            g_field_context_ref->context->object_manager->find_object_by_id(index, -1);
 
         if (!object)
         {
             active = 0;
         }
-        else if (object->unk78 & 8)
+        else if (object->type_flags & FIELD_TYPE_CHARACTER)
         {
-            FieldClass15B270* other = reinterpret_cast<FieldClass15B270*>(object);
+            FieldCharacterActor* character = static_cast<FieldCharacterActor*>(object);
 
-            if (!func_00232710(reinterpret_cast<FieldObject32710*>(other)))
+            if (!get_look_at_head(character))
             {
                 active = 0;
             }
             else
             {
-                other = reinterpret_cast<FieldClass15B270*>(func_00232710(reinterpret_cast<FieldObject32710*>(other)));
+                FieldExtraMatrixTransform* other = get_look_at_head(character);
 
                 if (other->matrix_ready)
                 {
@@ -152,81 +168,81 @@ void func_0028E890(FieldLookAt588* look)
         }
         else
         {
-            target.set(reinterpret_cast<FieldClass150F90*>(object)->unk20);
+            target.set(reinterpret_cast<FieldObject*>(object)->position);
         }
     }
 
     FieldVec4B offset(0.0f, 0.0f, 0.0f, 1.0f);
-    float step = look->unk64 * field_ticks();
+    float step = gesture_speed * field_ticks();
 
     switch (gesture)
     {
-    case 1:
-        if (look->unk58 < 50.0f)
+    case LOOK_GESTURE_SHAKE:
+        if (gesture_time < 50.0f)
         {
-            look->unk58 += step;
+            gesture_time += step;
         }
 
-        if (look->unk58 < 10.0f)
+        if (gesture_time < 10.0f)
         {
-            look->unk5c += step;
+            gesture_angle += step;
         }
-        else if (look->unk58 < 25.0f)
+        else if (gesture_time < 25.0f)
         {
-            look->unk5c -= 3.1f * step;
+            gesture_angle -= 3.1f * step;
         }
-        else if (look->unk58 < 40.0f)
+        else if (gesture_time < 40.0f)
         {
-            look->unk5c += 2.733f * step;
+            gesture_angle += 2.733f * step;
         }
         else
         {
-            look->unk5c = 0.0f;
-            look->mode &= 0xF;
+            gesture_angle = 0.0f;
+            mode &= LOOK_AT_KIND_MASK;
         }
 
-        offset.y += look->unk5c * field_ticks();
+        offset.y += gesture_angle * field_ticks();
         break;
 
-    case 2:
-        if (look->unk58 < 60.0f)
+    case LOOK_GESTURE_NOD:
+        if (gesture_time < 60.0f)
         {
-            look->unk58 += step;
+            gesture_time += step;
         }
 
-        if (look->unk58 < 10.0f || (look->unk58 >= 30.0f && look->unk58 < 50.0f))
+        if (gesture_time < 10.0f || (gesture_time >= 30.0f && gesture_time < 50.0f))
         {
-            if (!look->unk6e_1)
+            if (!nod_rising)
             {
-                look->unk6e_1 = 1;
-                look->unk6e_2 = 0;
+                nod_rising = 1;
+                nod_falling = 0;
             }
 
-            look->unk5c += 5.0f * step;
+            gesture_angle += 5.0f * step;
         }
-        else if (look->unk58 < 60.0f)
+        else if (gesture_time < 60.0f)
         {
-            if (!look->unk6e_2)
+            if (!nod_falling)
             {
-                look->unk6e_2 = 1;
-                look->unk6e_1 = 0;
+                nod_falling = 1;
+                nod_rising = 0;
             }
 
-            look->unk5c -= 5.0f * step;
+            gesture_angle -= 5.0f * step;
         }
         else
         {
-            look->unk5c = 0.0f;
-            look->mode &= 0xF;
+            gesture_angle = 0.0f;
+            mode &= LOOK_AT_KIND_MASK;
         }
 
-        offset.x += look->unk5c * field_ticks();
+        offset.x += gesture_angle * field_ticks();
         break;
     }
 
     LibMatrix44Value rotation;
     FieldVec4B quaternion;
-    lib_quaternion_from_euler(&quaternion, &FieldVec4B(look->unk30.x, 0.0f, look->unk30.z, 1.0f).x);
+    lib_quaternion_from_euler(&quaternion, &FieldVec4B(this->look_direction.x, 0.0f, this->look_direction.z, 1.0f).x);
     vu0_start_microprogram_720_vf5(&quaternion);
     matrix_row_vector(rotation, 3).x = 0.0f;
     matrix_row_vector(rotation, 3).y = 0.0f;
@@ -234,37 +250,37 @@ void func_0028E890(FieldLookAt588* look)
     matrix_row_vector(rotation, 3).w = 1.0f;
     vu0_wait_microprogram();
     vu0_store_rows_vf8_vf10(&rotation);
-    func_00433730(&rotation, &offset, &offset);
+    lib_transform_vector(&rotation, &offset, &offset);
     FieldVec4B goal(0.0f, 0.0f, 0.0f, 1.0f);
     FieldVec4B work;
 
     if (active)
     {
-        if (!look->head->matrix_ready)
+        if (!this->head->matrix_ready)
         {
-            look->head->update_transform_matrix();
+            this->head->update_transform_matrix();
         }
 
-        field_transform_translation(&work, look->head);
-        field_mark_moved(look->head);
+        field_transform_translation(&work, this->head);
+        field_mark_moved(this->head);
         target -= work;
         float distance = field_length(target);
 
-        if (!(distance <= look->unk50) || distance < 20.0f)
+        if (!(distance <= max_distance) || distance < 20.0f)
         {
             goal.z += 100.0f;
         }
         else
         {
-            LibMatrix44Value orientation = func_004CE930(reinterpret_cast<const FieldVec4B&>(look->actor->unk30));
+            LibMatrix44Value orientation = lib_quaternion_to_matrix(reinterpret_cast<const FieldVec4B&>(actor->rotation));
             vu0_start_microprogram_2d0_vf1_vf4(&orientation);
             vu0_wait_microprogram();
             vu0_store_vf1_vf4(&orientation);
-            func_00433730(&orientation, &target, &target);
+            lib_transform_vector(&orientation, &target, &target);
 
             if (target.z <= 0.0f)
             {
-                if (look->unk6e_0)
+                if (this->tracking)
                 {
                     // TODO: Taking the abs in place is the only form that keeps abs.s on the angle's own register;
                     // check whether this was a separate helper.
@@ -273,22 +289,22 @@ void func_0028E890(FieldLookAt588* look)
 
                     if (angle > 0.15f)
                     {
-                        look->unk6e_0 = 0;
+                        this->tracking = 0;
                     }
                 }
             }
-            else if (!look->unk6e_0)
+            else if (!this->tracking)
             {
                 float angle = field_side_angle(target);
                 angle = __s_abs(angle);
 
                 if (angle > 0.15f)
                 {
-                    look->unk6e_0 = 1;
+                    this->tracking = 1;
                 }
             }
 
-            if (look->unk6e_0)
+            if (this->tracking)
             {
                 if (kind == 2)
                 {
@@ -320,244 +336,241 @@ void func_0028E890(FieldLookAt588* look)
     else
     {
         goal.z += 100.0f;
-        look->unk6e_0 = 0;
+        this->tracking = 0;
     }
 
     FieldVec4B angles(goal);
-    func_004CF640(&goal.x);
-    work = goal - look->unk20;
-    work *= look->unk60 * (0.1f / field_length(work));
-    goal = look->unk20 + work;
-    look->unk30.set(goal);
+    lib_normalize4(&goal.x);
+    work = goal - this->look_angles;
+    work *= this->turn_speed * (0.1f / field_length(work));
+    goal = this->look_angles + work;
+    this->look_direction.set(goal);
     goal.z = 0.0f;
-    look->unk20.set(goal);
-    func_004CF640(&angles.x);
+    this->look_angles.set(goal);
+    lib_normalize4(&angles.x);
     angles *= 50.0f;
     angles += offset;
-    func_004CF640(&angles.x);
-    work = angles - look->unk10;
-    work *= look->unk60 * (0.1f / field_length(work));
-    angles = look->unk10 + work;
+    lib_normalize4(&angles.x);
+    work = angles - this->head_angles;
+    work *= this->turn_speed * (0.1f / field_length(work));
+    angles = this->head_angles + work;
     angles.z = 0.0f;
-    look->unk10.set(angles);
+    this->head_angles.set(angles);
 
-    if (!(look->flags & 1) || !look->spine)
+    if (!(this->flags & LOOK_AT_USE_SPINE) || !this->spine)
     {
-        func_002D68F0(look->head, &angles.x);
+        this->head->set_look_rotation(&angles.x);
 
-        if (look->spine)
+        if (this->spine)
         {
-            func_002D68F0(look->spine, &FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f).x);
+            this->spine->set_look_rotation(&FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f).x);
         }
     }
     else
     {
         FieldVec4B turn(angles);
         turn.x *= 0.9f;
-        func_002D68F0(look->head, &turn.x);
+        this->head->set_look_rotation(&turn.x);
         turn.set(goal);
         turn.y = 0.0f;
         turn.x *= 0.4f;
-        func_002D68F0(look->spine, &turn.x);
+        this->spine->set_look_rotation(&turn.x);
     }
 }
 
 /**
- * @brief Apply a packed mode, flags, and three floats to the look-at helper.
- * @param look Look-at helper to update.
- * @param index Selected index, or -1.
- * @param mode Mode byte; a low nibble of 0xF only replaces the high nibble.
- * @param flags Flag byte; a change in bit 0 clears the vector at offset 0x20.
- * @param x First float.
- * @param y Second float.
- * @param z Third float.
+ * @brief Set what the actor looks at and how: the target, the look kind and gesture, and the speeds.
+ * @param index Object ID to look at, or the camera position to use with the camera flag; -1 keeps the current one.
+ * @param mode Look kind in the low nibble and gesture in the high nibble; a kind of 0xF only starts the gesture.
+ * @param flags Look-at flags; switching the spine on or off resets the look angles.
+ * @param reach Farthest distance the actor turns to its target from.
+ * @param turn_rate Speed the head turns at.
+ * @param gesture_rate Speed of the nod or shake gesture.
  */
-void func_0028F5B0(FieldLookAt588* look, s32 index, u8 mode, u8 flags, float x, float y, float z)
+void FieldLookAtState::apply_look_at_settings(s32 index, u8 mode, u8 flags, float reach, float turn_rate,
+                                            float gesture_rate)
 {
-    if ((look->flags & 1) != (flags & 1))
+    if ((this->flags & LOOK_AT_USE_SPINE) != (flags & LOOK_AT_USE_SPINE))
     {
-        look->unk20.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
+        look_angles.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
     }
 
-    if ((mode & 0xF) != 0xF)
+    if ((mode & LOOK_AT_KIND_MASK) != LOOK_AT_KIND_MASK)
     {
-        look->mode = mode;
+        this->mode = mode;
 
         if (index >= 0)
         {
-            look->index = index;
+            this->index = index;
         }
     }
     else
     {
-        look->mode = (look->mode & 0xF) | (mode & 0xF0);
+        this->mode = (this->mode & LOOK_AT_KIND_MASK) | (mode & 0xF0);
     }
 
-    look->flags = flags;
-    look->unk50 = x;
-    look->unk58 = 0;
-    look->unk5c = 0;
-    look->unk60 = y;
-    look->unk64 = z;
-    look->unk6e_0 = 0;
-    look->unk6e_1 = 0;
-    look->unk6e_2 = 0;
+    this->flags = flags;
+    max_distance = reach;
+    gesture_time = 0;
+    gesture_angle = 0;
+    turn_speed = turn_rate;
+    gesture_speed = gesture_rate;
+    tracking = 0;
+    nod_rising = 0;
+    nod_falling = 0;
 }
 
-extern "C" const char D_31ADE8[];
-extern "C" const char D_31ADF8[];
-extern "C" const char D_31AE08[];
+extern const char g_look_head_bone_name[];
+extern const char g_look_spine_bone_name[];
+extern const char g_look_neck_bone_name[];
 
 /**
  * @brief Bind the look-at helper to an actor and find the actor's head and spine entries.
- * @param look Look-at helper.
  * @param actor Actor whose entries to find; falls back to the neck when there is no spine entry.
  */
-void func_0028F690(FieldLookAt588* look, FieldClass150EB0* actor)
+void FieldLookAtState::bind_to_actor(FieldAnimatedActor* actor)
 {
-    look->unk40 = 0;
-    look->actor = actor;
-    LibEntryManager* entries = static_cast<LibEntryManager*>(look->actor->unk7c);
-    look->head = static_cast<FieldClass15B270*>(lib_find_named_entry(entries, D_31ADE8));
-    look->spine = static_cast<FieldClass15B270*>(lib_find_named_entry(entries, D_31ADF8));
+    target_object = 0;
+    this->actor = actor;
+    LibEntryManager* entries = static_cast<LibEntryManager*>(this->actor->scene);
+    head = static_cast<FieldExtraMatrixTransform*>(lib_find_named_entry(entries, g_look_head_bone_name));
+    spine = static_cast<FieldExtraMatrixTransform*>(lib_find_named_entry(entries, g_look_spine_bone_name));
 
-    if (!look->spine)
+    if (!spine)
     {
-        look->spine = static_cast<FieldClass15B270*>(lib_find_named_entry(entries, D_31AE08));
+        spine = static_cast<FieldExtraMatrixTransform*>(lib_find_named_entry(entries, g_look_neck_bone_name));
     }
 }
 
 /**
  * @brief Move both coordinate pairs toward new goals over a number of frames, or apply them at once.
- * @param blend Blend state to update.
  * @param second_x Second pair's x goal.
  * @param second_y Second pair's y goal.
  * @param first_x First pair's x goal.
  * @param first_y First pair's y goal.
  * @param frames Frames to take, or zero to apply the goals at once.
  */
-void func_0028F710(FieldState28F8F0* blend, float second_x, float second_y, float first_x, float first_y, float frames)
+void FieldFaceBlendState::move_coordinates(float second_x, float second_y, float first_x, float first_y, float frames)
 {
-    blend->unk40[1].w = frames;
-    blend->unk40[0].w = frames;
-    blend->unk60[0].z = first_x;
-    blend->unk60[0].w = first_y;
-    blend->unk60[1].z = second_x;
-    blend->unk60[1].w = second_y;
+    coordinates[1].w = frames;
+    coordinates[0].w = frames;
+    coordinate_rates[0].z = first_x;
+    coordinate_rates[0].w = first_y;
+    coordinate_rates[1].z = second_x;
+    coordinate_rates[1].w = second_y;
 
     if (frames == 0.0f)
     {
-        blend->unk40[0].x = first_x;
-        blend->unk40[0].y = first_y;
-        blend->unk40[1].x = second_x;
-        blend->unk40[1].y = second_y;
+        coordinates[0].x = first_x;
+        coordinates[0].y = first_y;
+        coordinates[1].x = second_x;
+        coordinates[1].y = second_y;
 
-        if (blend->model)
+        if (this->model)
         {
             for (s32 i = 0; i < 2; i++)
             {
-                float x = blend->unk40[i].x;
-                LibModel* model = blend->model;
+                float x = coordinates[i].x;
+                LibModel* model = this->model;
 
                 if (i)
                 {
-                    *reinterpret_cast<float*>(&model->unk7c8[4]) = x;
+                    model->uv_offsets[4] = x;
                 }
                 else
                 {
-                    *reinterpret_cast<float*>(&model->unk7c8[2]) = x;
+                    model->uv_offsets[2] = x;
                 }
 
-                float y = blend->unk40[i].y;
-                model = blend->model;
+                float y = coordinates[i].y;
+                model = this->model;
 
                 if (i)
                 {
-                    *reinterpret_cast<float*>(&model->unk7c8[5]) = y;
+                    model->uv_offsets[5] = y;
                 }
                 else
                 {
-                    *reinterpret_cast<float*>(&model->unk7c8[3]) = y;
+                    model->uv_offsets[3] = y;
                 }
             }
         }
-        else if (blend->unk10)
+        else if (offset_node)
         {
-            FieldBlendTarget28F710* target = blend->unk10;
-            target->unk40 = blend->unk40[0];
+            FieldFaceOffsetNode* target = offset_node;
+            target->offset = coordinates[0];
 
-            if (target->unk40.x != 0.0f || target->unk40.y != 0.0f)
+            if (target->offset.x != 0.0f || target->offset.y != 0.0f)
             {
-                if (target->unk50 == 0)
+                if (target->hide_state == 0)
                 {
-                    if (target->unk18 != 1 && target->unk10)
+                    if (target->shown != 1 && target->object)
                     {
-                        target->unk10->unk8d_1 = 1;
+                        target->object->keep_unloaded = 1;
                     }
 
-                    target->unk18 = 1;
-                    target->unk50 = 0;
+                    target->shown = 1;
+                    target->hide_state = 0;
                 }
             }
-            else if (target->unk18)
+            else if (target->shown)
             {
-                target->unk50 = 2;
+                target->hide_state = 2;
             }
         }
         else
         {
-            LibBlendSubTarget* first = blend->unk18;
+            LibTextureScrollChannel* first = first_pair_target;
 
             if (first)
             {
-                first->unk2f0 = first_x;
-                first->unk2f4 = first_y;
+                first->x_offset = first_x;
+                first->y_offset = first_y;
             }
 
-            LibBlendSubTarget* second = blend->unk14;
+            LibTextureScrollChannel* second = second_pair_target;
 
             if (second)
             {
-                second->unk2f0 = second_x;
-                second->unk2f4 = second_y;
+                second->x_offset = second_x;
+                second->y_offset = second_y;
             }
         }
     }
     else
     {
-        blend->unk60[0].x = (first_x - blend->unk40[0].x) / frames;
-        blend->unk60[0].y = (first_y - blend->unk40[0].y) / frames;
-        blend->unk60[1].x = (second_x - blend->unk40[1].x) / frames;
-        blend->unk60[1].y = (second_y - blend->unk40[1].y) / frames;
+        coordinate_rates[0].x = (first_x - coordinates[0].x) / frames;
+        coordinate_rates[0].y = (first_y - coordinates[0].y) / frames;
+        coordinate_rates[1].x = (second_x - coordinates[1].x) / frames;
+        coordinate_rates[1].y = (second_y - coordinates[1].y) / frames;
     }
 }
 
 /**
- * @brief Set the state's mode and rates.
- * @param blend State to update.
- * @param rate Rate, or zero for one.
- * @param target Target value.
- * @param mode New mode byte.
+ * @brief Set the eye mode: open, closed, held at a weight, or blinking (modes 1 to 7, more often the higher).
+ * @param rate Speed the eyelid moves at, or zero for one.
+ * @param target Eyelid weight (and cell) the manual mode holds.
+ * @param mode New eye mode.
  */
-void func_0028F8F0(FieldState28F8F0* blend, float rate, float target, s32 mode)
+void FieldFaceBlendState::set_mode_and_rates(float rate, float target, s32 mode)
 {
-    blend->unk28 = rate == 0.0f ? 1.0f : rate;
-    blend->unk2c = target;
+    blink_rate = rate == 0.0f ? 1.0f : rate;
+    eyelid_goal = target;
 
-    if (blend->mode == 9)
+    if (this->mode == EYE_MODE_MANUAL)
     {
-        blend->unk24 = -blend->unk30;
+        blink_timer = -eyelid_weight;
     }
 
-    if (blend->mode != 9 || mode != 8)
+    if (this->mode != EYE_MODE_MANUAL || mode != EYE_MODE_CLOSED)
     {
-        if (mode == 0 || mode >= 8)
+        if (mode == EYE_MODE_OPEN || mode >= EYE_MODE_CLOSED)
         {
-            blend->unk24 = 0.0f;
+            blink_timer = 0.0f;
         }
     }
 
-    blend->mode = mode;
+    this->mode = mode;
 }
 
 /**
@@ -566,209 +579,208 @@ void func_0028F8F0(FieldState28F8F0* blend, float rate, float target, s32 mode)
  * @param x Horizontal offset.
  * @param y Vertical offset.
  */
-static inline void field_set_offset(LibBlendSubTarget* target, s32 x, s32 y)
+static inline void field_set_offset(LibTextureScrollChannel* target, s32 x, s32 y)
 {
-    target->unk2f0 = x;
-    target->unk2f4 = y;
+    target->x_offset = x;
+    target->y_offset = y;
 }
 
 /**
  * @brief Advance the blend state by a frame: move both coordinate pairs and apply them, pass the stored value to the
  * child, run the blink weight and pick the eye cell.
- * @param blend Blend state to update.
  */
-void func_0028F970(FieldState28F8F0* blend)
+void FieldFaceBlendState::advance_frame()
 {
     for (s32 i = 0; i < 2; i++)
     {
-        if (blend->unk40[i].w > 0.0f)
+        if (coordinates[i].w > 0.0f)
         {
-            blend->unk40[i].w -= g_frame_ticks;
+            coordinates[i].w -= g_frame_ticks;
 
-            if (blend->unk40[i].w <= 0.0f)
+            if (coordinates[i].w <= 0.0f)
             {
-                blend->unk40[i].w = 0.0f;
-                blend->unk40[i].x = blend->unk60[i].z;
-                blend->unk40[i].y = blend->unk60[i].w;
+                coordinates[i].w = 0.0f;
+                coordinates[i].x = coordinate_rates[i].z;
+                coordinates[i].y = coordinate_rates[i].w;
             }
             else
             {
-                blend->unk40[i].x += blend->unk60[i].x * g_frame_ticks;
-                blend->unk40[i].y += blend->unk60[i].y * g_frame_ticks;
+                coordinates[i].x += coordinate_rates[i].x * g_frame_ticks;
+                coordinates[i].y += coordinate_rates[i].y * g_frame_ticks;
             }
         }
 
-        if (blend->unk40[i].x == 0.0f && blend->unk40[i].y == 0.0f)
+        if (coordinates[i].x == 0.0f && coordinates[i].y == 0.0f)
         {
             continue;
         }
 
-        if (blend->model)
+        if (this->model)
         {
-            float x = blend->unk40[i].x;
-            LibModel* model = blend->model;
+            float x = coordinates[i].x;
+            LibModel* model = this->model;
 
             if (i)
             {
-                *reinterpret_cast<float*>(&model->unk7c8[4]) = x;
+                model->uv_offsets[4] = x;
             }
             else
             {
-                *reinterpret_cast<float*>(&model->unk7c8[2]) = x;
+                model->uv_offsets[2] = x;
             }
 
-            float y = blend->unk40[i].y;
-            model = blend->model;
+            float y = coordinates[i].y;
+            model = this->model;
 
             if (i)
             {
-                *reinterpret_cast<float*>(&model->unk7c8[5]) = y;
+                model->uv_offsets[5] = y;
             }
             else
             {
-                *reinterpret_cast<float*>(&model->unk7c8[3]) = y;
+                model->uv_offsets[3] = y;
             }
         }
-        else if (blend->unk10)
+        else if (offset_node)
         {
             if (i == 0)
             {
-                FieldBlendTarget28F710* target = blend->unk10;
-                target->unk40 = blend->unk40[i];
+                FieldFaceOffsetNode* target = offset_node;
+                target->offset = coordinates[i];
 
-                if (target->unk40.x != 0.0f || target->unk40.y != 0.0f)
+                if (target->offset.x != 0.0f || target->offset.y != 0.0f)
                 {
-                    if (target->unk50 == 0)
+                    if (target->hide_state == 0)
                     {
-                        if (target->unk18 != 1 && target->unk10)
+                        if (target->shown != 1 && target->object)
                         {
-                            target->unk10->unk8d_1 = 1;
+                            target->object->keep_unloaded = 1;
                         }
 
-                        target->unk18 = 1;
-                        target->unk50 = 0;
+                        target->shown = 1;
+                        target->hide_state = 0;
                     }
                 }
-                else if (target->unk18)
+                else if (target->shown)
                 {
-                    target->unk50 = 2;
+                    target->hide_state = 2;
                 }
             }
         }
         else
         {
-            if (blend->unk14 && i == 0)
+            if (second_pair_target && i == 0)
             {
-                field_set_offset(blend->unk14, blend->unk40[i].x, blend->unk40[i].y);
+                field_set_offset(second_pair_target, coordinates[i].x, coordinates[i].y);
             }
 
-            if (blend->unk18 && i == 1)
+            if (first_pair_target && i == 1)
             {
-                field_set_offset(blend->unk18, blend->unk40[i].x, blend->unk40[i].y);
+                field_set_offset(first_pair_target, coordinates[i].x, coordinates[i].y);
             }
         }
     }
 
-    FieldCellTarget* child = blend->child;
+    LibImageSequenceChannel* child = this->child;
 
-    if (child && blend->value && blend->value < *child->limit)
+    if (child && value && value < child->sequence->entry_count)
     {
-        child->cell = blend->value;
+        child->frame = value;
     }
 
-    if (blend->morph && blend->mode != 10)
+    if (morph && mode != 10)
     {
-        if (blend->unk24 < 0.0f)
+        if (blink_timer < 0.0f)
         {
             float weight;
-            blend->unk24 -= blend->unk28 * (20.0f * g_frame_ticks);
+            blink_timer -= blink_rate * (20.0f * g_frame_ticks);
 
-            if (blend->unk24 <= -200.0f)
+            if (blink_timer <= -200.0f)
             {
-                lib_morph_target_set_weight(blend->morph, 0.0f);
-                blend->unk24 = resident_random_range((8 - blend->mode) * 10 + 5, (blend->mode - 8) * 200 + 60);
+                lib_morph_target_set_weight(morph, 0.0f);
+                blink_timer = resident_random_range((8 - mode) * 10 + 5, (mode - 8) * 200 + 60);
             }
             else
             {
-                if (blend->mode == 9)
+                if (mode == EYE_MODE_MANUAL)
                 {
-                    blend->unk24 = -100.0f;
-                    weight = blend->unk30;
+                    blink_timer = -100.0f;
+                    weight = eyelid_weight;
 
-                    if (weight < blend->unk2c)
+                    if (weight < eyelid_goal)
                     {
-                        weight += blend->unk28 * (20.0f * g_frame_ticks);
+                        weight += blink_rate * (20.0f * g_frame_ticks);
 
-                        if (weight > blend->unk2c)
+                        if (weight > eyelid_goal)
                         {
-                            weight = blend->unk2c;
+                            weight = eyelid_goal;
                         }
                     }
-                    else if (weight > blend->unk2c)
+                    else if (weight > eyelid_goal)
                     {
-                        weight -= blend->unk28 * (20.0f * g_frame_ticks);
+                        weight -= blink_rate * (20.0f * g_frame_ticks);
 
-                        if (weight < blend->unk2c)
+                        if (weight < eyelid_goal)
                         {
-                            weight = blend->unk2c;
+                            weight = eyelid_goal;
                         }
                     }
                 }
-                else if (blend->unk24 > -100.0f)
+                else if (blink_timer > -100.0f)
                 {
-                    if (blend->mode == 0)
+                    if (mode == EYE_MODE_OPEN)
                     {
-                        weight = 100.0f - -1.0f * blend->unk24;
+                        weight = 100.0f - -1.0f * blink_timer;
                     }
                     else
                     {
-                        weight = -1.0f * blend->unk24;
+                        weight = -1.0f * blink_timer;
                     }
                 }
                 else
                 {
-                    if (blend->mode == 8 || blend->mode == 0)
+                    if (mode == EYE_MODE_CLOSED || mode == EYE_MODE_OPEN)
                     {
-                        blend->unk24 = -100.0f;
+                        blink_timer = -100.0f;
                     }
 
-                    if (blend->mode == 0)
+                    if (mode == EYE_MODE_OPEN)
                     {
                         weight = 0.0f;
                     }
                     else
                     {
-                        weight = 200.0f + blend->unk24;
+                        weight = 200.0f + blink_timer;
                     }
                 }
 
-                lib_morph_target_set_weight(blend->morph, weight);
-                blend->unk30 = weight;
+                lib_morph_target_set_weight(morph, weight);
+                eyelid_weight = weight;
             }
         }
         else
         {
-            blend->unk24 -= g_frame_ticks;
+            blink_timer -= g_frame_ticks;
         }
     }
 
-    if (blend->cells)
+    if (cells)
     {
-        const u16* limit = blend->cells->limit;
+        const LibImageSequenceHeader* sequence = cells->sequence;
         u8 cell;
 
-        switch (blend->mode)
+        switch (mode)
         {
-        case 0:
-            cell = blend->unk37 * 3;
+        case EYE_MODE_OPEN:
+            cell = eye_row * EYE_CELLS_PER_ROW;
             break;
 
-        case 8:
-            cell = blend->unk37 * 3 + 2;
+        case EYE_MODE_CLOSED:
+            cell = eye_row * EYE_CELLS_PER_ROW + 2;
             break;
 
-        case 9:
-            cell = blend->unk2c;
+        case EYE_MODE_MANUAL:
+            cell = eyelid_goal;
 
             if (cell >= 3)
             {
@@ -778,40 +790,40 @@ void func_0028F970(FieldState28F8F0* blend)
             break;
 
         default:
-            if (blend->unk24 > 0.0f)
+            if (blink_timer > 0.0f)
             {
-                blend->unk24 -= g_frame_ticks;
+                blink_timer -= g_frame_ticks;
 
-                if (blend->unk24 <= 0.0f)
+                if (blink_timer <= 0.0f)
                 {
-                    blend->unk24 = 0.0f;
+                    blink_timer = 0.0f;
                 }
 
-                blend->unk35[0] = 0;
+                blink_frame = 0;
             }
-            else if (blend->unk24 > -100.0f)
+            else if (blink_timer > -100.0f)
             {
-                blend->unk35[0]++;
+                blink_frame++;
 
-                if (blend->unk35[0] >= 3)
+                if (blink_frame >= 3)
                 {
-                    blend->unk35[0]--;
-                    blend->unk24 = -100.0f;
+                    blink_frame--;
+                    blink_timer = -100.0f;
                 }
             }
             else
             {
-                blend->unk35[0]--;
+                blink_frame--;
 
-                if (blend->unk35[0] == 0)
+                if (blink_frame == 0)
                 {
-                    blend->unk24 = resident_random_range((8 - blend->mode) * 10 + 5, (8 - blend->mode) * 200 + 60);
+                    blink_timer = resident_random_range((8 - mode) * 10 + 5, (8 - mode) * 200 + 60);
                 }
             }
 
-            cell = blend->unk37 * 3 + blend->unk35[0];
+            cell = eye_row * EYE_CELLS_PER_ROW + blink_frame;
 
-            if (cell >= *limit)
+            if (cell >= sequence->entry_count)
             {
                 cell = 0;
             }
@@ -819,39 +831,38 @@ void func_0028F970(FieldState28F8F0* blend)
             break;
         }
 
-        blend->cells->cell = cell;
+        cells->frame = cell;
     }
 }
 
 /**
  * @brief Construct the blend state for an actor.
- * @param blend Storage for the 0x80-byte state.
  * @param actor Owning actor.
  * @return The constructed state.
  */
-FieldState28F8F0* func_0028FFD0(FieldState28F8F0* blend, FieldClass150EB0* actor)
+FieldFaceBlendState* FieldFaceBlendState::init_for_actor(FieldAnimatedActor* actor)
 {
-    blend->actor = actor;
-    blend->morph = 0;
-    blend->cells = 0;
-    blend->unk10 = 0;
-    blend->model = 0;
-    blend->unk14 = 0;
-    blend->unk18 = 0;
-    blend->child = 0;
-    blend->unk28 = 1.0f;
-    blend->unk24 = -200.0f;
-    blend->unk2c = 0.0f;
-    blend->mode = 4;
-    blend->unk35[0] = 0;
-    blend->unk35[1] = 0;
-    blend->unk37 = 0;
+    this->actor = actor;
+    morph = 0;
+    cells = 0;
+    offset_node = 0;
+    model = 0;
+    second_pair_target = 0;
+    first_pair_target = 0;
+    child = 0;
+    blink_rate = 1.0f;
+    blink_timer = -200.0f;
+    eyelid_goal = 0.0f;
+    mode = 4;
+    blink_frame = 0;
+    eye_channel_kind = 0;
+    eye_row = 0;
 
     for (s32 i = 0; i < 2; i++)
     {
-        blend->unk40[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-        blend->unk60[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        coordinates[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        coordinate_rates[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     }
 
-    return blend;
+    return this;
 }

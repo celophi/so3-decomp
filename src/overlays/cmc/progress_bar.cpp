@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/lib/model_entries.h"
 #include "overlays/cmc/cmc.h"
 #include "overlays/lib/model.h"
 
@@ -23,11 +24,7 @@ struct CmcDrawParameters
     u8 unk1c;
 };
 
-extern "C" {
-extern void lib_draw_buffer_end(LibDrawBuffer* buffer, u8 mode, float distance, s32 flag);
-
 extern LibDisplayManager* g_scene_display_manager;
-}
 
 /**
  * @brief Return the list kind the object goes into by default.
@@ -145,19 +142,7 @@ void CardProgressBar::func_00348520(s32 done, s32 total)
     lib_draw_buffer_end(draw_buffer, 1, 50000.0f, 1);
     LibModel* shown = model;
 
-    if (shown->unk793 < 4)
-    {
-        shown->unk793++;
-    }
-
-    shown->unk795 = 1;
-
-    for (s32 index = 0; index < 0x20; index++)
-    {
-        shown->unk728[index] = 0;
-    }
-
-    shown->unk797_1 = 1;
+    shown->invalidate();
 }
 
 /**

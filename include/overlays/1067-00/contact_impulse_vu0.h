@@ -10,7 +10,7 @@
  * @param linear Aligned linear velocity.
  * @param arm Aligned destination for point - centre.
  * @param velocity Aligned destination for linear + angular x arm.
- * @see vopmula/vopmsub in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023F1E0 in 1067-00.
+ * @see vopmula/vopmsub in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldRigidBody::resolve_contact in 1067-00.
  */
 static inline void vu0_contact_arm_vf6(const void* point, const void* centre, const void* angular, const void* linear,
                                        void* arm, void* velocity)

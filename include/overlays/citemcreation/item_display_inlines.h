@@ -3,8 +3,6 @@
 
 #include "overlays/citemcreation/citemcreation.h"
 
-#ifdef __cplusplus
-
 #include "overlays/lib/marker_widget_inlines.h"
 
 #include "overlays/lib/resource_widget_inlines.h"
@@ -12,9 +10,5 @@
 #include "overlays/lib/movement_widget_inlines.h"
 
 #include "overlays/lib/list_indicator_inlines.h"
-
-
-
-#endif
 
 #endif

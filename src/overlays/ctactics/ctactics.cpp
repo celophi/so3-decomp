@@ -8,11 +8,12 @@
 #include "overlays/lib/text_widget.h"
 #include "overlays/lib/moving_widget.h"
 #include "overlays/lib/model_entries.h"
-#include "overlays/lib/scalar_indicator_inlines.h"
+#include "overlays/lib/selection_box_inlines.h"
 #include "overlays/lib/resource_widget_inlines.h"
 #include "overlays/lib/movement_widget_inlines.h"
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_widgets.h"
+#include "overlays/1067-00/script_object.h"
 
 #define TACTICS_STAT_WORD_XOR_KEY 0x7DE3F7E3
 #define TACTICS_STAT_HALFWORD_XOR_KEY 0x7E93
@@ -59,7 +60,7 @@ enum TacticsMessageKey
 };
 
 /** Coordinate selector owning its position list and selected entry. */
-class TacticsCoordinateSelector : public LibClass175030
+class TacticsCoordinateSelector : public LibMovingWidget
 {
 public:
     /** @brief Destroy the coordinate list and movement bases. */
@@ -386,7 +387,7 @@ public:
 static inline LibTextWidget* strategy_display(TacticsStrategyWindow* object, s32 index)
 {
     return static_cast<LibTextWidget*>(get_text_widget_node(
-        &object->unk2c, index)->value);
+        &object->texts, index)->value);
 }
 
 /**
@@ -400,10 +401,10 @@ static inline LibTextWidget* strategy_display(TacticsStrategyWindow* object, s32
 static inline void set_widget_rectangle(LibWidget* object, float x, float y,
     float width, float height)
 {
-    object->unk18.unk00 = x;
-    object->unk18.unk04 = y;
-    object->unk18.unk08 = width;
-    object->unk18.unk0c = height;
+    object->rect.x = x;
+    object->rect.y = y;
+    object->rect.width = width;
+    object->rect.height = height;
     object->needs_redraw = 1;
 }
 
@@ -412,10 +413,10 @@ static inline void set_widget_rectangle(LibWidget* object, float x, float y,
  * @param object Resource display to update.
  * @param scale Horizontal and vertical drawing scale.
  */
-static inline void set_resource_display_scale(ItemCreationOptionResourceDisplay* object, float scale)
+static inline void set_resource_display_scale(FieldImageResourceWidget* object, float scale)
 {
-    object->unk50.unk34 = scale;
-    object->unk50.unk30 = scale;
+    object->animation.scale_y = scale;
+    object->animation.scale_x = scale;
     object->needs_redraw = 1;
 }
 
@@ -461,7 +462,7 @@ public:
 struct TacticsAssociatedMovementRef
 {
     u8 unk00[0xB8];
-    LibClass175030* movement;
+    LibMovingWidget* movement;
 };
 
 /** Partial resident menu state with the chosen formation and leader. */
@@ -483,7 +484,7 @@ struct TacticsRuntimeControl
 struct TacticsRuntimeCallbacks
 {
     u8 unk00[0x14];
-    FieldClass153E30* state;
+    FieldMenuController* state;
     u8 unk18[2];
     u16 tactics_mode_flags;
 };
@@ -494,28 +495,28 @@ typedef struct TacticsGridSelectionRef
     TacticsSavedFormation* state;
     TacticsCharacterRecord* character_records;
     TacticsCharacterEquipment* equipment_records;
-    FieldClass153E00* runtime;
+    FieldMenuOwner* runtime;
     TacticsRuntimeCallbacks* callbacks;
     u8 pad_14[0xC];
     FieldBufferSlots* resources;
 } TacticsGridSelectionRef;
 
-extern "C" TacticsGridSelectionRef* D_001B643C;
+extern TacticsGridSelectionRef* g_menu_runtime;
 
-extern "C" LibWidgetColors4C5590 g_tactics_strategy_title_colors;
+extern LibPanelColors g_tactics_strategy_title_colors;
 
-extern "C" LibWidgetColors4C5590 g_tactics_leader_title_colors;
+extern LibPanelColors g_tactics_leader_title_colors;
 
-extern "C" LibWidgetColors4C5590 g_tactics_exit_confirm_title_colors;
+extern LibPanelColors g_tactics_exit_confirm_title_colors;
 
 /** "DUMMY", the initial text of the character name labels. */
-extern "C" const char g_tactics_dummy_text[];
+extern const char g_tactics_dummy_text[];
 
 static inline bool tactics_selection_inactive(TacticsCoordinateSelector* selection);
 
-static inline u8 tactics_grid_empty(FieldObject23CEA0* grid);
+static inline u8 tactics_grid_empty(FieldGridSelector* grid);
 
-static inline void set_display_position(ItemCreationOptionResourceDisplay* display, float x, float y);
+static inline void set_display_position(FieldImageResourceWidget* display, float x, float y);
 
 static inline void refresh_formation(TacticsFormationWindow* object, s16 selected_entry);
 
@@ -538,7 +539,7 @@ static inline u8 character_record_empty(const TacticsCharacterRecord* record);
  * @param grid Field grid containing the control byte.
  * @return One when the control byte is zero; otherwise zero.
  */
-static inline u8 tactics_grid_empty(FieldObject23CEA0* grid)
+static inline u8 tactics_grid_empty(FieldGridSelector* grid)
 {
     return !grid->arrived;
 }
@@ -559,10 +560,10 @@ static inline bool tactics_selection_inactive(TacticsCoordinateSelector* selecti
  * @param x Horizontal position.
  * @param y Vertical position.
  */
-static inline void set_display_position(ItemCreationOptionResourceDisplay* display, float x, float y)
+static inline void set_display_position(FieldImageResourceWidget* display, float x, float y)
 {
-    display->unk18.unk00 = x;
-    display->unk18.unk04 = y;
+    display->rect.x = x;
+    display->rect.y = y;
     display->needs_redraw = 1;
 }
 
@@ -574,7 +575,7 @@ static inline void set_display_position(ItemCreationOptionResourceDisplay* displ
 static inline void highlight_candidate(TacticsLeaderWindow* window, s32 selected_entry)
 {
     s32 index = 0;
-    FieldListNode* node = window->unk44.head->next;
+    FieldListNode* node = window->string_labels.head->next;
 
     while (node != 0)
     {
@@ -583,7 +584,7 @@ static inline void highlight_candidate(TacticsLeaderWindow* window, s32 selected
         if (index == selected_entry)
         {
             name->set_tint(0x288080);
-            func_0023B9B0(window->cursor, selected_entry, func_00467950(name)->width);
+            window->cursor->move_grid_underline(selected_entry, func_00467950(name)->width);
         }
         else
         {
@@ -604,7 +605,7 @@ static inline void highlight_candidate(TacticsLeaderWindow* window, s32 selected
 static inline LibStringLabel* candidate_display(TacticsLeaderWindow* object, s32 index)
 {
     return static_cast<LibStringLabel*>(get_widget_node_at_index(
-        &object->unk44, index)->value);
+        &object->string_labels, index)->value);
 }
 
 /**
@@ -626,11 +627,11 @@ static inline void position_candidate_indicator(TacticsLeaderWindow* object)
 {
     if (candidate_display(object, object->candidate_indices_by_slot[object->selected]) != 0)
     {
-        LibUiRect16* position = &candidate_display(object,
-            object->candidate_indices_by_slot[object->selected])->unk18;
+        LibUiRect* position = &candidate_display(object,
+            object->candidate_indices_by_slot[object->selected])->rect;
         LibTextExtent* bounds = func_00467950(candidate_display(object,
             object->candidate_indices_by_slot[object->selected]));
-        set_widget_rectangle(object->indicator, position->unk00, position->unk04,
+        set_widget_rectangle(object->indicator, position->x, position->y,
             bounds->width, 24.0f);
     }
 }
@@ -643,7 +644,7 @@ static inline void position_candidate_indicator(TacticsLeaderWindow* object)
 static inline void highlight_text(TacticsFormationWindow* window, s32 selected_entry)
 {
     s32 index = 0;
-    FieldListNode* node = window->unk2c.head->next;
+    FieldListNode* node = window->texts.head->next;
 
     while (node != 0)
     {
@@ -652,7 +653,7 @@ static inline void highlight_text(TacticsFormationWindow* window, s32 selected_e
         if (index == selected_entry)
         {
             text->set_tint(0x288080);
-            func_0023B9B0(window->cursor, selected_entry, lib_text_measure_bounds(text)->width);
+            window->cursor->move_grid_underline(selected_entry, lib_text_measure_bounds(text)->width);
         }
         else
         {
@@ -671,7 +672,7 @@ static inline void highlight_text(TacticsFormationWindow* window, s32 selected_e
  */
 static inline void refresh_formation(TacticsFormationWindow* object, s16 selected_entry)
 {
-    lib_text_set_resource(object->title, object->func_slot54(), selected_entry + TACTICS_MSG_FORMATION_HELP_BASE, 0);
+    lib_text_set_resource(object->title, object->get_resource_slot(), selected_entry + TACTICS_MSG_FORMATION_HELP_BASE, 0);
     s32 selected = selected_entry;
     highlight_text(object, selected);
 }
@@ -730,8 +731,8 @@ static inline void append_position(TacticsCoordinateSelector* widget, float x, f
  */
 static inline bool initialize_selector_records(TacticsReplaceWindow* object)
 {
-    object->character_records = D_001B643C->character_records;
-    object->equipment_records = D_001B643C->equipment_records;
+    object->character_records = g_menu_runtime->character_records;
+    object->equipment_records = g_menu_runtime->equipment_records;
     object->character_record_buffer = new (0) TacticsCharacterRecord;
     object->equipment_record_buffer = new (0) TacticsCharacterEquipment;
 
@@ -740,8 +741,8 @@ static inline bool initialize_selector_records(TacticsReplaceWindow* object)
         return false;
     }
 
-    memset_guess(object->character_record_buffer, 0, sizeof(TacticsCharacterRecord));
-    memset_guess(object->equipment_record_buffer, 0, sizeof(TacticsCharacterEquipment));
+    memset(object->character_record_buffer, 0, sizeof(TacticsCharacterRecord));
+    memset(object->equipment_record_buffer, 0, sizeof(TacticsCharacterEquipment));
     return true;
 }
 
@@ -777,7 +778,7 @@ void TacticsCoordinateSelector::update()
 void TacticsExitConfirmWindow::func_slotf8(s16 selected)
 {
     s32 index = 0;
-    FieldListNode* node = unk2c.head->next;
+    FieldListNode* node = texts.head->next;
 
     while (node != 0)
     {
@@ -798,38 +799,38 @@ void TacticsExitConfirmWindow::func_slotf8(s16 selected)
 }
 
 /** @brief Compare the State's active window with this window; neither outcome has further work. */
-void TacticsExitConfirmWindow::func_slot5c()
+void TacticsExitConfirmWindow::update()
 {
-    if (D_001B643C->callbacks->state->func_00261150() != this)
+    if (g_menu_runtime->callbacks->state->get_focus_window() != this)
     {
         return;
     }
 }
 
 /**
- * @brief Return the associated object.
- * @return Stored object.
+ * @brief Return the window with the input focus.
+ * @return Focus window.
  */
-void* FieldClass153E30::func_00261150()
+void* FieldMenuController::get_focus_window()
 {
-    return unk20;
+    return focus;
 }
 
 /** @brief Move to the following grid entry and update its text highlight. */
-void TacticsExitConfirmWindow::func_slot6c()
+void TacticsExitConfirmWindow::on_down_repeat()
 {
     if (grid->process_direction(1) != 1)
     {
-        func_slotf8(grid->unk114);
+        func_slotf8(grid->selected);
     }
 }
 
 /** @brief Move to the preceding grid entry and update its text highlight. */
-void TacticsExitConfirmWindow::func_slot68()
+void TacticsExitConfirmWindow::on_up_repeat()
 {
     if (grid->process_direction(0) != 1)
     {
-        func_slotf8(grid->unk114);
+        func_slotf8(grid->selected);
     }
 }
 
@@ -837,50 +838,50 @@ void TacticsExitConfirmWindow::func_slot68()
  * @brief Close the child window and restore the associated window's movement.
  * @return Two after restoring the associated window and queuing removal.
  */
-u8 TacticsExitConfirmWindow::func_slotb4()
+u8 TacticsExitConfirmWindow::on_cancel()
 {
-    FieldClass15AE70::func_slot18(0, 0x7F);
-    LibClass175030* movement = static_cast<TacticsAssociatedMovementRef*>(func_slot44())->movement;
+    FieldMenuWindow::set_lists_visible(0, 0x7F);
+    LibMovingWidget* movement = static_cast<TacticsAssociatedMovementRef*>(get_parent_window())->movement;
     movement->alpha = 128.0f;
     movement->needs_redraw = 1;
-    FieldClass153E30* state = D_001B643C->callbacks->state;
-    state->func_00263C70(func_slot44());
-    field_queue_window_removal(reinterpret_cast<FieldWindowRemovalContext*>(D_001B643C->callbacks), this);
+    FieldMenuController* state = g_menu_runtime->callbacks->state;
+    state->set_focus_window(get_parent_window());
+    field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->callbacks), this);
     return 2;
 }
 
 /**
- * @brief Store the associated object.
- * @param value Object to store.
+ * @brief Give a window the input focus.
+ * @param value Window that receives the button hooks.
  */
-void FieldClass153E30::func_00263C70(void* value)
+void FieldMenuController::set_focus_window(void* value)
 {
-    unk20 = value;
+    focus = value;
 }
 
 /**
  * @brief On Yes, refresh any pending character state and leave the setup; on No, close this window.
  * @return One after Yes; two after No closes the window.
  */
-u8 TacticsExitConfirmWindow::func_slotb0()
+u8 TacticsExitConfirmWindow::on_confirm()
 {
-    selected = grid->unk114;
+    selected = grid->selected;
     u8 result = 0;
 
     if (selected == 0)
     {
-        if (reinterpret_cast<TacticsRuntimeControl*>(D_001B643C->runtime)->character_state_refresh_pending != 0)
+        if (reinterpret_cast<TacticsRuntimeControl*>(g_menu_runtime->runtime)->character_state_refresh_pending != 0)
         {
-            ResidentContextObject38* context = g_field_context_ref->context->unk38;
-            reinterpret_cast<FieldClass151D40*>(context)->refresh_field_character_state();
-            reinterpret_cast<TacticsRuntimeControl*>(D_001B643C->runtime)->character_state_refresh_pending = 0;
+            FieldDisplayScript* script = g_field_context_ref->context->script;
+            script->refresh_field_character_state();
+            reinterpret_cast<TacticsRuntimeControl*>(g_menu_runtime->runtime)->character_state_refresh_pending = 0;
         }
 
         set_state(0xFF, 0x80);
     }
     else
     {
-        result = func_slotb4();
+        result = on_cancel();
     }
 
     u8 status;
@@ -906,25 +907,25 @@ u8 TacticsExitConfirmWindow::func_slotb0()
  * @param text_key Text key for the heading display.
  * @return One after initialization, or zero when a required display or grid is absent.
  */
-s32 TacticsExitConfirmWindow::func_slotf4(u32 associated, float x, float y,
+s32 TacticsExitConfirmWindow::create_widgets(u32 associated, float x, float y,
     s32 code, s32 text_key)
 {
-    FieldClass15AE70::func_slot10(associated, x, y, code);
-    LibWidgetColors4C5590 colors = g_tactics_exit_confirm_title_colors;
+    FieldMenuWindow::create_container(associated, x, y, code);
+    LibPanelColors colors = g_tactics_exit_confirm_title_colors;
     LibPanel* title_panel = new (0) LibPanel;
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 290.0f, 208.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
-    append_panel_widget_node(&unk14, panel);
+    lib_container_attach_widget(window_container, panel);
+    append_panel_widget_node(&panels, panel);
     lib_panel_init_rectangle(title_panel, 1, 0.0f, 0.0f, 290.0f, 40.0f, 88.0f);
     lib_panel_set_colors(title_panel, &colors);
-    lib_container_attach_widget(unk10, title_panel);
-    append_panel_widget_node(&unk14, title_panel);
+    lib_container_attach_widget(window_container, title_panel);
+    append_panel_widget_node(&panels, title_panel);
     LibTextWidget* first = new (0) LibTextWidget;
     LibTextWidget* second = new (0) LibTextWidget;
     LibTextWidget* heading = new (0) LibTextWidget;
     LibTextWidget* notice = new (0) LibTextWidget;
-    grid = new (0) FieldObject23CEA0;
+    grid = new (0) FieldGridSelector;
 
     if (first == 0 || second == 0 || heading == 0 || grid == 0)
     {
@@ -936,20 +937,20 @@ s32 TacticsExitConfirmWindow::func_slotf4(u32 associated, float x, float y,
     lib_text_init_resource_rectangle(heading, associated, text_key, 0, 24.0f, 64.0f, 0.0f, 0.0f);
     lib_text_init_resource_rectangle(notice, associated, TACTICS_MSG_CONFIRM_EXIT, 0, 0.0f, 8.0f, 290.0f, 40.0f);
     notice->set_horizontal_align(1);
-    lib_container_attach_widget(unk10, first);
-    lib_container_attach_widget(unk10, second);
-    lib_container_attach_widget(unk10, heading);
-    lib_container_attach_widget(unk10, notice);
-    append_text_widget_node(&unk2c, first);
-    append_text_widget_node(&unk2c, second);
-    append_text_widget_node(&unk2c, heading);
-    append_text_widget_node(&unk2c, notice);
-    grid->func_0023CE80(1, 2);
-    grid->func_0023CE60(0.0f, 36.0f);
-    grid->unkF2 = 0;
-    grid->func_0023CF50(1, 110.0f + x, 132.0f + y);
-    append_grid_widget_node(&unk74, grid);
-    func_slotf8(grid->unk114);
+    lib_container_attach_widget(window_container, first);
+    lib_container_attach_widget(window_container, second);
+    lib_container_attach_widget(window_container, heading);
+    lib_container_attach_widget(window_container, notice);
+    append_text_widget_node(&texts, first);
+    append_text_widget_node(&texts, second);
+    append_text_widget_node(&texts, heading);
+    append_text_widget_node(&texts, notice);
+    grid->set_grid_dimensions(1, 2);
+    grid->set_grid_spacing(0.0f, 36.0f);
+    grid->layout = 0;
+    grid->position_grid(1, 110.0f + x, 132.0f + y);
+    append_grid_widget_node(&grids, grid);
+    func_slotf8(grid->selected);
     return 1;
 }
 
@@ -959,25 +960,25 @@ TacticsExitConfirmWindow::~TacticsExitConfirmWindow()
 }
 
 /** @brief Move to the following grid entry and update the name highlight. */
-void TacticsLeaderWindow::func_slot6c()
+void TacticsLeaderWindow::on_down_repeat()
 {
     if (candidate_count != 1)
     {
         if (grid->process_direction(1) != 1)
         {
-            highlight_candidate(this, grid->unk114);
+            highlight_candidate(this, grid->selected);
         }
     }
 }
 
 /** @brief Move to the preceding grid entry and update the name highlight. */
-void TacticsLeaderWindow::func_slot68()
+void TacticsLeaderWindow::on_up_repeat()
 {
     if (candidate_count != 1)
     {
         if (grid->process_direction(0) != 1)
         {
-            highlight_candidate(this, grid->unk114);
+            highlight_candidate(this, grid->selected);
         }
     }
 }
@@ -986,24 +987,24 @@ void TacticsLeaderWindow::func_slot68()
  * @brief Restore the saved grid entry, refresh its highlight, and return to the associated window.
  * @return Two after restoring the associated window.
  */
-u8 TacticsLeaderWindow::func_slotb4()
+u8 TacticsLeaderWindow::on_cancel()
 {
-    FieldObject23CEA0* selected_grid = grid;
+    FieldGridSelector* selected_grid = grid;
 
     if (selected_grid != 0)
     {
         selected_grid->index = candidate_indices_by_slot[selected];
-        func_0023CB30(selected_grid);
-        func_0023CEE0(reinterpret_cast<FieldObject23CEB0*>(grid));
-        grid->unkad = 0;
+        sync_grid_selection(selected_grid);
+        grid->snap_grid_to_cell();
+        grid->draws_enabled = 0;
     }
 
     highlight_candidate(this, candidate_indices_by_slot[selected]);
 
-    func_slot20(0);
-    FieldClass15AE70* parent = static_cast<FieldClass15AE70*>(func_slot44());
-    parent->func_slot64();
-    D_001B643C->callbacks->state->func_00263C70(parent);
+    set_visible(0);
+    FieldMenuWindow* parent = static_cast<FieldMenuWindow*>(get_parent_window());
+    parent->on_focus_returned();
+    g_menu_runtime->callbacks->state->set_focus_window(parent);
     return 2;
 }
 
@@ -1011,24 +1012,24 @@ u8 TacticsLeaderWindow::func_slotb4()
  * @brief Save the chosen character ID and update the parent label.
  * @return One after the selected character ID is applied.
  */
-u8 TacticsLeaderWindow::func_slotb0()
+u8 TacticsLeaderWindow::on_confirm()
 {
     for (s32 index = 0; index < 3; index++)
     {
-        if (candidate_indices_by_slot[index] == grid->unk114)
+        if (candidate_indices_by_slot[index] == grid->selected)
         {
             selected = index;
         }
     }
 
-    D_001B643C->state->leader_character_id = character_ids[candidate_indices_by_slot[selected]];
+    g_menu_runtime->state->leader_character_id = character_ids[candidate_indices_by_slot[selected]];
 
     if (candidate_display(this, candidate_indices_by_slot[selected]) != 0)
     {
         position_candidate_indicator(this);
     }
 
-    set_leader(static_cast<TacticsFormationWindow*>(func_slot44()), character_ids[candidate_indices_by_slot[selected]]);
+    set_leader(static_cast<TacticsFormationWindow*>(get_parent_window()), character_ids[candidate_indices_by_slot[selected]]);
     return 1;
 }
 
@@ -1037,9 +1038,9 @@ u8 TacticsLeaderWindow::func_slotb0()
  * @param associated Full resource source word forwarded to the base and title.
  * @return Zero when a panel allocation or resource link fails; otherwise one.
  */
-s32 TacticsLeaderWindow::func_slotf4(u32 associated)
+s32 TacticsLeaderWindow::create_widgets(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 200.0f, 136.0f, 8);
+    FieldMenuWindow::create_container(associated, 200.0f, 136.0f, 8);
     LibPanel* panel = new (0) LibPanel;
 
     if (panel == 0)
@@ -1048,8 +1049,8 @@ s32 TacticsLeaderWindow::func_slotf4(u32 associated)
     }
 
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 232.0f, 148.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
-    append_panel_widget_node(&unk14, panel);
+    lib_container_attach_widget(window_container, panel);
+    append_panel_widget_node(&panels, panel);
     LibPanel* title_panel = new (0) LibPanel;
 
     if (title_panel == 0)
@@ -1058,13 +1059,13 @@ s32 TacticsLeaderWindow::func_slotf4(u32 associated)
     }
 
     lib_panel_init_rectangle(title_panel, 1, 0.0f, 0.0f, 232.0f, 40.0f, 88.0f);
-    LibWidgetColors4C5590 colors = g_tactics_leader_title_colors;
+    LibPanelColors colors = g_tactics_leader_title_colors;
     lib_panel_set_colors(title_panel, &colors);
-    lib_container_attach_widget(unk10, title_panel);
-    append_panel_widget_node(&unk14, title_panel);
+    lib_container_attach_widget(window_container, title_panel);
+    append_panel_widget_node(&panels, title_panel);
     LibTextWidget* title = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(title, associated, TACTICS_MSG_SET_LEADER_TITLE, 1, 42.0f, 8.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, title);
+    lib_container_attach_widget(window_container, title);
 
     if (record_selection == 0)
     {
@@ -1074,7 +1075,7 @@ s32 TacticsLeaderWindow::func_slotf4(u32 associated)
     selected = -1;
     u8 character_id;
     s32 icon_index = 0;
-    u8 saved_character_id = D_001B643C->state->leader_character_id;
+    u8 saved_character_id = g_menu_runtime->state->leader_character_id;
     candidate_count = 0;
 
     for (s32 index = 0; index < 3; index++)
@@ -1088,9 +1089,9 @@ s32 TacticsLeaderWindow::func_slotf4(u32 associated)
             float y = 48.0f + 28.0f * candidate_count;
             name->init_text_rectangle(
                 24.0f, y, 0.0f, 0.0f,
-                reinterpret_cast<const char*>(&static_cast<TacticsCharacterEquipment*>(record_selection->unk04)[static_cast<s16>(index)]) + 0x20, 0);
-            lib_container_attach_widget(unk10, name);
-            append_icon_widget_node(&unk44, name);
+                reinterpret_cast<const char*>(&static_cast<TacticsCharacterEquipment*>(record_selection->equipment)[static_cast<s16>(index)]) + 0x20, 0);
+            lib_container_attach_widget(window_container, name);
+            append_icon_widget_node(&string_labels, name);
             candidate_indices_by_slot[index] = icon_index;
             icon_index++;
             character_ids[candidate_count++] = character_id;
@@ -1123,23 +1124,23 @@ s32 TacticsLeaderWindow::func_slotf4(u32 associated)
 
     base_x = 224.0f;
     base_y = 184.0f;
-    grid = new (0) FieldObject23CEA0;
-    grid->func_0023CE80(1, candidate_count);
-    grid->func_0023CE60(0.0f, 28.0f);
-    grid->unkF2 = 0;
-    grid->func_0023CF50(0, base_x, base_y);
-    FieldObject23CEA0* selected_grid = grid;
+    grid = new (0) FieldGridSelector;
+    grid->set_grid_dimensions(1, candidate_count);
+    grid->set_grid_spacing(0.0f, 28.0f);
+    grid->layout = 0;
+    grid->position_grid(0, base_x, base_y);
+    FieldGridSelector* selected_grid = grid;
     selected_grid->index = candidate_indices_by_slot[selected];
-    func_0023CB30(selected_grid);
-    func_0023CEE0(reinterpret_cast<FieldObject23CEB0*>(grid));
-    append_grid_widget_node(&unk74, grid);
-    cursor = new (0) FieldObject23BE00;
-    cursor->func_0023BB20(24.0f, 48.0f, 120.0f, 1.0f, grid, 0x288080);
-    lib_container_attach_widget(unk10, cursor);
-    append_cursor_widget_node(&unk8c, cursor);
-    indicator = new (0) ItemCreationClass172600;
-    func_0041AD10(indicator, base_x, base_y, 144.0f, 24.0f);
-    lib_container_attach_widget(unk10, indicator);
+    sync_grid_selection(selected_grid);
+    grid->snap_grid_to_cell();
+    append_grid_widget_node(&grids, grid);
+    cursor = new (0) FieldGridUnderline;
+    cursor->init_grid_underline(grid, 0x288080, 24.0f, 48.0f, 120.0f, 1.0f);
+    lib_container_attach_widget(window_container, cursor);
+    append_cursor_widget_node(&markers, cursor);
+    indicator = new (0) LibSelectionBox;
+    lib_selection_box_init(indicator, base_x, base_y, 144.0f, 24.0f);
+    lib_container_attach_widget(window_container, indicator);
     highlight_candidate(this, candidate_indices_by_slot[selected]);
 
     if (candidate_display(this, candidate_indices_by_slot[selected]) != 0)
@@ -1159,7 +1160,7 @@ TacticsLeaderWindow::~TacticsLeaderWindow()
  * @brief Restore the leader window's grid and highlight, then activate it.
  * @return One after activating the leader window.
  */
-u8 TacticsFormationWindow::func_slotb8()
+u8 TacticsFormationWindow::on_triangle()
 {
     ItemCreationClass174C40* widget = resource_widget;
 
@@ -1169,7 +1170,7 @@ u8 TacticsFormationWindow::func_slotb8()
         widget->needs_redraw = 1;
     }
 
-    FieldObject23CEA0* parent_grid = grid;
+    FieldGridSelector* parent_grid = grid;
 
     if (parent_grid != 0)
     {
@@ -1177,52 +1178,52 @@ u8 TacticsFormationWindow::func_slotb8()
         parent_grid->geometry_dirty = 1;
     }
 
-    TacticsLeaderWindow* child = static_cast<TacticsLeaderWindow*>(func_slot4c());
-    FieldObject23CEA0* selected_grid = child->grid;
+    TacticsLeaderWindow* child = static_cast<TacticsLeaderWindow*>(get_next_window());
+    FieldGridSelector* selected_grid = child->grid;
 
     if (selected_grid != 0)
     {
         selected_grid->index = child->candidate_indices_by_slot[child->selected];
-        func_0023CB30(selected_grid);
-        func_0023CEE0(reinterpret_cast<FieldObject23CEB0*>(child->grid));
-        child->grid->unkad = 1;
+        sync_grid_selection(selected_grid);
+        child->grid->snap_grid_to_cell();
+        child->grid->draws_enabled = 1;
     }
 
     highlight_candidate(child, child->candidate_indices_by_slot[child->selected]);
 
-    child->func_slot20(1);
-    D_001B643C->callbacks->state->func_00263C70(child);
+    child->set_visible(1);
+    g_menu_runtime->callbacks->state->set_focus_window(child);
     return 1;
 }
 
 /**
- * @brief Return the alternate associated window.
- * @return Stored window pointer.
+ * @brief Return the next window.
+ * @return Next window, or null.
  */
-void* FieldClass15AE70::func_slot4c()
+void* FieldMenuWindow::get_next_window()
 {
-    return unk9c;
+    return next_window;
 }
 
 /**
  * @brief Open the selection child for an enabled grid, or update the control-mode flags.
  * @return Two after the action, or zero for a disabled grid or an absent runtime or child.
  */
-u8 TacticsFormationWindow::func_slotb4()
+u8 TacticsFormationWindow::on_cancel()
 {
     if (tactics_grid_empty(grid) == 1)
     {
         return 0;
     }
 
-    FieldClass153E00* runtime = D_001B643C->runtime;
+    FieldMenuOwner* runtime = g_menu_runtime->runtime;
 
     if (!runtime)
     {
         return 0;
     }
 
-    u8 control_mode = runtime->unk2d != 0;
+    u8 control_mode = runtime->is_main_menu != 0;
 
     if (control_mode == 1)
     {
@@ -1237,47 +1238,47 @@ u8 TacticsFormationWindow::func_slotb4()
             return 0;
         }
 
-        child->func_slotf4(func_slot54(), 175.0f, 160.0f, 5, TACTICS_MSG_CONFIRM_EXIT_FORMATION);
-        child->func_slot40(this);
-        D_001B643C->callbacks->state->add_child(child);
-        D_001B643C->callbacks->state->func_00263C70(child);
+        child->create_widgets(get_resource_slot(), 175.0f, 160.0f, 5, TACTICS_MSG_CONFIRM_EXIT_FORMATION);
+        child->set_parent_window(this);
+        g_menu_runtime->callbacks->state->add_child(child);
+        g_menu_runtime->callbacks->state->set_focus_window(child);
     }
 
     return 2;
 }
 
 /**
- * @brief Return the stored resource source word.
- * @return Stored word.
+ * @brief Return the resource slot the window's widgets are created from.
+ * @return Resource slot.
  */
-u32 FieldClass15AE70::func_slot54()
+u32 FieldMenuWindow::get_resource_slot()
 {
-    return unk04;
+    return resource_slot;
 }
 
 /**
  * @brief Save the enabled grid selection and fit the indicator to its text.
  * @return Zero when the grid's control byte is clear; otherwise one.
  */
-u8 TacticsFormationWindow::func_slotb0()
+u8 TacticsFormationWindow::on_confirm()
 {
     if (tactics_grid_empty(grid) == 1)
     {
         return 0;
     }
 
-    selected = grid->unk114;
-    D_001B643C->state->formation = selected;
-    LibUiRect16* position = &static_cast<LibTextWidget*>(get_text_widget_node(
-        &unk2c, selected)->value)->unk18;
+    selected = grid->selected;
+    g_menu_runtime->state->formation = selected;
+    LibUiRect* position = &static_cast<LibTextWidget*>(get_text_widget_node(
+        &texts, selected)->value)->rect;
     LibTextExtent* bounds = lib_text_measure_bounds(static_cast<LibTextWidget*>(get_text_widget_node(
-        &unk2c, selected)->value));
-    set_widget_rectangle(indicator, position->unk00, position->unk04, bounds->width, 24.0f);
+        &texts, selected)->value));
+    set_widget_rectangle(indicator, position->x, position->y, bounds->width, 24.0f);
     return 1;
 }
 
 /** @brief Move to the following formation and update its description, cursor, and character positions. */
-void TacticsFormationWindow::func_slot6c()
+void TacticsFormationWindow::on_down_repeat()
 {
     if (grid->process_direction(1) != 1)
     {
@@ -1285,14 +1286,14 @@ void TacticsFormationWindow::func_slot6c()
 
         if (grid != 0)
         {
-            s32 selected_entry = grid->unk114;
+            s32 selected_entry = grid->selected;
             refresh_formation(this, selected_entry);
         }
     }
 }
 
 /** @brief Move to the preceding formation and update its description, cursor, and character positions. */
-void TacticsFormationWindow::func_slot68()
+void TacticsFormationWindow::on_up_repeat()
 {
     if (grid->process_direction(0) != 1)
     {
@@ -1300,16 +1301,16 @@ void TacticsFormationWindow::func_slot68()
 
         if (grid != 0)
         {
-            s32 selected_entry = grid->unk114;
+            s32 selected_entry = grid->selected;
             refresh_formation(this, selected_entry);
         }
     }
 }
 
 /** @brief Restore the grid and resource widget movement flags. */
-void TacticsFormationWindow::func_slot64()
+void TacticsFormationWindow::on_focus_returned()
 {
-    FieldObject23CEA0* parent_grid = grid;
+    FieldGridSelector* parent_grid = grid;
 
     if (parent_grid != 0)
     {
@@ -1336,7 +1337,7 @@ void position_formation_characters(TacticsFormationWindow* object)
     {
         float first = 0.0f;
         float second = 0.0f;
-        s16 index = object->grid->unk114;
+        s16 index = object->grid->selected;
 
         if (object->character_displays[0] != 0)
         {
@@ -1398,7 +1399,7 @@ void set_leader(TacticsFormationWindow* object, u32 character_id)
             if (!resource_code_empty(slot_code))
             {
                 selected = index;
-                D_001B643C->state->leader_character_id = slot_code;
+                g_menu_runtime->state->leader_character_id = slot_code;
                 break;
             }
         }
@@ -1406,7 +1407,7 @@ void set_leader(TacticsFormationWindow* object, u32 character_id)
 
     LibStringLabel* label = object->label;
     label->text =
-        static_cast<TacticsCharacterEquipment*>(object->record_selection->unk04)[static_cast<s16>(selected)].character_name;
+        static_cast<TacticsCharacterEquipment*>(object->record_selection->equipment)[static_cast<s16>(selected)].character_name;
     label->needs_redraw = 1;
 }
 
@@ -1420,15 +1421,15 @@ void refresh_formation_display(TacticsFormationWindow* object)
 
     if (object->grid != 0)
     {
-        s32 selected_entry = object->grid->unk114;
+        s32 selected_entry = object->grid->selected;
         refresh_formation(object, selected_entry);
     }
 
-    LibUiRect16* position = &static_cast<LibTextWidget*>(get_text_widget_node(
-        &object->unk2c, object->selected)->value)->unk18;
+    LibUiRect* position = &static_cast<LibTextWidget*>(get_text_widget_node(
+        &object->texts, object->selected)->value)->rect;
     LibTextExtent* bounds = lib_text_measure_bounds(static_cast<LibTextWidget*>(get_text_widget_node(
-        &object->unk2c, object->selected)->value));
-    set_widget_rectangle(object->indicator, position->unk00, position->unk04, bounds->width, 24.0f);
+        &object->texts, object->selected)->value));
+    set_widget_rectangle(object->indicator, position->x, position->y, bounds->width, 24.0f);
 }
 
 /**
@@ -1436,14 +1437,14 @@ void refresh_formation_display(TacticsFormationWindow* object)
  * @param associated Full resource source word forwarded to the base and text widgets.
  * @return One after initialization, or zero when the resource selection or a panel is absent.
  */
-s32 TacticsFormationWindow::func_slotf4(u32 associated)
+s32 TacticsFormationWindow::create_widgets(u32 associated)
 {
     if (record_selection == 0)
     {
         return 0;
     }
 
-    FieldClass15AE70::func_slot10(associated, 16.0f, 72.0f, 9);
+    FieldMenuWindow::create_container(associated, 16.0f, 72.0f, 9);
     LibPanel* panel = new (0) LibPanel;
 
     if (panel == 0)
@@ -1452,8 +1453,8 @@ s32 TacticsFormationWindow::func_slotf4(u32 associated)
     }
 
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 288.0f, 392.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
-    append_panel_widget_node(&unk14, panel);
+    lib_container_attach_widget(window_container, panel);
+    append_panel_widget_node(&panels, panel);
     LibPanel* resource_panel = new (0) LibPanel;
 
     if (resource_panel == 0)
@@ -1462,47 +1463,47 @@ s32 TacticsFormationWindow::func_slotf4(u32 associated)
     }
 
     lib_panel_init_rectangle(resource_panel, 1, 240.0f, 0.0f, 368.0f, 108.0f, 88.0f);
-    lib_container_attach_widget(unk10, resource_panel);
-    append_panel_widget_node(&unk14, resource_panel);
+    lib_container_attach_widget(window_container, resource_panel);
+    append_panel_widget_node(&panels, resource_panel);
 
     for (s32 index = 0; index < 10; index++)
     {
         LibTextWidget* display = new (0) LibTextWidget;
         lib_text_init_resource_rectangle(display, associated, TACTICS_MSG_FORMATION_NAME_BASE + index, 0,
             24.0f, 24.0f + 28.0f * index, 0.0f, 0.0f);
-        lib_container_attach_widget(unk10, display);
-        append_text_widget_node(&unk2c, display);
+        lib_container_attach_widget(window_container, display);
+        append_text_widget_node(&texts, display);
     }
 
     title = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(title, associated, TACTICS_MSG_FORMATION_HELP_BASE, 0, 256.0f, 16.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, title);
-    grid = new (0) FieldObject23CEA0;
-    grid->func_0023CE80(1, 10);
-    grid->func_0023CE60(0.0f, 28.0f);
-    grid->unkF2 = 0;
-    grid->func_0023CF50(selected, 32.0f, 96.0f);
-    FieldObject23CEA0* selection = grid;
+    lib_container_attach_widget(window_container, title);
+    grid = new (0) FieldGridSelector;
+    grid->set_grid_dimensions(1, 10);
+    grid->set_grid_spacing(0.0f, 28.0f);
+    grid->layout = 0;
+    grid->position_grid(selected, 32.0f, 96.0f);
+    FieldGridSelector* selection = grid;
     selection->index = selected;
-    func_0023CB30(selection);
-    func_0023CEE0(reinterpret_cast<FieldObject23CEB0*>(grid));
-    append_grid_widget_node(&unk74, grid);
-    cursor = new (0) FieldObject23BE00;
-    cursor->func_0023BB20(24.0f, 24.0f, 120.0f, 1.0f, grid, 0x288080);
-    lib_container_attach_widget(unk10, cursor);
-    append_cursor_widget_node(&unk8c, cursor);
-    indicator = new (0) ItemCreationClass172600;
-    func_0041AD10(indicator, 24.0f, 24.0f, 144.0f, 24.0f);
-    lib_container_attach_widget(unk10, indicator);
+    sync_grid_selection(selection);
+    grid->snap_grid_to_cell();
+    append_grid_widget_node(&grids, grid);
+    cursor = new (0) FieldGridUnderline;
+    cursor->init_grid_underline(grid, 0x288080, 24.0f, 24.0f, 120.0f, 1.0f);
+    lib_container_attach_widget(window_container, cursor);
+    append_cursor_widget_node(&markers, cursor);
+    indicator = new (0) LibSelectionBox;
+    lib_selection_box_init(indicator, 24.0f, 24.0f, 144.0f, 24.0f);
+    lib_container_attach_widget(window_container, indicator);
     resource_widget = new (0) ItemCreationClass174C40;
     lib_indexed_resource_init(resource_widget, 32.0f, 348.0f, 0x22);
-    lib_container_attach_widget(unk10, resource_widget);
+    lib_container_attach_widget(window_container, resource_widget);
     LibTextWidget* resource_heading = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(resource_heading, associated, TACTICS_MSG_SET_LEADER, 0, 72.0f, 352.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, resource_heading);
-    u8 saved_entry = D_001B643C->state->leader_character_id;
+    lib_container_attach_widget(window_container, resource_heading);
+    u8 saved_entry = g_menu_runtime->state->leader_character_id;
     u16 resource_index = 0;
-    memset_guess(character_ids, 0, 3);
+    memset(character_ids, 0, 3);
 
     for (s32 index = 0; index < 3; index++)
     {
@@ -1520,62 +1521,62 @@ s32 TacticsFormationWindow::func_slotf4(u32 associated)
     LibTextWidget* selected_heading = new (0) LibTextWidget;
     selected_heading->init_resource_rectangle(322.0f, heading_y, 0.0f, 0.0f, associated, TACTICS_MSG_LEADER, 1);
     selected_heading->set_tint(0x288080);
-    lib_container_attach_widget(unk10, selected_heading);
+    lib_container_attach_widget(window_container, selected_heading);
     label = new (0) LibStringLabel;
     label->init_text_rectangle(434.0f, heading_y, 0.0f, 0.0f,
-                               static_cast<TacticsCharacterEquipment*>(record_selection->unk04)[static_cast<s16>(resource_index)].character_name, 0);
-    lib_container_attach_widget(unk10, label);
-    ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
-    void* allocation = field_get_aligned_allocation(D_001B643C->resources, 0);
-    FieldResourceRecord* record = field_find_resource_record(D_001B643C->resources, 8);
-    display->unkcc = allocation;
-    display->unkd0 = 0;
-    func_002D6440(display, base_x, base_y, record);
+                               static_cast<TacticsCharacterEquipment*>(record_selection->equipment)[static_cast<s16>(resource_index)].character_name, 0);
+    lib_container_attach_widget(window_container, label);
+    FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 0);
+    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 8);
+    display->image_buffer = allocation;
+    display->image_slot = 0;
+    init_image_display(display, base_x, base_y, record);
     set_resource_display_scale(display, 2.5f);
-    lib_container_attach_widget(unk10, display);
+    lib_container_attach_widget(window_container, display);
 
     if (character_ids[0] != 0)
     {
-        character_displays[0] = new (0) ItemCreationOptionResourceDisplay;
+        character_displays[0] = new (0) FieldImageResourceWidget;
     }
 
     if (character_ids[1] != 0)
     {
-        character_displays[1] = new (0) ItemCreationOptionResourceDisplay;
+        character_displays[1] = new (0) FieldImageResourceWidget;
     }
 
     if (character_ids[2] != 0)
     {
-        character_displays[2] = new (0) ItemCreationOptionResourceDisplay;
+        character_displays[2] = new (0) FieldImageResourceWidget;
     }
 
-    FieldResourceRecord* default_record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(D_001B643C->resources, 0));
+    FieldResourceRecord* default_record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->resources, 0));
 
     if (character_displays[2] != 0)
     {
-        character_displays[2]->unkcc = field_get_aligned_allocation(D_001B643C->resources, character_ids[2]);
-        character_displays[2]->unkd0 = character_ids[2];
-        func_002D6440(character_displays[2], base_x, base_y, default_record);
+        character_displays[2]->image_buffer = field_get_aligned_allocation(g_menu_runtime->resources, character_ids[2]);
+        character_displays[2]->image_slot = character_ids[2];
+        init_image_display(character_displays[2], base_x, base_y, default_record);
         set_resource_display_scale(character_displays[2], 0.4f);
-        lib_container_attach_widget(unk10, character_displays[2]);
+        lib_container_attach_widget(window_container, character_displays[2]);
     }
 
     if (character_displays[1] != 0)
     {
-        character_displays[1]->unkcc = field_get_aligned_allocation(D_001B643C->resources, character_ids[1]);
-        character_displays[1]->unkd0 = character_ids[1];
-        func_002D6440(character_displays[1], base_x, base_y, default_record);
+        character_displays[1]->image_buffer = field_get_aligned_allocation(g_menu_runtime->resources, character_ids[1]);
+        character_displays[1]->image_slot = character_ids[1];
+        init_image_display(character_displays[1], base_x, base_y, default_record);
         set_resource_display_scale(character_displays[1], 0.4f);
-        lib_container_attach_widget(unk10, character_displays[1]);
+        lib_container_attach_widget(window_container, character_displays[1]);
     }
 
     if (character_displays[0] != 0)
     {
-        character_displays[0]->unkcc = field_get_aligned_allocation(D_001B643C->resources, character_ids[0]);
-        character_displays[0]->unkd0 = character_ids[0];
-        func_002D6440(character_displays[0], base_x, base_y, default_record);
+        character_displays[0]->image_buffer = field_get_aligned_allocation(g_menu_runtime->resources, character_ids[0]);
+        character_displays[0]->image_slot = character_ids[0];
+        init_image_display(character_displays[0], base_x, base_y, default_record);
         set_resource_display_scale(character_displays[0], 0.4f);
-        lib_container_attach_widget(unk10, character_displays[0]);
+        lib_container_attach_widget(window_container, character_displays[0]);
     }
 
     highlight_text(this, selected);
@@ -1585,7 +1586,7 @@ s32 TacticsFormationWindow::func_slotf4(u32 associated)
 }
 
 /** @brief Leave the base destructor unchanged. */
-ItemCreationClass175110::~ItemCreationClass175110()
+LibImageWidget::~LibImageWidget()
 {
 }
 
@@ -1606,8 +1607,8 @@ TacticsFormationWindow::TacticsFormationWindow()
     character_displays[0] = 0;
     character_displays[1] = 0;
     character_displays[2] = 0;
-    memset_guess(character_ids, 0, 3);
-    selected = D_001B643C->state->formation;
+    memset(character_ids, 0, 3);
+    selected = g_menu_runtime->state->formation;
     base_x = 0.0f;
     base_y = 0.0f;
     label = 0;
@@ -1616,7 +1617,7 @@ TacticsFormationWindow::TacticsFormationWindow()
 /**
  * @brief Advance the chosen selector one entry, wrapping after its eighth entry.
  */
-void TacticsReplaceWindow::func_slot6c()
+void TacticsReplaceWindow::on_down_repeat()
 {
     TacticsCoordinateSelector* selection;
 
@@ -1641,13 +1642,13 @@ void TacticsReplaceWindow::func_slot6c()
         index = 0;
     }
 
-    func_0023B1D0(reinterpret_cast<FieldObject23B1D0*>(selection), index, 0);
+    select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(selection), index, 0);
 }
 
 /**
  * @brief Move the chosen selector back one entry, wrapping to its eighth entry.
  */
-void TacticsReplaceWindow::func_slot68()
+void TacticsReplaceWindow::on_up_repeat()
 {
     TacticsCoordinateSelector* selection;
 
@@ -1672,13 +1673,13 @@ void TacticsReplaceWindow::func_slot68()
         index = 7;
     }
 
-    func_0023B1D0(reinterpret_cast<FieldObject23B1D0*>(selection), index, 0);
+    select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(selection), index, 0);
 }
 
 /**
  * @brief Map the chosen selector's first three entries to entries three, five, and six.
  */
-void TacticsReplaceWindow::func_slot74()
+void TacticsReplaceWindow::on_right_repeat()
 {
     TacticsCoordinateSelector* selection;
 
@@ -1713,13 +1714,13 @@ void TacticsReplaceWindow::func_slot74()
             return;
     }
 
-    func_0023B1D0(reinterpret_cast<FieldObject23B1D0*>(selection), index, 0);
+    select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(selection), index, 0);
 }
 
 /**
  * @brief Map the chosen selector's last five entries back to its first three.
  */
-void TacticsReplaceWindow::func_slot70()
+void TacticsReplaceWindow::on_left_repeat()
 {
     TacticsCoordinateSelector* selection;
 
@@ -1760,24 +1761,24 @@ void TacticsReplaceWindow::func_slot70()
             return;
     }
 
-    func_0023B1D0(reinterpret_cast<FieldObject23B1D0*>(selection), index, 0);
+    select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(selection), index, 0);
 }
 
 /**
  * @brief Return to the first selector, update control-mode flags, or open its child window.
  * @return Two after the action, or zero when the runtime or child allocation is absent.
  */
-u8 TacticsReplaceWindow::func_slotb4()
+u8 TacticsReplaceWindow::on_cancel()
 {
     if (use_second == 1)
     {
-        LibClass175030* second_target = second_selector;
+        LibMovingWidget* second_target = second_selector;
         second_target->position.x = -128.0f;
         second_target->position.y = -128.0f;
         second_target->arrived = 1;
         second_target->needs_redraw = 1;
         second_selector->visible = 0;
-        LibClass175030* first_target = first_selector;
+        LibMovingWidget* first_target = first_selector;
         first_target->alpha = 128.0f;
         first_target->needs_redraw = 1;
         use_second = 0;
@@ -1786,14 +1787,14 @@ u8 TacticsReplaceWindow::func_slotb4()
         return 2;
     }
 
-    FieldClass153E00* runtime = D_001B643C->runtime;
+    FieldMenuOwner* runtime = g_menu_runtime->runtime;
 
     if (!runtime)
     {
         return 0;
     }
 
-    u8 control_mode = runtime->unk2d != 0;
+    u8 control_mode = runtime->is_main_menu != 0;
 
     if (control_mode == 1)
     {
@@ -1808,13 +1809,13 @@ u8 TacticsReplaceWindow::func_slotb4()
             return 0;
         }
 
-        child->func_slotf4(func_slot54(), 175.0f, 160.0f, 5, TACTICS_MSG_CONFIRM_EXIT_REPLACE);
-        child->func_slot40(this);
-        LibClass175030* first_target = first_selector;
+        child->create_widgets(get_resource_slot(), 175.0f, 160.0f, 5, TACTICS_MSG_CONFIRM_EXIT_REPLACE);
+        child->set_parent_window(this);
+        LibMovingWidget* first_target = first_selector;
         first_target->alpha = 64.0f;
         first_target->needs_redraw = 1;
-        D_001B643C->callbacks->state->add_child(child);
-        D_001B643C->callbacks->state->func_00263C70(child);
+        g_menu_runtime->callbacks->state->add_child(child);
+        g_menu_runtime->callbacks->state->set_focus_window(child);
     }
 
     return 2;
@@ -1824,7 +1825,7 @@ u8 TacticsReplaceWindow::func_slotb4()
  * @brief Confirm a swap between the two selected character slots, or start choosing the second slot.
  * @return One when the selection continues, three when the swap is refused or rolled back.
  */
-u8 TacticsReplaceWindow::func_slotb0()
+u8 TacticsReplaceWindow::on_confirm()
 {
     u8 result = 1;
 
@@ -1879,14 +1880,14 @@ u8 TacticsReplaceWindow::func_slotb0()
         {
             if (source != destination_record_index)
             {
-                memset_guess(character_record_buffer, 0, sizeof(TacticsCharacterRecord));
-                memset_guess(equipment_record_buffer, 0, sizeof(TacticsCharacterEquipment));
-                memcpy_guess(character_record_buffer, &character_records[source_record_index], sizeof(TacticsCharacterRecord));
-                memcpy_guess(equipment_record_buffer, &equipment_records[source_record_index], sizeof(TacticsCharacterEquipment));
-                memcpy_guess(&character_records[source_record_index], &character_records[destination_record_index], sizeof(TacticsCharacterRecord));
-                memcpy_guess(&equipment_records[source_record_index], &equipment_records[destination_record_index], sizeof(TacticsCharacterEquipment));
-                memcpy_guess(&character_records[destination_record_index], character_record_buffer, sizeof(TacticsCharacterRecord));
-                memcpy_guess(&equipment_records[destination_record_index], equipment_record_buffer, sizeof(TacticsCharacterEquipment));
+                memset(character_record_buffer, 0, sizeof(TacticsCharacterRecord));
+                memset(equipment_record_buffer, 0, sizeof(TacticsCharacterEquipment));
+                memcpy(character_record_buffer, &character_records[source_record_index], sizeof(TacticsCharacterRecord));
+                memcpy(equipment_record_buffer, &equipment_records[source_record_index], sizeof(TacticsCharacterEquipment));
+                memcpy(&character_records[source_record_index], &character_records[destination_record_index], sizeof(TacticsCharacterRecord));
+                memcpy(&equipment_records[source_record_index], &equipment_records[destination_record_index], sizeof(TacticsCharacterEquipment));
+                memcpy(&character_records[destination_record_index], character_record_buffer, sizeof(TacticsCharacterRecord));
+                memcpy(&equipment_records[destination_record_index], equipment_record_buffer, sizeof(TacticsCharacterEquipment));
                 u8 rejected = 0;
                 u8 invalid[4] = {0};
 
@@ -1921,24 +1922,24 @@ u8 TacticsReplaceWindow::func_slotb0()
 
                 if (rejected)
                 {
-                    memset_guess(character_record_buffer, 0, sizeof(TacticsCharacterRecord));
-                    memset_guess(equipment_record_buffer, 0, sizeof(TacticsCharacterEquipment));
-                    memcpy_guess(character_record_buffer, &character_records[source_record_index], sizeof(TacticsCharacterRecord));
-                    memcpy_guess(equipment_record_buffer, &equipment_records[source_record_index], sizeof(TacticsCharacterEquipment));
-                    memcpy_guess(&character_records[source_record_index], &character_records[destination_record_index], sizeof(TacticsCharacterRecord));
-                    memcpy_guess(&equipment_records[source_record_index], &equipment_records[destination_record_index], sizeof(TacticsCharacterEquipment));
-                    memcpy_guess(&character_records[destination_record_index], character_record_buffer, sizeof(TacticsCharacterRecord));
-                    memcpy_guess(&equipment_records[destination_record_index], equipment_record_buffer, sizeof(TacticsCharacterEquipment));
+                    memset(character_record_buffer, 0, sizeof(TacticsCharacterRecord));
+                    memset(equipment_record_buffer, 0, sizeof(TacticsCharacterEquipment));
+                    memcpy(character_record_buffer, &character_records[source_record_index], sizeof(TacticsCharacterRecord));
+                    memcpy(equipment_record_buffer, &equipment_records[source_record_index], sizeof(TacticsCharacterEquipment));
+                    memcpy(&character_records[source_record_index], &character_records[destination_record_index], sizeof(TacticsCharacterRecord));
+                    memcpy(&equipment_records[source_record_index], &equipment_records[destination_record_index], sizeof(TacticsCharacterEquipment));
+                    memcpy(&character_records[destination_record_index], character_record_buffer, sizeof(TacticsCharacterRecord));
+                    memcpy(&equipment_records[destination_record_index], equipment_record_buffer, sizeof(TacticsCharacterEquipment));
                     result = 3;
                 }
                 else
                 {
-                    reinterpret_cast<TacticsRuntimeControl*>(D_001B643C->runtime)->character_state_refresh_pending = 1;
+                    reinterpret_cast<TacticsRuntimeControl*>(g_menu_runtime->runtime)->character_state_refresh_pending = 1;
                     refresh_pending = 1;
                 }
 
                 s32 i;
-                TacticsSavedFormation* saved = D_001B643C->state;
+                TacticsSavedFormation* saved = g_menu_runtime->state;
 
                 for (i = 0; i < 3; i++)
                 {
@@ -1954,7 +1955,7 @@ u8 TacticsReplaceWindow::func_slotb0()
                     {
                         if (!character_record_empty(&character_records[j]))
                         {
-                            D_001B643C->state->leader_character_id = character_records[j].character_id;
+                            g_menu_runtime->state->leader_character_id = character_records[j].character_id;
                             break;
                         }
                     }
@@ -1966,13 +1967,13 @@ u8 TacticsReplaceWindow::func_slotb0()
             result = 3;
         }
 
-        LibClass175030* second_target = second_selector;
+        LibMovingWidget* second_target = second_selector;
         second_target->position.x = -128.0f;
         second_target->position.y = -128.0f;
         second_target->arrived = 1;
         second_target->needs_redraw = 1;
         second_selector->visible = 0;
-        LibClass175030* first_target = first_selector;
+        LibMovingWidget* first_target = first_selector;
         first_target->alpha = 128.0f;
         first_target->needs_redraw = 1;
         use_second = 0;
@@ -1981,8 +1982,8 @@ u8 TacticsReplaceWindow::func_slotb0()
     }
     else
     {
-        LibClass175030* second_target = second_selector;
-        LibClass175030* first_target = first_selector;
+        LibMovingWidget* second_target = second_selector;
+        LibMovingWidget* first_target = first_selector;
         const float& x = first_target->position.x;
         float y = first_target->position.y;
         second_target->position.x = x;
@@ -1997,10 +1998,10 @@ u8 TacticsReplaceWindow::func_slotb0()
             direct = 0;
         }
 
-        func_0023B1D0(reinterpret_cast<FieldObject23B1D0*>(second_selector), index, direct);
+        select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(second_selector), index, direct);
         second_selector->visible = 1;
         source_record_index = first_selector->selected;
-        func_0023B1D0(reinterpret_cast<FieldObject23B1D0*>(second_selector), source_record_index, 1);
+        select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(second_selector), source_record_index, 1);
         first_target = first_selector;
         first_target->alpha = 64.0f;
         first_target->needs_redraw = 1;
@@ -2011,9 +2012,9 @@ u8 TacticsReplaceWindow::func_slotb0()
 }
 
 /** @brief Refresh the eight resource rows after a record change while this window is active. */
-void TacticsReplaceWindow::func_slot5c()
+void TacticsReplaceWindow::update()
 {
-    if (static_cast<FieldClass15AE70*>(D_001B643C->callbacks->state->func_00261150()) == this && refresh_pending == 1)
+    if (static_cast<FieldMenuWindow*>(g_menu_runtime->callbacks->state->get_focus_window()) == this && refresh_pending == 1)
     {
         row_character_ids[0] = 0;
         row_character_ids[1] = 0;
@@ -2027,28 +2028,28 @@ void TacticsReplaceWindow::func_slot5c()
         for (s32 i = 0; i < 8; i++)
         {
             LibStringLabel* character_name = static_cast<LibStringLabel*>(get_widget_node_at_index(
-                &unk44, i)->value);
+                &string_labels, i)->value);
             LibTextWidget* empty_marker = static_cast<LibTextWidget*>(get_text_widget_node(
-                &unk2c, i)->value);
+                &texts, i)->value);
             LibTextWidget* level_label = static_cast<LibTextWidget*>(get_text_widget_node(
                 &level_label_list, i)->value);
-            LibObject174F20* level_value = static_cast<LibObject174F20*>(get_stat_value_node(
+            LibNumberWidget* level_value = static_cast<LibNumberWidget*>(get_stat_value_node(
                 &level_value_list, i)->value);
             LibTextWidget* hp_label = static_cast<LibTextWidget*>(get_text_widget_node(
                 &hp_label_list, i)->value);
             LibTextWidget* mp_label = static_cast<LibTextWidget*>(get_text_widget_node(
                 &mp_label_list, i)->value);
-            LibObject174F20* current_hp_value = static_cast<LibObject174F20*>(get_stat_value_node(
+            LibNumberWidget* current_hp_value = static_cast<LibNumberWidget*>(get_stat_value_node(
                 &hp_value_list, i)->value);
             LibTextWidget* hp_separator = static_cast<LibTextWidget*>(get_text_widget_node(
                 &hp_separator_text_list, i)->value);
-            LibObject174F20* max_hp_value = static_cast<LibObject174F20*>(get_stat_value_node(
+            LibNumberWidget* max_hp_value = static_cast<LibNumberWidget*>(get_stat_value_node(
                 &max_hp_value_list, i)->value);
-            LibObject174F20* current_mp_value = static_cast<LibObject174F20*>(get_stat_value_node(
+            LibNumberWidget* current_mp_value = static_cast<LibNumberWidget*>(get_stat_value_node(
                 &mp_value_list, i)->value);
             LibTextWidget* mp_separator = static_cast<LibTextWidget*>(get_text_widget_node(
                 &mp_separator_text_list, i)->value);
-            LibObject174F20* max_mp_value = static_cast<LibObject174F20*>(get_stat_value_node(
+            LibNumberWidget* max_mp_value = static_cast<LibNumberWidget*>(get_stat_value_node(
                 &max_mp_value_list, i)->value);
             s32 character_id = character_records[i].character_id;
 
@@ -2083,18 +2084,18 @@ void TacticsReplaceWindow::func_slot5c()
 
                 if (character_records[i].get_flags() & 5)
                 {
-                    allocation = field_get_aligned_allocation(D_001B643C->resources, static_cast<u8>(character_id + 0x30));
-                    record = field_find_resource_record(D_001B643C->resources, 4);
+                    allocation = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(character_id + 0x30));
+                    record = field_find_resource_record(g_menu_runtime->resources, 4);
                     character_name->set_tint(0x505080);
                 }
                 else
                 {
-                    allocation = field_get_aligned_allocation(D_001B643C->resources, static_cast<u8>(character_id));
-                    record = field_find_resource_record(D_001B643C->resources, 4);
+                    allocation = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(character_id));
+                    record = field_find_resource_record(g_menu_runtime->resources, 4);
                     character_name->set_tint(0x808080);
                 }
 
-                func_002D5CF0(resource_displays[i], allocation, record, static_cast<u8>(character_id));
+                replace_image(resource_displays[i], allocation, record, static_cast<u8>(character_id));
                 resource_displays[i]->visible = 1;
                 row_character_ids[i] = character_id;
             }
@@ -2134,7 +2135,7 @@ void TacticsReplaceWindow::func_slot5c()
  * @param associated Resource source word forwarded to the base and text displays.
  * @return One on success, otherwise zero when records or required displays are absent.
  */
-s32 TacticsReplaceWindow::func_slotf4(u32 associated)
+s32 TacticsReplaceWindow::create_widgets(u32 associated)
 {
     s32 source = associated;
 
@@ -2143,13 +2144,13 @@ s32 TacticsReplaceWindow::func_slotf4(u32 associated)
         return 0;
     }
 
-    FieldClass15AE70::func_slot10(source, 16.0f, 96.0f, 8);
+    FieldMenuWindow::create_container(source, 16.0f, 96.0f, 8);
     first_selector = new (0) TacticsCoordinateSelector;
     second_selector = new (0) TacticsCoordinateSelector;
     lib_moving_widget_init_position(first_selector, 0.0f, 0.0f);
     lib_moving_widget_init_position(second_selector, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, first_selector);
-    lib_container_attach_widget(unk10, second_selector);
+    lib_container_attach_widget(window_container, first_selector);
+    lib_container_attach_widget(window_container, second_selector);
 
     for (s32 index = 0; index < 8; index++)
     {
@@ -2187,21 +2188,21 @@ s32 TacticsReplaceWindow::func_slotf4(u32 associated)
             lib_panel_init_rectangle(panel, 1, width, 72.0f * (index - 3), width, 72.0f, 88.0f);
         }
 
-        append_panel_widget_node(&unk14, panel);
-        lib_container_attach_widget(unk10, panel);
+        append_panel_widget_node(&panels, panel);
+        lib_container_attach_widget(window_container, panel);
         LibStringLabel* character_name_label = new (0) LibStringLabel;
         LibTextWidget* empty_marker = new (0) LibTextWidget;
         LibTextWidget* level_label = new (0) LibTextWidget;
-        LibObject174F20* level_value = new (0) LibObject174F20;
+        LibNumberWidget* level_value = new (0) LibNumberWidget;
         LibTextWidget* hp_label = new (0) LibTextWidget;
         LibTextWidget* mp_label = new (0) LibTextWidget;
-        LibObject174F20* current_hp_value = new (0) LibObject174F20;
+        LibNumberWidget* current_hp_value = new (0) LibNumberWidget;
         LibTextWidget* hp_separator = new (0) LibTextWidget;
-        LibObject174F20* max_hp_value = new (0) LibObject174F20;
-        LibObject174F20* current_mp_value = new (0) LibObject174F20;
+        LibNumberWidget* max_hp_value = new (0) LibNumberWidget;
+        LibNumberWidget* current_mp_value = new (0) LibNumberWidget;
         LibTextWidget* mp_separator = new (0) LibTextWidget;
-        LibObject174F20* max_mp_value = new (0) LibObject174F20;
-        resource_displays[index] = new (0) ItemCreationOptionResourceDisplay;
+        LibNumberWidget* max_mp_value = new (0) LibNumberWidget;
+        resource_displays[index] = new (0) FieldImageResourceWidget;
 
         if (character_name_label == 0 || empty_marker == 0)
         {
@@ -2343,27 +2344,27 @@ s32 TacticsReplaceWindow::func_slotf4(u32 associated)
 
             if (character_records[index].get_flags() & 5)
             {
-                allocation = field_get_aligned_allocation(D_001B643C->resources, static_cast<u8>(character_id + 0x30));
-                record = field_find_resource_record(D_001B643C->resources, 4);
+                allocation = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(character_id + 0x30));
+                record = field_find_resource_record(g_menu_runtime->resources, 4);
                 character_name_label->set_tint(0x505080);
             }
             else
             {
-                allocation = field_get_aligned_allocation(D_001B643C->resources, static_cast<u8>(character_id));
-                record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(D_001B643C->resources, 0));
+                allocation = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(character_id));
+                record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->resources, 0));
                 character_name_label->set_tint(0x808080);
             }
 
-            resource_displays[index]->unkcc = allocation;
-            resource_displays[index]->unkd0 = character_id;
+            resource_displays[index]->image_buffer = allocation;
+            resource_displays[index]->image_slot = character_id;
 
             if (index < 3)
             {
-                func_002D6440(resource_displays[index], 20.0f + column_x, 8.0f + label_y, record);
+                init_image_display(resource_displays[index], 20.0f + column_x, 8.0f + label_y, record);
             }
             else
             {
-                func_002D6440(resource_displays[index], 15.0f + column_x, label_y - 5.0f, record);
+                init_image_display(resource_displays[index], 15.0f + column_x, label_y - 5.0f, record);
                 set_resource_display_scale(resource_displays[index], 0.68f);
             }
 
@@ -2383,18 +2384,18 @@ s32 TacticsReplaceWindow::func_slotf4(u32 associated)
             current_mp_value->visible = 0;
             mp_separator->visible = 0;
             max_mp_value->visible = 0;
-            void* allocation = field_get_aligned_allocation(D_001B643C->resources, 1);
-            FieldResourceRecord* record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(D_001B643C->resources, 0));
-            resource_displays[index]->unkcc = allocation;
-            resource_displays[index]->unkd0 = character_id;
+            void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 1);
+            FieldResourceRecord* record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->resources, 0));
+            resource_displays[index]->image_buffer = allocation;
+            resource_displays[index]->image_slot = character_id;
 
             if (index < 3)
             {
-                func_002D6440(resource_displays[index], 20.0f + column_x, 8.0f + label_y, record);
+                init_image_display(resource_displays[index], 20.0f + column_x, 8.0f + label_y, record);
             }
             else
             {
-                func_002D6440(resource_displays[index], 15.0f + column_x, label_y - 5.0f, record);
+                init_image_display(resource_displays[index], 15.0f + column_x, label_y - 5.0f, record);
                 set_resource_display_scale(resource_displays[index], 0.68f);
             }
 
@@ -2416,31 +2417,31 @@ s32 TacticsReplaceWindow::func_slotf4(u32 associated)
             append_position(second_selector, 20.0f + column_x, 18.0f + label_y);
         }
 
-        lib_container_attach_widget(unk10, character_name_label);
-        append_icon_widget_node(&unk44, character_name_label);
-        lib_container_attach_widget(unk10, empty_marker);
-        append_text_widget_node(&unk2c, empty_marker);
-        lib_container_attach_widget(unk10, level_label);
+        lib_container_attach_widget(window_container, character_name_label);
+        append_icon_widget_node(&string_labels, character_name_label);
+        lib_container_attach_widget(window_container, empty_marker);
+        append_text_widget_node(&texts, empty_marker);
+        lib_container_attach_widget(window_container, level_label);
         append_text_widget_node(&level_label_list, level_label);
-        lib_container_attach_widget(unk10, level_value);
+        lib_container_attach_widget(window_container, level_value);
         append_stat_value_node(&level_value_list, level_value);
-        lib_container_attach_widget(unk10, hp_label);
+        lib_container_attach_widget(window_container, hp_label);
         append_text_widget_node(&hp_label_list, hp_label);
-        lib_container_attach_widget(unk10, mp_label);
+        lib_container_attach_widget(window_container, mp_label);
         append_text_widget_node(&mp_label_list, mp_label);
-        lib_container_attach_widget(unk10, current_hp_value);
+        lib_container_attach_widget(window_container, current_hp_value);
         append_stat_value_node(&hp_value_list, current_hp_value);
-        lib_container_attach_widget(unk10, hp_separator);
+        lib_container_attach_widget(window_container, hp_separator);
         append_text_widget_node(&hp_separator_text_list, hp_separator);
-        lib_container_attach_widget(unk10, max_hp_value);
+        lib_container_attach_widget(window_container, max_hp_value);
         append_stat_value_node(&max_hp_value_list, max_hp_value);
-        lib_container_attach_widget(unk10, current_mp_value);
+        lib_container_attach_widget(window_container, current_mp_value);
         append_stat_value_node(&mp_value_list, current_mp_value);
-        lib_container_attach_widget(unk10, mp_separator);
+        lib_container_attach_widget(window_container, mp_separator);
         append_text_widget_node(&mp_separator_text_list, mp_separator);
-        lib_container_attach_widget(unk10, max_mp_value);
+        lib_container_attach_widget(window_container, max_mp_value);
         append_stat_value_node(&max_mp_value_list, max_mp_value);
-        lib_container_attach_widget(unk10, resource_displays[index]);
+        lib_container_attach_widget(window_container, resource_displays[index]);
     }
 
     LibTextWidget* first_title = new (0) LibTextWidget;
@@ -2459,18 +2460,18 @@ s32 TacticsReplaceWindow::func_slotf4(u32 associated)
     set_widget_rectangle(second_title, 320.0f, -20.0f, 304.0f, 16.0f);
     second_title->set_horizontal_align(0);
     second_title->set_tint(0x288080);
-    lib_container_attach_widget(unk10, first_title);
-    lib_container_attach_widget(unk10, second_title);
-    append_text_widget_node(&unk2c, first_title);
-    append_text_widget_node(&unk2c, second_title);
-    func_0023B1D0(reinterpret_cast<FieldObject23B1D0*>(first_selector), 0, 1);
-    func_0023B1D0(reinterpret_cast<FieldObject23B1D0*>(second_selector), 0, 1);
+    lib_container_attach_widget(window_container, first_title);
+    lib_container_attach_widget(window_container, second_title);
+    append_text_widget_node(&texts, first_title);
+    append_text_widget_node(&texts, second_title);
+    select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(first_selector), 0, 1);
+    select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(second_selector), 0, 1);
     second_selector->visible = 0;
     return 1;
 }
 
 /** @brief Destroy the movement storage and widget base. */
-inline ItemCreationClass175030::~ItemCreationClass175030()
+inline LibMovingWidget::~LibMovingWidget()
 {
 }
 
@@ -2512,14 +2513,14 @@ TacticsReplaceWindow::TacticsReplaceWindow()
 }
 
 /** @brief Refresh the associated text when the active grid selection changes. */
-void TacticsStrategyWindow::func_slot5c()
+void TacticsStrategyWindow::update()
 {
-    if (D_001B643C->callbacks->state->func_00261150() != this)
+    if (g_menu_runtime->callbacks->state->get_focus_window() != this)
     {
         return;
     }
 
-    s16 index = grid->unk114;
+    s16 index = grid->selected;
 
     if (index == selected)
     {
@@ -2528,31 +2529,31 @@ void TacticsStrategyWindow::func_slot5c()
 
     if (character_id == 2 || character_id == 9)
     {
-        static_cast<FieldClass15AE70*>(D_001B643C->callbacks->state->func_00263C90())->func_slot60(index + TACTICS_MSG_ALT_STRATEGY_HELP_BASE);
+        static_cast<FieldMenuWindow*>(g_menu_runtime->callbacks->state->get_help_window())->show_help(index + TACTICS_MSG_ALT_STRATEGY_HELP_BASE);
     }
     else
     {
-        static_cast<FieldClass15AE70*>(D_001B643C->callbacks->state->func_00263C90())->func_slot60(index + TACTICS_MSG_STRATEGY_HELP_BASE);
+        static_cast<FieldMenuWindow*>(g_menu_runtime->callbacks->state->get_help_window())->show_help(index + TACTICS_MSG_STRATEGY_HELP_BASE);
     }
 
     selected = index;
 }
 
 /**
- * @brief Set the window message by signed text key.
+ * @brief Show a help line; the base window does nothing.
  * @param text_key Message key or relative index.
  */
-void FieldClass15AE70::func_slot60(s32 text_key)
+void FieldMenuWindow::show_help(s32 text_key)
 {
 }
 
 /**
- * @brief Return the alternate associated object.
- * @return Stored object.
+ * @brief Return the window that shows help lines.
+ * @return Help window.
  */
-void* FieldClass153E30::func_00263C90()
+void* FieldMenuController::get_help_window()
 {
-    return unk24;
+    return help;
 }
 
 /**
@@ -2561,9 +2562,9 @@ void* FieldClass153E30::func_00263C90()
  */
 void highlight_strategy(TacticsStrategyWindow* object)
 {
-    s16 selected = object->grid->unk114;
+    s16 selected = object->grid->selected;
     s32 index = 0;
-    FieldListNode* node = object->unk2c.head->next;
+    FieldListNode* node = object->texts.head->next;
 
     while (node != 0)
     {
@@ -2577,8 +2578,7 @@ void highlight_strategy(TacticsStrategyWindow* object)
         if (index == selected)
         {
             display->set_tint(0x288080);
-            func_0023B9B0(object->cursor, index,
-                lib_text_measure_bounds(display)->width);
+            object->cursor->move_grid_underline(index, lib_text_measure_bounds(display)->width);
         }
         else
         {
@@ -2591,7 +2591,7 @@ void highlight_strategy(TacticsStrategyWindow* object)
 }
 
 /** @brief Move to the following grid entry and refresh its highlight. */
-void TacticsStrategyWindow::func_slot6c()
+void TacticsStrategyWindow::on_down_repeat()
 {
     if (static_cast<s16>(grid->process_direction(1)) == 1)
     {
@@ -2602,7 +2602,7 @@ void TacticsStrategyWindow::func_slot6c()
 }
 
 /** @brief Move to the preceding grid entry and refresh its highlight. */
-void TacticsStrategyWindow::func_slot68()
+void TacticsStrategyWindow::on_up_repeat()
 {
     if (static_cast<s16>(grid->process_direction(0)) == 1)
     {
@@ -2616,15 +2616,15 @@ void TacticsStrategyWindow::func_slot68()
  * @brief Close the grid window, restore its parent, and reset the associated text.
  * @return Two after closing.
  */
-u8 TacticsStrategyWindow::func_slotb4()
+u8 TacticsStrategyWindow::on_cancel()
 {
     cursor->visible = 0;
     selection_indicator->visible = 0;
-    FieldClass15AE70::func_slot18(0, 0x7F);
-    static_cast<FieldClass15AE70*>(func_slot44())->func_slot64();
-    FieldClass153E30* state = D_001B643C->callbacks->state;
-    state->func_00263C70(func_slot44());
-    static_cast<FieldClass15AE70*>(D_001B643C->callbacks->state->func_00263C90())->func_slot60(TACTICS_MSG_CHANGE_TACTICS_HELP);
+    FieldMenuWindow::set_lists_visible(0, 0x7F);
+    static_cast<FieldMenuWindow*>(get_parent_window())->on_focus_returned();
+    FieldMenuController* state = g_menu_runtime->callbacks->state;
+    state->set_focus_window(get_parent_window());
+    static_cast<FieldMenuWindow*>(g_menu_runtime->callbacks->state->get_help_window())->show_help(TACTICS_MSG_CHANGE_TACTICS_HELP);
     return 2;
 }
 
@@ -2632,13 +2632,13 @@ u8 TacticsStrategyWindow::func_slotb4()
  * @brief Save the chosen strategy, update the character's row, and return to the Change Tactics window.
  * @return One after the selected entry is applied.
  */
-u8 TacticsStrategyWindow::func_slotb0()
+u8 TacticsStrategyWindow::on_confirm()
 {
-    TacticsChangeWindow* parent = static_cast<TacticsChangeWindow*>(func_slot44());
+    TacticsChangeWindow* parent = static_cast<TacticsChangeWindow*>(get_parent_window());
     TacticsCharacterEquipment* record = &parent->equipment_records[parent->selected];
-    record->battle_strategy = grid->unk114;
+    record->battle_strategy = grid->selected;
     LibTextWidget* display = static_cast<LibTextWidget*>(get_text_widget_node(
-        &parent->unk2c, parent->selected)->value);
+        &parent->texts, parent->selected)->value);
     TacticsCharacterRecord* records = parent->character_records;
     s16 record_index = parent->selected;
     s16 character_id;
@@ -2653,14 +2653,14 @@ u8 TacticsStrategyWindow::func_slotb0()
     }
 
     u32 key = parent->get_strategy_text_key(character_id, record_index);
-    lib_text_set_resource(display, parent->func_slot54(), key, 0);
+    lib_text_set_resource(display, parent->get_resource_slot(), key, 0);
     cursor->visible = 0;
     selection_indicator->visible = 0;
-    FieldClass15AE70::func_slot18(0, 0x7F);
-    static_cast<FieldClass15AE70*>(func_slot44())->func_slot64();
-    FieldClass153E30* state = D_001B643C->callbacks->state;
-    state->func_00263C70(func_slot44());
-    static_cast<FieldClass15AE70*>(D_001B643C->callbacks->state->func_00263C90())->func_slot60(TACTICS_MSG_CHANGE_TACTICS_HELP);
+    FieldMenuWindow::set_lists_visible(0, 0x7F);
+    static_cast<FieldMenuWindow*>(get_parent_window())->on_focus_returned();
+    FieldMenuController* state = g_menu_runtime->callbacks->state;
+    state->set_focus_window(get_parent_window());
+    static_cast<FieldMenuWindow*>(g_menu_runtime->callbacks->state->get_help_window())->show_help(TACTICS_MSG_CHANGE_TACTICS_HELP);
     return 1;
 }
 
@@ -2692,7 +2692,7 @@ s32 TacticsStrategyWindow::set_character(s16 record_index, u8 initial_entry)
         {
             keys[index] = first_key + index;
             LibTextWidget* display = strategy_display(this, index);
-            lib_text_set_resource(display, func_slot54(), keys[index], 0);
+            lib_text_set_resource(display, get_resource_slot(), keys[index], 0);
         }
     }
 
@@ -2702,17 +2702,17 @@ s32 TacticsStrategyWindow::set_character(s16 record_index, u8 initial_entry)
         display->set_tint(0x808080);
     }
 
-    LibUiRect16* rectangle = &strategy_display(this, selected_entry)->unk18;
+    LibUiRect* rectangle = &strategy_display(this, selected_entry)->rect;
     LibTextExtent* bounds = lib_text_measure_bounds(strategy_display(this, selected_entry));
-    FieldObject23CEA0* selection = grid;
+    FieldGridSelector* selection = grid;
     selection->index = selected_entry;
-    func_0023CB30(selection);
-    func_0023CEE0(reinterpret_cast<FieldObject23CEB0*>(grid));
-    set_widget_rectangle(selection_indicator, rectangle->unk00, rectangle->unk04,
+    sync_grid_selection(selection);
+    grid->snap_grid_to_cell();
+    set_widget_rectangle(selection_indicator, rectangle->x, rectangle->y,
         bounds->width, bounds->height);
     LibTextWidget* selected = strategy_display(this, selected_entry);
     selected->set_tint(0x288080);
-    return func_0023B9B0(cursor, selected_entry, bounds->width);
+    return cursor->move_grid_underline(selected_entry, bounds->width);
 }
 
 /**
@@ -2720,17 +2720,17 @@ s32 TacticsStrategyWindow::set_character(s16 record_index, u8 initial_entry)
  * @param associated Full resource source word forwarded to the base window and text widgets.
  * @return Zero when required resources or displays are missing; otherwise one.
  */
-s32 TacticsStrategyWindow::func_slotf4(u32 associated)
+s32 TacticsStrategyWindow::create_widgets(u32 associated)
 {
-    character_records = D_001B643C->character_records;
-    equipment_records = D_001B643C->equipment_records;
+    character_records = g_menu_runtime->character_records;
+    equipment_records = g_menu_runtime->equipment_records;
 
     if (character_records == 0 || equipment_records == 0)
     {
         return 0;
     }
 
-    FieldClass15AE70::func_slot10(associated, 138.0f, 148.0f, 7);
+    FieldMenuWindow::create_container(associated, 138.0f, 148.0f, 7);
     LibPanel* panel = new (0) LibPanel;
     text[0] = new (0) LibTextWidget;
     text[1] = new (0) LibTextWidget;
@@ -2738,11 +2738,11 @@ s32 TacticsStrategyWindow::func_slotf4(u32 associated)
     text[3] = new (0) LibTextWidget;
     text[4] = new (0) LibTextWidget;
     text[5] = new (0) LibTextWidget;
-    grid = new (0) FieldObject23CEA0;
+    grid = new (0) FieldGridSelector;
     LibPanel* title_panel = new (0) LibPanel;
     LibTextWidget* title = new (0) LibTextWidget;
-    selection_indicator = new (0) ItemCreationClass172600;
-    cursor = new (0) FieldObject23BE00;
+    selection_indicator = new (0) LibSelectionBox;
+    cursor = new (0) FieldGridUnderline;
 
     if (panel == 0 || text[0] == 0 || text[1] == 0 || text[2] == 0 ||
         text[3] == 0 || text[4] == 0 || text[5] == 0 || grid == 0)
@@ -2750,14 +2750,14 @@ s32 TacticsStrategyWindow::func_slotf4(u32 associated)
         return 0;
     }
 
-    LibWidgetColors4C5590 colors = g_tactics_strategy_title_colors;
+    LibPanelColors colors = g_tactics_strategy_title_colors;
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 364.0f, 256.0f, 88.0f);
-    lib_container_attach_widget(unk10, panel);
-    append_panel_widget_node(&unk14, panel);
+    lib_container_attach_widget(window_container, panel);
+    append_panel_widget_node(&panels, panel);
     lib_panel_init_rectangle(title_panel, 1, 0.0f, 0.0f, 364.0f, 48.0f, 88.0f);
     lib_panel_set_colors(title_panel, &colors);
-    lib_container_attach_widget(unk10, title_panel);
-    append_panel_widget_node(&unk14, title_panel);
+    lib_container_attach_widget(window_container, title_panel);
+    append_panel_widget_node(&panels, title_panel);
     clear_grid_state(this);
     keys[0] = TACTICS_MSG_DUMMY;
     keys[1] = TACTICS_MSG_DUMMY;
@@ -2771,40 +2771,40 @@ s32 TacticsStrategyWindow::func_slotf4(u32 associated)
     lib_text_init_resource_rectangle(text[3], associated, keys[3], 0, 28.0f, 150.0f, 0.0f, 0.0f);
     lib_text_init_resource_rectangle(text[4], associated, keys[4], 0, 28.0f, 180.0f, 0.0f, 0.0f);
     lib_text_init_resource_rectangle(text[5], associated, keys[5], 0, 28.0f, 210.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, text[0]);
-    lib_container_attach_widget(unk10, text[1]);
-    lib_container_attach_widget(unk10, text[2]);
-    lib_container_attach_widget(unk10, text[3]);
-    lib_container_attach_widget(unk10, text[4]);
-    lib_container_attach_widget(unk10, text[5]);
-    append_text_widget_node(&unk2c, text[0]);
-    append_text_widget_node(&unk2c, text[1]);
-    append_text_widget_node(&unk2c, text[2]);
-    append_text_widget_node(&unk2c, text[3]);
-    append_text_widget_node(&unk2c, text[4]);
-    append_text_widget_node(&unk2c, text[5]);
+    lib_container_attach_widget(window_container, text[0]);
+    lib_container_attach_widget(window_container, text[1]);
+    lib_container_attach_widget(window_container, text[2]);
+    lib_container_attach_widget(window_container, text[3]);
+    lib_container_attach_widget(window_container, text[4]);
+    lib_container_attach_widget(window_container, text[5]);
+    append_text_widget_node(&texts, text[0]);
+    append_text_widget_node(&texts, text[1]);
+    append_text_widget_node(&texts, text[2]);
+    append_text_widget_node(&texts, text[3]);
+    append_text_widget_node(&texts, text[4]);
+    append_text_widget_node(&texts, text[5]);
     lib_text_init_resource_rectangle(title, associated, TACTICS_MSG_TACTICS_MENU, 1, 0.0f, 12.0f, 364.0f, 48.0f);
     title->horizontal_align = 1;
     title->needs_redraw = 1;
-    lib_container_attach_widget(unk10, title);
-    append_text_widget_node(&unk2c, title);
+    lib_container_attach_widget(window_container, title);
+    append_text_widget_node(&texts, title);
     LibTextExtent* bounds = lib_text_measure_bounds(text[0]);
-    func_0041AD10(selection_indicator, bounds->unk00, bounds->unk04, bounds->width, 24.0f);
-    lib_container_attach_widget(unk10, selection_indicator);
-    grid->func_0023CE80(1, 6);
-    grid->func_0023CE60(0.0f, 30.0f);
-    grid->unkF2 = 0;
-    grid->func_0023CF50(0, 166.0f, 208.0f);
-    FieldObject23CEA0* selection = grid;
+    lib_selection_box_init(selection_indicator, bounds->unk00, bounds->unk04, bounds->width, 24.0f);
+    lib_container_attach_widget(window_container, selection_indicator);
+    grid->set_grid_dimensions(1, 6);
+    grid->set_grid_spacing(0.0f, 30.0f);
+    grid->layout = 0;
+    grid->position_grid(0, 166.0f, 208.0f);
+    FieldGridSelector* selection = grid;
     selection->index = selected_entry;
-    func_0023CB30(selection);
-    func_0023CEE0(reinterpret_cast<FieldObject23CEB0*>(grid));
-    append_grid_widget_node(&unk74, grid);
-    cursor->func_0023BB20(28.0f, 60.0f, 192.0f, 1.0f, grid, 0x288080);
-    lib_container_attach_widget(unk10, cursor);
+    sync_grid_selection(selection);
+    grid->snap_grid_to_cell();
+    append_grid_widget_node(&grids, grid);
+    cursor->init_grid_underline(grid, 0x288080, 28.0f, 60.0f, 192.0f, 1.0f);
+    lib_container_attach_widget(window_container, cursor);
     cursor->visible = 0;
     selection_indicator->visible = 0;
-    FieldClass15AE70::func_slot18(0, 0x7F);
+    FieldMenuWindow::set_lists_visible(0, 0x7F);
     return 1;
 }
 
@@ -2833,10 +2833,10 @@ TacticsStrategyWindow::TacticsStrategyWindow()
 }
 
 /** @brief Restore the selector movement or visibility state. */
-void TacticsChangeWindow::func_slot64()
+void TacticsChangeWindow::on_focus_returned()
 {
     s16 state = selected;
-    LibClass175030* target;
+    LibMovingWidget* target;
 
     if (state == 3 || state == 4)
     {
@@ -2851,7 +2851,7 @@ void TacticsChangeWindow::func_slot64()
 }
 
 /** @brief Move to the following coordinate, wrapping after the eighth. */
-void TacticsChangeWindow::func_slot6c()
+void TacticsChangeWindow::on_down_repeat()
 {
     TacticsCoordinateSelector* selection = this->selection;
 
@@ -2867,11 +2867,11 @@ void TacticsChangeWindow::func_slot6c()
         index = 0;
     }
 
-    func_0023B1D0(reinterpret_cast<FieldObject23B1D0*>(selection), index, 0);
+    select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(selection), index, 0);
 }
 
 /** @brief Move to the preceding coordinate, wrapping before the first. */
-void TacticsChangeWindow::func_slot68()
+void TacticsChangeWindow::on_up_repeat()
 {
     TacticsCoordinateSelector* selection = this->selection;
 
@@ -2887,11 +2887,11 @@ void TacticsChangeWindow::func_slot68()
         index = 7;
     }
 
-    func_0023B1D0(reinterpret_cast<FieldObject23B1D0*>(selection), index, 0);
+    select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(selection), index, 0);
 }
 
 /** @brief Map the first three coordinate entries to entries three, five, and six. */
-void TacticsChangeWindow::func_slot74()
+void TacticsChangeWindow::on_right_repeat()
 {
     TacticsCoordinateSelector* selection = this->selection;
 
@@ -2917,11 +2917,11 @@ void TacticsChangeWindow::func_slot74()
             return;
     }
 
-    func_0023B1D0(reinterpret_cast<FieldObject23B1D0*>(selection), index, 0);
+    select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(selection), index, 0);
 }
 
 /** @brief Map the last five coordinate entries to the first three. */
-void TacticsChangeWindow::func_slot70()
+void TacticsChangeWindow::on_left_repeat()
 {
     TacticsCoordinateSelector* selection = this->selection;
 
@@ -2953,23 +2953,23 @@ void TacticsChangeWindow::func_slot70()
             return;
     }
 
-    func_0023B1D0(reinterpret_cast<FieldObject23B1D0*>(selection), index, 0);
+    select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(selection), index, 0);
 }
 
 /**
  * @brief Open a child window, or update the window flags for the resident control mode.
  * @return Two after the action, or zero when the runtime or child allocation is absent.
  */
-u8 TacticsChangeWindow::func_slotb4()
+u8 TacticsChangeWindow::on_cancel()
 {
-    FieldClass153E00* runtime = D_001B643C->runtime;
+    FieldMenuOwner* runtime = g_menu_runtime->runtime;
 
     if (!runtime)
     {
         return 0;
     }
 
-    u8 control_mode = runtime->unk2d != 0;
+    u8 control_mode = runtime->is_main_menu != 0;
 
     if (control_mode == 1)
     {
@@ -2984,10 +2984,10 @@ u8 TacticsChangeWindow::func_slotb4()
             return 0;
         }
 
-        child->func_slotf4(func_slot54(), 175.0f, 160.0f, 5, TACTICS_MSG_CONFIRM_EXIT_TACTICS);
-        child->func_slot40(this);
-        D_001B643C->callbacks->state->add_child(child);
-        D_001B643C->callbacks->state->func_00263C70(child);
+        child->create_widgets(get_resource_slot(), 175.0f, 160.0f, 5, TACTICS_MSG_CONFIRM_EXIT_TACTICS);
+        child->set_parent_window(this);
+        g_menu_runtime->callbacks->state->add_child(child);
+        g_menu_runtime->callbacks->state->set_focus_window(child);
     }
 
     return 2;
@@ -2997,7 +2997,7 @@ u8 TacticsChangeWindow::func_slotb4()
  * @brief Open the grid window for the selected enabled record and remember its current entry.
  * @return One after opening the grid window, or three for a disabled record.
  */
-u8 TacticsChangeWindow::func_slotb0()
+u8 TacticsChangeWindow::on_confirm()
 {
     selected = selection->selected;
 
@@ -3013,18 +3013,18 @@ u8 TacticsChangeWindow::func_slotb0()
         }
         else
         {
-            LibClass175030* target = selection;
+            LibMovingWidget* target = selection;
             target->alpha = 64.0f;
             target->needs_redraw = 1;
         }
 
-        TacticsStrategyWindow* child = static_cast<TacticsStrategyWindow*>(func_slot44());
+        TacticsStrategyWindow* child = static_cast<TacticsStrategyWindow*>(get_parent_window());
         child->set_character(selected, initial_entry);
         child->cursor->visible = 1;
         child->selection_indicator->visible = 1;
-        child->FieldClass15AE70::func_slot18(1, 0x7F);
-        FieldClass153E30* state = D_001B643C->callbacks->state;
-        state->func_00263C70(func_slot44());
+        child->FieldMenuWindow::set_lists_visible(1, 0x7F);
+        FieldMenuController* state = g_menu_runtime->callbacks->state;
+        state->set_focus_window(get_parent_window());
     }
     else
     {
@@ -3104,10 +3104,10 @@ TacticsPresetPosition* set_strategy_text_position(TacticsChangeWindow* object, s
  * @param associated Resource source word forwarded to the base and text displays.
  * @return One on success, or zero when records or required displays are absent.
  */
-s32 TacticsChangeWindow::func_slotf4(u32 associated)
+s32 TacticsChangeWindow::create_widgets(u32 associated)
 {
-    character_records = D_001B643C->character_records;
-    equipment_records = D_001B643C->equipment_records;
+    character_records = g_menu_runtime->character_records;
+    equipment_records = g_menu_runtime->equipment_records;
 
     if (coordinate_records_ready(this) == false)
     {
@@ -3115,16 +3115,16 @@ s32 TacticsChangeWindow::func_slotf4(u32 associated)
     }
 
     u32 source = associated;
-    FieldClass15AE70::func_slot10(source, 16.0f, 96.0f, 8);
+    FieldMenuWindow::create_container(source, 16.0f, 96.0f, 8);
     selection = new (0) TacticsCoordinateSelector;
     lib_moving_widget_init_position(selection, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, selection);
+    lib_container_attach_widget(window_container, selection);
 
     for (s32 index = 0; index < 8; index++)
     {
         LibTextWidget* text = new (0) LibTextWidget;
-        lib_container_attach_widget(unk10, text);
-        append_text_widget_node(&unk2c, text);
+        lib_container_attach_widget(window_container, text);
+        append_text_widget_node(&texts, text);
     }
 
     for (s32 index = 0; index < 8; index++)
@@ -3154,8 +3154,8 @@ s32 TacticsChangeWindow::func_slotf4(u32 associated)
             lib_panel_init_rectangle(panel, 1, width, 72.0f * (index - 3), width, 72.0f, 88.0f);
         }
 
-        append_panel_widget_node(&unk14, panel);
-        lib_container_attach_widget(unk10, panel);
+        append_panel_widget_node(&panels, panel);
+        lib_container_attach_widget(window_container, panel);
         LibStringLabel* label = new (0) LibStringLabel;
         LibTextWidget* empty = new (0) LibTextWidget;
 
@@ -3184,7 +3184,7 @@ s32 TacticsChangeWindow::func_slotf4(u32 associated)
 
         empty->set_horizontal_align(1);
         label->set_scale(0.82f, 0.82f);
-        LibTextWidget* text = static_cast<LibTextWidget*>(get_text_widget_node(&unk2c, index)->value);
+        LibTextWidget* text = static_cast<LibTextWidget*>(get_text_widget_node(&texts, index)->value);
         s32 character_id = character_records[index].character_id;
 
         if (character_records[index].stat_limit_type == 0 && character_id != 0)
@@ -3194,23 +3194,23 @@ s32 TacticsChangeWindow::func_slotf4(u32 associated)
             label->visible = 1;
             empty->visible = 0;
             record_enabled[index] = 1;
-            ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
-            void* allocation = field_get_aligned_allocation(D_001B643C->resources, static_cast<u8>(character_id));
-            FieldResourceRecord* record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(D_001B643C->resources, 0));
-            display->unkcc = allocation;
-            display->unkd0 = character_id;
+            FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
+            void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(character_id));
+            FieldResourceRecord* record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->resources, 0));
+            display->image_buffer = allocation;
+            display->image_slot = character_id;
 
             if (index < 3)
             {
-                func_002D6440(display, 18.0f + column_x, 16.0f + row_y, record);
+                init_image_display(display, 18.0f + column_x, 16.0f + row_y, record);
             }
             else
             {
-                func_002D6440(display, 18.0f + column_x, 10.0f + row_y, record);
+                init_image_display(display, 18.0f + column_x, 10.0f + row_y, record);
                 set_resource_display_scale(display, 0.68f);
             }
 
-            lib_container_attach_widget(unk10, display);
+            lib_container_attach_widget(window_container, display);
             u32 text_key = get_strategy_text_key(character_id, index);
             TacticsPresetPosition* preset = set_strategy_text_position(this, index);
             lib_text_init_resource_rectangle(text, source, text_key, 0, preset->x, preset->y, 0.0f, 0.0f);
@@ -3235,10 +3235,10 @@ s32 TacticsChangeWindow::func_slotf4(u32 associated)
             append_position(selection, 18.0f + column_x, 36.0f + row_y);
         }
 
-        append_icon_widget_node(&unk44, label);
-        lib_container_attach_widget(unk10, label);
-        append_text_widget_node(&unk2c, empty);
-        lib_container_attach_widget(unk10, empty);
+        append_icon_widget_node(&string_labels, label);
+        lib_container_attach_widget(window_container, label);
+        append_text_widget_node(&texts, empty);
+        lib_container_attach_widget(window_container, empty);
     }
 
     LibTextWidget* first_title = new (0) LibTextWidget;
@@ -3257,11 +3257,11 @@ s32 TacticsChangeWindow::func_slotf4(u32 associated)
     set_widget_rectangle(second_title, 320.0f, -20.0f, 304.0f, 16.0f);
     second_title->set_horizontal_align(0);
     second_title->set_tint(0x288080);
-    func_0023B1D0(reinterpret_cast<FieldObject23B1D0*>(selection), 0, 1);
-    lib_container_attach_widget(unk10, first_title);
-    lib_container_attach_widget(unk10, second_title);
-    append_text_widget_node(&unk2c, first_title);
-    append_text_widget_node(&unk2c, second_title);
+    select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(selection), 0, 1);
+    lib_container_attach_widget(window_container, first_title);
+    lib_container_attach_widget(window_container, second_title);
+    append_text_widget_node(&texts, first_title);
+    append_text_widget_node(&texts, second_title);
     return 1;
 }
 
@@ -3274,25 +3274,25 @@ TacticsChangeWindow::~TacticsChangeWindow()
  * @brief Replace the text for supported keys and reset its scrolling state.
  * @param text_key Help line key, from TACTICS_MSG_HELP_FIRST up to TACTICS_MSG_HELP_END.
  */
-void TacticsHelpWindow::func_slot60(s32 text_key)
+void TacticsHelpWindow::show_help(s32 text_key)
 {
     if (text_key >= TACTICS_MSG_HELP_FIRST && text_key < TACTICS_MSG_HELP_END)
     {
         scroll_phase = 0;
         initial_pause_frames = 0;
-        lib_text_set_resource(text, func_slot54(), text_key, 1);
+        lib_text_set_resource(text, get_resource_slot(), text_key, 1);
         scroll_span = static_cast<s32>(lib_text_measure_bounds(text)->width) + 6;
     }
 }
 
 /** @brief Hold the text position, then scroll and wrap it after the timer expires. */
-void TacticsHelpWindow::func_slot5c()
+void TacticsHelpWindow::update()
 {
     LibTextWidget* target = text;
-    float x = target->unk18.unk00;
-    float y = target->unk18.unk04;
-    float z = target->unk18.unk08;
-    float w = target->unk18.unk0c;
+    float x = target->rect.x;
+    float y = target->rect.y;
+    float z = target->rect.width;
+    float w = target->rect.height;
 
     if (scroll_phase == 0)
     {
@@ -3323,18 +3323,18 @@ void TacticsHelpWindow::func_slot5c()
  * @param associated Resource source word forwarded to the base and text displays.
  * @return One after initialization succeeds; otherwise zero.
  */
-s32 TacticsHelpWindow::func_slotf4(u32 associated)
+s32 TacticsHelpWindow::create_widgets(u32 associated)
 {
     u32 resource_source = associated;
-    FieldClass15AE70::func_slot10(resource_source, 16.0f, 16.0f, 19);
+    FieldMenuWindow::create_container(resource_source, 16.0f, 16.0f, 19);
     LibTextWidget* heading = new (0) LibTextWidget;
     LibTextWidget* label = new (0) LibTextWidget;
     LibTextWidget* hint = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(heading, resource_source, TACTICS_MSG_TITLE, 0, 16.0f, 10.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, heading);
-    append_text_widget_node(&unk2c, heading);
+    lib_container_attach_widget(window_container, heading);
+    append_text_widget_node(&texts, heading);
 
-    switch (D_001B643C->callbacks->tactics_mode_flags & 0xF)
+    switch (g_menu_runtime->callbacks->tactics_mode_flags & 0xF)
     {
     case 1:
         lib_text_init_resource_rectangle(label, resource_source, TACTICS_MSG_CHANGE_TACTICS, 0, 80.0f, 6.0f, 0.0f, 0.0f);
@@ -3353,14 +3353,14 @@ s32 TacticsHelpWindow::func_slotf4(u32 associated)
         break;
     }
 
-    lib_container_attach_widget(unk10, label);
-    append_text_widget_node(&unk2c, label);
+    lib_container_attach_widget(window_container, label);
+    append_text_widget_node(&texts, label);
     hint->set_scale(0.65f, 0.65f);
-    lib_container_attach_widget(unk10, hint);
-    append_text_widget_node(&unk2c, hint);
+    lib_container_attach_widget(window_container, hint);
+    append_text_widget_node(&texts, hint);
     text = new (0) LibTextWidget;
-    ItemCreationClass1746A0* clip = new (0) ItemCreationClass1746A0;
-    ItemCreationClass1746A0* reset_clip = new (0) ItemCreationClass1746A0;
+    LibScissorWidget* clip = new (0) LibScissorWidget;
+    LibScissorWidget* reset_clip = new (0) LibScissorWidget;
 
     if (text == 0 || clip == 0 || reset_clip == 0)
     {
@@ -3372,25 +3372,25 @@ s32 TacticsHelpWindow::func_slotf4(u32 associated)
     clip_width = 640.0f - (16.0f + shifted_position(clip_x, 32.0f));
     initial_text_x = 24.0f + label_right_edge;
     lib_scissor_init_rectangle(clip, clip_x, 0.0f, clip_width, 56.0f);
-    lib_container_attach_widget(unk10, clip);
-    append_clip_widget_node(&unk20, clip);
+    lib_container_attach_widget(window_container, clip);
+    append_clip_widget_node(&scissors, clip);
     lib_text_init_resource_rectangle(text, resource_source, TACTICS_MSG_CHANGE_TACTICS_HELP, 0, initial_text_x, 6.0f, 0.0f, 0.0f);
-    lib_container_attach_widget(unk10, text);
-    append_text_widget_node(&unk2c, text);
+    lib_container_attach_widget(window_container, text);
+    append_text_widget_node(&texts, text);
     lib_scissor_init_reset(reset_clip, 1);
-    lib_container_attach_widget(unk10, reset_clip);
-    append_clip_widget_node(&unk20, reset_clip);
+    lib_container_attach_widget(window_container, reset_clip);
+    append_clip_widget_node(&scissors, reset_clip);
 
-    switch (D_001B643C->callbacks->tactics_mode_flags & 0xF)
+    switch (g_menu_runtime->callbacks->tactics_mode_flags & 0xF)
     {
     case 1:
-        func_slot60(TACTICS_MSG_CHANGE_TACTICS_HELP);
+        show_help(TACTICS_MSG_CHANGE_TACTICS_HELP);
         break;
     case 2:
-        func_slot60(TACTICS_MSG_REPLACE_HELP);
+        show_help(TACTICS_MSG_REPLACE_HELP);
         break;
     case 4:
-        func_slot60(TACTICS_MSG_FORMATION_HELP);
+        show_help(TACTICS_MSG_FORMATION_HELP);
         break;
     }
 
@@ -3407,25 +3407,25 @@ TacticsHelpWindow::~TacticsHelpWindow()
  * @param associated Resource source word forwarded to the base initializer.
  * @return One after the displays are attached.
  */
-s32 TacticsResourceWindow::func_slotf4(u32 associated)
+s32 TacticsResourceWindow::create_widgets(u32 associated)
 {
-    FieldClass15AE70::func_slot10(associated, 16.0f, 16.0f, 20);
-    ItemCreationOptionResourceDisplay* first = new (0) ItemCreationOptionResourceDisplay;
-    ItemCreationOptionResourceDisplay* second = new (0) ItemCreationOptionResourceDisplay;
-    ItemCreationOptionResourceDisplay* third = new (0) ItemCreationOptionResourceDisplay;
-    void* allocation = field_get_aligned_allocation(D_001B643C->resources, 11);
-    first->unkcc = allocation;
-    second->unkcc = allocation;
-    third->unkcc = allocation;
-    first->unkd0 = 11;
-    second->unkd0 = 11;
-    third->unkd0 = 11;
-    func_002D6440(first, 0.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 5));
-    func_002D6440(second, 256.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 6));
-    func_002D6440(third, 512.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 7));
-    lib_container_attach_widget(unk10, first);
-    lib_container_attach_widget(unk10, second);
-    lib_container_attach_widget(unk10, third);
+    FieldMenuWindow::create_container(associated, 16.0f, 16.0f, 20);
+    FieldImageResourceWidget* first = new (0) FieldImageResourceWidget;
+    FieldImageResourceWidget* second = new (0) FieldImageResourceWidget;
+    FieldImageResourceWidget* third = new (0) FieldImageResourceWidget;
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 11);
+    first->image_buffer = allocation;
+    second->image_buffer = allocation;
+    third->image_buffer = allocation;
+    first->image_slot = 11;
+    second->image_slot = 11;
+    third->image_slot = 11;
+    init_image_display(first, 0.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 5));
+    init_image_display(second, 256.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 6));
+    init_image_display(third, 512.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 7));
+    lib_container_attach_widget(window_container, first);
+    lib_container_attach_widget(window_container, second);
+    lib_container_attach_widget(window_container, third);
     return 1;
 }
 
@@ -3435,7 +3435,7 @@ TacticsResourceWindow::~TacticsResourceWindow()
 }
 
 /** @brief Release the loaded resource, detach the State, and dispatch its release handler. */
-void TacticsController::func_slot5c()
+void TacticsController::destroy_menu()
 {
     if (resource_slot != 0)
     {
@@ -3443,11 +3443,11 @@ void TacticsController::func_slot5c()
     }
 
     lib_object_detach_owner(this);
-    func_001DD7B0();
+    release();
 }
 
 /** @brief Submit the State to the resident object queue. */
-void TacticsController::func_001DD7B0()
+void TacticsController::release()
 {
     resident_enqueue_object(g_resident_release_queues, this);
 }
@@ -3471,15 +3471,15 @@ s32 TacticsController::init_windows()
         return 0;
     }
 
-    background->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(background);
-    background->func_slot40(0);
-    scrolling->func_slotf4(resource_slot);
-    FieldClass153E30::add_child(scrolling);
-    unk24 = scrolling;
-    scrolling->func_slot40(background);
+    background->create_widgets(resource_slot);
+    FieldMenuController::add_child(background);
+    background->set_parent_window(0);
+    scrolling->create_widgets(resource_slot);
+    FieldMenuController::add_child(scrolling);
+    help = scrolling;
+    scrolling->set_parent_window(background);
 
-    switch (D_001B643C->callbacks->tactics_mode_flags & 0xF)
+    switch (g_menu_runtime->callbacks->tactics_mode_flags & 0xF)
     {
     case 1:
     {
@@ -3491,14 +3491,14 @@ s32 TacticsController::init_windows()
             return 0;
         }
 
-        unk20 = coordinate;
-        coordinate->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(coordinate);
-        coordinate->func_slot40(child);
-        child->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(child);
-        child->func_slot40(coordinate);
-        child->func_slot18(0, 0x7F);
+        focus = coordinate;
+        coordinate->create_widgets(resource_slot);
+        FieldMenuController::add_child(coordinate);
+        coordinate->set_parent_window(child);
+        child->create_widgets(resource_slot);
+        FieldMenuController::add_child(child);
+        child->set_parent_window(coordinate);
+        child->set_lists_visible(0, 0x7F);
         break;
     }
     case 2:
@@ -3510,10 +3510,10 @@ s32 TacticsController::init_windows()
             return 0;
         }
 
-        unk20 = window;
-        window->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(window);
-        window->func_slot40(scrolling);
+        focus = window;
+        window->create_widgets(resource_slot);
+        FieldMenuController::add_child(window);
+        window->set_parent_window(scrolling);
         break;
     }
     case 4:
@@ -3527,28 +3527,28 @@ s32 TacticsController::init_windows()
         }
 
         window->record_selection = selection;
-        window->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(window);
-        window->func_slot40(scrolling);
-        window->func_slot48(child);
+        window->create_widgets(resource_slot);
+        FieldMenuController::add_child(window);
+        window->set_parent_window(scrolling);
+        window->set_next_window(child);
         child->record_selection = selection;
-        child->func_slotf4(resource_slot);
-        FieldClass153E30::add_child(child);
-        child->func_slot40(window);
-        FieldObject23CEA0* grid = child->grid;
+        child->create_widgets(resource_slot);
+        FieldMenuController::add_child(child);
+        child->set_parent_window(window);
+        FieldGridSelector* grid = child->grid;
 
         if (grid != 0)
         {
             grid->index = child->candidate_indices_by_slot[child->selected];
-            func_0023CB30(grid);
-            func_0023CEE0(reinterpret_cast<FieldObject23CEB0*>(child->grid));
-            child->grid->unkad = 0;
+            sync_grid_selection(grid);
+            child->grid->snap_grid_to_cell();
+            child->grid->draws_enabled = 0;
         }
 
         highlight_candidate(child, child->candidate_indices_by_slot[child->selected]);
 
-        child->func_slot20(0);
-        unk20 = window;
+        child->set_visible(0);
+        focus = window;
         break;
     }
     }
@@ -3558,12 +3558,12 @@ s32 TacticsController::init_windows()
 }
 
 /**
- * @brief Store the alternate window pointer.
- * @param associated Pointer to store.
+ * @brief Store the next window.
+ * @param window Next window.
  */
-void FieldClass15AE70::func_slot48(void* associated)
+void FieldMenuWindow::set_next_window(void* window)
 {
-    unk9c = associated;
+    next_window = window;
 }
 
 /**
@@ -3581,7 +3581,7 @@ s32 TacticsController::on_resource_loaded(void* buffer)
     TacticsAlignedResource* aligned = aligned_resource(buffer);
     s32 size = aligned->size + 0x80;
     void* saved_heap = resident_get_allocation_heap();
-    void* heap = g_field_context_ref->context->unk70;
+    void* heap = g_field_context_ref->context->resident_heap;
     void* memory = resident_heap_allocate(heap, size);
 
     if (memory != 0)
@@ -3599,10 +3599,10 @@ s32 TacticsController::on_resource_loaded(void* buffer)
  * @brief Allocate and initialize the State's record selection.
  * @return One when a selection exists and initialization succeeds; otherwise zero.
  */
-u8 TacticsController::func_00264110()
+u8 TacticsController::setup()
 {
     selection = new (0) FieldRecordSelection;
-    u8 result = func_0028E3D0(selection);
+    u8 result = select_nonzero_entries(selection);
 
     if (selection == 0 || result == 0)
     {
@@ -3654,314 +3654,326 @@ void TacticsCoordinateSelector::render()
 }
 
 /**
- * @brief Store the window control byte.
- * @param value Control value.
+ * @brief Lock or unlock the window's input.
+ * @param value Nonzero to lock.
  */
-void FieldClass15AE70::func_slot24(u8 value)
+void FieldMenuWindow::set_input_locked(u8 value)
 {
-    unk0c = value;
+    input_locked = value;
 }
 
 /**
- * @brief Read the window control byte.
- * @return Stored control value.
+ * @brief Return whether the window's input is locked.
+ * @return Nonzero while locked (a menu switch is pending).
  */
-u8 FieldClass15AE70::func_slot28()
+u8 FieldMenuWindow::is_input_locked()
 {
-    return unk0c;
+    return input_locked;
 }
 
 /**
- * @brief Store the byte state code.
- * @param value State code.
+ * @brief Store the menu to switch to.
+ * @param value FieldMenuId, or zero for none.
  */
-void FieldClass15AE70::func_slot2c(u8 value)
+void FieldMenuWindow::set_next_menu(u8 value)
 {
-    unk08 = value;
+    next_menu = value;
 }
 
 /**
- * @brief Read the byte state code.
- * @return Stored state code.
+ * @brief Return the menu the window asks to switch to.
+ * @return FieldMenuId, or zero for none.
  */
-u8 FieldClass15AE70::func_slot30()
+u8 FieldMenuWindow::get_next_menu()
 {
-    return unk08;
+    return next_menu;
 }
 
 /**
- * @brief Store the halfword state flags.
- * @param value State flags.
+ * @brief Store the argument for the next menu.
+ * @param value Menu argument.
  */
-void FieldClass15AE70::func_slot34(u16 value)
+void FieldMenuWindow::set_menu_argument(u16 value)
 {
-    unk0a = value;
+    menu_argument = value;
 }
 
 /**
- * @brief Read the halfword state flags.
- * @return Stored state flags.
+ * @brief Return the argument for the next menu.
+ * @return Menu argument, or a FieldMenuArgument value.
  */
-u16 FieldClass15AE70::func_slot38()
+u16 FieldMenuWindow::get_menu_argument()
 {
-    return unk0a;
+    return menu_argument;
 }
 
 /**
- * @brief Store the opaque resource source word.
- * @param value Word to store.
+ * @brief Store the resource slot the window's widgets are created from.
+ * @param value Resource slot.
  */
-void FieldClass15AE70::func_slot50(u32 value)
+void FieldMenuWindow::set_resource_slot(u32 value)
 {
-    unk04 = value;
+    resource_slot = value;
 }
 
 /**
- * @brief Return the nested display container.
- * @return Stored container.
+ * @brief Return the window's container.
+ * @return Container holding the window's widgets.
  */
-LibContainer* FieldClass15AE70::func_slot58()
+LibContainer* FieldMenuWindow::get_container()
 {
-    return unk10;
+    return window_container;
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slot64()
-{
-}
-
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slot70()
+/** @brief React to a child window handing the input back; the base window does nothing. */
+void FieldMenuWindow::on_focus_returned()
 {
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slot74()
+/** @brief Handle left on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_left_repeat()
 {
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slot78()
+/** @brief Handle right on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_right_repeat()
 {
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slot7c()
+/** @brief Handle the configured confirm button while it is held; the base window ignores it. */
+void FieldMenuWindow::on_confirm_held()
 {
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slot80()
+/** @brief Handle the configured cancel button while it is held; the base window ignores it. */
+void FieldMenuWindow::on_cancel_held()
 {
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slot84()
+/** @brief Handle the button bound to triangle by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_triangle_held()
 {
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slot88()
+/** @brief Handle the button bound to square by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_square_held()
 {
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slot8c()
+/** @brief Handle the button bound to L1 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_l1_held()
 {
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slot90()
+/** @brief Handle the button bound to R1 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_r1_held()
 {
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slot94()
+/** @brief Handle the button bound to L2 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_l2_held()
 {
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slot98()
+/** @brief Handle the button bound to R2 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_r2_held()
 {
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slot9c()
+/** @brief Handle Start while it is held; the base window ignores it. */
+void FieldMenuWindow::on_start_held()
 {
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slota0()
+/** @brief Handle Select while it is held; the base window ignores it. */
+void FieldMenuWindow::on_select_held()
 {
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slota4()
+/** @brief Handle a single up press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_up()
 {
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slota8()
+/** @brief Handle a single down press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_down()
 {
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slotac()
+/** @brief Handle a single left press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_left()
+{
+}
+
+/** @brief Handle a single right press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_right()
 {
 }
 
 /**
- * @brief Return the default byte result.
- * @return Zero.
+ * @brief Handle a press of the button bound to triangle by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldClass15AE70::func_slotb8()
+u8 FieldMenuWindow::on_triangle()
 {
     return 0;
 }
 
 /**
- * @brief Return the default byte result.
- * @return Zero.
+ * @brief Handle a press of the button bound to square by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldClass15AE70::func_slotbc()
+u8 FieldMenuWindow::on_square()
 {
     return 0;
 }
 
 /**
- * @brief Return the default status.
- * @return Zero.
+ * @brief Handle a press of the button bound to L1 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldClass15AE70::func_slotc0()
+s32 FieldMenuWindow::on_l1()
 {
     return 0;
 }
 
 /**
- * @brief Return the default status.
- * @return Zero.
+ * @brief Handle a press of the button bound to R1 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldClass15AE70::func_slotc4()
+s32 FieldMenuWindow::on_r1()
 {
     return 0;
 }
 
 /**
- * @brief Return the default status.
- * @return Zero.
+ * @brief Handle a press of the button bound to L2 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldClass15AE70::func_slotc8()
+s32 FieldMenuWindow::on_l2()
 {
     return 0;
 }
 
 /**
- * @brief Return the default status.
- * @return Zero.
+ * @brief Handle a press of the button bound to R2 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldClass15AE70::func_slotcc()
+s32 FieldMenuWindow::on_r2()
 {
     return 0;
 }
 
 /**
- * @brief Return the default status.
- * @return Zero.
+ * @brief Handle the button bound to L1 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldClass15AE70::func_slotd0()
+s32 FieldMenuWindow::on_l1_repeat()
 {
     return 0;
 }
 
 /**
- * @brief Return the default status.
- * @return Zero.
+ * @brief Handle the button bound to R1 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldClass15AE70::func_slotd4()
+s32 FieldMenuWindow::on_r1_repeat()
 {
     return 0;
 }
 
 /**
- * @brief Return the default status.
- * @return Zero.
+ * @brief Handle the button bound to L2 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldClass15AE70::func_slotd8()
+s32 FieldMenuWindow::on_l2_repeat()
 {
     return 0;
 }
 
 /**
- * @brief Return the default status.
- * @return Zero.
+ * @brief Handle the button bound to R2 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldClass15AE70::func_slotdc()
+s32 FieldMenuWindow::on_r2_repeat()
 {
     return 0;
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slote0()
+/** @brief Handle a press of Start; the base window ignores it. */
+void FieldMenuWindow::on_start()
 {
 }
 
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slote4()
-{
-}
-
-/**
- * @brief Read the nested display byte flag.
- * @return Stored flag.
- */
-u8 FieldClass15AE70::func_slote8()
-{
-    return unk0d;
-}
-
-/**
- * @brief Set the nested display byte flag.
- * @param value Flag value.
- */
-void FieldClass15AE70::func_slotec(u8 value)
-{
-    unk0d = value;
-}
-
-/** @brief Leave the default virtual hook unchanged. */
-void FieldClass15AE70::func_slotf0()
-{
-}
-
-/** @brief Leave the default virtual update hook unchanged. */
-void FieldClass15AE70::func_slot5c()
-{
-}
-
-/** @brief Leave the default virtual navigation hook unchanged. */
-void FieldClass15AE70::func_slot68()
-{
-}
-
-/** @brief Leave the default virtual navigation hook unchanged. */
-void FieldClass15AE70::func_slot6c()
+/** @brief Handle a press of Select; the base window ignores it. */
+void FieldMenuWindow::on_select()
 {
 }
 
 /**
- * @brief Return the default window action status.
- * @return Zero.
+ * @brief Report whether single direction presses go to the on_up to on_right handlers.
+ * @return Nonzero when they do.
  */
-u8 FieldClass15AE70::func_slotb0()
+u8 FieldMenuWindow::uses_direction_presses()
+{
+    return direction_presses;
+}
+
+/**
+ * @brief Choose whether single direction presses go to the on_up to on_right handlers.
+ * @param value Nonzero to send them there.
+ */
+void FieldMenuWindow::set_direction_presses(u8 value)
+{
+    direction_presses = value;
+}
+
+/** @brief Unused hook; no window overrides or calls it. */
+void FieldMenuWindow::reserved_slot()
+{
+}
+
+/** @brief Run the window's per-frame work; the base window does nothing. */
+void FieldMenuWindow::update()
+{
+}
+
+/** @brief Handle up on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_up_repeat()
+{
+}
+
+/** @brief Handle down on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_down_repeat()
+{
+}
+
+/**
+ * @brief Handle a press of the configured confirm button.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+u8 FieldMenuWindow::on_confirm()
 {
     return 0;
 }
 
 /**
- * @brief Return the default window action status.
- * @return Zero.
+ * @brief Handle a press of the configured cancel button.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldClass15AE70::func_slotb4()
+u8 FieldMenuWindow::on_cancel()
 {
     return 0;
 }
@@ -3994,52 +4006,52 @@ s32 TacticsController::get_default_list_kind()
 }
 
 /**
- * @brief Store the alternate associated object.
- * @param value Object to store.
+ * @brief Register the window that shows help lines.
+ * @param value Help window.
  */
-void FieldClass153E30::func_00263C80(void* value)
+void FieldMenuController::set_help_window(void* value)
 {
-    unk24 = value;
+    help = value;
 }
 
 /**
- * @brief Store the receiver state byte.
- * @param value State byte.
+ * @brief Store the argument the menu was opened with.
+ * @param value Menu argument.
  */
-void FieldClass153E30::func_00263CA0(s8 value)
+void FieldMenuController::set_menu_argument(s8 value)
 {
-    unk28 = value;
+    menu_argument = value;
 }
 
 /**
- * @brief Return the receiver state byte.
- * @return State byte.
+ * @brief Return the argument the menu was opened with.
+ * @return Menu argument, -128 when none was given.
  */
-s8 FieldClass153E30::func_00263CB0()
+s8 FieldMenuController::get_menu_argument()
 {
-    return unk28;
+    return menu_argument;
 }
 
 /**
- * @brief Return the default receiver result.
+ * @brief Default receiver hook.
  * @return Zero.
  */
-s32 FieldClass153E30::func_slot60()
+s32 FieldMenuController::get_card_task()
 {
     return 0;
 }
 
 /**
- * @brief Return the default receiver result.
+ * @brief Default receiver hook.
  * @return Zero.
  */
-s32 FieldClass153E30::func_slot64()
+s32 FieldMenuController::get_save_data()
 {
     return 0;
 }
 
-/** @brief Run the empty receiver hook. */
-void FieldClass153E30::func_slot68()
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_68()
 {
 }
 
@@ -4047,49 +4059,49 @@ void FieldClass153E30::func_slot68()
  * @brief Return the receiver's selection object.
  * @return Null in the base implementation.
  */
-FieldRecordSelection* FieldClass153E30::selected_records()
+FieldRecordSelection* FieldMenuController::selected_records()
 {
     return 0;
 }
 
-/** @brief Run the empty receiver hook. */
-void FieldClass153E30::func_slot70()
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_70()
 {
 }
 
-/** @brief Run the empty receiver hook. */
-void FieldClass153E30::func_slot74()
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_74()
 {
 }
 
-/** @brief Run the empty receiver hook. */
-void FieldClass153E30::func_slot78()
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_78()
 {
 }
 
 /**
- * @brief Return the default receiver result.
+ * @brief Default receiver hook.
  * @return Zero.
  */
-s32 FieldClass153E30::func_slot7c()
-{
-    return 0;
-}
-
-/**
- * @brief Return the default receiver result.
- * @return Zero.
- */
-s32 FieldClass153E30::func_slot80()
+s32 FieldMenuController::unused_slot_7c()
 {
     return 0;
 }
 
 /**
- * @brief Return the default receiver result.
+ * @brief Default receiver hook.
  * @return Zero.
  */
-s32 FieldClass153E30::func_slot84()
+s32 FieldMenuController::unused_slot_80()
+{
+    return 0;
+}
+
+/**
+ * @brief Default receiver hook.
+ * @return Zero.
+ */
+s32 FieldMenuController::unused_slot_84()
 {
     return 0;
 }

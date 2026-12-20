@@ -15,27 +15,46 @@
 #include "overlays/lib/save_data.h"
 #include "main/utility.h"
 #include "overlays/lib/field_runtime.h"
+#include "overlays/1067-00/grid_effect.h"
+#include "overlays/1067-00/player_actor.h"
 
-extern "C" void func_002CB1D0(FieldClass15AC40* actor, const FieldVec4A* position, float strength);
+/** "COVER", the name of the chest's lid in its scene. */
+extern const char g_chest_lid_name[];
 
-extern "C" void func_0027F3E0(void* effects, const FieldVec4B* origin, const FieldVec4B* direction, s32 count);
+/** Bits of FieldTreasureChest::unk5ac; the top byte is the message's sound type. */
+enum
+{
+    CHEST_FLAG_NO_MESSAGE = 0x2,
+    CHEST_FLAG_RUN_SCRIPT = 0x8,
+    CHEST_FLAG_OPENED = 0x10,
+    CHEST_FLAG_FOL = 0x20
+};
 
-extern "C" s32 func_002789F0(FieldClass154D20* channel, void* resource);
+/** FieldTreasureChest::state values while the chest opens. */
+enum FieldChestState
+{
+    CHEST_STATE_START = 0,
+    CHEST_STATE_LIFT_LID = 1,
+    CHEST_STATE_MESSAGE = 2,
+    CHEST_STATE_PLAYER_MOTION = 3,
+    CHEST_STATE_WAIT_PLAYER = 4,
+    CHEST_STATE_PLAYER_DONE = 5,
+    CHEST_STATE_RELEASE_DELAY = 6,
+    CHEST_STATE_FINISHED = 7,
+    CHEST_STATE_CHECK_REWARD = 8,
+    CHEST_STATE_CLOSE_LID = 9
+};
 
-/** "COVER", the name of the scene entry the actor turns. */
-extern "C" const char D_31AAA8[];
-
-extern "C" s32 func_461FA0(LibMessageWindow* window, u32 source, s32 key, u32 mode, float x, float y, float width,
-                           float height, bool flag);
+#define CHEST_LID_OPEN_ANGLE 1.6493361f
 
 /**
  * @brief Test the field's message hold flag.
  * @param object Field context object holding the flag.
  * @return True when a window holds it.
  */
-static inline bool message_hold_taken(const ResidentContextObject38* object)
+static inline bool message_hold_taken(const FieldDisplayScript* object)
 {
-    return object->unk4c8_0;
+    return object->event_active;
 }
 
 /** @brief Destroy the window base; its members are destroyed by out-of-line calls. */
@@ -48,23 +67,23 @@ inline LibMessageWindow::~LibMessageWindow()
 #pragma push
 #pragma inline_depth(1)
 /** @brief Destroy the window. */
-FieldClass1537F0::~FieldClass1537F0()
+FieldNotifyingMessageWindow::~FieldNotifyingMessageWindow()
 {
 }
 #pragma pop
 
 /** @brief Cut the text short the first time the field asks for it, then run the window's states. */
-void FieldClass1537F0::func_00412C40()
+void FieldNotifyingMessageWindow::update_state()
 {
-    if (g_field_context_ref->context->unkde_2)
+    if (g_field_context_ref->context->transition_active)
     {
         if (!cut)
         {
             cut = true;
 
-            if (unkab && state >= 3)
+            if (visible && state >= 3)
             {
-                text.unk3d = 0;
+                text.enabled = 0;
                 state = 7;
                 mode &= ~0x80000;
                 mode |= 0x80000000;
@@ -72,7 +91,7 @@ void FieldClass1537F0::func_00412C40()
         }
     }
 
-    LibMessageWindow::func_00412C40();
+    LibMessageWindow::update_state();
 }
 
 /**
@@ -80,24 +99,24 @@ void FieldClass1537F0::func_00412C40()
  * @param matrix Packet matrix.
  * @param context Packet context.
  */
-void FieldClass1537F0::build_packet(const void* matrix, void* context)
+void FieldNotifyingMessageWindow::build_packet(const void* matrix, void* context)
 {
     LibCallbackTransform::build_packet(matrix, context);
 }
 
 /** @brief Destroy the window, then tell the receiver it closed. */
-void FieldClass1537F0::func_004619B0()
+void FieldNotifyingMessageWindow::on_closed()
 {
     destroy();
 
     if (receiver)
     {
-        receiver->func_001DDB30((void*)2);
+        receiver->on_notify((void*)2);
     }
 }
 
 /** @brief Rise into place, cut the text short the first time the field asks for it, then run the window's states. */
-void FieldClass1538D0::func_00412C40()
+void FieldRisingMessageWindow::update_state()
 {
     if (!(rise <= 0.0f))
     {
@@ -114,7 +133,7 @@ void FieldClass1538D0::func_00412C40()
         set_position(position.x, y);
     }
 
-    if (g_field_context_ref->context->unkde_2)
+    if (g_field_context_ref->context->transition_active)
     {
         cut_requested = true;
 
@@ -122,9 +141,9 @@ void FieldClass1538D0::func_00412C40()
         {
             cut = true;
 
-            if (unkab && state >= 3)
+            if (visible && state >= 3)
             {
-                text.unk3d = 0;
+                text.enabled = 0;
                 state = 7;
                 mode &= ~0x80000;
                 mode |= 0x80000000;
@@ -132,7 +151,7 @@ void FieldClass1538D0::func_00412C40()
         }
     }
 
-    LibMessageWindow::func_00412C40();
+    LibMessageWindow::update_state();
 }
 
 /**
@@ -140,7 +159,7 @@ void FieldClass1538D0::func_00412C40()
  * @param matrix Packet matrix.
  * @param context Packet context.
  */
-void FieldClass1538D0::build_packet(const void* matrix, void* context)
+void FieldRisingMessageWindow::build_packet(const void* matrix, void* context)
 {
     LibCallbackTransform::build_packet(matrix, context);
 }
@@ -154,27 +173,27 @@ void FieldClass1538D0::build_packet(const void* matrix, void* context)
  * @param sound_type Opening sound: 0 and 1 are plain chimes, 2 and 0x7F are kept until the window closes.
  * @param hold Nonzero to take the field's message hold flag while the window is open.
  */
-void FieldClass1538D0::init(FieldClass1DD400* receiver, u32 source, s32 key, u32 play_sound, s8 sound_type, u32 hold)
+void FieldRisingMessageWindow::init(FieldCallback* receiver, u32 source, s32 key, u32 play_sound, s8 sound_type, u32 hold)
 {
-    unk1085_0 = hold;
+    holds_event = hold;
 
-    if (unk1085_0)
+    if (holds_event)
     {
-        ResidentContextObject38* object = g_field_context_ref->context->unk38;
+        FieldDisplayScript* object = g_field_context_ref->context->script;
 
         if (!message_hold_taken(object))
         {
-            object->unk4c8_0 = 1;
+            object->event_active = 1;
         }
         else
         {
-            unk1085_0 = 0;
+            holds_event = 0;
         }
     }
 
     if (play_sound)
     {
-        unk1084 = sound_type;
+        this->sound_type = sound_type;
 
         switch (sound_type)
         {
@@ -186,11 +205,11 @@ void FieldClass1538D0::init(FieldClass1DD400* receiver, u32 source, s32 key, u32
             break;
         case 2:
             sound = resident_sound_play(g_sound, 0x26C, 0, 0, 0x7F, 0x40, 0);
-            unk1085_3 = 1;
+            pauses_music = 1;
             break;
         case 0x7F:
             sound = resident_sound_play(g_sound, 0x269, 0, 0, 0x7F, 0x40, 0);
-            unk1085_3 = 1;
+            pauses_music = 1;
             break;
         default:
             resident_sound_play(g_sound, 6, 0, 0, 0x7F, 0x40, 0);
@@ -200,39 +219,39 @@ void FieldClass1538D0::init(FieldClass1DD400* receiver, u32 source, s32 key, u32
 
     this->receiver = receiver;
 
-    if (unk1085_3)
+    if (pauses_music)
     {
-        ResidentContextObject58* music = g_field_context_ref->context->unk58;
+        FieldSoundList* music = g_field_context_ref->context->sounds;
 
-        if (music->unk1b4 >= 0)
+        if (music->music >= 0)
         {
             resident_sound_flush_command_18(g_sound);
         }
 
-        music->unk1b8 = music->unk1b4;
-        func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), -1, 0, 0);
+        music->pending_music = music->music;
+        switch_music_track(g_field_context_ref->context->sounds, -1, 0, 0);
     }
 
     y = 296.0f;
     rise = 16.0f;
-    text.unk524 = text.unk52c = 0.001f;
+    text.base_char_delay = text.char_delay = 0.001f;
     text.pad_index = 0;
-    func_461FA0(this, source, key, 0, 48.0f, 296.0f, 544.0f, 60.0f, false);
+    setup(source, key, 0, 48.0f, 296.0f, 544.0f, 60.0f, false);
 }
 
 /** @brief Destroy the window, tell the receiver how it closed and stop its sounds. */
-void FieldClass1538D0::func_004619B0()
+void FieldRisingMessageWindow::on_closed()
 {
-    if (unk1085_0)
+    if (holds_event)
     {
-        g_field_context_ref->context->unk38->unk4c8_0 = 0;
+        g_field_context_ref->context->script->event_active = 0;
     }
 
     destroy();
 
     if (receiver)
     {
-        receiver->func_001DDB30((void*)cut_requested);
+        receiver->on_notify((void*)cut_requested);
     }
 
     if (sound >= 0)
@@ -240,50 +259,51 @@ void FieldClass1538D0::func_004619B0()
         resident_sound_stop(g_sound, sound, 0);
     }
 
-    if (unk1085_3)
+    if (pauses_music)
     {
-        ResidentContextObject58* music = g_field_context_ref->context->unk58;
+        FieldSoundList* music = g_field_context_ref->context->sounds;
 
-        if (music->unk1b8 >= 0)
+        if (music->pending_music >= 0)
         {
             music->music_stopped = 0;
-            music->unk1ea_2 = 1;
-            music->unk1c4 = 60;
+            music->fade_queued = 1;
+            music->music_start_value = 60;
         }
         else
         {
-            func_0027CB50(reinterpret_cast<FieldClass1557B0*>(music), -1, 60, 0);
+            switch_music_track(music, -1, 60, 0);
         }
     }
 }
 
 /**
- * @brief Set the owner's state to 8, 7 or 9 for result 0, 1 or 2.
- * @param arg Result code.
+ * @brief Move the chest on: check the reward after its message, finish when the message was cut short, or close the
+ *        lid after the notice.
+ * @param arg 0 for a message that closed normally, 1 for one cut short, 2 for the notice window.
  */
-void FieldClass1539B0::func_001DDB30(void* arg)
+void FieldChestMessageCallback::on_notify(void* arg)
 {
     switch ((s32)arg)
     {
     case 0:
-        owner->state = 8;
+        owner->state = CHEST_STATE_CHECK_REWARD;
         break;
     case 1:
-        owner->state = 7;
+        owner->state = CHEST_STATE_FINISHED;
         break;
     case 2:
-        owner->state = 9;
+        owner->state = CHEST_STATE_CLOSE_LID;
         break;
     }
 }
 
 /**
- * @brief Set the owner's state to 5, then delete this callback.
+ * @brief Tell the chest the player's motion is done, then delete this callback.
  * @param arg Unused.
  */
-void FieldClass1539C0::func_001DDB30(void* arg)
+void FieldChestMotionCallback::on_notify(void* arg)
 {
-    owner->state = 5;
+    owner->state = CHEST_STATE_PLAYER_DONE;
     delete this;
 }
 
@@ -291,16 +311,16 @@ void FieldClass1539C0::func_001DDB30(void* arg)
  * @brief Take an optional position, then reset the saved position and the two motion vectors.
  * @param value New position, or null to keep the current one.
  */
-void FieldClass1539D0::func_00205710(const FieldVec4A* value)
+void FieldTreasureChest::set_position(const FieldVec4A* value)
 {
     if (value)
     {
-        unk20 = *value;
+        position = *value;
     }
 
-    unk170 = unk20;
-    unk180 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    unk190 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    previous_position = position;
+    displacement = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    correction = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
 /**
@@ -310,15 +330,15 @@ void FieldClass1539D0::func_00205710(const FieldVec4A* value)
  * @param arg2 Passed to the base handler.
  * @param value Passed to the base handler.
  */
-void FieldClass1539D0::func_002485B0(void* arg0, void* arg1, void* arg2, float value)
+void FieldTreasureChest::bind_source(void* arg0, void* arg1, void* arg2, float value)
 {
-    FieldClass153330::func_002485B0(arg0, arg1, arg2, value);
+    FieldRigidBody::bind_source(arg0, arg1, arg2, value);
 
-    if (!unk591_2)
+    if (!initial_pose_saved)
     {
-        unk591_2 = 1;
-        unk480 = unk20;
-        unk490 = unk30;
+        initial_pose_saved = 1;
+        initial_position = position;
+        initial_rotation = rotation;
     }
 }
 
@@ -336,18 +356,18 @@ static inline float vector_length(const FieldVec4A* vector)
 }
 
 /**
- * @brief Unless bit 4 at offset 0x4B5 is set, start a grid effect for a strong enough hit.
+ * @brief Unless in water, start a grid effect for a strong enough hit.
  * @param position Hit position.
  * @param vector Hit vector.
  */
-void FieldClass1539D0::func_0023D390(const FieldVec4A* position, const FieldVec4A* vector)
+void FieldTreasureChest::on_impact(const FieldVec4A* position, const FieldVec4A* vector)
 {
-    if (!unk4b5_4)
+    if (!in_water)
     {
         float strength = vector_length(vector);
-        func_002CB1D0(this, position, strength);
+        play_hit_sound(position, strength);
 
-        if (g_field_class_1563c0)
+        if (g_smoke_effect)
         {
             s32 count = (s32)(strength / 200000.0f);
 
@@ -360,11 +380,11 @@ void FieldClass1539D0::func_0023D390(const FieldVec4A* position, const FieldVec4
             {
                 FieldVec4B direction = *reinterpret_cast<const FieldVec4B*>(vector);
                 direction.w = 1.0f;
-                func_004CF640(&direction.x);
+                lib_normalize4(&direction.x);
 
-                FieldVec4B offset = *reinterpret_cast<const FieldVec4B*>(position) - reinterpret_cast<const FieldVec4B&>(unk44c[0x14]);
+                FieldVec4B offset = *reinterpret_cast<const FieldVec4B*>(position) - world_centre;
                 offset.w = 1.0f;
-                func_004CF640(&offset.x);
+                lib_normalize4(&offset.x);
 
                 direction += offset;
                 direction.y = 0.0f;
@@ -377,22 +397,22 @@ void FieldClass1539D0::func_0023D390(const FieldVec4A* position, const FieldVec4
                     count = 6;
                 }
 
-                func_0027F3E0(g_field_class_1563c0, &offset, &direction, count);
+                static_cast<FieldParticleEffect*>(g_smoke_effect)->launch_cells(&offset, &direction, count);
             }
         }
     }
 }
 
 /** @brief Create the channel, then bind its resource and scene. */
-void FieldClass1539D0::func_0020BE50()
+void FieldTreasureChest::bind_shape_channel()
 {
-    if (func_0020BF00())
+    if (allocate_shape_channel())
     {
-        FieldClass154D20* channel = unkA8;
+        FieldShapeChannel* channel = shape_channel;
 
-        if (func_002789F0(channel, unkB0))
+        if (static_cast<FieldBlobShapeChannel*>(channel)->bind_blob(static_cast<u8*>(shape_data)))
         {
-            func_0045B110(channel, static_cast<LibScene*>(unk7c));
+            bind_shape_transforms(channel, scene);
         }
     }
 }
@@ -401,9 +421,9 @@ void FieldClass1539D0::func_0020BE50()
  * @brief Allocate the resource channel.
  * @return Always one.
  */
-s32 FieldClass1539D0::func_0020BF00()
+s32 FieldTreasureChest::allocate_shape_channel()
 {
-    unkA8 = new (0) FieldClass155560;
+    shape_channel = new (0) FieldBlobShapeChannel;
     return 1;
 }
 
@@ -411,9 +431,9 @@ s32 FieldClass1539D0::func_0020BF00()
  * @brief Load the script's text resource slot unless it is already loaded.
  * @param script Script that owns the slot.
  */
-static inline void load_text_slot(FieldClass1516A0* script)
+static inline void load_text_slot(FieldDisplayScript* script)
 {
-    if ((s32)script->unk550 > 0)
+    if ((s32)script->resource_slot > 0)
     {
         return;
     }
@@ -422,11 +442,11 @@ static inline void load_text_slot(FieldClass1516A0* script)
 
     if (data[1])
     {
-        script->unk550 = lib_load_resource_slot(g_field_runtime, reinterpret_cast<u8*>(data) + data[1]);
+        script->resource_slot = lib_load_resource_slot(g_field_runtime, reinterpret_cast<u8*>(data) + data[1]);
     }
-    else if (script->unk59d_3 && script->unk54c)
+    else if (script->use_fallback_resources && script->fallback_resources)
     {
-        script->unk550 = lib_load_resource_slot(g_field_runtime, script->unk54c);
+        script->resource_slot = lib_load_resource_slot(g_field_runtime, script->fallback_resources);
     }
 }
 
@@ -436,14 +456,14 @@ static inline void load_text_slot(FieldClass1516A0* script)
  */
 static inline u32 field_script_text_source()
 {
-    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+    FieldDisplayScript* script = g_field_context_ref->context->script;
 
-    if ((s32)script->unk550 <= 0 && script->script_data)
+    if ((s32)script->resource_slot <= 0 && script->script_data)
     {
         load_text_slot(script);
     }
 
-    return script->unk550;
+    return script->resource_slot;
 }
 
 /**
@@ -453,11 +473,11 @@ static inline u32 field_script_text_source()
  * @param source Resource source word.
  * @param key Text resource key.
  */
-static inline void init_window(FieldClass1537F0* window, FieldClass1DD400* receiver, u32 source, s32 key)
+static inline void init_window(FieldNotifyingMessageWindow* window, FieldCallback* receiver, u32 source, s32 key)
 {
     window->receiver = receiver;
     window->text.pad_index = 0;
-    func_461FA0(window, source, key, 0, 150.0f, 152.0f, 366.0f, 138.0f, false);
+    window->setup(source, key, 0, 150.0f, 152.0f, 366.0f, 138.0f, false);
 }
 
 /**
@@ -481,190 +501,189 @@ static inline FieldVec4B scale_vector(const FieldVec4B& v, float s)
  * @param context Field context.
  * @return The player.
  */
-static inline FieldClass150EB0* field_player(const ResidentContext* context)
+static inline FieldAnimatedActor* field_player(const ResidentContext* context)
 {
-    return static_cast<FieldClass150EB0*>(context->unk18);
+    return context->player;
 }
 
-/** @brief Run the event's states: open the entry, show its messages, play the player's motion and let the field go. */
-
-void FieldClass1539D0::update()
+/** @brief Run the opening: lift the lid, show the messages, play the player's motion and let the field go. */
+void FieldTreasureChest::update()
 {
-    FieldClass152430::update();
-    FieldClass153330::update();
+    FieldActor::update();
+    FieldRigidBody::update();
 
-    if (!unk5f5_0)
+    if (!opening)
     {
         return;
     }
 
     ResidentContext* context = g_field_context_ref->context;
-    FieldClass150EB0* player = field_player(context);
+    FieldAnimatedActor* player = field_player(context);
 
     switch (state)
     {
-    case 0:
-        unk5e8 -= g_frame_ticks;
+    case CHEST_STATE_START:
+        open_timer -= g_frame_ticks;
 
-        if (unk5e8 <= 0.0f)
+        if (open_timer <= 0.0f)
         {
-            state = 1;
-            unk4b5_6 = 1;
+            state = CHEST_STATE_LIFT_LID;
+            held = 1;
         }
 
         break;
-    case 1:
+    case CHEST_STATE_LIFT_LID:
     {
-        unk5bc += g_frame_ticks / 15.0f;
+        lid_progress += g_frame_ticks / 15.0f;
 
-        if (!(unk5bc <= 1.0f))
+        if (!(lid_progress <= 1.0f))
         {
-            unk5bc = 1.0f;
+            lid_progress = 1.0f;
 
-            if (unk5b4 < 0 || (unk5ac & 0x1A))
+            if (message_key < 0 || (chest_flags & (CHEST_FLAG_NO_MESSAGE | CHEST_FLAG_RUN_SCRIPT | CHEST_FLAG_OPENED)))
             {
-                state = 3;
+                state = CHEST_STATE_PLAYER_MOTION;
             }
             else
             {
-                state = 2;
-                unk5e0 = new (0) FieldClass1538D0;
-                s8 sound_type = (unk5a8 & 0x80000000) ? 0x7F : (s8)(unk5ac >> 24);
-                unk5e0->init(&finish, field_script_text_source(), unk5b4, 1, sound_type, 0);
-                static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(unk5e0), -1);
+                state = CHEST_STATE_MESSAGE;
+                message_window = new (0) FieldRisingMessageWindow;
+                s8 sound_type = (reward & 0x80000000) ? 0x7F : (s8)(chest_flags >> 24);
+                message_window->init(&finish, field_script_text_source(), message_key, 1, sound_type, 0);
+                static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(message_window), -1);
             }
         }
 
         FieldVec4B turn;
         FieldVec4B orientation;
 
-        lib_quaternion_from_axis_angle(&turn, reinterpret_cast<const LibVector4*>(&FieldVec4A(-1.0f, 0.0f, 0.0f, 1.6493361f)));
-        turn = scale_vector(multiply_rotations(turn, unk5d0), 0.5f);
-        lib_quaternion_slerp_async(&orientation, &unk5d0, &turn, unk5bc);
-        unk5c4->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
+        lib_quaternion_from_axis_angle(&turn, reinterpret_cast<const LibVector4*>(&FieldVec4A(-1.0f, 0.0f, 0.0f, CHEST_LID_OPEN_ANGLE)));
+        turn = scale_vector(multiply_rotations(turn, lid_closed_orientation), 0.5f);
+        lib_quaternion_slerp_async(&orientation, &lid_closed_orientation, &turn, lid_progress);
+        lid->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
         break;
     }
-    case 9:
+    case CHEST_STATE_CLOSE_LID:
     {
-        unk5bc -= g_frame_ticks / 15.0f;
+        lid_progress -= g_frame_ticks / 15.0f;
 
-        if (unk5bc <= 0.0f)
+        if (lid_progress <= 0.0f)
         {
-            unk5bc = 0.0f;
-            state = 3;
+            lid_progress = 0.0f;
+            state = CHEST_STATE_PLAYER_MOTION;
             resident_sound_play(g_sound, 0x193, 0, 0, 0x7F, 0x40, 0);
         }
 
         FieldVec4B turn;
         FieldVec4B orientation;
 
-        lib_quaternion_from_axis_angle(&turn, reinterpret_cast<const LibVector4*>(&FieldVec4A(-1.0f, 0.0f, 0.0f, 1.6493361f)));
-        turn = scale_vector(multiply_rotations(turn, unk5d0), 0.5f);
-        lib_quaternion_slerp_async(&orientation, &unk5d0, &turn, unk5bc);
-        unk5c4->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
+        lib_quaternion_from_axis_angle(&turn, reinterpret_cast<const LibVector4*>(&FieldVec4A(-1.0f, 0.0f, 0.0f, CHEST_LID_OPEN_ANGLE)));
+        turn = scale_vector(multiply_rotations(turn, lid_closed_orientation), 0.5f);
+        lib_quaternion_slerp_async(&orientation, &lid_closed_orientation, &turn, lid_progress);
+        lid->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
         break;
     }
-    case 8:
-        if (unk5ec < 0)
+    case CHEST_STATE_CHECK_REWARD:
+        if (reward_result < 0)
         {
-            void* data = func_00201EA0(context->unk2c, 0x535953, 0, 0);
+            void* data = context->archives->find_entry_data('SYS', 0, 0);
 
             if (data)
             {
-                unk5f0 = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 127) & ~127));
-                unk5e4 = new (0) FieldClass1537F0;
-                init_window(unk5e4, &finish, unk5f0, 0x23);
-                static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(unk5e4), -1);
-                state = 2;
+                notice_slot = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 127) & ~127));
+                notice_window = new (0) FieldNotifyingMessageWindow;
+                init_window(notice_window, &finish, notice_slot, 0x23);
+                static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(notice_window), -1);
+                state = CHEST_STATE_MESSAGE;
             }
             else
             {
-                state = 3;
+                state = CHEST_STATE_PLAYER_MOTION;
             }
 
             break;
         }
 
-        state = 3;
+        state = CHEST_STATE_PLAYER_MOTION;
         // fall through
-    case 3:
-        if (unk5f5_3)
+    case CHEST_STATE_PLAYER_MOTION:
+        if (player_animates)
         {
-            player->unk3a0->func_001E8E00(player->unk3ac | 0x3A0000, 7, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
-            FieldClass1539C0* callback = new (0) FieldClass1539C0;
+            player->motion_list->set_parameters(player->motion_set | 0x3A0000, 7, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+            FieldChestMotionCallback* callback = new (0) FieldChestMotionCallback;
             callback->owner = this;
-            field_set_finish(player->unk3a0, callback, 1);
-            state = 4;
+            field_set_finish(player->motion_list, callback, 1);
+            state = CHEST_STATE_WAIT_PLAYER;
         }
         else
         {
-            state = 5;
+            state = CHEST_STATE_PLAYER_DONE;
         }
 
-        if (unk5ac & 8)
+        if (chest_flags & CHEST_FLAG_RUN_SCRIPT)
         {
-            reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->func_0021DC60(unk5b4, (unk5b0 << 8) | 2);
-            unk5f5_2 = 1;
+            g_field_context_ref->context->script->select_packet(message_key, (script_argument << 8) | 2);
+            script_started = 1;
         }
         else
         {
-            unk5f5_2 = 0;
+            script_started = 0;
         }
 
-        unk5e0 = 0;
+        message_window = 0;
         break;
-    case 5:
-        if (unk5f5_3)
+    case CHEST_STATE_PLAYER_DONE:
+        if (player_animates)
         {
-            player->func_00202580();
-            player->func_00200110(0);
-            FieldClass155690* sound = new (0) FieldClass155690;
-            func_0027A550(reinterpret_cast<FieldState2A550*>(sound), -1, reinterpret_cast<const FieldSource2A550*>(player), 0, 0x14B, 0x7F, 0, 0);
-            reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+            player->play_idle_motion();
+            player->set_move_state(0);
+            FieldSoundObject* sound = new (0) FieldSoundObject;
+            setup_object_sound(sound, -1, player, 0, 0x14B, 0x7F, 0, 0);
+            g_field_context_ref->context->sounds->append_node(sound, -1);
         }
 
-        unk5c0 = 5.0f;
-        state = 6;
+        release_timer = 5.0f;
+        state = CHEST_STATE_RELEASE_DELAY;
         break;
-    case 6:
-        if (!(unk5c0 <= 0.0f))
+    case CHEST_STATE_RELEASE_DELAY:
+        if (!(release_timer <= 0.0f))
         {
-            unk5c0 -= g_frame_ticks;
+            release_timer -= g_frame_ticks;
             break;
         }
 
-        if (!unk5f5_2)
+        if (!script_started)
         {
-            context->unk38->unk4c8_0 = 0;
+            context->script->event_active = 0;
         }
 
-        state = 7;
-        unk4b5_6 = 0;
+        state = CHEST_STATE_FINISHED;
+        held = 0;
         break;
-    case 7:
-        unk5e0 = 0;
-        unk5e4 = 0;
+    case CHEST_STATE_FINISHED:
+        message_window = 0;
+        notice_window = 0;
 
-        if (unk5ec < 0)
+        if (reward_result < 0)
         {
-            if (unk5f0 >= 0)
+            if (notice_slot >= 0)
             {
-                lib_release_resource_slot(g_field_runtime, unk5f0);
-                unk5f0 = -1;
+                lib_release_resource_slot(g_field_runtime, notice_slot);
+                notice_slot = -1;
             }
 
-            unk5bc = 0.0f;
+            lid_progress = 0.0f;
 
             FieldVec4B turn;
             FieldVec4B orientation;
 
-            lib_quaternion_from_axis_angle(&turn, reinterpret_cast<const LibVector4*>(&FieldVec4A(-1.0f, 0.0f, 0.0f, 1.6493361f)));
-            turn = scale_vector(multiply_rotations(turn, unk5d0), 0.5f);
-            lib_quaternion_slerp_async(&orientation, &unk5d0, &turn, unk5bc);
-            unk5c4->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
-            state = 0;
-            unk5f5_0 = 0;
-            unk5f5_1 = 0;
+            lib_quaternion_from_axis_angle(&turn, reinterpret_cast<const LibVector4*>(&FieldVec4A(-1.0f, 0.0f, 0.0f, CHEST_LID_OPEN_ANGLE)));
+            turn = scale_vector(multiply_rotations(turn, lid_closed_orientation), 0.5f);
+            lib_quaternion_slerp_async(&orientation, &lid_closed_orientation, &turn, lid_progress);
+            lid->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
+            state = CHEST_STATE_START;
+            opening = 0;
+            lid_shown_open = 0;
         }
 
         break;
@@ -672,65 +691,64 @@ void FieldClass1539D0::update()
 }
 
 /**
- * @brief Finish the actor's event: hold the field, start its countdown and sound, then pay out its Fol reward or run
- * its reward script, and set its event flag.
- * @param actor Event actor.
- * @param short_wait Nonzero waits 20 ticks before finishing.
+ * @brief Open the chest: hold the field, start its countdown and sound, then pay out its Fol or run its reward command,
+ * and set its opened flag.
+ * @param player_opens Nonzero when the player plays the opening motion; the lid then waits 20 ticks.
  */
-extern "C" void func_00256C20(FieldClass1539D0* actor, u8 short_wait)
+void FieldTreasureChest::open_chest(u8 player_opens)
 {
-    g_field_context_ref->context->unk38->unk4c8_0 = 1;
-    actor->unk5bc = 0.0f;
-    actor->unk5f5_0 = 1;
-    actor->unk5f5_1 = 1;
-    actor->unk5f5_3 = short_wait;
-    actor->state = 0;
+    g_field_context_ref->context->script->event_active = 1;
+    lid_progress = 0.0f;
+    opening = 1;
+    lid_shown_open = 1;
+    player_animates = player_opens;
+    state = CHEST_STATE_START;
 
-    if (actor->unk5f5_3)
+    if (player_animates)
     {
-        actor->unk5e8 = 20.0f;
+        open_timer = 20.0f;
     }
     else
     {
-        actor->unk5e8 = 0.0f;
+        open_timer = 0.0f;
     }
 
-    FieldClass155690* sound = new (0) FieldClass155690;
-    func_0027A550(reinterpret_cast<FieldState2A550*>(sound), -1, reinterpret_cast<const FieldSource2A550*>(actor), 0,
+    FieldSoundObject* sound = new (0) FieldSoundObject;
+    setup_object_sound(sound, -1, this, 0,
                   0x25D, 0x7F, 0, 0);
-    reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
-    FieldScriptObject151D40* script = reinterpret_cast<FieldScriptObject151D40*>(g_field_context_ref->context->unk38);
-    actor->unk5ec = 0;
+    g_field_context_ref->context->sounds->append_node(sound, -1);
+    FieldScript* script = g_field_context_ref->context->script;
+    reward_result = 0;
 
-    if (actor->unk5ac & 0x20)
+    if (chest_flags & CHEST_FLAG_FOL)
     {
-        ResidentCheckedRecord* record = reinterpret_cast<ResidentCheckedRecord*>(
+        LibSystemSettings* record = reinterpret_cast<LibSystemSettings*>(
             resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
         u16 checksum = record->checksum;
         u32 fol;
 
-        if (checksum != lib_compute_checksum(record->checksum_seed, record->unk26,
-                                             (u8*)&record->checksum - record->unk26))
+        if (checksum != lib_compute_checksum(record->key, &record->checksum_start,
+                                             (u8*)&record->checksum - &record->checksum_start))
         {
             fol = 0;
         }
         else
         {
-            fol = record->encoded_fol ^ 0x7CE3C7F7;
+            fol = record->encoded_fol ^ LIB_RECORD_XOR_WORD;
         }
 
-        set_checked_fol(record, actor->unk5a8 + fol);
+        set_checked_fol(record, reward + fol);
     }
-    else if (actor->unk5a8)
+    else if (reward)
     {
-        actor->unk5ec = func_00217320(script, actor->unk5a8, 1);
+        reward_result = script->game_flag_command(reward, 1);
     }
 
-    if (actor->unk5ec >= 0 && actor->unk5b8 >= 0)
+    if (reward_result >= 0 && opened_flag >= 0)
     {
-        FieldNameSection* section =
-            (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
-        s32 index = actor->unk5b8;
+        FieldRuntimeValues* section =
+            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+        s32 index = opened_flag;
 
         if (index < 0x800)
         {
@@ -739,24 +757,24 @@ extern "C" void func_00256C20(FieldClass1539D0* actor, u8 short_wait)
     }
 }
 
-// TODO: func_00257230 inlines this but it keeps its out-of-line copy, which only auto-inlining gives here; I don't
+// TODO: FieldTreasureChest::show_lid_open inlines this but it keeps its out-of-line copy, which only auto-inlining gives here; I don't
 // know what the original did.
 #pragma push
 #pragma auto_inline on
 /**
- * @brief Test the actor's event flag.
- * @return True when flag 0x10 is set or the event flag at offset 0x5B8 is set.
+ * @brief Test whether the chest has been opened.
+ * @return True when the chest is flagged as opened or its opened event flag is set.
  */
-bool FieldClass1539D0::func_00257060()
+bool FieldTreasureChest::is_opened()
 {
-    if (unk5ac & 0x10)
+    if (chest_flags & CHEST_FLAG_OPENED)
     {
         return true;
     }
 
-    FieldNameSection* section =
-        (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
-    s32 index = unk5b8;
+    FieldRuntimeValues* section =
+        (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    s32 index = opened_flag;
     s32 result;
 
     if (index >= 0x800)
@@ -776,43 +794,42 @@ bool FieldClass1539D0::func_00257060()
  * @brief Run the grandparent handler, then reload the actor resource.
  * @return Zero when the grandparent handler fails, otherwise one.
  */
-s32 FieldClass1539D0::func_00205140()
+s32 FieldTreasureChest::reload()
 {
-    if (!FieldClass153330::func_00205140())
+    if (!FieldRigidBody::reload())
     {
         return 0;
     }
 
-    func_00204A10(unk74);
+    load_resource(resource_key);
     return 1;
 }
 
 /**
- * @brief Run the base reset, then drop the named entry and clear state bit 1.
+ * @brief Run the base handler, then drop the lid and forget that it was shown open.
  * @param value Release mode; the release ring passes zero.
  */
-void FieldClass1539D0::func_00204E40(s32 value)
+void FieldTreasureChest::unload(s32 value)
 {
-    FieldClass153400::func_00204E40(value);
-    unk5c4 = 0;
-    unk5f5_1 = 0;
+    FieldNamedActor::unload(value);
+    lid = 0;
+    lid_shown_open = 0;
 }
 
-/** @brief Run the base update, then take the attached object's draw bytes. */
-void FieldClass1539D0::func_00204210()
+/** @brief Restore the base visibility, bind the shape channel's source again and keep the shape root's draw bytes. */
+void FieldTreasureChest::restore_visibility()
 {
-    FieldClass151510::func_00204210();
-    u8* group = *reinterpret_cast<u8**>(unkA8);
-    func_002485B0(unk80, group + 0x30, group, 0.9f);
-    unk58e = static_cast<FieldNameRecord24BE00*>(unk448)->unk08;
-    unk58f = static_cast<FieldNameRecord24BE00*>(unk448)->unk09;
+    FieldShapedObject::restore_visibility();
+    u8* group = *reinterpret_cast<u8**>(shape_channel);
+    bind_source(transform, group + 0x30, group, 0.9f);
+    saved_shape_mask_0 = shape_root->shape_masks[0];
+    saved_shape_mask_1 = shape_root->shape_masks[1];
 }
 
-/** @brief Once the event flag is set, turn the named entry from its saved orientation. */
-
-void FieldClass1539D0::func_00257230()
+/** @brief Once the chest has been opened, show its lid open. */
+void FieldTreasureChest::show_lid_open()
 {
-    if (func_00257060() && !unk5f5_1)
+    if (is_opened() && !lid_shown_open)
     {
         FieldVec4B turn;
         FieldVec4B orientation;
@@ -821,66 +838,66 @@ void FieldClass1539D0::func_00257230()
         axis.x = -1.0f;
         axis.y = 0.0f;
         axis.z = 0.0f;
-        axis.w = 1.6493361f;
+        axis.w = CHEST_LID_OPEN_ANGLE;
         lib_quaternion_from_axis_angle(&turn, &axis);
-        turn = scale_vector(multiply_rotations(turn, unk5d0), 0.5f);
+        turn = scale_vector(multiply_rotations(turn, lid_closed_orientation), 0.5f);
 
-        lib_quaternion_slerp_async(&orientation, &unk5d0, &turn, 1.0f);
-        unk5c4->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
-        unk5f5_1 = 1;
+        lib_quaternion_slerp_async(&orientation, &lid_closed_orientation, &turn, 1.0f);
+        lid->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
+        lid_shown_open = 1;
     }
 }
 
 /**
- * @brief Run the base handler, then rebind the scene and find the named entry.
+ * @brief Run the base handler, then rebind the scene and find the lid.
  * @param other Passed to the base handler.
  * @return One when the base handler and the lookup succeed, otherwise zero.
  */
-s32 FieldClass1539D0::func_00204480(void* other)
+s32 FieldTreasureChest::copy_from(void* other)
 {
-    if (!FieldClass151510::func_00204480(other))
+    if (!FieldShapedObject::copy_from(other))
     {
         return 0;
     }
 
-    if (unkA8)
+    if (shape_channel)
     {
-        func_0045B110(unkA8, static_cast<LibScene*>(unk7c));
+        bind_shape_transforms(shape_channel, scene);
     }
 
-    unk5c4 = static_cast<LibOrientedTransform*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31AAA8));
+    lid = static_cast<LibOrientedTransform*>(lib_find_named_entry(scene, g_chest_lid_name));
 
-    if (!unk5c4)
+    if (!lid)
     {
         return 0;
     }
 
-    unk5d0 = reinterpret_cast<const FieldVec4B&>(unk5c4->orientation);
-    func_00257230();
+    lid_closed_orientation = reinterpret_cast<const FieldVec4B&>(lid->orientation);
+    show_lid_open();
     return 1;
 }
 
 /**
- * @brief Run the base handler, then find the named entry and take its orientation.
+ * @brief Run the base handler, then find the lid and take its closed orientation.
  * @param key Passed to the base handler.
  * @return One when the base handler and the lookup succeed, otherwise zero.
  */
-s32 FieldClass1539D0::func_00204A10(s32 key)
+s32 FieldTreasureChest::load_resource(s32 key)
 {
-    if (!FieldClass152430::func_00204A10(key))
+    if (!FieldActor::load_resource(key))
     {
         return 0;
     }
 
-    unk5c4 = static_cast<LibOrientedTransform*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31AAA8));
+    lid = static_cast<LibOrientedTransform*>(lib_find_named_entry(scene, g_chest_lid_name));
 
-    if (!unk5c4)
+    if (!lid)
     {
         return 0;
     }
 
-    unk5d0 = reinterpret_cast<const FieldVec4B&>(unk5c4->orientation);
-    func_00257230();
+    lid_closed_orientation = reinterpret_cast<const FieldVec4B&>(lid->orientation);
+    show_lid_open();
     return 1;
 }
 
@@ -889,19 +906,19 @@ s32 FieldClass1539D0::func_00204A10(s32 key)
 #pragma push
 #pragma inline_depth(1)
 /** @brief Destroy the window. */
-FieldClass1538D0::~FieldClass1538D0()
+FieldRisingMessageWindow::~FieldRisingMessageWindow()
 {
 }
 #pragma pop
 
 /**
- * @brief Test whether an actor has a model and attachment and is not hidden.
+ * @brief Test whether a chest has a model and shape root and is not hidden.
  * @param actor Actor to test.
  * @return True when it does.
  */
-static inline bool actor_has_model(const FieldClass1539D0* actor)
+static inline bool actor_has_model(const FieldTreasureChest* actor)
 {
-    if (!actor->unk80 || !actor->unk448 || actor->unk8c_5)
+    if (!actor->transform || !actor->shape_root || actor->is_hidden)
     {
         return false;
     }
@@ -911,11 +928,11 @@ static inline bool actor_has_model(const FieldClass1539D0* actor)
 
 /**
  * @brief Test whether the actor can be used.
- * @return True when the base test passes, the actor has a model and attachment, and the named entry exists.
+ * @return True when the base test passes, the chest has a model and shape root, and the lid exists.
  */
-bool FieldClass1539D0::func_00204420()
+bool FieldTreasureChest::is_active()
 {
-    if (!FieldClass150F90::func_00204420())
+    if (!FieldObject::is_active())
     {
         return false;
     }
@@ -925,7 +942,7 @@ bool FieldClass1539D0::func_00204420()
         return false;
     }
 
-    return unk5c4 != 0;
+    return lid != 0;
 }
 
 /**
@@ -933,7 +950,7 @@ bool FieldClass1539D0::func_00204420()
  * @param enable Passed to the base handler.
  * @param update Passed to the base handler.
  */
-void FieldClass1539D0::func_00204370(u8 enable, s32 update)
+void FieldTreasureChest::set_visible(u8 enable, s32 update)
 {
-    FieldClass150F90::func_00204370(enable, update);
+    FieldObject::set_visible(enable, update);
 }

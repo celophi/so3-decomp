@@ -24,6 +24,6 @@ public:
  * @param total Optional destination for the level's experience total.
  * @return Remaining experience, zero below level two, or 999999999 from level 256.
  */
-extern "C" s32 func_004028C0(LibExperienceTable* table, s32 level, LibCharacterRecord* record, s32* total);
+s32 lib_experience_needed(LibExperienceTable* table, s32 level, LibCharacterRecord* record, s32* total);
 
 #endif

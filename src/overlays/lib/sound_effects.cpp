@@ -39,7 +39,7 @@
 #include "main/resource_queue.h"
 
 /** @brief Leave the element uninitialized. */
-inline LibClass173490Entry::LibClass173490Entry()
+inline LibVectorEntry::LibVectorEntry()
 {
 }
 
@@ -47,7 +47,7 @@ inline LibClass173490Entry::LibClass173490Entry()
 extern ResidentSoundBankSet* D_001B6524;
 
 /** Per sound bank slot: the last voice line asked to hold back the next sound of some events. */
-extern "C" u8 D_001B6528[RESIDENT_SOUND_BANK_SLOT_COUNT];
+extern u8 D_001B6528[RESIDENT_SOUND_BANK_SLOT_COUNT];
 
 /** Sound number tables for func_0042EB50, four numbers each; entries 1 to 10 are used. */
 extern s16* D_004ED0EC[];
@@ -69,8 +69,6 @@ extern s16 (*D_004ECB3C[])[3];
 
 /** Sound number tables for func_0042F250, three numbers for each of three levels; entries 1 to 10 are used. */
 extern s16* D_004ECCAC[];
-
-extern "C" {
 
 /**
  * @brief Play one of four sounds from a table at random, following an emitter.
@@ -130,7 +128,7 @@ s32 func_0042EBE0(ResidentSoundEmitter* emitter, s32 table, s32 entry)
 
     LibSystemSettings* settings =
         reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
-    s32 value = func_00457980(settings, entry, table);
+    s32 value = lib_get_relationship(settings, entry, table);
 
     if (value < 10)
     {
@@ -206,7 +204,7 @@ s32 func_0042EF30(ResidentSoundEmitter* emitter, s32 table, s32 entry)
 
     LibSystemSettings* settings =
         reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
-    s32 value = func_00457980(settings, entry, table);
+    s32 value = lib_get_relationship(settings, entry, table);
 
     if (value < 10)
     {
@@ -328,7 +326,7 @@ static inline u8 lib_one_sound_bank_loaded()
  * @param count Adds a half level above zero and another from four.
  * @return Sound number, or 0 for a bad index.
  */
-extern "C" s32 func_0042F250(s32 table, s32 amount, s32 value, s32 limit, s32 count)
+s32 func_0042F250(s32 table, s32 amount, s32 value, s32 limit, s32 count)
 {
     if (table <= 0 || table > 10)
     {
@@ -432,7 +430,7 @@ static inline s32 lib_pick_sound_number(const s16* group, s32 random)
  * @param special Nonzero to use the fourth group regardless of the values.
  * @return Sound number, or 0 for a bad index.
  */
-extern "C" s32 func_0042F420(s32 table, s32 first, s32 second, s32 random, s32 special)
+s32 func_0042F420(s32 table, s32 first, s32 second, s32 random, s32 special)
 {
     if (table <= 0 || table > 10)
     {
@@ -469,7 +467,7 @@ extern "C" s32 func_0042F420(s32 table, s32 first, s32 second, s32 random, s32 s
  * @param voice Nonzero to allow a voice line instead of the slot's sound.
  * @return Slot identifier of the sound, or 0 when nothing plays.
  */
-extern "C" s32 func_0042F550(ResidentSoundEmitter* emitter, s32 slot, s32 event, s32 voice)
+s32 func_0042F550(ResidentSoundEmitter* emitter, s32 slot, s32 event, s32 voice)
 {
     if (D_001B6524 == 0)
     {
@@ -993,36 +991,35 @@ s32 func_00430CA0(ResidentSoundEmitter* emitter, s32 bank, s32 kind)
 }
 
 /** Half the camera's screen width, for the occluder upload. */
-extern "C" float D_001B652C;
+extern float D_001B652C;
 
 /** Half the camera's screen height, for the occluder upload. */
-extern "C" float D_001B6530;
+extern float D_001B6530;
 
 /** Camera near depth, for the occluder upload. */
-extern "C" float D_001B6534;
+extern float D_001B6534;
 
 /** Camera far depth, for the occluder upload. */
-extern "C" float D_001B6538;
+extern float D_001B6538;
 
 /**
  * @brief Collect up to 128 occluders, upload the ones in view to VU0 (nine qwords each from qword 8) and note the
  *        nearest one's depth.
- * @param list Occluder list.
  * @param camera Camera to test against.
  * @param matrix Depth-scaled view matrix.
  * @return Number of occluders uploaded.
  */
-extern "C" s32 func_00430E00(LibClass178B30* list, LibCamera* camera, const LibMatrix44Value* matrix)
+s32 LibOccluderList::func_00430E00(LibCamera* camera, const LibMatrix44Value* matrix)
 {
     s32 count = 0;
-    LibOccluder** nodes = list->nodes;
-    LibListSentinel* node = &list->sentinel;
+    LibOccluder** nodes = this->nodes;
+    LibListSentinel* node = &sentinel;
 
     for (;;)
     {
         node = node->next;
 
-        if (at_list_end(&list->sentinel, node))
+        if (at_list_end(&sentinel, node))
         {
             break;
         }
@@ -1061,13 +1058,13 @@ extern "C" s32 func_00430E00(LibClass178B30* list, LibCamera* camera, const LibM
     D_001B652C = half_width;
     D_001B6530 = half_height;
     s32 slot = 8;
-    s32 total = list->node_count;
+    s32 total = node_count;
 
     for (s32 i = 0; i < total; i++)
     {
         LibOccluder* occluder = nodes[i];
 
-        if (func_00431090(occluder, &position, slot) && !(occluder->depth < camera->screen_min.z))
+        if (occluder->upload_if_visible(&position, slot) && !(occluder->depth < camera->screen_min.z))
         {
             slot += 9;
             nodes[count++] = occluder;
@@ -1089,7 +1086,7 @@ extern "C" s32 func_00430E00(LibClass178B30* list, LibCamera* camera, const LibM
         return 0;
     }
 
-    list->nearest_depth = nearest;
+    nearest_depth = nearest;
     return count;
 }
 
@@ -1097,7 +1094,7 @@ extern "C" s32 func_00430E00(LibClass178B30* list, LibCamera* camera, const LibM
  * @brief Work out the four corners of the rectangle from its half extents, in the xz plane at y zero.
  * @param object Rectangle; the corners' w is left alone.
  */
-extern "C" void func_00431020(LibOccluder* object)
+void lib_occluder_update_corners(LibOccluder* object)
 {
     object->corners[0].x = -object->half_width;
     object->corners[0].y = 0.0f;
@@ -1151,16 +1148,15 @@ static inline void occluder_outcode(const LibVector4* point, s32& code)
 
 /**
  * @brief Upload an occluder's corners and edge normals to VU0 and tell whether it can hide anything.
- * @param occluder Occluder.
  * @param position Viewer position.
  * @param slot VU0 data slot (quadword) the corners and normals go to.
  * @return Zero when the occluder faces away (one-sided) or all four corners are off the same side of the view, else one.
  */
-extern "C" s32 func_00431090(LibOccluder* occluder, const LibVector4* position, s32 slot)
+s32 LibOccluder::upload_if_visible(const LibVector4* position, s32 slot)
 {
     LibVector4 points[5];
-    vu0_occluder_load_matrix(reinterpret_cast<u8*>(occluder) + 0x90, slot);
-    vu0_occluder_build_faces(occluder->corners, position);
+    vu0_occluder_load_matrix(reinterpret_cast<u8*>(this) + 0x90, slot);
+    vu0_occluder_build_faces(corners, position);
     vu0_occluder_store_first_corners(points);
     vu0_occluder_store_last_corners(points);
     float depth = 1e30f;
@@ -1169,14 +1165,14 @@ extern "C" s32 func_00431090(LibOccluder* occluder, const LibVector4* position, 
     depth = ee_min(points[2].z, depth);
     vu0_occluder_normalize_fourth();
     depth = ee_min(points[3].z, depth);
-    occluder->depth = depth;
+    this->depth = depth;
     vu0_occluder_normalize_fifth();
 
     if (!(points[4].z <= 0.0f))
     {
         vu0_occluder_flip_normals();
 
-        if (occluder->unk21c)
+        if (one_sided)
         {
             return 0;
         }
@@ -1225,5 +1221,4 @@ extern "C" s32 func_00431090(LibOccluder* occluder, const LibVector4* position, 
     }
 
     return 1;
-}
 }

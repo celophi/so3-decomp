@@ -34,24 +34,24 @@
 #pragma auto_inline on
 
 /**
- * @brief Take an object out of the first retained set, trimming the set when it was the last one.
+ * @brief Take an object out of the retained link shapes, trimming the set when it was the last one.
  * @param object Object to remove.
  */
-void func_00428C80(LibListObject* object)
+void forget_link_shape(LibListObject* object)
 {
     s32 i;
 
     for (i = 0; i < D_001B650C; i++)
     {
-        if (D_00507CD0[i] == object)
+        if (g_retained_link_shapes[i] == object)
         {
-            D_00507CD0[i] = 0;
+            g_retained_link_shapes[i] = 0;
 
             if (i == D_001B650C - 1)
             {
                 while (D_001B650C > 0)
                 {
-                    if (D_00507CD0[D_001B650C - 1] != 0)
+                    if (g_retained_link_shapes[D_001B650C - 1] != 0)
                     {
                         break;
                     }
@@ -66,24 +66,24 @@ void func_00428C80(LibListObject* object)
 }
 
 /**
- * @brief Take an object out of the second retained set, trimming the set when it was the last one.
+ * @brief Take an object out of the retained link colliders, trimming the set when it was the last one.
  * @param object Object to remove.
  */
-void func_004289B0(LibListObject* object)
+void forget_link_collider(LibListObject* object)
 {
     s32 i;
 
     for (i = 0; i < D_001B6514; i++)
     {
-        if (D_00507E50[i] == object)
+        if (g_retained_link_colliders[i] == object)
         {
-            D_00507E50[i] = 0;
+            g_retained_link_colliders[i] = 0;
 
             if (i == D_001B6514 - 1)
             {
                 while (D_001B6514 > 0)
                 {
-                    if (D_00507E50[D_001B6514 - 1] != 0)
+                    if (g_retained_link_colliders[D_001B6514 - 1] != 0)
                     {
                         break;
                     }
@@ -112,7 +112,7 @@ static inline void copy_matrix(LibMatrix44Value* destination, const LibMatrix44V
 }
 
 /** @brief Update the matrix and the world position. */
-void LibClass172B40::update()
+void LibRadialField::update()
 {
     update_transform_matrix();
     position.x = transform.m[0][3];
@@ -122,14 +122,14 @@ void LibClass172B40::update()
 }
 
 /** @brief Update the matrices, the inverse copy and the world down axis. */
-void LibClass172C60::update()
+void LibCylinderField::update()
 {
     update_transform_matrix();
 
     if (!transpose_is_current(this))
     {
         transpose_transform(this);
-        func_004D9E70(this);
+        update_inverse();
         vu0_transform_emission_direction(&transposed_transform, &D_00507F70, &down);
         const LibMatrix44Value* source = &inverse_transform;
         copy_matrix(&inverse, source);
@@ -137,7 +137,7 @@ void LibClass172C60::update()
 }
 
 /** @brief Update the matrix and the world down axis. */
-void LibClass172CF0::update()
+void LibDirectionalField::update()
 {
     update_transform_matrix();
 
@@ -149,33 +149,33 @@ void LibClass172CF0::update()
 }
 
 /** @brief Update the matrices, the world position and the world down axis. */
-void LibClass172D80::update()
+void LibRectCollider::update()
 {
     update_transform_matrix();
 
     if (!transpose_is_current(this))
     {
         transpose_transform(this);
-        func_004D9E70(this);
+        update_inverse();
         vu0_apply_matrix(&transposed_transform, &D_00507F60, &position);
         vu0_transform_emission_direction(&transposed_transform, &D_00507F70, &down);
     }
 }
 
 /** @brief Update the matrices. */
-void LibClass172E10::update()
+void LibBoxCollider::update()
 {
     update_transform_matrix();
 
     if (!transpose_is_current(this))
     {
         transpose_transform(this);
-        func_004D9E70(this);
+        update_inverse();
     }
 }
 
 /** @brief Update the matrix, the world position and the world down axis. */
-void LibClass172EA0::update()
+void LibPlaneCollider::update()
 {
     update_transform_matrix();
 
@@ -188,18 +188,18 @@ void LibClass172EA0::update()
 }
 
 /** @brief Update the world-space shape. */
-void LibClass172AB0::update()
+void LibLinkShape::update()
 {
-    func_00425280();
+    update_world_shape();
 }
 
 /** @brief Bring the world-space shape up to date; the base shape has none. */
-void LibClass172AB0::func_00425280()
+void LibLinkShape::update_world_shape()
 {
 }
 
 /** @brief Update the matrix and move the local point and axis into world space. */
-void LibClass172FC0::func_00425280()
+void LibCapsuleShape::update_world_shape()
 {
     update_transform_matrix();
 
@@ -213,7 +213,7 @@ void LibClass172FC0::func_00425280()
 }
 
 /** @brief Update the matrix and the world position. */
-void LibClass172F30::func_00425280()
+void LibSphereShape::update_world_shape()
 {
     update_transform_matrix();
 
@@ -232,15 +232,15 @@ struct LibFieldTarget
 };
 
 /**
- * @brief Push a particle away from the field's centre (round it in x/z when unk228 is negative) by a random amount
- *        between unk220 and unk220 + unk224, falling off with distance past unk228, unless the particle's mask skips
- *        this field.
+ * @brief Push a particle away from the field's centre (round it in x/z when the falloff is negative) by a random
+ *        amount between min_push and min_push + push_range, falling off with distance past the falloff, unless the
+ *        particle's mask skips this field.
  * @param position Particle position.
  * @param unk Unused.
  * @param output Receives the push.
  * @param source Particle.
  */
-void LibClass172B40::func_00428500(const LibVector4* position, const void* unk, LibVector4* output, const void* source)
+void LibRadialField::compute_push(const LibVector4* position, const void* unk, LibVector4* output, const void* source)
 {
     u32 skip = static_cast<const LibFieldTarget*>(source)->skip_mask;
 
@@ -250,7 +250,7 @@ void LibClass172B40::func_00428500(const LibVector4* position, const void* unk, 
         return;
     }
 
-    float falloff = unk228;
+    float falloff = this->falloff;
     bool swirl;
 
     if (falloff < 0.0f)
@@ -277,20 +277,20 @@ void LibClass172B40::func_00428500(const LibVector4* position, const void* unk, 
     }
 
     vu0_field_falloff();
-    vu0_set_vf13_x(unk220 + unk224 * lib_light_random_fraction());
+    vu0_set_vf13_x(min_push + push_range * lib_light_random_fraction());
     vu0_field_store_push(output);
 }
 
 /**
- * @brief Push a particle along the field's direction by a random amount between unk270 and unk270 + unk274,
- *        falling off with its squared distance from the field (unk27c squared halves it), while it is within unk278
- *        of the field's axis, unless the particle's mask skips this field.
+ * @brief Push a particle along the field's direction by a random amount between min_push and min_push +
+ *        push_range, falling off with its squared distance from the field (spread squared halves it), while it is
+ *        within radius of the field's axis, unless the particle's mask skips this field.
  * @param position Particle position.
  * @param unk Unused.
  * @param output Receives the push.
  * @param source Particle.
  */
-void LibClass172C60::func_00428500(const LibVector4* position, const void* unk, LibVector4* output, const void* source)
+void LibCylinderField::compute_push(const LibVector4* position, const void* unk, LibVector4* output, const void* source)
 {
     u32 skip = static_cast<const LibFieldTarget*>(source)->skip_mask;
 
@@ -312,7 +312,7 @@ void LibClass172C60::func_00428500(const LibVector4* position, const void* unk, 
 
     float radial_squared = radial.x;
 
-    if (!(radial_squared <= unk278 * unk278))
+    if (!(radial_squared <= this->radius * radius))
     {
         *(unsigned __int128*)output = 0;
         return;
@@ -320,23 +320,23 @@ void LibClass172C60::func_00428500(const LibVector4* position, const void* unk, 
 
     vu0_field_length_squared(&local, &distance);
     float distance_squared = distance.x;
-    float spread = unk27c * unk27c;
+    float spread = this->spread * this->spread;
     float falloff = spread / (spread + distance_squared);
-    float amount = falloff * (unk270 + unk274 * lib_light_random_fraction());
+    float amount = falloff * (min_push + push_range * lib_light_random_fraction());
     output->x = down.x * amount;
     output->y = down.y * amount;
     output->z = down.z * amount;
 }
 
 /**
- * @brief Push along the field's direction by a random amount between unk220 and unk220 + unk224, unless the
+ * @brief Push along the field's direction by a random amount between min_push and min_push + push_range, unless the
  * particle's mask skips this field.
  * @param position Particle position; unused.
  * @param unk Unused.
  * @param output Receives the push.
  * @param source Particle.
  */
-void LibClass172CF0::func_00428500(const LibVector4* position, const void* unk, LibVector4* output, const void* source)
+void LibDirectionalField::compute_push(const LibVector4* position, const void* unk, LibVector4* output, const void* source)
 {
     u32 skip = static_cast<const LibFieldTarget*>(source)->skip_mask;
 
@@ -346,7 +346,7 @@ void LibClass172CF0::func_00428500(const LibVector4* position, const void* unk, 
         return;
     }
 
-    float scale = unk220 + unk224 * lib_light_random_fraction();
+    float scale = min_push + push_range * lib_light_random_fraction();
     output->x = down.x * scale;
     output->y = down.y * scale;
     output->z = down.z * scale;
@@ -359,7 +359,7 @@ void LibClass172CF0::func_00428500(const LibVector4* position, const void* unk, 
  * @param radius Sphere radius.
  * @return Whether the sphere touches the plane inside the rectangle; the centre is moved out of the plane either way.
  */
-bool LibClass172D80::func_00425870(const LibVector4* centre, LibVector4* output, float radius)
+bool LibRectCollider::push_out_sphere(const LibVector4* centre, LibVector4* output, float radius)
 {
     LibVector4 distance;
     LibVector4 local;
@@ -390,7 +390,7 @@ bool LibClass172D80::func_00425870(const LibVector4* centre, LibVector4* output,
  * @param radius Sphere radius.
  * @return Whether the centre was moved.
  */
-bool LibClass172E10::func_00425870(const LibVector4* centre, LibVector4* output, float radius)
+bool LibBoxCollider::push_out_sphere(const LibVector4* centre, LibVector4* output, float radius)
 {
     LibVector4 local;
 
@@ -446,7 +446,7 @@ bool LibClass172E10::func_00425870(const LibVector4* centre, LibVector4* output,
  * @param radius Sphere radius.
  * @return Whether the centre was moved.
  */
-bool LibClass172EA0::func_00425870(const LibVector4* centre, LibVector4* output, float radius)
+bool LibPlaneCollider::push_out_sphere(const LibVector4* centre, LibVector4* output, float radius)
 {
     LibVector4 distance;
 
@@ -465,39 +465,37 @@ bool LibClass172EA0::func_00425870(const LibVector4* centre, LibVector4* output,
 
 /**
  * @brief Pull a link's two nodes together along a direction, splitting the move by weight unless one end is fixed.
- * @param node First node.
  * @param link Link from the first node to the second.
  * @param direction Aligned correction direction.
  * @param weight Share of the move the second node takes.
  * @param amount Length of the correction.
  */
-extern "C" void func_00425B40(LibClass173070* node, LibClass173070Link* link, const LibVector4* direction, float weight,
-                              float amount)
+void LibLinkNode::func_00425B40(LibNodeLink* link, const LibVector4* direction, float weight, float amount)
 {
     vu0_load_vf2(&D_00507F50);
     vu0_shape_set_parameter(amount);
     vu0_set_vf7(weight);
     vu0_load_vf1(direction);
-    LibClass173070* target = link->target;
+    LibLinkNode* target = link->target;
     vu0_link_scale_vf3();
 
-    if (node->fixed == 1 && target->fixed == 1)
+    if (fixed == 1 && target->fixed == 1)
     {
         return;
     }
 
     vu0_link_correction();
 
-    if (node->fixed == 0 && target->fixed == 0)
+    if (fixed == 0 && target->fixed == 0)
     {
-        LibVector4* first = &node->position;
+        LibVector4* first = &position;
         LibVector4* second = &target->position;
         vu0_link_move_pair(first, second);
         vu0_store_vf6(second);
         return;
     }
 
-    if (node->fixed == 1)
+    if (fixed == 1)
     {
         vu0_load_vf5(&target->position);
 
@@ -517,7 +515,7 @@ extern "C" void func_00425B40(LibClass173070* node, LibClass173070Link* link, co
     }
     else
     {
-        vu0_load_vf5(&node->position);
+        vu0_load_vf5(&position);
 
         if (!(weight <= 0.99f))
         {
@@ -531,56 +529,36 @@ extern "C" void func_00425B40(LibClass173070* node, LibClass173070Link* link, co
             vu0_link_add_divided();
         }
 
-        vu0_store_vf5(&node->position);
+        vu0_store_vf5(&position);
     }
 }
 
 /**
- * @brief Find the squared distance from a point to a segment and the fraction along it of the closest point.
- * @param segment Aligned segment: start, then axis.
- * @param point Aligned point.
- * @param fraction Receives the fraction along the axis.
- * @return The squared distance.
- */
-extern "C" float func_004CA180(const LibVector4* segment, const LibVector4* point, float* fraction);
-
-/**
- * @brief Find the squared distance between two segments and the fractions along them of the closest points.
- * @param first Aligned first segment: start, then axis.
- * @param second Aligned second segment: start, then axis.
- * @param first_fraction Receives the fraction along the first segment.
- * @param second_fraction Receives the fraction along the second segment.
- * @return The squared distance.
- */
-extern "C" float func_004CA270(const LibVector4* first, const LibVector4* second, float* first_fraction,
-                               float* second_fraction);
-
-/**
  * @brief Test this sphere against a scaled capsule whose matrix the caller has loaded into vf24-vf27: bring the centre
  *        into the capsule's space, rescale it per axis for the capsule's scale, then test as with an unscaled one.
- * @param other Capsule (a LibClass172FC0).
+ * @param other Capsule (a LibCapsuleShape).
  * @param scale Capsule's per-axis scale.
  * @param direction Receives the unit direction from this sphere to the capsule's closest point.
  * @param first Receives the fraction along the capsule's axis.
  * @param second Receives the overlap depth.
  * @return Nonzero when they touch.
  */
-s32 LibClass172F30::func_004284F0(LibClass172AB0* other, const LibVector4* scale, LibVector4* direction, float* first,
+s32 LibSphereShape::test_scaled_contact(LibLinkShape* other, const LibVector4* scale, LibVector4* direction, float* first,
                                   float* second)
 {
     LibVector4 centre;
     float fraction;
     vu0_point_through_vf24(&position);
-    vu0_scale_by_radii(static_cast<LibClass172FC0*>(other)->unk220, unk220, scale);
+    vu0_scale_by_radii(static_cast<LibCapsuleShape*>(other)->radius, radius, scale);
     vu0_store_vf1(&centre);
-    float distance_squared = func_004CA180(&static_cast<LibClass172FC0*>(other)->local_point, &centre, &fraction);
-    float other_radius = static_cast<LibClass172FC0*>(other)->unk220;
-    float reach = unk220 + other_radius;
+    float distance_squared = (&static_cast<LibCapsuleShape*>(other)->local_point)->func_004CA180(&centre, &fraction);
+    float other_radius = static_cast<LibCapsuleShape*>(other)->radius;
+    float reach = radius + other_radius;
 
     if (distance_squared <= reach * reach)
     {
-        const LibVector4* segment = &static_cast<LibClass172FC0*>(other)->local_point;
-        const LibVector4* start = &static_cast<LibClass172FC0*>(other)->local_point;
+        const LibVector4* segment = &static_cast<LibCapsuleShape*>(other)->local_point;
+        const LibVector4* start = &static_cast<LibCapsuleShape*>(other)->local_point;
         const LibVector4* point = &centre;
         vu0_segment_point_offset(start, segment + 1, fraction, point);
         *first = fraction;
@@ -596,33 +574,33 @@ s32 LibClass172F30::func_004284F0(LibClass172AB0* other, const LibVector4* scale
  * @brief Test this capsule against a scaled one whose matrix the caller has loaded into vf24-vf27: bring this
  *        capsule's segment into the other's space, rescale its start per axis for the other's scale, then test as
  *        with an unscaled one.
- * @param other Other capsule (a LibClass172FC0).
+ * @param other Other capsule (a LibCapsuleShape).
  * @param scale Other capsule's per-axis scale.
  * @param direction Receives the unit direction from this capsule's closest point to the other's.
  * @param first Receives the fraction along the other capsule's axis.
  * @param second Receives the overlap depth.
  * @return Nonzero when they touch.
  */
-s32 LibClass172FC0::func_004284F0(LibClass172AB0* other, const LibVector4* scale, LibVector4* direction, float* first,
+s32 LibCapsuleShape::test_scaled_contact(LibLinkShape* other, const LibVector4* scale, LibVector4* direction, float* first,
                                   float* second)
 {
     LibVector4 segment[2];
     float own_fraction;
     float other_fraction;
     vu0_segment_through_vf24(&point);
-    vu0_scale_by_radii(static_cast<LibClass172FC0*>(other)->unk220, unk220, scale);
+    vu0_scale_by_radii(static_cast<LibCapsuleShape*>(other)->radius, radius, scale);
     vu0_store_segment(segment);
-    const LibVector4* other_capsule = &static_cast<LibClass172FC0*>(other)->local_point;
-    float distance_squared = func_004CA270(segment, other_capsule, &own_fraction, &other_fraction);
-    float other_radius = static_cast<LibClass172FC0*>(other)->unk220;
-    float reach = unk220 + other_radius;
+    const LibVector4* other_capsule = &static_cast<LibCapsuleShape*>(other)->local_point;
+    float distance_squared = segment->func_004CA270(other_capsule, &own_fraction, &other_fraction);
+    float other_radius = static_cast<LibCapsuleShape*>(other)->radius;
+    float reach = radius + other_radius;
 
     if (distance_squared <= reach * reach)
     {
         const LibVector4* start = &segment[0];
         const LibVector4* direction_axis = &segment[1];
-        const LibVector4* other_segment = &static_cast<LibClass172FC0*>(other)->local_point;
-        const LibVector4* other_start = &static_cast<LibClass172FC0*>(other)->local_point;
+        const LibVector4* other_segment = &static_cast<LibCapsuleShape*>(other)->local_point;
+        const LibVector4* other_start = &static_cast<LibCapsuleShape*>(other)->local_point;
         float fraction = own_fraction;
         vu0_segment_segment_offset(start, direction_axis, fraction, other_start, other_segment + 1, other_fraction);
         *first = other_fraction;
@@ -636,22 +614,22 @@ s32 LibClass172FC0::func_004284F0(LibClass172AB0* other, const LibVector4* scale
 
 /**
  * @brief Test this sphere against a capsule.
- * @param other Capsule (a LibClass172FC0).
+ * @param other Capsule (a LibCapsuleShape).
  * @param direction Receives the unit direction from this sphere to the capsule's closest point.
  * @param first Receives the fraction along the capsule's axis.
  * @param second Receives the overlap depth.
  * @return Nonzero when they touch.
  */
-s32 LibClass172F30::func_004284E0(LibClass172AB0* other, LibVector4* direction, float* first, float* second)
+s32 LibSphereShape::test_contact(LibLinkShape* other, LibVector4* direction, float* first, float* second)
 {
     float fraction;
-    float distance_squared = func_004CA180(&static_cast<LibClass172FC0*>(other)->local_point, &position, &fraction);
-    float other_radius = static_cast<LibClass172FC0*>(other)->unk220;
-    float reach = unk220 + other_radius;
+    float distance_squared = (&static_cast<LibCapsuleShape*>(other)->local_point)->func_004CA180(&position, &fraction);
+    float other_radius = static_cast<LibCapsuleShape*>(other)->radius;
+    float reach = radius + other_radius;
 
     if (distance_squared <= reach * reach)
     {
-        const LibVector4* segment = &static_cast<LibClass172FC0*>(other)->local_point;
+        const LibVector4* segment = &static_cast<LibCapsuleShape*>(other)->local_point;
         const LibVector4* point = &position;
         vu0_segment_point_offset(segment, segment + 1, fraction, point);
         *first = fraction;
@@ -665,29 +643,29 @@ s32 LibClass172F30::func_004284E0(LibClass172AB0* other, LibVector4* direction, 
 
 /**
  * @brief Test this capsule against another.
- * @param other Other capsule (a LibClass172FC0).
+ * @param other Other capsule (a LibCapsuleShape).
  * @param direction Receives the unit direction from this capsule's closest point to the other's.
  * @param first Receives the fraction along the other capsule's axis.
  * @param second Receives the overlap depth.
  * @return Nonzero when they touch.
  */
-s32 LibClass172FC0::func_004284E0(LibClass172AB0* other, LibVector4* direction, float* first, float* second)
+s32 LibCapsuleShape::test_contact(LibLinkShape* other, LibVector4* direction, float* first, float* second)
 {
     float reach;
     float own_fraction;
     float other_fraction;
     float distance_squared;
-    const LibVector4* other_segment = &static_cast<LibClass172FC0*>(other)->local_point;
+    const LibVector4* other_segment = &static_cast<LibCapsuleShape*>(other)->local_point;
     const LibVector4* own_segment = &point;
-    distance_squared = func_004CA270(own_segment, other_segment, &own_fraction, &other_fraction);
-    float other_radius = static_cast<LibClass172FC0*>(other)->unk220;
-    reach = unk220 + other_radius;
+    distance_squared = own_segment->func_004CA270(other_segment, &own_fraction, &other_fraction);
+    float other_radius = static_cast<LibCapsuleShape*>(other)->radius;
+    reach = radius + other_radius;
 
     if (distance_squared <= reach * reach)
     {
         const LibVector4* start = &point;
         const LibVector4* direction_axis = &axis;
-        const LibVector4* segment = &static_cast<LibClass172FC0*>(other)->local_point;
+        const LibVector4* segment = &static_cast<LibCapsuleShape*>(other)->local_point;
         float fraction = own_fraction;
         vu0_segment_segment_offset(start, direction_axis, fraction, segment, segment + 1, other_fraction);
         *first = other_fraction;
@@ -702,31 +680,30 @@ s32 LibClass172FC0::func_004284E0(LibClass172AB0* other, LibVector4* direction, 
 /**
  * @brief Pull two linked nodes towards the link's rest length, a stiffness times the step of the way, sharing the
  *        move by the nodes' weights (all of it to the free one when the other is fixed).
- * @param node First node.
  * @param link Link between them.
  * @param other Second node.
  * @param step Time step.
  */
-extern "C" void func_004261E0(LibClass173070* node, LibClass173070Link* link, LibClass173070* other, float step)
+void LibLinkNode::func_004261E0(LibNodeLink* link, LibLinkNode* other, float step)
 {
     LibVector4 length;
 
-    vu0_link_load_ends(&other->position, &node->position);
+    vu0_link_load_ends(&other->position, &position);
 
-    if (other->fixed == 1 && node->fixed == 1)
+    if (other->fixed == 1 && fixed == 1)
     {
         return;
     }
 
     vu0_link_span_vf20();
     vu0_link_ones_vf31();
-    float weight = node->weight;
+    float weight = this->weight;
     vu0_link_square_vf20();
     float other_weight = other->weight;
     vu0_link_sum_start_vf21();
     vu0_link_sum_finish_vf21();
 
-    if (node->fixed == 1)
+    if (fixed == 1)
     {
         other_weight = 0.0f;
         weight = 1.0f;
@@ -749,7 +726,7 @@ extern "C" void func_004261E0(LibClass173070* node, LibClass173070Link* link, Li
 
     if (weightless)
     {
-        LibVector4* first = &node->position;
+        LibVector4* first = &position;
         LibVector4* second = &other->position;
         vu0_set_vf22(0.5f * stretch);
         vu0_link_accumulate_vf10();
@@ -761,7 +738,7 @@ extern "C" void func_004261E0(LibClass173070* node, LibClass173070Link* link, Li
     }
     else
     {
-        LibVector4* first = &node->position;
+        LibVector4* first = &position;
         LibVector4* second = &other->position;
         float share = stretch / (weight + other_weight);
         float second_share = other_weight * share;
@@ -780,24 +757,23 @@ extern "C" void func_004261E0(LibClass173070* node, LibClass173070Link* link, Li
 /**
  * @brief Pull two linked nodes all the way to the link's rest length, sharing the move by the nodes' weights (all of
  *        it to the free one when the other is fixed).
- * @param node First node.
  * @param link Link between them.
  * @param other Second node.
  * @param step Unused; the solver passes it to both link functions.
  */
-extern "C" void func_00426370(LibClass173070* node, LibClass173070Link* link, LibClass173070* other, float step)
+void LibLinkNode::func_00426370(LibNodeLink* link, LibLinkNode* other, float step)
 {
     LibVector4 length;
 
-    vu0_link_load_ends(&other->position, &node->position);
+    vu0_link_load_ends(&other->position, &position);
 
-    if (other->fixed == 1 && node->fixed == 1)
+    if (other->fixed == 1 && fixed == 1)
     {
         return;
     }
 
     vu0_link_span_vf23();
-    float weight = node->weight;
+    float weight = this->weight;
     vu0_link_square_vf23();
     vu0_link_ones_vf25();
     vu0_link_sum_start_vf24();
@@ -805,7 +781,7 @@ extern "C" void func_00426370(LibClass173070* node, LibClass173070Link* link, Li
     float other_weight = other->weight;
     vu0_link_sqrt_vf24();
 
-    if (node->fixed == 1)
+    if (fixed == 1)
     {
         other_weight = 0.0f;
         weight = 1.0f;
@@ -827,7 +803,7 @@ extern "C" void func_00426370(LibClass173070* node, LibClass173070Link* link, Li
 
     if (weightless)
     {
-        LibVector4* first = &node->position;
+        LibVector4* first = &position;
         LibVector4* second = &other->position;
         vu0_set_vf13(0.5f * stretch);
         vu0_link_accumulate_vf10();
@@ -839,7 +815,7 @@ extern "C" void func_00426370(LibClass173070* node, LibClass173070Link* link, Li
     }
     else
     {
-        LibVector4* first = &node->position;
+        LibVector4* first = &position;
         LibVector4* second = &other->position;
         float share = stretch / (weight + other_weight);
         float second_share = other_weight * share;
@@ -858,62 +834,60 @@ extern "C" void func_00426370(LibClass173070* node, LibClass173070Link* link, Li
 /**
  * @brief Step a node: a fixed node follows its transform, a free one moves by its velocity plus gravity and a force
  *        and minus damping, as its flags ask.
- * @param node Node.
  * @param force Aligned force for LIB_LINK_NODE_FORCE.
  * @param step Time step.
  */
-extern "C" void func_004264F0(LibClass173070* node, const LibVector4* force, float step)
+void LibLinkNode::func_004264F0(const LibVector4* force, float step)
 {
-    if (node->fixed == 1)
+    if (fixed == 1)
     {
-        copy_vector(&node->previous_position, &node->position);
-        node->transform->set_orientation(&node->orientation);
-        LibTransform* transform = node->transform;
+        copy_vector(&previous_position, &position);
+        this->transform->set_orientation(&orientation);
+        LibTransform* transform = this->transform;
         transform->transform_dirty = 1;
         transform->matrix_ready = 0;
         transform->unk51 = 0;
         transform->update_transform_matrix();
-        node->position.x = transform->base_transform.m[0][3];
-        node->position.y = transform->base_transform.m[1][3];
-        node->position.z = transform->base_transform.m[2][3];
-        node->position.w = 1.0f;
+        position.x = transform->base_transform.m[0][3];
+        position.y = transform->base_transform.m[1][3];
+        position.z = transform->base_transform.m[2][3];
+        position.w = 1.0f;
         transform->transform_dirty = 1;
         transform->matrix_ready = 0;
         transform->unk51 = 0;
         return;
     }
 
-    copy_vector(&node->previous_position, &node->position);
-    vu0_link_step_start(&node->position, step, &D_00507F50, &node->velocity);
+    copy_vector(&previous_position, &position);
+    vu0_link_step_start(&position, step, &D_00507F50, &velocity);
 
-    if (node->flags & LIB_LINK_NODE_GRAVITY)
+    if (flags & LIB_LINK_NODE_GRAVITY)
     {
         vu0_link_step_gravity();
     }
 
-    if (node->flags & LIB_LINK_NODE_FORCE)
+    if (flags & LIB_LINK_NODE_FORCE)
     {
         vu0_link_step_force(force);
     }
 
-    if (node->flags & LIB_LINK_NODE_DAMPING)
+    if (flags & LIB_LINK_NODE_DAMPING)
     {
-        vu0_link_step_damping(node->damping);
+        vu0_link_step_damping(damping);
     }
 
     vu0_link_step_finish();
-    node->transform->set_orientation(&node->orientation);
-    vu0_store_vf16(&node->position);
+    this->transform->set_orientation(&orientation);
+    vu0_store_vf16(&position);
 }
 
 /**
  * @brief Turn each linked parent so its child's position points at the linked node, ease the nodes' orientations
  *        toward their stored targets, move every free node's transform to its simulated position, then read the
  *        positions back from the updated transforms.
- * @param owner Link system.
  * @param rate Rate the orientation easing is scaled by.
  */
-extern "C" void func_00426650(LibClass173050* owner, float rate)
+void LibLinkNodeArray::func_00426650(float rate)
 {
     LibVector4 position;
     LibMatrix44Value inverse;
@@ -923,17 +897,17 @@ extern "C" void func_00426650(LibClass173050* owner, float rate)
     FieldVec4B swung;
 
     vu0_set_vf29(0.5f);
-    s32 count = owner->node_count;
-    LibClass173070* nodes = owner->unk24;
+    s32 count = node_count;
+    LibLinkNode* nodes = unk24;
 
     for (s32 i = 0; i < count; i++)
     {
-        LibClass173070* node = &nodes[i];
+        LibLinkNode* node = &nodes[i];
         s32 links = node->link_count;
 
         for (s32 j = 0; j < links; j++)
         {
-            LibClass173070Link* link = &node->links[j];
+            LibNodeLink* link = &node->links[j];
 
             if (link->blocked)
             {
@@ -954,7 +928,7 @@ extern "C" void func_00426650(LibClass173050* owner, float rate)
             }
 
             child->update_transform_matrix();
-            func_004CEFD0(lib_get_parent_matrix(child), &inverse);
+            (lib_get_parent_matrix(child))->func_004CEFD0(&inverse);
             position.x = matrix_row(&child->base_transform, 0)->w;
             position.y = matrix_row(&child->base_transform, 1)->w;
             position.z = matrix_row(&child->base_transform, 2)->w;
@@ -983,9 +957,9 @@ extern "C" void func_00426650(LibClass173050* owner, float rate)
                 transform->set_orientation((const LibVector4*)&eased);
             }
 
-            if (!(owner->unk20 <= 1e-6f))
+            if (!(unk20 <= 1e-6f))
             {
-                float amount = owner->unk20 * node->unk20;
+                float amount = unk20 * node->unk20;
 
                 if (!(amount <= 1e-6f))
                 {
@@ -1009,7 +983,7 @@ extern "C" void func_00426650(LibClass173050* owner, float rate)
 
     for (s32 i = 0; i < count; i++)
     {
-        LibClass173070* node = &nodes[i];
+        LibLinkNode* node = &nodes[i];
 
         if (node->unk03 || node->fixed)
         {
@@ -1020,7 +994,7 @@ extern "C" void func_00426650(LibClass173050* owner, float rate)
         {
             LibMatrix44Value world_inverse;
             LibVector4 local;
-            func_004CEFD0(node->transform->parent_transform->get_transform_matrix(), &world_inverse);
+            (node->transform->parent_transform->get_transform_matrix())->func_004CEFD0(&world_inverse);
             vu0_dot_matrix_rows(&world_inverse, &node->position, &local);
             node->transform->set_translation_vector(&local);
         }
@@ -1032,7 +1006,7 @@ extern "C" void func_00426650(LibClass173050* owner, float rate)
 
     for (s32 i = 0; i < count; i++)
     {
-        LibClass173070* node = &nodes[i];
+        LibLinkNode* node = &nodes[i];
         node->unk1c = 0;
 
         if (node->fixed)
@@ -1063,8 +1037,8 @@ public:
     virtual s32 test(const LibVector4* point, float* height, float* depth);
 };
 
-extern "C" LibLinkGround* D_001B61B4;
-extern "C" u8 D_001B6518;
+extern LibLinkGround* g_link_ground;
+extern u8 g_physics_substeps;
 
 // TODO: The accessors below are only here for instruction order. The game forms the segment's address
 // before loading the value it copies there, and the transposed matrix's address before the moved flag is set.
@@ -1073,7 +1047,7 @@ extern "C" u8 D_001B6518;
  * @param capsule Capsule.
  * @return The two vectors.
  */
-static inline LibVector4* lib_capsule_segment(LibClass172FC0* capsule)
+static inline LibVector4* lib_capsule_segment(LibCapsuleShape* capsule)
 {
     return &capsule->local_point;
 }
@@ -1106,7 +1080,7 @@ static inline const LibMatrix44Value* lib_transform_transposed(LibTransform* tra
  */
 static inline s32 lib_base_transpose_is_current(const LibTransform* transform)
 {
-    return transform->unk20e_2;
+    return transform->inverse_current;
 }
 
 /**
@@ -1116,10 +1090,10 @@ static inline s32 lib_base_transpose_is_current(const LibTransform* transform)
  * @param link Link to the second node.
  * @param shape Shape that was hit.
  */
-static inline void lib_link_note_hit(LibClass173050* owner, LibClass173070* node, LibClass173070Link* link,
-                                     LibClass172AB0* shape)
+static inline void lib_link_note_hit(LibLinkNodeArray* owner, LibLinkNode* node, LibNodeLink* link,
+                                     LibLinkShape* shape)
 {
-    float radius = shape->unk214;
+    float radius = shape->bounce;
     float half = 0.5f * radius;
     node->unk1c += half;
     link->target->unk1c += half;
@@ -1136,11 +1110,11 @@ static inline void lib_link_note_hit(LibClass173050* owner, LibClass173070* node
 }
 
 /** @brief Step the link system: integrate the nodes, apply force fields and links, collide, then aim the transforms. */
-void LibClass173050::update()
+void LibLinkNodeArray::update()
 {
     float step = g_frame_seconds;
     s32 count = node_count;
-    LibClass173070* nodes = unk24;
+    LibLinkNode* nodes = unk24;
 
     if (step == 0.0f)
     {
@@ -1153,7 +1127,7 @@ void LibClass173050::update()
     {
         for (s32 i = 0; i < count; i++)
         {
-            LibClass173070* node = &unk24[i];
+            LibLinkNode* node = &unk24[i];
             LibTransform* transform = node->transform;
             transform->transform_dirty = 1;
             transform->matrix_ready = 0;
@@ -1176,7 +1150,7 @@ void LibClass173050::update()
     {
         for (s32 i = 0; i < count; i++)
         {
-            LibClass173070* node = &unk24[i];
+            LibLinkNode* node = &unk24[i];
             LibTransform* transform = node->transform;
             transform->transform_dirty = 1;
             transform->matrix_ready = 0;
@@ -1200,7 +1174,7 @@ void LibClass173050::update()
 
     s32 substeps;
 
-    if (D_001B6518)
+    if (g_physics_substeps)
     {
         substeps = g_frame_ticks;
 
@@ -1223,7 +1197,7 @@ void LibClass173050::update()
         {
             for (s32 i = 0; i < count; i++)
             {
-                LibClass173070* node = &nodes[i];
+                LibLinkNode* node = &nodes[i];
 
                 if (node->unk20 <= 1e-6f)
                 {
@@ -1245,23 +1219,23 @@ void LibClass173050::update()
         {
             for (s32 i = 0; i < count; i++)
             {
-                LibClass173070* node = &nodes[i];
+                LibLinkNode* node = &nodes[i];
                 node->unk03 = 0;
-                func_004264F0(node, reinterpret_cast<LibVector4*>(&unk40), step);
+                node->func_004264F0(reinterpret_cast<LibVector4*>(&unk40), step);
             }
         }
         else
         {
             for (s32 i = 0; i < count; i++)
             {
-                LibClass173070* node = &nodes[i];
+                LibLinkNode* node = &nodes[i];
                 node->unk03 = 0;
-                func_004264F0(node, reinterpret_cast<LibVector4*>(&unk40), step);
+                node->func_004264F0(reinterpret_cast<LibVector4*>(&unk40), step);
 
                 for (LibListSentinel* field = D_507C40.sentinel.next; !at_list_end(&D_507C40.sentinel, field); field = field->next)
                 {
                     LibVector4 push;
-                    static_cast<LibClass172BD0*>(field)->func_00428500(&node->position, &node->velocity, &push, this);
+                    static_cast<LibForceField*>(field)->compute_push(&node->position, &node->velocity, &push, this);
 
                     if (!(node->weight <= 0.0f))
                     {
@@ -1282,21 +1256,21 @@ void LibClass173050::update()
 
         for (s32 i = 0; i < count; i++)
         {
-            LibClass173070* node = &nodes[i];
+            LibLinkNode* node = &nodes[i];
             s32 links = node->link_count;
 
             for (s32 j = 0; j < links; j++)
             {
-                LibClass173070Link* link = &node->links[j];
+                LibNodeLink* link = &node->links[j];
                 link->target->unk03 = 1;
 
                 switch (link->blocked)
                 {
                 case 0:
-                    func_00426370(node, link, link->target, step);
+                    node->func_00426370(link, link->target, step);
                     break;
                 case 1:
-                    func_004261E0(node, link, link->target, step);
+                    node->func_004261E0(link, link->target, step);
                     break;
                 }
             }
@@ -1306,7 +1280,7 @@ void LibClass173050::update()
 
         if (!unk1a)
         {
-            func_00426650(this, step);
+            func_00426650(step);
             s32 groups = group_count;
             moved = 0;
 
@@ -1333,7 +1307,7 @@ void LibClass173050::update()
 
         if (shape_count)
         {
-            LibClass172FC0 capsule;
+            LibCapsuleShape capsule;
             LibVector4* segment = &capsule.local_point;
             LibVector4 axis;
             LibVector4 direction;
@@ -1343,19 +1317,19 @@ void LibClass173050::update()
 
             for (s32 i = 0; i < count; i++)
             {
-                LibClass173070* node = &nodes[i];
+                LibLinkNode* node = &nodes[i];
                 s32 links = node->link_count;
 
                 for (s32 j = 0; j < links; j++)
                 {
-                    LibClass173070Link* link = &node->links[j];
+                    LibNodeLink* link = &node->links[j];
 
                     if (!(link->flags & 1))
                     {
                         continue;
                     }
 
-                    capsule.unk220 = link->unk24;
+                    capsule.radius = link->unk24;
 
                     if (link->flags & 8)
                     {
@@ -1366,16 +1340,16 @@ void LibClass173050::update()
                             transform->unk20e_1 = 1;
                             transform->unk20e_0 = 0;
                             ee_transpose_matrix(&transform->transposed_transform, &transform->base_transform);
-                            func_004D9E70(node->transform);
+                            node->transform->update_inverse();
                         }
 
                         for (s32 k = 0; k < shape_count; k++)
                         {
-                            LibClass172AB0* shape;
+                            LibLinkShape* shape;
 
                             if (k >= unk16)
                             {
-                                shape = static_cast<LibClass172AB0*>(D_00507CD0[k - unk16]);
+                                shape = static_cast<LibLinkShape*>(g_retained_link_shapes[k - unk16]);
                             }
                             else
                             {
@@ -1405,25 +1379,25 @@ void LibClass173050::update()
                                 vu0_link_set_vf4_vf3(link->unk30, trim);
                                 vu0_link_split_vf1(&capsule.local_point, &capsule.local_axis);
 
-                                if (shape->func_004284F0(&capsule, &link->unk10, &direction, &first, &second))
+                                if (shape->test_scaled_contact(&capsule, &link->unk10, &direction, &first, &second))
                                 {
                                     moved = 1;
                                     first = link->unk30 + first * (1.0f - trim);
                                     vu0_link_load_direction(&direction, &node->transform->transposed_transform);
                                     vu0_link_rotate_direction(&direction);
-                                    func_00425B40(node, link, &direction, first, second);
+                                    node->func_00425B40(link, &direction, first, second);
                                     lib_link_note_hit(this, node, link, shape);
                                 }
                             }
                             else
                             {
 
-                                if (shape->func_004284F0(&capsule, &link->unk10, &direction, &first, &second))
+                                if (shape->test_scaled_contact(&capsule, &link->unk10, &direction, &first, &second))
                                 {
                                     moved = 1;
                                     vu0_link_load_direction(&direction, lib_transform_transposed(node->transform));
                                     vu0_link_rotate_direction(&direction);
-                                    func_00425B40(node, link, &direction, first, second);
+                                    node->func_00425B40(link, &direction, first, second);
                                     lib_link_note_hit(this, node, link, shape);
                                 }
                             }
@@ -1441,11 +1415,11 @@ void LibClass173050::update()
 
                         for (s32 k = 0; k < shape_count; k++)
                         {
-                            LibClass172AB0* shape;
+                            LibLinkShape* shape;
 
                             if (k >= unk16)
                             {
-                                shape = static_cast<LibClass172AB0*>(D_00507CD0[k - unk16]);
+                                shape = static_cast<LibLinkShape*>(g_retained_link_shapes[k - unk16]);
                             }
                             else
                             {
@@ -1474,21 +1448,21 @@ void LibClass173050::update()
                                 lib_capsule_set_segment(lib_capsule_segment(&capsule), 0, &start);
                                 lib_capsule_set_segment(lib_capsule_segment(&capsule), 1, &trimmed);
 
-                                if (shape->func_004284E0(&capsule, &direction, &first, &second))
+                                if (shape->test_contact(&capsule, &direction, &first, &second))
                                 {
                                     moved = 1;
                                     first = link->unk30 + first * (1.0f - trim);
-                                    func_00425B40(node, link, &direction, first, second);
+                                    node->func_00425B40(link, &direction, first, second);
                                     lib_link_note_hit(this, node, link, shape);
                                 }
                             }
                             else
                             {
 
-                                if (shape->func_004284E0(&capsule, &direction, &first, &second))
+                                if (shape->test_contact(&capsule, &direction, &first, &second))
                                 {
                                     moved = 1;
-                                    func_00425B40(node, link, &direction, first, second);
+                                    node->func_00425B40(link, &direction, first, second);
                                     lib_link_note_hit(this, node, link, shape);
                                 }
                             }
@@ -1500,19 +1474,19 @@ void LibClass173050::update()
 
         for (s32 i = 0; i < count; i++)
         {
-            LibClass173070* node = &nodes[i];
+            LibLinkNode* node = &nodes[i];
             LibVector4 pushed;
 
             if (node->flags & 8)
             {
-                LibClass172A20* obstacle = node->unk08;
+                LibLinkCollider* obstacle = node->unk08;
 
                 if (obstacle && !node->fixed)
                 {
-                    if (obstacle->func_00425870(&node->position, &pushed, node->unk18))
+                    if (obstacle->push_out_sphere(&node->position, &pushed, node->unk18))
                     {
                         copy_vector(&node->position, &pushed);
-                        node->unk1c += node->unk08->unk214;
+                        node->unk1c += node->unk08->bounce;
                         moved = 1;
 
                         if (node->group < 0xFF)
@@ -1529,10 +1503,10 @@ void LibClass173050::update()
 
                 for (s32 k = 0; k < retained; k++)
                 {
-                    if (static_cast<LibClass172A20*>(D_00507E50[k])->func_00425870(&node->position, &pushed, node->unk18))
+                    if (static_cast<LibLinkCollider*>(g_retained_link_colliders[k])->push_out_sphere(&node->position, &pushed, node->unk18))
                     {
                         copy_vector(&node->position, &pushed);
-                        node->unk1c += static_cast<LibClass172A20*>(D_00507E50[k])->unk214;
+                        node->unk1c += static_cast<LibLinkCollider*>(g_retained_link_colliders[k])->bounce;
                         moved = 1;
 
                         if (node->group < 0xFF)
@@ -1543,14 +1517,14 @@ void LibClass173050::update()
                 }
             }
 
-            if ((node->flags & 0x10) && D_001B61B4 && !node->fixed)
+            if ((node->flags & 0x10) && g_link_ground && !node->fixed)
             {
                 LibVector4 point;
                 float height;
                 float depth;
                 set_vector(&point, node->position.x, node->position.y + node->unk18, node->position.z, 1.0f);
 
-                if (D_001B61B4->test(&point, &height, &depth))
+                if (g_link_ground->test(&point, &height, &depth))
                 {
                     node->position.y = height - node->unk18;
                     node->unk1c += depth;
@@ -1566,7 +1540,7 @@ void LibClass173050::update()
 
         if (unk1a)
         {
-            func_00426650(this, step);
+            func_00426650(step);
         }
         else if (moved)
         {
@@ -1578,13 +1552,13 @@ void LibClass173050::update()
 
             for (s32 i = 0; i < count; i++)
             {
-                LibClass173070* node = &nodes[i];
+                LibLinkNode* node = &nodes[i];
                 s32 links = node->link_count;
 
                 for (s32 j = 0; j < links; j++)
                 {
-                    LibClass173070Link* link = &node->links[j];
-                    LibClass173070* other = link->target;
+                    LibNodeLink* link = &node->links[j];
+                    LibLinkNode* other = link->target;
                     LibTransform* parent;
                     LibTransform* child = other->transform;
                     parent = node->transform;
@@ -1611,7 +1585,7 @@ void LibClass173050::update()
                     parent->matrix_ready = 0;
                     parent->unk51 = 0;
                     child->update_transform_matrix();
-                    func_004CEFD0(lib_get_parent_matrix(child), &inverse);
+                    (lib_get_parent_matrix(child))->func_004CEFD0(&inverse);
                     position.x = matrix_row(&child->base_transform, 0)->w;
                     position.y = matrix_row(&child->base_transform, 1)->w;
                     position.z = matrix_row(&child->base_transform, 2)->w;
@@ -1641,7 +1615,7 @@ void LibClass173050::update()
 
             for (s32 i = 0; i < count; i++)
             {
-                LibClass173070* node = &nodes[i];
+                LibLinkNode* node = &nodes[i];
 
                 if (node->unk03 || node->fixed)
                 {
@@ -1652,7 +1626,7 @@ void LibClass173050::update()
                 {
                     LibMatrix44Value world_inverse;
                     LibVector4 local;
-                    func_004CEFD0(node->transform->parent_transform->get_transform_matrix(), &world_inverse);
+                    (node->transform->parent_transform->get_transform_matrix())->func_004CEFD0(&world_inverse);
                     vu0_dot_matrix_rows(&world_inverse, &node->position, &local);
                     node->transform->set_translation_vector(&local);
                 }
@@ -1664,7 +1638,7 @@ void LibClass173050::update()
 
             for (s32 i = 0; i < count; i++)
             {
-                LibClass173070* node = &nodes[i];
+                LibLinkNode* node = &nodes[i];
 
                 if (node->fixed)
                 {
@@ -1688,7 +1662,7 @@ void LibClass173050::update()
 
         for (s32 i = 0; i < count; i++)
         {
-            LibClass173070* node = &nodes[i];
+            LibLinkNode* node = &nodes[i];
             vu0_link_velocity(&node->position, &node->previous_position);
 
             if (!(node->unk1c <= zero))
@@ -1737,7 +1711,7 @@ s32 LibClass1730D8::func_004284A0(const void* value, float* zero_output, float* 
  * @param second Unused.
  * @return Always 0.
  */
-s32 LibClass172AB0::func_004284E0(LibClass172AB0* other, LibVector4* direction, float* first, float* second)
+s32 LibLinkShape::test_contact(LibLinkShape* other, LibVector4* direction, float* first, float* second)
 {
     return 0;
 }
@@ -1751,13 +1725,13 @@ s32 LibClass172AB0::func_004284E0(LibClass172AB0* other, LibVector4* direction, 
  * @param second Unused.
  * @return Always 0.
  */
-s32 LibClass172AB0::func_004284F0(LibClass172AB0* other, const LibVector4* scale, LibVector4* direction, float* first,
+s32 LibLinkShape::test_scaled_contact(LibLinkShape* other, const LibVector4* scale, LibVector4* direction, float* first,
                                   float* second)
 {
     return 0;
 }
 
-// TODO: Like LibClass173380::update, the game enters this list loop with a jump to its test instead of a guard, which
+// TODO: Like LibShadowModel::update, the game enters this list loop with a jump to its test instead of a guard, which
 // I've only got with loop rotation off.
 #pragma push
 #pragma opt_rotateloops off
@@ -1779,19 +1753,18 @@ void LibClass173080::update()
 /**
  * @brief Give a group number to every node reachable over unblocked links whose target's transform hangs off the
  * node's own transform, stopping at a link between two nodes that are both grouped already.
- * @param owner Node owner, passed on.
  * @param node Node to spread from.
  * @param group Group number.
  * @return Whether any node was grouped.
  */
-extern "C" bool func_00428570(LibClass173050* owner, LibClass173070* node, s32 group)
+bool LibLinkNodeArray::func_00428570(LibLinkNode* node, s32 group)
 {
     bool grouped = false;
     s32 count = node->link_count;
 
     for (s32 i = 0; i < count; i++)
     {
-        LibClass173070Link* link = &node->links[i];
+        LibNodeLink* link = &node->links[i];
 
         if (node->group != 0xFF && link->target->group != 0xFF)
         {
@@ -1802,7 +1775,7 @@ extern "C" bool func_00428570(LibClass173050* owner, LibClass173070* node, s32 g
         {
             node->group = group;
             link->target->group = group;
-            func_00428570(owner, link->target, group);
+            func_00428570(link->target, group);
             grouped = true;
         }
     }
@@ -1814,15 +1787,14 @@ extern "C" bool func_00428570(LibClass173050* owner, LibClass173070* node, s32 g
  * @brief Set the links up from the nodes' current transforms: each node starts at its transform's position at rest
  *        with its orientation copied, each link's rest length becomes the current distance, the nodes are grouped
  *        along their links, and the group buffer is reallocated for the group count.
- * @param owner Link system.
  */
-extern "C" void func_00428670(LibClass173050* owner)
+void LibLinkNodeArray::reset_links_from_transforms()
 {
-    s32 count = owner->node_count;
+    s32 count = node_count;
 
     for (s32 i = 0; i < count; i++)
     {
-        LibClass173070* node = &owner->unk24[i];
+        LibLinkNode* node = &unk24[i];
         LibTransform* transform = node->transform;
 
         if (!transform->matrix_ready)
@@ -1839,17 +1811,17 @@ extern "C" void func_00428670(LibClass173050* owner)
         copy_vector((LibVector4*)&node->unk70[0], &transform->orientation);
         copy_vector((LibVector4*)&node->unk70[0x10], &transform->orientation);
         *(unsigned __int128*)&node->velocity = 0;
-        owner->unk24[i].group = 0xFF;
+        unk24[i].group = 0xFF;
     }
 
     for (s32 i = 0; i < count; i++)
     {
-        LibClass173070* node = &owner->unk24[i];
+        LibLinkNode* node = &unk24[i];
         s32 links = node->link_count;
 
         for (s32 j = 0; j < links; j++)
         {
-            LibClass173070Link* link = &node->links[j];
+            LibNodeLink* link = &node->links[j];
             LibVector4 distance;
             vu0_link_distance(&node->position, &link->target->position, &distance);
             link->rest_length = distance.x;
@@ -1860,7 +1832,7 @@ extern "C" void func_00428670(LibClass173050* owner)
 
     for (s32 i = 0; i < count; i++)
     {
-        if (func_00428570(owner, &owner->unk24[i], groups))
+        if (func_00428570(&unk24[i], groups))
         {
             groups++;
         }
@@ -1868,7 +1840,7 @@ extern "C" void func_00428670(LibClass173050* owner)
 
     for (s32 i = 0; i < count; i++)
     {
-        LibClass173070* node = &owner->unk24[i];
+        LibLinkNode* node = &unk24[i];
 
         if (node->group == 0xFF)
         {
@@ -1876,32 +1848,32 @@ extern "C" void func_00428670(LibClass173050* owner)
         }
     }
 
-    delete[] owner->unk2c;
-    owner->group_count = groups;
-    owner->unk2c = new (0) u8[owner->group_count];
+    delete[] unk2c;
+    group_count = groups;
+    unk2c = new (0) u8[group_count];
 }
 
 /**
- * @brief Detach and destroy every object in the second retained set that was added with a tag, then trim the set.
+ * @brief Detach and destroy every object in the retained link colliders that was added with a tag, then trim the set.
  * @param tag Tag to release.
  */
-void func_004288C0(u8 tag)
+void release_link_colliders(u8 tag)
 {
     s32 i;
 
     for (i = 0; i < D_001B6514; i++)
     {
-        if (D_00507E50[i] != 0 && D_00507E10[i] == tag)
+        if (g_retained_link_colliders[i] != 0 && D_00507E10[i] == tag)
         {
-            lib_object_detach_owner(D_00507E50[i]);
-            D_00507E50[i]->destroy();
-            D_00507E50[i] = 0;
+            lib_object_detach_owner(g_retained_link_colliders[i]);
+            g_retained_link_colliders[i]->destroy();
+            g_retained_link_colliders[i] = 0;
         }
     }
 
     while (D_001B6514 > 0)
     {
-        if (D_00507E50[D_001B6514 - 1] != 0)
+        if (g_retained_link_colliders[D_001B6514 - 1] != 0)
         {
             break;
         }
@@ -1911,19 +1883,19 @@ void func_004288C0(u8 tag)
 }
 
 /**
- * @brief Add an object to the second retained set, reusing a free slot first.
+ * @brief Add an object to the retained link colliders, reusing a free slot first.
  * @param object Object to retain.
  * @param kind Kind byte stored with it.
  */
-extern "C" void func_00428A50(LibListObject* object, u8 kind)
+void retain_link_collider(LibListObject* object, u8 kind)
 {
     s32 i;
 
     for (i = 0; i < D_001B6514; i++)
     {
-        if (D_00507E50[i] == 0)
+        if (g_retained_link_colliders[i] == 0)
         {
-            D_00507E50[i] = object;
+            g_retained_link_colliders[i] = object;
             D_00507E10[i] = kind;
             return;
         }
@@ -1932,23 +1904,23 @@ extern "C" void func_00428A50(LibListObject* object, u8 kind)
     if (D_001B6514 < 64)
     {
         D_00507E10[D_001B6514] = kind;
-        D_00507E50[D_001B6514] = object;
+        g_retained_link_colliders[D_001B6514] = object;
         D_001B6514++;
     }
 }
 
 /**
- * @brief Count the objects in the second retained set.
+ * @brief Count the objects in the retained link colliders.
  * @return Number of occupied slots.
  */
-s32 func_00428AF0(void)
+s32 count_link_colliders(void)
 {
     s32 count = 0;
     s32 i;
 
     for (i = 0; i < D_001B6514; i++)
     {
-        if (D_00507E50[i] != 0)
+        if (g_retained_link_colliders[i] != 0)
         {
             count++;
         }
@@ -1958,17 +1930,17 @@ s32 func_00428AF0(void)
 }
 
 /**
- * @brief Count the objects in the first retained set.
+ * @brief Count the objects in the retained link shapes.
  * @return Number of occupied slots.
  */
-s32 func_00428B40(void)
+s32 count_link_shapes(void)
 {
     s32 count = 0;
     s32 i;
 
     for (i = 0; i < D_001B650C; i++)
     {
-        if (D_00507CD0[i] != 0)
+        if (g_retained_link_shapes[i] != 0)
         {
             count++;
         }
@@ -1978,26 +1950,26 @@ s32 func_00428B40(void)
 }
 
 /**
- * @brief Detach and destroy every object in the first retained set that was added with a tag, then trim the set.
+ * @brief Detach and destroy every object in the retained link shapes that was added with a tag, then trim the set.
  * @param tag Tag to release.
  */
-void func_00428B90(u8 tag)
+void release_link_shapes(u8 tag)
 {
     s32 i;
 
     for (i = 0; i < D_001B650C; i++)
     {
-        if (D_00507CD0[i] != 0 && D_00507DD0[i] == tag)
+        if (g_retained_link_shapes[i] != 0 && D_00507DD0[i] == tag)
         {
-            lib_object_detach_owner(D_00507CD0[i]);
-            D_00507CD0[i]->destroy();
-            D_00507CD0[i] = 0;
+            lib_object_detach_owner(g_retained_link_shapes[i]);
+            g_retained_link_shapes[i]->destroy();
+            g_retained_link_shapes[i] = 0;
         }
     }
 
     while (D_001B650C > 0)
     {
-        if (D_00507CD0[D_001B650C - 1] != 0)
+        if (g_retained_link_shapes[D_001B650C - 1] != 0)
         {
             break;
         }
@@ -2007,19 +1979,19 @@ void func_00428B90(u8 tag)
 }
 
 /**
- * @brief Add an object to the first retained set, reusing a free slot first.
+ * @brief Add an object to the retained link shapes, reusing a free slot first.
  * @param object Object to retain.
  * @param kind Kind byte stored with it.
  */
-extern "C" void func_00428D20(LibListObject* object, u8 kind)
+void retain_link_shape(LibListObject* object, u8 kind)
 {
     s32 i;
 
     for (i = 0; i < D_001B650C; i++)
     {
-        if (D_00507CD0[i] == 0)
+        if (g_retained_link_shapes[i] == 0)
         {
-            D_00507CD0[i] = object;
+            g_retained_link_shapes[i] = object;
             D_00507DD0[i] = kind;
             return;
         }
@@ -2028,23 +2000,23 @@ extern "C" void func_00428D20(LibListObject* object, u8 kind)
     if (D_001B650C < 64)
     {
         D_00507DD0[D_001B650C] = kind;
-        D_00507CD0[D_001B650C] = object;
+        g_retained_link_shapes[D_001B650C] = object;
         D_001B650C++;
     }
 }
 
 /** @brief Destroy the transform. */
-LibClass172E10::~LibClass172E10()
+LibBoxCollider::~LibBoxCollider()
 {
 }
 
 /** @brief Destroy the transform. */
-LibClass172F30::~LibClass172F30()
+LibSphereShape::~LibSphereShape()
 {
 }
 
 /** @brief Destroy the array and release both buffers. */
-LibClass173050::~LibClass173050()
+LibLinkNodeArray::~LibLinkNodeArray()
 {
     delete[] unk24;
     delete[] unk28;
@@ -2052,7 +2024,7 @@ LibClass173050::~LibClass173050()
 }
 
 /** @brief Release the buffer's allocation. */
-LibClass173070::~LibClass173070()
+LibLinkNode::~LibLinkNode()
 {
     if (links)
     {
@@ -2064,7 +2036,7 @@ LibClass173070::~LibClass173070()
  * @brief Return the list kind.
  * @return Five.
  */
-s32 LibClass173050::get_default_list_kind()
+s32 LibLinkNodeArray::get_default_list_kind()
 {
     return 5;
 }

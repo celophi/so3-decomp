@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1067-00/hit_effects.h"
+#include "overlays/1067-00/paired_actors.h"
 #include "overlays/1067-00/particle_effects.h"
 #include "overlays/1067-00/target_shapes.h"
 #include "main/resident_data.h"
@@ -13,45 +14,7 @@
 #include "overlays/1067-00/segment_clamp_vu0.h"
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/lib/vector_inlines.h"
-
-struct FieldNameEntry
-{
-    u8 unk00[0x0C];
-    s16 name_index;
-    u8 unk0E[0x12];
-};
-
-struct FieldNameGroup
-{
-    u8 unk00[2];
-    s16 count;
-    u8 unk04[4];
-    const u8* names;
-};
-
-struct FieldNameOwner
-{
-    u8 unk00[0x4C4];
-    char name[1];
-};
-
-struct FieldFlags1C
-{
-    u8 pad[0x1C];
-    u32 flags;
-};
-
-/** Named actor with vtable D_15A6B0 in main data. Partial. */
-class FieldClass15A6B0 : public FieldClass15AC40
-{
-public:
-    /** @brief Destroy the actor. */
-    virtual ~FieldClass15A6B0();
-
-    LibMatrix44Value unk4e0;
-    FieldClass152430* unk520;
-    LibTransform* unk524;
-};
+#include "overlays/1067-00/grid_effect.h"
 
 /**
  * @brief Bind a named actor to a transform: keep the transform's matrix relative to the current object, copy its
@@ -65,15 +28,15 @@ public:
  * @param mask Setting mask.
  * @return One when bound, or zero without a transform or a record matching the name.
  */
-extern "C" s32 func_002CABC0(FieldClass15A6B0* object, FieldClass152430* current, LibTransform* transform, const char* name,
+s32 bind_piece_fragment(FieldPieceFragment* object, FieldActor* current, LibTransform* transform, const char* name,
                              float first, float duration, u32 mask)
 {
-    strncpy_guess(object->unk4c4, name, 0x10);
-    object->unk4c4[16] = 0;
-    object->unk520 = current;
-    object->unk524 = transform;
-    FieldNameGroup** group = reinterpret_cast<FieldNameGroup**>(current->unkA8);
-    FieldNameEntry* record = func_002CB9D0(reinterpret_cast<FieldNameOwner*>(object), group);
+    strncpy(object->name, name, 0x10);
+    object->name[16] = 0;
+    object->owner_object = current;
+    object->bound_transform = transform;
+    FieldShapeAttributes** group = reinterpret_cast<FieldShapeAttributes**>(current->shape_channel);
+    FieldShapeDescriptor* record = object->find_named_record(group);
 
     if (transform == 0 || record == 0)
     {
@@ -81,279 +44,154 @@ extern "C" s32 func_002CABC0(FieldClass15A6B0* object, FieldClass152430* current
     }
 
     LibMatrix44Value inverse;
-    vu0_start_microprogram_2d0_vf1_vf4(static_cast<LibTransform*>(current->unk80)->get_transform_matrix());
+    vu0_start_microprogram_2d0_vf1_vf4(static_cast<LibTransform*>(current->transform)->get_transform_matrix());
     vu0_wait_microprogram();
     vu0_store_vf1_vf4(&inverse);
-    vu0_multiply_matrix_output_first(&object->unk4e0, lib_get_parent_matrix(transform), &inverse);
-    object->unk20.x = matrix_row_vector(transform->base_transform, 0).w;
-    object->unk20.y = matrix_row_vector(transform->base_transform, 1).w;
-    object->unk20.z = matrix_row_vector(transform->base_transform, 2).w;
+    vu0_multiply_matrix_output_first(&object->relative_matrix, lib_get_parent_matrix(transform), &inverse);
+    object->position.x = matrix_row_vector(transform->base_transform, 0).w;
+    object->position.y = matrix_row_vector(transform->base_transform, 1).w;
+    object->position.z = matrix_row_vector(transform->base_transform, 2).w;
     // TODO: The game stores w twice; my guess is a translation helper that sets it, followed by an explicit w.
-    object->unk20.w = 1.0f;
-    object->unk20.w = 1.0f;
-    lib_matrix_to_quaternion(reinterpret_cast<FieldVec4B*>(&object->unk30), transform->get_transform_matrix());
-    lib_normalize_quaternion(reinterpret_cast<FieldVec4B*>(&object->unk30));
-    object->unk40 = *reinterpret_cast<const FieldVec4A*>(&transform->scale);
+    object->position.w = 1.0f;
+    object->position.w = 1.0f;
+    lib_matrix_to_quaternion(reinterpret_cast<FieldVec4B*>(&object->rotation), transform->get_transform_matrix());
+    lib_normalize_quaternion(reinterpret_cast<FieldVec4B*>(&object->rotation));
+    object->scale = *reinterpret_cast<const FieldVec4A*>(&transform->scale);
     transform->parent_transform = 0;
     transform->update_transform_matrix();
-    object->func_002485B0(transform, record, *group, first);
-    func_002CB100(reinterpret_cast<FieldStateCB100*>(object), mask);
+    object->bind_source(transform, record, *group, first);
+    object->apply_settings(mask);
     return 1;
 }
-
-/** Partial FieldClass154E20 object with vtable D_1565A0 in main data, tracked by g_field_class_1565a0. */
-class FieldClass1565A0 : public FieldClass154E20
-{
-public:
-    /** @brief Use key 4. */
-    FieldClass1565A0()
-    {
-        key = 4;
-    }
-
-    /** @brief Clear g_field_class_1565a0 if it refers to this object, then destroy the object. */
-    virtual ~FieldClass1565A0();
-
-    /**
-     * @brief Set up the linked image model: primitive 2, fog off, flags.
-     * @param target Linked image model.
-     */
-    virtual void func_slot1c(LibObject1751A0* target);
-
-    /** @brief Create the grid for this object. */
-    virtual void func_slot30();
-
-    /** @brief Run the base update. */
-    virtual void update();
-};
-
-/** Partial FieldClass154E20 object with vtable D_1563C0 in main data, tracked by g_field_class_1563c0. */
-class FieldClass1563C0 : public FieldClass154E20
-{
-public:
-    /** @brief Use key 5. */
-    FieldClass1563C0()
-    {
-        key = 5;
-    }
-
-    /** @brief Clear g_field_class_1563c0 if it refers to this object, then destroy the object. */
-    virtual ~FieldClass1563C0();
-
-    /**
-     * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 1.
-     * @param target Linked image model.
-     */
-    virtual void func_slot1c(LibObject1751A0* target);
-
-    /** @brief Create the grid for this object. */
-    virtual void func_slot30();
-
-    /** @brief Run the base update. */
-    virtual void update();
-};
-
-/** Partial FieldClass154E20 object with vtable D_156C40 in main data. */
-class FieldClass156C40 : public FieldClass154E20
-{
-public:
-    /** @brief Use key 3 and clear the word at 0x28. */
-    FieldClass156C40()
-    {
-        key = 3;
-        unk28 = 0;
-    }
-
-    virtual ~FieldClass156C40()
-    {
-    }
-
-    /** @brief Run the base update, then slot 0x20 while bit 2 is set. */
-    virtual void update();
-
-    /**
-     * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 2.
-     * @param target Linked image model.
-     */
-    virtual void func_slot1c(LibObject1751A0* target);
-
-    /** @brief Do nothing. */
-    virtual void func_slot20();
-
-    /** @brief Create the grid for this object. */
-    virtual void func_slot30();
-
-    u32 unk28;
-};
-
-/** Partial FieldClass156C40 with vtable D_155F70 in main data, tracked by D_001B6454. */
-class FieldClass155F70 : public FieldClass156C40
-{
-public:
-    /** @brief Clear D_001B6454 if it refers to this object, then destroy the object. */
-    virtual ~FieldClass155F70();
-
-    /** @brief Run the FieldClass156C40 update. */
-    virtual void update();
-};
-
-/** Partial FieldClass154E20 object with vtable D_155F30 in main data, tracked by g_field_class_155f30. */
-class FieldClass155F30 : public FieldClass154E20
-{
-public:
-    /** @brief Use key 6. */
-    FieldClass155F30()
-    {
-        key = 6;
-    }
-
-    /** @brief Clear g_field_class_155f30 if it refers to this object, then destroy the object. */
-    virtual ~FieldClass155F30();
-
-    /**
-     * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 3.
-     * @param target Linked image model.
-     */
-    virtual void func_slot1c(LibObject1751A0* target);
-
-    /** @brief Create the grid for this object. */
-    virtual void func_slot30();
-
-    /** @brief Run the base update. */
-    virtual void update();
-};
-
-/** Partial field object with vtable D_155D60 in main data, holding an image object and a hit box transform. */
-class FieldClass155D60 : public FieldClass1553B0
-{
-public:
-    /** @brief Start with no image object, offset 0x18 at 3 and box extents of 100000. */
-    FieldClass155D60();
-
-    /** @brief Release the image object and clear the held-object pointer if it refers to this object. */
-    virtual ~FieldClass155D60();
-
-    u8 unk20[0x240];
-};
 
 /**
  * @brief Create and register the field's singleton effect objects that don't exist yet.
  * @return Always one.
  */
-s32 func_002CAE30(void)
+s32 create_singleton_effects(void)
 {
-    if (g_field_class_1565a0 == 0)
+    if (g_debris_effect == 0)
     {
-        FieldClass1565A0* object = new FieldClass1565A0;
+        FieldDebrisEffect* object = new FieldDebrisEffect;
 
         if (object != 0)
         {
-            g_field_class_1565a0 = object;
-            static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->append_node(object, -1);
+            g_debris_effect = object;
+            g_field_context_ref->context->effects->append_node(object, -1);
         }
     }
 
-    if (g_field_class_1563c0 == 0)
+    if (g_smoke_effect == 0)
     {
-        FieldClass1563C0* object = new FieldClass1563C0;
+        FieldSmokeEffect* object = new FieldSmokeEffect;
 
         if (object != 0)
         {
-            g_field_class_1563c0 = object;
-            static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->append_node(object, -1);
+            g_smoke_effect = object;
+            g_field_context_ref->context->effects->append_node(object, -1);
         }
     }
 
-    if (D_001B6454 == 0)
+    if (g_spark_effect == 0)
     {
-        FieldClass155F70* object = new FieldClass155F70;
+        FieldSparkEffect* object = new FieldSparkEffect;
 
         if (object != 0)
         {
-            D_001B6454 = object;
-            static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->append_node(object, -1);
+            g_spark_effect = object;
+            g_field_context_ref->context->effects->append_node(object, -1);
         }
     }
 
-    if (g_field_class_155f30 == 0)
+    if (g_falling_dust_effect == 0)
     {
-        FieldClass155F30* object = new FieldClass155F30;
+        FieldFallingDustEffect* object = new FieldFallingDustEffect;
 
         if (object != 0)
         {
-            g_field_class_155f30 = object;
-            static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->append_node(object, -1);
+            g_falling_dust_effect = object;
+            g_field_context_ref->context->effects->append_node(object, -1);
         }
     }
 
-    if (D_001B645C == 0)
+    if (g_shared_camera_image == 0)
     {
-        FieldClass155D60* object = new FieldClass155D60;
+        FieldSharedCameraImage* object = new FieldSharedCameraImage;
 
         if (object != 0)
         {
-            D_001B645C = reinterpret_cast<FieldHeldObject20*>(object);
-            g_field_context_ref->context->unk4c->append_node(object, -1);
+            g_shared_camera_image = object;
+            g_field_context_ref->context->controllers->append_node(object, -1);
         }
     }
 
     return 1;
 }
 
-void func_002CB100(FieldStateCB100* object, u32 mask)
+/**
+ * @brief Store the named actor settings and set the body state bits they ask for.
+ * @param mask Settings, NAMED_ACTOR_ bits.
+ */
+void FieldNamedActorBase::apply_settings(u32 mask)
 {
-    object->mask = mask;
+    this->settings = mask;
 
-    if (mask & 1)
+    if (mask & NAMED_ACTOR_NO_NEIGHBOUR_WAKE)
     {
-        object->unk4b5_2 = 0;
+        wakes_neighbours = 0;
     }
 
-    if (mask & 2)
+    if (mask & NAMED_ACTOR_START_AWAKE)
     {
-        object->unk4b5_0 = 0;
+        asleep = 0;
     }
 
-    if (mask & 4)
+    if (mask & NAMED_ACTOR_SETTING_4)
     {
-        object->unk4b5_5 = 1;
+        grouped = 1;
     }
 
-    if (mask & 0x10)
+    if (mask & NAMED_ACTOR_START_HELD)
     {
-        object->unk4b5_6 = 1;
+        held = 1;
     }
 
-    if (mask & 0x100)
+    if (mask & NAMED_ACTOR_IGNORE_MAP_SHAPES)
     {
-        object->unk4b6_2 = 1;
+        ignore_map_shapes = 1;
     }
 }
 
-/** @brief Set flag bit 4 and clear the owner's actor ID. */
-inline FieldClass155810::FieldClass155810()
+/** @brief Mark the sound as an impact sound and clear the owner's actor ID. */
+inline FieldImpactSound::FieldImpactSound()
 {
-    func_002CB5B0(reinterpret_cast<FieldFlags1C*>(this), 0x10);
-    unk270 = -1;
+    add_kind_flags(SOUND_KIND_IMPACT);
+    owner_id = -1;
 }
 
 // TODO: The game calls the base constructor out of line for the sound but inlines its whole chain for the echo; only
 // bottom-up inlining gives me both.
 #pragma push
 #pragma inline_bottom_up on
-extern "C" void func_002CB1D0(FieldClass15AC40* actor, const FieldVec4A* position, float strength)
+/**
+ * @brief Queue a placed hit sound for an impact of at least 50000, while fewer than four are playing; the sound and
+ *        volume rise with the strength, and NAMED_ACTOR_TAKES_BOMB adds a second sound.
+ * @param position Impact point.
+ * @param strength Impact strength.
+ */
+void FieldNamedActorBase::play_hit_sound(const FieldVec4A* position, float strength)
 {
     if (strength < 50000.0f)
     {
         return;
     }
 
-    if (actor->unk4d5 >= 4)
+    if (hit_sound_count >= 4)
     {
         return;
     }
 
-    FieldClass155810* sound = new (0) FieldClass155810;
+    FieldImpactSound* sound = new (0) FieldImpactSound;
 
     if (sound == 0)
     {
@@ -365,7 +203,7 @@ extern "C" void func_002CB1D0(FieldClass15AC40* actor, const FieldVec4A* positio
     u32 step = (u32)((strength - 50000.0f) / 100000.0f);
     u32 id;
 
-    if (actor->unk4c0 & 0x40)
+    if (settings & NAMED_ACTOR_ALT_HIT_SOUNDS)
     {
         if (step > 1)
         {
@@ -388,29 +226,32 @@ extern "C" void func_002CB1D0(FieldClass15AC40* actor, const FieldVec4A* positio
         volume = 0x7F;
     }
 
-    func_0027A9D0(sound, -1, position, id, volume, 0, 0);
-    sound->unk270 = actor->unk70;
-    reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
-    actor->unk4d5++;
+    sound->place_sound(-1, position, id, volume, 0, 0);
+    sound->owner_id = object_id;
+    g_field_context_ref->context->sounds->append_node(sound, -1);
+    hit_sound_count++;
 
-    if (actor->unk4c0 & 0x20)
+    if (settings & NAMED_ACTOR_TAKES_BOMB)
     {
-        FieldClass152740* echo = new (0) FieldClass152740;
+        FieldPlacedSound* echo = new (0) FieldPlacedSound;
 
         if (echo != 0)
         {
-            func_0027A9D0(echo, -1, position, step + 0x1E0, volume, 0, 0);
-            reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(echo, -1);
+            echo->place_sound(-1, position, step + 0x1E0, volume, 0, 0);
+            g_field_context_ref->context->sounds->append_node(echo, -1);
         }
     }
 }
 #pragma pop
 
-extern "C" void func_002CB5B0(FieldFlags1C* object, u32 flags) { object->flags |= flags; }
-
-extern "C" void func_0027F3E0(void* effects, const FieldVec4B* origin, const FieldVec4B* direction, s32 count);
-
-extern "C" void func_0027FF50(void* effects, const FieldVec4A* origin, const FieldVec4B* direction, s32 count, bool flag);
+/**
+ * @brief Add kind flags.
+ * @param flags SOUND_KIND_* bits to set.
+ */
+void FieldSound::add_kind_flags(u32 flags)
+{
+    kind_flags |= flags;
+}
 
 /**
  * @brief Read a vector's length through the VU0 helper.
@@ -430,12 +271,12 @@ static inline float vector_length(const FieldVec4A* vector)
  * @param position Hit position.
  * @param vector Hit vector.
  */
-void FieldClass15AC40::func_0023D390(const FieldVec4A* position, const FieldVec4A* vector)
+void FieldNamedActorBase::on_impact(const FieldVec4A* position, const FieldVec4A* vector)
 {
     float strength = vector_length(vector);
-    func_002CB1D0(this, position, strength);
+    play_hit_sound(position, strength);
 
-    if (g_field_class_1565a0)
+    if (g_debris_effect)
     {
         s32 count = (s32)(1e-5f * strength);
 
@@ -448,15 +289,15 @@ void FieldClass15AC40::func_0023D390(const FieldVec4A* position, const FieldVec4
 
             FieldVec4B direction = *reinterpret_cast<const FieldVec4B*>(vector);
             direction.w = 1.0f;
-            func_004CF640(&direction.x);
+            lib_normalize4(&direction.x);
 
-            const FieldVec4A& centre = reinterpret_cast<const FieldVec4A&>(unk44c[0x14]);
+            const FieldVec4A& centre = reinterpret_cast<const FieldVec4A&>(world_centre);
             FieldVec4B offset;
             offset.x = position->x - centre.x;
             offset.y = position->y - centre.y;
             offset.z = position->z - centre.z;
             offset.w = 1.0f;
-            func_004CF640(&offset.x);
+            lib_normalize4(&offset.x);
 
             vu0_add_scaled_xyz_output_last(&direction, &offset, &direction, 0.25f);
 
@@ -465,11 +306,12 @@ void FieldClass15AC40::func_0023D390(const FieldVec4A* position, const FieldVec4
                 count = 8;
             }
 
-            func_0027FF50(g_field_class_1565a0, position, &direction, count, (unk4c0 & 0x20) ? true : false);
+            static_cast<FieldParticleEffect*>(g_debris_effect)
+                ->scatter_cells(position, &reinterpret_cast<const FieldVec4A&>(direction), count, (settings & NAMED_ACTOR_TAKES_BOMB) ? true : false);
         }
     }
 
-    if (g_field_class_1563c0)
+    if (g_smoke_effect)
     {
         s32 count = (s32)(5e-6f * strength);
 
@@ -482,15 +324,15 @@ void FieldClass15AC40::func_0023D390(const FieldVec4A* position, const FieldVec4
         {
             FieldVec4B direction = *reinterpret_cast<const FieldVec4B*>(vector);
             direction.w = 1.0f;
-            func_004CF640(&direction.x);
+            lib_normalize4(&direction.x);
 
-            const FieldVec4A& centre = reinterpret_cast<const FieldVec4A&>(unk44c[0x14]);
+            const FieldVec4A& centre = reinterpret_cast<const FieldVec4A&>(world_centre);
             FieldVec4B offset;
             offset.x = position->x - centre.x;
             offset.y = position->y - centre.y;
             offset.z = position->z - centre.z;
             offset.w = 1.0f;
-            func_004CF640(&offset.x);
+            lib_normalize4(&offset.x);
 
             direction.x += offset.x;
             direction.y = 0.0f;
@@ -506,25 +348,32 @@ void FieldClass15AC40::func_0023D390(const FieldVec4A* position, const FieldVec4
                 count = 6;
             }
 
-            func_0027F3E0(g_field_class_1563c0, &offset, &direction, count);
+            static_cast<FieldParticleEffect*>(g_smoke_effect)->launch_cells(&offset, &direction, count);
         }
     }
 }
 
-FieldNameEntry* func_002CB9D0(FieldNameOwner* object, FieldNameGroup** group_ptr)
+// TODO: This is FieldNamedActorBase::find_name_record's loop. Calling that inline from here costs an extra instruction,
+// so I think the original had its own copy.
+/**
+ * @brief Find the shape whose name matches the fragment's name; FieldNamedActorBase::find_name_record out of line.
+ * @param group_ptr Pointer to the shape tree.
+ * @return Matching shape, or null when none matches.
+ */
+FieldShapeDescriptor* FieldPieceFragment::find_named_record(FieldShapeAttributes** group_ptr)
 {
-    FieldNameEntry* entry;
-    FieldNameGroup* group = *group_ptr;
-    entry = (FieldNameEntry*)((u8*)group + 0x30);
+    FieldShapeDescriptor* entry;
+    FieldShapeAttributes* group = *group_ptr;
+    entry = reinterpret_cast<FieldShapeDescriptor*>(group + 1);
     char buffer[17];
 
-    for (s32 index = 0; index < group->count; index++, entry++)
+    for (s32 index = 0; index < group->prefix.shape_count; index++, entry++)
     {
-        const char* source = (const char*)(group->names + entry->name_index * 0x14 + 4);
-        strncpy_guess(buffer, source, 16);
+        const char* source = group->prefix.entries[entry->entry_index].name.text;
+        strncpy(buffer, source, 16);
         buffer[16] = 0;
 
-        if (strcmp(buffer, object->name) == 0)
+        if (strcmp(buffer, name) == 0)
         {
             return entry;
         }

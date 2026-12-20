@@ -4,8 +4,6 @@
 #include "types.h"
 #include "main/decode.h"
 
-#ifdef __cplusplus
-
 /** How a track evaluates keys outside its first and last keyframes. */
 enum
 {
@@ -30,34 +28,24 @@ enum
     /** Interpolate from the stored single key before the first array key. */
     LIB_TRACK_END_USE_PRE_START_KEY = 6
 };
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Perform no work.
  * @param object Receiver or first argument; unused.
  */
 void func_00429850(void* object);
-#ifdef __cplusplus
+
 /** Set the low packed mode at its target field and record whether either mode equals four. */
 void func_004297F0(void* object, u8 mode);
-
-}
-#endif
-
-#ifdef __cplusplus
 
 /**
  * Root of Lib's keyframe tracks, with vtable D_173180 in main data. Unlike Boot's copy, the root declares the whole
  * interface, so the float, vector and curve families share it; values travel as untyped pointers.
  */
-class LibClass173180
+class LibTrackRoot
 {
 public:
-    virtual ~LibClass173180()
+    virtual ~LibTrackRoot()
     {
     }
 
@@ -216,6 +204,5 @@ public:
      */
     virtual s16 get_key_capacity() = 0;
 };
-#endif
 
 #endif

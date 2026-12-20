@@ -9,7 +9,7 @@
  */
 s32 FieldResourceRequest::release_buffer()
 {
-    if (buffer_base && unk16_1)
+    if (buffer_base && release_when_done)
     {
         delete reinterpret_cast<u8*>(buffer_base);
         buffer_base = 0;
@@ -24,13 +24,13 @@ s32 FieldResourceRequest::release_buffer()
  * @param owner Resource-loader list to traverse.
  * @param load_kind Load kind's low byte, or -1 to include every loader.
  */
-extern "C" void func_0023AD60(FieldResourceLoaderList* owner, s16 load_kind)
+void field_release_loader_buffers(FieldResourceLoaderList* owner, s16 load_kind)
 {
     FieldResourceLoadTask* loader = reinterpret_cast<FieldResourceLoadTask*>(&owner->sentinel);
 
     for (;;)
     {
-        loader = static_cast<FieldResourceLoadTask*>(loader->unk08);
+        loader = static_cast<FieldResourceLoadTask*>(loader->next);
 
         if (static_cast<void*>(&owner->sentinel) == loader)
         {
@@ -46,24 +46,23 @@ extern "C" void func_0023AD60(FieldResourceLoaderList* owner, s16 load_kind)
 
 /**
  * @brief Request removal of registered loaders with the selected load kind.
- * @param owner Resource-loader list to traverse.
  * @param load_kind Load kind's low byte, or -1 to include every loader.
  */
-extern "C" void field_request_loader_removal(FieldResourceLoaderList* owner, s16 load_kind)
+void FieldResourceLoaderList::request_loader_removal(s16 load_kind)
 {
     FieldResourceLoadTask* loader;
 
-    for (FieldResourceLoadTask* next = reinterpret_cast<FieldResourceLoadTask*>(owner->sentinel.next);;)
+    for (FieldResourceLoadTask* next = reinterpret_cast<FieldResourceLoadTask*>(sentinel.next);;)
     {
         loader = next;
 
-        if (!next || static_cast<void*>(&owner->sentinel) == next)
+        if (!next || static_cast<void*>(&sentinel) == next)
         {
             break;
         }
 
         // Removal can detach this node, so keep the following link first.
-        next = static_cast<FieldResourceLoadTask*>(next->unk08);
+        next = static_cast<FieldResourceLoadTask*>(next->next);
 
         if (load_kind == -1 || static_cast<u8>(load_kind) == loader->get_load_kind())
         {
@@ -78,7 +77,7 @@ extern "C" void field_request_loader_removal(FieldResourceLoaderList* owner, s16
  * @param excluded Loader whose buffers must be retained.
  * @return One when a loader reports released buffers, otherwise zero.
  */
-extern "C" u8 field_reclaim_loader_buffers(FieldResourceLoaderList* owner, FieldListObject* excluded)
+u8 field_reclaim_loader_buffers(FieldResourceLoaderList* owner, FieldListObject* excluded)
 {
     owner->active_node_count = owner->node_count;
     owner->active_node_buffer = new(0) void*[owner->active_node_count];
@@ -109,7 +108,7 @@ extern "C" u8 field_reclaim_loader_buffers(FieldResourceLoaderList* owner, Field
  */
 void FieldResourceLoaderList::update_nodes()
 {
-    if (func_002B0BC0(reinterpret_cast<FieldFlagOwner2B0BC0*>(g_field_context_ref->context)))
+    if (g_field_context_ref->context->is_disc_notice_shown())
     {
         return;
     }

@@ -8,13 +8,13 @@
  * @brief Report this object's default list kind.
  * @return Always 3.
  */
-s32 FieldClass157160::get_default_list_kind()
+s32 FieldEventSkipPrompt::get_default_list_kind()
 {
     return 3;
 }
 
 /** @brief Detach the object and queue it on the resident release queue. */
-void FieldClass157160::func_001DD7B0()
+void FieldEventSkipPrompt::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -22,57 +22,57 @@ void FieldClass157160::func_001DD7B0()
 
 #include "overlays/lib/transform_owner_inlines.h"
 #include "overlays/lib/marker_widget_inlines.h"
-#include "overlays/lib/scalar_indicator_inlines.h"
+#include "overlays/lib/selection_box_inlines.h"
 #include "overlays/lib/movement_widget_inlines.h"
+#include "overlays/1067-00/script_object.h"
 
 /** @brief Initialize the panel. */
-inline LibClass1722E0::LibClass1722E0()
+inline LibAggregateFrame::LibAggregateFrame()
 {
-    unk38 = 2;
+    kind = 2;
 }
 
-// TODO: The game calls LibClass174F70's constructor out of line here but inlines its members' constructors in
+// TODO: The game calls LibTextLinesContainer's constructor out of line here but inlines its members' constructors in
 // the copy; only depth 1 around this function gives both. I don't know what the original did.
 #pragma push
 #pragma inline_depth(1)
 /**
- * @brief Load the window's resource slot, then create and open the two-line list window, widening it to its text.
- * @param object Owner of the window.
+ * @brief Load the SYS text resource slot, then create and open the two-item list window, widening it to its text.
  * @return One once the window exists, or zero when the resource or the window can't be created.
  */
-extern "C" s32 func_00291450(FieldClass157160* object)
+s32 FieldEventSkipPrompt::open_list_window()
 {
-    if (!object->resource_slot)
+    if (!resource_slot)
     {
-        void* data = func_00201EA0(g_field_context_ref->context->unk2c, 0x535953, 0, 0);
+        void* data = g_field_context_ref->context->archives->find_entry_data('SYS', 0, 0);
 
         if (!data)
         {
             return 0;
         }
 
-        object->resource_slot = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 127) & ~127));
+        resource_slot = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 127) & ~127));
 
-        if (!object->resource_slot)
+        if (!resource_slot)
         {
             return 0;
         }
     }
 
-    if (!object->window)
+    if (!this->window)
     {
-        object->window = new (0) FieldClass157180;
+        this->window = new (0) FieldEventSkipWindow;
 
-        if (!object->window)
+        if (!this->window)
         {
             return 0;
         }
 
-        object->window->init(120.0f, 190.0f, 400.0f, 84.0f, 2, 0, 0);
-        object->window->unk13fc = 0;
-        object->window->add_item(object->resource_slot, 5);
-        object->window->add_item(object->resource_slot, 4);
-        FieldClass157180* window = object->window;
+        this->window->init(120.0f, 190.0f, 400.0f, 84.0f, 2, 0, 0);
+        this->window->pad_port = 0;
+        this->window->add_item(resource_slot, 5);
+        this->window->add_item(resource_slot, 4);
+        FieldEventSkipWindow* window = this->window;
         float widest = 0.0f;
 
         for (s32 i = 0; i < window->item_count; i++)
@@ -89,54 +89,57 @@ extern "C" s32 func_00291450(FieldClass157160* object)
         {
             widest += 64.0f;
             window->set_position(0.5f * (640.0f - widest), window->translation.y);
-            window->unk16c.set_width(widest);
+            window->frame.set_width(widest);
         }
 
-        object->window->unkab = 1;
-        lib_queue_display_object(g_field_runtime, object->window);
+        this->window->visible = 1;
+        lib_queue_display_object(g_field_runtime, this->window);
     }
 
     return 1;
 }
 #pragma pop
 
-/** @brief Run the list window and release this object once it has closed. */
-void FieldClass157160::update()
+/**
+ * @brief Wait for a choice, store one for the first item and zero otherwise as the script's list window result, then
+ *        release this object once the window has closed.
+ */
+void FieldEventSkipPrompt::update()
 {
-    FieldClass157180* list = window;
+    FieldEventSkipWindow* list = window;
 
     if (!list)
     {
         return;
     }
 
-    switch (static_cast<s8>(unk1c))
+    switch (static_cast<s8>(state))
     {
     case 0:
     {
-        ResidentContextObject38* state = g_field_context_ref->context->unk38;
+        FieldDisplayScript* script = g_field_context_ref->context->script;
 
-        switch (list->unk13f4)
+        switch (list->result)
         {
         case -1:
-            state->unk14 = 10.0f;
+            script->delay = 10.0f;
             return;
         case 0:
         case 2:
-            state->unk424 = 0;
+            script->result = 0;
             break;
         default:
-            state->unk424 = 1;
+            script->result = 1;
             break;
         }
 
-        state->unk14 = 0.0f;
-        unk1c = 2;
+        script->delay = 0.0f;
+        state = 2;
         break;
     }
     case 2:
     {
-        u8 closed = list->unk13f8 == 0;
+        u8 closed = list->list_state == 0;
 
         if (closed)
         {
@@ -146,7 +149,7 @@ void FieldClass157160::update()
                 window = 0;
             }
 
-            func_001DD7B0();
+            release();
         }
 
         break;
@@ -155,7 +158,7 @@ void FieldClass157160::update()
 }
 
 /** @brief Release the window's resource slot and clear the context's reference. */
-FieldClass157160::~FieldClass157160()
+FieldEventSkipPrompt::~FieldEventSkipPrompt()
 {
     if (resource_slot)
     {
@@ -163,26 +166,26 @@ FieldClass157160::~FieldClass157160()
         resource_slot = 0;
     }
 
-    g_field_context_ref->context->unk38->unk5d4 = 0;
+    g_field_context_ref->context->script->event_skip_prompt = 0;
 }
 
 /** @brief Start with no window or resource slot, then open the window. */
-FieldClass157160::FieldClass157160()
+FieldEventSkipPrompt::FieldEventSkipPrompt()
 {
     window = 0;
     resource_slot = 0;
-    unk1c = 0;
-    func_00291450(this);
+    state = 0;
+    open_list_window();
 }
 
 // TODO: Lib keeps this destructor out of line, but the field inlines it here, so it is only inline in this unit.
 /** @brief Destroy the list window. */
-inline LibClass174F70::~LibClass174F70()
+inline LibTextLinesContainer::~LibTextLinesContainer()
 {
 }
 
 /** @brief Destroy the list window. */
-FieldClass157180::~FieldClass157180()
+FieldEventSkipWindow::~FieldEventSkipWindow()
 {
 }
 
@@ -190,6 +193,6 @@ FieldClass157180::~FieldClass157180()
  * @brief Ignore the chosen item.
  * @param result Chosen item number; unused.
  */
-void FieldClass157180::func_004662A0(s32 result)
+void FieldEventSkipWindow::on_list_closed(s32 result)
 {
 }

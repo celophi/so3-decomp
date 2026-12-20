@@ -6,39 +6,38 @@
 
 /**
  * @brief Update a scalar after a delay and report when its update timer expires.
- * @param state Timers, increment, and active-update flag.
  * @param value Scalar receiving the saved increment on each active call.
  * @return True when the active-update timer has expired.
  */
-bool field_update_timed_value(FieldTimedValueState* state, float* value)
+bool FieldTimedValueState::update(float* value)
 {
-    if (state->updating)
+    if (updating)
     {
-        state->update_remaining -= g_frame_ticks;
+        update_remaining -= g_frame_ticks;
 
-        if (state->update_remaining <= 0.0f)
+        if (update_remaining <= 0.0f)
         {
             return true;
         }
 
-        *value += state->value_step;
+        *value += value_step;
     }
 
-    if (!(state->delay_remaining <= 0.0f))
+    if (!(delay_remaining <= 0.0f))
     {
-        state->delay_remaining -= g_frame_ticks;
+        delay_remaining -= g_frame_ticks;
 
-        if (state->delay_remaining <= 0.0f)
+        if (delay_remaining <= 0.0f)
         {
-            state->updating = 1;
+            updating = 1;
 
-            if (state->update_remaining != 0.0f)
+            if (update_remaining != 0.0f)
             {
-                state->value_step = *value / state->update_remaining;
+                value_step = *value / update_remaining;
             }
             else
             {
-                state->update_remaining = 0.0f;
+                update_remaining = 0.0f;
             }
         }
     }
@@ -48,32 +47,30 @@ bool field_update_timed_value(FieldTimedValueState* state, float* value)
 
 /**
  * @brief Detach and release every occupied object slot.
- * @param owner Slot owner.
  */
-void field_clear_object_slots(FieldObjectSlotOwner* owner)
+void FieldObjectSlotOwner::clear_object_slots()
 {
     for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
     {
-        if (owner->objects[i] != 0)
+        if (objects[i] != 0)
         {
-            field_release_slot_object(owner->objects[i]);
-            owner->pending_removal[i] = 0;
+            field_release_slot_object(objects[i]);
+            pending_removal[i] = 0;
         }
     }
 }
 
 /**
  * @brief Register every occupied object slot with the Lib object list.
- * @param owner Slot owner.
  */
-void field_register_object_slots(FieldObjectSlotOwner* owner)
+void FieldObjectSlotOwner::register_object_slots()
 {
     for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
     {
-        if (owner->objects[i] != 0)
+        if (objects[i] != 0)
         {
             LibUpdateList& list = lib_object_list_00507c40;
-            list.append_node(owner->objects[i], LibUpdateList::DEFAULT_NODE_KIND);
+            list.append_node(objects[i], LibUpdateList::DEFAULT_NODE_KIND);
         }
     }
 }
@@ -82,15 +79,14 @@ void field_register_object_slots(FieldObjectSlotOwner* owner)
  * @brief Detach every occupied object slot from its current list.
  *
  * Keep the stored pointers and removal flags for later registration.
- * @param owner Slot owner.
  */
-void field_detach_object_slots(FieldObjectSlotOwner* owner)
+void FieldObjectSlotOwner::detach_object_slots()
 {
     for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
     {
-        if (owner->objects[i] != 0)
+        if (objects[i] != 0)
         {
-            lib_object_detach_owner(owner->objects[i]);
+            lib_object_detach_owner(objects[i]);
         }
     }
 }
@@ -99,16 +95,15 @@ void field_detach_object_slots(FieldObjectSlotOwner* owner)
  * @brief Mark the first slot containing an object for deferred release.
  *
  * Marking a slot does not detach or release its object.
- * @param owner Slot owner.
  * @param object Object to mark.
  */
-void field_request_object_slot_removal(FieldObjectSlotOwner* owner, LibListObject* object)
+void FieldObjectSlotOwner::request_object_slot_removal(LibListObject* object)
 {
     for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
     {
-        if (owner->objects[i] == object)
+        if (objects[i] == object)
         {
-            owner->pending_removal[i] = 1;
+            pending_removal[i] = 1;
             break;
         }
     }
@@ -118,20 +113,19 @@ void field_request_object_slot_removal(FieldObjectSlotOwner* owner, LibListObjec
  * @brief Store and register an object in the first vacant slot.
  *
  * A full owner leaves the object with the caller.
- * @param owner Slot owner.
  * @param object Object to store and register.
  * @return True if a vacant slot was found; false when all slots are occupied.
  */
-bool field_add_object_slot(FieldObjectSlotOwner* owner, LibListObject* object)
+bool FieldObjectSlotOwner::add_object_slot(LibListObject* object)
 {
     for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
     {
-        if (owner->objects[i] == 0)
+        if (objects[i] == 0)
         {
-            owner->objects[i] = object;
+            objects[i] = object;
             LibUpdateList& list = lib_object_list_00507c40;
             list.append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
-            owner->pending_removal[i] = 0;
+            pending_removal[i] = 0;
             return true;
         }
     }

@@ -3,10 +3,7 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
 void func_0038AA70(void* object);
-#endif
 
 /** Return bits 0 and 2 when the byte fields at offsets 0x38 and 0x39 are set. */
 u32 func_00393BA0(const u8* object);
@@ -84,9 +81,5 @@ float func_0038E490(void* object);
 
 /** Return the first pointer argument unchanged. */
 void* func_00395920(void* value);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

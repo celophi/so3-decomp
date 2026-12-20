@@ -10,7 +10,7 @@
  * @param point Aligned point, transformed in place.
  * @param direction Aligned direction, transformed in place.
  * @see sceVu0ApplyMatrix in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf). Lib does this for
- *      LibClass172FC0 at 0x425290.
+ *      LibCapsuleShape at 0x425290.
  */
 static inline void vu0_transform_point_and_direction(const void* matrix, void* point, void* direction)
 {

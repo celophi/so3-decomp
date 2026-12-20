@@ -28,19 +28,19 @@
  * @brief Called when the selected index changes; the base does nothing.
  * @param index Selected index.
  */
-void LibClass1721F0::notify_index(s32 index)
+void LibRowContainer::notify_index(s32 index)
 {
 }
 
 /** @brief Called when the selection is cancelled; the base does nothing. */
-void LibClass1721F0::notify_cancel()
+void LibRowContainer::notify_cancel()
 {
 }
 
-/** @brief Draw in the bucket stored at unka8. */
+/** @brief Draw in the default bucket. */
 void LibCallbackTransform::set_default_draw_bucket()
 {
-    draw_bucket = unka8;
+    draw_bucket = default_draw_bucket;
 }
 
 /**
@@ -48,70 +48,70 @@ void LibCallbackTransform::set_default_draw_bucket()
  * @param list List to change.
  * @param visible Nonzero to show them.
  */
-static inline void aggregate_set_rows_visible(LibClass1721F0* list, u8 visible)
+static inline void aggregate_set_rows_visible(LibRowContainer* list, u8 visible)
 {
-    for (s32 i = 0; i < list->unk4a0; i++)
+    for (s32 i = 0; i < list->row_count; i++)
     {
         static_cast<LibAggregateRow*>(list->rows[i])->set_visible(list, visible);
     }
 
-    list->unk90.unk3d = visible;
-    list->unk20c.unk3d = visible;
-    list->unk260.unk3d = visible;
-    list->unke4.unk3d = visible;
-    list->unk138.unk3d = visible;
-    list->unk190.unk3d = visible;
+    list->row_scissor.enabled = visible;
+    list->selection_box.enabled = visible;
+    list->selection_underline.enabled = visible;
+    list->scissor_reset.enabled = visible;
+    list->scroll_indicator.enabled = visible;
+    list->list_cursor.enabled = visible;
 }
 
 /** @brief Run the list's open, select and close states, after applying a pending index. */
-void LibClass1721F0::func_00412C40()
+void LibRowContainer::update_state()
 {
-    if (unk318 != 0)
+    if (refresh_pending != 0)
     {
-        func_00412C10(unk304);
-        unk318 = 0;
+        refresh_rows(top_row);
+        refresh_pending = 0;
     }
 
-    if (unk4a4 == 0)
+    if (list_state == 0)
     {
         return;
     }
 
-    switch (unk4a4)
+    switch (list_state)
     {
     case 1:
-        unk00.transition_state = 1;
-        unk4a4++;
+        list_frame.transition_state = 1;
+        list_state++;
         break;
 
     case 2:
-        if (unk00.in_transition_state(0))
+        if (list_frame.in_transition_state(0))
         {
-            unk317 = 1;
+            rows_shown = 1;
             aggregate_set_rows_visible(this, 1);
-            func_004138E0(&static_cast<LibClass1723F0&>(*this), unk304, unk312, unk2f8);
-            unk4a4++;
+            (&static_cast<LibWidgetAggregate&>(*this))->start_selection(top_row, cursor_cell, entry_count);
+            list_state++;
         }
 
         break;
 
     case 3:
-        if (func_004135D0(&static_cast<LibClass1723F0&>(*this)))
+        if ((&static_cast<LibWidgetAggregate&>(*this))->ready_for_input())
         {
-            s32 result = func_00413460(&static_cast<LibClass1723F0&>(*this));
+            s32 result = (&static_cast<LibWidgetAggregate&>(*this))->poll_choice();
 
             if (result > 0)
             {
-                if (!unk4a8)
+                if (!mute_confirm)
                 {
                     resident_sound_play(g_sound, 1, 0, 0, 127, 64, 0);
                 }
 
-                notify_index(unk30c);
+                notify_index(chosen_entry);
             }
             else if (result < 0)
             {
-                if (!unk4a9)
+                if (!mute_cancel)
                 {
                     resident_sound_play(g_sound, 2, 0, 0, 127, 64, 0);
                 }
@@ -121,28 +121,28 @@ void LibClass1721F0::func_00412C40()
 
             if (result != 0)
             {
-                unk4a4 = 0;
+                list_state = 0;
                 return;
             }
 
-            func_00413020();
+            handle_list_input();
         }
 
-        func_00413750(&static_cast<LibClass1723F0&>(*this));
+        (&static_cast<LibWidgetAggregate&>(*this))->update_scroll();
         break;
 
     case 4:
-        unk317 = 0;
+        rows_shown = 0;
         aggregate_set_rows_visible(this, 0);
-        unk00.transition_state = 5;
-        unk4a4++;
+        list_frame.transition_state = 5;
+        list_state++;
         break;
 
     case 5:
-        if (unk00.in_transition_state(0))
+        if (list_frame.in_transition_state(0))
         {
-            unk4a4 = 0;
-            unkab = 0;
+            list_state = 0;
+            visible = 0;
         }
 
         break;
@@ -150,26 +150,26 @@ void LibClass1721F0::func_00412C40()
 }
 
 /**
- * @brief Read the float setting of the selected row.
- * @return The row's setting.
+ * @brief Report the selected row's width, which markers without one of their own take.
+ * @return The selected row's setting.
  */
-float LibClass1721F0::func_00412C30()
+float LibRowContainer::get_selected_width()
 {
-    return static_cast<LibAggregateRow*>(rows[unk312])->get_setting(this);
+    return static_cast<LibAggregateRow*>(rows[cursor_cell])->get_setting(this);
 }
 
 /**
  * @brief Arrange the rows downwards from a height, one row spacing apart.
  * @param value Height of the first row before the 16-unit margin.
  */
-void LibClass1721F0::func_00412C20(float value)
+void LibRowContainer::arrange_rows(float value)
 {
     float y = 16.0f + value;
 
-    for (s32 i = 0; i < unk4a0; i++)
+    for (s32 i = 0; i < row_count; i++)
     {
         static_cast<LibAggregateRow*>(rows[i])->position_row(this, 32.0f, y);
-        y += unk2c4;
+        y += row_height;
     }
 }
 
@@ -177,13 +177,13 @@ void LibClass1721F0::func_00412C20(float value)
  * @brief Refresh the visible rows for a starting index and hide the rows past the last entry.
  * @param index First entry index shown.
  */
-void LibClass1721F0::func_00412C10(s32 index)
+void LibRowContainer::refresh_rows(s32 index)
 {
-    for (s32 row_index = 0; row_index < unk4a0; index++, row_index++)
+    for (s32 row_index = 0; row_index < row_count; index++, row_index++)
     {
         LibAggregateRow* row = static_cast<LibAggregateRow*>(rows[row_index]);
 
-        if (index < unk2f8)
+        if (index < entry_count)
         {
             row->set_visible(this, 1);
             row->refresh_row(this, index);
@@ -199,7 +199,7 @@ void LibClass1721F0::func_00412C10(s32 index)
  * @brief Show or hide every row and the six aggregate widgets.
  * @param visible Nonzero to show them.
  */
-void LibClass1721F0::set_rows_visible(u8 visible)
+void LibRowContainer::set_rows_visible(u8 visible)
 {
     aggregate_set_rows_visible(this, visible);
 }
@@ -217,53 +217,53 @@ void LibClass1721F0::set_rows_visible(u8 visible)
  * @param timing Scroll timing passed to the aggregate.
  * @return One on success, or zero when a widget or row couldn't be set up.
  */
-s32 LibClass1721F0::init(s32 count, s32 flags, float x, float y, float width, float height, float row_height, float timing)
+s32 LibRowContainer::init(s32 count, s32 flags, float x, float y, float width, float height, float row_height, float timing)
 {
     lib_container_init(this, 5, x, y, 0, 0.0f, 0);
-    unk490 = x;
-    unk494 = y;
-    unk498 = width;
-    unk49c = height;
+    list_x = x;
+    list_y = y;
+    list_width = width;
+    list_height = height;
     s32 visible_rows = (s32)(height - 32.0f) / row_height;
-    unk4a0 = visible_rows + 2;
+    row_count = visible_rows + 2;
 
-    if (unk4a0 <= 0 || unk4a0 > 32)
+    if (row_count <= 0 || row_count > 32)
     {
         return 0;
     }
 
-    if (!unk00.init_frame(width, height))
+    if (!list_frame.init_frame(width, height))
     {
         return 0;
     }
 
-    lib_container_attach_widget(this, &unk00);
+    lib_container_attach_widget(this, &list_frame);
 
-    if (!lib_scissor_init_rectangle(&unk90, 32.0f, 16.0f, width - 66.0f, height - 32.0f))
+    if (!lib_scissor_init_rectangle(&row_scissor, 32.0f, 16.0f, width - 66.0f, height - 32.0f))
     {
         return 0;
     }
 
-    lib_container_attach_widget(this, &unk90);
+    lib_container_attach_widget(this, &row_scissor);
 
-    if (!func_0041AD10(&unk20c, 32.0f, 16.0f, width - 66.0f, row_height))
+    if (!lib_selection_box_init(&selection_box, 32.0f, 16.0f, width - 66.0f, row_height))
     {
         return 0;
     }
 
     if (flags & 2)
     {
-        lib_container_attach_widget(this, &unk20c);
+        lib_container_attach_widget(this, &selection_box);
     }
 
-    if (!lib_marker_init_rectangle(&unk260, 32.0f, 40.0f, width - 66.0f, 2.25f))
+    if (!lib_marker_init_rectangle(&selection_underline, 32.0f, 40.0f, width - 66.0f, 2.25f))
     {
         return 0;
     }
 
     if (flags & 4)
     {
-        lib_container_attach_widget(this, &unk260);
+        lib_container_attach_widget(this, &selection_underline);
     }
 
     for (s32 index = 0; index < 32; index++)
@@ -271,7 +271,7 @@ s32 LibClass1721F0::init(s32 count, s32 flags, float x, float y, float width, fl
         rows[index] = 0;
     }
 
-    for (s32 index = 0; index < unk4a0; index++)
+    for (s32 index = 0; index < row_count; index++)
     {
         void* row = create_row(index);
 
@@ -283,55 +283,55 @@ s32 LibClass1721F0::init(s32 count, s32 flags, float x, float y, float width, fl
         rows[index] = row;
     }
 
-    if (!lib_scissor_init_reset(&unke4, 1))
+    if (!lib_scissor_init_reset(&scissor_reset, 1))
     {
         return 0;
     }
 
-    lib_container_attach_widget(this, &unke4);
+    lib_container_attach_widget(this, &scissor_reset);
 
-    if (!lib_list_indicator_init(&unk138, width - 26.0f, 16.0f, height - 32.0f, 100.0f, 0.0f))
+    if (!lib_list_indicator_init(&scroll_indicator, width - 26.0f, 16.0f, height - 32.0f, 100.0f, 0.0f))
     {
         return 0;
     }
 
-    lib_container_attach_widget(this, &unk138);
+    lib_container_attach_widget(this, &scroll_indicator);
 
-    if (!lib_moving_widget_init_position(&unk190, 32.0f, 30.0f))
+    if (!lib_moving_widget_init_position(&list_cursor, 32.0f, 30.0f))
     {
         return 0;
     }
 
-    lib_container_attach_widget(this, &unk190);
+    lib_container_attach_widget(this, &list_cursor);
     aggregate_set_rows_visible(this, 0);
-    func_00413C00(&static_cast<LibClass1723F0&>(*this), count, 1, visible_rows, width - 66.0f, row_height, timing);
-    unk4a8 = (flags & 8) != 0;
-    unk4a9 = (flags & 0x10) != 0;
-    unk4aa = (flags & 1) != 0;
+    (&static_cast<LibWidgetAggregate&>(*this))->configure_layout(count, 1, visible_rows, width - 66.0f, row_height, timing);
+    mute_confirm = (flags & 8) != 0;
+    mute_cancel = (flags & 0x10) != 0;
+    start_open = (flags & 1) != 0;
 
-    if (unk4aa)
+    if (start_open)
     {
-        unk00.unk8c = 1;
-        unk00.transition_state = 0;
-        unk00.needs_redraw = 1;
-        unk4a4 = 2;
+        list_frame.draws_itself = 1;
+        list_frame.transition_state = 0;
+        list_frame.needs_redraw = 1;
+        list_state = 2;
     }
     else
     {
-        unkab = 0;
-        unk4a4 = 0;
+        visible = 0;
+        list_state = 0;
     }
 
     return 1;
 }
 
-// TODO: the list's destructor inlines LibClass172320's but calls LibClass1723F0's, and LibClass172320's own copy
-// inlines LibClass1723F0's but calls the widgets', so I've scoped the inline depth to one around these two.
+// TODO: the list's destructor inlines LibAggregateContainer's but calls LibWidgetAggregate's, and LibAggregateContainer's own copy
+// inlines LibWidgetAggregate's but calls the widgets', so I've scoped the inline depth to one around these two.
 #pragma push
 #pragma inline_depth(1)
 
 /** @brief Detach the remaining widgets and delete the rows. */
-LibClass1721F0::~LibClass1721F0()
+LibRowContainer::~LibRowContainer()
 {
     for (;;)
     {
@@ -342,7 +342,7 @@ LibClass1721F0::~LibClass1721F0()
             break;
         }
 
-        func_004C6120(this, static_cast<LibWidget*>(node));
+        detach_widget(static_cast<LibWidget*>(node));
     }
 
     for (s32 i = 0; i < 32; i++)
@@ -362,45 +362,35 @@ void LibMovementState::on_arrived()
 }
 
 /**
- * @brief Update the aggregate index; the base does nothing.
- * @param index Requested index.
+ * @brief Fill the visible rows with the entries from a scroll row on; the base has no rows.
+ * @param index First entry row shown.
  */
-void LibClass1723F0::func_00412C10(s32 index)
+void LibWidgetAggregate::refresh_rows(s32 index)
 {
 }
 
 /**
- * @brief Update the aggregate float setting; the base does nothing.
- * @param value Requested setting.
+ * @brief Lay the rows out from a scroll offset; the base has no rows.
+ * @param value Scroll offset of the first row.
  */
-void LibClass1723F0::func_00412C20(float value)
+void LibWidgetAggregate::arrange_rows(float value)
 {
 }
 
 /**
- * @brief Read the aggregate float setting.
+ * @brief Report the width the selection markers take when they have none of their own.
  * @return Zero in the base.
  */
-float LibClass1723F0::func_00412C30()
+float LibWidgetAggregate::get_selected_width()
 {
     return 0.0f;
 }
 
 /** @brief Run the default container state hook; the base does nothing. */
-void LibContainer::func_00412C40()
+void LibContainer::update_state()
 {
 }
 
-extern "C" s32 func_00413460(LibClass1723F0* aggregate);
-
-extern "C" u8 func_004135D0(LibClass1723F0* aggregate);
-
-extern "C" void func_00413750(LibClass1723F0* aggregate);
-
-extern "C" void func_004138E0(LibClass1723F0* aggregate, s32 first, s32 selected, s32 count);
-
-extern "C" void func_00413C00(LibClass1723F0* aggregate, s32 count, s32 per_page, s32 visible, float x, float y, float z);
-
 // TODO: the compiler emits its out-of-line copies of inline destructors with whatever inline depth is set here at
-// the end of the file. The list aggregate's copies (LibClass172320, LibClass1723F0) only match at depth one.
+// the end of the file. The list aggregate's copies (LibAggregateContainer, LibWidgetAggregate) only match at depth one.
 #pragma inline_depth(1)

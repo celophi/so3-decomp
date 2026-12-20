@@ -14,6 +14,8 @@
 #include "overlays/lib/light_list.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/scene.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/transform_owner_inlines.h"
 #include "main/sound.h"
 #include "vu0.h"
 #include "overlays/1067-00/field_loader_storage.h"
@@ -27,244 +29,105 @@
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/script_field_commands.h"
-struct FieldFlagScriptCursor
-{
-    u8 pad[0x4C8];
-    u8 bit0 : 1;
-    u8 rest : 7;
-    u8 pad4C9[0x7F];
-    u32* current;
-};
-
-struct FieldScriptCursorU16 { u8 pad[0x548]; u16* current; };
-struct FieldScriptCursorF14 { u8 pad[0x14]; float value; u8 pad18[0x530]; u32* current; };
-struct FieldScriptCursorU32
-{
-    u8 unk00[0x14];
-    float unk14;
-    u8 unk18[0x530];
-    u32* current;
-};
-
-struct FieldContext68 { u8 pad[0x68]; void* target; };
-struct FieldContext08E0 { u8 pad[0xE0]; FieldOwner24E860* target; };
-struct FieldContext08Flags { u8 pad[0xF3]; u8 valueF3; u8 valueF4; };
-
-extern "C" void func_00222840(void*, void*);
-
-extern "C" void func_00238530(void*, void*);
-
-struct FieldLatePointer40
-{
-    char unused00[0x38];
-    FieldLatePointer40* unk38;
-    void* unk3C;
-    void* unk40;
-    char unused44[5];
-    unsigned char unk49_0 : 1;
-};
-
-union FieldLateVec4
-{
-    u32 words[4];
-    unsigned __int128 qword;
-};
-
-struct FieldLateLarge
-{
-    u8 unk00[0x5D8];
-    s32 unk5D8;
-    u8 unk5DC[4];
-    FieldLateVec4 unk5E0;
-    FieldLateVec4 unk5F0;
-    s32 unk600;
-    u8 unk604_0 : 1;
-};
-
-extern "C" void func_00217AD0(FieldLateLarge*);
-
-struct FieldLateRecord20
-{
-    u8 unk00[4];
-    s32 unk04;
-    u8 unk08_0 : 1;
-    u8 unk08_rest : 7;
-    u8 unk09[3];
-    s32 unk0C;
-    s32 unk10;
-    u8 unk14;
-    u8 unk15;
-    u8 unk16_0 : 1;
-    u8 unk16_1 : 1;
-    u8 unk16_2 : 1;
-    u8 unk16_rest : 5;
-    u8 unk17[9];
-};
-
-struct FieldLateRecords
-{
-    u8 unk00[0x1C];
-    FieldLateRecord20* records;
-    s32 unk20;
-    s32 count;
-    u8 unk28[5];
-    u8 unk2D;
-    u8 unk2E;
-    u8 unk2F;
-    u8 unk30[8];
-    void* unk38;
-    s32 unk3C;
-    u8 unk40[4];
-    u8 unk44;
-    u8 unk45_0 : 1;
-};
-
-struct FieldLateFloatArgs
-{
-    u8 unk00[0x548];
-    u32* args;
-};
-
-extern "C" void func_0020F050(FieldLateFloatArgs*, u32, float, float, float, float);
-
-class FieldLateDeleting
-{
-public:
-    virtual void unk00(s32);
-};
-
-class FieldLateIndexedObject
-{
-public:
-    virtual void unk00();
-
-    virtual void unk04();
-
-    virtual void unk08();
-
-    u8 pad04[0x68];
-    u16 kind;
-    u8 unk6E[0x1D6];
-    u32 key244;
-    u8 unk248[0xC];
-    u32 key254;
-    u8 unk258[0x1C];
-    u32 key274;
-};
-
-struct FieldLateCommandStream
-{
-    u8 unk00[0x548];
-    u32* args;
-};
-
-extern "C" void func_0021FE90(FieldClass150F90* object);
-
-extern "C" void func_00200050(FieldClass150D50* list);
-
-extern "C" void func_001FF5A0(FieldClass150D00* motion, s32 key, u32 option);
-
-/** Partial field context object at offset 0x44 with a float at 0x20. */
-struct FieldContextObject44
-{
-    u8 unk00[0x20];
-    float unk20;
-};
+#include "overlays/1067-00/camera_motion.h"
+#include "overlays/1067-00/field_camera.h"
+#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/menu_camera.h"
 
 /**
  * @brief Script command: switch the event camera on (bit 0 of the flags) or off. Switching on saves the camera
  * owner's and the field image's state, narrows the camera and resets the player's motion; switching off restores
  * them, drops the depth of field and the player's event state, and restores the display and sound.
- * @param script Script object; bit 0 at offset 0x4C8 records the current state.
  * @param flags Bit 0 switches the camera on; bit 4 skips the mode-one command when switching on.
  */
-extern "C" void func_001F9B70(FieldScriptObject151D40* script, u32 flags)
+void FieldDisplayScript::set_event_camera(u32 flags)
 {
     u32 on = flags & 1;
     bool enable = on;
 
-    if (enable && g_field_context_ref->context->unk64)
+    if (enable && g_field_context_ref->context->item_panel)
     {
-        reinterpret_cast<FieldClass15B0E0*>(g_field_context_ref->context->unk64)->func_002D2020();
+        g_field_context_ref->context->item_panel->skip_prompt_effect();
     }
 
-    if ((script->unk4C8_0 && enable) || (!script->unk4C8_0 && !enable))
+    if ((event_active && enable) || (!event_active && !enable))
     {
         return;
     }
 
-    script->unk4C8_0 = on != 0;
-    FieldClass152410* owner = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
-    FieldClass1514D0* motion = &owner->unk30;
-    FieldClass153730* image = g_field_context_ref->context->unk08->unke0;
-    FieldClass152350* player = static_cast<FieldClass152350*>(g_field_context_ref->context->unk18);
-    func_002098C0(reinterpret_cast<FieldMotionRange*>(motion), 0.0f, 0.0f);
+    event_active = on != 0;
+    FieldCamera* owner = g_field_context_ref->context->camera;
+    FieldCameraMotion* motion = &owner->motion;
+    FieldMapWindow* image = g_field_context_ref->context->loader->map_window;
+    FieldPlayerActor* player = g_field_context_ref->context->player;
+    motion->set_range_target(0.0f, 0.0f);
 
     if (enable)
     {
-        motion->unk210_2 = 0;
-        func_002098C0(reinterpret_cast<FieldMotionRange*>(motion), 0.0f, 0.0f);
-        owner->unk36f = owner->unk36e;
-        owner->unk338 = 22.4f;
-        owner->unk33c = (22.4f - owner->unk334) / 15.0f;
-        owner->unk340 = 15.0f;
-        owner->unk370_0 = 1;
+        motion->script_flag = 0;
+        motion->set_range_target(0.0f, 0.0f);
+        owner->saved_mode = owner->mode;
+        owner->aperture_goal = 22.4f;
+        owner->aperture_step = (22.4f - owner->aperture) / 15.0f;
+        owner->aperture_ticks = 15.0f;
+        owner->track_focus_distance = 1;
 
-        if (owner->unk308)
+        if (owner->active_camera)
         {
-            owner->unk308->unk3d3 = 1;
+            owner->active_camera->track_focus_distance = 1;
         }
 
-        func_00225150(owner, 0, 40.0f, 1000000.0f);
+        set_depth_range(owner, 0, 40.0f, 1000000.0f);
 
         if (image)
         {
-            u8 previous = image->unk13d9;
-            image->unk13da = previous;
+            u8 previous = image->layout;
+            image->previous_layout = previous;
             image->unk13dc[0] = previous;
-            image->unk13d9 = 2;
+            image->layout = 2;
         }
 
         if (!(flags & 0x10))
         {
-            FieldClass150630* command = new FieldClass150630;
+            FieldDisplayEffectRequest* command = new FieldDisplayEffectRequest;
 
             if (command)
             {
-                command->unk18 = 1;
+                command->enabled = 1;
                 command->unk19 = 1;
                 command->unk1a = 0;
-                command->unk1c = 2;
+                command->level = 2;
                 g_update_list->append_node(command, -1);
             }
         }
 
-        if (player->unk6d2_6)
+        if (player->shadow_switch_pending)
         {
-            player->unk6d2_5 = player->unk6d2_7;
+            player->saved_shadow_copies_shown = player->next_shadow_copies_shown;
         }
         else
         {
-            player->unk6d2_5 = player->unk6d2_4;
+            player->saved_shadow_copies_shown = player->shadow_copies_shown;
         }
 
-        func_0021FE90(player);
-        player->unk180 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-        player->unk190 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-        player->unk1a0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-        player->unk1c0 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        player->restore_opacity();
+        player->displacement = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        player->correction = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        player->facing = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        player->velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
         return;
     }
 
-    owner->unk36e = owner->unk36f;
-    owner->unk338 = 22.4f;
-    owner->unk33c = (22.4f - owner->unk334) / 15.0f;
-    owner->unk340 = 15.0f;
-    owner->unk370_0 = 1;
+    owner->mode = owner->saved_mode;
+    owner->aperture_goal = 22.4f;
+    owner->aperture_step = (22.4f - owner->aperture) / 15.0f;
+    owner->aperture_ticks = 15.0f;
+    owner->track_focus_distance = 1;
 
-    if (owner->unk308)
+    if (owner->active_camera)
     {
-        owner->unk308->unk3d3 = 1;
+        owner->active_camera->track_focus_distance = 1;
     }
 
     if (owner->depth_of_field)
@@ -274,64 +137,64 @@ extern "C" void func_001F9B70(FieldScriptObject151D40* script, u32 flags)
         owner->depth_of_field = 0;
     }
 
-    func_00225420(owner);
-    FieldClass150630* command = new FieldClass150630;
+    reset_depth_range(owner);
+    FieldDisplayEffectRequest* command = new FieldDisplayEffectRequest;
 
     if (command)
     {
-        command->unk18 = 0;
+        command->enabled = 0;
         command->unk19 = 1;
         command->unk1a = 0;
-        command->unk1c = 2;
+        command->level = 2;
         g_update_list->append_node(command, -1);
     }
 
-    motion->unk70 &= ~0x81;
-    motion->unk184 = 10.0f;
-    motion->unk210_2 = 1;
-    motion->unk04->func_001DD730();
-    motion->unk04->unk78 = 0.0f;
-    u8 previous = motion->unk210_0_1;
-    motion->unk210_0_1 = false;
+    motion->motion_flags &= ~0x81;
+    motion->turn_duration = 10.0f;
+    motion->script_flag = 1;
+    motion->commands->release_nodes();
+    motion->commands->delay = 0.0f;
+    u8 previous = motion->lean_mode;
+    motion->lean_mode = false;
 
     if (previous)
     {
-        func_00209CF0(reinterpret_cast<FieldMotionAngle*>(motion), 0.0f, 30.0f);
+        motion->set_roll_target(0.0f, 30.0f);
     }
 
-    func_002098C0(reinterpret_cast<FieldMotionRange*>(motion), 0.0f, 0.0f);
-    FieldClass150D00* look = &owner->unk250;
+    motion->set_range_target(0.0f, 0.0f);
+    FieldFollowMotion* look = &owner->focus;
 
-    if (look->unka4)
+    if (look->followed_key)
     {
-        func_001FF5A0(look, 0, 1);
+        look->select_target(0, 1);
     }
     else
     {
-        look->unk70 |= 0x10;
+        look->motion_flags |= 0x10;
     }
 
-    look->unk04->func_001DD730();
-    look->unk04->unk78 = 0.0f;
+    look->commands->release_nodes();
+    look->commands->delay = 0.0f;
 
-    if (player->unk384)
+    if (player->idle_commands)
     {
-        func_00200050(reinterpret_cast<FieldClass150D50*>(player->unk384));
+        player->idle_commands->restart_idle_animation();
     }
 
-    player->func_00203A30();
-    func_00220150(player, player->unk6d2_5);
-    player->unk204 &= ~0x80048;
-    func_002228E0(reinterpret_cast<FieldObject228E0*>(player));
+    player->clear_commands();
+    schedule_shadow_switch(player, player->saved_shadow_copies_shown);
+    player->actor_flags &= ~0x80048;
+    player->select_step_sound_kind();
 
-    if (player->unk3a0)
+    if (player->motion_list)
     {
-        player->unk3a0->unkb4 |= 0x100;
+        player->motion_list->flags |= 0x100;
     }
 
-    if (player->unk588)
+    if (player->look_at)
     {
-        func_0028F5B0(static_cast<FieldLookAt588*>(player->unk588), 0, 0, 0, 0.0f, 1.0f, 1.0f);
+        player->look_at->apply_look_at_settings(0, 0, 0, 0.0f, 1.0f, 1.0f);
     }
 
     g_field_context_ref->context->time_scale = 1.0f;
@@ -339,25 +202,28 @@ extern "C" void func_001F9B70(FieldScriptObject151D40* script, u32 flags)
 
     if (image)
     {
-        image->unk13da = image->unk13d9;
-        image->unk13d9 = image->unk13dc[0];
+        image->previous_layout = image->layout;
+        image->layout = image->unk13dc[0];
     }
 
-    reinterpret_cast<FieldContextObject44*>(g_field_context_ref->context->unk44)->unk20 = 60.0f;
-    func_0027C180(g_field_context_ref->context->unk58, 100.0f, 0.0f);
-    resident_sound_set_listener(g_sound, motion->unk00, 300.0f, 1000.0f);
-    func_001E95B0(1);
-    func_00428B90(1);
-    func_004288C0(1);
+    g_field_context_ref->context->menu_camera->button_delay = 60.0f;
+    move_level(g_field_context_ref->context->sounds, 100.0f, 0.0f);
+    resident_sound_set_listener(g_sound, motion->attached_transform, 300.0f, 1000.0f);
+    create_action_prompt(1);
+    release_link_shapes(1);
+    release_link_colliders(1);
     resident_sound_free_read_ahead(g_sound);
 }
 
-/** Partial FieldListObject subclass with vtable D_1507C0 in main data. */
-class FieldClass1507C0 : public FieldListObject
+/**
+ * One-shot list object with vtable D_1507C0 in main data: on its first update it shows or hides the current map
+ * scene's kind-1 entries, then releases itself.
+ */
+class FieldSceneEntryVisibility : public FieldListObject
 {
 public:
     /** @brief Destroy the object. */
-    virtual ~FieldClass1507C0();
+    virtual ~FieldSceneEntryVisibility();
 
     /**
      * @brief Report the list kind used when registration requests the default.
@@ -366,22 +232,22 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Detach the object and queue it for release. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
-    /** @brief Remove the object, then show or hide the current field's items by mode. */
+    /** @brief Remove the object, then show or hide the current map's scene entries by mode. */
     virtual void update();
 
-    s32 unk14;
-    float unk18;
+    s32 mode;
+    float distance;
 };
 
 /** @brief Destroy the object. */
-FieldClass1507C0::~FieldClass1507C0()
+FieldSceneEntryVisibility::~FieldSceneEntryVisibility()
 {
 }
 
 /** @brief Detach the object and queue it for release. */
-void FieldClass1507C0::func_001DD7B0()
+void FieldSceneEntryVisibility::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -391,50 +257,66 @@ void FieldClass1507C0::func_001DD7B0()
  * @brief Report the list kind used when registration requests the default.
  * @return Nine.
  */
-s32 FieldClass1507C0::get_default_list_kind()
+s32 FieldSceneEntryVisibility::get_default_list_kind()
 {
     return 9;
 }
 
-extern "C" s32 func_001FA2B0(FieldScriptCursorU32* cursor)
+/**
+ * @brief Script command: have the link system split each step into one substep per frame tick, or not.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_physics_substeps(u32 count)
 {
-    D_001B6518 = (*cursor->current & 1) != 0;
+    g_physics_substeps = (*current & 1) != 0;
     return 1;
 }
 
-extern "C" s32 func_001FA2D0(FieldLateCommandStream* stream)
+/** Bit 31 of a shape owner operand: the id belongs to box and plane shapes rather than capsules. */
+enum
 {
-    u32* arg = stream->args;
-    stream->args = arg + 1;
+    SHAPE_OWNER_BOXES = 0x80000000
+};
+
+/**
+ * @brief Script command: remove every delayed field shape with the given owner id.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::remove_shapes_by_owner(u32 count)
+{
+    const u32* arg = current;
+    current = arg + 1;
     u32 key = *arg;
 
-    if (key & 0x80000000)
+    if (key & SHAPE_OWNER_BOXES)
     {
-        key &= 0x7FFFFFFF;
+        key &= ~SHAPE_OWNER_BOXES;
 
         for (s32 i = 0; i < 64; i++)
         {
-            FieldLateIndexedObject* entry = reinterpret_cast<FieldLateIndexedObject*>(D_00507E50[i]);
+            LibLinkCollider* collider = static_cast<LibLinkCollider*>(g_retained_link_colliders[i]);
 
-            if (entry)
+            if (collider)
             {
-                switch (entry->kind)
+                switch (collider->type_id)
                 {
-                case 0x4041:
-                    if (key == entry->key244)
+                case FIELD_SHAPE_PLANE:
+                    if (key == static_cast<FieldDelayedPlane*>(collider)->owner_id)
                     {
-                        func_004289B0(reinterpret_cast<LibListObject*>(entry));
-                        lib_object_detach_owner(entry);
-                        entry->unk08();
+                        forget_link_collider(collider);
+                        lib_object_detach_owner(collider);
+                        collider->destroy();
                     }
 
                     break;
-                case 0x4042:
-                    if (key == entry->key254)
+                case FIELD_SHAPE_BOX:
+                    if (key == static_cast<FieldDelayedRect*>(collider)->owner_id)
                     {
-                        func_004289B0(reinterpret_cast<LibListObject*>(entry));
-                        lib_object_detach_owner(entry);
-                        entry->unk08();
+                        forget_link_collider(collider);
+                        lib_object_detach_owner(collider);
+                        collider->destroy();
                     }
 
                     break;
@@ -446,13 +328,13 @@ extern "C" s32 func_001FA2D0(FieldLateCommandStream* stream)
     {
         for (s32 i = 0; i < 64; i++)
         {
-            FieldLateIndexedObject* entry = reinterpret_cast<FieldLateIndexedObject*>(D_00507CD0[i]);
+            LibLinkShape* shape = static_cast<LibLinkShape*>(g_retained_link_shapes[i]);
 
-            if (entry && entry->kind == 0x4040 && key == entry->key274)
+            if (shape && shape->type_id == FIELD_SHAPE_CAPSULE && key == static_cast<FieldDelayedCapsule*>(shape)->owner_id)
             {
-                func_00428C80(reinterpret_cast<LibListObject*>(entry));
-                lib_object_detach_owner(entry);
-                entry->unk08();
+                forget_link_shape(shape);
+                lib_object_detach_owner(shape);
+                shape->destroy();
             }
         }
     }
@@ -462,40 +344,40 @@ extern "C" s32 func_001FA2D0(FieldLateCommandStream* stream)
 
 /**
  * @brief Move every delayed field shape with the given owner id to the next three script floats.
- * @param cursor Script cursor: owner id (bit 31 selects the box shapes), then the position.
+ * @param count Argument count (unused).
  * @return Always 1.
  */
-extern "C" s32 func_001FA460(FieldScriptCursorU32* cursor)
+s32 FieldDisplayScript::move_shapes_by_owner(u32 count)
 {
-    u32 owner = *cursor->current++;
-    s32 count;
-    LibClass173490Entry position(0.0f, 0.0f, 0.0f, 1.0f);
+    u32 owner = *current++;
+    s32 shape_count;
+    LibVectorEntry position(0.0f, 0.0f, 0.0f, 1.0f);
 
-    position.x = *reinterpret_cast<float*>(cursor->current++);
-    position.y = *reinterpret_cast<float*>(cursor->current++);
-    position.z = *reinterpret_cast<float*>(cursor->current++);
+    position.x = *(const float*)current++;
+    position.y = *(const float*)current++;
+    position.z = *(const float*)current++;
 
-    if (owner & 0x80000000)
+    if (owner & SHAPE_OWNER_BOXES)
     {
-        count = func_00428AF0();
+        shape_count = count_link_colliders();
 
-        for (s32 i = 0; i < count; i++)
+        for (s32 i = 0; i < shape_count; i++)
         {
-            LibListObject* object = D_00507E50[i];
+            LibListObject* object = g_retained_link_colliders[i];
 
             switch (static_cast<LibTransformOwner*>(object)->type_id)
             {
-            case 0x4041:
-                if ((owner & 0x7FFFFFFF) == static_cast<FieldClass150B60*>(object)->owner_id)
+            case FIELD_SHAPE_PLANE:
+                if ((owner & ~SHAPE_OWNER_BOXES) == static_cast<FieldDelayedPlane*>(object)->owner_id)
                 {
-                    static_cast<FieldClass150B60*>(object)->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
+                    static_cast<FieldDelayedPlane*>(object)->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
                 }
 
                 break;
-            case 0x4042:
-                if ((owner & 0x7FFFFFFF) == static_cast<FieldClass150AD0*>(object)->owner_id)
+            case FIELD_SHAPE_BOX:
+                if ((owner & ~SHAPE_OWNER_BOXES) == static_cast<FieldDelayedRect*>(object)->owner_id)
                 {
-                    static_cast<FieldClass150AD0*>(object)->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
+                    static_cast<FieldDelayedRect*>(object)->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
                 }
 
                 break;
@@ -504,16 +386,16 @@ extern "C" s32 func_001FA460(FieldScriptCursorU32* cursor)
     }
     else
     {
-        count = func_00428B40();
+        shape_count = count_link_shapes();
 
-        for (s32 i = 0; i < count; i++)
+        for (s32 i = 0; i < shape_count; i++)
         {
-            LibListObject* object = D_00507CD0[i];
+            LibListObject* object = g_retained_link_shapes[i];
 
-            if (static_cast<LibTransformOwner*>(object)->type_id == 0x4040 &&
-                owner == static_cast<FieldClass150A40*>(object)->owner_id)
+            if (static_cast<LibTransformOwner*>(object)->type_id == FIELD_SHAPE_CAPSULE &&
+                owner == static_cast<FieldDelayedCapsule*>(object)->owner_id)
             {
-                static_cast<FieldClass150A40*>(object)->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
+                static_cast<FieldDelayedCapsule*>(object)->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
             }
         }
     }
@@ -523,53 +405,52 @@ extern "C" s32 func_001FA460(FieldScriptCursorU32* cursor)
 
 /**
  * @brief Create a delayed box shape from the script floats and add it to the update list.
- * @param cursor Script cursor: position, orientation, the two extents, unk214 and an optional owner id.
  * @param count Argument count; an eleventh argument is the owner id.
  * @return Always 1.
  */
-extern "C" s32 func_001FA630(FieldScriptCursorF32* cursor, u32 count)
+s32 FieldDisplayScript::add_box_shape(u32 count)
 {
     LibVector4 position;
     LibVector4 orientation;
 
-    position.x = *cursor->current++;
-    position.y = *cursor->current++;
-    position.z = *cursor->current++;
+    position.x = *(const float*)current++;
+    position.y = *(const float*)current++;
+    position.z = *(const float*)current++;
     position.w = 1.0f;
-    orientation.x = *cursor->current++;
-    orientation.y = *cursor->current++;
-    orientation.z = *cursor->current++;
-    orientation.w = *cursor->current++;
-    float extent_x = *cursor->current++;
-    float extent_z = *cursor->current++;
-    float unk214 = *cursor->current++;
+    orientation.x = *(const float*)current++;
+    orientation.y = *(const float*)current++;
+    orientation.z = *(const float*)current++;
+    orientation.w = *(const float*)current++;
+    float extent_x = *(const float*)current++;
+    float extent_z = *(const float*)current++;
+    float bounce = *(const float*)current++;
     s32 owner = -1;
 
     if (count > 10)
     {
-        owner = *reinterpret_cast<s32*>(cursor->current);
+        owner = *(const s32*)current;
     }
 
     if (extent_x < 0.0f)
     {
-        FieldClass150B60* shape = new (0) FieldClass150B60;
+        FieldDelayedPlane* shape = new (0) FieldDelayedPlane;
         shape->set_translation_vector(&position);
         shape->set_orientation(&orientation);
-        shape->unk214 = unk214;
+        shape->bounce = bounce;
         shape->owner_id = owner;
-        func_00428A50(shape, 1);
+        retain_link_collider(shape, 1);
         g_update_list->append_node(shape, -1);
     }
     else
     {
-        FieldClass150AD0* shape = new (0) FieldClass150AD0;
+        FieldDelayedRect* shape = new (0) FieldDelayedRect;
         shape->set_translation_vector(&position);
         shape->set_orientation(&orientation);
-        shape->unk214 = unk214;
+        shape->bounce = bounce;
         shape->extent_x = extent_x;
         shape->extent_z = extent_z;
         shape->owner_id = owner;
-        func_00428A50(shape, 1);
+        retain_link_collider(shape, 1);
         g_update_list->append_node(shape, -1);
     }
 
@@ -586,89 +467,92 @@ static inline void copy_vector_with_y(LibVector4* destination, const LibVector4*
 
 /**
  * @brief Create a delayed capsule shape from the script floats and add it to the update list.
- * @param cursor Script cursor: position, orientation, radius, length, unk214 and an optional owner id.
  * @param count Argument count; an eleventh argument is the owner id.
  * @return Always 1.
  */
-extern "C" s32 func_001FA8E0(FieldScriptCursorF32* cursor, u32 count)
+s32 FieldDisplayScript::add_capsule_shape(u32 count)
 {
     LibVector4 position;
     LibVector4 orientation;
 
-    position.x = *cursor->current++;
-    position.y = *cursor->current++;
-    position.z = *cursor->current++;
+    position.x = *(const float*)current++;
+    position.y = *(const float*)current++;
+    position.z = *(const float*)current++;
     position.w = 1.0f;
-    orientation.x = *cursor->current++;
-    orientation.y = *cursor->current++;
-    orientation.z = *cursor->current++;
-    orientation.w = *cursor->current++;
-    float radius = *cursor->current++;
-    float length = *cursor->current++;
-    float unk214 = *cursor->current++;
+    orientation.x = *(const float*)current++;
+    orientation.y = *(const float*)current++;
+    orientation.z = *(const float*)current++;
+    orientation.w = *(const float*)current++;
+    float radius = *(const float*)current++;
+    float length = *(const float*)current++;
+    float bounce = *(const float*)current++;
     s32 owner = -1;
 
     if (count > 10)
     {
-        owner = *reinterpret_cast<s32*>(cursor->current);
+        owner = *(const s32*)current;
     }
 
-    FieldClass150A40* const shape = new (0) FieldClass150A40;
+    FieldDelayedCapsule* const shape = new (0) FieldDelayedCapsule;
     LibVector4* axis = &shape->local_axis;
-    copy_vector(&shape->local_point, &LibClass173490Entry(0.0f, 0.0f, 0.0f, 1.0f));
-    copy_vector(axis, &LibClass173490Entry(0.0f, 1.0f, 0.0f, 1.0f));
-    shape->unk210 = 1;
+    copy_vector(&shape->local_point, &LibVectorEntry(0.0f, 0.0f, 0.0f, 1.0f));
+    copy_vector(axis, &LibVectorEntry(0.0f, 1.0f, 0.0f, 1.0f));
+    shape->unretained = 1;
     shape->owner_id = owner;
     shape->set_translation_vector(&position);
     shape->set_orientation(&orientation);
-    shape->unk214 = unk214;
-    shape->unk220 = radius;
+    shape->bounce = bounce;
+    shape->radius = radius;
     copy_vector_with_y(axis, &shape->local_axis, length);
     shape->transform_dirty = 1;
-    func_00428D20(shape, 1);
+    retain_link_shape(shape, 1);
     g_update_list->append_node(shape, -1);
     return 1;
 }
 
-extern "C" s32 func_001FAB10(FieldScriptCursorU32* cursor)
+/**
+ * @brief Script command: remove every occluder with the given id.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::remove_occluders(u32 count)
 {
-    func_002D4AA0(static_cast<FieldClass150A20*>(((FieldContext68*)g_field_context_ref->context)->target),
-                  *cursor->current);
+    g_field_context_ref->context->occluders->release_by_id(*current);
     return 1;
 }
 
 /**
  * @brief Script command: create an occluder node from the script's id, placement and size, and add it to the
  * context's occluder list.
- * @param cursor Script cursor: id, position, orientation, half width, half depth and a flag word.
+ * @param count Argument count (unused).
  * @return Always 1.
  */
-extern "C" s32 func_001FAB40(FieldScriptCursorF32* cursor)
+s32 FieldDisplayScript::add_occluder(u32 count)
 {
     LibVector4 translation;
     LibVector4 orientation;
-    FieldClass150A20* object = new FieldClass150A20;
+    FieldOccluder* object = new FieldOccluder;
 
     if (object)
     {
-        s32 id = *reinterpret_cast<s32*>(cursor->current++);
-        translation.x = *cursor->current++;
-        translation.y = *cursor->current++;
-        translation.z = *cursor->current++;
-        orientation.x = *cursor->current++;
-        orientation.y = *cursor->current++;
-        orientation.z = *cursor->current++;
-        orientation.w = *cursor->current++;
-        float half_width = *cursor->current++;
-        float half_depth = *cursor->current++;
-        func_002D47F0(object, id, &translation, &orientation, half_width, half_depth, (*reinterpret_cast<u32*>(cursor->current) & 1) != 0);
-        g_field_context_ref->context->unk68->append_node(object, -1);
+        s32 id = *(const s32*)current++;
+        translation.x = *(const float*)current++;
+        translation.y = *(const float*)current++;
+        translation.z = *(const float*)current++;
+        orientation.x = *(const float*)current++;
+        orientation.y = *(const float*)current++;
+        orientation.z = *(const float*)current++;
+        orientation.w = *(const float*)current++;
+        float half_width = *(const float*)current++;
+        float half_depth = *(const float*)current++;
+        object->build_occluder(id, &translation, &orientation, half_width, half_depth, (*current & 1) != 0);
+        g_field_context_ref->context->occluders->append_node(object, -1);
     }
 
     return 1;
 }
 
-/** Delayed fade timer that the field light effects mix in after their Lib base. */
+/** Delayed fade timer that the field's force fields mix in after their Lib base. */
 struct FieldTimedFade
 {
     /** @brief Start with the fade stopped. */
@@ -681,8 +565,8 @@ struct FieldTimedFade
     FieldTimedValueState fade;
 };
 
-/** LibClass172C60 field effect that removes itself once its fade runs out. */
-class FieldClass1507E0 : public LibClass172C60, public FieldTimedFade
+/** LibCylinderField force field that removes itself once its fade runs out. */
+class FieldFadingCylinderField : public LibCylinderField, public FieldTimedFade
 {
 public:
     /**
@@ -698,19 +582,19 @@ public:
      */
     static void* operator new(u32 size);
 
-    FieldClass1507E0()
+    FieldFadingCylinderField()
     {
     }
 
     /** @brief Destroy the effect and its Lib bases. */
-    virtual ~FieldClass1507E0();
+    virtual ~FieldFadingCylinderField();
 
-    /** @brief Update the effect, then advance the fade on unk270 and remove the effect when it ends. */
+    /** @brief Update the effect, then fade its minimum push out and remove it when the fade ends. */
     virtual void update();
 };
 
-/** LibClass172B40 field effect that removes itself once its fade runs out. */
-class FieldClass150870 : public LibClass172B40, public FieldTimedFade
+/** LibRadialField force field that removes itself once its fade runs out. */
+class FieldFadingRadialField : public LibRadialField, public FieldTimedFade
 {
 public:
     /**
@@ -726,19 +610,19 @@ public:
      */
     static void* operator new(u32 size);
 
-    FieldClass150870()
+    FieldFadingRadialField()
     {
     }
 
     /** @brief Destroy the effect and its Lib bases. */
-    virtual ~FieldClass150870();
+    virtual ~FieldFadingRadialField();
 
-    /** @brief Update the effect, then advance the fade on unk220 and remove the effect when it ends. */
+    /** @brief Update the effect, then fade its push out and remove it when the fade ends. */
     virtual void update();
 };
 
-/** LibClass172CF0 field effect that removes itself once its fade runs out. */
-class FieldClass150900 : public LibClass172CF0, public FieldTimedFade
+/** LibDirectionalField force field that removes itself once its fade runs out. */
+class FieldFadingDirectionalField : public LibDirectionalField, public FieldTimedFade
 {
 public:
     /**
@@ -754,270 +638,211 @@ public:
      */
     static void* operator new(u32 size);
 
-    FieldClass150900()
+    FieldFadingDirectionalField()
     {
     }
 
     /** @brief Destroy the effect and its Lib bases. */
-    virtual ~FieldClass150900();
+    virtual ~FieldFadingDirectionalField();
 
-    /** @brief Update the effect, then advance the fade on unk220 and remove the effect when it ends. */
+    /** @brief Update the effect, then fade its push out and remove it when the fade ends. */
     virtual void update();
 };
 
 /**
- * @brief Script command: add a field light effect (kind 0, 1 or 2) with its parameters, fade timing, position and
- *        orientation to the context's object slots.
- * @param object Script object; reads the kind, two parameters, the fade delay and duration, the position, the
- *        orientation, then one or two more parameters for kinds 1 and 2.
+ * @brief Script command: add a force field (directional, radial or cylinder) with its parameters, fade timing,
+ *        position and orientation to the context's object slots.
+ * @param count Argument count (unused).
  * @return 1.
  */
-extern "C" s32 func_001FACE0(FieldScriptObject151D40* object)
+s32 FieldDisplayScript::add_force_field(u32 count)
 {
-    s32 kind = *object->unk548++;
-    float first = *(const float*)object->unk548++;
-    float second = *(const float*)object->unk548++;
-    float delay = *(const float*)object->unk548++;
-    float duration = *(const float*)object->unk548++;
+    s32 kind = *current++;
+    float min_push = *(const float*)current++;
+    float push_range = *(const float*)current++;
+    float delay = *(const float*)current++;
+    float duration = *(const float*)current++;
     FieldVec4A translation;
-    translation.x = *(const float*)object->unk548++;
-    translation.y = *(const float*)object->unk548++;
-    translation.z = *(const float*)object->unk548++;
+    translation.x = *(const float*)current++;
+    translation.y = *(const float*)current++;
+    translation.z = *(const float*)current++;
     translation.w = 1.0f;
     FieldVec4A orientation;
-    orientation.x = *(const float*)object->unk548++;
-    orientation.y = *(const float*)object->unk548++;
-    orientation.z = *(const float*)object->unk548++;
-    orientation.w = *(const float*)object->unk548++;
-    LibClass172BD0* light;
+    orientation.x = *(const float*)current++;
+    orientation.y = *(const float*)current++;
+    orientation.z = *(const float*)current++;
+    orientation.w = *(const float*)current++;
+    LibForceField* field;
 
     switch (kind)
     {
     case 0:
     {
-        FieldClass150900* point = new FieldClass150900;
-        point->set_parameters(first, second);
-        point->fade.delay_remaining = delay;
-        point->fade.update_remaining = duration;
-        light = point;
+        FieldFadingDirectionalField* directional = new FieldFadingDirectionalField;
+        directional->set_parameters(min_push, push_range);
+        directional->fade.delay_remaining = delay;
+        directional->fade.update_remaining = duration;
+        field = directional;
         break;
     }
     case 1:
     {
-        float third = *(const float*)object->unk548;
-        FieldClass150870* spot = new FieldClass150870;
-        spot->set_parameters(first, second, third);
-        spot->fade.delay_remaining = delay;
-        spot->fade.update_remaining = duration;
-        light = spot;
+        float third = *(const float*)current;
+        FieldFadingRadialField* radial = new FieldFadingRadialField;
+        radial->set_parameters(min_push, push_range, third);
+        radial->fade.delay_remaining = delay;
+        radial->fade.update_remaining = duration;
+        field = radial;
         break;
     }
     case 2:
     {
-        float third = *(const float*)object->unk548++;
-        float fourth = *(const float*)object->unk548;
-        FieldClass1507E0* area = new FieldClass1507E0;
-        area->set_parameters(first, second, third, fourth);
-        area->fade.delay_remaining = delay;
-        area->fade.update_remaining = duration;
-        light = area;
+        float third = *(const float*)current++;
+        float fourth = *(const float*)current;
+        FieldFadingCylinderField* cylinder = new FieldFadingCylinderField;
+        cylinder->set_parameters(min_push, push_range, third, fourth);
+        cylinder->fade.delay_remaining = delay;
+        cylinder->fade.update_remaining = duration;
+        field = cylinder;
         break;
     }
     }
 
-    if (!field_add_object_slot(g_field_context_ref->context->object_slots, light))
+    if (!g_field_context_ref->context->object_slots->add_object_slot(field))
     {
-        delete light;
+        delete field;
     }
     else
     {
-        light->set_translation_vector(reinterpret_cast<const LibVector4*>(&translation));
-        light->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
+        field->set_translation_vector(reinterpret_cast<const LibVector4*>(&translation));
+        field->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
     }
 
     return 1;
 }
 
 /**
- * @brief Set a renderer pass's fog from script flags; only flag 2 updates the settings, and it also sets the
+ * @brief Set up a renderer blur or glow pass from script flags; only flag 2 updates the settings, and it also sets the
  * enable flag.
  * @param pass Pass to update.
- * @param flags Script flags: 2 enables fog, 4 and 8 set the two mode flags.
- * @param color Fog colour.
- * @param level Fog level.
- * @param near_distance Near fog distance.
- * @param far_distance Far fog distance.
+ * @param flags Script flags: 2 enables the pass, 4 masks it by the frame's alpha and 8 uses 16-bit images.
+ * @param color Colour (the glow's brightness threshold).
+ * @param mode Which blur levels are blended back.
+ * @param strength How strongly the levels are blended back.
+ * @param level_gain Extra weight each further level gets.
  */
-static inline void field_set_pass_fog(LibRendererPass* pass, u32 flags, u32 color, s8 level, float near_distance,
-                                      float far_distance)
+static inline void field_set_screen_pass(LibRendererPass* pass, u32 flags, u32 color, s8 mode, float strength,
+                                         float level_gain)
 {
     if (flags & 2)
     {
-        pass->unkae = (flags & 4) != 0;
-        pass->unkad = (flags & 8) != 0;
-        pass->unkac = level;
-        pass->unka8 = color;
-        pass->unka0 = near_distance;
-        pass->unka4 = far_distance;
+        pass->alpha_masked = (flags & 4) != 0;
+        pass->low_precision = (flags & 8) != 0;
+        pass->mode = mode;
+        pass->color = color;
+        pass->strength = strength;
+        pass->level_gain = level_gain;
     }
 
-    pass->unkaf = (flags & 2) != 0;
+    pass->enabled = (flags & 2) != 0;
 }
 
 /**
- * @brief Script command: set the fog of the first or second renderer pass.
- * @param cursor Script cursor; reads the flags, the colour word and the near and far distances.
+ * @brief Script command: set up the renderer's glow pass (flags bit 0) or its blur pass.
+ * @param count Argument count (unused).
  * @return 1.
  */
-extern "C" s32 func_001FB090(FieldScriptCursorU32* cursor)
+s32 FieldDisplayScript::set_screen_pass_command(u32 count)
 {
-    u32 flags = *cursor->current++;
-    u32 color = *cursor->current & 0xFFFFFF;
-    s8 level = *cursor->current++ >> 24;
-    float near_distance = *reinterpret_cast<float*>(cursor->current++);
-    float far_distance = *reinterpret_cast<float*>(cursor->current);
+    u32 flags = *current++;
+    u32 color = *current & 0xFFFFFF;
+    s8 mode = *current++ >> 24;
+    float strength = *(const float*)current++;
+    float level_gain = *(const float*)current;
 
     if (flags & 1)
     {
-        field_set_pass_fog(static_cast<LibRenderer*>(g_renderer)->unk4468, flags, color, level, near_distance, far_distance);
+        field_set_screen_pass(static_cast<LibRenderer*>(g_renderer)->glow_pass, flags, color, mode, strength, level_gain);
     }
     else
     {
-        field_set_pass_fog(static_cast<LibRenderer*>(g_renderer)->unk4464, flags, color, level, near_distance, far_distance);
+        field_set_screen_pass(static_cast<LibRenderer*>(g_renderer)->blur_pass, flags, color, mode, strength, level_gain);
     }
 
     return 1;
 }
 
 /**
- * @brief Script command: start the named fade state's first transition on the current object, waiting until the
- * object is ready.
- * @param cursor Script cursor; reads a 16-byte name, the time, then the value when given.
+ * @brief Script command: close the named door of the current map object, waiting until the object is ready.
  * @param count Number of argument words.
  * @return 1 once started, or 0 to retry next frame.
  */
-extern "C" s32 func_001FB180(FieldScriptCursorF14* cursor, u32 count)
+s32 FieldDisplayScript::close_named_door(u32 count)
 {
-    FieldClass150F90* object = g_field_context_ref->context->unk08->current_object;
+    FieldObject* object = g_field_context_ref->context->loader->current_object;
 
-    if (!object || !object->func_00204420())
+    if (!object || !object->is_active())
     {
-        cursor->value = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
-    const char* name = reinterpret_cast<const char*>(cursor->current);
-    cursor->current += 4;
-    float time = *reinterpret_cast<float*>(cursor->current++);
-    s32 value = 0;
+    const char* name = reinterpret_cast<const char*>(current);
+    current += 4;
+    float speed = *(const float*)current++;
+    s32 sound = 0;
 
     if (count > 5)
     {
-        value = *cursor->current;
+        sound = *current;
     }
 
-    FieldFadeState289EF0* state = static_cast<FieldFadeState289EF0*>(func_0026F800(
-        reinterpret_cast<FieldKeyedStateOwner26F870*>(g_field_context_ref->context->unk08->current_object), name));
+    FieldDoor* door = find_door_by_name(static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object), name);
 
-    if (state)
+    if (door)
     {
-        func_00289EF0(state, value, time);
+        close_door(door, sound, speed);
     }
 
     return 1;
 }
 
 /**
- * @brief Script command: start the named fade state's second transition on the current object, waiting until the
- * object is ready.
- * @param cursor Script cursor; reads a 16-byte name, the time, then the value when given.
+ * @brief Script command: open the named door of the current map object, waiting until the object is ready.
  * @param count Number of argument words.
  * @return 1 once started, or 0 to retry next frame.
  */
-extern "C" s32 func_001FB260(FieldScriptCursorF14* cursor, u32 count)
+s32 FieldDisplayScript::open_named_door(u32 count)
 {
-    s32 value;
-    float time;
-    FieldClass150F90* object = g_field_context_ref->context->unk08->current_object;
+    s32 sound;
+    float speed;
+    FieldObject* object = g_field_context_ref->context->loader->current_object;
 
-    if (!object || !object->func_00204420())
+    if (!object || !object->is_active())
     {
-        cursor->value = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
-    const char* name = reinterpret_cast<const char*>(cursor->current);
-    cursor->current += 4;
-    time = *reinterpret_cast<float*>(cursor->current++);
-    value = 0;
+    const char* name = reinterpret_cast<const char*>(current);
+    current += 4;
+    speed = *(const float*)current++;
+    sound = 0;
 
     if (count > 5)
     {
-        value = *cursor->current;
+        sound = *current;
     }
 
-    FieldFadeState289EF0* state =
-        static_cast<FieldFadeState289EF0*>(func_0026F800(reinterpret_cast<FieldKeyedStateOwner26F870*>(object), name));
+    FieldDoor* door = find_door_by_name(static_cast<FieldMapObject*>(object), name);
 
-    if (state)
+    if (door)
     {
-        func_00289FB0(state, value, time);
+        open_door(door, sound, speed);
     }
 
     return 1;
 }
-
-/** Partial field item: hidden flag in bit 0 of unk6a, world matrix at 0xD0 and bounding sphere at 0x7B0. */
-struct FieldSceneItem
-{
-    /**
-     * @brief Read the flag word.
-     * @return The flags at offset 0x6A.
-     */
-    u16 flags() const
-    {
-        return unk6a;
-    }
-
-    u8 unk00[0x6A];
-    u16 unk6a;
-    u8 unk6c[0x64];
-    float matrix[4][4];
-    u8 unk110[0x6A0];
-    FieldVec4A bounds;
-};
-
-/** Partial item kind with its mode byte at offset 0xF. */
-struct FieldSceneItemKind
-{
-    u8 unk00[0xF];
-    u8 unk0f;
-};
-
-/** Sixteen-byte item record. */
-struct FieldSceneItemRecord
-{
-    u8 unk00;
-    u8 unk01[7];
-    FieldSceneItem* item;
-    FieldSceneItemKind* kind;
-};
-
-/** Partial item count holder. */
-struct FieldSceneItemCount
-{
-    u32 unk00;
-    s32 unk04;
-};
-
-/** Partial item table: records at offset 0x18 and their count holder at offset 0x20. */
-struct FieldSceneItemTable
-{
-    u8 unk00[0x18];
-    FieldSceneItemRecord* records;
-    u32 unk1c;
-    FieldSceneItemCount* count;
-};
 
 /**
  * @brief Measure the vector's xyz length.
@@ -1032,42 +857,42 @@ static inline float field_length(const FieldVec4B& v)
 }
 
 /**
- * @brief Remove the object, then show or hide the current field's mode-one items.
+ * @brief Remove the object, then show or hide the current map scene's kind-1 entries.
  *
  * Mode 0 shows them all, mode 1 hides the ones marked with bit 4, and mode 2 hides the ones whose bounding sphere
- * is at least unk18 away from the camera.
+ * is at least the distance away from the camera.
  */
-void FieldClass1507C0::update()
+void FieldSceneEntryVisibility::update()
 {
-    FieldClass150F90* field = g_field_context_ref->context->unk08->current_object;
+    FieldObject* field = g_field_context_ref->context->loader->current_object;
 
     if (!field)
     {
         return;
     }
 
-    FieldSceneItemTable* table = static_cast<FieldSceneItemTable*>(field->unk7c);
+    LibScene* scene = static_cast<LibScene*>(field->scene);
 
-    if (!table)
+    if (!scene)
     {
         return;
     }
 
     lib_object_detach_owner(this);
-    func_001DD7B0();
-    s32 count = table->count->unk04;
+    release();
+    s32 count = scene->header->count;
 
-    switch (unk14)
+    switch (mode)
     {
     case 0:
         for (s32 i = 0; i < count; i++)
         {
-            FieldSceneItemRecord* records = table->records;
-            FieldSceneItem* item = records[i].item;
+            LibManagedEntry* entries = scene->entries;
+            LibModel* model = static_cast<LibModel*>(entries[i].handle);
 
-            if (records[i].unk00 == 0 && records[i].kind->unk0f == 1)
+            if (entries[i].unk00 == 0 && entries[i].metadata->kind == 1)
             {
-                item->unk6a &= ~1;
+                model->draw_flags &= ~LIB_DRAW_HIDDEN;
             }
         }
 
@@ -1075,14 +900,14 @@ void FieldClass1507C0::update()
     case 1:
         for (s32 i = 0; i < count; i++)
         {
-            FieldSceneItemRecord* records = table->records;
-            FieldSceneItem* item = records[i].item;
+            LibManagedEntry* entries = scene->entries;
+            LibModel* model = static_cast<LibModel*>(entries[i].handle);
 
-            if (records[i].unk00 == 0 && records[i].kind->unk0f == 1)
+            if (entries[i].unk00 == 0 && entries[i].metadata->kind == 1)
             {
-                if (item->flags() & 0x10)
+                if (model->get_draw_flags() & LIB_DRAW_CULLED)
                 {
-                    item->unk6a |= 1;
+                    model->draw_flags |= LIB_DRAW_HIDDEN;
                 }
             }
         }
@@ -1090,27 +915,27 @@ void FieldClass1507C0::update()
         break;
     case 2:
     {
-        FieldClass1514D0* motion = &static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk30;
-        const FieldVec4B& camera = reinterpret_cast<const FieldVec4B&>(motion->unk10);
+        FieldCameraMotion* motion = &g_field_context_ref->context->camera->motion;
+        const FieldVec4B& camera = reinterpret_cast<const FieldVec4B&>(motion->current_position);
 
         for (s32 i = 0; i < count; i++)
         {
-            FieldSceneItemRecord* records = table->records;
-            FieldSceneItem* item = records[i].item;
+            LibManagedEntry* entries = scene->entries;
+            LibModel* model = static_cast<LibModel*>(entries[i].handle);
 
-            if (records[i].unk00 == 0 && records[i].kind->unk0f == 1)
+            if (entries[i].unk00 == 0 && entries[i].metadata->kind == 1)
             {
-                FieldVec4A* bounds = &item->bounds;
+                LibVector4* bounds = &model->bounding_sphere;
                 FieldVec4B offset;
-                offset.x = item->matrix[0][3];
-                offset.y = item->matrix[1][3];
-                offset.z = item->matrix[2][3];
+                offset.x = model->base_transform.m[0][3];
+                offset.y = model->base_transform.m[1][3];
+                offset.z = model->base_transform.m[2][3];
                 offset.w = 1.0f;
                 offset = camera - offset;
 
-                if (field_length(offset) - bounds->w >= unk18)
+                if (field_length(offset) - bounds->w >= distance)
                 {
-                    item->unk6a |= 1;
+                    model->draw_flags |= LIB_DRAW_HIDDEN;
                 }
             }
         }
@@ -1121,202 +946,209 @@ void FieldClass1507C0::update()
 }
 
 /**
- * @brief Script command: add a FieldClass1507C0 to the update list with a value and a duration.
- * @param cursor Script cursor; reads the value, then the duration when given.
- * @param count Number of arguments; the duration defaults to 1000.
+ * @brief Script command: show or hide the current map scene's kind-1 entries (see FieldSceneEntryVisibility::update).
+ * @param count Number of arguments; the distance defaults to 1000.
  * @return 1.
  */
-extern "C" s32 func_001FB5D0(FieldScriptCursorS32* cursor, u32 count)
+s32 FieldDisplayScript::set_scene_entry_visibility(u32 count)
 {
-    float duration = 1000.0f;
-    s32 value = *cursor->current++;
+    float distance = 1000.0f;
+    s32 mode = *(const s32*)current++;
 
     if (count > 1)
     {
-        duration = *reinterpret_cast<float*>(cursor->current);
+        distance = *(const float*)current;
     }
 
-    FieldClass1507C0* object = new (0) FieldClass1507C0;
-    object->unk14 = value;
-    object->unk18 = duration;
+    FieldSceneEntryVisibility* object = new (0) FieldSceneEntryVisibility;
+    object->mode = mode;
+    object->distance = distance;
     g_update_list->append_node(object, -1);
     return 1;
 }
 
-extern "C" void func_0026F1F0(FieldClass150F90* object);
-
 /**
- * @brief Script command: add state flags to the current field and apply the newly set ones.
+ * @brief Script command: add map flags to the current map object and apply the newly set ones.
  *
  * Bit 3 rebuilds the field's model entries, bit 4 those of every listed actor that wants it, bit 6 goes to the
- * context's FieldClass15B0E0, bit 8 turns on the model lights, bit 11 sets the clear colour from the model, and
+ * context's FieldItemPanel, bit 8 turns on the model lights, bit 11 sets the clear colour from the model, and
  * bits 24 and 25 move the sound listener.
- * @param cursor Script cursor; reads the flags.
+ * @param count Argument count (unused).
  * @return 1, or 0 with the wait cleared when there is no current field.
  */
-extern "C" s32 func_001FB6A0(FieldScriptCursorF14* cursor)
+s32 FieldDisplayScript::add_map_flags(u32 count)
 {
     u32 old_flags;
     u32 flags;
-    FieldClass150060* head;
-    FieldClass150060* current;
-    FieldClass154C10* field;
+    FieldListLinks* head;
+    FieldListLinks* link;
+    FieldMapObject* field;
 
-    field = static_cast<FieldClass154C10*>(g_field_context_ref->context->unk08->current_object);
+    field = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);
 
     if (!field)
     {
-        cursor->value = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
-    old_flags = field->unk1e0;
-    flags = *cursor->current;
-    func_00270EB0(reinterpret_cast<FieldState270EE0*>(field), flags | old_flags);
+    old_flags = field->map_flags;
+    flags = *current;
+    set_map_flags(field, flags | old_flags);
 
     if (!(old_flags & 0x8) && (flags & 0x8))
     {
-        func_004724A0(static_cast<LibEntryManager*>(field->unk7c));
+        lib_scene_set_part_markers(static_cast<LibEntryManager*>(field->scene));
     }
 
     if (!(old_flags & 0x10) && (flags & 0x10))
     {
-        head = static_cast<FieldClass150060*>(g_field_context_ref->context->unk04);
-        current = head;
+        head = g_field_context_ref->context->object_manager->list_head();
+        link = head;
 
         while (true)
         {
-            current = current->unk08;
+            link = link->next;
 
-            if (head == current)
+            if (head == link)
             {
                 break;
             }
 
-            FieldClass150F90* actor = static_cast<FieldClass150F90*>(current);
+            FieldObject* actor = static_cast<FieldObject*>(link);
 
-            if ((actor->unk78 & 0x8) && !(actor->unk78 & 0x10) && actor->func_00204420() && actor->unk7c)
+            if ((actor->type_flags & FIELD_TYPE_CHARACTER) && !(actor->type_flags & FIELD_TYPE_PLAYER) && actor->is_active() && actor->scene)
             {
-                func_004724A0(static_cast<LibEntryManager*>(actor->unk7c));
+                lib_scene_set_part_markers(static_cast<LibEntryManager*>(actor->scene));
             }
         }
     }
 
-    if (g_field_context_ref->context->unk64)
+    if (g_field_context_ref->context->item_panel)
     {
-        reinterpret_cast<FieldClass15B0E0*>(g_field_context_ref->context->unk64)->func_002D2210((flags & 0x40) != 0);
+        g_field_context_ref->context->item_panel->on_map_load((flags & 0x40) != 0);
     }
 
     if (flags & 0x100)
     {
-        func_0026F1F0(field);
+        field->enable_model_lights();
     }
 
     if (flags & 0x800)
     {
-        u32 color = static_cast<LibScene*>(field->unk7c)->unk98;
+        u32 color = static_cast<LibScene*>(field->scene)->unk98;
         g_display->set_clear_color(color & 0xFF, (color >> 8) & 0xFF, (color >> 16) & 0xFF, 0x7F);
-        g_field_context_ref->context->unk08->unkf5_4 = 1;
+        g_field_context_ref->context->loader->uses_scene_clear_color = 1;
     }
 
     if (flags & 0x1000000)
     {
-        resident_sound_set_listener(g_sound, static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk308, 0.0f, 0.0f);
+        resident_sound_set_listener(g_sound, g_field_context_ref->context->camera->active_camera, 0.0f, 0.0f);
     }
 
     if (flags & 0x2000000)
     {
-        resident_sound_set_listener(g_sound, static_cast<FieldClass152410*>(g_field_context_ref->context->unk14)->unk30.unk00, 300.0f, 1000.0f);
-    }
-
-    return 1;
-}
-
-extern "C" s32 func_001FB8C0(FieldScriptCursorS32* cursor)
-{
-    s32* arg = cursor->current;
-    cursor->current = arg + 1;
-    s32 first = *arg;
-    s32 second = *cursor->current;
-
-    if (first >= 0)
-    {
-        ((FieldContext08Flags*)g_field_context_ref->context->unk08)->valueF3 = first;
-    }
-
-    if (second >= 0)
-    {
-        ((FieldContext08Flags*)g_field_context_ref->context->unk08)->valueF4 = second;
+        resident_sound_set_listener(g_sound, g_field_context_ref->context->camera->motion.attached_transform, 300.0f, 1000.0f);
     }
 
     return 1;
 }
 
 /**
- * @brief Script command: move the camera towards a target over a duration.
- * @param cursor Script cursor; reads the duration, then the target unless only one argument was given.
- * @param count Number of arguments.
- * @return 1.
+ * @brief Script command: set the map's step ground kind and step sound bank, leaving either alone when negative.
+ * @param count Argument count (unused).
+ * @return Always 1.
  */
-extern "C" s32 func_001FB910(FieldScriptCursorF32* cursor, u32 count)
+s32 FieldDisplayScript::set_step_sounds(u32 count)
 {
-    FieldClass153CD0* camera = reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08);
-    float duration = *reinterpret_cast<u32*>(cursor->current++);
-    FieldVec4A target;
+    s32 ground_kind = *current++;
+    s32 sound_bank = *(const s32*)current;
 
-    if (count > 1) {
-        target.x = *cursor->current++;
-        target.y = *cursor->current++;
-        target.z = *cursor->current;
-    } else {
-        target = *reinterpret_cast<FieldVec4A*>(&camera->unk80);
+    if (ground_kind >= 0)
+    {
+        g_field_context_ref->context->loader->step_ground_kind = ground_kind;
     }
 
-    func_00258680(camera, duration, reinterpret_cast<FieldVec4B*>(&target));
+    if (sound_bank >= 0)
+    {
+        g_field_context_ref->context->loader->step_sound_bank = sound_bank;
+    }
+
     return 1;
 }
 
-extern "C" s32 func_001FB9D0(FieldFlagScriptCursor* cursor)
+/**
+ * @brief Script command: move the map's light scale to a target over a duration.
+ * @param count Number of arguments; with one, the target is the map's base light scale.
+ * @return 1.
+ */
+s32 FieldDisplayScript::fade_light_scale(u32 count)
 {
-    if (!cursor->bit0)
+    FieldLoader* loader = g_field_context_ref->context->loader;
+    float duration = *(const u32*)current++;
+    FieldVec4A target;
+
+    if (count > 1)
+    {
+        target.x = *(const float*)current++;
+        target.y = *(const float*)current++;
+        target.z = *(const float*)current;
+    }
+    else
+    {
+        target = *reinterpret_cast<FieldVec4A*>(&loader->base_light_scale);
+    }
+
+    move_light_scale(loader, duration, reinterpret_cast<FieldVec4B*>(&target));
+    return 1;
+}
+
+/**
+ * @brief Script command: during an event, start loading a map's resources.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::queue_event_map_load(u32 count)
+{
+    if (!event_active)
     {
         return 1;
     }
 
-    func_00258C90(g_field_context_ref->context->unk08, *cursor->current, 0, 0);
+    start_field_transition(g_field_context_ref->context->loader, *current, 0, 0);
     return 1;
 }
 
-/** @brief Blend the ambient colour and the field object's colour toward their targets. */
-void FieldClass150BF0::update()
+/** @brief Blend the ambient colour and the map's colour modulation toward the tint, then release once there. */
+void FieldMapTint::update()
 {
-    FieldRoot26FF70* field = reinterpret_cast<FieldRoot26FF70*>(g_field_context_ref->context->unk08->current_object);
+    FieldMapObject* field = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);
 
     if (!field)
     {
         lib_object_detach_owner(this);
-        func_001DD7B0();
+        release();
         return;
     }
 
     FieldVec4B ambient;
     FieldVec4B colour;
 
-    if (unk64 < unk60 || !field)
+    if (elapsed < duration || !field)
     {
-        unk64 += g_frame_ticks;
-        ambient = (unk40 - unk20) * (unk64 / unk60) + unk20;
-        colour = (unk50 - unk30) * (unk64 / unk60) + unk30;
+        elapsed += g_frame_ticks;
+        ambient = (target_ambient - start_ambient) * (elapsed / duration) + start_ambient;
+        colour = (target_colour - start_colour) * (elapsed / duration) + start_colour;
         // TODO: The fourth component starts from the ambient colour's, not the object colour's; I think that's a
         // slip in the original.
-        colour.w = unk20.w + (unk50.w - unk30.w) * (unk64 / unk60);
+        colour.w = start_ambient.w + (target_colour.w - start_colour.w) * (elapsed / duration);
     }
     else
     {
-        ambient.set(unk40);
-        colour.set(unk50);
+        ambient.set(target_ambient);
+        colour.set(target_colour);
         lib_object_detach_owner(this);
-        func_001DD7B0();
+        release();
     }
 
     LibLightList* lights = g_light_list;
@@ -1342,14 +1174,14 @@ void FieldClass150BF0::update()
         blue = 0.0f;
     }
 
-    lights->unk310.x = red;
-    lights->unk310.y = green;
-    lights->unk310.z = blue;
-    func_00270100(field, reinterpret_cast<const LibVector4*>(&colour));
+    lights->ambient.x = red;
+    lights->ambient.y = green;
+    lights->ambient.z = blue;
+    field->set_colour_modulation(reinterpret_cast<const LibVector4*>(&colour));
 }
 
 /** @brief Detach the object and queue it for release. */
-void FieldClass150BF0::func_001DD7B0()
+void FieldMapTint::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -1371,151 +1203,132 @@ static inline FieldVec4B multiply_xyz(const FieldVec4B& left, const FieldVec4B& 
 }
 
 /**
- * @brief Start a key-0x39 object.
- * @param object Object to start.
- * @param word Script word.
- * @param count Second script word as a float.
+ * @brief Start tinting the map toward a colour over a duration, from the colours it has now.
+ * @param colour Packed red, green and blue, 128 for full; bit 24 instead goes back to the map's own lighting.
+ * @param duration Time the tint takes.
  */
-extern "C" void func_001FBD40(FieldClass150BF0* object, u32 word, float count)
+void FieldMapTint::start_tint(u32 colour, float duration)
 {
-    if (word & 0x1000000)
+    if (colour & 0x1000000)
     {
-        object->unk40.set(reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08)->unk80);
-        object->unk50.set(FieldVec4B(1.0f, 1.0f, 1.0f, 1.0f));
+        target_ambient.set(g_field_context_ref->context->loader->base_light_scale);
+        target_colour.set(FieldVec4B(1.0f, 1.0f, 1.0f, 1.0f));
     }
     else
     {
-        object->unk50.x = (word & 0xFF) / 128.0f;
-        object->unk50.y = ((word >> 8) & 0xFF) / 128.0f;
-        object->unk50.z = ((word >> 16) & 0xFF) / 128.0f;
-        object->unk50.w = 1.0f;
-        object->unk40 = multiply_xyz(object->unk50, reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08)->unk80);
+        target_colour.x = (colour & 0xFF) / 128.0f;
+        target_colour.y = ((colour >> 8) & 0xFF) / 128.0f;
+        target_colour.z = ((colour >> 16) & 0xFF) / 128.0f;
+        target_colour.w = 1.0f;
+        target_ambient = multiply_xyz(target_colour, g_field_context_ref->context->loader->base_light_scale);
     }
 
-    object->unk40.w = 1.0f;
-    object->unk60 = count;
+    target_ambient.w = 1.0f;
+    this->duration = duration;
 }
 
-/** @brief Use key 0x39 and copy the ambient colour and the field object's colour. */
-inline FieldClass150BF0::FieldClass150BF0()
+/** Script attachment key of the map tint. */
+enum
 {
-    unk18 = 0x39;
-    FieldClass154C10* field = static_cast<FieldClass154C10*>(reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08)->current_object);
+    MAP_TINT_KEY = 0x39
+};
+
+/** @brief Use the map tint key and copy the ambient colour and the field object's colour. */
+inline FieldMapTint::FieldMapTint()
+{
+    key = MAP_TINT_KEY;
+    FieldMapObject* field = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);
 
     if (field)
     {
-        unk20.set(reinterpret_cast<const FieldVec4A&>(g_light_list->unk310));
-        unk30.set(field->unkc0);
+        start_ambient.set(reinterpret_cast<const FieldVec4A&>(g_light_list->ambient));
+        start_colour.set(field->color_modulation);
     }
 
-    unk64 = 0;
+    elapsed = 0;
 }
 
 /**
- * @brief Script command: find or create the script's key-0x39 object, then start it with the next word and the
- * argument count.
- * @param script Script context.
+ * @brief Script command: tint the map toward a colour over a duration, reusing the script's tint if it has one.
+ * @param count Argument count (unused).
  * @return 1.
  */
-extern "C" s32 func_001FBEE0(FieldClass151D40* script)
+s32 FieldDisplayScript::tint_map(u32 count)
 {
-    FieldClass150BF0* object = static_cast<FieldClass150BF0*>(func_00217A90(script, 0x39));
+    FieldMapTint* object = static_cast<FieldMapTint*>(find_attached_object(this, MAP_TINT_KEY));
 
     if (!object)
     {
-        object = new FieldClass150BF0;
-        static_cast<FieldClass1502A0&>(*script).append_node(object, -1);
+        object = new FieldMapTint;
+        static_cast<FieldUpdateList&>(*this).append_node(object, -1);
     }
 
-    func_001FBD40(object, script->current[0], script->current[1]);
+    object->start_tint(current[0], current[1]);
     return 1;
 }
-
-/** Partial view of the context's sound list: the word at 0x20 is nonzero while it holds nodes. */
-struct FieldSoundList58
-{
-    u8 unk00[0x20];
-    void* unk20;
-};
-
-extern "C" void func_0027B6D0(FieldSoundList58* object);
-
-/** Partial view of the field script context (FieldClass1516A0) holding the player state saved at a scene change. */
-struct FieldScriptContext5E0
-{
-    u8 unk00[0x5E0];
-    FieldVec4A unk5e0;
-    FieldVec4A unk5f0;
-    float unk600;
-};
-
-extern "C" void func_00209EB0(FieldClass1514D0* object, FieldVec4A rotation);
-
-extern "C" void func_0025D400(ResidentContext08* manager, FieldResourceLoadTask* request, FieldVec4A* position, char* name,
-                              float value);
 
 /**
  * @brief Advance the scene-change callback: wait for the loader (replacing it after 120 stalled frames), let the
  *        sound list and sound system settle, start the scene load, then restore the camera heading, save the player's
  *        position for the script context and release the callback.
- * @param callback Scene-change callback.
  */
-extern "C" void func_001FC020(FieldClass150C10* callback)
+void FieldMapChange::update_map_change()
 {
-    FieldClass152430* player = static_cast<FieldClass152430*>(g_field_context_ref->context->unk18);
+    FieldActor* player = g_field_context_ref->context->player;
 
-    switch (callback->unk48)
+    switch (step)
     {
     case 0:
-        callback->unk48 = 1;
+        step = 1;
     case 1:
     {
-        FieldResourceLoadTask* loader;
+        FieldResourceLoadTask* request_loader;
 
-        if (!callback->unk49_1 && callback->unk40 && (loader = callback->unk40->loader) && !loader->request_state)
+        if (!unload_player && change_request && (request_loader = change_request->loader) && !request_loader->request_state)
         {
-            callback->unk44++;
+            stall_frames++;
 
-            if (callback->unk44 > 120)
+            if (stall_frames > 120)
             {
-                player = static_cast<FieldClass152430*>(g_field_context_ref->context->unk18);
+                player = g_field_context_ref->context->player;
 
-                if (player->unk144)
+                if (player->motion_track)
                 {
-                    player->unk144->func_002DDA70();
+                    player->motion_track->clear();
                 }
 
-                player->func_00204E40(0);
-                player->func_00228DD0();
+                player->unload(0);
+                player->stop_motion();
 
-                if (g_field_context_ref->context->unk2c)
+                if (g_field_context_ref->context->archives)
                 {
-                    func_00201FF0(g_field_context_ref->context->unk2c, 0);
+                    g_field_context_ref->context->archives->destroy_listed(0);
                 }
 
-                loader->request_removal();
-                callback->unk40->loader = static_cast<FieldContextResourceLoader*>(func_00258C90(g_field_context_ref->context->unk08, callback->unk1c, 0, 1));
-                callback->unk44 = 0;
-                callback->unk49_1 = 1;
+                request_loader->request_removal();
+                change_request->loader =
+                    static_cast<FieldContextResourceLoader*>(start_field_transition(g_field_context_ref->context->loader, map_index, 0, 1));
+                stall_frames = 0;
+                unload_player = 1;
                 break;
             }
         }
 
-        if (!callback->unk49_0)
+        if (!request_done)
         {
             break;
         }
 
-        callback->unk48 = 2;
+        step = 2;
     }
     case 2:
-        if (reinterpret_cast<FieldSoundList58*>(g_field_context_ref->context->unk58)->unk20)
+        if (g_field_context_ref->context->sounds->node_count)
         {
-            func_0027B6D0(reinterpret_cast<FieldSoundList58*>(g_field_context_ref->context->unk58));
+            g_field_context_ref->context->sounds->stop_sounds();
             break;
         }
 
-        callback->unk48 = 3;
+        step = 3;
     case 3:
     {
         ResidentSound* sound = g_sound;
@@ -1526,278 +1339,274 @@ extern "C" void func_001FC020(FieldClass150C10* callback)
             break;
         }
 
-        callback->unk48 = 4;
+        step = 4;
     }
     case 4:
-        func_0025D400(g_field_context_ref->context->unk08, callback->unk38, &callback->unk20, callback->unk08[0] == 0 ? (char*)0 : callback->unk08, callback->unk34);
-        callback->unk48 = 5;
+        g_field_context_ref->context->loader
+            ->start_scene(loader, &position, camera_name[0] == 0 ? (char*)0 : camera_name, start_heading);
+        step = 5;
         break;
     case 5:
-        if (g_field_context_ref->context->unk08->unk60 & 1)
+        if (g_field_context_ref->context->loader->is_loading)
         {
             break;
         }
 
-        callback->unk48 = 6;
+        step = 6;
     case 6:
     {
-        callback->unk38->request_removal();
-        FieldClass152410* owner = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
+        loader->request_removal();
+        FieldCamera* owner = g_field_context_ref->context->camera;
 
-        if (!(callback->unk30 < 0.0f))
+        if (!(heading < 0.0f))
         {
-            FieldVec4A rotation(0.0f, TWO_PI * callback->unk30 / 360.0f, 0.0f, 1.0f);
-            func_00209EB0(&owner->unk30, rotation);
+            FieldVec4A rotation(0.0f, TWO_PI * heading / 360.0f, 0.0f, 1.0f);
+            owner->motion.set_rotation(rotation);
         }
 
         g_field_context_ref->context->update_callback = 0;
-        float height = owner->unk30.unk140.y - owner->unk30.unk130;
-        FieldScriptContext5E0* script = reinterpret_cast<FieldScriptContext5E0*>(g_field_context_ref->context->unk38);
-        script->unk5e0 = player->unk20;
-        script->unk5f0 = player->unk30;
-        script->unk600 = height;
-        g_field_context_ref->context->unkde_1 = 0;
-        callback->func_001FC370();
+        float camera_heading = owner->motion.rotation.y - owner->motion.heading;
+        FieldDisplayScript* script = g_field_context_ref->context->script;
+        script->return_position = player->position;
+        script->return_rotation = player->rotation;
+        script->return_camera_heading = camera_heading;
+        g_field_context_ref->context->is_suspended = 0;
+        release_map_change();
     }
     }
 }
 
-extern "C" void func_001FC370(void* object)
+/** @brief Free the map change through the Lib heap. */
+void FieldMapChange::release_map_change()
 {
-    func_004DB570(object);
+    lib_free(this);
 }
 
-extern "C" void func_001FC390(void* object, void* other)
+/**
+ * @brief Release the player's attached models, then unload it as a character.
+ * @param mode Unload mode.
+ */
+void FieldPlayerActor::unload(s32 mode)
 {
-    func_00222840(object, other);
-    func_00238530(object, other);
+    release_attached_models(mode);
+    FieldCharacterActor::unload(mode);
 }
 
-extern "C" void func_001FC3D0(FieldLatePointer40* object, FieldLatePointer40* target)
+/**
+ * @brief Take the loader the change request finished with and hand it the change mode.
+ * @param arg Loader of the finished change request.
+ */
+void FieldMapChange::on_notify(void* arg)
 {
-    object->unk49_0 = 1;
-    object->unk38 = target;
-    object->unk38->unk40 = object->unk3C;
-    object->unk40 = 0;
+    request_done = 1;
+    loader = static_cast<FieldContextResourceLoader*>(arg);
+    loader->load_options = mode;
+    change_request = 0;
 }
 
-extern "C" const char D_31A810[];
-
-extern "C" void func_00226110(FieldClass152410* owner, s32 flag);
+extern const char D_31A810[];
 
 /** @brief Clear the retained resource selection and reset the loader. */
 inline FieldContextResourceLoader::FieldContextResourceLoader()
 {
     resource_index = 0;
-    unk40 = 0;
+    load_options = 0;
     load_kind = 1;
     reset_requests();
 }
 
 /**
- * @brief Set up a field update callback.
- * @param callback Callback to set up.
- * @param kind Callback kind.
- * @param position Centre position.
- * @param range Range.
- * @param angle Angle in radians.
- * @param mode Mode bits.
- * @param extra Extra argument words, or null.
- * @param flag Context flag 2 at offset 0xDD.
+ * @brief Start changing the map: queue the change request, release the field's objects, sounds and requests unless
+ * the mode keeps them, and suspend the field until the new map starts.
+ * @param map_index Resource index of the map to load.
+ * @param position Player start position.
+ * @param heading Camera heading in degrees once the map starts, or negative to keep it.
+ * @param start_heading Player heading passed to FieldLoader::start_scene.
+ * @param mode Mode bits; 0x8000 keeps the field's objects and loader storage.
+ * @param camera_name Name of the map's camera, 16 characters, or null for "Camera01".
+ * @param after_movie Nonzero when a movie just finished.
  */
-extern "C" void func_001FC400(FieldClass150C10* callback, s32 kind, const FieldVec4B* position, float range, float angle,
-                              u32 mode, const void* extra, u32 flag)
+void FieldMapChange::start_map_change(s32 map_index, const FieldVec4B* position, float heading, float start_heading,
+                                             u32 mode, const void* camera_name, u32 after_movie)
 {
-    callback->unk1c = kind;
-    callback->unk20 = *reinterpret_cast<const FieldVec4A*>(position);
-    callback->unk30 = range;
-    callback->unk34 = angle;
-    callback->unk49_0 = 0;
-    callback->unk3c = mode;
-    callback->unk44 = 0;
+    this->map_index = map_index;
+    this->position = *reinterpret_cast<const FieldVec4A*>(position);
+    this->heading = heading;
+    this->start_heading = start_heading;
+    request_done = 0;
+    this->mode = mode;
+    stall_frames = 0;
 
-    if (extra)
+    if (camera_name)
     {
-        strncpy_guess(callback->unk08, static_cast<const char*>(extra), 0x10);
+        strncpy(this->camera_name, static_cast<const char*>(camera_name), 0x10);
     }
     else
     {
-        strcpy_guess(callback->unk08, D_31A810);
+        strcpy(this->camera_name, D_31A810);
     }
 
-    if (flag)
+    if (after_movie)
     {
-        callback->unk49_2 = 0;
+        keep_resources = 0;
     }
     else
     {
-        callback->unk49_2 = (mode & 0xFF0000) != 0;
+        keep_resources = (mode & 0xFF0000) != 0;
     }
 
-    FieldClass1530A0* change = new FieldClass1530A0(kind, (callback->unk49_2 ? 8 : 0) | ((!(callback->unk3c & 0x8000) ? 2 : 0) | (!flag ? 4 : 0)));
-    callback->unk40 = change;
+    FieldChangeRequest* change =
+        new FieldChangeRequest(map_index, (keep_resources ? 8 : 0) | ((!(this->mode & 0x8000) ? 2 : 0) | (!after_movie ? 4 : 0)));
+    change_request = change;
 
-    if (flag)
+    if (after_movie)
     {
-        callback->unk49_1 = 1;
+        unload_player = 1;
     }
     else if (change->loader)
     {
-        callback->unk49_1 = change->loader->load_auxiliary;
+        unload_player = change->loader->load_auxiliary;
     }
     else
     {
-        callback->unk49_1 = 0;
+        unload_player = 0;
     }
 
-    change->unk18 = callback;
+    change->done_callback = this;
     g_update_list->append_node(change, -1);
 
-    if (!(callback->unk3c & 0x8000))
+    if (!(this->mode & 0x8000))
     {
-        func_001DEF00(reinterpret_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04));
-        func_001DEF70(reinterpret_cast<FieldClass150060*>(g_field_context_ref->context->unk04), 1);
-        static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->func_001DD730();
+        g_field_context_ref->context->object_manager->release_character_shadows();
+        g_field_context_ref->context->object_manager->list_head()->release_objects(1);
+        g_field_context_ref->context->effects->release_nodes();
     }
 
-    g_field_context_ref->context->unkde_1 = 1;
+    g_field_context_ref->context->is_suspended = 1;
 
-    if (callback->unk49_2)
+    if (keep_resources)
     {
         FieldContextResourceLoader* loader = new FieldContextResourceLoader;
-        loader->resource_index = callback->unk1c;
+        loader->resource_index = this->map_index;
         loader->request_state = 5;
         change->loader = loader;
     }
 
-    FieldHeldObject20* held = D_001B645C;
+    FieldSharedCameraImage* held = g_shared_camera_image;
 
     if (held)
     {
         lib_object_detach_owner(held);
-        reinterpret_cast<FieldListObject*>(held)->func_001DD7B0();
+        reinterpret_cast<FieldListObject*>(held)->release();
     }
 
-    D_001B645C = 0;
+    g_shared_camera_image = 0;
     FieldLoaderStorage* storage =
         reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 6));
 
-    if (!(callback->unk3c & 0x8000))
+    if (!(this->mode & 0x8000))
     {
-        memset_guess(storage->commands, 0, sizeof(storage->commands));
-        memset_guess(storage->positions, 0, sizeof(storage->positions));
+        memset(storage->commands, 0, sizeof(storage->commands));
+        memset(storage->positions, 0, sizeof(storage->positions));
         storage->position_count = 0;
         storage->command_count = 0;
-        storage->unk17e4 = 0;
-        storage->buffer.func_003F5AC0();
+        storage->battle_result = 0;
+        storage->battle_setup.reset();
         storage->state = 5;
-        func_00226110(static_cast<FieldClass152410*>(g_field_context_ref->context->unk14), 0);
-        g_field_context_ref->context->unk4c->func_001DD730();
+        g_field_context_ref->context->camera->reset_to_default(0);
+        g_field_context_ref->context->controllers->release_nodes();
     }
     else
     {
         storage->state = 2;
     }
 
-    func_0027B6D0(reinterpret_cast<FieldSoundList58*>(g_field_context_ref->context->unk58));
-    reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->clear_field_requests(-1, 1);
-    static_cast<FieldClass152430*>(g_field_context_ref->context->unk18)->func_00204370(0, 1);
-    func_00258860(reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08), callback->unk49_2, 0);
+    g_field_context_ref->context->sounds->stop_sounds();
+    g_field_context_ref->context->script->stop_voices(-1, 1);
+    g_field_context_ref->context->player->set_visible(0, 1);
+    release_resource_buffers(g_field_context_ref->context->loader, keep_resources, 0);
 
-    if (g_field_context_ref->context->unk64)
+    if (g_field_context_ref->context->item_panel)
     {
-        reinterpret_cast<FieldClass15B0E0*>(g_field_context_ref->context->unk64)->func_002D2170();
+        g_field_context_ref->context->item_panel->release_retained_objects();
     }
 
-    if (g_field_context_ref->context->unk08->unke0)
+    if (g_field_context_ref->context->loader->map_window)
     {
-        func_0024E7C0(reinterpret_cast<FieldOwner24E860*>(g_field_context_ref->context->unk08->unke0));
+        g_field_context_ref->context->loader->map_window->release_texts();
     }
 
-    func_001FEDF0(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38));
+    release_script_label(g_field_context_ref->context->script);
 
-    if (!(callback->unk3c & 0x8000))
+    if (!(this->mode & 0x8000))
     {
-        reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->func_00217AD0(0, 0, 0);
+        g_field_context_ref->context->script->load_script(0, 0, 0);
     }
 
-    FieldClass152430* player = static_cast<FieldClass152430*>(g_field_context_ref->context->unk18);
+    FieldActor* player = g_field_context_ref->context->player;
 
-    if (callback->unk49_1)
+    if (unload_player)
     {
-        if (player->unk144)
+        if (player->motion_track)
         {
-            player->unk144->func_002DDA70();
+            player->motion_track->clear();
         }
 
-        player->func_00204E40(0);
+        player->unload(0);
     }
 
-    player->func_00228DD0();
-}
-
-extern "C" void func_001FC900(FieldLateLarge* object)
-{
-    func_00217AD0(object);
-    FieldLateVec4 first;
-    first.words[0] = 0;
-    first.words[1] = 0;
-    first.words[2] = 0;
-    first.words[3] = 0;
-    object->unk5E0.qword = first.qword;
-    FieldLateVec4 second;
-    second.words[0] = 0;
-    second.words[1] = 0;
-    second.words[2] = 0;
-    second.words[3] = 0;
-    object->unk5F0.qword = second.qword;
-    object->unk600 = 0;
-    object->unk5D8 = 0;
-    object->unk604_0 = 0;
-    func_001FEDF0(reinterpret_cast<FieldClass1516A0*>(object));
-}
-
-extern "C" void func_001FC980(FieldHeldObject20* object)
-{
-    func_0027E7D0(object);
-    object->unk250 = 0;
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    player->stop_motion();
 }
 
 /**
- * @brief Reset request slots, counts, and auxiliary-file settings.
- * Existing buffer addresses are cleared without freeing their storage.
- * @param object Context loader view containing the allocated request slots.
+ * @brief Load script data as FieldScript::load_script does, then clear the saved player state and the script label.
+ * @param data Script data.
+ * @param fallback_resources Resource data loaded when the script data has none.
+ * @param keep_state Nonzero keeps the instruction index, the delay and the stack.
  */
-extern "C" void field_reset_context_resource_requests(FieldLateRecords* object)
+void FieldDisplayScript::load_script(void* data, void* fallback_resources, s32 keep_state)
 {
-    if (object->records != 0)
+    FieldScript::load_script(data, fallback_resources, keep_state);
+    return_position = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    return_rotation = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    return_camera_heading = 0.0f;
+    event_call_flags = 0;
+    rising_message_open = 0;
+    release_script_label(this);
+}
+
+/** @brief Destroy the image object, then detach this object and queue it for release. */
+void FieldSharedCameraImage::release()
+{
+    release_held_object();
+    users = 0;
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
+
+/**
+ * @brief Reset the request slots and counts as the scene loader does, then the preload area, start delay and
+ *        auxiliary-file settings. Buffer addresses are cleared without freeing their storage.
+ */
+void FieldContextResourceLoader::reset_requests()
+{
+    if (requests != 0)
     {
-        for (int i = 0; i < object->count; i++)
+        for (s32 i = 0; i < request_capacity; i++)
         {
-            FieldLateRecord20* record = &object->records[i];
-            record->unk0C = -1;
-            record->unk04 = 0;
-            record->unk10 = 0;
-            record->unk16_0 = 0;
-            record->unk16_1 = 1;
-            record->unk08_0 = 0;
-            record->unk16_2 = 0;
-            record->unk14 = 0;
-            record->unk15 = 0;
+            requests[i].reset_request();
         }
     }
 
-    object->unk20 = 0;
-    object->unk2F = 0;
-    object->unk2D = 0;
-    object->unk2E = 0;
-    object->unk38 = 0;
-    object->unk2F = 1;
-    object->unk45_0 = 0;
-    object->unk3C = 10;
-    object->unk44 = 0;
+    completion_callback = 0;
+    keep_buffer = 0;
+    request_count = 0;
+    current_request = 0;
+    preload_area = 0;
+    keep_buffer = 1;
+    load_auxiliary = 0;
+    start_delay = 10;
+    auxiliary_policy = 0;
 }
 
 /** @brief Initialize the inherited resource loader. */
@@ -1805,121 +1614,140 @@ FieldHeapSceneResourceLoader::FieldHeapSceneResourceLoader()
 {
 }
 
-extern "C" s32 func_001FCBD0(FieldScriptCursorU32* cursor)
+/**
+ * @brief Script command: show a script text as the map window's caption.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_map_caption(u32 count)
 {
-    FieldOwner24E860* target = ((FieldContext08E0*)g_field_context_ref->context->unk08)->target;
+    FieldMapWindow* map = g_field_context_ref->context->loader->map_window;
 
-    if (target == 0)
+    if (map == 0)
     {
         return 1;
     }
 
-    func_0024E860(target, *cursor->current);
+    map->set_caption(*current);
     return 1;
 }
 
-extern "C" s32 func_001FCC20(FieldScriptCursorF14* cursor)
+/**
+ * @brief Script command: wait while one of the current map's animations plays.
+ * @param count Argument count (unused).
+ * @return Zero while the animation plays, otherwise one.
+ */
+s32 FieldDisplayScript::wait_for_map_animation(u32 count)
 {
-    if (field_context_test_entry_flag(g_field_context_ref->context->unk08->current_object, *cursor->current))
+    if (static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object)->is_animation_playing(*current))
     {
-        cursor->value = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
     return 1;
 }
 
-extern "C" s32 func_001FCC80(FieldScriptCursorU32* cursor)
-{
-    u32* arg = cursor->current;
-    cursor->current = arg + 1;
-    u32 key = *arg;
-    field_context_apply_entry_value(g_field_context_ref->context->unk08->current_object, key, *cursor->current);
-    return 1;
-}
-
 /**
- * @brief Pass the next script word and the following script byte to the current object's callback.
- * @param cursor Script cursor.
+ * @brief Script command: start one of the current map's animations.
+ * @param count Argument count (unused).
  * @return Always 1.
  */
-extern "C" s32 func_001FCCD0(FieldScriptCursorU32* cursor)
+s32 FieldDisplayScript::play_map_animation(u32 count)
 {
-    FieldCallbackState* object = reinterpret_cast<FieldCallbackState*>(g_field_context_ref->context->unk08->current_object);
-    u32 context = *cursor->current++;
-    func_0020BDD0(object, reinterpret_cast<void*>(context), *reinterpret_cast<u8*>(cursor->current));
-    return 1;
-}
-
-extern "C" s32 func_001FCD20(FieldScriptCursorU16* cursor)
-{
-    func_0026FF10(g_field_context_ref->context->unk08->current_object, *cursor->current);
+    const u32* arg = current;
+    current = arg + 1;
+    u32 key = *arg;
+    static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object)->start_animation(key, *current);
     return 1;
 }
 
 /**
- * @brief Script command: add a shape entry to the current object's shape list unless one of the kind exists,
- * waiting until the object is ready.
- * @param cursor Script cursor; reads the kind, the flags word, the scale, the position, the extent and a 16-byte
- * transform name.
+ * @brief Script command: set or clear a flag of the current map's shapes.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_map_shape_flag(u32 count)
+{
+    FieldShapedObject* object = static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object);
+    s32 id = *current++;
+    set_shape_record_flag(object, id, *(const u8*)current);
+    return 1;
+}
+
+/**
+ * @brief Script command: remove a shape from the current map.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::remove_map_shape(u32 count)
+{
+    remove_shape_by_key(static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object), *(const u16*)current);
+    return 1;
+}
+
+/**
+ * @brief Script command: add a shape to the current map unless it has one with the key, waiting until the map is
+ * ready.
+ * @param count Argument count (unused).
  * @return 1 once handled, or 0 to retry next frame.
  */
-extern "C" s32 func_001FCD60(FieldScriptCursorF14* cursor)
+s32 FieldDisplayScript::add_map_shape(u32 count)
 {
-    FieldClass150F90* object = g_field_context_ref->context->unk08->current_object;
+    FieldObject* object = g_field_context_ref->context->loader->current_object;
 
-    if (!object->func_00204420())
+    if (!object->is_active())
     {
-        cursor->value = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
-    FieldClass151640* shapes = reinterpret_cast<FieldRoot26FF70*>(object)->unkA8;
+    FieldMapShapeChannel* shapes = static_cast<FieldMapShapeChannel*>(static_cast<FieldMapObject*>(object)->shape_channel);
 
     if (!shapes)
     {
-        cursor->value = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
-    u16 kind = *reinterpret_cast<u16*>(cursor->current++);
+    u16 key = *(const u16*)current++;
 
-    if (func_0020CB20(reinterpret_cast<FieldCbOwner*>(shapes), kind))
+    if (has_shape_entry_with_id(shapes, key))
     {
         return 1;
     }
 
-    FieldClass151620* entry = new FieldClass151620;
-    entry->record.unk0c.unk02 = kind;
-    FieldShapeOwner18* shape = &entry->shape;
-    FieldShapeRecord20* record = &entry->record;
+    FieldShapeEntry* entry = new FieldShapeEntry;
+    entry->record.info.id = key;
+    FieldShapeDescriptor* shape = &entry->shape;
+    FieldShapeRecord* record = &entry->record;
     FieldShapeLabel* label = &entry->label;
-    FieldShapeRecordInfo* info = &record->unk0c;
-    info->unk00_0_3 = *cursor->current;
-    info->unk00_5 = 1;
+    FieldShapeRecordInfo* info = &record->info;
+    info->shape_type = *current;
+    info->is_last = 1;
     info->unk00_6 = 1;
-    info->unk00_4 = 0;
-    shape->unk0e = 0;
-    shape->unk0b = *cursor->current >> 8;
-    shape->unk08[0] = *cursor->current >> 16;
-    shape->unk08[1] = *cursor->current >> 16;
-    shape->unk0a = 0x60;
-    cursor->current++;
-    label->unk00 = *reinterpret_cast<float*>(cursor->current++);
+    info->every_third_frame = 0;
+    shape->record_index = 0;
+    shape->kind = *current >> 8;
+    shape->shape_masks[0] = *current >> 16;
+    shape->shape_masks[1] = *current >> 16;
+    shape->flags = 0x60;
+    current++;
+    label->unk00 = *(const float*)current++;
 
     FieldVec4A position;
-    position.x = *reinterpret_cast<s32*>(cursor->current++);
-    position.y = *reinterpret_cast<s32*>(cursor->current++);
-    position.z = *reinterpret_cast<s32*>(cursor->current++);
+    position.x = *(const s32*)current++;
+    position.y = *(const s32*)current++;
+    position.z = *(const s32*)current++;
     position.w = 1.0f;
 
     FieldVec4A extent;
     FieldVec4A length;
-    extent.x = *cursor->current++;
-    extent.y = *cursor->current++;
-    extent.z = *cursor->current++;
+    extent.x = *current++;
+    extent.y = *current++;
+    extent.z = *current++;
 
-    switch (info->unk00_0_3)
+    switch (info->shape_type)
     {
     case 0:
         vu0_length_xyz(&length, &extent);
@@ -1930,230 +1758,226 @@ extern "C" s32 func_001FCD60(FieldScriptCursorF14* cursor)
         break;
     }
 
-    record->unk10 = position;
-    record->unk00 = extent.x;
-    record->unk04 = extent.y;
-    record->unk08 = extent.z;
-    // TODO: Same FieldVec4B copy as the FieldClass151620 constructor.
-    reinterpret_cast<FieldVec4B&>(shape->unk10) = position;
-    strncpy_guess(label->name, reinterpret_cast<const char*>(cursor->current), 0x10);
+    record->centre = position;
+    record->half_x = extent.x;
+    record->half_y = extent.y;
+    record->half_z = extent.z;
+    // TODO: Same FieldVec4B copy as the FieldShapeEntry constructor.
+    reinterpret_cast<FieldVec4B&>(shape->bounding_sphere) = position;
+    strncpy(label->name, reinterpret_cast<const char*>(current), 0x10);
     label->name[0x10] = 0;
-    func_0020CA10(entry, reinterpret_cast<const char*>(cursor->current));
-    shape->unk00 = 0;
-    func_0020E0D0(shapes, entry);
+    bind_entry_transform(entry, reinterpret_cast<const char*>(current));
+    shape->children = 0;
+    add_shape_entry(shapes, entry);
     return 1;
 }
 
-/** Argument words of the script command that starts a field update callback. */
+/** Argument words of the script command that changes the map. */
 struct FieldCallbackArguments
 {
-    s32 kind;
+    s32 map_index;
     u32 mode;
     s32 x;
     s32 y;
     s32 z;
-    s32 range;
-    s32 angle;
-    u8 extra[4];
+    s32 camera_heading;
+    s32 start_degrees;
+    u8 camera_name[4];
 };
 
 /**
- * @brief Script command: start a field update callback at a position, with an optional angle in degrees and extra
- * words, and clear context flag 2 at offset 0xDD.
- * @param object Script object; its argument words are at offset 0x548.
+ * @brief Script command: change to another map with the player at a position, with an optional camera heading, scene
+ * angle in degrees and camera name, and clear the context's movie-finished flag.
  * @param count Number of argument words.
  * @return Always 1.
  */
-extern "C" s32 func_001FD180(FieldScriptObject151D40* object, u32 count)
+s32 FieldDisplayScript::change_map(u32 count)
 {
-    FieldClass150C10* callback = new FieldClass150C10;
-    const FieldCallbackArguments* arguments = reinterpret_cast<const FieldCallbackArguments*>(object->unk548);
-    s32 kind = arguments->kind;
+    FieldMapChange* callback = new FieldMapChange;
+    const FieldCallbackArguments* arguments = reinterpret_cast<const FieldCallbackArguments*>(current);
+    s32 map_index = arguments->map_index;
     u32 mode = arguments->mode >> 8;
     FieldVec4B position(arguments->x, arguments->y, arguments->z, 1.0f);
-    float range = arguments->range;
-    float angle = range;
-    const void* extra = 0;
+    float heading = arguments->camera_heading;
+    float start_heading = heading;
+    const void* camera_name = 0;
 
     if (count > 6)
     {
-        s32 degrees = reinterpret_cast<const FieldCallbackArguments*>(object->unk548)->angle;
+        s32 degrees = reinterpret_cast<const FieldCallbackArguments*>(current)->start_degrees;
 
         if (degrees < 0)
         {
-            angle = range;
+            start_heading = heading;
         }
         else
         {
-            angle = TWO_PI * degrees / 360.0f;
+            start_heading = TWO_PI * degrees / 360.0f;
         }
 
         if (count > 7)
         {
-            extra = reinterpret_cast<const FieldCallbackArguments*>(object->unk548)->extra;
+            camera_name = reinterpret_cast<const FieldCallbackArguments*>(current)->camera_name;
         }
     }
 
-    func_001FC400(callback, kind, &position, range, angle, mode, extra, g_field_context_ref->context->unkdd.unk2);
+    callback->start_map_change(map_index, &position, heading, start_heading, mode, camera_name,
+                                    g_field_context_ref->context->state_flags.movie_finished);
     field_set_update_callback(g_field_context_ref->context, callback);
-    g_field_context_ref->context->unkdd.unk2 = 0;
-    object->unk14 = 1.0f;
+    g_field_context_ref->context->state_flags.movie_finished = 0;
+    delay = 1.0f;
     return 1;
 }
 
-extern "C" s32 func_001FD340(void* object)
+/**
+ * @brief Stop the script's camera shake, if it has one.
+ * @param count Argument count (unused).
+ * @return One.
+ */
+s32 FieldDisplayScript::stop_camera_shake(u32 count)
 {
-    FieldClass1507A0* target = func_00217A90(static_cast<FieldClass151D40*>(object), 5);
+    FieldScriptAttachment* shake = find_attached_object(this, 5);
 
-    if (target)
+    if (shake)
     {
-        lib_object_detach_owner(target);
-        target->func_001DD7B0();
+        lib_object_detach_owner(shake);
+        shake->release();
     }
 
     return 1;
 }
 
-extern "C" s32 func_001FD390(FieldLateFloatArgs* object, u32 count)
+/**
+ * @brief Start a camera shake from the script's arguments: strength and duration, then optionally the ramp duration
+ *        and a raw float speed (zero and one when left out).
+ * @param count Number of arguments.
+ * @return One.
+ */
+s32 FieldDisplayScript::shake_camera(u32 count)
 {
-    float w = 1.0f;
-    float z = 0.0f;
-    u32* first = object->args;
-    object->args = first + 1;
-    float x = (float)*first;
-    u32* second = object->args;
-    object->args = second + 1;
-    float y = (float)*second;
+    float speed = 1.0f;
+    float ramp_duration = 0.0f;
+    const u32* first = current;
+    current = first + 1;
+    float strength = (float)*first;
+    const u32* second = current;
+    current = second + 1;
+    float duration = (float)*second;
 
     if (count > 2)
     {
-        u32* third = object->args;
-        object->args = third + 1;
-        z = (float)*third;
+        const u32* third = current;
+        current = third + 1;
+        ramp_duration = (float)*third;
 
         if (count > 3)
         {
-            w = *(float*)object->args;
+            speed = *(const float*)current;
         }
     }
 
-    func_0020F050(object, count, x, y, z, w);
+    start_camera_shake(this, strength, duration, ramp_duration, speed);
     return 1;
 }
 
 /** @brief Destroy the effect and its Lib bases. */
-FieldClass1507E0::~FieldClass1507E0()
+FieldFadingCylinderField::~FieldFadingCylinderField()
 {
 }
 
-/** @brief Update the effect, then advance the fade on unk270 and remove the effect when it ends. */
-void FieldClass1507E0::update()
+/** @brief Update the effect, then fade its minimum push out and remove it when the fade ends. */
+void FieldFadingCylinderField::update()
 {
-    LibClass172C60::update();
-    float value = unk270;
+    LibCylinderField::update();
+    float value = min_push;
 
-    if (field_update_timed_value(&fade, &value))
+    if (fade.update(&value))
     {
-        field_request_object_slot_removal(g_field_context_ref->context->object_slots, this);
+        g_field_context_ref->context->object_slots->request_object_slot_removal(this);
     }
     else
     {
-        unk270 = value;
+        min_push = value;
     }
 }
 
 /** @brief Destroy the effect and its Lib bases. */
-FieldClass150870::~FieldClass150870()
+FieldFadingRadialField::~FieldFadingRadialField()
 {
 }
 
-/** @brief Update the effect, then advance the fade on unk220 and remove the effect when it ends. */
-void FieldClass150870::update()
+/** @brief Update the effect, then fade its push out and remove it when the fade ends. */
+void FieldFadingRadialField::update()
 {
-    LibClass172B40::update();
-    float value = unk220;
+    LibRadialField::update();
+    float value = min_push;
 
-    if (field_update_timed_value(&fade, &value))
+    if (fade.update(&value))
     {
-        field_request_object_slot_removal(g_field_context_ref->context->object_slots, this);
+        g_field_context_ref->context->object_slots->request_object_slot_removal(this);
     }
     else
     {
-        unk220 = value;
+        min_push = value;
     }
 }
 
 /** @brief Destroy the effect and its Lib bases. */
-FieldClass150900::~FieldClass150900()
+FieldFadingDirectionalField::~FieldFadingDirectionalField()
 {
 }
 
-/** @brief Update the effect, then advance the fade on unk220 and remove the effect when it ends. */
-void FieldClass150900::update()
+/** @brief Update the effect, then fade its push out and remove it when the fade ends. */
+void FieldFadingDirectionalField::update()
 {
-    LibClass172CF0::update();
-    float value = unk220;
+    LibDirectionalField::update();
+    float value = min_push;
 
-    if (field_update_timed_value(&fade, &value))
+    if (fade.update(&value))
     {
-        field_request_object_slot_removal(g_field_context_ref->context->object_slots, this);
+        g_field_context_ref->context->object_slots->request_object_slot_removal(this);
     }
     else
     {
-        unk220 = value;
+        min_push = value;
     }
 }
 
-extern "C" void func_001FD780(FieldLateDeleting* object)
+/** @brief Release the occluder: drop its renderer occluder, detach it and delete it. */
+void FieldOccluder::release()
 {
-    func_002D47A0(object);
-    lib_object_detach_owner(object);
-
-    if (object)
-    {
-        object->unk00(1);
-    }
+    release_renderer_occluder();
+    lib_object_detach_owner(this);
+    delete this;
 }
 
 /** @brief Destroy the object. */
-FieldClass150A20::~FieldClass150A20()
+FieldOccluder::~FieldOccluder()
 {
 }
-
-struct FieldContextDE
-{
-    u8 pad[0xDE];
-    u8 unkde_0_4 : 5;
-    u8 unkde_5 : 1;
-    u8 unkde_6_7 : 2;
-};
-
-struct FieldContextBit4
-{
-    u8 pad[0xDE];
-    u8 unkde_0_3 : 4;
-    u8 unkde_4 : 1;
-    u8 unkde_5_7 : 3;
-};
 
 // TODO: The game calls the grandparent shape's inline destructor out of line here, which only an inline depth of
 // one reproduces; I don't know what the original did here.
 #pragma push
 #pragma inline_depth(1)
-FieldClass150A40::~FieldClass150A40()
+FieldDelayedCapsule::~FieldDelayedCapsule()
 {
 }
 #pragma pop
 
-void FieldClass150A40::update()
+void FieldDelayedCapsule::update()
 {
     if (elapsed())
     {
-        LibClass172FC0::update();
+        LibCapsuleShape::update();
     }
 }
 
-s32 func_001FD950(void)
+/**
+ * @brief Report the list kind of a capsule shape.
+ * @return Four.
+ */
+s32 capsule_shape_list_kind(void)
 {
     return 4;
 }
@@ -2162,20 +1986,24 @@ s32 func_001FD950(void)
 // one reproduces; I don't know what the original did here.
 #pragma push
 #pragma inline_depth(1)
-FieldClass150AD0::~FieldClass150AD0()
+FieldDelayedRect::~FieldDelayedRect()
 {
 }
 #pragma pop
 
-void FieldClass150AD0::update()
+void FieldDelayedRect::update()
 {
     if (elapsed())
     {
-        LibClass172D80::update();
+        LibRectCollider::update();
     }
 }
 
-s32 func_001FDA50(void)
+/**
+ * @brief Report the list kind of a box or plane shape.
+ * @return Four.
+ */
+s32 box_shape_list_kind(void)
 {
     return 4;
 }
@@ -2184,221 +2012,244 @@ s32 func_001FDA50(void)
 // one reproduces; I don't know what the original did here.
 #pragma push
 #pragma inline_depth(1)
-FieldClass150B60::~FieldClass150B60()
+FieldDelayedPlane::~FieldDelayedPlane()
 {
 }
 #pragma pop
 
-void FieldClass150B60::update()
+void FieldDelayedPlane::update()
 {
     if (elapsed())
     {
-        LibClass172EA0::update();
+        LibPlaneCollider::update();
     }
 }
 
-/** Display callback at vtable D_150C30, held in the field context's slot 0x5C. */
-class FieldClass150C30 : public FieldClass1DD400
+/**
+ * Callback with vtable D_150C30 in main data, kept as the field context's transition_callback: when the timed field
+ * transition ends it runs a script packet.
+ */
+class FieldTransitionPacket : public FieldCallback
 {
 public:
     static void* operator new(u32 size);
 
-    FieldClass150C30()
+    FieldTransitionPacket()
     {
         offset = 0;
     }
 
     /**
-     * @brief Pass the stored offset and packet word to the field display.
+     * @brief Run the stored packet in the field script.
      * @param arg Unused.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
     u32 unk04;
     u32 offset;
     u32 packet;
 };
 
-FieldClass150BF0::~FieldClass150BF0()
+FieldMapTint::~FieldMapTint()
 {
 }
 
 /**
- * @brief Apply and store the script setting for each listed object with type bit 0x40000.
- * @param cursor Script operands.
+ * @brief Script command: show or hide every save point.
+ * @param count Argument count (unused).
  * @return Always one.
  */
-extern "C" s32 func_001FDBF0(FieldScriptCursorU32* cursor)
+s32 FieldDisplayScript::show_save_points(u32 count)
 {
-    FieldClass150060* head = (FieldClass150060*)g_field_context_ref->context->unk04;
-    FieldClass150060* current = head;
+    FieldListLinks* head = g_field_context_ref->context->object_manager->list_head();
+    FieldListLinks* current = head;
 
     while (true)
     {
-        current = current->unk08;
+        current = current->next;
 
         if (head == current)
         {
             break;
         }
 
-        FieldClass150F90* object = static_cast<FieldClass150F90*>(current);
+        FieldObject* object = static_cast<FieldObject*>(current);
 
-        if (object->unk78 & 0x40000)
+        if (object->type_flags & FIELD_TYPE_PROXIMITY_ACTOR)
         {
-            object->func_00204370((*cursor->current & 1) != 0, 1);
+            object->set_visible((*this->current & 1) != 0, 1);
         }
     }
 
     return 1;
 }
 
-s32 func_001FDC90(FieldScriptCursorU32* object)
+/**
+ * @brief Script command: allow the action prompt (bit 0 of the operand set) or block it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::enable_action_prompt(u32 count)
 {
-    bool low_bit = (*object->current & 1) != 0;
-    ((FieldContextBit4*)g_field_context_ref->context)->unkde_4 = !low_bit;
-    return 1;
-}
-
-s32 func_001FDCD0(FieldScriptCursorU32* object)
-{
-    u32 second;
-    u32* words = object->current;
-    second = words[1];
-    u32 first = words[0];
-    ResidentContextObject52* target = g_field_context_ref->context->unk44;
-    target->unk40 = first;
-    target->unk3c = second;
-    return 1;
-}
-
-s32 func_001FDD00(FieldScriptCursorU32* object)
-{
-    u32 second;
-    u32* words = object->current;
-    second = words[1];
-    ResidentContextObject52* target = g_field_context_ref->context->unk44;
-    u32 first = words[0];
-    target->unk38 = first;
-    target->unk34 = second;
+    bool enabled = (*current & 1) != 0;
+    g_field_context_ref->context->action_prompt_disabled = !enabled;
     return 1;
 }
 
 /**
- * @brief Replace the field context's display callback with one for the next two script words.
- * @param cursor Script cursor holding the packet word and offset.
+ * @brief Script command: set the packet the script runs once the field menu has closed.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_menu_close_packet(u32 count)
+{
+    u32 offset;
+    const u32* words = current;
+    offset = words[1];
+    u32 packet = words[0];
+    FieldMenuCamera* menu = g_field_context_ref->context->menu_camera;
+    menu->close_packet = packet;
+    menu->close_packet_offset = offset;
+    return 1;
+}
+
+/**
+ * @brief Script command: set the packet the script runs when the menu button opens the field menu.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_menu_open_packet(u32 count)
+{
+    u32 offset;
+    const u32* words = current;
+    offset = words[1];
+    FieldMenuCamera* menu = g_field_context_ref->context->menu_camera;
+    u32 packet = words[0];
+    menu->open_packet = packet;
+    menu->open_packet_offset = offset;
+    return 1;
+}
+
+/**
+ * @brief Script command: set the packet the script runs when the timed field transition ends.
+ * @param count Argument count (unused).
  * @return Always one.
  */
-extern "C" s32 func_001FDD30(FieldScriptCursorU32* cursor)
+s32 FieldDisplayScript::set_transition_packet(u32 count)
 {
-    FieldClass150C30* callback = new FieldClass150C30;
+    FieldTransitionPacket* callback = new FieldTransitionPacket;
 
     if (callback == 0)
     {
         return 1;
     }
 
-    u32 packet = *cursor->current++;
-    callback->offset = *cursor->current;
+    u32 packet = *current++;
+    callback->offset = *current;
     callback->packet = packet;
     ResidentContext* context = g_field_context_ref->context;
-    ::operator delete(context->unk5c);
-    context->unk5c = 0;
-    g_field_context_ref->context->unk5c = callback;
+    ::operator delete(context->transition_callback);
+    context->transition_callback = 0;
+    g_field_context_ref->context->transition_callback = callback;
     return 1;
 }
 
 /**
  * @brief Open the event-skip window when the player may act and event skipping is enabled.
- * @param object Script object; its wait time is set.
+ * @param count Argument count (unused).
  * @return Zero while the player may not act, otherwise one.
  */
-extern "C" s32 func_001FDDE0(FieldClass1516A0* object)
+s32 FieldDisplayScript::open_event_skip_window(u32 count)
 {
-    if (!static_cast<FieldClass152350*>(g_field_context_ref->context->unk18)->func_00204420())
+    if (!g_field_context_ref->context->player->is_active())
     {
-        object->number = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
     if (!((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->event_skip)
     {
-        object->unk424 = 0;
+        result = 0;
     }
     else
     {
-        object->unk5d4 = new (0) FieldClass157160;
-        g_update_list->append_node(object->unk5d4, -1);
-        object->number = 10.0f;
+        event_skip_prompt = new (0) FieldEventSkipPrompt;
+        g_update_list->append_node(event_skip_prompt, -1);
+        delay = 10.0f;
     }
 
     return 1;
 }
 
 /**
- * @brief Set the field focus's two positive limits from the next two script floats.
- * @param object Receiver containing the current script argument pointer.
+ * @brief Script command: set the player's walk and run scales, leaving either alone unless positive.
+ * @param count Argument count (unused).
  * @return Always 1.
  */
-extern "C" s32 func_001FDEC0(FieldScriptCursorF32* object)
+s32 FieldDisplayScript::set_player_move_scales(u32 count)
 {
-    float first = *object->current++;
-    float second = *object->current;
-    FieldClass152350* focus = static_cast<FieldClass152350*>(g_field_context_ref->context->unk18);
+    float walk_scale = *(const float*)current++;
+    float run_scale = *(const float*)current;
+    FieldPlayerActor* player = g_field_context_ref->context->player;
 
-    if (first > 0.0f)
+    if (walk_scale > 0.0f)
     {
-        focus->unk630 = first;
+        player->walk_scale = walk_scale;
     }
 
-    if (second > 0.0f)
+    if (run_scale > 0.0f)
     {
-        focus->unk634 = second;
+        player->run_scale = run_scale;
     }
 
     return 1;
 }
 
 /**
- * @brief Start a FieldClass155540 loader and register it for updates once it starts.
- * @param object Script cursor; its wait time is set.
+ * @brief Script command: start a 50-tick timed field transition without its effect, and wait a frame.
+ * @param count Argument count (unused).
  * @return Always one.
  */
-extern "C" s32 func_001FDF20(FieldScriptCursorU32* object)
+s32 FieldDisplayScript::run_timed_transition(u32 count)
 {
-    FieldClass155540* loader = new (0) FieldClass155540;
+    FieldReturnTransition* transition = new (0) FieldReturnTransition;
 
-    if (func_00278760(loader, 0, 0, 0, 50.0f))
+    if (start_timed_transition(transition, 0, 0, 0, 50.0f))
     {
-        g_update_list->append_node(loader, -1);
+        g_update_list->append_node(transition, -1);
     }
 
-    object->unk14 = 1.0f;
+    delay = 1.0f;
     return 1;
 }
 
+/** Resource of the save point add_save_point places. */
+enum
+{
+    SAVE_POINT_RESOURCE = 0xF80C
+};
+
 /**
- * @brief Create a FieldClass15B130 actor at the given position and rotation.
- * @param cursor Script cursor: three position floats, four rotation floats and, with eight operands, flags.
- * @param count Number of operands supplied.
+ * @brief Script command: place a save point at a position and rotation.
+ * @param count Number of operands; an eighth one holds flags, bit 0 setting draw flag 0x1000 on its scene entries.
  * @return Always 1.
  */
-extern "C" s32 func_001FE010(FieldScriptCursorU32* cursor, u32 count)
+s32 FieldDisplayScript::add_save_point(u32 count)
 {
-    FieldClass15B130* actor = new FieldClass15B130;
+    FieldSavePoint* actor = new FieldSavePoint;
 
     if (actor == 0)
     {
         return 1;
     }
 
-    actor->unk70 = 0x7FFFFFFF;
-    actor->unk74 = 0xF80C;
-    actor->unk3ac = 0xF80C;
-    actor->unk3b0 = 0xF80C;
-    actor->unk204 |= 8;
+    actor->object_id = 0x7FFFFFFF;
+    actor->resource_key = SAVE_POINT_RESOURCE;
+    actor->motion_set = SAVE_POINT_RESOURCE;
+    actor->shared_motion_set = SAVE_POINT_RESOURCE;
+    actor->actor_flags |= ACTOR_FLAG_NO_COLLISION;
 
-    if (!actor->func_00204A10(0xF80C))
+    if (!actor->load_resource(SAVE_POINT_RESOURCE))
     {
         return 1;
     }
@@ -2406,231 +2257,249 @@ extern "C" s32 func_001FE010(FieldScriptCursorU32* cursor, u32 count)
     FieldVec4A position;
     FieldVec4A rotation;
     u32 flags = 0;
-    position.x = *(float*)cursor->current++;
-    position.y = *(float*)cursor->current++;
-    position.z = *(float*)cursor->current++;
-    rotation.x = *(float*)cursor->current++;
-    rotation.y = *(float*)cursor->current++;
-    rotation.z = *(float*)cursor->current++;
-    rotation.w = *(float*)cursor->current++;
+    position.x = *(float*)current++;
+    position.y = *(float*)current++;
+    position.z = *(float*)current++;
+    rotation.x = *(float*)current++;
+    rotation.y = *(float*)current++;
+    rotation.z = *(float*)current++;
+    rotation.w = *(float*)current++;
 
     if (count > 7)
     {
-        flags = *cursor->current++;
+        flags = *current++;
     }
 
-    actor->func_00205710(&position);
-    actor->unk30 = rotation;
+    actor->set_position(&position);
+    actor->rotation = rotation;
 
     if (flags & 1)
     {
-        func_00203E20(reinterpret_cast<FieldItemOwner*>(actor), true);
+        actor->force_model_draw_bucket(true);
     }
     else
     {
-        func_00203E20(reinterpret_cast<FieldItemOwner*>(actor), false);
+        actor->force_model_draw_bucket(false);
     }
 
-    ((LibUpdateList*)g_field_context_ref->context->unk04)->append_node(actor, -1);
-    return 1;
-}
-
-s32 func_001FE230(FieldScriptCursorU32* object)
-{
-    ((FieldContextDE*)g_field_context_ref->context)->unkde_5 = *object->current != 0;
+    g_field_context_ref->context->object_manager->append_node(actor, LibUpdateList::DEFAULT_NODE_KIND);
     return 1;
 }
 
 /**
- * @brief Move the camera to the next two script words, at an optional speed.
- * @param object Receiver containing the script argument pointer and wait time.
- * @param count Argument count; a third argument replaces the default speed of 20.
+ * @brief Script command: set the context's script map flag from the operand. Nothing in the field reads it; a
+ *        retained map keeps it and a fresh map load clears it.
+ * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 func_001FE270(FieldScriptCursorU32* object, u32 count)
+s32 FieldDisplayScript::set_script_map_flag(u32 count)
 {
-    u32 first = *object->current++;
-    u32 second = *object->current++;
-    float speed = 20.0f;
+    g_field_context_ref->context->script_map_flag = *current != 0;
+    return 1;
+}
+
+/**
+ * @brief Script command: open a field menu, and wait a frame.
+ * @param count Argument count; a third argument replaces the default fade time of 20.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::open_menu(u32 count)
+{
+    u32 menu = *current++;
+    u32 argument = *current++;
+    float fade_duration = 20.0f;
 
     if (count > 2)
     {
-        speed = (float)*(s32*)object->current;
+        fade_duration = (float)*(s32*)current;
     }
 
-    func_00254230(g_field_context_ref->context->unk44, first, second, speed);
-    object->unk14 = 1.0f;
+    open_field_menu(g_field_context_ref->context->menu_camera, menu, argument, fade_duration);
+    delay = 1.0f;
     return 1;
 }
 
 /**
  * @brief Set the display blend alpha from the current script float.
- * @param object Receiver containing the current script argument pointer.
+ * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 func_001FE2F0(FieldScriptCursorF32* object)
+s32 FieldDisplayScript::set_blend_alpha(u32 count)
 {
-    field_set_display_blend(g_field_context_ref->context, *object->current);
+    field_set_display_blend(g_field_context_ref->context, *(const float*)current);
     return 1;
 }
 
 /**
  * @brief Set the field time scale from the current script float and reapply the time step.
- * @param object Receiver containing the current script argument pointer.
+ * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 func_001FE320(FieldScriptCursorF32* object)
+s32 FieldDisplayScript::set_time_scale(u32 count)
 {
-    g_field_context_ref->context->time_scale = *object->current;
+    g_field_context_ref->context->time_scale = *(const float*)current;
     field_update_time_step(g_field_context_ref->context, 0.0f);
     return 1;
 }
 
 /**
- * @brief Set the camera's first flag bit from the current script word.
- * @param object Receiver containing the current script word pointer.
+ * @brief Script command: stop the menu button opening the field menu (bit 0 of the operand set), or allow it again.
+ * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 func_001FE360(FieldScriptCursorU32* object)
+s32 FieldDisplayScript::lock_menu(u32 count)
 {
-    ResidentContextObject52* camera = g_field_context_ref->context->unk44;
-    s32 low_bit = (*object->current & 1) != 0;
-    camera->unk51_0 = low_bit ? 1 : 0;
+    FieldMenuCamera* menu = g_field_context_ref->context->menu_camera;
+    s32 locked = (*current & 1) != 0;
+    menu->menu_locked = locked ? 1 : 0;
     return 1;
 }
 
 /**
- * @brief Create a named actor unless the actor it replaces is still fading out.
- * @param cursor Script cursor: key, heading (degrees) and name id, two words, a position, a word and the flags, then
- *        an optional word when flag bit 3 is set.
- * @return Zero while the previous actor is waiting, otherwise one.
+ * @brief Script command: place a treasure chest, unless a chest of the same model is still waiting to activate.
+ * @param count Argument count (unused).
+ * @return Zero while the previous chest is waiting, otherwise one.
  */
-extern "C" s32 func_001FE3A0(FieldScriptCursorU32* cursor)
+s32 FieldDisplayScript::add_treasure_chest(u32 count)
 {
-    u32 key = *cursor->current++;
-    s32 name = ((*cursor->current >> 16) & 0xFF) + 0xF800;
-    FieldClass150F90* previous = (FieldClass150F90*)func_001DDF50((FieldFlaggedListObject*)g_field_context_ref->context->unk04, name);
+    u32 key = *current++;
+    s32 resource = ((*current >> 16) & 0xFF) + 0xF800;
+    FieldObject* previous = g_field_context_ref->context->object_manager->find_loaded_object_by_resource(resource);
 
-    if (previous && !(previous->unk90 <= 0.0f))
+    if (previous && !(previous->activation_delay <= 0.0f))
     {
-        cursor->unk14 = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
-    FieldClass1539D0* actor = new FieldClass1539D0;
-    float heading = 6.2831855f * ((float)*(s16*)cursor->current++ / 360.0f);
-    u32 first = *cursor->current++;
-    s32 second = *cursor->current++;
+    FieldTreasureChest* actor = new FieldTreasureChest;
+    float heading = 6.2831855f * ((float)*(s16*)current++ / 360.0f);
+    u32 reward = *current++;
+    s32 opened_flag = *current++;
     FieldVec4A position;
-    position.x = (float)(s32)*cursor->current++;
-    position.y = (float)(s32)*cursor->current++;
-    position.z = (float)(s32)*cursor->current++;
-    u32 third = *cursor->current++;
-    u32 flags = *cursor->current++;
-    u32 extra = 0;
+    position.x = (float)(s32)*current++;
+    position.y = (float)(s32)*current++;
+    position.z = (float)(s32)*current++;
+    u32 message_key = *current++;
+    u32 flags = *current++;
+    u32 script_argument = 0;
 
     if (flags & 8)
     {
-        extra = *cursor->current;
+        script_argument = *current;
     }
 
-    actor->unk5a8 = first;
-    actor->unk5b4 = third;
-    actor->unk5b8 = second;
-    actor->unk5ac = flags;
-    actor->unk5b0 = extra;
-    actor->unk70 = key;
+    actor->reward = reward;
+    actor->message_key = message_key;
+    actor->opened_flag = opened_flag;
+    actor->chest_flags = flags;
+    actor->script_argument = script_argument;
+    actor->object_id = key;
 
-    if (!actor->func_00204A10(name))
+    if (!actor->load_resource(resource))
     {
         delete actor;
-        cursor->unk14 = 1.0f;
+        delay = 1.0f;
         return 1;
     }
 
-    actor->func_00205710(&position);
-    func_00227610(actor, heading, 0.0f);
+    actor->set_position(&position);
+    update_heading(actor, heading, 0.0f);
 
-    if (!func_002CAE30())
+    if (!create_singleton_effects())
     {
-        cursor->unk14 = 1.0f;
+        delay = 1.0f;
         return 1;
     }
 
-    ((LibUpdateList*)g_field_context_ref->context->unk04)->append_node(actor, -1);
+    g_field_context_ref->context->object_manager->append_node(actor, LibUpdateList::DEFAULT_NODE_KIND);
     return 1;
 }
 
 /** @brief Release the update-list helper and the held pair, then destroy the actor. */
-inline FieldClass153400::~FieldClass153400()
+inline FieldNamedActor::~FieldNamedActor()
 {
-    if (unk588 != 0)
+    if (lighting_task != 0)
     {
-        lib_object_detach_owner(unk588);
-        unk588->func_001DD7B0();
-        unk588 = 0;
+        lib_object_detach_owner(lighting_task);
+        lighting_task->release();
+        lighting_task = 0;
     }
 
-    if (unk448 != 0)
+    if (shape_root != 0)
     {
-        func_0024A8A0(this, static_cast<FieldPairAt08*>(unk448), unk58e, unk58f);
+        restore_shape_masks(this, shape_root, saved_shape_mask_0, saved_shape_mask_1);
     }
 }
 
-/**
- * @brief Detach the object and add it to the resident release queue.
- * @param object Object to release.
- */
-extern "C" void func_001FE7A0(void* object)
+/** @brief Detach the object and add it to the resident release queue. */
+void FieldLightingTask::release()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /** @brief Destroy the named actor. */
-FieldClass1539D0::~FieldClass1539D0()
+FieldTreasureChest::~FieldTreasureChest()
 {
 }
 
 /**
- * @brief Start pad vibration from the script operands.
- * @param cursor Script cursor holding the motor word, the duration and an optional ramp duration.
+ * @brief Script command: vibrate the pad.
  * @param count Argument count; a third argument sets the ramp duration.
  * @return Always one.
  */
-extern "C" s32 func_001FE8B0(FieldScriptCursorU32* cursor, u32 count)
+s32 FieldDisplayScript::vibrate_pad(u32 count)
 {
-    bool small_motor = *(u8*)cursor->current != 0;
-    u8 large_motor = *cursor->current++ >> 8;
-    float duration = *(s32*)cursor->current++;
+    bool small_motor = *(u8*)current != 0;
+    u8 large_motor = *current++ >> 8;
+    float duration = *(s32*)current++;
     float ramp = 0.0f;
 
     if (count > 2)
     {
-        ramp = *cursor->current;
+        ramp = *current;
     }
 
-    func_0020F110((ResidentContextObject38*)cursor, small_motor, large_motor, duration, ramp);
+    start_vibration(this, small_motor, large_motor, duration, ramp);
     return 1;
 }
 
-s32 func_001FE950(u8* object, s32 has_index)
+/**
+ * @brief Script command: wait while a screen transition runs.
+ * @param has_index Nonzero when the command has an operand: the effect slot, or -1 for the texture transition.
+ * @param count Argument count.
+ * @return Zero while the transition runs, otherwise one.
+ */
+s32 FieldDisplayScript::wait_for_transition(u32 count)
 {
     s32 index = 0;
-    if (has_index) index = **(s32**)(object + 0x548);
 
-    if (index == -1) {
-        if (*(u32*)(object + 0x5C4)) {
-            *(float*)(object + 0x14) = 1.0f;
+    if (count)
+    {
+        index = *current;
+    }
+
+    if (index == -1)
+    {
+        if (texture_transition)
+        {
+            delay = 1.0f;
             return 0;
         }
-    } else {
-        void** items = (void**)(object + 0x5A4);
-        void* item = items[index];
-        if (!item) return 1;
+    }
+    else
+    {
+        FieldColorTransition* transition = effects.transitions[index];
 
-        if (func_0022A160(item)) {
-            *(float*)(object + 0x14) = 1.0f;
+        if (!transition)
+        {
+            return 1;
+        }
+
+        if (is_transition_running(transition))
+        {
+            delay = 1.0f;
             return 0;
         }
     }
@@ -2640,26 +2509,25 @@ s32 func_001FE950(u8* object, s32 has_index)
 
 /**
  * @brief Start a screen transition from the script operands.
- * @param script Script receiver.
  * @param count Argument count; a fifth and sixth argument set the last two transition values.
  * @return Always one.
  */
-extern "C" s32 func_001FE9F0(FieldClass1516A0* script, u32 count)
+s32 FieldDisplayScript::start_transition(u32 count)
 {
     float y = 0.0f;
     float z = y;
-    u32 first = *script->current++;
-    u32 second = *script->current++;
-    float x = *script->current++;
-    u32 word = *script->current;
+    u32 first = *current++;
+    u32 second = *current++;
+    float x = *current++;
+    u32 word = *current;
     s8 mode = word & 0xFF;
     s32 fifth = (s8)((word >> 8) & 0xFF);
     u32 kind = (word >> 16) & 0xFF;
-    u32 sixth = (*script->current++ >> 24) & 0xFF;
+    u32 sixth = (*current++ >> 24) & 0xFF;
 
     if (count > 4)
     {
-        const float* extra = (const float*)script->current;
+        const float* extra = (const float*)current;
 
         for (u32 i = 4; i < count; i++)
         {
@@ -2676,11 +2544,11 @@ extern "C" s32 func_001FE9F0(FieldClass1516A0* script, u32 count)
         }
     }
 
-    func_0020F230(script, kind, first, second, mode, fifth, sixth, x, y, z);
+    start_screen_transition(this, kind, first, second, mode, fifth, sixth, x, y, z);
 
     if (mode == 3)
     {
-        script->number = 8.0f;
+        delay = 8.0f;
     }
 
     return 1;
@@ -2691,15 +2559,15 @@ extern "C" s32 func_001FE9F0(FieldClass1516A0* script, u32 count)
  * @param offset Display offset.
  * @param packet Packet word: mode in bits 0-7, kind in bits 8-15, object key in bits 16-31.
  */
-void FieldClass1516A0::func_0021DC60(u32 offset, u32 packet)
+void FieldDisplayScript::select_packet(u32 offset, u32 packet)
 {
     switch ((packet >> 8) & 0xFF)
     {
     case 2:
         u32 key = (packet >> 16) & 0xFFFF;
 
-        if (func_001DEE30((FieldFlaggedListObject*)g_field_context_ref->context->unk04,
-                          key == 0xFFFF ? (unk420 >> 16) & 0xFFFF : key, 2) == 0)
+        if (g_field_context_ref->context->object_manager
+                ->find_object_by_id(key == 0xFFFF ? (active_packet >> 16) & 0xFFFF : key, 2) == 0)
         {
             return;
         }
@@ -2707,166 +2575,173 @@ void FieldClass1516A0::func_0021DC60(u32 offset, u32 packet)
 
     if ((packet & 0xFF) == 3)
     {
-        unk5d8 |= 1;
+        event_call_flags |= 1;
     }
 
-    FieldClass151D40::func_0021DC60(offset, packet);
+    FieldScript::select_packet(offset, packet);
 }
 
 /**
  * @brief Return from a script call; leaving a mode-3 call refreshes the caller's object and the focus.
- * @param script Script receiver.
  * @param count Number of command operand words.
  * @return The base command's result.
  */
-extern "C" u8 func_001FEC10(FieldClass1516A0* script, u32 count)
+s32 FieldDisplayScript::pop_call_frame(u32 count)
 {
-    u32 call = script->unk420;
-    u8 result = func_0021DE70((FieldScriptObject151D40*)script, count);
+    u32 call = active_packet;
+    s32 result = (u8)FieldScript::pop_call_frame(count);
 
-    if ((call & 0xFF) == 3 && (u8)script->unk420 != 3)
+    if ((call & 0xFF) == 3 && (u8)active_packet != 3)
     {
-        script->unk5d8 &= ~1;
-        FieldClass152430* object = (FieldClass152430*)func_001DEE30(
-            (FieldFlaggedListObject*)g_field_context_ref->context->unk04, (call >> 16) & 0xFFFF, 2);
+        event_call_flags &= ~1;
+        FieldActor* object =
+            static_cast<FieldActor*>(g_field_context_ref->context->object_manager->find_object_by_id((call >> 16) & 0xFFFF, 2));
 
         if (object != 0)
         {
-            object->func_001FED00();
+            object->end_event();
         }
 
-        static_cast<FieldClass152430*>(g_field_context_ref->context->unk18)->func_001FED00();
+        g_field_context_ref->context->player->end_event();
     }
 
     return result;
 }
 
-void func_001FECE0(u8* object)
+/** @brief End the player's event: clear ACTOR_FLAG_IN_EVENT. */
+void FieldPlayerActor::end_event()
 {
-    *(u32*)(object + 0x204) &= ~0x40u;
+    actor_flags &= ~0x40u;
 }
 
-/** @brief Clear bit 0x40 of the flags at 0x204. */
-void FieldClass152430::func_001FED00()
+/** @brief End the actor's event: clear ACTOR_FLAG_IN_EVENT. */
+void FieldActor::end_event()
 {
-    unk204 &= ~0x40u;
+    actor_flags &= ~0x40u;
 }
 
 /**
- * @brief Pass the callback's offset and packet word to the field display.
+ * @brief Run the stored packet in the field script.
  * @param arg Unused.
  */
-void FieldClass150C30::func_001DDB30(void* arg)
+void FieldTransitionPacket::on_notify(void* arg)
 {
-    reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->func_0021DC60(offset, packet);
+    g_field_context_ref->context->script->select_packet(offset, packet);
 }
 
 /**
- * @brief Move the camera to mode 12 at speed 8.
- * @param object Script command receiver; unused.
+ * @brief Script command: open the item creation menu.
+ * @param count Argument count (unused).
  * @return Always 1.
  */
-extern "C" s32 func_001FED60(FieldScriptCursorU32* object)
+s32 FieldDisplayScript::open_item_creation_menu(u32 count)
 {
-    func_00254230(g_field_context_ref->context->unk44, 12, 0, 8.0f);
+    open_field_menu(g_field_context_ref->context->menu_camera, FIELD_MENU_ITEM_CREATION, 0, 8.0f);
     return 1;
 }
 
 /**
- * @brief Move the camera to mode 11 with the current script word, at speed 8.
- * @param object Receiver containing the script argument pointer and wait time.
+ * @brief Script command: open the shop menu for the shop the operand names, and wait a frame.
+ * @param count Argument count (unused).
  * @return Always 1.
  */
-extern "C" s32 func_001FEDA0(FieldScriptCursorU32* object)
+s32 FieldDisplayScript::open_shop_menu(u32 count)
 {
-    func_00254230(g_field_context_ref->context->unk44, 11, *object->current, 8.0f);
-    object->unk14 = 1.0f;
+    open_field_menu(g_field_context_ref->context->menu_camera, FIELD_MENU_SHOP, *current, 8.0f);
+    delay = 1.0f;
     return 1;
 }
 
 /**
- * @brief Release the field object's Lib container.
- * @param owner Field object owning the container.
+ * @brief Destroy the script's label, if it has one.
+ * @param owner Field script.
  */
-void func_001FEDF0(FieldClass1516A0* owner)
+void release_script_label(FieldDisplayScript* owner)
 {
-    if (owner->unk5c8 != 0)
+    if (owner->label != 0)
     {
-        owner->unk5c8->destroy();
-        owner->unk5c8 = 0;
+        owner->label->destroy();
+        owner->label = 0;
     }
 }
 
 /**
  * @brief Replace the script's fade label with a new one showing a text of the script's text slot.
  * @param object Script; the next two words are the style (corner bits, then the frame color) and the text key.
+ * @param count Argument count (unused).
  * @return Always 1.
  */
-// TODO: The game calls LibClass1746D0's constructor out of line here but inlines its members' constructors in
+// TODO: The game calls LibFadeLabel's constructor out of line here but inlines its members' constructors in
 // that copy, which only comes out with the depth held to one level.
 #pragma push
 #pragma inline_depth(1)
-extern "C" s32 func_001FEE30(FieldClass1516A0* object)
+s32 FieldDisplayScript::show_script_label(u32 count)
 {
-    u32 style = *object->current++;
-    u32 key = *object->current;
+    u32 style = *current++;
+    u32 key = *current;
 
-    if (object->unk550 == 0)
+    if (resource_slot == 0)
     {
         return 1;
     }
 
-    if (object->unk5c8 != 0)
+    if (label != 0)
     {
-        object->unk5c8->destroy();
-        object->unk5c8 = 0;
+        label->destroy();
+        label = 0;
     }
 
-    object->unk5c8 = new (0) FieldClass150C40;
-    static_cast<LibClass1746D0*>(object->unk5c8)->init(style & 0xFF, (style >> 8) & 0xFF, object->unk550, key);
-    lib_queue_display_object(g_field_runtime, object->unk5c8);
+    label = new (0) FieldScriptLabel;
+    static_cast<LibFadeLabel*>(label)->init(style & 0xFF, (style >> 8) & 0xFF, resource_slot, key);
+    lib_queue_display_object(g_field_runtime, label);
     return 1;
 }
 #pragma pop
 
-inline LibClass174790::~LibClass174790()
+inline LibGrowQuadWidget::~LibGrowQuadWidget()
 {
 }
 
 /**
  * @brief Run the base message-window command unless message windows are blocked.
- * @param script Script receiver.
  * @param count Number of command operand words.
  * @return 1 while blocked, otherwise the base command's result.
  */
-extern "C" s32 func_001FF0D0(FieldClass151D40* script, u32 count)
+s32 FieldDisplayScript::show_message(u32 count)
 {
-    if (g_field_context_ref->context->unkdf_2)
+    if (g_field_context_ref->context->movie_skipped)
     {
         return 1;
     }
 
-    return script->FieldClass151D40::func_slot394(count);
+    return FieldScript::show_message(count);
 }
 
-void func_001FF110(u8* object)
+// TODO: This is this overlay's own copy of LibCallbackTransform's default slot, used only by the vtables in main
+// data. Defining it as a member here would make this unit emit LibCallbackTransform's vtables.
+
+/**
+ * @brief Draw the transform in its default bucket.
+ * @param transform Transform to update.
+ */
+void callback_transform_set_default_draw_bucket(LibCallbackTransform* transform)
 {
-    object[0x60] = object[0xA8];
+    transform->draw_bucket = transform->default_draw_bucket;
 }
 
 // TODO: Lib keeps this destructor out of line; this unit inlines it into the field label's destructor.
 /** @brief Destroy the text, the frame and the container. */
-inline LibClass1746D0::~LibClass1746D0()
+inline LibFadeLabel::~LibFadeLabel()
 {
 }
 
 /** @brief Clear the field script's pointer to this label. */
-FieldClass150C40::~FieldClass150C40()
+FieldScriptLabel::~FieldScriptLabel()
 {
-    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+    FieldDisplayScript* script = g_field_context_ref->context->script;
 
     if (script != 0)
     {
-        script->unk5c8 = 0;
+        script->label = 0;
     }
 }

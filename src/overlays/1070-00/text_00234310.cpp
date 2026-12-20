@@ -2,35 +2,35 @@
 #include "overlays/1070-00/text_00234310.h"
 #include "overlays/1070-00/text_00284BF0.h"
 
-extern "C" void func_494D80(void* object);
+void func_494D80(void* object);
 
-extern "C" u8 D_178C60[];
-extern "C" u8 D_1799E0[];
+extern u8 D_178C60[];
+extern u8 D_1799E0[];
 
-extern "C" void func_00234930(void* object);
+void func_00234930(void* object);
 
-extern "C" FieldContextRef* D_001B64B0;
-extern "C" void* D_001B6620;
+extern FieldContextRef* D_001B64B0;
+extern void* D_001B6620;
 
-extern "C" void func_002CE4F0(FieldContext* context, float value);
+void func_002CE4F0(FieldContext* context, float value);
 
-extern "C" void func_4D7EB0(void* object);
+void func_4D7EB0(void* object);
 
-extern "C" void func_00203B90(void* object);
+void func_00203B90(void* object);
 
-extern "C" void func_002656C0(void* object);
+void func_002656C0(void* object);
 
-extern "C" void func_002CE6C0(void* context, float value);
+void func_002CE6C0(void* context, float value);
 
-extern "C" u32 func_00248B10(void* object, u32 first, u32 second);
+u32 func_00248B10(void* object, u32 first, u32 second);
 
-extern "C" void func_001E30E0(void* object, float value, s32 first, s32 second);
+void func_001E30E0(void* object, float value, s32 first, s32 second);
 
-extern "C" void func_121E80(void* owner, void* object);
+void func_121E80(void* owner, void* object);
 
-extern "C" void func_123020(void* owner, void* object);
+void func_123020(void* owner, void* object);
 
-extern "C" void func_42C4B0(void* object);
+void func_42C4B0(void* object);
 
 /** Partial receiver with a float pointer at offset 0x540. */
 struct FieldFloatSource540
@@ -134,9 +134,9 @@ struct FieldWordState250
     u32 unk250;
 };
 
-extern "C" void func_4967C0(void);
+void func_4967C0(void);
 
-extern "C" void func_4EABF0(void);
+void func_4EABF0(void);
 
 /** Minimal observed prefix containing three independent flags at offset 0x1059. */
 struct FieldByteFlags1059
@@ -204,7 +204,7 @@ struct FieldWordWrite424
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00234310);
 
 /** Initialize the receiver, then process it through the shared owner. */
-extern "C" void func_002343C0(void* object)
+void func_002343C0(void* object)
 {
     func_4D7EB0(object);
     func_121E80(D_001B6620, object);
@@ -285,7 +285,7 @@ void func_00236500(void* receiver)
 }
 
 /** Initialize the receiver, then process it through the shared owner. */
-extern "C" void func_00236540(void* object)
+void func_00236540(void* object)
 {
     func_4D7EB0(object);
     func_121E80(D_001B6620, object);
@@ -330,7 +330,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_002376
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00237800);
 
 /** Initialize the receiver, then process it through the shared owner. */
-extern "C" void func_002378C0(void* object)
+void func_002378C0(void* object)
 {
     func_4D7EB0(object);
     func_121E80(D_001B6620, object);
@@ -353,27 +353,27 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00237B
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00237C40);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00237D00);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", reset_objects__16FieldClass154E90Fv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00237D60);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", clear_objects__16FieldClass154E90Fv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00237DC0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", release_objects__16FieldClass154E90Fv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00237E40);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", enable_objects__16FieldClass154E90Fi);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00237EB0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", find_object__16FieldClass154E90FUiP16FieldClass154EF0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00237F00);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00237F70);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", has_set_bits__16FieldClass154EF0Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00237FF0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00238110);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00238210);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", __dt__11FieldEffectFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_002382B0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", __ct__11FieldEffectFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00238380);
 
@@ -416,7 +416,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_002388
  * @param object Receiver whose cursor points to the source pair.
  * @return One after updating the shared state.
  */
-extern "C" s32 func_00238930(const FieldSourcePair540* object)
+s32 func_00238930(const FieldSourcePair540* object)
 {
     u32 first = object->unk540[0];
     u32 second = object->unk540[1];
@@ -431,7 +431,7 @@ extern "C" s32 func_00238930(const FieldSourcePair540* object)
  * @param object Receiver whose cursor points to the source pair.
  * @return One after updating the shared state.
  */
-extern "C" s32 func_00238960(const FieldSourcePair540* object)
+s32 func_00238960(const FieldSourcePair540* object)
 {
     u32 first = object->unk540[0];
     u32 second = object->unk540[1];
@@ -570,7 +570,7 @@ struct FieldCallbackValues08
  * @brief Dispatch two receiver values through the shared field callback.
  * @param object Receiver containing the two values at offsets 0x08 and 0x0C.
  */
-extern "C" void func_00239840(const FieldCallbackValues08* object)
+void func_00239840(const FieldCallbackValues08* object)
 {
     FieldCallbackContext38* context =
         (FieldCallbackContext38*)D_001B64B0->context;
@@ -608,7 +608,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00239D
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00239E30);
 
-extern "C" void* func_00239E90(void* object)
+void* func_00239E90(void* object)
 {
     func_494D80(object);
     *(void**)object = D_178C60;
@@ -617,7 +617,7 @@ extern "C" void* func_00239E90(void* object)
     return object;
 }
 
-extern "C" void* func_00239ED0(void* object)
+void* func_00239ED0(void* object)
 {
     func_494D80(object);
     *(void**)object = D_1799E0;
@@ -805,7 +805,7 @@ void func_0023C5D0(void)
  * @brief Clear the context's observed receiver pointer when it matches object.
  * @param object Receiver to compare with the pointer at context offset 0x5B8.
  */
-extern "C" void func_0023C5F0(void* object)
+void func_0023C5F0(void* object)
 {
     FieldContext38* state = D_001B64B0->context->unk38;
 
@@ -855,7 +855,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023D5
  * @brief Set the receiver flag and forward its optional adjusted pointer.
  * @param object Receiver containing the flag and helper owner fields.
  */
-extern "C" void func_0023D5F0(FieldOptionalOwnerC4* object)
+void func_0023D5F0(FieldOptionalOwnerC4* object)
 {
     object->unk64 = 1;
     void* adjusted = object;
@@ -1002,7 +1002,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_002434
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00243550);
 
 /** Initialize the receiver, then process it through the shared owner. */
-extern "C" void func_002435F0(void* object)
+void func_002435F0(void* object)
 {
     func_4D7EB0(object);
     func_121E80(D_001B6620, object);
@@ -1080,7 +1080,7 @@ s32 func_00243BA0(void* object)
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00243BB0);
 
 /** Initialize the receiver, then process it through the shared owner. */
-extern "C" void func_00243C40(void* object)
+void func_00243C40(void* object)
 {
     func_4D7EB0(object);
     func_121E80(D_001B6620, object);

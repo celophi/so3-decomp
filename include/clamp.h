@@ -7,7 +7,7 @@
  * @brief Clamp value to [low, high] without branching.
  *
  * Shared by every clamp I've found so far, so it's written once here. Values
- * stored with a bias add it before the call and remove it after.
+ * stored with a bias go through clamp_biased instead.
  * @param value Value to clamp.
  * @param low Lowest allowed value.
  * @param high Highest allowed value.
@@ -45,6 +45,23 @@ static inline s32 clamp_low(s32 value, s32 low)
 static inline s32 clamp_high(s32 value, s32 high)
 {
     return ee_movz(value, high, value <= high);
+}
+
+#define CLAMP_BIAS 40597
+
+/**
+ * @brief Clamp value to [0, high] the way the game clamps its stored counts (Fol, item counts): add CLAMP_BIAS,
+ * clamp, then remove it.
+ * @param value Value to clamp.
+ * @param high Highest allowed value.
+ * @return value limited to [0, high].
+ */
+static inline s32 clamp_biased(s32 value, s32 high)
+{
+    value += CLAMP_BIAS;
+    value = clamp(value, CLAMP_BIAS, high + CLAMP_BIAS);
+    value -= CLAMP_BIAS;
+    return value;
 }
 
 #endif

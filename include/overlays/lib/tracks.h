@@ -6,8 +6,7 @@
 #include "overlays/lib/animation.h"
 #include "overlays/lib/grid_bitset.h"
 
-#ifdef __cplusplus
-struct FieldFloatSpan1C;
+struct FieldHermiteCoefficients;
 class LibPooledFloatCurveTrack;
 class LibPooledFloatQuaternionTrack;
 class LibPooledFloatTrack;
@@ -15,31 +14,9 @@ class LibPooledQuaternionCurveTrack;
 class LibPooledQuaternionTrack;
 class LibPooledSlerpQuaternionTrack;
 class LibQuaternionTrackBase;
-#else
-typedef struct FieldFloatSpan1C FieldFloatSpan1C;
-typedef struct LibPooledFloatCurveTrack LibPooledFloatCurveTrack;
-typedef struct LibPooledFloatQuaternionTrack LibPooledFloatQuaternionTrack;
-typedef struct LibPooledFloatTrack LibPooledFloatTrack;
-typedef struct LibPooledQuaternionCurveTrack LibPooledQuaternionCurveTrack;
-typedef struct LibPooledQuaternionTrack LibPooledQuaternionTrack;
-typedef struct LibPooledSlerpQuaternionTrack LibPooledSlerpQuaternionTrack;
-typedef struct LibQuaternionTrackBase LibQuaternionTrackBase;
-#endif
 
 /** Basis weights of the last vector segment evaluated, kept where VU0 can load them. */
 extern float g_vector_segment_weights[4];
-
-/**
- * @brief Interpolate between two rotations along the curve their control rotations shape.
- * @param output Receives the rotation.
- * @param from Rotation at the start of the segment.
- * @param to Rotation at the end of the segment.
- * @param from_control Control rotation of the start key.
- * @param to_control Control rotation of the end key.
- * @param t Position in the segment, zero to one.
- */
-extern "C" void func_004CCE10(FieldVec4B* output, const FieldVec4B* from, const FieldVec4B* to, const FieldVec4B* from_control, const FieldVec4B* to_control,
-                              float t);
 
 /**
  * @brief LibQuaternionTrackBase's find_key_value (slot 0x7C): find the keyframe with a key and decode its rotation.
@@ -48,8 +25,6 @@ extern "C" void func_004CCE10(FieldVec4B* output, const FieldVec4B* from, const 
  * @param key Key to find.
  */
 void quaternion_track_find_key_value(FieldVec4A* out, LibQuaternionTrackBase* track, float key);
-#ifdef __cplusplus
-extern "C" {
 
 /**
  * @brief Evaluate four interpolation coefficients over their cached key range.
@@ -57,10 +32,7 @@ extern "C" {
  * @param key Sort value.
  * @return Interpolated value.
  */
-float func_4B16C0(FieldFloatSpan1C* span, float key);
-}
-
-#endif
+float lib_float_segment_interpolate(FieldHermiteCoefficients* span, float key);
 
 /** Fixed pool of tracks with a bitmap of used slots; its data comes before the vptr. */
 template <class T> class LibTrackPool
@@ -82,7 +54,7 @@ template <class T> class LibTrackPool
          */
         T* allocate()
         {
-            s32 index = unk04;
+            s32 index = search_index;
             s32 track_count = count;
 
             if (index >= track_count)
@@ -94,7 +66,7 @@ template <class T> class LibTrackPool
             {
                 if (!((slots.bits[(u32)index >> 6] >> (index & 0x3F)) & 1))
                 {
-                    unk04 = index;
+                    search_index = index;
                     items[index].reset_state();
                     slots.bits[(u32)index >> 6] |= 1LL << (index & 0x3F);
                     return &items[index];
@@ -136,7 +108,7 @@ template <class T> class LibTrackPool
         LibTrackPool();
 
         s32 count;
-        s32 unk04;
+        s32 search_index;
         T* items;
         LibGridBitset slots;
 
@@ -157,7 +129,7 @@ struct LibSlerpQuaternionTrackKey
  * Key storage for rotation tracks with plain (key, quaternion) keys, with vtable D_177B50 in main data; Lib's copy of
  * Boot's BootSlerpQuaternionTrackBase. Its keys aren't stored at this level.
  */
-class LibSlerpQuaternionTrackBase : public LibClass173180
+class LibSlerpQuaternionTrackBase : public LibTrackRoot
 {
 public:
     /** @brief Release the keyframe storage. */
@@ -399,7 +371,7 @@ struct LibFloatTrackKey
 };
 
 /** Key storage for tracks of single float values, with vtable D_178130 in main data; keys aren't stored at this level. */
-class LibFloatTrackBase : public LibClass173180
+class LibFloatTrackBase : public LibTrackRoot
 {
 public:
     /** @brief Clear the pooled flag and reset the sequence. */
@@ -789,7 +761,7 @@ struct LibVectorTrackKey
 };
 
 /** Key storage for tracks of xyz vectors whose w holds the key, with vtable D_179570 in main data; Lib's copy of Boot's BootVectorTrackBase. */
-class LibVectorTrackBase : public LibClass173180
+class LibVectorTrackBase : public LibTrackRoot
 {
     public:
         /** @brief Clear the pooled flag and reset the key state. */
@@ -988,7 +960,7 @@ struct LibQuaternionCurveTrackKey : public LibQuaternionCurveTrackKeyValue
 };
 
 /** Key storage for rotation curve tracks, with vtable D_1744E0 in main data; Lib's copy of Boot's BootQuaternionCurveTrackBase. */
-class LibQuaternionCurveTrackBase : public LibClass173180
+class LibQuaternionCurveTrackBase : public LibTrackRoot
 {
     public:
         /** @brief Clear the pooled flag and reset the key state. */
@@ -1236,7 +1208,7 @@ struct LibVectorCurveTrackKey : public LibVectorTrackKey
 };
 
 /** Key storage for vector tracks whose keys carry two tangents. */
-class LibVectorCurveTrackBase : public LibClass173180
+class LibVectorCurveTrackBase : public LibTrackRoot
 {
 public:
     /** @brief Release the keyframe storage. */
@@ -1500,7 +1472,7 @@ struct LibFloatCurveTrackKey
 };
 
 /** Key storage for float tracks whose keys carry a value and two tangents, with vtable D_177DC0 in main data. */
-class LibFloatCurveTrackBase : public LibClass173180
+class LibFloatCurveTrackBase : public LibTrackRoot
 {
 public:
     /** @brief Clear the pooled flag and reset the sequence. */
@@ -1772,7 +1744,7 @@ struct LibFloatQuaternionKeyRecord
 };
 
 /** Key storage for rotation tracks with full float quaternions, with vtable D_177E50 in main data. */
-class LibFloatQuaternionTrackBase : public LibClass173180
+class LibFloatQuaternionTrackBase : public LibTrackRoot
 {
 public:
     /** @brief Clear the pooled flag and reset the sequence. */
@@ -2013,7 +1985,7 @@ struct LibQuaternionTrackKey
 };
 
 /** Key storage for rotation tracks with quaternions packed as three halfwords, with vtable D_1731E0 in main data. */
-class LibQuaternionTrackBase : public LibClass173180
+class LibQuaternionTrackBase : public LibTrackRoot
 {
 public:
     /** @brief Release the keyframe storage. */

@@ -4,15 +4,9 @@
 #include "types.h"
 #include "overlays/1067-00/character_actor.h"
 
-#ifdef __cplusplus
-struct LibBlendSubTarget;
+class LibPaletteBlendChannel;
+class LibTextureScrollChannel;
 class LibModel;
-#else
-typedef struct LibBlendSubTarget LibBlendSubTarget;
-typedef struct LibModel LibModel;
-#endif
-
-#ifdef __cplusplus
 
 /** Map effect that pulses a model's colour and glow and scrolls its second texture coordinates, with vtable D_157080. */
 class FieldColorPulseEffect : public FieldMapEffect
@@ -32,7 +26,7 @@ public:
     float scroll_y;
     float scroll_w;
     LibModel* model;
-    LibBlendSubTarget* glow;
+    LibPaletteBlendChannel* glow;
     float timer;
 };
 
@@ -52,7 +46,7 @@ public:
 
     float u;
     float v;
-    LibBlendSubTarget* targets[4];
+    LibTextureScrollChannel* targets[4];
 };
 
 /** Map effect that scrolls one target's texture offset, with vtable D_1570A0. */
@@ -71,8 +65,7 @@ public:
     float speed;
     float offset;
     float cycle;
-    LibBlendSubTarget* target;
+    LibTextureScrollChannel* target;
 };
-#endif
 
 #endif

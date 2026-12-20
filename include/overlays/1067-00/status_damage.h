@@ -6,39 +6,30 @@
 #include "overlays/1067-00/script_actor_commands.h"
 #include "overlays/1067-00/row_containers.h"
 
-#ifdef __cplusplus
-class FieldClass15B800;
-class ItemCreationClass1746A0;
+class FieldScript;
+class FieldStatusPanel;
+class LibScissorWidget;
 class LibContainer;
-struct LibObject174F20;
+struct LibNumberWidget;
 struct LibTextWidget;
-#else
-typedef struct FieldClass15B800 FieldClass15B800;
-typedef struct ItemCreationClass1746A0 ItemCreationClass1746A0;
-typedef struct LibContainer LibContainer;
-typedef struct LibObject174F20 LibObject174F20;
-typedef struct LibTextWidget LibTextWidget;
-#endif
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+void recover_party(FieldScript* object, u32 word, float value);
 
-void func_00218D80(FieldScriptObject151D40* object, u32 word, float value);
+/** Notices of the status panel: FieldStatusPanel::widgets and notice_timers index. */
+enum FieldStatusNotice
+{
+    STATUS_NOTICE_INVENTION = 0,
+    STATUS_NOTICE_SHOP_DELIVERY = 1,
+    STATUS_NOTICE_SIGNED_INVENTION = 2,
+    STATUS_NOTICE_INVENTOR_MET = 3,
+    STATUS_NOTICE_COUNT = 4
+};
 
 /**
- * @brief Load the system resource, then create whichever of the batch, container and widgets don't exist yet.
- * @param object Object to set up.
+ * Field status panel: runs the party's timed field effects such as poison damage while walking, and slides in up to
+ * four notices, one of them with a Fol amount.
  */
-void func_002D9990(FieldClass15B800* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/** Retained field attachment with a context callback. */
-class FieldClass15B800 : public FieldListObject, public FieldClass1DD400
+class FieldStatusPanel : public FieldListObject, public FieldCallback
 {
 public:
     static void* operator new(u32 size);
@@ -49,9 +40,9 @@ public:
      */
     static void operator delete(void* object);
 
-    FieldClass15B800();
+    FieldStatusPanel();
 
-    virtual ~FieldClass15B800();
+    virtual ~FieldStatusPanel();
 
     /**
      * @brief Report this object's default list kind.
@@ -60,7 +51,7 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Clear the attached resources, detach the object and delete it. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     virtual void update();
 
@@ -68,31 +59,41 @@ public:
      * @brief Point every widget that wants it at the table entry's image.
      * @param arg Packed image table; nothing changes while the object is inactive or the table has no data.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
     /** @brief Deactivate the object and release its batch entry. */
     inline void release_batch_entry();
 
+    /**
+     * @brief Load the system resource, then create whichever of the batch, container and widgets don't exist yet.
+     */
+    void create_widgets();
+
+    /** @brief Ask the panel to rebuild its widgets on the next update. */
+    void request_rebuild();
+
+    /** @brief Clear the panel's active state and release its batch, container, widgets and system slot. */
+    void release_status_widgets();
+
     u32 unk18;
-    FieldClass15B770* unk1c;
-    LibContainer* unk20;
-    ItemCreationClass175110* widgets[4];
+    FieldImageUploadBatch* upload_batch;
+    LibContainer* container;
+    LibImageWidget* widgets[STATUS_NOTICE_COUNT];
     LibTextWidget* texts[2];
-    LibObject174F20* number;
-    ItemCreationClass1746A0* clips[2];
-    s32 unk48;
-    float unk4c[4];
-    float unk5c;
-    float unk60;
-    float unk64;
-    float unk68;
+    LibNumberWidget* number;
+    LibScissorWidget* clips[2];
+    s32 system_slot;
+    float notice_timers[STATUS_NOTICE_COUNT];
+    float resume_delay;
+    float poison_timer;
+    float factor_133_timer;
+    float factor_142_timer;
     s32 entry_index;
     u8 active : 1;
-    u8 unk70_1 : 1;
-    u8 unk70_2 : 1;
+    u8 needs_image_entry : 1;
+    u8 rebuild_widgets : 1;
     u8 unk70_3_7 : 5;
     u8 unk71[3];
 };
-#endif
 
 #endif

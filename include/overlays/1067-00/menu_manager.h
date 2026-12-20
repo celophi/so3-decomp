@@ -4,26 +4,17 @@
 #include "types.h"
 #include "overlays/1067-00/menu_controller.h"
 
-#ifdef __cplusplus
-class FieldClass15AE70;
-struct FieldMenuManager;
-struct FieldWindowRemovalContext;
-#else
-typedef struct FieldClass15AE70 FieldClass15AE70;
-typedef struct FieldMenuManager FieldMenuManager;
-typedef struct FieldWindowRemovalContext FieldWindowRemovalContext;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+class FieldMenuManager;
+class FieldMenuOwner;
+class FieldMenuWindow;
+class FieldResourceRequestHandler;
 
 /**
  * @brief Queue a non-null window for removal by the runtime update.
- * @param context Runtime window directory.
+ * @param manager Menu manager holding the pending removals.
  * @param window Window to remove after the current update.
  */
-void field_queue_window_removal(FieldWindowRemovalContext* context, FieldClass15AE70* window);
+void field_queue_window_removal(FieldMenuManager* manager, FieldMenuWindow* window);
 
 /**
  * @brief Advance the menu load: request resources, fade out, release the old controller, launch the new one and fade in.
@@ -31,7 +22,7 @@ void field_queue_window_removal(FieldWindowRemovalContext* context, FieldClass15
  * @return Load state after this step, or zero while waiting on resources or when the launch fails.
  */
 u8 field_advance_menu_load(FieldMenuManager* manager);
-#ifdef __cplusplus
+
 /**
  * @brief Create the requested menu's controller, register it, and make it the active State.
  * @param manager Menu manager.
@@ -40,20 +31,78 @@ u8 field_advance_menu_load(FieldMenuManager* manager);
  */
 s32 field_launch_menu(FieldMenuManager* manager, u8 menu);
 
-}
-#endif
+/** Menu manager with vtable D_15B020 in main data; it loads the requested menu and runs its controller. */
+class FieldMenuManager : public FieldListObject
+{
+public:
+    FieldMenuManager();
 
-#ifdef __cplusplus
+    virtual ~FieldMenuManager();
+
+    /**
+     * @brief Report this object's list kind.
+     * @return Always 3.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach the manager and add it to the resident release queue. */
+    virtual void release();
+
+    /**
+     * @brief Pass the pad's buttons to the active window and play the sound for its result.
+     * @param window Active window.
+     * @return One once the menu is running; zero for a null window or while loading.
+     */
+    u8 handle_input(FieldMenuWindow* window);
+
+    /**
+     * @brief Load the requested menu, poll the active controller for the next menu or a close request, flush deferred
+     *        window removals and fade out on close.
+     */
+    virtual void update();
+
+    FieldMenuController* controller;
+    u8 menu;
+    u8 unk19;
+    u16 argument;
+    FieldMenuOwner* owner;
+    FieldResourceRequestHandler* request;
+    s32 resource_key;
+    u8 phase;
+    u8 load_state;
+    s16 selected_command;
+    u8 skip_transition;
+    u8 unk2d[3];
+    FieldMenuWindowList removals;
+    s32 sounds[MENU_SOUND_COUNT];
+    u32 last_stop_result;
+    u8 ready;
+    u8 closed;
+    u8 selected_character;
+    u8 unk63;
+    float transition_time;
+    u8 shown;
+    u8 unk69[3];
+    u32 unk6c;
+    u8 unk70;
+    u8 unk71[3];
+    float timer;
+    u32 repeat_delay_4;
+    u32 repeat_delay_5;
+    u32 repeat_delay_6;
+    u32 repeat_delay_7;
+    u8 can_save;
+};
 
 /** Pointer list with vtable D_15AF68 in main data. */
-class FieldClass15AF68 : public FieldCountedList
+class FieldWindowPanelList : public FieldCountedList
 {
 public:
     /** @brief Allocate the head node and initialize the empty list. */
-    FieldClass15AF68();
+    FieldWindowPanelList();
 
     /** @brief Release the list nodes and head node storage. */
-    virtual ~FieldClass15AF68();
+    virtual ~FieldWindowPanelList();
 
     /**
      * @brief Add a node holding `value` to the end of the list.
@@ -63,14 +112,14 @@ public:
 };
 
 /** Pointer list with vtable D_15AF78 in main data. */
-class FieldClass15AF78 : public FieldCountedList
+class FieldWindowScissorList : public FieldCountedList
 {
 public:
     /** @brief Allocate the head node and initialize the empty list. */
-    FieldClass15AF78();
+    FieldWindowScissorList();
 
     /** @brief Release the list nodes and head node storage. */
-    virtual ~FieldClass15AF78();
+    virtual ~FieldWindowScissorList();
 
     /**
      * @brief Add a node holding `value` to the end of the list.
@@ -80,14 +129,14 @@ public:
 };
 
 /** Pointer list with vtable D_15AF88 in main data. */
-class FieldClass15AF88 : public FieldCountedList
+class FieldWindowTextList : public FieldCountedList
 {
 public:
     /** @brief Allocate the head node and initialize the empty list. */
-    FieldClass15AF88();
+    FieldWindowTextList();
 
     /** @brief Release the list nodes and head node storage. */
-    virtual ~FieldClass15AF88();
+    virtual ~FieldWindowTextList();
 
     /**
      * @brief Add a node holding `value` to the end of the list.
@@ -104,69 +153,69 @@ public:
 };
 
 /** Pointer list with vtable D_15AF98 in main data. */
-class FieldClass15AF98 : public FieldCountedList
+class FieldWindowNumberList : public FieldCountedList
 {
 public:
     /** @brief Allocate the head node and initialize the empty list. */
-    FieldClass15AF98();
+    FieldWindowNumberList();
 
     /** @brief Release the list nodes and head node storage. */
-    virtual ~FieldClass15AF98();
+    virtual ~FieldWindowNumberList();
 };
 
 /** Pointer list with vtable D_15AFA8 in main data. */
-class FieldClass15AFA8 : public FieldCountedList
+class FieldWindowLabelList : public FieldCountedList
 {
 public:
     /** @brief Allocate the head node and initialize the empty list. */
-    FieldClass15AFA8();
+    FieldWindowLabelList();
 
     /** @brief Release the list nodes and head node storage. */
-    virtual ~FieldClass15AFA8();
+    virtual ~FieldWindowLabelList();
 };
 
-/** Pointer list with vtable D_15AFB8 in main data. */
-class FieldClass15AFB8 : public FieldCountedList
+/** Pointer list of the menu windows that no window fills, with vtable D_15AFB8 in main data. */
+class FieldWindowUnusedList1 : public FieldCountedList
 {
 public:
     /** @brief Allocate the head node and initialize the empty list. */
-    FieldClass15AFB8();
+    FieldWindowUnusedList1();
 
     /** @brief Release the list nodes and head node storage. */
-    virtual ~FieldClass15AFB8();
+    virtual ~FieldWindowUnusedList1();
 };
 
 /** Pointer list with vtable D_15AFC8 in main data. */
-class FieldClass15AFC8 : public FieldCountedList
+class FieldWindowImageList : public FieldCountedList
 {
 public:
     /** @brief Allocate the head node and initialize the empty list. */
-    FieldClass15AFC8();
+    FieldWindowImageList();
 
     /** @brief Release the list nodes and head node storage. */
-    virtual ~FieldClass15AFC8();
+    virtual ~FieldWindowImageList();
 };
 
-/** Pointer list with vtable D_15AFD8 in main data. */
-class FieldClass15AFD8 : public FieldCountedList
+/** Second pointer list of the menu windows that no window fills, with vtable D_15AFD8 in main data. */
+class FieldWindowUnusedList2 : public FieldCountedList
 {
 public:
     /** @brief Allocate the head node and initialize the empty list. */
-    FieldClass15AFD8();
+    FieldWindowUnusedList2();
 
     /** @brief Release the list nodes and head node storage. */
-    virtual ~FieldClass15AFD8();
+    virtual ~FieldWindowUnusedList2();
 };
 
 /** Pointer list with vtable D_15AFE8 in main data. */
-class FieldClass15AFE8 : public FieldCountedList
+class FieldWindowGridList : public FieldCountedList
 {
 public:
     /** @brief Allocate the head node and initialize the empty list. */
-    FieldClass15AFE8();
+    FieldWindowGridList();
 
     /** @brief Release the list nodes and head node storage. */
-    virtual ~FieldClass15AFE8();
+    virtual ~FieldWindowGridList();
 
     /**
      * @brief Add a node holding `value` to the end of the list.
@@ -176,26 +225,25 @@ public:
 };
 
 /** Pointer list with vtable D_15AFF8 in main data. */
-class FieldClass15AFF8 : public FieldCountedList
+class FieldWindowStepperList : public FieldCountedList
 {
 public:
     /** @brief Allocate the head node and initialize the empty list. */
-    FieldClass15AFF8();
+    FieldWindowStepperList();
 
     /** @brief Release the list nodes and head node storage. */
-    virtual ~FieldClass15AFF8();
+    virtual ~FieldWindowStepperList();
 };
 
 /** Pointer list with vtable D_15B008 in main data. */
-class FieldClass15B008 : public FieldCountedList
+class FieldWindowMarkerList : public FieldCountedList
 {
 public:
     /** @brief Allocate the head node and initialize the empty list. */
-    FieldClass15B008();
+    FieldWindowMarkerList();
 
     /** @brief Release the list nodes and head node storage. */
-    virtual ~FieldClass15B008();
+    virtual ~FieldWindowMarkerList();
 };
-#endif
 
 #endif

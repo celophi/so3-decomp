@@ -3,6 +3,7 @@
 #include "overlays/1067-00/target_shapes.h"
 #include "overlays/1067-00/script_object.h"
 #include "vu0.h"
+#include "overlays/lib/vector_inlines.h"
 #include "main/resident_data.h"
 #include "overlays/lib/image_model.h"
 #include "main/main.h"
@@ -11,58 +12,57 @@
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/glow_effects.h"
+#include "overlays/1067-00/door_state.h"
 
-// TODO: The game inlines the whole FieldClass152740 constructor chain here, two levels more than the unit's
+// TODO: The game inlines the whole FieldPlacedSound constructor chain here, two levels more than the unit's
 // default depth, so this function gets inline_depth(6).
 
-FieldClass156C80::~FieldClass156C80()
+FieldGlowParticles::~FieldGlowParticles()
 {
 }
 
-u32 func_00288640(FieldObject156C80* object)
+/**
+ * @brief Report the cell features the emitters may fill in.
+ * @return The mask 3.
+ */
+u32 FieldGlowParticleBatch::feature_mask()
 {
     return 3;
 }
 
-void func_00288650(FieldObject156C80* object, FieldFloatSourceAF0* actor)
+/**
+ * @brief Restart the batch at the first row.
+ * @param model Image model starting the pass; unused.
+ */
+void FieldGlowParticleBatch::reset_cursor(FieldScaledImageModel* model)
 {
-    object->unk28 = 0;
+    cursor = 0;
 }
 
-float func_00288660(FieldObject156C80* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 2500.
+ */
+float FieldGlowParticleBatch::bounds_padding()
 {
-    return 2500.0f;
+    return FIELD_PARTICLE_BOUNDS_PADDING;
 }
 
-s32 func_00288680(FieldObject156C80* object)
+/**
+ * @brief Report whether the cells changed since the last pass.
+ * @return Always one.
+ */
+s32 FieldGlowParticleBatch::cells_changed()
 {
     return 1;
 }
-
-/** 0x70-byte glow cell: position, colour, tail point, per-frame velocity, fade timer, size and flags. */
-struct FieldGlowCell
-{
-    u8 unk00[0x10];
-    FieldVec4B position;
-    FieldVec4B colour;
-    FieldVec4B tail;
-    FieldVec4B velocity;
-    u8 unk50[0x10];
-    float timer;
-    float duration;
-    float size;
-    u8 trailing : 1;
-    u8 floating : 1;
-    u8 unk6c_2 : 6;
-    u8 unk6d[3];
-};
 
 /**
  * @brief Get a glow's per-frame velocity.
  * @param cell Glow to read.
  * @return The glow's velocity.
  */
-static inline FieldVec4B* field_glow_velocity(FieldGlowCell* cell)
+static inline FieldVec4B* field_glow_velocity(FieldGlowParticle* cell)
 {
     return &cell->velocity;
 }
@@ -74,20 +74,20 @@ static inline FieldVec4B* field_glow_velocity(FieldGlowCell* cell)
  * @param output FieldParticleOutput records, two per glow.
  * @return Entries used.
  */
-s32 FieldClass156C80::func_slot18(s32 capacity, void* output)
+s32 FieldGlowParticles::fill_batch(s32 capacity, void* output)
 {
     FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
     s32 processed = 0;
 
-    while (processed < capacity && unk28 < unk0C)
+    while (processed < capacity && cursor < cell_count)
     {
-        if (!unk1C->test(unk28))
+        if (!live_cells->test(cursor))
         {
-            unk28++;
+            cursor++;
             continue;
         }
 
-        FieldGlowCell* cell = reinterpret_cast<FieldGlowCell*>(base14 + unk28 * 112);
+        FieldGlowParticle* cell = reinterpret_cast<FieldGlowParticle*>(cells + cursor * sizeof(FieldGlowParticle));
 
         if (cell->trailing)
         {
@@ -106,16 +106,16 @@ s32 FieldClass156C80::func_slot18(s32 capacity, void* output)
             *field_glow_velocity(cell) *= 0.75f;
         }
 
-        record[0].unk00.set(cell->position);
-        vu0_load_vf1(&record[0].unk00);
+        record[0].position.set(cell->position);
+        vu0_load_vf1(&record[0].position);
         FieldVec4B* attributes = &cell->colour;
-        record[0].unk10.set(*attributes);
-        field_copy_vector(&record[0].unk20, FieldVec4B(cell->size, 0.0f, 0.0f, 1.0f));
+        record[0].colour.set(*attributes);
+        field_copy_vector(&record[0].size, FieldVec4B(cell->size, 0.0f, 0.0f, 1.0f));
         vu0_extend_bounds_vf1();
         FieldVec4B* tail = &cell->tail;
-        record[1].unk00.set(*tail);
-        field_copy_vector(&record[1].unk10, FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
-        field_copy_vector(&record[1].unk20, FieldVec4B(cell->size, 0.0f, 0.0f, 1.0f));
+        record[1].position.set(*tail);
+        field_copy_vector(&record[1].colour, FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
+        field_copy_vector(&record[1].size, FieldVec4B(cell->size, 0.0f, 0.0f, 1.0f));
         FieldVec4B* colour = &cell->colour;
         float duration = cell->duration;
         colour->w = 128.0f * cell->timer / duration;
@@ -124,12 +124,12 @@ s32 FieldClass156C80::func_slot18(s32 capacity, void* output)
 
         if (cell->timer <= 0.0f)
         {
-            unk1C->reset(unk28);
+            live_cells->reset(cursor);
         }
 
-        record += unk10;
-        unk28++;
-        processed += unk10;
+        record += columns;
+        cursor++;
+        processed += columns;
     }
 
     return processed;
@@ -153,16 +153,15 @@ static inline FieldVec4A scale_offset(FieldVec4A* v, float scale)
 /**
  * @brief Burst glows from a position: a ring of 64 white glows spread around the rotation given by the target angles,
  *        then 32 floating orange sparks with random velocities.
- * @param grid Effect owning the grid.
  * @param position Centre of the burst.
  * @param target Euler angles orienting the ring.
  */
-extern "C" void func_00288990(FieldClass154EF0* grid, FieldVec4A* position, FieldVec4A* target)
+void FieldEffect::burst_glows(FieldVec4A* position, FieldVec4A* target)
 {
     FieldVec4A rotation;
     lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(&rotation), &target->x);
-    LibMatrix44Value matrix = func_004CE930(reinterpret_cast<const FieldVec4B&>(rotation));
-    FieldGlowCell* cell = 0;
+    LibMatrix44Value matrix = lib_quaternion_to_matrix(reinterpret_cast<const FieldVec4B&>(rotation));
+    FieldGlowParticle* cell = 0;
     s32 index = 0;
     FieldVec4A offset;
     float angle = 0.0f;
@@ -171,16 +170,16 @@ extern "C" void func_00288990(FieldClass154EF0* grid, FieldVec4A* position, Fiel
 
     for (s32 i = 0; i < 64; i++, angle += 0.09817477f)
     {
-        if (grid->unk18->claim_cell(reinterpret_cast<LibVector4*>(position), reinterpret_cast<LibClass174228**>(&cell), &index) != -1)
+        if (image_model->claim_cell(reinterpret_cast<LibVector4*>(position), reinterpret_cast<LibCommonGridCell**>(&cell), &index) != -1)
         {
             reinterpret_cast<FieldVec4A&>(cell->tail) = *position;
             float radius = resident_random_range(50, 100);
             offset.x = radius * lib_cosine_degree9(angle);
             offset.z = radius * lib_sine_degree9(angle);
-            func_00433730(&matrix, &offset, &cell->velocity);
+            lib_transform_vector(&matrix, &offset, &cell->velocity);
             offset.x *= 0.75f;
             offset.z *= 0.75f;
-            func_00433730(&matrix, &offset, &cell->velocity);
+            lib_transform_vector(&matrix, &offset, &cell->velocity);
             float shade = resident_random_range(0x80, 0xFF);
             reinterpret_cast<FieldVec4A&>(cell->colour) = FieldVec4A(shade, shade, shade, 128.0f);
             cell->size = resident_random_range(1, 5);
@@ -189,7 +188,7 @@ extern "C" void func_00288990(FieldClass154EF0* grid, FieldVec4A* position, Fiel
 
     for (s32 i = 0; i < 32; i++)
     {
-        if (grid->unk18->claim_cell(reinterpret_cast<LibVector4*>(position), reinterpret_cast<LibClass174228**>(&cell), &index) != -1)
+        if (image_model->claim_cell(reinterpret_cast<LibVector4*>(position), reinterpret_cast<LibCommonGridCell**>(&cell), &index) != -1)
         {
             cell->timer = 20.0f;
             cell->duration = 20.0f;
@@ -207,38 +206,43 @@ extern "C" void func_00288990(FieldClass154EF0* grid, FieldVec4A* position, Fiel
     }
 }
 
-/** Partial FieldClass154E20 object with vtable D_156E20 in main data. */
-class FieldClass156E20 : public FieldClass154E20
+/** Effect whose 150-cell FieldGlowParticles grid holds the glows burst_glows throws (vtable D_156E20 in main data). */
+class FieldGlowEffect : public FieldParticleEffect
 {
 public:
     /** @brief Start with key 7. */
-    FieldClass156E20()
+    FieldGlowEffect()
     {
         key = 7;
     }
 
     /** @brief Destroy the object. */
-    virtual ~FieldClass156E20();
+    virtual ~FieldGlowEffect();
+
+    /**
+     * @brief Run one emission step; nothing to do here.
+     */
+    virtual void emit_step();
 
     /**
      * @brief Set up the linked image model: primitive 2, fog off, flags.
      * @param target Linked image model.
      */
-    virtual void func_slot1c(LibObject1751A0* target);
+    virtual void setup_model(LibImageModel* target);
 
     /** @brief Create the grid for this object. */
-    virtual void func_slot30();
+    virtual void create_grid();
 
     /** @brief Run the base update. */
     virtual void update();
 };
 
 /** @brief Run the base update. */
-void FieldClass156E20::update()
+void FieldGlowEffect::update()
 {
-    FieldClass154EF0::update();
+    FieldEffect::update();
 
-    if (unk20_2)
+    if (model_created)
     {
         return;
     }
@@ -248,61 +252,64 @@ void FieldClass156E20::update()
  * @brief Set up the linked image model: primitive 2, fog off, flags.
  * @param target Linked image model.
  */
-void FieldClass156E20::func_slot1c(LibObject1751A0* target)
+void FieldGlowEffect::setup_model(LibImageModel* target)
 {
     target->set_primitive(2, 1, 1, 0.5f);
     target->set_fog_enabled(0);
-    target->unkadf = 0;
-    target->unkabc = 0.0f;
-    target->unkae0 = 1;
-    target->unkaa4 = 1.0f;
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
 }
 
-// TODO: The game inlines the whole FieldClass152740 constructor chain here, two levels more than the unit's
+// TODO: The game inlines the whole FieldPlacedSound constructor chain here, two levels more than the unit's
 // default depth, so this function gets inline_depth(6).
 #pragma push
 #pragma inline_depth(6)
-/** @brief Release the object once the field exits; otherwise start the sound and fade, then follow the grid. */
-void FieldClass156E60::update()
+/**
+ * @brief Release the object once the field is suspended; otherwise start the sound and fade, burst the glows once the
+ *        child is live, and release the object when its glows are gone.
+ */
+void FieldGlowBurst::update()
 {
-    if (g_field_context_ref->context->unkde_1)
+    if (g_field_context_ref->context->is_suspended)
     {
-        func_001DD7B0();
+        release();
         return;
     }
 
-    switch (unk44)
+    switch (step)
     {
     case 0:
-        unk44++;
+        step++;
 
-        if (!unk45_1)
+        if (!silent)
         {
-            FieldClass152740* sound = new (0) FieldClass152740;
+            FieldPlacedSound* sound = new (0) FieldPlacedSound;
 
             if (!sound)
             {
                 return;
             }
 
-            func_0027A9D0(sound, -1, &unk20, 0x168, 0x7F, -0x180, 0);
-            reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->append_node(sound, -1);
+            sound->place_sound(-1, &position, 0x168, 0x7F, -0x180, 0);
+            g_field_context_ref->context->sounds->append_node(sound, -1);
         }
 
-        func_0020F230(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38), 0, 0x20FFFFFF, 0xFFFFFF, 0, 0, 0, 20.0f, 0.0f, 0.0f);
+        start_screen_transition(g_field_context_ref->context->script, 0, 0x20FFFFFF, 0xFFFFFF, 0, 0, 0, 20.0f, 0.0f, 0.0f);
         break;
     case 1:
-        if (unk40 != 0 && static_cast<FieldClass154EF0*>(unk40)->unk20_2)
+        if (glow_effect != 0 && static_cast<FieldEffect*>(glow_effect)->model_created)
         {
-            func_00288990(static_cast<FieldClass154EF0*>(unk40), &unk20, &unk30);
-            unk44++;
+            static_cast<FieldEffect*>(glow_effect)->burst_glows(&position, &angles);
+            step++;
         }
 
         break;
     case 2:
-        if (unk45_0 && !static_cast<FieldClass154EF0*>(unk40)->has_set_bits())
+        if (release_when_done && !static_cast<FieldEffect*>(glow_effect)->has_set_bits())
         {
-            func_001DD7B0();
+            release();
         }
 
         break;
@@ -310,394 +317,460 @@ void FieldClass156E60::update()
 }
 #pragma pop
 
-void FieldClass156E60::func_001DD7B0()
+void FieldGlowBurst::release()
 {
-    if (unk40 != 0)
+    if (glow_effect != 0)
     {
-        lib_object_detach_owner(unk40);
-        unk40->func_001DD7B0();
-        unk40 = 0;
+        lib_object_detach_owner(glow_effect);
+        glow_effect->release();
+        glow_effect = 0;
     }
 
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-/** @brief Create the child and add it to the context's object list. */
-FieldClass156E60::FieldClass156E60()
+/** @brief Create the glow effect child and add it to the context's effect list. */
+FieldGlowBurst::FieldGlowBurst()
 {
-    unk40 = new FieldClass156E20;
+    glow_effect = new FieldGlowEffect;
 
-    if (unk40 == 0)
+    if (glow_effect == 0)
     {
         return;
     }
 
-    static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->append_node(unk40, -1);
-    unk44 = 0;
-    unk45_0 = 1;
-    unk45_1 = 0;
+    g_field_context_ref->context->effects->append_node(glow_effect, -1);
+    step = 0;
+    release_when_done = 1;
+    silent = 0;
 }
 
-FieldClass156E20::~FieldClass156E20()
+FieldGlowEffect::~FieldGlowEffect()
 {
 }
 
-void func_002892C0(void* object)
+/**
+ * @brief Run one emission step; nothing to do here.
+ */
+void FieldGlowEffect::emit_step()
 {
 }
 
 /** @brief Create the grid for this object. */
-void FieldClass156E20::func_slot30()
+void FieldGlowEffect::create_grid()
 {
-    FieldClass156C80* grid = new (0) FieldClass156C80;
+    FieldGlowParticles* grid = new (0) FieldGlowParticles;
 
     if (grid)
     {
         grid->resize(150, 2);
-        unk1c = grid;
+        particle_grid = grid;
     }
 }
 
-FieldClass156E60::~FieldClass156E60()
+FieldGlowBurst::~FieldGlowBurst()
 {
 }
 
-s32 func_00289430(void* object)
+/**
+ * @brief Report this burst's default list kind.
+ * @return Always 4.
+ */
+s32 FieldGlowBurst::get_default_list_kind()
 {
     return 4;
 }
 
-s32 func_00289440(void* object)
+/**
+ * @brief Report the value handed back with a claimed cell.
+ * @return Always zero.
+ */
+s32 FieldGlowParticleBatch::cell_value()
 {
     return 0;
 }
 
-void func_00289450(FieldObject156D50* object)
+/**
+ * @brief Do nothing when an image model finishes a draw pass.
+ */
+void FieldGlowParticleBatch::finish_pass()
 {
 
 }
 
-float func_00289460(FieldObject156D50* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 100.
+ */
+float FieldGlowParticleBatch::batch_bounds_padding()
 {
-    return 100.0f;
+    return FIELD_PARTICLE_BATCH_BOUNDS_PADDING;
 }
 
-void func_00289470(FieldObject156D50* object)
-{
-
-}
-
-void func_00289480(FieldObject156D50* object, FieldResourceHeader273720* resource, FieldResourceRecord273720* records)
-{
-
-}
-
-void func_00289490(void* object)
+/**
+ * @brief Ignore a particle size; the bounds padding is fixed.
+ * @param value Particle size; unused.
+ */
+void FieldGlowParticleBatch::set_particle_size(float value)
 {
 }
 
-void func_002894A0(void* object)
+/**
+ * @brief Take a frame header and records without keeping them.
+ * @param header Frame header supplied by the caller.
+ * @param records Frame records supplied by the caller.
+ */
+void FieldGlowParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
+{
+
+}
+
+/**
+ * @brief Ignore a trail colour mode; these cells draw no trails.
+ * @param value Trail colour mode; unused.
+ */
+void FieldGlowParticleBatch::set_trail_color_mode(u8 value)
 {
 }
 
-void func_002894B0(void* object)
+/**
+ * @brief Ignore a trail alpha step; these cells draw no trails.
+ * @param value Alpha step; unused.
+ */
+void FieldGlowParticleBatch::set_trail_alpha_step(float value)
 {
 }
 
-void func_002894C0(void* object)
+/**
+ * @brief Ignore a trail spacing; these cells draw no trails.
+ * @param value Trail spacing; unused.
+ */
+void FieldGlowParticleBatch::set_trail_spacing(float value)
 {
 }
 
-s32 func_002894D0(FieldObject156D50* object)
-{
-    return 0;
-}
-
-void func_002894E0(void* object)
-{
-}
-
-void func_002894F0(void* object)
+/**
+ * @brief Ignore a primary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldGlowParticleBatch::set_primary_emitter(LibParticleEmitter* value)
 {
 }
 
-void func_00289500(void* object)
-{
-}
-
-s32 func_00289510(FieldObject156D50* object)
-{
-    return 0;
-}
-
-void func_00289520(void* object)
-{
-}
-
-void func_00289530(void* object)
-{
-}
-
-void func_00289540(void* object)
-{
-}
-
-void func_00289550(void* object)
-{
-}
-
-void func_00289560(void* object)
-{
-}
-
-s32 func_00289570(void* object)
+/**
+ * @brief Report that the grid keeps no primary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldGlowParticleBatch::get_primary_emitter() const
 {
     return 0;
 }
 
-void func_00289580(void* object)
+/**
+ * @brief Ignore a primary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldGlowParticleBatch::set_primary_emission_count(u8 value)
 {
 }
 
-s32 func_00289590(void* object)
+/**
+ * @brief Ignore primary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldGlowParticleBatch::set_primary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldGlowParticleBatch::set_secondary_emitter(LibParticleEmitter* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no secondary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldGlowParticleBatch::get_secondary_emitter() const
 {
     return 0;
 }
 
-void func_002895A0(FieldObject156D50* object, float value)
+/**
+ * @brief Ignore a secondary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldGlowParticleBatch::set_secondary_emission_count(u8 value)
 {
-
 }
 
-float func_002895B0(FieldObject156D50* object)
+/**
+ * @brief Ignore a secondary emission interval; this grid emits nothing.
+ * @param value Interval in seconds; unused.
+ */
+void FieldGlowParticleBatch::set_secondary_emission_interval(float value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emission offset scale; this grid emits nothing.
+ * @param value Offset scale; unused.
+ */
+void FieldGlowParticleBatch::set_secondary_emission_scale(float value)
+{
+}
+
+/**
+ * @brief Ignore secondary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldGlowParticleBatch::set_secondary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldGlowParticleBatch::set_lights(FieldGridLightList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldGlowParticleBatch::get_lights()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
+ */
+void FieldGlowParticleBatch::set_colliders(FieldGridColliderList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
+ */
+FieldGridColliderList* FieldGlowParticleBatch::get_colliders()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore an emission value; this grid emits nothing.
+ * @param value Emission value; unused.
+ */
+void FieldGlowParticleBatch::set_emission_value(float value)
+{
+}
+
+/**
+ * @brief Report the emission value of a grid that emits nothing.
+ * @return Always zero.
+ */
+float FieldGlowParticleBatch::get_emission_value()
 {
     return 0.0f;
 }
 
-void func_002895C0(void* object)
+/**
+ * @brief Ignore a request to step a secondary row out from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Size flag; unused.
+ * @param position_step Position step; unused.
+ * @param angle_pair Starting angles; unused.
+ * @param axis_radii Axis radii; unused.
+ * @param angle_step Angle step; unused.
+ * @param radius_step Radius step; unused.
+ */
+void FieldGlowParticleBatch::position_secondary_row(void* cell, FieldGridSubElement* row, s32 index,
+                                                    const FieldVector4* position_step, const FieldVector4* angle_pair,
+                                                    const FieldVector4* axis_radii, const FieldVector4* angle_step,
+                                                    const FieldVector4* radius_step)
 {
 }
 
-void func_002895D0(void* object)
+/**
+ * @brief Ignore a request to fill a secondary row from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Unused.
+ * @param source Vector to copy; unused.
+ */
+void FieldGlowParticleBatch::fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
 }
 
-u8 func_002895E0(FieldObject156D50* object)
+/**
+ * @brief Report the trail colour mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldGlowParticleBatch::get_trail_color_mode()
 {
     return 0;
 }
 
-void func_002895F0(void* object)
+/**
+ * @brief Ignore a trail mode; these cells draw no trails.
+ * @param value Trail mode; unused.
+ */
+void FieldGlowParticleBatch::set_trail_mode(u8 value)
 {
 }
 
-s32 func_00289600(void* object)
+/**
+ * @brief Report the trail mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldGlowParticleBatch::get_trail_mode()
 {
     return 0;
 }
 
-void func_00289610(void* object)
+/**
+ * @brief Ignore a trail scale; these cells draw no trails.
+ * @param value Trail scale; unused.
+ */
+void FieldGlowParticleBatch::set_trail_scale(float value)
 {
 }
 
-float func_00289620(FieldObject156D50* object)
+/**
+ * @brief Report the trail scale of a grid without trails.
+ * @return Always zero.
+ */
+float FieldGlowParticleBatch::get_trail_scale()
 {
     return 0.0f;
 }
 
-void func_00289630(void* object)
+/**
+ * @brief Do nothing when the image model clears its image.
+ */
+void FieldGlowParticleBatch::on_image_cleared()
 {
 }
 
-FieldClass156E90::FieldClass156E90()
+FieldGlowParticleArray::FieldGlowParticleArray()
 {
-    unk04 = 0;
-    base14 = 0;
-    unk18 = 0;
-    unk1C = 0;
-    base20 = 0;
-    unk24 = 0;
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    sub_elements = 0;
+    sub_element_storage = 0;
 }
 
-void* func_002896A0(FieldClass156E90* object, s32 index)
+void* FieldGlowParticleArray::row_at(s32 index)
 {
-    return object->base14 + index * 112;
+    return cells + index * sizeof(FieldGlowParticle);
 }
 
-void* func_002896C0(FieldClass156E90* object, s32 row, s32 column)
+void* FieldGlowParticleArray::cell_at(s32 row, s32 column)
 {
-    return object->base20 + (row * (object->unk10 - 1) + column) * 0x40;
+    return sub_elements + (row * (columns - 1) + column) * sizeof(FieldGridSubElement);
 }
 
-FieldBitset154E80* func_002896E0(FieldClass156E90* object)
+/**
+ * @brief Get the live-cell bit set.
+ * @return The bit set.
+ */
+FieldGridBitset* FieldGlowParticleArray::get_live_cells()
 {
-    return object->unk1C;
+    return live_cells;
 }
 
-s32 func_002896F0(FieldClass156E90* object)
+/**
+ * @brief Get the row count.
+ * @return Rows allocated.
+ */
+s32 FieldGlowParticleArray::get_cell_count()
 {
-    return object->unk0C;
+    return cell_count;
 }
 
-s32 func_00289700(FieldClass156E90* object)
+/**
+ * @brief Get the column count.
+ * @return Secondary elements per cell plus one.
+ */
+s32 FieldGlowParticleArray::get_columns()
 {
-    return object->unk10;
+    return columns;
 }
 
-u32 func_00289710(FieldClass156E90* object)
+u32 FieldGlowParticleArray::feature_mask()
 {
     return 1;
 }
 
-s32 func_00289720(FieldClass156E90* object)
+/**
+ * @brief Report whether the cells are allocated.
+ * @return Nonzero once the cells exist.
+ */
+s32 FieldGlowParticleArray::has_storage()
 {
-    return object->base14 != 0;
+    return cells != 0;
 }
 
 /**
  * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
  * @param other Grid whose size is copied.
  */
-void func_00289730(FieldClass156E90* object, const FieldClass156E90* other)
+void FieldGlowParticleArray::copy_settings(const FieldGlowParticleArray* other)
 {
-    object->unk0C = other->unk0C;
-    object->unk10 = other->unk10;
-    object->resize(object->unk0C, object->unk10);
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
 }
 
 /**
  * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void func_00289770(FieldClass156E90* object, s32 rows, s32 columns)
+void FieldGlowParticleArray::resize(s32 rows, s32 columns)
 {
-    object->base14 = 0;
-    object->base20 = 0;
-    delete[] object->unk18;
-    object->unk18 = new (0) FieldClass156E80[rows + 2];
-
-    if (object->unk18 == 0)
-    {
-        return;
-    }
-
-    delete object->unk1C;
-
-    if (g_field_allocation_heap != 0)
-    {
-        void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        object->unk1C = new (0) FieldBitset154E80(rows);
-
-        if (object->unk1C == 0)
-        {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            resident_exchange_allocation_heap(heap);
-            return;
-        }
-
-        if (object->unk1C->unk08 == 0)
-        {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
-            resident_exchange_allocation_heap(heap);
-            return;
-        }
-
-        resident_exchange_allocation_heap(heap);
-    }
-    else
-    {
-        object->unk1C = new (0) FieldBitset154E80(rows);
-
-        if (object->unk1C == 0)
-        {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            return;
-        }
-
-        if (object->unk1C->unk08 == 0)
-        {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
-            return;
-        }
-    }
-
-    if (columns > 1)
-    {
-        delete[] object->unk24;
-        object->unk24 = new (0) FieldClass154E60[rows * (columns - 1) + 2];
-
-        if (object->unk24 == 0)
-        {
-            delete[] object->unk18;
-            object->unk18 = 0;
-            delete object->unk1C;
-            object->unk1C = 0;
-            return;
-        }
-    }
-    else
-    {
-        delete[] object->unk24;
-        object->unk24 = 0;
-    }
-
-    if (object->unk18 != 0)
-    {
-        object->base14 = (u8*)(object->unk18 + 1);
-    }
-
-    if (object->unk24 != 0)
-    {
-        object->base20 = (u8*)(object->unk24 + 1);
-    }
-
-    object->unk0C = rows;
-    object->unk10 = columns;
-    object->unk1C->clear();
+    resize_particle_grid<FieldGlowParticle>(this, rows, columns);
 }
 
-FieldClass156E80::FieldClass156E80()
+FieldGlowParticle::FieldGlowParticle()
 {
-    unk60 = 15.0f;
-    unk64 = 15.0f;
-    unk6C_0 = 0;
-    unk6C_1 = 0;
+    timer = 15.0f;
+    duration = 15.0f;
+    trailing = 0;
+    floating = 0;
 }
 
-FieldClass156E80::~FieldClass156E80()
+FieldGlowParticle::~FieldGlowParticle()
 {
 }
 
-FieldClass156E90::~FieldClass156E90()
+FieldGlowParticleArray::~FieldGlowParticleArray()
 {
-    delete[] unk18;
-    delete unk1C;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] sub_element_storage;
 }
 
-float func_00289EB0(FieldClass156E90* object)
+float FieldGlowParticleArray::bounds_padding()
 {
     return 1.0f;
 }
 
-/**
- * @brief Detach the object and add it to the resident release queue.
- * @param object Object to release.
- */
-extern "C" void func_00289EC0(void* object)
+/** @brief Detach the object and add it to the resident release queue. */
+void FieldDoor::release()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }

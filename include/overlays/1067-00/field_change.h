@@ -6,59 +6,40 @@
 #include "overlays/1067-00/release_rings.h"
 #include "overlays/1067-00/resource_loader_list.h"
 
-#ifdef __cplusplus
-class FieldClass1530A0;
-struct FieldList27B5F0;
-struct FieldObject1530A0;
-#else
-typedef struct FieldClass1530A0 FieldClass1530A0;
-typedef struct FieldList27B5F0 FieldList27B5F0;
-typedef struct FieldObject1530A0 FieldObject1530A0;
-#endif
+class FieldChangeRequest;
 
-#ifdef __cplusplus
-extern "C" {
-
-/**
- * @brief Request removal of registered loaders with the selected load kind.
- * @param list Loader list.
- * @param load_kind Load kind's low byte, or -1 to include every loader.
- */
-void field_request_loader_removal(FieldResourceLoaderList* list, s16 load_kind);
-}
-
-#endif
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Detach this object and add it to the resident object queue.
- * @param object Object to detach and queue.
- */
-void func_0023A6E0(FieldObject1530A0* object);
-
-/**
- * @brief Test whether any listed node has a non-negative word at offset 0x24.
- * @param object Owner of the list.
- * @return One when such a node exists, otherwise zero.
- */
-s32 func_0027B5F0(const struct FieldList27B5F0* object);
 
 /**
  * @brief Return whether either of two nested state words is nonzero.
  * @param object Holder of the field context.
  * @return One if either word is nonzero, or zero if the nested state is absent or both words are zero.
  */
-s32 func_00291080(const ResidentContextRef* object);
-#ifdef __cplusplus
-}
-#endif
+s32 field_movie_active(const ResidentContextRef* object);
 
-#ifdef __cplusplus
+/**
+ * @brief Test whether the current map's image only shows the cells the player has explored.
+ * @param object Holder of the field context.
+ * @return One when there is a map window and its image is flagged FIELD_MAP_IMAGE_EXPLORED_CELLS.
+ */
+s32 field_map_keeps_explored_cells(const ResidentContextRef* object);
 
-/** Partial FieldListObject subclass with vtable D_1530A0 in main data; the 0x30-byte object comes from the Lib heap. */
-class FieldClass1530A0 : public FieldListObject
+/** FieldChangeRequest flags, one per bit. */
+enum FieldChangeFlags
+{
+    FIELD_CHANGE_KEEP_BATTLE_PRELOADER = 0x1,
+    FIELD_CHANGE_RELEASE_LOADER_NODES = 0x2,
+    FIELD_CHANGE_KEEP_FLAGGED_ARCHIVES = 0x4,
+    FIELD_CHANGE_KEEP_RESOURCES = 0x8,
+    FIELD_CHANGE_KEEP_MENU = 0x10,
+    FIELD_CHANGE_SKIP_AUXILIARY = 0x20
+};
+
+/**
+ * Request that clears the field for a scene change, with vtable D_1530A0 in main data: it waits for the field to
+ * settle, keeps or starts the context loader of the next scene and drops the other loaders. The 0x30-byte object
+ * comes from the Lib heap.
+ */
+class FieldChangeRequest : public FieldListObject
 {
 public:
     /**
@@ -75,13 +56,17 @@ public:
     static void operator delete(void* object);
 
     /**
-     * @brief Initialize the object and start the context loader for the resource.
-     * @param kind Resource index, or negative for none.
-     * @param flags Low six bits stored as separate flag bits at offset 0x2D.
+     * @brief Start the context loader for the next scene (unless asked to keep the resources), then ask the loader
+     * list to drop the loaders it no longer needs.
+     * @param resource_index Scene resource to load, or negative for none.
+     * @param flags FieldChangeFlags.
      */
-    FieldClass1530A0(s32 kind, s32 flags);
+    FieldChangeRequest(s32 resource_index, s32 flags);
 
-    virtual ~FieldClass1530A0();
+    virtual ~FieldChangeRequest();
+
+    /** @brief Detach the object and add it to the resident release queue. */
+    virtual void release();
 
     /**
      * @brief Wait for the queued deletes and releases, the start delay and the sound list; then hand over to the
@@ -91,28 +76,27 @@ public:
     virtual void update();
 
     u8 unk14[4];
-    FieldClass1DD400* unk18;
+    FieldCallback* done_callback;
     FieldContextResourceLoader* loader;
-    void* unk20;
-    s32 kind;
-    s32 unk28;
+    void* battle_preloader;
+    s32 resource_index;
+    s32 start_delay;
     u8 policy;
-    u8 unk2d_0 : 1;
-    u8 unk2d_1 : 1;
-    u8 unk2d_2 : 1;
-    u8 unk2d_3 : 1;
-    u8 unk2d_4 : 1;
-    u8 unk2d_5 : 1;
+    u8 keep_battle_preloader : 1;
+    u8 release_loader_nodes : 1;
+    u8 keep_flagged_archives : 1;
+    u8 keep_resources : 1;
+    u8 keep_menu : 1;
+    u8 skip_auxiliary : 1;
     u8 unk2d_6_7 : 2;
 };
-#endif
 
 /**
  * @brief Test whether either ring holds an entry.
  * @param rings Queue to test.
  * @return True when the delete or the release ring is not empty.
  */
-static inline bool rings_have_entries(const FieldClass153590* rings)
+static inline bool rings_have_entries(const FieldReleaseRings* rings)
 {
     s32 next = rings->delete_read + 1;
 

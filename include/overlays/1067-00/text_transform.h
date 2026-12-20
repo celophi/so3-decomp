@@ -4,31 +4,20 @@
 #include "types.h"
 #include "overlays/1067-00/selection_widgets.h"
 
-#ifdef __cplusplus
-class FieldClass15B270;
+class FieldExtraMatrixTransform;
 class LibTransform;
-#else
-typedef struct FieldClass15B270 FieldClass15B270;
-typedef struct LibTransform LibTransform;
-#endif
-
-#ifdef __cplusplus
 
 /**
- * @brief Build the second extra matrix's rotation from three angles and mark the transform dirty.
- * @param object Transform to update.
- * @param angles Angles in radians about x, y and z.
+ * LibTransform with vtable D_15B270 in main data that applies up to two extra matrices after its own: a mirror for
+ * reflections and a look rotation for bones such as a character's head and spine.
  */
-extern "C" void func_002D68F0(FieldClass15B270* object, const float* angles);
-
-/** Partial LibTransform with vtable D_15B270 in main data. */
-class FieldClass15B270 : public LibTransform
+class FieldExtraMatrixTransform : public LibTransform
 {
 public:
     /** @brief Initialize the transform and its two extra matrices. */
-    FieldClass15B270();
+    FieldExtraMatrixTransform();
 
-    virtual ~FieldClass15B270();
+    virtual ~FieldExtraMatrixTransform();
 
     /**
      * @brief Default transform hook that performs no work.
@@ -187,12 +176,17 @@ public:
     /** @brief Update the object transformation and its additional matrices. */
     virtual void update_transform_matrix();
 
-    LibMatrix44Value unk210;
-    LibMatrix44Value unk250;
-    u8 unk290_0 : 1;
-    u8 unk290_1 : 1;
+    /**
+     * @brief Build the second extra matrix's rotation from three angles and mark the transform dirty.
+     * @param angles Angles in radians about x, y and z.
+     */
+    void set_look_rotation(const float* angles);
+
+    LibMatrix44Value mirror_matrix;
+    LibMatrix44Value look_rotation;
+    u8 mirror_enabled : 1;
+    u8 look_enabled : 1;
     u8 unk290_2_7 : 6;
 };
-#endif
 
 #endif

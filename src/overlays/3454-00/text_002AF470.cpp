@@ -1,9 +1,9 @@
 #include "include_asm.h"
 #include "overlays/3454-00/text_002AF470.h"
 
-extern "C" void func_002B3100(void* object, void* context);
+void func_002B3100(void* object, void* context);
 
-extern "C" void func_003776F0(void* first, void* second, void* third, void* fourth, u32 flags);
+void func_003776F0(void* first, void* second, void* third, void* fourth, u32 flags);
 
 struct ObjectPointer04
 {
@@ -11,17 +11,17 @@ struct ObjectPointer04
     void* unk04;
 };
 
-extern "C" u32 func_473390(u32 value, const void* data);
+u32 func_473390(u32 value, const void* data);
 
-extern "C" u32 func_473940(u32 value, const void* data);
+u32 func_473940(u32 value, const void* data);
 
-extern "C" void func_002A1390(void* object);
+void func_002A1390(void* object);
 
-extern "C" void func_002919A0(void* object);
+void func_002919A0(void* object);
 
-extern "C" const u8 D_3E0878[];
-extern "C" const u8 D_3E06A8[];
-extern "C" const u8 D_3E07B8[];
+extern const u8 D_3E0878[];
+extern const u8 D_3E06A8[];
+extern const u8 D_3E07B8[];
 
 struct N57Owner2F0C
 {
@@ -51,15 +51,11 @@ typedef struct ConstantByteSetterOwnertext_002AF470
     u8 unk4a3;
 } ConstantByteSetterOwnertext_002AF470;
 
-
-
 typedef struct HalfwordGetterOwnertext_002AF470
 {
     u8 unk00[0x18];
     s16 unk18;
 } HalfwordGetterOwnertext_002AF470;
-
-
 
 typedef struct ByteGetterOwnertext_002AF470
 {
@@ -74,8 +70,6 @@ typedef struct ByteGetterOwnertext_002AF470
     u8 unkce8[0x22E];
     u8 unkf16;
 } ByteGetterOwnertext_002AF470;
-
-
 
 typedef struct WordGetterOwnertext_002AF470
 {
@@ -93,7 +87,6 @@ typedef struct NestedWordResultOwnertext_002AF470
     u32 unk46c;
 } NestedWordResultOwnertext_002AF470;
 
-
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002AF470);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002AF4B0);
@@ -102,7 +95,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002AF5
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002AF5E0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002AF6B0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", __dt__16FieldMotionBlendFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002AF710);
 
@@ -124,19 +117,19 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002B02
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002B0350);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002B03B0);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", set_translation__18LibAnimationTargetFfff);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002B0410);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002B0530);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002B0650);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", set_orientation_components__18LibAnimationTargetFffff);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002B0760);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002B07C0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", func_002B0820);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_002AF470", set_scale__18LibAnimationTargetFfff);
 
 void func_002B0880(void* object)
 {
@@ -229,7 +222,7 @@ struct SmallConditionalInput04
     float unk04;
 };
 
-extern "C" s32 func_002B0AF0(void* object, const void* value, float* zero_output, float* small_output)
+s32 func_002B0AF0(void* object, const void* value, float* zero_output, float* small_output)
 {
     const SmallConditionalInput04* state = (const SmallConditionalInput04*)value;
 
@@ -531,7 +524,7 @@ struct FieldByte570
     u8 value;
 };
 
-extern "C" void func_002B3D20(void* receiver)
+void func_002B3D20(void* receiver)
 {
     FieldByte570* object = (FieldByte570*)receiver;
     func_002919A0(receiver);

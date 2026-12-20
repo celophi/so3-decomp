@@ -4,21 +4,7 @@
 #include "types.h"
 #include "overlays/lib/camera_context.h"
 
-#ifdef __cplusplus
 class LibClass1727E0;
-#else
-typedef struct LibClass1727E0 LibClass1727E0;
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Allocate VRAM for a power-of-two image and record its size, slot and address.
- * @param object Object to set up.
- * @param width_log2 Image width, as a power of two.
- * @param height_log2 Image height, as a power of two.
- */
-extern "C" void func_004209C0(LibClass1727E0* object, s32 width_log2, s32 height_log2);
 
 /** Partial Lib transform owner with vtables D_1727E0 (primary) and D_172854 (DMA submission) in main data. */
 class LibClass1727E0 : public LibTransformOwner, public DmaSubmission
@@ -64,6 +50,13 @@ public:
      */
     virtual void complete_dma(u32 channel);
 
+    /**
+     * @brief Allocate VRAM for a power-of-two image and record its size, slot and address.
+     * @param width_log2 Image width, as a power of two.
+     * @param height_log2 Image height, as a power of two.
+     */
+    void func_004209C0(s32 width_log2, s32 height_log2);
+
     s16 vram_slot;
     u8 unk96;
     u8 unk97;
@@ -85,9 +78,8 @@ public:
     float unk11c;
     u32 packet_quadwords;
     u32 vram_address;
-    LibCameraContext* display;
+    LibDisplay* display;
     LibPacketBuffer* packet;
 };
-#endif
 
 #endif

@@ -15,19 +15,18 @@ typedef struct ConfigControlReceiver ConfigControlReceiver;
 typedef struct ConfigMessageWindow ConfigMessageWindow;
 typedef struct ConfigFrameWindow ConfigFrameWindow;
 typedef struct LibListIndicator LibListIndicator;
-typedef struct ItemCreationOptionResourceDisplay ItemCreationOptionResourceDisplay;
+typedef struct FieldImageResourceWidget FieldImageResourceWidget;
 typedef struct ConfigPreviewWindow ConfigPreviewWindow;
-typedef struct FieldClass15AE70 FieldClass15AE70;
+typedef struct FieldMenuWindow FieldMenuWindow;
 
 typedef struct ConfigNode
 {
     void* value;
     struct ConfigNode* next;
-#ifdef __cplusplus
+
     ~ConfigNode()
     {
     }
-#endif
 } ConfigNode;
 
 typedef struct
@@ -36,7 +35,6 @@ typedef struct
     s32 count;
 } ConfigListOwner;
 
-#ifdef __cplusplus
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/indicators.h"
 #include "overlays/lib/string_label.h"
@@ -73,7 +71,7 @@ struct ConfigList182200
 };
 
 /** Configuration options window and its thirty-one owned display lists. */
-struct ConfigOptions : public FieldClass15AE70
+struct ConfigOptions : public FieldMenuWindow
 {
     /** @brief Initialize the options window and its owned lists. */
     ConfigOptions();
@@ -81,50 +79,50 @@ struct ConfigOptions : public FieldClass15AE70
     virtual ~ConfigOptions();
 
     /** @brief Refresh the bindings while this window is active. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /** @brief Refresh the moving selection marker and update the window message. */
-    virtual void func_slot64();
+    virtual void on_focus_returned();
 
     /** @brief Forward to the previous-option hook. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** @brief Forward to the next-option hook. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /** @brief Move the selection to the previous available option. */
-    virtual void func_slota0();
+    virtual void on_up();
 
     /** @brief Move the selection to the next available option. */
-    virtual void func_slota4();
+    virtual void on_down();
 
     /** @brief Apply option control mask 0x80. */
-    virtual void func_slota8();
+    virtual void on_left();
 
     /** @brief Apply option control mask 0x20. */
-    virtual void func_slotac();
+    virtual void on_right();
 
     /**
      * @brief Confirm the button or window-color row: open its editor, or restore the defaults when the row offers that.
      * @return One after opening an editor or restoring defaults, otherwise zero.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Leave the options: close at once when the menu runtime asks for it, otherwise open the end-configuration prompt.
      * @return Zero without a menu runtime, otherwise two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the option displays.
      * @param associated Full resource source word.
      * @return Creation result.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     ConfigController* controller;
-    LibClass175030* scroll;
+    LibMovingWidget* scroll;
     bool unkb0;
     u8 selected;
     u8 unkb2;
@@ -133,7 +131,7 @@ struct ConfigOptions : public FieldClass15AE70
     u16 unkb6;
     s32 unkb8;
     float positions[14];
-    ItemCreationOptionResourceDisplay* unkf4;
+    FieldImageResourceWidget* unkf4;
     s32 unkf8;
     s32 unkfc;
     u8 unk100;
@@ -183,9 +181,6 @@ struct ConfigOptions : public FieldClass15AE70
     float unk29c;
     float unk2a0;
 };
-
-extern "C" {
-#endif
 
 /**
  * @brief Create the option row displays.
@@ -648,8 +643,6 @@ void func_00349070(ConfigColorWindow* object);
  */
 void func_003490C0(ConfigColorWindow* object);
 
-
-
 /**
  * @brief Perform no work.
  * @param object Receiver or first argument; unused.
@@ -858,7 +851,6 @@ void func_003520B0(void* object);
  * @return Always 1.
  */
 s32 func_003523F0(void* object);
-
 
 /**
  * @brief Return the fixed value 0.
@@ -1163,14 +1155,6 @@ ConfigNode* func_003529B0(ConfigListOwner* owner, s32 index);
  */
 ConfigNode* func_00352C00(ConfigListOwner* owner, s32 index);
 
-
-
-
-
-
-
-
-
 /**
  * @brief Append a value to the linked list.
  * @param list List to update.
@@ -1213,28 +1197,26 @@ void func_00352C40(ConfigListOwner* list, void* value);
  */
 void func_00352CD0(ConfigListOwner* list, void* value);
 
-
-
 /**
  * @brief Cancel the active configuration selector.
  * @param object Configuration selector window.
  * @return Callback result indicating that input was handled.
  */
-s32 func_00348840(FieldClass15AE70* object);
+s32 func_00348840(FieldMenuWindow* object);
 
 /**
  * @brief Cancel the selector and refresh its parent window.
  * @param object Configuration selector window.
  * @return Callback result indicating that input was handled.
  */
-s32 func_00349190(FieldClass15AE70* object);
+s32 func_00349190(FieldMenuWindow* object);
 
 /**
  * @brief Cancel the selector and refresh its parent window.
  * @param object Configuration selector window.
  * @return Callback result indicating that input was handled.
  */
-s32 func_00349950(FieldClass15AE70* object);
+s32 func_00349950(FieldMenuWindow* object);
 
 /**
  * @brief Apply input to the active binding selector and refresh moved entries.
@@ -1304,9 +1286,5 @@ void func_00351FD0(ConfigController* object);
  * @param key Message key in the range 0x1FA4 through 0x1FC7.
  */
 void func_00351610(ConfigMessageWindow* object, s32 key);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

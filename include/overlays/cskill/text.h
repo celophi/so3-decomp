@@ -9,11 +9,10 @@ typedef struct SkillListNode
 {
     void* value;
     struct SkillListNode* next;
-#ifdef __cplusplus
+
     ~SkillListNode()
     {
     }
-#endif
 } SkillListNode;
 
 /** Float components stored by the paired-value lists. */
@@ -21,9 +20,8 @@ typedef struct SkillPairValue
 {
     float first;
     float second;
-#ifdef __cplusplus
+
     SkillPairValue(float first, float second) : first(first), second(second) {}
-#endif
 } SkillPairValue;
 
 /** List storage begins with an anchor node. */
@@ -44,17 +42,11 @@ typedef struct SkillOptionsWindow SkillOptionsWindow;
 typedef struct SkillSymbologyWindow SkillSymbologyWindow;
 typedef struct SkillTacticalDetailWindow SkillTacticalDetailWindow;
 typedef struct SkillGridChoice SkillGridChoice;
-typedef struct FieldClass15AE70 FieldClass15AE70;
+typedef struct FieldMenuWindow FieldMenuWindow;
 typedef struct SkillCharacterStats SkillCharacterStats;
-#ifdef __cplusplus
-class FieldClass153E30;
+class FieldMenuController;
 class LibOrientedTransform;
 class LibContainer;
-#else
-typedef struct FieldClass153E30 FieldClass153E30;
-typedef struct LibOrientedTransform LibOrientedTransform;
-typedef struct LibContainer LibContainer;
-#endif
 typedef struct SkillTacticalPromptWindow SkillTacticalPromptWindow;
 typedef struct SkillCostWindow SkillCostWindow;
 typedef struct SkillVector4 SkillVector4;
@@ -67,11 +59,8 @@ typedef struct SkillHelpWindow SkillHelpWindow;
 typedef struct SkillCharacterWindow SkillCharacterWindow;
 typedef struct SkillHpMpGaugeDrawer SkillHpMpGaugeDrawer;
 typedef struct SkillHpMpGauge SkillHpMpGauge;
-#ifdef __cplusplus
-class ItemCreationClass175110;
-#endif
+class LibImageWidget;
 
-#ifdef __cplusplus
 #include "overlays/lib/animation.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/lib/disc_effects.h"
@@ -143,7 +132,7 @@ struct SkillPairList184258
 };
 
 /** Menu controller with DMA notification and Field callback interfaces. */
-struct SkillController : public LibDmaCallbacks, public FieldClass153E30
+struct SkillController : public LibDmaCallbacks, public FieldMenuController
 {
     /** @brief Initialize the controller and clear its window links. */
     SkillController();
@@ -170,13 +159,13 @@ struct SkillController : public LibDmaCallbacks, public FieldClass153E30
     virtual s32 get_default_list_kind();
 
     /** @brief Submit the Field receiver to the resident object queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /**
      * @brief Allocate and initialize the character record selection.
      * @return One on success, or zero on failure.
      */
-    virtual u8 func_00264110();
+    virtual u8 setup();
 
     /**
      * @brief Load a completed menu resource and create the windows.
@@ -192,7 +181,7 @@ struct SkillController : public LibDmaCallbacks, public FieldClass153E30
     virtual s32 init_windows();
 
     /** @brief Release the status attachment and menu resource, then queue the controller for removal. */
-    virtual void func_slot5c();
+    virtual void destroy_menu();
 
     /**
      * @brief Get the character record selection.
@@ -208,7 +197,7 @@ struct SkillController : public LibDmaCallbacks, public FieldClass153E30
     FieldRecordSelection* record_selection;
     u16 selected;
     u8 unk4a[2];
-    FieldClass15AE70* window;
+    FieldMenuWindow* window;
     SkillCharacterWindow* status;
     SkillStatusMessageWindow* status_message;
     SkillStatusSkillWindow* status_skills;
@@ -225,7 +214,7 @@ struct SkillController : public LibDmaCallbacks, public FieldClass153E30
     SkillStatusAttachment* status_attachment;
     u8 unk88;
     u8 unk89[3];
-    FieldRecord* entry;
+    LibCharacterRecord* entry;
     SkillCharacterEquipment* detail;
     u8 code;
     u8 unk95[3];
@@ -237,12 +226,6 @@ struct SkillController : public LibDmaCallbacks, public FieldClass153E30
     u16 state;
     u8 unkac[0xC];
 };
-
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Append a pair of float values when node allocation succeeds.
@@ -660,7 +643,7 @@ void skill_set_battle_setup_visibility(SkillBattleSetupWindow* object, u32 flag,
  * @brief Refresh the selected skill's costs and damage multiplier.
  * @param object Skill cost window.
  */
-void skill_refresh_costs(FieldClass15AE70* object);
+void skill_refresh_costs(FieldMenuWindow* object);
 
 /**
  * @brief Set mode-window display and selection activity.
@@ -745,9 +728,5 @@ void skill_set_status_skill_visibility(SkillStatusSkillWindow* object, u32 flag,
  * @param remaining Progress to the next level, or -1 to hide.
  */
 void skill_refresh_mastery_display(SkillCharacterWindow* owner, s32 level, s32 mastery, s32 remaining);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

@@ -2,15 +2,11 @@
 #include "overlays/1070-00/text_002C55D0.h"
 #include "overlays/1070-00/text_002D55D0.h"
 #include "overlays/1070-00/text_001E2B40.h"
+#include "overlays/1070-00/text_00244310.h"
 
-extern "C" void* D_001B6620;
+extern void* D_001B6620;
 
-extern "C" void func_121E80(void* owner, void* object);
-
-extern "C" void __ct__17LibReceiver4DD1F0Fv(void* object);
-
-extern "C" u32 D_17C610[];
-
+void func_121E80(void* owner, void* object);
 
 /** Partial callback interface with a method at offset 0x10. */
 class FieldCallbackDispatch10
@@ -23,43 +19,146 @@ public:
     virtual void callback();
 };
 
-/** Partial receiver with its table pointer and two words at 0x210. */
-struct FieldConstructorReceiver210
+/** Partial Lib receiver with primary vtable at 0x17C610. */
+class LibClass17C610 : public LibReceiver4DD1F0
 {
-    u8 unk00[0x210];
+public:
+    LibClass17C610();
+
+    virtual ~LibClass17C610();
+
     u32 unk210;
     u32 unk214;
 };
 
-extern "C" void func_002CFA20(void* object);
+void func_002CFA20(void* object);
 
-extern "C" void func_002CE8E0(void* object);
+void func_002CE8E0(void* object);
 #include "overlays/lib/vector.h"
+#include "overlays/1067-00/triangle_overlap_vu0.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "overlays/1067-00/rigid_body.h"
+#include "overlays/lib/model_entries.h"
+#include "overlays/1067-00/point_velocity_vu0.h"
+#include "overlays/1067-00/menu_runtime.h"
+#include "overlays/1067-00/script_sound_commands.h"
 
-extern "C" void func_4815A0(void);
+void func_4815A0(void);
 
-extern "C" void func_481620(void);
+void func_481620(void);
 
-extern "C" void* D_001B66A0;
-extern "C" void* D_001B6694;
+extern void* g_container_registry;
+extern void* g_screen_overlay_depth;
 
-extern "C" void func_002D7D00(void* object);
+void func_002D7D00(void* object);
 
-extern "C" void func_002D7EA0(void* context, void* object);
+void func_002D7EA0(void* context, void* object);
 
-extern "C" void func_002D70E0(void* object);
+void func_002D70E0(void* object);
 
-extern "C" void func_002D7E50(void* context, void* object);
+void func_002D7E50(void* context, void* object);
 
-extern "C" void func_137F40(void* object, s32 start, s32 size);
+void func_137F40(void* object, s32 start, s32 size);
 
-extern "C" void* g_quaternion_curve_track_pool;
+extern void* g_quaternion_curve_track_pool;
 
-extern "C" void func_4F4840(void* object);
+void func_4F4840(void* object);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C55D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C5650);
+/**
+ * @brief Test two triangles for overlap by separating axes.
+ * @param object Passed to the projections.
+ * @param first The first triangle's three vertices.
+ * @param second The second triangle's three vertices.
+ * @return One when no axis separates the triangles, otherwise zero.
+ */
+s32 func_002C5650(void* object, const FieldVec4A* const* first, const FieldVec4A* const* second)
+{
+    float first_min;
+    float first_max;
+    float second_min;
+    float second_max;
+    FieldVec4A first_normal;
+    FieldVec4A second_normal;
+    FieldVec4A first_distance;
+    FieldVec4A lengths;
+    FieldVec4A second_distance;
+    FieldVec4A edge_axis;
+    FieldVec4A first_axis;
+    FieldVec4A second_axis;
+
+    vu0_triangle_a_setup(first);
+    vu0_store_triangle_a_plane(&first_distance, &first_normal);
+    project_triangle(object, &first_normal, second, &second_min, &second_max);
+
+    if (first_distance.x < second_min || !(first_distance.x <= second_max))
+    {
+        return 0;
+    }
+
+    vu0_triangle_b_setup(second, &second_normal);
+    vu0_store_vf30(&lengths);
+
+    if (!(lengths.x < 1e-6f * lengths.y))
+    {
+        vu0_triangle_b_distance(&second_distance);
+        project_triangle(object, &second_normal, first, &first_min, &first_max);
+
+        if (second_distance.x < first_min || !(second_distance.x <= first_max))
+        {
+            return 0;
+        }
+
+        for (s32 i = 0; i < 3; i++)
+        {
+            vu0_select_b_edge_vf28(i);
+
+            for (s32 j = 0; j < 3; j++)
+            {
+                vu0_select_a_edge_vf30(j);
+                vu0_store_edge_cross(&edge_axis);
+                project_triangle(object, &edge_axis, first, &first_min, &first_max);
+                project_triangle(object, &edge_axis, second, &second_min, &second_max);
+
+                if (first_max < second_min || second_max < first_min)
+                {
+                    return 0;
+                }
+            }
+        }
+    }
+    else
+    {
+        for (s32 i = 0; i < 3; i++)
+        {
+            vu0_select_a_edge_vf30(i);
+            vu0_store_a_normal_cross(&first_axis);
+            project_triangle(object, &first_axis, first, &first_min, &first_max);
+            project_triangle(object, &first_axis, second, &second_min, &second_max);
+
+            if (first_max < second_min || second_max < first_min)
+            {
+                return 0;
+            }
+        }
+
+        for (s32 i = 0; i < 3; i++)
+        {
+            vu0_select_b_edge_vf30(i);
+            vu0_store_b_normal_cross(&second_axis);
+            project_triangle(object, &second_axis, first, &first_min, &first_max);
+            project_triangle(object, &second_axis, second, &second_min, &second_max);
+
+            if (first_max < second_min || second_max < first_min)
+            {
+                return 0;
+            }
+        }
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C5AF0);
 
@@ -83,7 +182,16 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C84
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C8560);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C8750);
+/**
+ * @brief Compute the velocity of a point on the body, with w set to one.
+ * @param point Aligned point.
+ * @param velocity Aligned vector receiving the velocity.
+ */
+void FieldRigidBody::point_velocity(const FieldVec4A* point, FieldVec4A* velocity) const
+{
+    vu0_point_velocity(velocity, point, &world_centre, &angular_velocity, &linear_velocity);
+    velocity->w = 1.0f;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C8790);
 
@@ -97,7 +205,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CA1
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CA8F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CAC00);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __dt__14FieldRigidBodyFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CACA0);
 
@@ -112,11 +220,11 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CAF
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CAFA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CB0D0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", step_move_1__22FieldMenuDisplayCameraFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CB160);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CB3D0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", step_move_3__22FieldMenuDisplayCameraFv);
 
 void func_002CB620(void* object)
 {
@@ -125,7 +233,7 @@ void func_002CB620(void* object)
     *(FieldVec4B*)(bytes + 0x900) = *(const FieldVec4A*)(bytes + 0x2A0);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CB650);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", look_at__22FieldMenuDisplayCameraFPC10FieldVec4Bfi);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CB710);
 
@@ -155,7 +263,74 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CBA
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CBED0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CC000);
+/**
+ * @brief Report whether the heap has room: one 4000 KiB block, two 2000 KiB blocks, or one 2000 KiB block and two
+ * thirds of 2000 KiB twice. Every probe block is freed again.
+ * @param owner Unused.
+ * @return 1 when one of the layouts fits.
+ */
+s32 func_002CC000(void* owner)
+{
+    void* third;
+    void* second;
+    void* first;
+    void* whole = malloc(0x3E8000);
+
+    if (whole)
+    {
+        free(whole);
+        return 1;
+    }
+
+    first = malloc(0x1F4000);
+    second = malloc(0x1F4000);
+
+    if (first && second)
+    {
+        free(first);
+        free(second);
+        return 1;
+    }
+
+    if (first)
+    {
+        free(first);
+    }
+
+    if (second)
+    {
+        free(second);
+    }
+
+    first = malloc(0x1F4000);
+    second = malloc(0x14D555);
+    third = malloc(0x14D555);
+
+    if (first && second && third)
+    {
+        free(first);
+        free(second);
+        free(third);
+        return 1;
+    }
+
+    if (first)
+    {
+        free(first);
+    }
+
+    if (second)
+    {
+        free(second);
+    }
+
+    if (third)
+    {
+        free(third);
+    }
+
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CC160);
 
@@ -170,7 +345,7 @@ void func_002CC6B0(FieldVectorSlots880* object, const unsigned __int128* value)
     object->unk20 = *value;
 }
 
-extern "C" void func_002CC6D0(unsigned __int128* vector)
+void func_002CC6D0(unsigned __int128* vector)
 {
     *vector = 0;
 }
@@ -203,15 +378,11 @@ void func_002CCB50(FieldVectorBits* value)
     value->vector.w = 1.0f;
 }
 
-/** Initialize the receiver's constructor state and return it. */
-void* func_002CCB60(void* object)
+/** Construct the receiver and clear its two observed fields. */
+LibClass17C610::LibClass17C610()
 {
-    FieldConstructorReceiver210* state = (FieldConstructorReceiver210*)object;
-    __ct__17LibReceiver4DD1F0Fv(object);
-    *(u32**)object = D_17C610;
-    state->unk210 = 0;
-    state->unk214 = 0;
-    return object;
+    unk210 = 0;
+    unk214 = 0;
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CCBA0);
@@ -220,13 +391,42 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CCD
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CCE40);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD0B0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __dt__22FieldMenuDisplayCameraFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD120);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD200);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __dt__16FieldMenuRuntimeFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD250);
+/**
+ * @brief Create the request handler, the menu manager, the buffer slots and the menu runtime.
+ * @return True when all four were created.
+ */
+u8 FieldMenuOwner::create_systems()
+{
+    if (create_request_handler() == false)
+    {
+        return false;
+    }
+
+    if (create_menu_manager() == false)
+    {
+        return false;
+    }
+
+    if (create_buffer_slots() == false)
+    {
+        return false;
+    }
+
+    if (create_runtime() == false)
+    {
+        return false;
+    }
+
+    request_handler->unk24 = (u32)menu_manager;
+    request_handler->buffer_slots = buffers;
+    return true;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD310);
 
@@ -240,7 +440,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD6
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD6F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD870);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __ct__14FieldMenuOwnerFiUi);
 
 s32 func_002CD940(void* object)
 {
@@ -288,7 +488,17 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CDA
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CDB10);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CDB60);
+bool ResidentContext::is_disc_notice_shown()
+{
+    FieldDiscNotice* notice = disc_notice;
+
+    if (notice == 0)
+    {
+        return false;
+    }
+
+    return notice->read_notice_shown || notice->flag_notice_shown;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CDBA0);
 
@@ -328,7 +538,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CFA
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D1AB0);
 
-void func_002D1B70(void* object)
+void field_clear_flags_5000(void* object)
 {
     func_137F40((u8*)object + 0x184, 0, 4);
 }
@@ -390,7 +600,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D1E
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2140);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D21C0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __ct__21FieldPooledFloatTrackFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2220);
 
@@ -418,7 +628,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D24
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2800);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2880);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __ct__22FieldPooledVectorTrackFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D28E0);
 
@@ -446,7 +656,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2B
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2EB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2F20);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __ct__31FieldPooledSlerpQuaternionTrackFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2F80);
 
@@ -470,7 +680,7 @@ s32 func_002D3180(const FieldBitCountState* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D31E0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D34F0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __ct__23FieldPooledHermiteTrackFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D3550);
 
@@ -494,7 +704,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D37
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D3A60);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D3AD0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __ct__29FieldPooledHermiteVectorTrackFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D3B30);
 
@@ -520,16 +730,16 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D3D
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D4080);
 
-extern "C" u8 D_17BB30[];
-extern "C" u8 D_17ACD0[];
-extern "C" u8 D_179540[];
+extern u8 D_17BB30[];
+extern u8 D_17ACD0[];
+extern u8 D_179540[];
 
 struct FieldPrimaryVTableState
 {
     void* vtable;
 };
 
-extern "C" void* func_002D40E0(void* object)
+void* func_002D40E0(void* object)
 {
     FieldPrimaryVTableState* state = (FieldPrimaryVTableState*)object;
     func_002D8130(object);
@@ -613,7 +823,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D4E
 void func_002D4E80(void* object)
 {
     func_002D7D00(object);
-    func_002D7EA0(D_001B66A0, object);
+    func_002D7EA0(g_container_registry, object);
 }
 
 void func_002D4EB0(void)
@@ -630,7 +840,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D4E
 void func_002D4F30(void* object)
 {
     func_002D70E0(object);
-    func_002D7E50(D_001B6694, object);
+    func_002D7E50(g_screen_overlay_depth, object);
 }
 
 struct ResetVector90_002C55D0 { u8 pad[0x90]; FieldVec4B value; };
@@ -643,7 +853,7 @@ void func_002D4F60(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D4FA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D5490);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", get_end_delta__14LibVectorTrackCFPv);
 
 void func_002D5500(const void* object, void* result)
 {
@@ -656,7 +866,7 @@ void func_002D5520(void* object)
     func_002D71E0((FieldSequenceState10*)object);
 }
 
-extern "C" void func_002D5540(void* object, float* result)
+void func_002D5540(void* object, float* result)
 {
     float* values = *(float**)((u8*)object + 4);
 

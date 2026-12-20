@@ -26,32 +26,32 @@ static inline float field_length(const FieldVec4B& v)
  * @param mask Flag bits.
  * @return Whether the actor has a surface record with any of the bits set.
  */
-static inline bool field_surface_flag(const FieldClass152F00* actor, u16 mask)
+static inline bool field_surface_flag(const FieldCharacterActor* actor, u16 mask)
 {
-    const u16* surface = static_cast<const u16*>(actor->unk388);
+    const u16* surface = static_cast<const u16*>(actor->key_table);
     return surface ? (surface[1] & mask) != 0 : 0;
 }
 
 /**
- * @brief Track the foot against the ground and, while planted, hold the foot and toe where the step marker's channel
- * says.
- * @param planted Nonzero to probe the ground under the foot; zero to follow the step marker.
+ * @brief Track whether the foot has lifted off or landed, then either probe the ground under it and keep the planted
+ * point, or hold the foot and toe where they were while the step marker's channel says the foot is down.
+ * @param probe_ground Nonzero to probe the ground under the foot; zero to follow the step marker.
  * @return One when the foot was pulled up onto a slope, otherwise zero.
  */
-s32 FieldFootPlacement::update(s32 planted)
+s32 FieldFootPlacement::update(s32 probe_ground)
 {
-    if (actor->unk7c == 0 || foot == 0)
+    if (actor->scene == 0 || foot == 0)
     {
         return 0;
     }
 
     float sink = 0.0f;
-    FieldClass152E90* tremor = static_cast<FieldClass152E90*>(
-        func_00217A90(reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38), 5));
+    FieldCameraShake* tremor = static_cast<FieldCameraShake*>(
+        find_attached_object(g_field_context_ref->context->script, 5));
 
     if (tremor)
     {
-        sink = tremor->unk60;
+        sink = tremor->light_offset_y;
     }
 
     if (!foot->matrix_ready)
@@ -62,74 +62,74 @@ s32 FieldFootPlacement::update(s32 planted)
     field_transform_position(foot, &foot_position);
     foot_position.y += step_distance - sink;
 
-    if (!(actor->unk20.y - 10.0f + unka4 <= foot_position.y))
+    if (!(actor->position.y - 10.0f + height_offset <= foot_position.y))
     {
-        if (unkac_0 && unkac_1)
+        if (just_lifted && lifted)
         {
-            unkac_0 = 0;
+            just_lifted = 0;
         }
 
-        if (unkac_3)
+        if (landed)
         {
-            if (unk9c <= 0.0f)
+            if (lift_hold <= 0.0f)
             {
-                unkac_2 = unkac_3 = 0;
-                unka0 = 0.0f;
+                just_landed = landed = 0;
+                land_hold = 0.0f;
 
-                if (!unkac_0 && !unkac_1)
+                if (!just_lifted && !lifted)
                 {
-                    unkac_0 = unkac_1 = 1;
-                    unk9c = 4.0f;
+                    just_lifted = lifted = 1;
+                    lift_hold = 4.0f;
                 }
             }
             else
             {
-                unk9c -= 1.0f;
+                lift_hold -= 1.0f;
             }
         }
     }
     else
     {
-        if (unkac_2 && unkac_3)
+        if (just_landed && landed)
         {
-            unkac_2 = 0;
+            just_landed = 0;
         }
 
-        if (unkac_1)
+        if (lifted)
         {
-            if (unka0 <= 0.0f)
+            if (land_hold <= 0.0f)
             {
-                unkac_0 = unkac_1 = 0;
-                unk9c = 0.0f;
+                just_lifted = lifted = 0;
+                lift_hold = 0.0f;
 
-                if (!unkac_2 && !unkac_3)
+                if (!just_landed && !landed)
                 {
-                    unkac_2 = unkac_3 = 1;
-                    unka0 = 4.0f;
+                    just_landed = landed = 1;
+                    land_hold = 4.0f;
                 }
             }
             else
             {
-                unka0 -= 1.0f;
+                land_hold -= 1.0f;
             }
         }
     }
 
-    if (reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk4c8_0)
+    if (g_field_context_ref->context->script->event_active)
     {
         return 0;
     }
 
-    if (planted)
+    if (probe_ground)
     {
-        unkac_4 = 0;
+        holding_step = 0;
         FieldVec4B probe = FieldVec4A(foot_position.x, ground_height, foot_position.z, 1.0f);
-        FieldClass153CD0* scene = reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08);
-        D_001B6288 = actor->unk2e0 == 0 ? 2 : 1;
-        D_001B628C = 0xFF;
-        ground_height = func_00259040(scene, reinterpret_cast<const FieldVec4A*>(&probe));
+        FieldLoader* scene = g_field_context_ref->context->loader;
+        g_shape_test_mask = actor->actor_kind == 0 ? 2 : 1;
+        g_second_shape_test_mask = 0xFF;
+        ground_height = scene->nearest_ground_height(reinterpret_cast<const FieldVec4A*>(&probe));
 
-        if (field_surface_flag(actor, 4) && actor->unk564 < -0.3f && ground_height < foot_position.y - 8.0f)
+        if (field_surface_flag(actor, 4) && actor->slope < -0.3f && ground_height < foot_position.y - 8.0f)
         {
             probe.y -= step_distance - 2.0f;
             lib_solve_ik_chain(foot, reinterpret_cast<const LibVector4*>(&probe), 2, 5, 0, 0.4f);
@@ -138,41 +138,41 @@ s32 FieldFootPlacement::update(s32 planted)
 
         probe.set(foot_position);
         probe.y -= step_distance;
-        unk30_0 = 1;
-        unk00 = probe;
+        planted_point_valid = 1;
+        planted_point = probe;
         unk20 = FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
     }
     else
     {
-        unkac_0 = unkac_2 = 0;
-        unkac_1 = unkac_3 = 1;
+        just_lifted = just_landed = 0;
+        lifted = landed = 1;
         ground_height = 0.0f;
         bool release = 1;
-        FieldClass1502E0* motion = actor->unk3a0;
-        FieldClass150280* node;
+        FieldMotionList* motion = actor->motion_list;
+        FieldMotionNode* node;
         LibAnimation* animation;
 
-        if (motion && step && (node = motion->unk7c) && (animation = node->unk14))
+        if (motion && step && (node = motion->current) && (animation = node->animation))
         {
-            if (channel_key != node->unk54 || !unkac_4)
+            if (channel_key != node->key || !holding_step)
             {
-                channel_key = node->unk54;
+                channel_key = node->key;
                 channel = lib_animation_find_channel(animation, step, 10, 0);
             }
 
             if (channel)
             {
-                float length = node->unk14->unk64;
-                float time = node->unk2c;
+                float length = node->animation->length;
+                float time = node->frame;
                 float weight;
                 float cycles = (s32)(time / length);
                 channel->evaluate(time - cycles * length, &weight);
 
                 if (weight != 0.0f)
                 {
-                    if (!unkac_4)
+                    if (!holding_step)
                     {
-                        unkac_4 = 1;
+                        holding_step = 1;
                         field_transform_position(foot, &foot_target);
                         field_transform_position(toe, &toe_target);
                     }
@@ -186,7 +186,7 @@ s32 FieldFootPlacement::update(s32 planted)
 
         if (release)
         {
-            unkac_4 = 0;
+            holding_step = 0;
         }
     }
 
@@ -200,12 +200,12 @@ s32 FieldFootPlacement::update(s32 planted)
  * @param toe_name Toe transform's name.
  * @param step_name Step marker's name.
  */
-FieldFootPlacement::FieldFootPlacement(FieldClass152F00* owner, const char* foot_name, const char* toe_name,
+FieldFootPlacement::FieldFootPlacement(FieldCharacterActor* owner, const char* foot_name, const char* toe_name,
                                        const char* step_name)
 {
     reset_targets();
     actor = owner;
-    LibEntryManager* entries = static_cast<LibEntryManager*>(actor->unk7c);
+    LibEntryManager* entries = actor->scene;
     foot = static_cast<LibTransform*>(lib_find_named_entry(entries, foot_name));
     toe = static_cast<LibTransform*>(lib_find_named_entry(entries, toe_name));
     step = static_cast<LibTransform*>(lib_find_named_entry(entries, step_name));
@@ -238,16 +238,16 @@ FieldFootPlacement::FieldFootPlacement(FieldClass152F00* owner, const char* foot
         step_distance = field_length(offset);
     }
 
-    unk90 = ground_height = actor->unk554;
+    unk90 = ground_height = actor->ground_height;
     unka8 = 0;
-    unkac_0 = 0;
-    unkac_1 = 1;
-    unkac_2 = 0;
-    unkac_3 = 1;
-    unkac_4 = 0;
+    just_lifted = 0;
+    lifted = 1;
+    just_landed = 0;
+    landed = 1;
+    holding_step = 0;
     channel_key = -1;
     channel = 0;
-    unk9c = 0.0f;
-    unka0 = 0.0f;
-    unka4 = 0.0f;
+    lift_hold = 0.0f;
+    land_hold = 0.0f;
+    height_offset = 0.0f;
 }

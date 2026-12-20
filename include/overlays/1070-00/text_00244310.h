@@ -42,7 +42,7 @@ typedef struct FieldPointerAt540
 /** Partial circular-list element with a numeric key at offset 0x18. */
 typedef struct FieldKeyedListElement18
 {
-    FieldListNode link;
+    FieldResourceListNode link;
     u8 unk0c[0xC];
     u32 unk18;
 } FieldKeyedListElement18;
@@ -61,7 +61,6 @@ typedef struct FieldByteTargets548
     FieldByteTargetCD* targets[17];
 } FieldByteTargets548;
 
-#ifdef __cplusplus
 /** Partial Lib receiver built by the out-of-line constructor at 0x4DD1F0. */
 class LibReceiver4DD1F0
 {
@@ -199,10 +198,6 @@ class FieldClass16F120 : public FieldClass179180
 public:
     virtual ~FieldClass16F120();
 };
-#endif
-
-#ifdef __cplusplus
-extern "C" {
 
 /**
  * @brief Advance the receiver's word cursor and update the shared keyed flag.
@@ -236,8 +231,6 @@ void func_00249490(FieldByteTargets548* object, u8 value);
  * @brief Call the shared no-argument helper at 0x004F87D0.
  */
 void func_0024B9A0(void);
-
-#endif
 
 /**
  * @brief Set the linkage flag, store the target, and copy the receiver's word to it.
@@ -1650,8 +1643,6 @@ void func_0024B3E0(void* object);
  */
 void func_0024FB90(void* object);
 
-
-
 /**
  * @brief Call the receiver's virtual callback with the value one when non-null.
  * @param object Optional callback receiver.
@@ -1665,16 +1656,11 @@ void func_0024F480(void* object);
  */
 s32 func_0024DEF0(void* object);
 
-
 /**
  * @brief Return the fixed value 1.
  * @param object Receiver or first argument; unused.
  * @return Always 1.
  */
 s32 func_0024DF00(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

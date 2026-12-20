@@ -4,29 +4,25 @@
 #include "types.h"
 #include "overlays/1067-00/context_resource_loader.h"
 
-#ifdef __cplusplus
 struct FieldVec4A;
-#else
-typedef struct FieldVec4A FieldVec4A;
-#endif
 
-#ifdef __cplusplus
 /**
- * @brief Field list object that steps a five-state sequence, with vtable D_15B860 in main data.
+ * @brief Brings the field back after the invention info scene, with vtable D_15B860 in main data: it puts back the
+ * state and camera motion that FieldInventionInfoEnter kept and reloads the field.
  *
- * The 0x70-byte object raises the context's unkde_1 flag while it exists. Its
- * FieldClass1DD400 base at offset 0x14 receives the stop request.
+ * The 0x70-byte object keeps the field paused while it exists. Its FieldCallback base hears when the context loader
+ * finishes.
  */
-class FieldClass15B860 : public FieldListObject, public FieldClass1DD400
+class FieldInventionInfoReturn : public FieldListObject, public FieldCallback
 {
 public:
     /**
-     * @brief Store the resource index, reset the state and raise the context flag.
-     * @param resource_index Scene resource to load once the saved script is back.
+     * @brief Store the field to go back to, reset the state and pause the field.
+     * @param resource_index Scene resource of the field to go back to.
      */
-    FieldClass15B860(s32 resource_index);
+    FieldInventionInfoReturn(s32 resource_index);
 
-    virtual ~FieldClass15B860();
+    virtual ~FieldInventionInfoReturn();
 
     /**
      * @brief Report this object's default list kind.
@@ -35,27 +31,29 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Detach this object and add it to the resident object queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
-    /** @brief Step the sequence: restore the saved script, wait for the loader, restore the camera motion, then finish. */
+    /**
+     * @brief Step the return: put the player and the saved script back, load the field again, restore the camera
+     * motion, then notify the waiting object.
+     */
     virtual void update();
 
     /**
-     * @brief Request a stop by setting flag bit zero.
+     * @brief Note that the context loader finished.
      * @param arg Unused.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
     u8 unk18[0x28];
-    FieldVec4A unk40;
+    FieldVec4A camera_position;
     FieldContextResourceLoader* loader;
-    FieldClass1DD400* unk54;
+    FieldCallback* done_callback;
     s32 resource_index;
     s32 state;
-    u8 stop_requested : 1;
+    u8 load_done : 1;
     u8 unk60_1_7 : 7;
     u8 unk61[0xF];
 };
-#endif
 
 #endif

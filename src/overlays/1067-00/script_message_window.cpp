@@ -6,66 +6,61 @@
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/1067-00/field_message_windows.h"
+#include "overlays/1067-00/list_window.h"
 
-/** Partial receiver with a float at 0x14 and a state bit at 0x604. */
-struct FieldStateCD390
+/**
+ * @brief Wait a frame while a rising message window is open.
+ * @param count Argument count (unused).
+ * @return Zero while the window is open, otherwise one.
+ */
+s32 FieldDisplayScript::wait_for_rising_message(u32 count)
 {
-    u8 pad00[0x14];
-    float value;
-    u8 pad18[0x5EC];
-    u8 enabled : 1;
-    u8 other : 7;
-};
-
-extern "C" s32 func_002CD390(FieldStateCD390* object)
-{
-    if (object->enabled)
+    if (rising_message_open)
     {
-        object->value = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
     return 1;
 }
 
-/** One-shot callback that clears the script flags at 0x4C8 (when it set it) and 0x604, then deletes itself. */
-class FieldClass15AD30 : public FieldClass1DD400
+/**
+ * One-shot callback of a rising message window: holds the script's event mode (when it was off) and marks the rising
+ * message open until the window closes, then deletes itself.
+ */
+class FieldRisingMessageHold : public FieldCallback
 {
 public:
-    /**
-     * @brief Clear the flags set when the object was created, then delete this object.
-     * @param arg Unused.
-     */
-    /** @brief Take the script's message flags, remembering whether the hold flag at 0x4C8 was free. */
-    FieldClass15AD30()
+    /** @brief Mark the rising message open and turn event mode on, remembering whether it was off. */
+    FieldRisingMessageHold()
     {
-        restore = !reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk4c8_0;
+        restore_event_mode = !g_field_context_ref->context->script->event_active;
 
-        if (restore)
+        if (restore_event_mode)
         {
-            reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk4c8_0 = 1;
+            g_field_context_ref->context->script->event_active = 1;
         }
 
-        reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk604_0 = 1;
+        g_field_context_ref->context->script->rising_message_open = 1;
     }
 
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
-    u8 restore : 1;
+    u8 restore_event_mode : 1;
 };
 
 /**
- * @brief Clear the flags set when the object was created, then delete this object.
+ * @brief Clear the rising-message mark and the event mode it turned on, then delete this object.
  * @param arg Unused.
  */
-void FieldClass15AD30::func_001DDB30(void* arg)
+void FieldRisingMessageHold::on_notify(void* arg)
 {
-    if (restore)
+    if (restore_event_mode)
     {
-        reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk4c8_0 = 0;
+        g_field_context_ref->context->script->event_active = 0;
     }
 
-    reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->unk604_0 = 0;
+    g_field_context_ref->context->script->rising_message_open = 0;
     delete this;
 }
 
@@ -73,9 +68,9 @@ void FieldClass15AD30::func_001DDB30(void* arg)
  * @brief Load the script's text resource slot unless it is already loaded.
  * @param script Script that owns the slot.
  */
-static inline void load_text_slot(FieldClass1516A0* script)
+static inline void load_text_slot(FieldDisplayScript* script)
 {
-    if ((s32)script->unk550 > 0)
+    if ((s32)script->resource_slot > 0)
     {
         return;
     }
@@ -83,11 +78,11 @@ static inline void load_text_slot(FieldClass1516A0* script)
     if (static_cast<u32*>(script->script_data)[1])
     {
         u8* data = static_cast<u8*>(script->script_data);
-        script->unk550 = lib_load_resource_slot(g_field_runtime, data + static_cast<u32*>(script->script_data)[1]);
+        script->resource_slot = lib_load_resource_slot(g_field_runtime, data + static_cast<u32*>(script->script_data)[1]);
     }
-    else if (script->unk59d_3 && script->unk54c)
+    else if (script->use_fallback_resources && script->fallback_resources)
     {
-        script->unk550 = lib_load_resource_slot(g_field_runtime, script->unk54c);
+        script->resource_slot = lib_load_resource_slot(g_field_runtime, script->fallback_resources);
     }
 }
 
@@ -96,9 +91,9 @@ static inline void load_text_slot(FieldClass1516A0* script)
  * @brief Allocate a message window.
  * @return The window, or null.
  */
-static inline FieldClass1538D0* create_window()
+static inline FieldRisingMessageWindow* create_window()
 {
-    return new (0) FieldClass1538D0;
+    return new (0) FieldRisingMessageWindow;
 }
 
 /**
@@ -107,50 +102,50 @@ static inline FieldClass1538D0* create_window()
  */
 static inline u32 field_script_text_source()
 {
-    FieldClass1516A0* script = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+    FieldDisplayScript* script = g_field_context_ref->context->script;
 
-    if ((s32)script->unk550 <= 0 && script->script_data)
+    if ((s32)script->resource_slot <= 0 && script->script_data)
     {
         load_text_slot(script);
     }
 
-    return script->unk550;
+    return script->resource_slot;
 }
 
 /**
- * @brief Script command: open a rising message window for a text key, taking the field's message hold flag.
- * @param object Script command receiver.
+ * @brief Check the flag like the base command, then open a rising message window for a text key, taking the field's
+ *        message hold flag.
  * @param count Number of argument words.
  * @return Zero when the command can't run yet, otherwise one.
  */
-extern "C" s32 func_002CD440(FieldScriptObject151D40* object, u32 count)
+s32 FieldDisplayScript::check_resident_flag(u32 count)
 {
-    if (func_00218D30(object, count))
+    if (FieldScript::check_resident_flag(count))
     {
-        u32 flags = object->unk548[2];
-        s32 lines = object->unk548[1];
+        u32 flags = current[2];
+        s32 line_count = current[1];
 
-        if (!(flags & 2) && lines > 0)
+        if (!(flags & 2) && line_count > 0)
         {
             s32 key = 0;
 
             if (count > 3)
             {
-                key = object->unk548[3];
+                key = current[3];
             }
 
-            FieldClass1538D0* window = create_window();
-            FieldClass15AD30* callback = new (0) FieldClass15AD30;
+            FieldRisingMessageWindow* window = create_window();
+            FieldRisingMessageHold* callback = new (0) FieldRisingMessageHold;
 
             if (!window || !callback)
             {
                 return 1;
             }
 
-            s8 sound_type = (object->unk548[0] & 0x80000000) ? 0x7F : (s8)(flags >> 24);
+            s8 sound_type = (current[0] & 0x80000000) ? 0x7F : (s8)(flags >> 24);
             window->init(callback, field_script_text_source(), key, 1, sound_type, 1);
             static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(window), -1);
-            object->unk14 = 1.0f;
+            delay = 1.0f;
         }
 
         return 1;
@@ -164,16 +159,41 @@ extern "C" s32 func_002CD440(FieldScriptObject151D40* object, u32 count)
  * @param object Script command receiver; unused.
  * @return Always 1.
  */
-extern "C" s32 func_002CD740(void* object)
+s32 FieldDisplayScript::open_tactics_menu(u32 count)
 {
-    func_00254230(g_field_context_ref->context->unk44, 8, 2, 0.0f);
+    open_field_menu(g_field_context_ref->context->menu_camera, FIELD_MENU_TACTICS, 2, 0.0f);
     return 1;
 }
 
-extern "C" void func_002CD780(void* object) {}
+/**
+ * @brief Do nothing; lists that show record rows refresh them here.
+ * @param start First record index.
+ */
+void FieldMenuListNavigator::refresh_rows(s32 start)
+{
+}
 
-extern "C" void func_002CD790(void* object) {}
+/**
+ * @brief Do nothing; lists that show record rows place them here.
+ * @param start Base vertical coordinate.
+ */
+void FieldMenuListNavigator::set_scroll_position(float start)
+{
+}
 
-extern "C" void func_002CD7A0(void* object) {}
+/**
+ * @brief Do nothing; list windows with their own displays show and hide them here.
+ * @param value Nonzero to show them.
+ * @param alternate Nonzero for a full-brightness cursor, zero for a dimmed one.
+ */
+void FieldMenuListWindow::set_list_visible(u32 value, u32 alternate)
+{
+}
 
-extern "C" void func_002CD7B0(void* object) {}
+/**
+ * @brief Do nothing; list windows with categories show one here.
+ * @param category Category to show.
+ */
+void FieldMenuListWindow::show_category(u8 category)
+{
+}

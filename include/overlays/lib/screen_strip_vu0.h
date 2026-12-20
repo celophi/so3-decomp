@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_LIB_SCREEN_STRIP_VU0_H
 
 /**
- * @brief Transform a point into vf5 by the matrix LibClass1748D0::build_packet left in vf1-vf4.
+ * @brief Transform a point into vf5 by the matrix LibPacketTransform::build_packet left in vf1-vf4.
  * @param position 16-byte aligned point.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0044D600 in Lib.
  */

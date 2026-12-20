@@ -26,22 +26,22 @@ INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", func_001
 
 INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", func_00141938);
 
-INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", cosf_guess);
+INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", cosf);
 
 INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", func_00141CC8);
 
 INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", func_00141CE8);
 
-INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", sinf_guess);
+INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", sinf);
 
-INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", func_00141EC0);
+INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", tanf);
 
-INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", func_00141F48);
+INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", acosf);
 
-INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", func_00142048);
+INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", asinf);
 
-INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", func_00142148);
+INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", atan2f);
 
-INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", log10f_guess);
+INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", log10f);
 
 INCLUDE_ASM("build/main/asm/nonmatchings/sdk/main/libm_guess_0013F3E0", func_001423C0);

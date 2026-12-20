@@ -76,8 +76,8 @@ rom:0x32B0 reloc:MIPS_GPREL16 symbol:D_001B6620
 rom:0x5643C reloc:MIPS_GPREL16 symbol:D_001B64B0
 rom:0x66E44 reloc:MIPS_GPREL16 symbol:D_001B6620
 rom:0x133F3C reloc:MIPS_GPREL16 symbol:g_texture_cache
-rom:0xF2394 reloc:MIPS_GPREL16 symbol:D_001B66A0
-rom:0xF2444 reloc:MIPS_GPREL16 symbol:D_001B6694
+rom:0xF2394 reloc:MIPS_GPREL16 symbol:g_container_registry
+rom:0xF2444 reloc:MIPS_GPREL16 symbol:g_screen_overlay_depth
 rom:0x59AF0 reloc:MIPS_GPREL16 symbol:D_001B64B0
 rom:0xADA68 reloc:MIPS_GPREL16 symbol:D_001B64B0
 rom:0xAFB68 reloc:MIPS_GPREL16 symbol:D_001B64B0

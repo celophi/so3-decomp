@@ -3,13 +3,13 @@
 #include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1070-00/text_001E2B40.h"
 
-extern "C" void func_001E8430(void* object);
+void func_001E8430(void* object);
 
-extern "C" void func_121E80(void* owner, void* object);
+void func_121E80(void* owner, void* object);
 
-extern "C" FieldContextRef* D_001B64B0;
-extern "C" void* D_001B6620;
-extern "C" u32 D_001B65CC;
+extern FieldContextRef* D_001B64B0;
+extern void* D_001B6620;
+extern u32 D_001B65CC;
 
 struct FieldPointerAt540Local
 {
@@ -87,7 +87,7 @@ public:
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00274A70);
 
-extern "C" void func_00237FF0(void* object);
+void func_00237FF0(void* object);
 
 void func_00274DB0(FieldUpdateComplete20* object)
 {
@@ -314,7 +314,7 @@ void func_002757F0(void* object, const void* source)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00275830);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00275DA0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", __ct__17FieldGlowParticleFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00275E20);
 
@@ -481,7 +481,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027D6
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027D710);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027D9C0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", __dt__23FieldAlternateModelNodeFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027DAB0);
 
@@ -606,14 +606,14 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_002817
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00281900);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00281C90);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", __mi__FRC10FieldVec4BRC10FieldVec4B);
 
 void func_00281CE0(FieldWordState18* object, u32 value)
 {
     object->unk18 = value;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00281CF0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", __ct__16FieldCommandNodeFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00281D40);
 

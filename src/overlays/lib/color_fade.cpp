@@ -69,10 +69,10 @@ void LibColorFade::build_packet(const void* matrix, void* context)
 
     resident_packet_rewind(packet);
     packet->unk15 = 1;
-    resident_packet_set_alpha_2(packet, D_004ED330[0]);
+    resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
     g_display->get_area_scale(&scale_x, &scale_y);
     resident_packet_add_rectangle(packet, rect.x, rect.y, (s32)(rect.width * scale_x) + 1, (s32)(rect.height * scale_y) + 1, depth, color);
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Blend the colour for the time so far; once the fade is over, destroy it. */
@@ -110,6 +110,6 @@ void LibColorFade::reset()
     color = 0;
     elapsed = 0.0f;
     rect = D_0050CD40;
-    depth = D_001B6694;
+    depth = g_screen_overlay_depth;
     packet = new (0) LibPacketBuffer(16);
 }

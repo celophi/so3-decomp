@@ -24,25 +24,6 @@
 #include "overlays/lib/light_glare_inlines.h"
 #include "overlays/lib/counted_list_inlines.h"
 
-/** Partial list indicator rectangle, drawing storage, flags, and scalar pair. */
-struct LibListIndicatorState
-{
-    u8 unk00[0x18];
-    float x;
-    float y;
-    float width;
-    float height;
-    u8 unk28[0xC];
-    u32 unk34;
-    u8 unk38;
-    u8 unk39;
-    u8 unk3a[6];
-    LibStorageBlock0C storage;
-    u8 unk4c[4];
-    float extent;
-    float position;
-};
-
 /**
  * @brief Draw the scroll bar: a grey thumb at the visible part of the list with bevelled edges, over a half-alpha
  *        backing that only writes destination alpha.
@@ -51,35 +32,35 @@ void LibListIndicator::draw()
 {
     if (!(extent < 100.0f))
     {
-        unk3b = 0;
+        packet_ready = 0;
         return;
     }
 
-    if (unk3b)
+    if (packet_ready)
     {
         return;
     }
 
     LibCallbackTransform& transform = *container;
     FieldRuntime* runtime = g_field_runtime;
-    float x = transform.translation.x + unk18.unk00;
-    float y = transform.translation.y + unk18.unk04;
+    float x = transform.translation.x + rect.x;
+    float y = transform.translation.y + rect.y;
     float scale_x = runtime->screen_scale_x;
     float scale_y = runtime->screen_scale_y;
     float offset_x = runtime->screen_offset_x;
     float offset_y = runtime->screen_offset_y;
-    s32 right = (s32)(offset_x + scale_x * (x + unk18.unk08));
-    float start = (unk18.unk0c * position) / 100.0f;
+    s32 right = (s32)(offset_x + scale_x * (x + rect.width));
+    float start = (rect.height * position) / 100.0f;
     s32 thumb_top = (s32)(offset_y + scale_y * (2.0f + (y + start)));
-    s32 depth = transform.unka4 + unk34;
+    s32 depth = transform.depth + depth_offset;
     float alpha = (draw_alpha * lib_widget_container_alpha(container)) / 128.0f;
     s32 top = (s32)(offset_y + y * scale_y);
     u64* start_packet = reinterpret_cast<u64*>(unk40.dma_address);
     s32 thumb_left = (s32)(offset_x + (2.0f + x) * scale_x);
-    s32 bottom = (s32)(offset_y + scale_y * (y + unk18.unk0c));
-    float end = start + (unk18.unk0c * extent) / 100.0f;
+    s32 bottom = (s32)(offset_y + scale_y * (y + rect.height));
+    float end = start + (rect.height * extent) / 100.0f;
     s32 thumb_bottom = (s32)(offset_y + scale_y * ((y + end) - 2.0f));
-    s32 thumb_right = (s32)(offset_x + scale_x * ((x + unk18.unk08) - 2.0f));
+    s32 thumb_right = (s32)(offset_x + scale_x * ((x + rect.width) - 2.0f));
     s32 left = (s32)(offset_x + x * scale_x);
     s32 half;
     u64 bits;
@@ -126,7 +107,7 @@ void LibListIndicator::draw()
     p[37] = GS_REGISTER_TEST_2;
     u64* end_packet = p + 38;
     *packet_tag = DMA_TAG((reinterpret_cast<u32>(end_packet) - reinterpret_cast<u32>(packet_tag) - 16) / 16, DMA_TAG_ID_END, 0);
-    unk3b = 1;
+    packet_ready = 1;
 }
 
 /**
@@ -141,28 +122,27 @@ void LibListIndicator::draw()
  */
 s32 lib_list_indicator_init(LibListIndicator* object, float x, float y, float height, float extent, float position)
 {
-    LibListIndicatorState* state = reinterpret_cast<LibListIndicatorState*>(object);
-    state->x = x;
-    state->y = y;
-    state->width = 14.0f;
-    state->height = height;
-    state->extent = extent;
-    state->position = position;
+    object->rect.x = x;
+    object->rect.y = y;
+    object->rect.width = 14.0f;
+    object->rect.height = height;
+    object->extent = extent;
+    object->position = position;
 
-    if (!lib_allocate_drawing_storage(&state->storage, 38))
+    if (!lib_allocate_drawing_storage(&object->unk40, 38))
     {
         return 0;
     }
 
-    state->unk34 = 6;
-    state->unk39 = 1;
+    object->depth_offset = 6;
+    object->active = 1;
     return 1;
 }
 
 /** @brief Draw the indicator: a half-alpha box whose corners pulse in grey, a quarter turn apart. */
-void ItemCreationClass172600::draw()
+void LibSelectionBox::draw()
 {
-    if (unk3b)
+    if (packet_ready)
     {
         return;
     }
@@ -170,18 +150,18 @@ void ItemCreationClass172600::draw()
     LibCallbackTransform& transform = *container;
     FieldRuntime* runtime = g_field_runtime;
     float alpha = (0.5f * (draw_alpha * lib_widget_container_alpha(container))) / 128.0f;
-    float x = transform.translation.x + unk18.unk00;
-    float y = transform.translation.y + unk18.unk04;
+    float x = transform.translation.x + rect.x;
+    float y = transform.translation.y + rect.y;
     s32 left = (s32)(runtime->screen_offset_x + x * runtime->screen_scale_x);
     s32 top = (s32)(runtime->screen_offset_y + y * runtime->screen_scale_y);
-    s32 right = (s32)(runtime->screen_offset_x + runtime->screen_scale_x * (x + unk18.unk08));
-    s32 bottom = (s32)(runtime->screen_offset_y + runtime->screen_scale_y * (y + unk18.unk0c));
-    s32 depth = transform.unka4 + unk34;
+    s32 right = (s32)(runtime->screen_offset_x + runtime->screen_scale_x * (x + rect.width));
+    s32 bottom = (s32)(runtime->screen_offset_y + runtime->screen_scale_y * (y + rect.height));
+    s32 depth = transform.depth + depth_offset;
     s32 i;
     u32 colors[4];
     u32* color;
     u64 alpha_bits = (u32)alpha << 24;
-    float phase = unk50;
+    float phase = this->phase;
 
     for (i = 0, color = colors; i < 4; i++)
     {
@@ -215,39 +195,39 @@ void ItemCreationClass172600::draw()
     start[21] = GS_REGISTER_ALPHA_2;
     u64* end = start + 22;
     *packet_tag = DMA_TAG((reinterpret_cast<u32>(end) - reinterpret_cast<u32>(packet_tag) - 16) / 16, DMA_TAG_ID_END, 0);
-    unk3b = 1;
+    packet_ready = 1;
 }
 
-/** @brief Advance the scalar indicator by the runtime rate and mark it for redraw. */
-void ItemCreationClass172600::func_00413D20()
+/** @brief Advance the pulse by the runtime rate and mark the box for redraw. */
+void LibSelectionBox::update_widget()
 {
-    unk50 += g_field_runtime->rate;
+    phase += g_field_runtime->rate;
     needs_redraw = 1;
 }
 
 /**
- * @brief Place a scalar indicator, clear its value and allocate its drawing storage.
- * @param object Scalar indicator widget.
+ * @brief Place a selection box, restart its pulse and allocate its drawing storage.
+ * @param object Selection box.
  * @param x Horizontal position.
  * @param y Vertical position.
  * @param width Rectangle width.
  * @param height Rectangle height.
  * @return One on success, or zero when storage initialization fails.
  */
-s32 func_0041AD10(ItemCreationClass172600* object, float x, float y, float width, float height)
+s32 lib_selection_box_init(LibSelectionBox* object, float x, float y, float width, float height)
 {
-    object->unk18.unk00 = x;
-    object->unk18.unk04 = y;
-    object->unk18.unk08 = width;
-    object->unk18.unk0c = height;
+    object->rect.x = x;
+    object->rect.y = y;
+    object->rect.width = width;
+    object->rect.height = height;
 
     if (!lib_allocate_drawing_storage(&object->unk40, 22))
     {
         return 0;
     }
 
-    object->unk50 = 0.0f;
-    object->unk34 = 2;
-    object->unk39 = 1;
+    object->phase = 0.0f;
+    object->depth_offset = 2;
+    object->active = 1;
     return 1;
 }

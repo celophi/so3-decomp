@@ -63,7 +63,7 @@ segments:
         name: citem
         linker_section: .rodata.00354C90
         rodata_anchors:
-          - {function: func_slotb0__22ItemInstanceListWindowFv, offset: 0x0, size: 0x1C}
+          - {function: on_confirm__22ItemInstanceListWindowFv, offset: 0x0, size: 0x1C}
           - {function: rebuild_list__18ItemTypeListWindowFii, offset: 0x20, size: 0x28}
         linker_section_order: .rodata
       - [0xc958, rodatabin, data_00354CD8]

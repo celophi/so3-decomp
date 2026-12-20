@@ -5,43 +5,16 @@
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/selection_widgets.h"
 
-#ifdef __cplusplus
-class FieldClass15BBB0;
-struct FieldClass15BBB0Marker;
+class FieldDiscChangeScreen;
+struct FieldScreenMarker;
 struct FieldVec4A;
-#else
-typedef struct FieldClass15BBB0 FieldClass15BBB0;
-typedef struct FieldClass15BBB0Marker FieldClass15BBB0Marker;
-typedef struct FieldVec4A FieldVec4A;
-#endif
 
-#ifdef __cplusplus
-extern "C" {
-
-/**
- * @brief Advance a marker's timer: count an expiring marker down, swing a pulsing one between 15 and 30, or fade a
- * plain one in up to 30.
- * @param marker Marker to advance.
- */
-void func_002FE8C0(FieldClass15BBB0Marker* marker);
-
-/**
- * @brief Add the texture state packet to the object's packet: TEXFLUSH, TEXCLUT, TEX1_2, ALPHA_2, TEST_2 and TEXA.
- * @param object Field camera overlay whose packet to extend.
- */
-void func_002FEC10(FieldClass15BBB0* object);
-
-}
-#endif
-
-#ifdef __cplusplus
-
-/** Stop receiver inside FieldClass15BBB0, with vtable D_15BC40 in main data. */
-class FieldClass15BC40 : public FieldClass1DD400
+/** Completion receiver of FieldDiscChangeScreen's field change and resource requests, vtable D_15BC40 in main data. */
+class FieldMarkerStopReceiver : public FieldCallback
 {
 public:
     /** @brief Start with no stop request. */
-    FieldClass15BC40()
+    FieldMarkerStopReceiver()
     {
         requested = 0;
     }
@@ -50,17 +23,23 @@ public:
      * @brief Flag the stop request.
      * @param argument Unused.
      */
-    virtual void func_001DDB30(void* argument);
+    virtual void on_notify(void* argument);
 
     u8 requested;
     u8 unk05[3];
 };
 
-/** Timed screen marker drawn by the field camera overlay, keyed by a kind byte. */
-struct FieldClass15BBB0Marker
+/** Timed message marker drawn by the disc change screen, keyed by a kind byte. */
+struct FieldScreenMarker
 {
+    /**
+     * @brief Advance a marker's timer: count an expiring marker down, swing a pulsing one between 15 and 30, or fade a
+     * plain one in up to 30.
+     */
+    void advance_timer();
+
     /** @brief Start as a free slot. */
-    FieldClass15BBB0Marker()
+    FieldScreenMarker()
     {
         kind = -1;
         timer = 0.0f;
@@ -81,14 +60,17 @@ struct FieldClass15BBB0Marker
     u8 unk11[3];
 };
 
-/** Camera transform that draws through its own packet buffer on VIF1. */
-class FieldClass15BBB0 : public LibTransformOwner, public DmaSubmission
+/**
+ * Disc change screen: frees the field, decodes one of three prompt screens, asks for the other disc and checks it, then
+ * starts the queued map change. Draws through its own packet buffer on VIF1.
+ */
+class FieldDiscChangeScreen : public LibTransformOwner, public DmaSubmission
 {
 public:
-    FieldClass15BBB0();
+    FieldDiscChangeScreen();
 
-    /** @brief Free the buffers and the packet buffer, and clear the context's camera flag. */
-    virtual ~FieldClass15BBB0();
+    /** @brief Free the buffers and the packet buffer, and clear the context's exit-pending flag. */
+    virtual ~FieldDiscChangeScreen();
 
     /**
      * @brief Report this object's default list kind.
@@ -121,42 +103,53 @@ public:
      */
     virtual void submit_dma(u32 channel);
 
-    FieldClass15BC40 receiver;
-    FieldClass15BBB0Marker markers[4];
+    /**
+     * @brief Show a marker of the given kind unless one is already up, in the first free slot.
+     * @param kind Marker kind; picks the height.
+     * @param pulsing Whether the marker pulses.
+     */
+    void show_marker(s8 kind, bool pulsing);
+
+    /**
+     * @brief Add the texture state packet to the object's packet: TEXFLUSH, TEXCLUT, TEX1_2, ALPHA_2, TEST_2 and TEXA.
+     */
+    void add_texture_state();
+
+    FieldMarkerStopReceiver receiver;
+    FieldScreenMarker markers[4];
     u8 unkec[0x44];
     u8 chain[0x840];
     s32 left;
     s32 top;
     s32 right;
     s32 bottom;
-    u8* unk980[6];
-    u32 unk998;
-    FieldClass1525F0* packet;
+    u8* screen_blocks[6];
+    u32 screen_file;
+    FieldGsPacket* packet;
     void* packet_start;
     DmaSourceTag* chain_cursor;
     u32* vif_flush;
     u8 unk9ac[4];
     u32* vif_direct;
     u32 texture;
-    float unk9b8;
-    float unk9bc;
-    s32 unk9c0;
-    s32 unk9c4;
-    s8 unk9c8;
-    s8 unk9c9;
-    s8 unk9ca;
+    float stage_timer;
+    float fade_timer;
+    s32 map_index;
+    s32 screen_resource;
+    s8 stage;
+    s8 decoded_count;
+    s8 disc_index;
     u8 unk9cb[5];
-    FieldVec4A unk9d0;
-    float unk9e0;
-    float unk9e4;
-    u32 unk9e8;
-    char name[0x11];
-    u8 unk9fd_0 : 1;
-    u8 unk9fd_1 : 1;
+    FieldVec4A start_position;
+    float heading;
+    float scene_value;
+    u32 map_mode;
+    char camera_name[0x11];
+    u8 after_movie : 1;
+    u8 screen_shown : 1;
     u8 unk9fd_2 : 1;
     u8 unk9fd_3_7 : 5;
     u8 unk9fe[2];
 };
-#endif
 
 #endif

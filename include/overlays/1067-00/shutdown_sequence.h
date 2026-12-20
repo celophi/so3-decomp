@@ -4,7 +4,6 @@
 #include "types.h"
 #include "overlays/1067-00/object_lists.h"
 
-#ifdef __cplusplus
 /**
  * @brief Run shutdown stages zero through three over four object-list updates.
  *
@@ -32,6 +31,5 @@ public:
 
     s8 stage;
 };
-#endif
 
 #endif

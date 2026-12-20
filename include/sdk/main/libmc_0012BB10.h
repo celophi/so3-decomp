@@ -3,6 +3,10 @@
 
 #include "types.h"
 
+#define SCE_RDONLY 0x0001
+#define SCE_WRONLY 0x0002
+#define SCE_CREAT 0x0200
+
 #ifdef __cplusplus
 extern "C" {
 #endif

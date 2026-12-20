@@ -4,9 +4,7 @@
 #include "types.h"
 #include "overlays/lib/ui_object.h"
 
-#ifdef __cplusplus
-
-/** Corner of a LibClass174790 quad, relative to the widget's position. */
+/** Corner of a LibGrowQuadWidget quad, relative to the widget's position. */
 struct LibQuadCorner
 {
     /** @brief Start at the widget's position. */
@@ -20,19 +18,19 @@ struct LibQuadCorner
 };
 
 /** Quad widget that grows in and then settles, with vtable D_174790 in main data. */
-class LibClass174790 : public LibWidget
+class LibGrowQuadWidget : public LibWidget
 {
 public:
     /** @brief Start as an empty quad widget. */
-    LibClass174790()
+    LibGrowQuadWidget()
     {
-        unk38 = 0x11;
+        kind = 0x11;
     }
 
-    virtual ~LibClass174790();
+    virtual ~LibGrowQuadWidget();
 
     /** @brief Advance the grow-in animation and request a redraw. */
-    virtual void func_00413D20();
+    virtual void update_widget();
 
     /** @brief Write the quad into the drawing packet. */
     virtual void draw();
@@ -57,6 +55,5 @@ public:
     float speed;
     s32 state;
 };
-#endif
 
 #endif

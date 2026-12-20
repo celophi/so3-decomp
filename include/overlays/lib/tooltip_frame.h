@@ -5,7 +5,6 @@
 #include "overlays/lib/panel.h"
 #include "overlays/lib/text_widget.h"
 
-#ifdef __cplusplus
 /** Contextual tooltip widget with its owned DMA storage and resident table, with vtable D_1797B0 in main data. */
 class EquipTooltipFrame : public LibWidget
 {
@@ -13,7 +12,7 @@ class EquipTooltipFrame : public LibWidget
         /** @brief Initialize the tooltip display and drawing storage. */
         EquipTooltipFrame()
         {
-            unk38 = 0x12;
+            kind = 0x12;
         }
 
         virtual ~EquipTooltipFrame();
@@ -38,7 +37,7 @@ class EquipFactorTooltip : public LibContainer
         virtual ~EquipFactorTooltip();
 
         /** @brief Update the tooltip text animation. */
-        virtual void func_00412C40();
+        virtual void update_state();
 
         EquipTooltipFrame frame;
         LibTextWidget factor_texts[8];
@@ -56,7 +55,7 @@ class EquipFactorTooltip : public LibContainer
  */
 static inline float lib_container_alpha(const LibContainer* container)
 {
-    return container->unkE0;
+    return container->alpha;
 }
 
 /**
@@ -70,6 +69,5 @@ static inline u64 lib_frame_xyz(s32 x, s32 y, s32 z)
 {
     return (u64)z << 32 | ((u64)x | (u64)y << 16);
 }
-#endif
 
 #endif

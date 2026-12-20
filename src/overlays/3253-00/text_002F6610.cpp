@@ -1,24 +1,21 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_002F6610.h"
 
-extern "C" void func_003AED70(void* object, void* value);
+void func_003AED70(void* object, void* value);
 
-extern "C" void func_003C3CA0(void* object);
+void func_003C3CA0(void* object);
 
-extern "C" void func_003C3FC0(...);
+void func_003C3FC0(...);
 
-extern "C" void func_003C46B0(void* object);
+void func_003C46B0(void* object);
 
-extern "C" void func_003C4940(...);
-
+void func_003C4940(...);
 
 typedef struct ConstantByteSetterOwnertext_002F6610
 {
     u8 unk00[0x391];
     u8 unk391;
 } ConstantByteSetterOwnertext_002F6610;
-
-
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_002F6610", func_002F6610);
 

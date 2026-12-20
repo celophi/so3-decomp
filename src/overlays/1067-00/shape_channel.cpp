@@ -12,20 +12,18 @@
  * @param channel Channel receiving the copy.
  * @param source Channel to copy.
  */
-static inline void field_copy_volume(FieldClass153570* channel, const FieldClass153570* source)
+static inline void field_copy_volume(FieldBoundShapeChannel* channel, const FieldBoundShapeChannel* source)
 {
     channel->volume = source->volume;
 }
 
-extern "C" {
-
 /** @brief Destroy the object. */
-FieldClass153570::~FieldClass153570()
+FieldBoundShapeChannel::~FieldBoundShapeChannel()
 {
 }
 
 /** @brief Do nothing. */
-void FieldClass153570::func_0020BDA0()
+void FieldBoundShapeChannel::update_channel()
 {
 }
 
@@ -36,32 +34,32 @@ void FieldClass153570::func_0020BDA0()
  * @brief Copy the source channel.
  * @param other Source channel.
  */
-void FieldClass153570::func_0020BD00(FieldClass154D20* other)
+void FieldBoundShapeChannel::copy_channel(FieldShapeChannel* other)
 {
-    FieldClass153570* source = static_cast<FieldClass153570*>(other);
+    FieldBoundShapeChannel* source = static_cast<FieldBoundShapeChannel*>(other);
     field_copy_volume(this, source);
-    unk90.prefix.unk00 = source->unk90.prefix.unk00;
-    unk90.prefix.flags = source->unk90.prefix.flags;
-    unk90.prefix.shape_count = source->unk90.prefix.shape_count;
-    unk90.prefix.unk04 = source->unk90.prefix.unk04;
-    unk90.prefix.unk08 = source->unk90.prefix.unk08;
-    unk90.prefix.unk0c = source->unk90.prefix.unk0c;
-    unk90.min = source->unk90.min;
-    unk90.max = source->unk90.max;
-    unkC0 = source->unkC0;
-    unkC4 = source->unkC4;
-    unkC8 = source->unkC8;
-    unkC9 = source->unkC9;
-    unkCA = source->unkCA;
-    unkCB = source->unkCB;
-    unkCC = source->unkCC;
-    unkCE = source->unkCE;
-    reinterpret_cast<FieldVec4B&>(unkD0) = reinterpret_cast<const FieldVec4B&>(source->unkD0);
+    body_data.prefix.unk00 = source->body_data.prefix.unk00;
+    body_data.prefix.flags = source->body_data.prefix.flags;
+    body_data.prefix.shape_count = source->body_data.prefix.shape_count;
+    body_data.prefix.unk04 = source->body_data.prefix.unk04;
+    body_data.prefix.entries = source->body_data.prefix.entries;
+    body_data.prefix.records = source->body_data.prefix.records;
+    body_data.min = source->body_data.min;
+    body_data.max = source->body_data.max;
+    body_descriptor.children = source->body_descriptor.children;
+    body_descriptor.transform = source->body_descriptor.transform;
+    body_descriptor.shape_masks[0] = source->body_descriptor.shape_masks[0];
+    body_descriptor.shape_masks[1] = source->body_descriptor.shape_masks[1];
+    body_descriptor.flags = source->body_descriptor.flags;
+    body_descriptor.kind = source->body_descriptor.kind;
+    body_descriptor.entry_index = source->body_descriptor.entry_index;
+    body_descriptor.record_index = source->body_descriptor.record_index;
+    reinterpret_cast<FieldVec4B&>(body_descriptor.bounding_sphere) = reinterpret_cast<const FieldVec4B&>(source->body_descriptor.bounding_sphere);
 
     for (s32 i = 0; i < 3; i++)
     {
-        reinterpret_cast<FieldVec4B&>(unke0[i]) = reinterpret_cast<const FieldVec4B&>(source->unke0[i]);
-        reinterpret_cast<FieldVec4B&>(unke0[i].unk10) = reinterpret_cast<const FieldVec4B&>(source->unke0[i].unk10);
+        reinterpret_cast<FieldVec4B&>(body_records[i]) = reinterpret_cast<const FieldVec4B&>(source->body_records[i]);
+        reinterpret_cast<FieldVec4B&>(body_records[i].centre) = reinterpret_cast<const FieldVec4B&>(source->body_records[i].centre);
     }
 }
 #pragma pop
@@ -71,7 +69,7 @@ void FieldClass153570::func_0020BD00(FieldClass154D20* other)
  * @param other Box to copy.
  * @return This box.
  */
-FieldBounds40& FieldBounds40::operator=(const FieldBounds40& other)
+FieldBoxBounds& FieldBoxBounds::operator=(const FieldBoxBounds& other)
 {
     min = other.min;
     max = other.max;
@@ -118,9 +116,9 @@ static inline FieldVec4B* field_sphere_at(FieldVec4B* spheres, s32 index)
  * @param channel Channel to update.
  * @param sphere Centre with the radius as w.
  */
-static inline void field_store_sphere(FieldClass153570* channel, const FieldVec4B& sphere)
+static inline void field_store_sphere(FieldBoundShapeChannel* channel, const FieldVec4B& sphere)
 {
-    reinterpret_cast<FieldVec4B&>(channel->unkD0) = sphere;
+    reinterpret_cast<FieldVec4B&>(channel->body_descriptor.bounding_sphere) = sphere;
 }
 
 /**
@@ -141,10 +139,10 @@ static inline void field_reset_spheres(FieldVec4B* spheres, float radius)
  *        around all three.
  * @param channel Channel to update.
  */
-void func_0024C6E0(FieldClass153570* channel)
+void fit_channel_spheres(FieldBoundShapeChannel* channel)
 {
-    FieldShapeData30* shape = channel->unk00;
-    func_0024CA20(&channel->volume.bounds, reinterpret_cast<const FieldVec4A*>(&shape->min),
+    FieldShapeAttributes* shape = channel->data;
+    channel->volume.bounds.set_box(reinterpret_cast<const FieldVec4A*>(&shape->min),
                   reinterpret_cast<const FieldVec4A*>(&shape->max));
 
     float radius = channel->volume.bounds.half_size.x > channel->volume.bounds.half_size.z ? channel->volume.bounds.half_size.x
@@ -162,20 +160,20 @@ void func_0024C6E0(FieldClass153570* channel)
     {
         FieldVec4B* sphere = field_sphere_at(channel->volume.spheres, i);
         centre += *sphere;
-        FieldShapeRecord20* record = &channel->unke0[i];
-        FieldShapeRecordInfo* info = &channel->unke0[i].unk0c;
-        record->unk10 = reinterpret_cast<const FieldVec4A&>(*sphere);
+        FieldShapeRecord* record = &channel->body_records[i];
+        FieldShapeRecordInfo* info = &channel->body_records[i].info;
+        record->centre = reinterpret_cast<const FieldVec4A&>(*sphere);
         FieldVec4A size;
         size.x = size.y = size.z = sphere->w;
-        record->unk00 = size.x;
-        record->unk04 = size.y;
-        record->unk08 = size.z;
-        info->unk00_0_3 = 1;
-        info->unk00_4 = 0;
-        info->unk00_5 = i == 2 ? 1 : 0;
+        record->half_x = size.x;
+        record->half_y = size.y;
+        record->half_z = size.z;
+        info->shape_type = 1;
+        info->every_third_frame = 0;
+        info->is_last = i == 2 ? 1 : 0;
         info->unk00_6 = 0;
         info->unk00_7_15 = 0;
-        info->unk02 = i;
+        info->id = i;
     }
 
     centre *= 1.0f / 3.0f;
@@ -203,7 +201,7 @@ void func_0024C6E0(FieldClass153570* channel)
  * @param bounds Box whose corners are set.
  * @param scale Scale for the sum and difference of the corners.
  */
-static inline void field_set_bounds_sphere(FieldBounds40* bounds, float scale)
+static inline void field_set_bounds_sphere(FieldBoxBounds* bounds, float scale)
 {
     FieldVec4A scale_vector;
     scale_vector.x = scale;
@@ -215,39 +213,37 @@ static inline void field_set_bounds_sphere(FieldBounds40* bounds, float scale)
 
 /**
  * @brief Set a box's corners, then derive the sphere around it and its half size.
- * @param bounds Box to set.
  * @param min Minimum corner.
  * @param max Maximum corner.
  */
-void func_0024CA20(FieldBounds40* bounds, const FieldVec4A* min, const FieldVec4A* max)
+void FieldBoxBounds::set_box(const FieldVec4A* min, const FieldVec4A* max)
 {
-    reinterpret_cast<FieldVec4B&>(bounds->min) = *min;
-    reinterpret_cast<FieldVec4B&>(bounds->max) = *max;
-    field_set_bounds_sphere(bounds, 0.5f);
-    bounds->half_size.x = 0.5f * (bounds->max.x - bounds->min.x);
-    bounds->half_size.y = 0.5f * (bounds->max.y - bounds->min.y);
-    bounds->half_size.z = 0.5f * (bounds->max.z - bounds->min.z);
-    bounds->half_size.w = 1.0f;
+    reinterpret_cast<FieldVec4B&>(this->min) = *min;
+    reinterpret_cast<FieldVec4B&>(this->max) = *max;
+    field_set_bounds_sphere(this, 0.5f);
+    half_size.x = 0.5f * (this->max.x - this->min.x);
+    half_size.y = 0.5f * (this->max.y - this->min.y);
+    half_size.z = 0.5f * (this->max.z - this->min.z);
+    half_size.w = 1.0f;
 }
 
-/** @brief Set up the embedded single-shape data. */
-FieldClass153570::FieldClass153570()
+/** @brief Point the built-in shape at its data: one descriptor with three sphere records. */
+FieldBoundShapeChannel::FieldBoundShapeChannel()
 {
-    unkC8 = 3;
-    unkCB = 0;
-    unkCC = 0;
-    unkCE = -1;
-    reinterpret_cast<FieldVec4B&>(unkD0) = FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f);
-    unk80.unk00 = &unk90;
-    unk90.prefix.unk00 = 2;
-    unk90.prefix.flags = 0x80;
-    unk90.prefix.shape_count = 1;
-    unk90.prefix.unk04 = 3;
-    unk90.prefix.unk0c = unke0;
-    unkC0 = 0;
-    unkC4 = 0;
-    unkC9 = unkC8;
-    unkCA = 0x20;
-    unkCE = 0;
-}
+    body_descriptor.shape_masks[0] = 3;
+    body_descriptor.kind = 0;
+    body_descriptor.entry_index = 0;
+    body_descriptor.record_index = -1;
+    reinterpret_cast<FieldVec4B&>(body_descriptor.bounding_sphere) = FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f);
+    body_shape.data = &body_data;
+    body_data.prefix.unk00 = 2;
+    body_data.prefix.flags = 0x80;
+    body_data.prefix.shape_count = 1;
+    body_data.prefix.unk04 = 3;
+    body_data.prefix.records = body_records;
+    body_descriptor.children = 0;
+    body_descriptor.transform = 0;
+    body_descriptor.shape_masks[1] = body_descriptor.shape_masks[0];
+    body_descriptor.flags = 0x20;
+    body_descriptor.record_index = 0;
 }

@@ -7,147 +7,125 @@
 #include "overlays/1067-00/field_message_windows.h"
 #include "overlays/1067-00/named_actor.h"
 
-#ifdef __cplusplus
-class FieldClass1538D0;
-class FieldClass1539D0;
+class FieldRisingMessageWindow;
+class FieldTreasureChest;
 struct FieldVec4A;
 struct FieldVec4B;
-struct ResidentCheckedRecord;
-#else
-typedef struct FieldClass1538D0 FieldClass1538D0;
-typedef struct FieldClass1539D0 FieldClass1539D0;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct FieldVec4B FieldVec4B;
-typedef struct ResidentCheckedRecord ResidentCheckedRecord;
-#endif
+struct LibSystemSettings;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Set, clear and read a game flag, or add or remove items of a type.
- * @param object Script command receiver; unused.
- * @param first Flag number with bit 31 set, or item type.
- * @param second Signed change.
- * @return The flag's state, or the type's inventory count (-1 when an item can't be added).
- */
-s32 func_00217320(FieldScriptObject151D40* object, u32 first, u32 second);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/** Finish callback that sets its owner's state from the result, with vtable D_1539B0 in main data. */
-class FieldClass1539B0 : public FieldClass1DD400
+/** Callback the chest's message windows report to when they close, with vtable D_1539B0 in main data. */
+class FieldChestMessageCallback : public FieldCallback
 {
 public:
     /**
-     * @brief Set the owner's state to 8, 7 or 9 for result 0, 1 or 2.
-     * @param arg Result code.
+     * @brief Move the chest on: check the reward after its message, finish when the message was cut short, or close
+     *        the lid after the notice.
+     * @param arg 0 for a message that closed normally, 1 for one cut short, 2 for the notice window.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
-    FieldClass1539D0* owner;
+    FieldTreasureChest* owner;
 };
 
-/** One-shot finish callback that sets its owner's state to 5, then deletes itself, with vtable D_1539C0 in main data. */
-class FieldClass1539C0 : public FieldClass1DD400
+/** One-shot callback the player's chest-opening motion reports to, with vtable D_1539C0 in main data. */
+class FieldChestMotionCallback : public FieldCallback
 {
 public:
     /**
-     * @brief Set the owner's state to 5, then delete this callback.
+     * @brief Tell the chest the player's motion is done, then delete this callback.
      * @param arg Unused.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
-    FieldClass1539D0* owner;
+    FieldTreasureChest* owner;
 };
 
-/** Partial 0x600-byte named actor with vtable D_1539D0 in main data; func_001FE3A0 builds it. */
-class FieldClass1539D0 : public FieldClass153400
+/**
+ * Treasure chest, with vtable D_1539D0 in main data; the script command add_treasure_chest places it. Opening it lifts the
+ * scene entry "COVER", shows its message, then gives its Fol or runs its reward command and sets its opened flag.
+ */
+class FieldTreasureChest : public FieldNamedActor
 {
 public:
-    /** @brief Start with the finish callback bound to this actor and no attachment. */
-    FieldClass1539D0()
+    /** @brief Start closed, with player collisions off and the message callback bound to this chest. */
+    FieldTreasureChest()
     {
-        unk5f5_0 = 0;
-        unk5f5_1 = 0;
-        unk4b6_0 = 1;
-        unk5f5_2 = 0;
-        unk5f5_3 = 0;
-        unk5ec = 0;
-        unk5c4 = 0;
-        unk5e0 = 0;
-        unk5e4 = 0;
-        unk5f0 = -1;
+        opening = 0;
+        lid_shown_open = 0;
+        ignore_player = 1;
+        script_started = 0;
+        player_animates = 0;
+        reward_result = 0;
+        lid = 0;
+        message_window = 0;
+        notice_window = 0;
+        notice_slot = -1;
         finish.owner = this;
-        unk78 |= 0x200;
-        unk204 |= 0x4000000;
+        type_flags |= FIELD_TYPE_TREASURE_CHEST;
+        actor_flags |= 0x4000000;
     }
 
-    virtual ~FieldClass1539D0();
+    virtual ~FieldTreasureChest();
 
-    /** @brief Run the event's states: open the entry, show its messages, play the player's motion and let the field go. */
+    /** @brief Run the opening: lift the lid, show the messages, play the player's motion and let the field go. */
     virtual void update();
 
-    /** @brief Run the base update, then take the attached object's draw bytes. */
-    virtual void func_00204210();
+    /** @brief Restore the base visibility, bind the shape channel's source again and keep the shape root's draw bytes. */
+    virtual void restore_visibility();
 
     /**
-     * @brief Run the base handler, then find the named entry and take its orientation.
+     * @brief Run the base handler, then find the lid and take its closed orientation.
      * @param key Passed to the base handler.
      * @return One when the base handler and the lookup succeed, otherwise zero.
      */
-    virtual s32 func_00204A10(s32 key);
+    virtual s32 load_resource(s32 key);
 
     /**
-     * @brief Run the base reset, then drop the named entry and clear state bit 1.
+     * @brief Run the base handler, then drop the lid and forget that it was shown open.
      * @param value Release mode; the release ring passes zero.
      */
-    virtual void func_00204E40(s32 value);
+    virtual void unload(s32 value);
 
     /**
-     * @brief Run the base handler, then rebind the scene and find the named entry.
+     * @brief Run the base handler, then rebind the scene and find the lid.
      * @param other Passed to the base handler.
      * @return One when the base handler and the lookup succeed, otherwise zero.
      */
-    virtual s32 func_00204480(void* other);
+    virtual s32 copy_from(void* other);
 
     /**
      * @brief Test whether the actor can be used.
-     * @return True when the base test passes, the actor has a model and attachment, and the named entry exists.
+     * @return True when the base test passes, the chest has a model and shape root, and the lid exists.
      */
-    virtual bool func_00204420();
+    virtual bool is_active();
 
     /**
      * @brief Run the grandparent handler, then reload the actor resource.
      * @return Zero when the grandparent handler fails, otherwise one.
      */
-    virtual s32 func_00205140();
+    virtual s32 reload();
 
     /**
      * @brief Run the base handler.
      * @param enable Passed to the base handler.
      * @param update Passed to the base handler.
      */
-    virtual void func_00204370(u8 enable, s32 update);
+    virtual void set_visible(u8 enable, s32 update);
 
     /**
      * @brief Take an optional position, then reset the saved position and the two motion vectors.
      * @param value New position, or null to keep the current one.
      */
-    virtual void func_00205710(const FieldVec4A* value);
+    virtual void set_position(const FieldVec4A* value);
 
     /**
      * @brief Allocate the resource channel.
      * @return Always one.
      */
-    virtual s32 func_0020BF00();
+    virtual s32 allocate_shape_channel();
 
     /** @brief Create the channel, then bind its resource and scene. */
-    virtual void func_0020BE50();
+    virtual void bind_shape_channel();
 
     /**
      * @brief Run the grandparent handler, then save the position and direction once.
@@ -156,49 +134,55 @@ public:
      * @param arg2 Passed to the base handler.
      * @param value Passed to the base handler.
      */
-    virtual void func_002485B0(void* arg0, void* arg1, void* arg2, float value);
+    virtual void bind_source(void* arg0, void* arg1, void* arg2, float value);
 
     /**
-     * @brief Unless bit 4 at offset 0x4B5 is set, start a grid effect for a strong enough hit.
+     * @brief Unless in water, start a grid effect for a strong enough hit.
      * @param position Hit position.
      * @param vector Hit vector.
      */
-    virtual void func_0023D390(const FieldVec4A* position, const FieldVec4A* vector);
+    virtual void on_impact(const FieldVec4A* position, const FieldVec4A* vector);
 
     /**
-     * @brief Test the actor's event flag.
-     * @return True when flag 0x10 is set or the event flag at offset 0x5B8 is set.
+     * @brief Test whether the chest has been opened.
+     * @return True when the chest is flagged as opened or its opened event flag is set.
      */
-    bool func_00257060();
+    bool is_opened();
 
-    /** @brief Once the event flag is set, turn the named entry from its saved orientation. */
-    void func_00257230();
+    /** @brief Once the chest has been opened, show its lid open. */
+    void show_lid_open();
 
-    FieldClass1539B0 finish;
-    u32 unk5a8;
-    u32 unk5ac;
-    u32 unk5b0;
-    s32 unk5b4;
-    s32 unk5b8;
-    float unk5bc;
-    float unk5c0;
-    LibOrientedTransform* unk5c4;
+    /**
+     * @brief Open the chest: hold the field, start its countdown and sound, then pay out its Fol or run its reward
+     * command, and set its opened flag.
+     * @param player_opens Nonzero when the player plays the opening motion; the lid then waits 20 ticks.
+     */
+    void open_chest(u8 player_opens);
+
+    FieldChestMessageCallback finish;
+    u32 reward;
+    u32 chest_flags;
+    u32 script_argument;
+    s32 message_key;
+    s32 opened_flag;
+    float lid_progress;
+    float release_timer;
+    LibOrientedTransform* lid;
     u8 unk5c8[8];
-    FieldVec4B unk5d0;
-    class FieldClass1538D0* unk5e0;
-    class FieldClass1537F0* unk5e4;
-    float unk5e8;
-    s32 unk5ec;
-    s32 unk5f0;
+    FieldVec4B lid_closed_orientation;
+    class FieldRisingMessageWindow* message_window;
+    class FieldNotifyingMessageWindow* notice_window;
+    float open_timer;
+    s32 reward_result;
+    s32 notice_slot;
     u8 state;
-    u8 unk5f5_0 : 1;
-    u8 unk5f5_1 : 1;
-    u8 unk5f5_2 : 1;
-    u8 unk5f5_3 : 1;
+    u8 opening : 1;
+    u8 lid_shown_open : 1;
+    u8 script_started : 1;
+    u8 player_animates : 1;
     u8 unk5f5_4_7 : 4;
     u8 unk5f6[0xA];
 };
-#endif
 
 /**
  * @brief Set the value and callback the player reports when its animation finishes.
@@ -206,10 +190,10 @@ public:
  * @param callback Object to notify.
  * @param value Value to report.
  */
-static inline void field_set_finish(FieldClass1502E0* player, FieldClass1DD400* callback, s32 value)
+static inline void field_set_finish(FieldMotionList* player, FieldCallback* callback, s32 value)
 {
-    player->unk94 = value;
-    player->unk88 = callback;
+    player->loop_count = value;
+    player->callback = callback;
 }
 
 /**
@@ -217,18 +201,16 @@ static inline void field_set_finish(FieldClass1502E0* player, FieldClass1DD400* 
  * @param record Checked resident record.
  * @param value Fol to store.
  */
-static inline void set_checked_fol(ResidentCheckedRecord* record, s32 value)
+static inline void set_checked_fol(LibSystemSettings* record, s32 value)
 {
     u16 checksum = record->checksum;
 
-    if (checksum == lib_compute_checksum(record->checksum_seed, record->unk26, (u8*)&record->checksum - record->unk26))
+    if (checksum == lib_compute_checksum(record->key, &record->checksum_start, (u8*)&record->checksum - &record->checksum_start))
     {
-        value += 40597;
-        value = clamp(value, 40597, 100040596);
-        value -= 40597;
-        record->encoded_fol = value ^ 0x7CE3C7F7;
-        record->checksum_seed = resident_next_random_word();
-        record->checksum = lib_compute_checksum(record->checksum_seed, record->unk26, (u8*)&record->checksum - record->unk26);
+        value = clamp_biased(value, 99999999);
+        record->encoded_fol = value ^ LIB_RECORD_XOR_WORD;
+        record->key = resident_next_random_word();
+        record->checksum = lib_compute_checksum(record->key, &record->checksum_start, (u8*)&record->checksum - &record->checksum_start);
     }
 }
 

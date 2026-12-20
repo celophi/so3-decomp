@@ -8,7 +8,7 @@
  * @param center Aligned sphere centre c.
  * @param direction Aligned ray direction d.
  * @param terms Aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023E0C0 in 1067-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); intersect_ray_sphere in 1067-00.
  */
 static inline void vu0_ray_sphere_terms(const void* origin, const void* center, const void* direction, void* terms)
 {
@@ -39,7 +39,7 @@ static inline void vu0_ray_sphere_terms(const void* origin, const void* center, 
  * @param distances Aligned distances in x and y.
  * @param first Aligned destination for the point at t.x.
  * @param second Aligned destination for the point at t.y.
- * @see vu0_ray_sphere_terms; func_0023E0C0 in 1067-00.
+ * @see vu0_ray_sphere_terms; intersect_ray_sphere in 1067-00.
  */
 static inline void vu0_ray_sphere_points(const void* distances, void* first, void* second)
 {

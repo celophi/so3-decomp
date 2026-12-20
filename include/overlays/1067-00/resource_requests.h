@@ -4,88 +4,21 @@
 #include "types.h"
 #include "overlays/1067-00/menu_controller.h"
 
-#ifdef __cplusplus
 class FieldBufferSlots;
 class FieldKeyedResourceLoader;
 class FieldResourceRequestHandler;
-#else
-typedef struct FieldBufferSlots FieldBufferSlots;
-typedef struct FieldKeyedResourceLoader FieldKeyedResourceLoader;
-typedef struct FieldResourceRequestHandler FieldResourceRequestHandler;
-#endif
 
-/** Partial 28-byte record reset by func_001E5690 and reset_requests. */
-typedef struct FieldSlotRecord1C
+enum
 {
-    u8 unk00[4];
-    u32 unk04;
-    u8 unk08_0 : 1;
-    u8 unk08_1_7 : 7;
-    u8 unk09[3];
-    s32 unk0c;
-    u32 unk10;
-    u8 unk14;
-    u8 unk15;
-    u8 unk16_0 : 1;
-    u8 unk16_1 : 1;
-    u8 unk16_2 : 1;
-    u8 unk16_3_7 : 5;
-    u8 unk17[5];
-} FieldSlotRecord1C;
+    FIELD_REQUEST_MODE_OVERLAY = 1,
+    FIELD_KEYED_REQUEST_CAPACITY = 50,
+    FIELD_OWNED_BUFFER_COUNT = 10
+};
 
-/** Partial receiver owning a counted array of 28-byte records at offset 0x1C. */
-typedef struct FieldSlotRecordOwner1C
-{
-    u8 unk00[0x14];
-    u8 unk14;
-    u8 unk15[7];
-    FieldSlotRecord1C* unk1c;
-    u32 unk20;
-    s32 unk24;
-    u8 unk28[5];
-    u8 unk2d;
-    u8 unk2e;
-    u8 unk2f;
-    u8 unk30[8];
-    s32 unk38;
-    s32 unk3c;
-} FieldSlotRecordOwner1C;
+class FieldResourceRequest;
 
-#ifdef __cplusplus
-extern "C" {
-
-/**
- * @brief Allocate a 128-byte-aligned buffer, retrying after other loaders release storage.
- * @param loader Loader whose owner pointer identifies its context list.
- * @param size Requested size in bytes.
- * @param mode Nonzero for the Lib allocator, zero for the resident allocator.
- * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
- */
-void* field_allocate_request_buffer(FieldListObject* loader, u32 size, s32 mode);
-
-/**
- * @brief Cancel listed kind-eight loaders, initialize the request, and append its new loader.
- * @param handler Request handler receiving completion.
- * @param file_key File key to request.
- * @param mode One decodes into the shared buffer first; other values retain the completed loader.
- * @return Created loader, or null when allocation fails.
- */
-FieldKeyedResourceLoader* field_start_keyed_resource_request(FieldResourceRequestHandler* handler, s32 file_key, u8 mode);
-
-/**
- * @brief Store the file key and mode for the request that follows direct-buffer decoding.
- * @param handler Request handler retaining the next request.
- * @param file_key Next file key; zero leaves no request queued.
- * @param mode Mode passed to the next keyed request.
- */
-void field_set_next_resource_request(FieldResourceRequestHandler* handler, u32 file_key, u8 mode);
-
-}
-#endif
-
-#ifdef __cplusplus
 /** Resource loader with 28-byte request slots and a secondary completion interface at offset 0x18. */
-class FieldResourceLoader : public FieldResourceLoadTask, public FieldClass1DD400
+class FieldResourceLoader : public FieldResourceLoadTask, public FieldCallback
 {
 public:
     /**
@@ -95,10 +28,10 @@ public:
     {
         unk2c = 0x80;
         request_capacity = 0;
-        request_priority = 0x34BC0;
+        request_priority = FIELD_RESOURCE_PRIORITY;
         requests = 0;
         callback_ready = 0;
-        unk30_0 = 0;
+        uses_current_heap = 0;
         reset_requests();
     }
 
@@ -150,28 +83,36 @@ public:
      * @brief Flush the cache once and mark the current request ready to advance.
      * @param arg Unused callback argument.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
+
+    /**
+     * @brief Append a file-backed resource request when a slot remains.
+     * @param file_key File key used to look up the resource size.
+     * @param kind Resource kind stored in the request.
+     * @return Appended request, or null when the array is full.
+     */
+    FieldResourceRequest* append_resource_request(s32 file_key, u8 kind);
 
     FieldResourceRequest* requests;
-    FieldClass1DD400* completion_callback;
+    FieldCallback* completion_callback;
     s32 request_capacity;
     s32 request_priority;
     u8 unk2c;
     u8 request_count;
     u8 current_request;
     u8 unk2f;
-    u8 unk30_0 : 1;
+    u8 uses_current_heap : 1;
     u8 callback_ready : 1;
     u8 unk30_2_7 : 6;
     u8 unk31[3];
 };
 
-/** Loader created and reused by file key; its separate request array reserves 50 slots. */
+/** Loader created and reused by file key; its separate request array reserves FIELD_KEYED_REQUEST_CAPACITY slots. */
 class FieldKeyedResourceLoader : public FieldResourceLoader
 {
 public:
     /**
-     * @brief Reserve 50 request slots and prepare the initial file request.
+     * @brief Reserve the request slots and prepare the initial file request.
      * @param key File key retained for lookup and the initial request.
      */
     FieldKeyedResourceLoader(s32 key);
@@ -184,13 +125,13 @@ public:
     /**
      * @brief Queue the loader on the resident object queue without detaching it.
      */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /**
      * @brief Flush the cache once for this loader.
      * @param arg Unused secondary-interface argument.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
     /**
      * @brief Advance the keyed loader's record requests.
@@ -218,43 +159,43 @@ public:
 };
 
 /** Handler for keyed resource requests, decoded buffer delivery, and attachment slots. */
-class FieldResourceRequestHandler : public FieldListObject, public FieldClass1DD400
+class FieldResourceRequestHandler : public FieldListObject, public FieldCallback
 {
 public:
     /**
-     * @brief Decode and attach the resource group selected for this loader.
+     * @brief Decode and attach the main and shop menus' resource group.
      * @param loader Completed record loader.
      * @return Resource loading result.
      */
-    s32 func_001E1830(FieldResourceLoader* loader);
+    s32 attach_resource_group(FieldResourceLoader* loader);
 
     /**
-     * @brief Attach additional resources from a completed record loader.
+     * @brief Attach the status menu's additional resources from a completed record loader.
      * @param loader Completed record loader.
      * @return Resource attachment result.
      */
-    s32 func_001E3580(FieldResourceLoader* loader);
+    s32 attach_additional_resources(FieldResourceLoader* loader);
 
     /**
-     * @brief Attach resource buffers from a completed record loader.
+     * @brief Attach the item creation menu's resource buffers from a completed record loader.
      * @param loader Completed record loader.
      * @return Resource attachment result.
      */
-    s32 func_001E2E40(FieldResourceLoader* loader);
+    s32 attach_resource_buffers(FieldResourceLoader* loader);
 
     /**
-     * @brief Fill the aligned resource slots from a completed record loader.
+     * @brief Fill the card menu's aligned resource slots from a completed record loader.
      * @param loader Completed record loader.
      * @return Resource loading result.
      */
-    s32 func_001E39A0(FieldResourceLoader* loader);
+    s32 fill_aligned_slots(FieldResourceLoader* loader);
 
     /**
-     * @brief Attach decoded resources from a completed loader to the buffer slots.
+     * @brief Attach the tactics menu's decoded resources from a completed loader to the buffer slots.
      * @param loader Completed record loader.
      * @return Attachment result.
      */
-    s32 func_001E4220(FieldResourceLoader* loader);
+    s32 attach_decoded_resources(FieldResourceLoader* loader);
 
     /**
      * @brief Decode the completed request, notify its receiver, and release the temporary buffer and loader.
@@ -262,7 +203,7 @@ public:
     void deliver_completed_request();
 
     /**
-     * @brief Decode the completed request and attach its resource groups.
+     * @brief Decode the completed request for the menu being launched and attach the menu's resources.
      * @param loader Completed record loader.
      * @return Temporary byte buffer, or null when unavailable.
      */
@@ -287,7 +228,7 @@ public:
     /**
      * @brief Queue the object on the resident object queue without detaching it.
      */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /**
      * @brief Reuse a matching keyed loader or create and append one when needed.
@@ -295,34 +236,49 @@ public:
     virtual void update();
 
     /**
-     * @brief Decode into the shared buffer or retain the loader for later resource processing.
+     * @brief Decode an overlay request into the overlay area and start it, or retain the loader for the menu.
      * @param arg Completed resource loader.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
+
+    /**
+     * @brief Cancel the listed keyed loaders, initialize the request, and append its new loader.
+     * @param file_key File key to request.
+     * @param mode FIELD_REQUEST_MODE_OVERLAY decodes the file into the overlay area and starts it; other values
+     *        retain the completed loader for the menu.
+     * @return Created loader, or null when allocation fails.
+     */
+    FieldKeyedResourceLoader* start_keyed_resource_request(s32 file_key, u8 mode);
+
+    /**
+     * @brief Store the file key and mode for the request that follows the overlay request.
+     * @param file_key Next file key; zero leaves no request queued.
+     * @param mode Mode passed to the next keyed request.
+     */
+    void set_next_resource_request(u32 file_key, u8 mode);
 
     s32 file_key;
-    u8 unk1c;
+    u8 request_completed;
     u8 request_mode;
-    u8 unk1e;
+    u8 overlay_ready;
     u8 notification_pending;
-    u8 unk20;
+    u8 overlay_was_ready;
     u8 unk21[3];
     u32 unk24;
-    u8 unk28;
+    u8 menu;
     u8 unk29[3];
-    FieldClass153E30* receiver;
+    FieldMenuController* receiver;
     u32 next_file_key;
     u8 next_request_mode;
     u8 unk35[3];
     u32 unk38;
     FieldResourceLoader* completed_loader;
     u32 unk40;
-    u8* owned_buffers[10];
-    u32 unk6c[10];
+    u8* owned_buffers[FIELD_OWNED_BUFFER_COUNT];
+    u32 unk6c[FIELD_OWNED_BUFFER_COUNT];
     FieldBufferSlots* buffer_slots;
     FieldKeyedResourceLoader* request_loader;
-    FieldKeyedResourceLoader* unk9c;
+    FieldKeyedResourceLoader* prefetch_loader;
 };
-#endif
 
 #endif

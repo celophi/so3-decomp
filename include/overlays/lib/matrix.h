@@ -11,16 +11,8 @@
 #include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/lib/quaternion.h"
 
-#ifdef __cplusplus
 struct LibCullBox;
 struct LibProjectionVolume;
-#else
-typedef struct LibCullBox LibCullBox;
-typedef struct LibProjectionVolume LibProjectionVolume;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
 
 /**
  * @brief Build a matrix at a position that looks along a direction.
@@ -39,13 +31,6 @@ void lib_matrix_look_at(LibMatrix44Value* output, const FieldVec4B* position, co
 void lib_compute_sine_cosine_pair(float angle, LibVector4* output);
 
 /**
- * @brief Extract a quaternion after mapping each matrix row from (x, y, z) to (x, -z, y).
- * @param source Source matrix.
- * @param output Destination quaternion.
- */
-void func_004CCCF0(const LibMatrix44Value* source, FieldVec4B* output);
-
-/**
  * @brief Evaluate the degree-nine VU0 tangent: sine over cosine of one angle.
  * @param angle Angle in radians.
  * @return Approximated tangent.
@@ -58,7 +43,6 @@ float func_004CC070(float angle);
  * @return Polynomial approximation to exp(value).
  */
 float func_004CCD90(float value);
-#endif
 
 /**
  * @brief Compute the fog mapping offset + reciprocal_scale / z for perspective fog.
@@ -71,22 +55,6 @@ float func_004CCD90(float value);
  */
 void lib_compute_perspective_fog_coefficients(float* offset, float* reciprocal_scale, float far_factor, float near_factor,
                                               float near_plane, float far_plane);
-#ifdef __cplusplus
-/**
- * @brief Compute dot(point - origin, direction) over the xyz components.
- * @param point Aligned point vector.
- * @param direction Aligned vector supplying the dot-product coefficients.
- * @param origin Aligned vector subtracted from point.
- * @return The xyz dot product.
- */
-float lib_dot_point_offset(const LibVector4* point, const LibVector4* direction, const LibVector4* origin);
-
-/**
- * @brief Compute the inverse-rotated positive z direction of a unit quaternion.
- * @param quaternion Unit quaternion to evaluate.
- * @param output Vector receiving the direction in xyz and 1 in w.
- */
-void lib_quaternion_inverse_z_direction(const FieldVec4B* quaternion, FieldVec4A* output);
 
 /**
  * @brief Build a quaternion from an origin-to-target direction and supplied z rotation.
@@ -120,25 +88,20 @@ void lib_build_projective_shadow_matrix(LibMatrix44Value* output, const FieldVec
  * @param first Second point.
  * @param second Third point.
  */
-void func_004CC7A0(float* plane, const float* origin, const float* first, const float* second);
+void lib_plane_from_points(float* plane, const float* origin, const float* first, const float* second);
 
-}
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Test an oriented box against a projection volume.
- * @param volume View volume.
- * @param box Box in view space.
- * @return Nonzero when the box reaches into the volume.
- */
-extern "C" s32 func_004CAB20(const LibProjectionVolume* volume, const LibCullBox* box);
 /** Local perspective volume used by visibility tests. */
 struct LibProjectionVolume
 {
     /** @brief Recompute the derived perspective-volume coefficients. */
     void update_coefficients();
+
+    /**
+     * @brief Test an oriented box against a projection volume.
+     * @param box Box in view space.
+     * @return Nonzero when the box reaches into the volume.
+     */
+    s32 func_004CAB20(const LibCullBox* box) const;
 
     FieldVec4A origin;
     FieldVec4A x_axis;
@@ -160,6 +123,5 @@ struct LibCullBox
     FieldVec4B axes[3];
     LibVector4 half_extents;
 };
-#endif
 
 #endif

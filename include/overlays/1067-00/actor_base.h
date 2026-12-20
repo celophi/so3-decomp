@@ -6,47 +6,13 @@
 #include "overlays/1067-00/map_object.h"
 #include "overlays/1067-00/path_motion.h"
 
-#ifdef __cplusplus
-struct FieldClass1515D0;
-class FieldClass151640;
-class FieldClass152430;
-struct FieldShapeOwner18;
+struct FieldShapeResource;
+class FieldMapShapeChannel;
+class FieldActor;
+struct FieldShapeDescriptor;
 struct FieldVec4A;
 struct FieldVec4B;
 class LibTransform;
-#else
-typedef struct FieldClass1515D0 FieldClass1515D0;
-typedef struct FieldClass151640 FieldClass151640;
-typedef struct FieldClass152430 FieldClass152430;
-typedef struct FieldShapeOwner18 FieldShapeOwner18;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct FieldVec4B FieldVec4B;
-typedef struct LibTransform LibTransform;
-#endif
-
-/** Partial receiver containing word flags and an object pointer. */
-typedef struct FieldFlaggedPointerA0
-{
-    u8 unk00[0x70];
-    u32 unk70;
-    u8 unk74[0xD];
-    u8 unk81_0 : 1;
-    u8 unk81_rest : 7;
-    u8 unk82[0x1E];
-    void* unka0;
-    s32 unka4;
-} FieldFlaggedPointerA0;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Clear a matching object pointer when the word flag is set.
- * @param object Receiver containing the pointer and flags.
- * @param value Object pointer to compare.
- */
-void func_001FF4A0(FieldFlaggedPointerA0* object, void* value);
 
 /**
  * @brief Test transform attachments against another shape resource.
@@ -55,99 +21,89 @@ void func_001FF4A0(FieldFlaggedPointerA0* object, void* value);
  * @param point Point transformed in place when an attachment passes the test.
  * @return One when a test passes, otherwise zero.
  */
-u8 func_0020CE40(struct FieldClass151640* object, struct FieldClass1515D0* other, struct FieldVec4A* point);
-
-/**
- * @brief Test the attached shape and its listed entries against another resource.
- * @param object Shape storage and list owner.
- * @param other Resource storage supplying the other shape descriptors.
- * @return One when a predicate succeeds, otherwise zero.
- */
-s32 func_0020D330(struct FieldClass154D20* object, struct FieldClass1515D0* other);
+u8 test_transform_attachments(struct FieldMapShapeChannel* object, struct FieldShapeResource* other, struct FieldVec4A* point);
 
 /** Shape record currently selected by the attribute predicate. */
-extern struct FieldShapeRecord20* D_001B656C;
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+extern struct FieldShapeRecord* g_shape_test_records;
 
 /**
- * @brief Return the receiver's heading.
- * @param object Field receiver.
- * @return Heading in radians, from its rotation applied to the x axis.
+ * @brief Build the rotation that faces a direction.
+ * @param object Unused.
+ * @param direction Direction to face.
+ * @param rotation Receives the rotation quaternion.
+ * @param z_angle Roll around the direction.
  */
-float func_002273B0(struct FieldClass152430* object);
+void rotation_facing_direction(void* object, const void* direction, float* rotation, float z_angle);
 
-/**
- * @brief Apply a vector with the supplied scale.
- * @param object Field receiver.
- * @param vector Vector to apply.
- * @param scale Application scale.
- */
-void func_00227740(struct FieldClass152430* object, const struct FieldVec4B* vector, float scale);
+extern FieldShapeRecord* g_hit_shape_records;
 
-/**
- * @brief Build a four-float value, pass it through the library helper, and copy it to output.
- * @param unused0 Unused first argument.
- * @param unused1 Unused second argument.
- * @param output Destination for the four floats.
- * @param unused2 Unused float argument.
- */
-void func_002276F0(void* unused0, const void* unused1, float* output, float unused2);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Attach the actor to a parent object.
- * @param actor Actor to attach.
- * @param parent Parent object, or null to detach.
- * @param name Optional attachment point name.
- * @param force Nonzero to reattach to the current parent.
- * @param keep_offset Nonzero to keep the actor's current offset.
- */
-extern "C" s32 func_00226CC0(FieldClass152430* actor, FieldFlaggedListObject* parent, const char* name, s32 force,
-                             s32 keep_offset);
-#endif
-
-extern "C" FieldShapeRecord20* D_001B6438;
-#ifdef __cplusplus
-
-/**
- * Partial FieldClass151510 with 13 more virtual slots, with vtable D_152430 in
- * main data. Its constructor sets type bit 0x2 in unk78.
- * Overrides of earlier slots other than slots 9 and 15 are not declared yet.
- */
-/**
- * Shape contact kept by an actor: a copy of the Lib shape test result's members, then a vector and a word of its
- * own.
- */
-struct FieldShapeContact60
+/** Bits of FieldActor::actor_flags. */
+enum FieldActorFlags
 {
-    u32 unk00;
-    FieldShapeOwner18* owner;
-    void* unk08;
-    FieldShapeRecord20* record;
-    void* unk10;
-    struct LibTransformOwner* unk14;
-    struct LibTransformOwner* unk18;
-    const void* unk1c;
-    const void* unk20;
-    const void* unk24;
-    const void* unk28;
-    const void* unk2c;
-    const void* unk30;
-    FieldVec4B unk40;
-    u32 unk50;
+    ACTOR_FLAG_ALPHA_FADING = 0x1,
+    ACTOR_FLAG_FLYING = 0x2,
+    ACTOR_FLAG_NO_DUST = 0x4,
+    ACTOR_FLAG_NO_COLLISION = 0x8,
+    ACTOR_FLAG_NO_EVENT_TURN = 0x20,
+    ACTOR_FLAG_IN_EVENT = 0x40,
+    ACTOR_FLAG_SNAP_TO_GROUND = 0x80,
+    ACTOR_FLAG_AIRBORNE = 0x100,
+    ACTOR_FLAG_ON_EDGE = 0x200,
+    ACTOR_FLAG_COLOR_FADING = 0x400,
+    ACTOR_FLAG_RIGID_BODY = 0x800,
+    ACTOR_FLAG_HIT_OBJECT = 0x1000,
+    ACTOR_FLAG_HIT_MAP = 0x2000,
+    ACTOR_FLAG_DEFLECTED = 0x4000,
+    ACTOR_FLAG_STEERING = 0x8000,
+    ACTOR_FLAG_STOP_TRACK_ON_DEFLECT = 0x10000,
+    ACTOR_FLAG_PUSHABLE = 0x20000,
+    ACTOR_FLAG_PLAYER_PUSHABLE = 0x40000,
+    ACTOR_FLAG_NO_FOOT_EFFECTS = 0x80000,
+    ACTOR_FLAG_NO_TURN_IN_PLACE = 0x100000,
+    ACTOR_FLAG_EDGE_CLIMBING = 0x200000,
+    ACTOR_FLAG_INVINCIBLE = 0x400000,
+    ACTOR_FLAG_LEVEL_FACING = 0x800000,
+    ACTOR_FLAG_FALL_THROUGH = 0x1000000,
+    ACTOR_FLAG_NO_TURN_BACK = 0x2000000,
+    ACTOR_FLAG_TALK_LINE_OF_SIGHT = 0x4000000,
+    ACTOR_FLAG_IGNORE_GROUND = 0x8000000,
+    ACTOR_FLAG_PUSHED_OUT = 0x20000000,
+    ACTOR_FLAG_INSTANT_STATE_CHANGE = 0x40000000
 };
 
-class FieldClass152430 : public FieldClass151510
+// TODO: The first 0x34 bytes are a LibShapeTestResult, but deriving from it or holding one turns the game's
+// member-by-member copies of a contact into block copies.
+/**
+ * Shape contact kept by an actor: a 0x60-byte copy of the Lib shape test's last result (the test kind, the shapes,
+ * records and transforms that met, the probe), followed by the segment test's clip fractions and the sphere or box
+ * test's matrix that the Lib keeps right after it.
+ */
+struct FieldActorContact
+{
+    u32 test_kind;
+    FieldShapeDescriptor* owner;
+    FieldShapeDescriptor* other_owner;
+    FieldShapeRecord* record;
+    FieldShapeRecord* other_record;
+    LibTransform* transform;
+    LibTransform* other_transform;
+    const void* test_box;
+    const void* test_sphere;
+    const void* test_ray;
+    const void* test_point;
+    const void* segment_start;
+    const void* segment_end;
+    FieldVec4B segment_fractions;
+    u32 test_matrix;
+};
+
+class FieldObject;
+
+/**
+ * Field object that moves: it keeps its motion step, its turn toward a target rotation, its parent attachment and the
+ * shape contacts of its last collision test. Its vtable is D_152430 in main data.
+ */
+class FieldActor : public FieldShapedObject
 {
 public:
     /**
@@ -157,23 +113,22 @@ public:
     static void operator delete(void* object);
 
     /** @brief Initialize the actor fields and its embedded command list. */
-    FieldClass152430();
+    FieldActor();
 
     /** @brief Keep the current position as the previous one and clear the velocity. */
     void begin_motion_frame()
     {
-        unk170 = unk20;
-        unk190 = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+        previous_position = position;
+        correction = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
     }
 
     /** @brief Destroy the object. */
-    virtual ~FieldClass152430();
+    virtual ~FieldActor();
 
     /** @brief Detach the actor and every actor attached to it, then run the base handler. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Update the base actor and its node list, then advance the turn toward the target rotation. */
-    /** @brief Advance the actor. */
     virtual void update();
 
     /**
@@ -182,56 +137,56 @@ public:
      * @param key Resource key, or -1.
      * @return One on success, zero otherwise.
      */
-    virtual s32 func_00204A10(s32 key);
+    virtual s32 load_resource(s32 key);
 
     /**
      * @brief Run the base handler.
      * @param other Other object.
      * @return Status result.
      */
-    virtual s32 func_00204480(void* other);
+    virtual s32 copy_from(void* other);
 
     /**
      * @brief Restore the saved parent transform, run the base handler, save the motion tracks and free the owned buffer.
      * @param value Release mode; the release ring passes zero, and only then are the tracks saved.
      */
-    virtual void func_00204E40(s32 value);
+    virtual void unload(s32 value);
 
     /**
      * @brief Run the base handler, reattach the actor to its parent and rebuild the saved motion tracks.
      * @return One on success, zero when the base handler or the reattachment fails.
      */
-    virtual s32 func_00205140();
+    virtual s32 reload();
 
     /**
-     * @brief Test the inherited gate while flag bit 5 at offset 0x8C is clear.
+     * @brief Test the inherited gate while the actor is not hidden.
      * @return True when both conditions pass.
      */
-    virtual bool func_00204420();
+    virtual bool is_active();
 
     /**
-     * @brief Optionally copy a vector to offset 0x20, then update the vectors at offsets 0x170-0x190.
-     * @param value Vector to copy, or null to keep the current one.
+     * @brief Copy the position, drop it to the ground unless held, then reset the previous position and the motion.
+     * @param value New position, or null to keep the current one.
      */
-    virtual void func_00205710(const FieldVec4A* value);
+    virtual void set_position(const FieldVec4A* value);
 
     /** @brief Apply the motion step, settle on the ground or follow the carrier, then sync the transform. */
-    virtual void func_001DE3B0();
+    virtual void apply_motion();
 
     /**
-     * @brief Return the default result for slot 19.
+     * @brief Default contact handler.
      * @return Always zero.
      */
-    virtual s32 func_00203990();
+    virtual s32 run_contact_handler();
 
     /**
-     * @brief Query the scene's ground height under the actor, from 25 units higher while bit 0x100 is set.
+     * @brief Query the scene's ground height under the actor, from 25 units higher while it is airborne.
      * @return Ground height.
      */
-    virtual float func_00227840();
+    virtual float query_ground_height();
 
-    /** @brief Copy the vector at offset 0x20 to offset 0x170 and set offset 0x190 to (0, 0, 0, 1). */
-    virtual void func_001DE3D0();
+    /** @brief Keep the current position as the previous one and reset the correction. */
+    virtual void step_motion();
 
     /**
      * @brief Default move query: report no free move and no actor touched.
@@ -243,56 +198,84 @@ public:
      * @param target Receives null.
      * @return Always zero.
      */
-    virtual s32 func_002039A0(FieldClass154D20* channel, FieldClass1515D0* other, const FieldVec4A* position,
-                              const FieldVec4A* offset, FieldVec4A* out, FieldClass152430** target);
+    virtual s32 query_move(FieldShapeChannel* channel, FieldShapeResource* other, const FieldVec4A* position,
+                              const FieldVec4A* offset, FieldVec4A* out, FieldActor** target);
 
-    /** @brief Virtual handler slot 23. */
-    virtual void func_00227CC0();
+    /** @brief Test this frame's motion against the field and the other actors, and keep the part of it that is free. */
+    virtual void resolve_collisions();
 
     /** @brief Default handler that performs no work. */
-    virtual void func_001DE3C0();
+    virtual void step_physics();
 
-    /** @brief Clear bit 0x40 of the flags at 0x204. */
-    virtual void func_001FED00();
+    /** @brief End the actor's event: clear ACTOR_FLAG_IN_EVENT. */
+    virtual void end_event();
 
     /**
      * @brief Default scalar-setting handler.
      * @param setting Setting to ignore.
      * @param value Scalar to ignore.
      */
-    virtual void func_002039B0(u8 setting, float value);
+    virtual void set_motion_state(u8 setting, float value);
+
+    /** @brief Keep the current position, clear the displacement, correction, turn and flag bit 0, then the commands. */
+    virtual void stop_motion();
 
     /**
-     * @brief Copy the vector at 0x20 to 0x170, set the vectors at 0x180 and 0x190 to (0, 0, 0, 1), clear 0x1F0
-     * and flag bit 0, then call slot 30.
+     * @brief Put the actor's scene entry and its descendants in a draw layer.
+     * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 32.
      */
-    virtual void func_00228DD0();
-
-    /**
-     * @brief Virtual handler slot 28.
-     * @param flags Flag word; bit 0 and the remaining bits select different updates.
-     */
-    virtual void func_00226C10(u32 flags);
+    virtual void set_draw_layers(u32 flags);
 
     /**
      * @brief Test whether the actor is moving.
-     * @return True when the vector at offset 0x180 is nonzero.
+     * @return True when the displacement is nonzero.
      */
-    virtual bool func_002039C0() const;
+    virtual bool is_moving() const;
 
-    /** @brief Virtual handler slot 30. */
-    virtual void func_00203A30();
+    /** @brief Release the queued commands and clear their delay. */
+    virtual void clear_commands();
 
-    /** @brief Jump the field script to the actor's script offset with its event packet, then set flag 0x40. */
-    virtual void func_002270D0();
+    /** @brief Run the actor's talk script, then set the in-event flag. */
+    virtual void run_event_script();
 
     /**
-     * @brief Test whether an object is stored at offset 0x148.
-     * @return True when the pointer at offset 0x148 is set.
+     * @brief Restore the actor's saved transform parts selected by the mask.
+     * @param mask Bits selecting the parts to restore.
      */
-    bool test_unk148() const
+    void restore_saved_transform(u8 mask);
+
+    /**
+     * @brief Attach the actor to a parent object.
+     * @param parent Parent object, or null to detach.
+     * @param name Optional attachment point name.
+     * @param force Nonzero to reattach to the current parent.
+     * @param keep_offset Nonzero to keep the actor's current offset.
+     */
+    s32 attach_to_parent(FieldObject* parent, const char* name, s32 force, s32 keep_offset);
+
+    /** @brief Run the actor's touch script. */
+    void run_touch_script();
+
+    /**
+     * @brief Return the receiver's heading.
+     * @return Heading in radians, from its rotation applied to the x axis.
+     */
+    float get_heading();
+
+    /**
+     * @brief Turn the actor to face a direction, optionally interpolating it.
+     * @param direction Direction to face; w is the roll around it.
+     * @param duration Turn duration; zero turns immediately.
+     */
+    void face_direction(const FieldVec4B* direction, float duration);
+
+    /**
+     * @brief Test whether the actor has a parent.
+     * @return True when the parent is set.
+     */
+    bool has_parent() const
     {
-        if (unk148)
+        if (parent)
         {
             return true;
         }
@@ -301,13 +284,13 @@ public:
     }
 
     /**
-     * @brief Test bits of the word at offset 0x204.
+     * @brief Test bits of the actor flags.
      * @param mask Bits to test.
      * @return True when any bit in mask is set.
      */
-    bool test_unk204(u32 mask) const
+    bool has_actor_flags(u32 mask) const
     {
-        if (unk204 & mask)
+        if (actor_flags & mask)
         {
             return true;
         }
@@ -321,42 +304,41 @@ public:
      */
     u8 is_turning() const
     {
-        return unk1f0 != 0.0f;
+        return turn_duration != 0.0f;
     }
 
     u8 unkc0[4];
-    FieldClass152E50 unkc4;
-    FieldClass15B950* unk144;
-    void* unk148;
-    LibTransform* unk14c;
-    char unk150[0x20];
-    FieldVec4A unk170;
-    FieldVec4A unk180;
-    FieldVec4A unk190;
-    FieldVec4A unk1a0;
-    FieldVec4A unk1b0;
-    FieldVec4A unk1c0;
-    FieldVec4A unk1d0;
-    FieldVec4A unk1e0;
-    float unk1f0;
-    float unk1f4;
-    float unk1f8;
-    u32 unk1fc;
-    u32 unk200;
-    u32 unk204;
-    u32 unk208;
-    float unk20c;
-    float unk210;
-    float unk214;
+    FieldActorCommandList commands;
+    FieldMotionTrack* motion_track;
+    FieldObject* parent;
+    LibTransform* saved_parent_transform;
+    char parent_entry_name[0x20];
+    FieldVec4A previous_position;
+    FieldVec4A displacement;
+    FieldVec4A correction;
+    FieldVec4A facing;
+    FieldVec4A event_rotation;
+    FieldVec4A velocity;
+    FieldVec4A turn_target;
+    FieldVec4A turn_start;
+    float turn_duration;
+    float turn_time;
+    float turn_duration_scale;
+    u32 talk_script;
+    u32 touch_script;
+    u32 actor_flags;
+    u32 tint_flags;
+    float fall_speed;
+    float forward_speed;
+    float move_heading;
     u8 unk218[8];
-    FieldShapeContact60 unk220;
-    u8 unk280[0x60];
-    u8 unk2e0;
-    s8 unk2e1;
-    u8 unk2e2_0 : 1;
+    FieldActorContact ground_contact;
+    FieldActorContact wall_contact;
+    u8 actor_kind;
+    s8 owns_shape_resource;
+    u8 parent_stored_only : 1;
     u8 unk2e2_1_7 : 7;
 };
-#endif
 
 /**
  * @brief Test the actor's motion flags.
@@ -364,9 +346,9 @@ public:
  * @param mask Flag bits.
  * @return One when any of the bits is set.
  */
-static inline u8 field_motion_flag(const FieldClass152430* actor, u32 mask)
+static inline u8 field_motion_flag(const FieldActor* actor, u32 mask)
 {
-    return (actor->unk204 & mask) ? 1 : 0;
+    return (actor->actor_flags & mask) ? 1 : 0;
 }
 
 /**

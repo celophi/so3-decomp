@@ -12,7 +12,7 @@ class BootScreenFade : public LibTransformOwner, public LibDmaCallbacks
          * @brief Copy the display into ten strips and show them, fully opaque.
          * @param display Display to copy.
          */
-        BootScreenFade(LibCameraContext* display);
+        BootScreenFade(LibDisplay* display);
 
         /** @brief Destroy the strips, the copy buffer and the packet. */
         virtual ~BootScreenFade();
@@ -42,7 +42,7 @@ class BootScreenFade : public LibTransformOwner, public LibDmaCallbacks
 
         LibImageCapture* images[10];
         u8* buffer;
-        LibCameraContext* display;
+        LibDisplay* display;
         LibPacketBuffer* packet;
         u8 armed;
         u8 unkc9[3];

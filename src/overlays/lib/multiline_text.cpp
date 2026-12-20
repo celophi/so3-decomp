@@ -25,6 +25,7 @@
 #include "overlays/lib/indicators_inlines.h"
 #include "overlays/lib/marker_inlines.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
+#include "overlays/lib/text_widget.h"
 
 /** Partial text resource fields and the inherited redraw flag. */
 typedef struct LibMultilineResourceState
@@ -40,25 +41,26 @@ typedef struct LibMultilineResourceState
     u32 mode;
 } LibMultilineResourceState;
 
-void func_0045F600(void* object);
+void notify_restart(void* object);
 
-void func_0045F610(void* object);
+void notify_end(void* object);
 
-void func_0045F620(void* object);
+void notify_voice_code(void* object);
 
-void func_0045F630(void* object);
+void notify_event_code(void* object);
 
-void func_0045F640(void* object);
+void notify_event_wait_code(void* object);
 
-void func_0045F650(void* object);
+void notify_page_wait(void* object);
 
-extern "C" s32 func_00451B90(s32 code);
+s32 func_00451B90(s32 code);
 
 /**
- * @brief Run func_00451B90 on the value at offset 0x564 when the byte at 0x57A is set.
- * @return The func_00451B90 result, or zero.
+ * @brief Test whether the speaker's mouth should move: mouth movement is on (text code 0x4020 turns it off) and
+ *        func_00451B90 accepts the last character code laid out.
+ * @return The func_00451B90 result, or zero while mouth movement is off.
  */
-s32 LibObject174D90::func_0045F660()
+s32 LibMultilineText::is_speaking()
 {
     s32 result = 0;
 
@@ -70,7 +72,7 @@ s32 LibObject174D90::func_0045F660()
     return result;
 }
 
-extern "C" void lib_multiline_text_set_resource(LibObject174D90* object, u32 source, s32 key, u32 mode, u32 flag)
+void lib_multiline_text_set_resource(LibMultilineText* object, u32 source, s32 key, u32 mode, u32 flag)
 {
     LibMultilineResourceState* state = (LibMultilineResourceState*)object;
     state->source = source;
@@ -82,9 +84,9 @@ extern "C" void lib_multiline_text_set_resource(LibObject174D90* object, u32 sou
 }
 
 /** @brief Draw the laid-out records once, then finish the text widget's drawing. */
-void LibObject174D90::draw()
+void LibMultilineText::draw()
 {
-    if (!unk3b)
+    if (!packet_ready)
     {
         s32 count = (u32)(unk74 - unk70) / sizeof(LibDrawRecord);
 
@@ -92,33 +94,27 @@ void LibObject174D90::draw()
         {
             draw_records(reinterpret_cast<LibDrawRecord*>(unk70), count);
             func_004C7010();
-            unk3b = 1;
+            packet_ready = 1;
         }
     }
 }
-
-extern "C" s32 func_004614E0(LibObject174D90* object, s32 slot, s32 key, u32 mode, u8 flag);
-
-extern "C" void func_00460750(LibObject174D90* object);
-
-extern "C" bool func_004C71E0(LibTextWidget* object);
 
 /**
  * @brief Run the text one frame: finish a pending resource load, track the advance button, run the current wait or
  *        scroll, then read records and their control codes until one starts a new wait.
  */
-void LibObject174D90::func_00413D20()
+void LibMultilineText::update_widget()
 {
-    if (pending && func_004614E0(this, source, key, resource_mode, flag) == 0)
+    if (pending && func_004614E0(source, key, resource_mode, flag) == 0)
     {
         return;
     }
 
-    func_004C71E0(this);
+    func_004C71E0();
     FieldRuntime* runtime = g_field_runtime;
     u16 confirm = runtime->button_map->buttons[0] | runtime->button_map->buttons[1];
-    u16 held = runtime->inputs[pad_index].unk00;
-    u16 pressed = runtime->inputs[pad_index].unk02;
+    u16 held = runtime->inputs[pad_index].held;
+    u16 pressed = runtime->inputs[pad_index].pressed;
 
     switch (unk568)
     {
@@ -158,14 +154,14 @@ void LibObject174D90::func_00413D20()
     {
     case 5:
         unk548 = 0;
-        func_00460750(this);
+        func_00460750();
         unk74 = unk70;
         line_index = 0;
         unk564 = 0;
         line_bottom = line_heights[0];
         unk7c = 0.0f;
         unk550 = 0;
-        func_0045F600();
+        notify_restart();
         break;
     case 1:
     {
@@ -196,12 +192,12 @@ void LibObject174D90::func_00413D20()
     case 3:
         if (pressed & confirm)
         {
-            LibClass175170* box = unk114;
+            LibPageWaitIcon* icon = wait_icon;
 
-            if (box)
+            if (icon)
             {
-                box->unk88c = 1;
-                box->unk890 = 1;
+                icon->fading_out = 1;
+                icon->fade_state = 1;
             }
 
             unk577 = 0;
@@ -229,14 +225,14 @@ void LibObject174D90::func_00413D20()
         break;
     }
     case 4:
-        if (!unk579)
+        if (!waiting)
         {
-            LibClass175170* box = unk114;
+            LibPageWaitIcon* icon = wait_icon;
 
-            if (box)
+            if (icon)
             {
-                box->unk88c = 1;
-                box->unk890 = 1;
+                icon->fading_out = 1;
+                icon->fade_state = 1;
             }
 
             unk577 = 0;
@@ -262,7 +258,7 @@ void LibObject174D90::func_00413D20()
         {
             unk564 = 0;
             unk550 = -1;
-            func_0045F610();
+            notify_end();
             goto done;
         }
 
@@ -275,7 +271,7 @@ void LibObject174D90::func_00413D20()
             {
             case 0x4000:
             {
-                func_00460750(this);
+                func_00460750();
 
                 if (++line_index >= 0x100)
                 {
@@ -283,7 +279,7 @@ void LibObject174D90::func_00413D20()
                 }
 
                 line_bottom += line_heights[line_index];
-                float overflow = line_bottom - unk7c - unk18.unk0c;
+                float overflow = line_bottom - unk7c - rect.height;
 
                 if (overflow <= 0.0f)
                 {
@@ -305,12 +301,12 @@ void LibObject174D90::func_00413D20()
                 {
                     unk564 = 0;
 
-                    LibClass175170* box = unk114;
+                    LibPageWaitIcon* icon = wait_icon;
 
-                    if (box)
+                    if (icon)
                     {
-                        box->unk88c = 0;
-                        box->unk890 = 1;
+                        icon->fading_out = 0;
+                        icon->fade_state = 1;
                     }
 
                     if (!(mode & 2))
@@ -319,8 +315,8 @@ void LibObject174D90::func_00413D20()
                         goto done;
                     }
 
-                    func_0045F650();
-                    unk579 = 1;
+                    notify_page_wait();
+                    waiting = 1;
                     unk550 = 4;
                     goto done;
                 }
@@ -345,7 +341,7 @@ void LibObject174D90::func_00413D20()
                     continue;
                 }
 
-                unk52c = unk524 / 4.0f / 0.05f * (record->unk14.scale / 4.0f);
+                char_delay = base_char_delay / 4.0f / 0.05f * (record->unk14.scale / 4.0f);
                 continue;
             case 0x4007:
                 if (mode & 4)
@@ -353,14 +349,14 @@ void LibObject174D90::func_00413D20()
                     continue;
                 }
 
-                unk52c = unk524 / 4.0f;
+                char_delay = base_char_delay / 4.0f;
                 continue;
             case 0x4014:
-                func_0045F630(record->color);
+                notify_event_code(record->color);
                 continue;
             case 0x4015:
-                func_0045F640(record->color);
-                unk579 = 1;
+                notify_event_wait_code(record->color);
+                waiting = 1;
                 unk550 = 4;
                 goto done;
             case 0x4016:
@@ -370,7 +366,7 @@ void LibObject174D90::func_00413D20()
                 unk575 = 0;
                 continue;
             case 0x401E:
-                func_0045F620(record->values[0], record->values[1], record->glyph);
+                notify_voice_code(record->values[0], record->values[1], record->glyph);
                 continue;
             case 0x4020:
                 unk57a = record->value;
@@ -386,12 +382,12 @@ void LibObject174D90::func_00413D20()
                 continue;
             }
 
-            if (unk52c <= 0.0f)
+            if (char_delay <= 0.0f)
             {
                 continue;
             }
 
-            wait_time = 60.0f * unk52c;
+            wait_time = 60.0f * char_delay;
             unk55c = 1;
             unk550 = 1;
             goto done;
@@ -402,15 +398,14 @@ done:
     needs_redraw = 1;
 }
 
-extern "C" ResidentObject1B64F8* D_001B64F8;
+extern LibGameState* g_game_state;
 
 /**
  * @brief Count the glyphs a text lays out, expanding numbers, names and item names, up to its end code.
- * @param widget Widget the text is laid out for.
  * @param source Encoded text.
  * @return Number of glyphs.
  */
-extern "C" s32 func_0045FE90(LibDrawWidget* widget, const u8* source)
+s32 LibDrawWidget::func_0045FE90(const u8* source)
 {
     u16 codes[64];
     s32 count = 0;
@@ -452,7 +447,7 @@ extern "C" s32 func_0045FE90(LibDrawWidget* widget, const u8* source)
                     text++;
                     break;
                 case 0x4012:
-                    count += widget->format_number_codes(codes, g_field_runtime->message_arguments[*text++]);
+                    count += format_number_codes(codes, g_field_runtime->message_arguments[*text++]);
                     break;
                 case 0x4013:
                 case 0x4021:
@@ -461,7 +456,7 @@ extern "C" s32 func_0045FE90(LibDrawWidget* widget, const u8* source)
 
                     index = code == 0x4013 ? index : g_field_runtime->message_arguments[index];
 
-                    count += func_00464040(widget, codes, func_004642E0(widget, index));
+                    count += func_00464040(codes, func_004642E0(this, index));
                     break;
                 }
                 case 0x4022:
@@ -477,7 +472,7 @@ extern "C" s32 func_0045FE90(LibDrawWidget* widget, const u8* source)
                     }
                     else
                     {
-                        LibGameState* state = reinterpret_cast<LibGameState*>(D_001B64F8);
+                        LibGameState* state = reinterpret_cast<LibGameState*>(g_game_state);
                         s16 identifier = value;
                         bool valid = false;
 
@@ -504,7 +499,7 @@ extern "C" s32 func_0045FE90(LibDrawWidget* widget, const u8* source)
                         }
                     }
 
-                    count += func_00463E60(widget, codes, id, variant);
+                    count += func_00463E60(codes, id, variant);
                     break;
                 }
                 case 0x401C:
@@ -538,12 +533,11 @@ end:
 
 /**
  * @brief Work out the extra spacing that spreads a run of draw records to the widget's width.
- * @param widget Widget whose width the run should fill.
  * @param first First record of the run.
  * @param last Last record of the run.
  * @return Extra spacing per glyph record, at most three, or zero when the run already fills the width.
  */
-extern "C" float func_004601F0(LibDrawWidget* widget, LibDrawRecord* first, LibDrawRecord* last)
+float LibDrawWidget::func_004601F0(LibDrawRecord* first, LibDrawRecord* last)
 {
     float spacing = 0.0f;
     s32 count = 0;
@@ -564,7 +558,7 @@ extern "C" float func_004601F0(LibDrawWidget* widget, LibDrawRecord* first, LibD
 
     if (right > 0.0f && count > 0)
     {
-        float extra = widget->unk18.unk08 - right;
+        float extra = rect.width - right;
 
         if (extra > 0.0f)
         {
@@ -583,12 +577,11 @@ extern "C" float func_004601F0(LibDrawWidget* widget, LibDrawRecord* first, LibD
 /**
  * @brief Find where a laid-out line may break: walk back from the last record while the glyph classes on either side
  *        must stay together.
- * @param object Multiline text widget.
  * @param first First record of the line.
  * @param last Record the line would break at.
  * @return Record to break at.
  */
-extern "C" LibDrawRecord* func_004602B0(LibObject174D90* object, LibDrawRecord* first, LibDrawRecord* last)
+LibDrawRecord* LibMultilineText::func_004602B0(LibDrawRecord* first, LibDrawRecord* last)
 {
     s32 next = 0;
     bool joined = false;
@@ -758,7 +751,7 @@ extern "C" LibDrawRecord* func_004602B0(LibObject174D90* object, LibDrawRecord* 
                 next = kind;
                 goto keep;
             case 13:
-                if (object->unk558 < 2)
+                if (unk558 < 2)
                 {
                     break;
                 }
@@ -776,7 +769,7 @@ extern "C" LibDrawRecord* func_004602B0(LibObject174D90* object, LibDrawRecord* 
                 next = kind;
                 goto keep;
             case 13:
-                if (object->unk558 < 2)
+                if (unk558 < 2)
                 {
                     break;
                 }
@@ -787,7 +780,7 @@ extern "C" LibDrawRecord* func_004602B0(LibObject174D90* object, LibDrawRecord* 
 
             break;
         case 13:
-            if (object->unk558 < 2)
+            if (unk558 < 2)
             {
                 break;
             }
@@ -855,8 +848,6 @@ struct LibTextRecord
 #define LIB_TEXT_RECORDS reinterpret_cast<LibTextRecord*>(0x70000000)
 #define LIB_TEXT_RECORDS_END reinterpret_cast<LibTextRecord*>(0x70000C78)
 
-extern "C" void func_004C7290(LibDrawWidget* widget, const u8* text);
-
 /**
  * @brief Test a one-based allocation ID against the allocation count.
  * @param identifier One-based allocation ID.
@@ -899,39 +890,38 @@ static inline LibDrawRecord* run_start(LibDrawRecord* record)
  * @brief Decode the next page of text into scratchpad records, then lay them out line by line, wrapping a line
  *        that runs past the widget's width at the start of its run or the break func_004602B0 picks. Up to 12 lines
  *        wrap; each laid-out line's height goes into line_heights.
- * @param object Multiline text widget.
  */
-extern "C" void func_00460750(LibObject174D90* object)
+void LibMultilineText::func_00460750()
 {
     u16 codes[64];
 
-    if (object->unk548 < 0)
+    if (this->unk548 < 0)
     {
         return;
     }
 
-    if (object->unk548 == 0)
+    if (this->unk548 == 0)
     {
-        if (object->unkfc != 0)
+        if (unkfc != 0)
         {
-            LibGlyphDraw6C* glyph = static_cast<LibClass178780*>(object->unkfc)->glyphs;
+            LibGlyphDraw6C* glyph = static_cast<LibGlyphBatch*>(unkfc)->glyphs;
 
-            for (s32 i = 0; i < static_cast<LibClass178780*>(object->unkfc)->glyph_capacity; i++, glyph++)
+            for (s32 i = 0; i < static_cast<LibGlyphBatch*>(unkfc)->glyph_capacity; i++, glyph++)
             {
-                lib_draw_state_init(glyph);
+                glyph->lib_draw_state_init();
             }
         }
 
-        object->text_cursor = static_cast<const u8*>(object->unk118);
-        object->record_cursor = reinterpret_cast<LibDrawRecord*>(object->unk70);
-        object->pen_y = 0.0f;
-        object->line_count = 0;
-        object->unk548++;
+        this->text_cursor = static_cast<const u8*>(unk118);
+        this->record_cursor = reinterpret_cast<LibDrawRecord*>(unk70);
+        this->pen_y = 0.0f;
+        this->line_count = 0;
+        this->unk548++;
     }
 
     lib_restore_texture_cache(static_cast<LibRenderer*>(g_renderer));
 
-    const u8* text = object->text_cursor;
+    const u8* text = this->text_cursor;
     LibTextRecord* record = LIB_TEXT_RECORDS;
 
     for (;;)
@@ -976,7 +966,7 @@ extern "C" void func_00460750(LibObject174D90* object)
                     break;
                 }
                 case 0x4000:
-                    if (object->mode & 8)
+                    if (this->mode & 8)
                     {
                         continue;
                     }
@@ -992,7 +982,7 @@ extern "C" void func_00460750(LibObject174D90* object)
                     code = 0x4002;
                     break;
                 case 0x4008:
-                    record->value = object->get_palette_color(*text++);
+                    record->value = this->get_palette_color(*text++);
                     break;
                 case 0x4009:
                     record->value = 0x808080;
@@ -1024,7 +1014,7 @@ extern "C" void func_00460750(LibObject174D90* object)
                     break;
                 case 0x4012:
                 {
-                    object->format_number_codes(codes, g_field_runtime->message_arguments[*text++]);
+                    this->format_number_codes(codes, g_field_runtime->message_arguments[*text++]);
 
                     for (u16* glyph = codes; *glyph; glyph++)
                     {
@@ -1048,7 +1038,7 @@ extern "C" void func_00460750(LibObject174D90* object)
 
                     index = code == 0x4013 ? index : g_field_runtime->message_arguments[index];
 
-                    func_00464040(object, codes, func_004642E0(object, index));
+                    func_00464040(codes, func_004642E0(this, index));
                     u16* glyph = codes;
                     s32 spacer = 0;
 
@@ -1090,7 +1080,7 @@ extern "C" void func_00460750(LibObject174D90* object)
                     }
                     else
                     {
-                        LibGameState* state = reinterpret_cast<LibGameState*>(D_001B64F8);
+                        LibGameState* state = reinterpret_cast<LibGameState*>(g_game_state);
                         ItemCreationAllocationRecord* allocation;
 
                         if (allocation_identifier_valid(value))
@@ -1121,7 +1111,7 @@ extern "C" void func_00460750(LibObject174D90* object)
                         }
                     }
 
-                    func_00463E60(object, codes, id, variant);
+                    func_00463E60(codes, id, variant);
 
                     for (u16* glyph = codes; *glyph; glyph++)
                     {
@@ -1139,7 +1129,7 @@ extern "C" void func_00460750(LibObject174D90* object)
                     continue;
                 }
                 case 0x401B:
-                    record->value = object->unk554;
+                    record->value = this->unk554;
                     code = 0x401A;
                     break;
                 case 0x401D:
@@ -1155,7 +1145,7 @@ extern "C" void func_00460750(LibObject174D90* object)
                         *bytes++ = *text++;
                     }
 
-                    record->extra = func_0045FE90(object, text);
+                    record->extra = func_0045FE90(text);
                     break;
                 }
                 }
@@ -1174,16 +1164,16 @@ extern "C" void func_00460750(LibObject174D90* object)
     }
 
 decoded:
-    object->text_cursor = text;
+    this->text_cursor = text;
 
     if (record->code != 0x4000)
     {
-        object->unk548 = -1;
+        this->unk548 = -1;
     }
 
     // TODO: Declaring source first and assigning it later is what keeps records in s4 and source in s5.
     LibTextRecord* source;
-    LibDrawRecord* records = object->record_cursor;
+    LibDrawRecord* records = this->record_cursor;
     s32 total = 0;
     s32 lines = 0;
     source = LIB_TEXT_RECORDS;
@@ -1192,28 +1182,28 @@ decoded:
     while (more)
     {
         LibTextRecord* line_start = source;
-        s32 align = object->horizontal_align;
-        u32 tint = object->tint;
+        s32 align = this->horizontal_align;
+        u32 tint = this->tint;
         LibDrawRecord* wrap = 0;
-        float scale = object->draw_scale;
-        float scale_y = object->draw_scale_y;
-        float spacing = object->unk88;
-        float leading = object->unk8c;
-        object->unk90 = 0.0f;
+        float scale = this->draw_scale;
+        float scale_y = this->draw_scale_y;
+        float spacing = this->unk88;
+        float leading = this->unk8c;
+        this->unk90 = 0.0f;
 
     retry:
-        object->begin_layout(records, object->pen_y);
+        this->begin_layout(records, this->pen_y);
         u8 going = 1;
         u8 in_run = 0;
 
         while (going)
         {
-            if (!in_run && object->next_record == wrap)
+            if (!in_run && this->next_record == wrap)
             {
                 lines++;
-                object->next_record->code = 0x4000;
-                object->next_record++;
-                object->record_count++;
+                this->next_record->code = 0x4000;
+                this->next_record++;
+                this->record_count++;
                 break;
             }
 
@@ -1221,30 +1211,30 @@ decoded:
 
             if ((s64)code == 0)
             {
-                object->next_record->code = 0;
+                this->next_record->code = 0;
                 going = more = 0;
-                object->next_record++;
-                object->record_count++;
+                this->next_record++;
+                this->record_count++;
             }
             else if (code < 0x4000 || code == 0x401C || code == 0x401D)
             {
-                LibDrawRecord* glyph = object->next_record;
-                float pen_x = object->pen_x;
+                LibDrawRecord* glyph = this->next_record;
+                float pen_x = this->pen_x;
 
                 switch (source->code)
                 {
                 case 0x401C:
-                    object->add_number_record(const_cast<u8*>(source->text), source->extra);
+                    this->add_number_record(const_cast<u8*>(source->text), source->extra);
                     break;
                 case 0x401D:
-                    func_004C7290(object, source->text);
+                    layout_button_glyph(source->text);
                     break;
                 default:
-                    object->add_glyph(source->code);
+                    this->add_glyph(source->code);
                     break;
                 }
 
-                if (wrap == 0 && lines < 12 && !(pen_x + (glyph->right - glyph->left) <= object->unk18.unk08))
+                if (wrap == 0 && lines < 12 && !(pen_x + (glyph->right - glyph->left) <= this->rect.width))
                 {
                     if (in_run)
                     {
@@ -1252,25 +1242,25 @@ decoded:
                     }
                     else if (source->code >= 0x4000 || static_cast<LibManagedResourceSlot*>(glyph->unk10)->flag)
                     {
-                        wrap = func_004602B0(object, records, glyph);
+                        wrap = func_004602B0(records, glyph);
                     }
                     else
                     {
                         wrap = glyph;
                     }
 
-                    if (object->unk558 & 1)
+                    if (this->unk558 & 1)
                     {
-                        object->unk90 = func_004601F0(object, records, wrap - 1);
+                        this->unk90 = func_004601F0(records, wrap - 1);
                     }
 
-                    object->horizontal_align = align;
-                    object->tint = tint;
+                    this->horizontal_align = align;
+                    this->tint = tint;
                     source = line_start;
-                    object->draw_scale = scale;
-                    object->draw_scale_y = scale_y;
-                    object->unk88 = spacing;
-                    object->unk8c = leading;
+                    this->draw_scale = scale;
+                    this->draw_scale_y = scale_y;
+                    this->unk88 = spacing;
+                    this->unk8c = leading;
                     goto retry;
                 }
             }
@@ -1279,52 +1269,52 @@ decoded:
                 switch (code)
                 {
                 case 0x4000:
-                    object->next_record->code = 0x4000;
+                    this->next_record->code = 0x4000;
                     going = more = 0;
-                    object->next_record++;
-                    object->record_count++;
+                    this->next_record++;
+                    this->record_count++;
                     break;
                 case 0x4001:
-                    object->next_record->code = 0x4001;
+                    this->next_record->code = 0x4001;
                     going = more = 0;
-                    object->next_record->unk10 = const_cast<u8*>(source->text);
-                    object->next_record++;
-                    object->record_count++;
+                    this->next_record->unk10 = const_cast<u8*>(source->text);
+                    this->next_record++;
+                    this->record_count++;
                     break;
                 case 0x4002:
-                    object->horizontal_align = source->value;
+                    this->horizontal_align = source->value;
                     break;
                 case 0x4008:
-                    object->tint = source->value;
+                    this->tint = source->value;
                     break;
                 case 0x400A:
-                    object->draw_scale = object->draw_scale_y = source->number;
+                    this->draw_scale = this->draw_scale_y = source->number;
                     break;
                 case 0x400C:
-                    object->unk88 = source->number;
+                    this->unk88 = source->number;
                     break;
                 case 0x400E:
-                    object->unk8c = source->number;
+                    this->unk8c = source->number;
                     break;
                 case 0x4010:
-                    object->begin_run();
+                    this->begin_run();
                     in_run = 1;
                     break;
                 case 0x4011:
-                    object->end_run(const_cast<u8*>(source->text), source->extra);
+                    this->end_run(const_cast<u8*>(source->text), source->extra);
                     in_run = 0;
                     break;
                 case 0x401A:
-                    object->unk558 = source->value;
+                    this->unk558 = source->value;
                     break;
                 default:
-                    object->next_record->code = code;
-                    object->next_record->glyph = source->extra;
-                    object->next_record->unk10 = reinterpret_cast<void*>(source->value);
-                    object->next_record->unk14.scale = source->number;
-                    object->next_record->color = source->value;
-                    object->next_record++;
-                    object->record_count++;
+                    this->next_record->code = code;
+                    this->next_record->glyph = source->extra;
+                    this->next_record->unk10 = reinterpret_cast<void*>(source->value);
+                    this->next_record->unk14.scale = source->number;
+                    this->next_record->color = source->value;
+                    this->next_record++;
+                    this->record_count++;
                     break;
                 }
             }
@@ -1332,40 +1322,39 @@ decoded:
             source++;
         }
 
-        if (object->record_count > 0)
+        if (this->record_count > 0)
         {
-            object->func_004637A0(records, object->record_count);
-            records += object->record_count;
-            total += object->record_count;
+            this->func_004637A0(records, this->record_count);
+            records += this->record_count;
+            total += this->record_count;
 
-            if (object->line_count < 256)
+            if (this->line_count < 256)
             {
-                object->line_heights[object->line_count] = object->max_height + object->unk8c;
+                this->line_heights[this->line_count] = this->max_height + this->unk8c;
             }
 
-            object->line_count++;
+            this->line_count++;
         }
     }
 
-    object->record_count = total;
-    object->record_cursor += object->record_count;
+    this->record_count = total;
+    this->record_cursor += this->record_count;
 }
 
 /**
  * @brief Measure the widget's text page by page: per page, count the glyphs found in its resource (or the runtime's
  *        first slot) and missing ones, the space control codes add, line breaks, quoted string bytes and button
  *        glyphs, and keep the largest page's counts.
- * @param object Multiline text widget.
  */
-extern "C" void func_00461230(LibObject174D90* object)
+void LibMultilineText::func_00461230()
 {
-    object->unkb0 = 0;
-    object->unkac = 0;
-    object->unka8 = 0;
-    object->unka4 = 0;
-    object->glyph_count = 0;
-    object->unkb4 = 0;
-    const u8* text = static_cast<const u8*>(object->unk100);
+    this->unkb0 = 0;
+    this->unkac = 0;
+    this->unka8 = 0;
+    this->unka4 = 0;
+    this->glyph_count = 0;
+    this->unkb4 = 0;
+    const u8* text = static_cast<const u8*>(unk100);
     bool more = true;
 
     do
@@ -1484,7 +1473,7 @@ extern "C" void func_00461230(LibObject174D90* object)
             s32 index;
             LibManagedResourceSlot* slot;
 
-            slot = object->resource_slot;
+            slot = this->resource_slot;
             index = code - 1;
 
             if (slot->flag)
@@ -1512,113 +1501,112 @@ extern "C" void func_00461230(LibObject174D90* object)
     page_end:
         lines += found + missing;
 
-        if (object->unkb4 < lines)
+        if (this->unkb4 < lines)
         {
-            object->unkb4 = lines;
+            this->unkb4 = lines;
         }
 
-        if (object->glyph_count < buttons)
+        if (this->glyph_count < buttons)
         {
-            object->glyph_count = buttons;
+            this->glyph_count = buttons;
         }
 
-        if (object->unka4 < found)
+        if (this->unka4 < found)
         {
-            object->unka4 = found;
+            this->unka4 = found;
         }
 
-        if (object->unka8 < missing)
+        if (this->unka8 < missing)
         {
-            object->unka8 = missing;
+            this->unka8 = missing;
         }
 
-        if (object->unkac < breaks)
+        if (this->unkac < breaks)
         {
-            object->unkac = breaks;
+            this->unkac = breaks;
         }
 
-        if (object->unkb0 < quoted)
+        if (this->unkb0 < quoted)
         {
-            object->unkb0 = quoted;
+            this->unkb0 = quoted;
         }
     } while (more);
 
-    object->unkb4 += 0x80;
+    this->unkb4 += 0x80;
 }
 
 /**
  * @brief Point the multiline widget at a keyed text of a resource slot: measure it and allocate its drawing storage,
  *        glyph states and line table.
- * @param object Multiline text widget.
  * @param slot Resource slot index.
  * @param key Key of the text in the slot's index.
  * @param mode Drawing mode mask.
  * @param flag Nonzero to reset the drawing state and the scroll speed first.
  * @return One, or zero when an allocation failed.
  */
-extern "C" s32 func_004614E0(LibObject174D90* object, s32 slot, s32 key, u32 mode, u8 flag)
+s32 LibMultilineText::func_004614E0(s32 slot, s32 key, u32 mode, u8 flag)
 {
-    object->unk39 = 0;
+    active = 0;
 
-    if (object->unk70)
+    if (unk70)
     {
-        resident_queue_allocation_release(g_resident_release_queues, object->unk70);
-        object->unk70 = 0;
+        resident_queue_allocation_release(g_resident_release_queues, unk70);
+        unk70 = 0;
     }
 
-    func_004C7D00(object);
+    func_004C7D00();
 
     if (flag)
     {
-        object->reset_drawing_state();
+        reset_drawing_state();
     }
 
-    object->resource_slot = &g_field_runtime->resource_slots[slot];
-    object->unk100 = func_00465340(g_field_runtime, slot, key);
-    func_00461230(object);
+    resource_slot = &g_field_runtime->resource_slots[slot];
+    unk100 = g_field_runtime->func_00465340(slot, key);
+    func_00461230();
 
-    if (!object->allocate_storage(object->unka4, object->unka8, object->unkac, object->unkb0))
+    if (!allocate_storage(unka4, unka8, unkac, unkb0))
     {
         return 0;
     }
 
-    if (object->glyph_count > 0)
+    if (glyph_count > 0)
     {
-        object->unkfc = new (0) LibClass178780;
+        unkfc = new (0) LibGlyphBatch;
 
-        if (object->unkfc == 0)
+        if (unkfc == 0)
         {
             return 0;
         }
 
-        if (!static_cast<LibClass178780*>(object->unkfc)->init(object->glyph_count))
+        if (!static_cast<LibGlyphBatch*>(unkfc)->init(glyph_count))
         {
             return 0;
         }
     }
 
-    object->unk70 = static_cast<u8*>(::operator new[](object->unkb4 * 32, 0));
+    unk70 = static_cast<u8*>(::operator new[](unkb4 * 32, 0));
 
-    if (object->unk70 == 0)
+    if (unk70 == 0)
     {
         return 0;
     }
 
     if (flag)
     {
-        object->unk52c = object->unk524;
-        object->unk558 = object->unk554;
+        char_delay = base_char_delay;
+        unk558 = unk554;
     }
 
-    object->mode = mode;
-    object->unk118 = object->unk100;
-    object->unk568 = 0;
-    object->unk550 = 5;
-    object->unk575 = 0;
-    object->unk577 = 0;
-    object->pending = 0;
-    object->unk57a = 1;
-    object->unk39 = 1;
+    this->mode = mode;
+    unk118 = unk100;
+    unk568 = 0;
+    unk550 = 5;
+    unk575 = 0;
+    unk577 = 0;
+    pending = 0;
+    unk57a = 1;
+    active = 1;
     return 1;
 }
 
@@ -1643,16 +1631,15 @@ typedef struct LibMultilineRectangleState
 
 /**
  * @brief Initialize the text rectangle and reset the multiline drawing state.
- * @param object Multiline text widget.
  * @param x Horizontal position.
  * @param y Vertical position.
  * @param width Rectangle width.
  * @param height Rectangle height.
  */
-extern "C" void lib_multiline_text_init_rectangle(LibObject174D90* object, float x, float y, float width, float height)
+void LibMultilineText::lib_multiline_text_init_rectangle(float x, float y, float width, float height)
 {
-    LibMultilineRectangleState* state = (LibMultilineRectangleState*)object;
-    lib_text_init_rectangle((LibTextWidget*)object, x, y, width, height);
+    LibMultilineRectangleState* state = (LibMultilineRectangleState*)this;
+    lib_text_init_rectangle((LibTextWidget*)this, x, y, width, height);
     state->allocation = 0;
     state->display = 0;
     state->unk524 = 0.05f;
@@ -1675,7 +1662,7 @@ extern "C" void lib_multiline_text_init_rectangle(LibObject174D90* object, float
  * @param flag Slot state flag whose low byte is stored.
  * @return Resource initialization status.
  */
-extern "C" s32 lib_multiline_text_init_resource_rectangle(LibObject174D90* object, float x, float y, float width, float height, s32 slot, s32 key, u32 mode, bool flag)
+s32 lib_multiline_text_init_resource_rectangle(LibMultilineText* object, float x, float y, float width, float height, s32 slot, s32 key, u32 mode, bool flag)
 {
     LibMultilineRectangleState* state = (LibMultilineRectangleState*)object;
     state->flag = flag;
@@ -1687,11 +1674,11 @@ extern "C" s32 lib_multiline_text_init_resource_rectangle(LibObject174D90* objec
     state->unk554 = 2;
     state->unk564 = 0;
     state->unk574 = 0;
-    return func_004614E0(object, slot, key, mode, 1);
+    return object->func_004614E0(slot, key, mode, 1);
 }
 
 /** @brief Release the multiline allocation and destroy the text widget. */
-LibObject174D90::~LibObject174D90()
+LibMultilineText::~LibMultilineText()
 {
     if (unk70 != 0)
     {
@@ -1705,9 +1692,9 @@ LibObject174D90::~LibObject174D90()
  * @param embedded Packet embedded in its owner.
  * @param adjusted Owner's DMA submission, or null.
  */
-extern "C" void func_00461830(void* embedded, void* adjusted)
+void func_00461830(void* embedded, void* adjusted)
 {
-    func_004DC4F0(g_packet_queue, 3, 0, static_cast<ResidentPacket*>(embedded)->unk04, 0, adjusted);
+    g_packet_queue->enqueue(LIB_PACKET_SEND_CHAIN, 0, static_cast<ResidentPacket*>(embedded)->unk04, 0, adjusted);
 }
 
 /**
@@ -1716,7 +1703,7 @@ extern "C" void func_00461830(void* embedded, void* adjusted)
  * @param word_count Number of 64-bit drawing words requested.
  * @return One on success, or zero if storage exists or allocation fails.
  */
-extern "C" s32 lib_allocate_drawing_storage(LibStorageBlock0C* storage, s32 word_count)
+s32 lib_allocate_drawing_storage(LibStorageBlock0C* storage, s32 word_count)
 {
     if (storage->allocation != 0)
     {
@@ -1747,4 +1734,3 @@ LibStorageBlock0C::~LibStorageBlock0C()
     }
 }
 
-extern "C" void* func_00465340(FieldRuntime* runtime, u32 slot_index, s32 key);

@@ -13,129 +13,130 @@
 #include "main/heap.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/1067-00/retained_field.h"
+#include "overlays/1067-00/menu_camera.h"
+#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/door_state.h"
 
-extern "C" void func_0023AD60(FieldResourceLoaderList* owner, s16 load_kind);
+void field_release_loader_buffers(FieldResourceLoaderList* owner, s16 load_kind);
 
 /**
  * @brief Release the retained resource's buffers, clear its object lists and detach it from the context.
- * @param resource Retained field resource.
  */
-extern "C" void func_00200710(FieldClass150DB0* resource)
+void FieldSavedState::release_retained_resource()
 {
-    delete resource->unk8a0;
-    resource->unk8a0 = 0;
-    resource->list4.func_001DD730();
-    resource->list0.func_001DD730();
-    resource->list1.func_001DD730();
-    resource->list2.func_001DD730();
-    resource->list3.func_001DD730();
-    resource->list5.func_001DD730();
-    delete resource->unk8b0;
-    g_field_context_ref->context->unk5c = 0;
+    delete door_settings;
+    door_settings = 0;
+    list4.release_nodes();
+    list0.release_nodes();
+    list1.release_nodes();
+    list2.release_nodes();
+    list3.release_nodes();
+    list5.release_nodes();
+    delete transition_callback;
+    g_field_context_ref->context->transition_callback = 0;
 }
 
 /**
  * @brief Hand the retained resource's object lists back to the field: each node is detached and appended to the
  * context list it came from.
- * @param resource Retained field resource.
  */
-extern "C" void func_002007B0(FieldClass150DB0* resource)
+void FieldSavedState::return_object_lists()
 {
     {
-        FieldClass1502A0* destination = reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58);
-        FieldClass150060* current;
-        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&resource->list0.sentinel)->unk08;
+        FieldUpdateList* destination = g_field_context_ref->context->sounds;
+        FieldListLinks* current;
+        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&list0.sentinel)->next;
 
         for (;;)
         {
             current = node;
 
-            if (reinterpret_cast<FieldClass150060*>(&resource->list0.sentinel) == node)
+            if (reinterpret_cast<FieldListLinks*>(&list0.sentinel) == node)
             {
                 break;
             }
 
-            node = node->unk08;
+            node = node->next;
             lib_object_detach_owner(current);
             destination->append_node(current, -1);
         }
     }
 
     {
-        FieldClass1502A0* destination = g_field_context_ref->context->unk4c;
-        FieldClass150060* current;
-        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&resource->list1.sentinel)->unk08;
+        FieldUpdateList* destination = g_field_context_ref->context->controllers;
+        FieldListLinks* current;
+        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&list1.sentinel)->next;
 
         for (;;)
         {
             current = node;
 
-            if (reinterpret_cast<FieldClass150060*>(&resource->list1.sentinel) == node)
+            if (reinterpret_cast<FieldListLinks*>(&list1.sentinel) == node)
             {
                 break;
             }
 
-            node = node->unk08;
+            node = node->next;
             lib_object_detach_owner(current);
             destination->append_node(current, -1);
         }
     }
 
     {
-        FieldClass154E90* objects = static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54);
-        FieldClass150060* current;
-        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&resource->list2.sentinel)->unk08;
+        FieldEffectList* objects = g_field_context_ref->context->effects;
+        FieldListLinks* current;
+        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&list2.sentinel)->next;
 
         for (;;)
         {
             current = node;
 
-            if (reinterpret_cast<FieldClass150060*>(&resource->list2.sentinel) == node)
+            if (reinterpret_cast<FieldListLinks*>(&list2.sentinel) == node)
             {
                 break;
             }
 
-            node = node->unk08;
+            node = node->next;
             lib_object_detach_owner(current);
             objects->append_node(current, -1);
         }
     }
 
     {
-        FieldClass1505F0* shapes = static_cast<FieldClass1505F0*>(g_field_context_ref->context->unk3c);
-        FieldClass150060* current;
-        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&resource->list3.sentinel)->unk08;
+        FieldEventShapeList* shapes = g_field_context_ref->context->event_shapes;
+        FieldListLinks* current;
+        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&list3.sentinel)->next;
 
         for (;;)
         {
             current = node;
 
-            if (reinterpret_cast<FieldClass150060*>(&resource->list3.sentinel) == node)
+            if (reinterpret_cast<FieldListLinks*>(&list3.sentinel) == node)
             {
                 break;
             }
 
-            node = node->unk08;
+            node = node->next;
             lib_object_detach_owner(current);
             shapes->append_node(current, -1);
         }
     }
 
     {
-        FieldClass1522C0* loaders = static_cast<FieldClass1522C0*>(g_field_context_ref->context->unk34);
-        FieldClass150060* current;
-        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&resource->list5.sentinel)->unk08;
+        FieldLoaderManager* loaders = g_field_context_ref->context->loader_manager;
+        FieldListLinks* current;
+        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&list5.sentinel)->next;
 
         for (;;)
         {
             current = node;
 
-            if (reinterpret_cast<FieldClass150060*>(&resource->list5.sentinel) == node)
+            if (reinterpret_cast<FieldListLinks*>(&list5.sentinel) == node)
             {
                 break;
             }
 
-            node = node->unk08;
+            node = node->next;
             lib_object_detach_owner(current);
             loaders->append_node(current, -1);
         }
@@ -145,194 +146,184 @@ extern "C" void func_002007B0(FieldClass150DB0* resource)
 /**
  * @brief Take the field's objects into the retained resource: each node of the context lists is detached and
  * appended to the resource's matching list.
- * @param resource Retained field resource.
  */
-extern "C" void func_00200970(FieldClass150DB0* resource)
+void FieldSavedState::take_object_lists()
 {
     {
-        FieldClass1502A0* source = reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58);
-        FieldClass150060* current;
-        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&source->sentinel)->unk08;
+        FieldUpdateList* source = g_field_context_ref->context->sounds;
+        FieldListLinks* current;
+        FieldListLinks* node = source->list_head()->next;
 
         for (;;)
         {
             current = node;
 
-            if (reinterpret_cast<FieldClass150060*>(&source->sentinel) == node)
+            if (source->list_head() == node)
             {
                 break;
             }
 
-            node = node->unk08;
+            node = node->next;
             lib_object_detach_owner(current);
-            resource->list0.append_node(current, -1);
+            list0.append_node(current, -1);
         }
     }
 
     {
-        FieldClass1502A0* source = g_field_context_ref->context->unk4c;
-        FieldClass150060* current;
-        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&source->sentinel)->unk08;
+        FieldUpdateList* source = g_field_context_ref->context->controllers;
+        FieldListLinks* current;
+        FieldListLinks* node = source->list_head()->next;
 
         for (;;)
         {
             current = node;
 
-            if (reinterpret_cast<FieldClass150060*>(&source->sentinel) == node)
+            if (source->list_head() == node)
             {
                 break;
             }
 
-            node = node->unk08;
+            node = node->next;
             lib_object_detach_owner(current);
-            resource->list1.append_node(current, -1);
+            list1.append_node(current, -1);
         }
     }
 
     {
-        FieldClass154E90* objects = static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54);
-        FieldClass150060* current;
-        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&objects->FieldClass1502A0::sentinel)->unk08;
+        FieldEffectList* objects = g_field_context_ref->context->effects;
+        FieldListLinks* current;
+        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&objects->FieldUpdateList::sentinel)->next;
 
         for (;;)
         {
             current = node;
 
-            if (reinterpret_cast<FieldClass150060*>(&objects->FieldClass1502A0::sentinel) == node)
+            if (reinterpret_cast<FieldListLinks*>(&objects->FieldUpdateList::sentinel) == node)
             {
                 break;
             }
 
-            node = node->unk08;
+            node = node->next;
             lib_object_detach_owner(current);
-            resource->list2.append_node(current, -1);
+            list2.append_node(current, -1);
         }
     }
 
     {
-        FieldClass1505F0* shapes = static_cast<FieldClass1505F0*>(g_field_context_ref->context->unk3c);
-        FieldClass150060* current;
-        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&shapes->sentinel)->unk08;
+        FieldEventShapeList* shapes = g_field_context_ref->context->event_shapes;
+        FieldListLinks* current;
+        FieldListLinks* node = shapes->list_head()->next;
 
         for (;;)
         {
             current = node;
 
-            if (reinterpret_cast<FieldClass150060*>(&shapes->sentinel) == node)
+            if (shapes->list_head() == node)
             {
                 break;
             }
 
-            node = node->unk08;
+            node = node->next;
             lib_object_detach_owner(current);
-            resource->list3.append_node(current, -1);
+            list3.append_node(current, -1);
         }
     }
 
     {
-        FieldClass1522C0* loaders = static_cast<FieldClass1522C0*>(g_field_context_ref->context->unk34);
-        FieldClass150060* current;
-        FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&loaders->FieldClass1502A0::sentinel)->unk08;
+        FieldLoaderManager* loaders = g_field_context_ref->context->loader_manager;
+        FieldListLinks* current;
+        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&loaders->FieldUpdateList::sentinel)->next;
 
         for (;;)
         {
             current = node;
 
-            if (reinterpret_cast<FieldClass150060*>(&loaders->FieldClass1502A0::sentinel) == node)
+            if (reinterpret_cast<FieldListLinks*>(&loaders->FieldUpdateList::sentinel) == node)
             {
                 break;
             }
 
-            node = node->unk08;
+            node = node->next;
             lib_object_detach_owner(current);
-            resource->list5.append_node(current, -1);
+            list5.append_node(current, -1);
         }
     }
 }
 
 /** @brief Clear the first two object lists, then destroy the lists and the script context. */
-FieldClass150DB0::~FieldClass150DB0()
+FieldSavedState::~FieldSavedState()
 {
-    list0.func_001DD730();
-    list1.func_001DD730();
+    list0.release_nodes();
+    list1.release_nodes();
 }
 
-/** Marker on the player's marker list. */
-struct FieldMarkerNode : public FieldClass150060
-{
-    u8 unk0c[0xDC];
-    float unke8;
-    char name[0x10];
-    u8 unkfc;
-    s8 unkfd;
-};
-
 /** @brief Initialize the script registers, stack depth and command flags. */
-inline FieldClass150DC0::FieldClass150DC0()
+inline FieldScriptContext::FieldScriptContext()
 {
-    number = 0.0f;
+    delay = 0.0f;
     stack_depth = 0;
     instruction_index = 0;
-    unk420 = 0;
-    unk424 = 0;
-    unk4c8_0 = 0;
-    unk4c8_1 = 0;
+    active_packet = 0;
+    result = 0;
+    event_active = 0;
+    party_saved = 0;
 }
 
 /** @brief Save the field's state: script context, player markers, camera, context links and flags. */
-FieldClass150DB0::FieldClass150DB0()
+FieldSavedState::FieldSavedState()
 {
-    unk8d0 = -1;
-    context74 = 0;
-    unk8b8 = 0;
-    FieldClass1502A0* markers;
-    ResidentContext08* loader = g_field_context_ref->context->unk08;
-    resource_index = loader->unkb8;
-    unk8ea = loader->unkf3;
-    unk8eb = loader->unkf4;
-    FieldClass154C10* player = reinterpret_cast<FieldClass154C10*>(loader->current_object);
+    enemy_battle_flag = -1;
+    battle_heap = 0;
+    battle_heap_block = 0;
+    FieldUpdateList* doors;
+    FieldLoader* loader = g_field_context_ref->context->loader;
+    resource_index = loader->map_index;
+    step_ground_kind = loader->step_ground_kind;
+    step_sound_bank = loader->step_sound_bank;
+    FieldMapObject* player = static_cast<FieldMapObject*>(loader->current_object);
 
     if (player)
     {
-        unk8c4 = player->unk1e0;
+        player_map_flags = player->map_flags;
 
-        if (player->unkA8)
+        if (player->shape_channel)
         {
-            func_0020DF80(reinterpret_cast<FieldClass151640*>(player->unkA8), &list4);
+            move_shape_entries(static_cast<FieldMapShapeChannel*>(player->shape_channel), &list4);
         }
 
-        unk7b0 = player->unkc0;
-        unk8ee_1 = player->unk1fa_1;
-        markers = &player->unkdc;
+        player_color_modulation = player->color_modulation;
+        shape_heights = player->shape_heights;
+        doors = &player->doors;
 
-        if (markers->node_count)
+        if (doors->node_count)
         {
-            unk8a0 = static_cast<FieldSavedMarker*>(resident_heap_allocate(g_field_context_ref->context->unk6c, 0x180));
+            door_settings = static_cast<FieldDoorSetting*>(
+                resident_heap_allocate(g_field_context_ref->context->field_heap, FIELD_SAVED_DOOR_COUNT * sizeof(FieldDoorSetting)));
 
-            if (unk8a0)
+            if (door_settings)
             {
-                memset_guess(unk8a0, 0, 0x180);
+                memset(door_settings, 0, FIELD_SAVED_DOOR_COUNT * sizeof(FieldDoorSetting));
                 s32 i = 0;
-                FieldSavedMarker* saved = unk8a0;
-                FieldMarkerNode* node = reinterpret_cast<FieldMarkerNode*>(markers);
+                FieldDoorSetting* saved = door_settings;
+                FieldDoor* node = reinterpret_cast<FieldDoor*>(doors);
 
                 for (;;)
                 {
-                    node = static_cast<FieldMarkerNode*>(node->unk08);
+                    node = static_cast<FieldDoor*>(node->next);
 
-                    if (reinterpret_cast<FieldMarkerNode*>(markers) == node)
+                    if (reinterpret_cast<FieldDoor*>(doors) == node)
                     {
                         break;
                     }
 
-                    memcpy_guess(saved->name, node->name, 0x10);
-                    saved->unk14 = 0;
+                    memcpy(saved->name, node->name, 0x10);
+                    saved->name[0x10] = 0;
                     i++;
-                    saved->unk00 = node->unke8;
-                    saved->unk15 = node->unkfd;
+                    saved->frame = node->frame;
+                    saved->state = node->state;
                     saved++;
 
-                    if (i >= 0x10)
+                    if (i >= FIELD_SAVED_DOOR_COUNT)
                     {
                         break;
                     }
@@ -341,87 +332,87 @@ FieldClass150DB0::FieldClass150DB0()
         }
         else
         {
-            unk8a0 = 0;
+            door_settings = 0;
         }
     }
 
-    context14 = g_field_context_ref->context->unk14;
-    FieldClass151460* motion = &static_cast<FieldClass152410*>(context14)->unk30;
-    FieldClass151460* view = &static_cast<FieldClass152410*>(context14)->unk250;
+    camera = g_field_context_ref->context->camera;
+    FieldTransformMotion* motion = &camera->motion;
+    FieldTransformMotion* view = &camera->focus;
 
     if (motion)
     {
-        unk7d0 = motion->unk10;
+        camera_position = motion->current_position;
     }
 
     if (view)
     {
-        unk7e0 = view->unk10;
+        focus_position = view->current_position;
     }
 
-    memcpy_guess(camera_name, static_cast<FieldClass152410*>(context14)->camera_name, 0x11);
-    unk8e9 = static_cast<FieldClass152410*>(context14)->unk36e;
+    memcpy(camera_name, camera->camera_name, 0x11);
+    camera_mode = camera->mode;
 
     if (motion)
     {
-        unk800 = motion->unk50;
+        camera_offset = motion->target_offset;
     }
 
     if (view)
     {
-        unk810 = view->unk50;
+        focus_offset = view->target_offset;
     }
 
-    FieldClass1516A0* field = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+    FieldDisplayScript* field = g_field_context_ref->context->script;
     script = *field;
     script.owner = 0;
-    ResidentContextObject52* receiver_source = g_field_context_ref->context->unk44;
-    receiver.unk00 = receiver_source->unk34;
-    receiver.unk04 = receiver_source->unk38;
-    receiver.unk08 = receiver_source->unk3c;
-    receiver.unk0c = receiver_source->unk40;
-    context3c = static_cast<FieldClass1505F0*>(g_field_context_ref->context->unk3c);
-    context04 = static_cast<FieldClass14FE30*>(g_field_context_ref->context->unk04);
-    context6c = static_cast<ResidentHeap*>(g_field_context_ref->context->unk6c);
-    context34 = static_cast<FieldClass1522C0*>(g_field_context_ref->context->unk34);
-    context4c = g_field_context_ref->context->unk4c;
-    context54 = static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54);
-    context58 = g_field_context_ref->context->unk58;
-    context64 = g_field_context_ref->context->unk64;
-    context24 = g_field_context_ref->context->unk24;
-    context28 = g_field_context_ref->context->unk28;
-    context68 = reinterpret_cast<FieldClass159010*>(g_field_context_ref->context->unk68);
-    FieldClass153730* batch = g_field_context_ref->context->unk08->unke0;
-    unk8c0 = -1;
+    FieldMenuCamera* menu_camera = g_field_context_ref->context->menu_camera;
+    menu_packets.open_packet_offset = menu_camera->open_packet_offset;
+    menu_packets.open_packet = menu_camera->open_packet;
+    menu_packets.close_packet_offset = menu_camera->close_packet_offset;
+    menu_packets.close_packet = menu_camera->close_packet;
+    event_shapes = g_field_context_ref->context->event_shapes;
+    object_manager = g_field_context_ref->context->object_manager;
+    field_heap = g_field_context_ref->context->field_heap;
+    loader_manager = g_field_context_ref->context->loader_manager;
+    controllers = g_field_context_ref->context->controllers;
+    effects = g_field_context_ref->context->effects;
+    sounds = g_field_context_ref->context->sounds;
+    item_panel = g_field_context_ref->context->item_panel;
+    sound_banks = g_field_context_ref->context->sound_banks;
+    status_panel = g_field_context_ref->context->status_panel;
+    occluders = g_field_context_ref->context->occluders;
+    FieldMapWindow* batch = g_field_context_ref->context->loader->map_window;
+    map_caption_key = -1;
 
     if (batch)
     {
-        unk8c0 = batch->unk1210;
+        map_caption_key = batch->caption_key;
     }
 
-    unk8ed_1 = g_field_context_ref->context->unkde_5;
-    unk8ed_2 = g_field_context_ref->context->unkdf_1;
-    unk8d4 = g_field_context_ref->context->unkb0.unk00;
-    unk8bc = g_field_context_ref->context->unkd4;
+    script_map_flag = g_field_context_ref->context->script_map_flag;
+    near_save_point = g_field_context_ref->context->near_save_point;
+    battle_music = g_field_context_ref->context->scripted_battle.music;
+    screen_step = g_field_context_ref->context->screen_step;
     object_slots = g_field_context_ref->context->object_slots;
-    unk8ed_0 = g_fixed_frame_step;
-    unk8ed_6 = loader->unkf5_4;
-    unk8ed_7 = static_cast<FieldClass156B50*>(g_field_context_ref->context->unk20)->unk34_2;
-    unk8ee_0 = g_field_context_ref->context->unkde_3;
-    unk8b0 = g_field_context_ref->context->unk5c;
-    g_field_context_ref->context->unk5c = 0;
-    FieldClass152F00* character = static_cast<FieldClass152F00*>(g_field_context_ref->context->unk18);
-    unk7f0 = character->unk20;
-    memcpy_guess(unk830, character->unk4a8, 0x40);
-    unk7c0 = field->unk5e0;
-    unk820 = field->unk5f0;
-    unk870 = field->unk600;
-    unk8d6 = g_field_context_ref->context->unkaa;
-    unk8ed_3 = g_field_context_ref->context->unkdd.unk4;
-    unk8ed_4 = g_field_context_ref->context->unkdd.unk6;
-    unk8ed_5 = g_field_context_ref->context->unkde_4;
-    unk8ee_3 = static_cast<LibRenderer*>(g_renderer)->unk4468->unkaf;
-    unk8ee_2 = static_cast<LibRenderer*>(g_renderer)->unk4464->unkaf;
+    fixed_frame_step = g_fixed_frame_step;
+    uses_scene_clear_color = loader->uses_scene_clear_color;
+    unk8ed_7 = g_field_context_ref->context->disc_notice->unk34_2;
+    action_prompt_active = g_field_context_ref->context->action_prompt_active;
+    transition_callback = g_field_context_ref->context->transition_callback;
+    g_field_context_ref->context->transition_callback = 0;
+    FieldCharacterActor* character = g_field_context_ref->context->player;
+    player_position = character->position;
+    memcpy(player_shape_contacts, character->shape_contacts, 0x40);
+    return_position = field->return_position;
+    return_rotation = field->return_rotation;
+    return_camera_heading = field->return_camera_heading;
+    battle_area = g_field_context_ref->context->battle_area;
+    battle_starting = g_field_context_ref->context->state_flags.battle_starting;
+    menu_open = g_field_context_ref->context->state_flags.menu_open;
+    action_prompt_disabled = g_field_context_ref->context->action_prompt_disabled;
+    glow_enabled = static_cast<LibRenderer*>(g_renderer)->glow_pass->enabled;
+    blur_enabled = static_cast<LibRenderer*>(g_renderer)->blur_pass->enabled;
     unk8ec = field->unk59c;
     resident_store_entry(resident_get_entry_table(resident_get_system()), this, 5);
 }
@@ -430,7 +421,7 @@ FieldClass150DB0::FieldClass150DB0()
  * @brief Report this object's default list kind.
  * @return Always 1.
  */
-s32 FieldClass150DC0::get_default_list_kind()
+s32 FieldScriptContext::get_default_list_kind()
 {
     return 1;
 }
@@ -439,7 +430,7 @@ s32 FieldClass150DC0::get_default_list_kind()
  * @brief Return the fixed script state value.
  * @return One.
  */
-s32 FieldClass150DC0::func_00201520()
+s32 FieldScriptContext::can_run_scripts()
 {
     return 1;
 }
@@ -448,26 +439,26 @@ s32 FieldClass150DC0::func_00201520()
  * @brief Read the field frame increment.
  * @return Current frame increment.
  */
-float FieldClass150DC0::func_00201530()
+float FieldScriptContext::current_scale()
 {
     return g_frame_ticks;
 }
 
 /** @brief Queue the script object for release. */
-void FieldClass150DC0::func_001DD7B0()
+void FieldScriptContext::release()
 {
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /** @brief Detach the loader and queue it for release. */
-void FieldClass150DF0::func_001DD7B0()
+void FieldArchiveLoader::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /** @brief Release the loaded allocation unless it was handed over, and free the part buffer. */
-FieldClass150DF0::~FieldClass150DF0()
+FieldArchiveLoader::~FieldArchiveLoader()
 {
     if (allocation && !handed_over)
     {
@@ -481,65 +472,75 @@ FieldClass150DF0::~FieldClass150DF0()
 }
 
 /** @brief Decode the next part of the stream once it is started and ready, until it is decoded. */
-void FieldClass150DF0::update()
+void FieldArchiveLoader::update()
 {
     if (started && ready && !decoded)
     {
-        if (resident_continue_stream_decode(g_resident_resource_decoder, &stream, func_002910D0(g_field_context_ref)))
+        if (resident_continue_stream_decode(g_resident_resource_decoder, &stream, stream_decode_budget(g_field_context_ref)))
         {
             decoded = 1;
         }
     }
 }
 
-void func_002016F0(FieldResourceList14* object, s32 first, u32 second)
+/**
+ * @brief Drop a reference from the decoded 'CHAR', 'ATRC' and 'ANIM' resources with matching keys.
+ * @param character_key Low-halfword key of 'CHAR' and 'ATRC' resources.
+ * @param animation_key Low-halfword key of 'ANIM' resources.
+ */
+void FieldArchiveList::decrement_counters(s32 character_key, u32 animation_key)
 {
-    FieldResourceListNode* node = &object->unk14;
+    LibListSentinel* node = &sentinel;
 
     for (;;)
     {
         node = node->next;
 
-        if (&object->unk14 == node)
+        if (&sentinel == node)
         {
             break;
         }
 
-        FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
-        u8 enabled = entry->unk49_1;
+        FieldArchiveLoader* entry = reinterpret_cast<FieldArchiveLoader*>(node);
+        u8 started = entry->started;
 
-        if (enabled && (enabled ? entry->unk49_3 : 1) &&
-            (((entry->unk1c == 0x43484152 || entry->unk1c == 0x41545243) &&
-              first == (u16)entry->unk20) ||
-             (entry->unk1c == 0x414E494D && second == (u16)entry->unk20)))
+        if (started && (started ? entry->decoded : 1) &&
+            (((entry->kind == 'CHAR' || entry->kind == 'ATRC') &&
+              character_key == (u16)entry->resource_key) ||
+             (entry->kind == 'ANIM' && animation_key == (u16)entry->resource_key)))
         {
-            entry->unk40--;
+            entry->ref_count--;
         }
     }
 }
 
-void func_002017B0(FieldResourceList14* object, s32 first, s32 second)
+/**
+ * @brief Add a reference to the decoded 'CHAR', 'ATRC' and 'ANIM' resources with matching keys.
+ * @param character_key Low-halfword key of 'CHAR' and 'ATRC' resources.
+ * @param animation_key Low-halfword key of 'ANIM' resources.
+ */
+void FieldArchiveList::increment_counters(s32 character_key, s32 animation_key)
 {
-    FieldResourceListNode* node = &object->unk14;
+    LibListSentinel* node = &sentinel;
 
     for (;;)
     {
         node = node->next;
 
-        if (&object->unk14 == node)
+        if (&sentinel == node)
         {
             break;
         }
 
-        FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
-        u8 enabled = entry->unk49_1;
+        FieldArchiveLoader* entry = reinterpret_cast<FieldArchiveLoader*>(node);
+        u8 started = entry->started;
 
-        if (enabled && (enabled ? entry->unk49_3 : 1) &&
-            (((entry->unk1c == 0x43484152 || entry->unk1c == 0x41545243) &&
-              first == (u16)entry->unk20) ||
-             (entry->unk1c == 0x414E494D && second == (u16)entry->unk20)))
+        if (started && (started ? entry->decoded : 1) &&
+            (((entry->kind == 'CHAR' || entry->kind == 'ATRC') &&
+              character_key == (u16)entry->resource_key) ||
+             (entry->kind == 'ANIM' && animation_key == (u16)entry->resource_key)))
         {
-            entry->unk40++;
+            entry->ref_count++;
         }
     }
 }
@@ -547,42 +548,41 @@ void func_002017B0(FieldResourceList14* object, s32 first, s32 second)
 /**
  * @brief Drop a reference from each loaded character and animation entry with a key, freeing the data of entries
  * that reach zero.
- * @param object Resource list.
  * @param character_key Key of the CHAR and CTRA entries.
  * @param animation_key Key of the ANIM entries.
  */
-void func_00201870(FieldResourceList14* object, s32 character_key, u32 animation_key)
+void FieldArchiveList::release_character_resources(s32 character_key, u32 animation_key)
 {
-    FieldResourceListNode* node = &object->unk14;
+    LibListSentinel* node = &sentinel;
 
     for (;;)
     {
         node = node->next;
 
-        if (&object->unk14 == node)
+        if (&sentinel == node)
         {
             break;
         }
 
-        FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
-        u8 enabled = entry->unk49_1;
+        FieldArchiveLoader* entry = reinterpret_cast<FieldArchiveLoader*>(node);
+        u8 started = entry->started;
 
-        if (enabled && (enabled ? entry->unk49_3 : 1) &&
-            (((entry->unk1c == 0x43484152 || entry->unk1c == 0x41545243) &&
-              character_key == (u16)entry->unk20) ||
-             (entry->unk1c == 0x414E494D && animation_key == (u16)entry->unk20)))
+        if (started && (started ? entry->decoded : 1) &&
+            (((entry->kind == 'CHAR' || entry->kind == 'ATRC') &&
+              character_key == (u16)entry->resource_key) ||
+             (entry->kind == 'ANIM' && animation_key == (u16)entry->resource_key)))
         {
-            entry->unk40--;
+            entry->ref_count--;
 
-            if (entry->unk40 <= 0)
+            if (entry->ref_count <= 0)
             {
-                entry->unk49_2 = 0;
-                entry->unk49_3 = 0;
+                entry->ready = 0;
+                entry->decoded = 0;
 
-                if (entry->unk14)
+                if (entry->allocation)
                 {
-                    resident_queue_allocation_release(g_resident_release_queues, (void*)entry->unk14);
-                    entry->unk14 = 0;
+                    resident_queue_allocation_release(g_resident_release_queues, entry->allocation);
+                    entry->allocation = 0;
                 }
             }
         }
@@ -594,9 +594,9 @@ void func_00201870(FieldResourceList14* object, s32 character_key, u32 animation
  * @param entry Entry to load.
  * @return False when no buffer could be allocated, otherwise true (also when the entry has no data).
  */
-static inline bool field_load_resource(FieldResourceListEntry* entry)
+static inline bool field_load_resource(FieldArchiveLoader* entry)
 {
-    ResidentResourceHeader* source = (ResidentResourceHeader*)entry->unk18;
+    ResidentResourceHeader* source = (ResidentResourceHeader*)entry->buffer;
 
     if (!source)
     {
@@ -606,17 +606,17 @@ static inline bool field_load_resource(FieldResourceListEntry* entry)
     void* heap = resident_exchange_allocation_heap(0);
     u8* buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, source, 0, 1);
     resident_exchange_allocation_heap(heap);
-    entry->unk14 = (u32)buffer;
+    entry->allocation = buffer;
 
-    if (!entry->unk14)
+    if (!entry->allocation)
     {
         return false;
     }
 
-    resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)entry->unk18,
-                                   (void*)((entry->unk14 + 0x7F) & ~0x7F), 0);
-    entry->unk49_2 = 1;
-    entry->unk49_3 = 1;
+    resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)entry->buffer,
+                                   (void*)RESIDENT_ALIGN_RESOURCE(entry->allocation), 0);
+    entry->ready = 1;
+    entry->decoded = 1;
     return true;
 }
 
@@ -628,74 +628,73 @@ static inline bool field_load_resource(FieldResourceListEntry* entry)
  * @return False when no buffer could be allocated or the stream did not start, otherwise true (also when the entry
  *         has no data).
  */
-static inline bool field_start_resource(FieldResourceListEntry* entry)
+static inline bool field_start_resource(FieldArchiveLoader* entry)
 {
-    if (!entry->unk18)
+    if (!entry->buffer)
     {
         return true;
     }
 
-    func_00433AA0();
-    ResidentResourceHeader* source = (ResidentResourceHeader*)entry->unk18;
+    lib_settle_c_heap();
+    ResidentResourceHeader* source = (ResidentResourceHeader*)entry->buffer;
     void* heap = resident_exchange_allocation_heap(0);
     u8* buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, source, 0, 1);
     resident_exchange_allocation_heap(heap);
-    entry->unk14 = (u32)buffer;
+    entry->allocation = buffer;
 
-    if (!entry->unk14)
+    if (!entry->allocation)
     {
-        FieldResourceLoaderList* owner = (FieldResourceLoaderList*)g_field_context_ref->context->unk30;
-        func_0023AD60(owner, 1);
-        func_0023AD60(owner, 2);
+        FieldResourceLoaderList* owner = g_field_context_ref->context->loader_list;
+        field_release_loader_buffers(owner, 1);
+        field_release_loader_buffers(owner, 2);
         return false;
     }
 
-    if (!resident_start_stream_decode(g_resident_resource_decoder, (ResidentDecodeStream*)entry->unk24,
-                                      (ResidentResourceHeader*)entry->unk18, (u8*)((entry->unk14 + 0x7F) & ~0x7F), 0))
+    if (!resident_start_stream_decode(g_resident_resource_decoder, &entry->stream,
+                                      (ResidentResourceHeader*)entry->buffer, (u8*)RESIDENT_ALIGN_RESOURCE(entry->allocation), 0))
     {
         return false;
     }
 
-    entry->unk49_2 = 1;
-    entry->unk49_3 = 0;
+    entry->ready = 1;
+    entry->decoded = 0;
     return true;
 }
 
 /**
  * @brief Load the selected character and animation resources.
- * @param object Resource list to process.
  * @param character_key Key of character resources to process.
  * @param animation_key Key of animation resources to process.
  * @param mode Select synchronous loading when nonzero.
  * @return One when loading succeeds and the resident state permits it, otherwise zero.
  */
-u8 func_002019C0(FieldResourceList14* object, s32 character_key, s32 animation_key, u8 mode)
+u8 FieldArchiveList::load_character_resources(s32 character_key, s32 animation_key, u8 mode)
 {
-    FieldResourceListNode* node = &object->unk14;
+    LibListSentinel* node = &sentinel;
     bool result = true;
 
     while (result)
     {
         node = node->next;
 
-        if (&object->unk14 == node)
+        if (&sentinel == node)
         {
             break;
         }
 
-        FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
-        u8 enabled = entry->unk49_1;
+        FieldArchiveLoader* entry = reinterpret_cast<FieldArchiveLoader*>(node);
+        u8 started = entry->started;
 
-        if (enabled && !(enabled ? entry->unk49_3 : 1) &&
-            ((entry->unk1c == 0x43484152 && character_key == (u16)entry->unk20) ||
-             (entry->unk1c == 0x414E494D && animation_key == (u16)entry->unk20)))
+        if (started && !(started ? entry->decoded : 1) &&
+            ((entry->kind == 'CHAR' && character_key == (u16)entry->resource_key) ||
+             (entry->kind == 'ANIM' && animation_key == (u16)entry->resource_key)))
         {
             if (!mode)
             {
                 result = false;
             }
 
-            if (!entry->unk49_2)
+            if (!entry->ready)
             {
                 if (mode)
                 {
@@ -712,13 +711,13 @@ u8 func_002019C0(FieldResourceList14* object, s32 character_key, s32 animation_k
         }
     }
 
-    ResidentContext08* loader = g_field_context_ref->context->unk08;
+    FieldLoader* loader = g_field_context_ref->context->loader;
 
     if (!loader)
     {
         result = false;
     }
-    else if (!loader->unkf5_5)
+    else if (!loader->map_ready)
     {
         result = false;
     }
@@ -726,80 +725,67 @@ u8 func_002019C0(FieldResourceList14* object, s32 character_key, s32 animation_k
     return result;
 }
 
-/** List object keyed by the word at 0x44. */
-class FieldKeyedListObject : public FieldListObject
-{
-public:
-    u8 unk14[8];
-    u32 unk1c;
-    u32 unk20;
-    u8 unk24[0x20];
-    s32 key;
-};
-
 /**
  * @brief Destroy every listed object whose key matches.
- * @param list Resource list to walk.
  * @param key Key of the objects to destroy.
  */
-void func_00201CF0(FieldResourceList14* list, s32 key)
+void FieldArchiveList::destroy_matching(s32 key)
 {
-    FieldClass150060* current;
-    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&list->unk14)->unk08;
+    FieldListLinks* current;
+    FieldListLinks* node = list_head()->next;
 
     for (;;)
     {
         current = node;
 
-        if (!node || reinterpret_cast<FieldClass150060*>(&list->unk14) == node)
+        if (!node || list_head() == node)
         {
             break;
         }
 
-        node = node->unk08;
+        node = node->next;
 
-        if (key == static_cast<FieldKeyedListObject*>(current)->key)
+        if (key == static_cast<FieldArchiveLoader*>(current)->key)
         {
-            static_cast<FieldListObject*>(current)->func_001DD7B0();
+            static_cast<FieldListObject*>(current)->release();
         }
     }
 }
 
 /**
- * @brief Destroy every listed object whose two words and key all match.
- * @param object Resource list to walk.
- * @param first Word to match at 0x1C.
- * @param second Word to match at 0x20.
+ * @brief Destroy every listed loader whose resource kind, resource key and key all match.
+ * @param kind Resource kind to match.
+ * @param resource_key Resource key to match.
  * @param key Key to match.
  */
-void func_00201D70(FieldResourceList14* object, u32 first, u32 second, u32 key)
+void FieldArchiveList::destroy_matching_listed(u32 kind, u32 resource_key, u32 key)
 {
-    FieldClass150060* current;
-    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&object->unk14)->unk08;
+    FieldListLinks* current;
+    FieldListLinks* node = list_head()->next;
 
     for (;;)
     {
         current = node;
 
-        if (!node || reinterpret_cast<FieldClass150060*>(&object->unk14) == node)
+        if (!node || list_head() == node)
         {
             break;
         }
 
-        node = node->unk08;
-        FieldKeyedListObject* entry = static_cast<FieldKeyedListObject*>(current);
+        node = node->next;
+        FieldArchiveLoader* entry = static_cast<FieldArchiveLoader*>(current);
 
-        if (first == entry->unk1c && second == entry->unk20 && key == entry->key)
+        if (kind == entry->kind && resource_key == entry->resource_key && key == entry->key)
         {
-            static_cast<FieldListObject*>(current)->func_001DD7B0();
+            static_cast<FieldListObject*>(current)->release();
         }
     }
 }
 
-u32 func_00201E20(FieldResourceList14* object, u32 kind, u32 key)
+u32 FieldArchiveList::find_entry_size(u32 kind, u32 key)
 {
-    FieldResourceListNode* node = &object->unk14;
-    FieldResourceListNode* sentinel = node;
+    LibListSentinel* node = &this->sentinel;
+    LibListSentinel* sentinel = node;
 
     for (;;)
     {
@@ -810,11 +796,11 @@ u32 func_00201E20(FieldResourceList14* object, u32 kind, u32 key)
             break;
         }
 
-        FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
+        FieldArchiveLoader* entry = reinterpret_cast<FieldArchiveLoader*>(node);
 
-        if (kind == entry->unk1c && key == entry->unk20)
+        if (kind == entry->kind && key == entry->resource_key)
         {
-            return entry->unk49_1 ? entry->unk18 : entry->unk14;
+            return (u32)entry->data();
         }
     }
 
@@ -826,9 +812,9 @@ u32 func_00201E20(FieldResourceList14* object, u32 kind, u32 key)
  * @param entry Entry whose packed data to decode.
  * @return The new buffer, or null when the entry has no data or no buffer could be allocated.
  */
-static inline u8* field_decode_resource(FieldResourceListEntry* entry)
+static inline u8* field_decode_resource(FieldArchiveLoader* entry)
 {
-    ResidentResourceHeader* source = (ResidentResourceHeader*)entry->unk18;
+    ResidentResourceHeader* source = (ResidentResourceHeader*)entry->buffer;
 
     if (!source)
     {
@@ -844,23 +830,22 @@ static inline u8* field_decode_resource(FieldResourceListEntry* entry)
         return 0;
     }
 
-    resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)entry->unk18,
+    resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)entry->buffer,
                                    (void*)(((u32)buffer + 0x7F) & ~0x7F), 0);
     return buffer;
 }
 
 /**
  * @brief Find the data of a resource entry, decoding a packed CTRA entry into a new buffer.
- * @param object Resource list to search.
  * @param kind Resource kind to match.
  * @param key Resource key to match.
  * @param result Byte receiving 1 when the data was decoded into a new buffer and 0 otherwise, or null.
  * @return The entry's data, the new buffer, or null when no matching entry exists or decoding fails.
  */
-void* func_00201EA0(FieldResourceList14* object, u32 kind, u32 key, s8* result)
+void* FieldArchiveList::find_entry_data(u32 kind, u32 key, s8* result)
 {
-    FieldResourceListNode* node = &object->unk14;
-    FieldResourceListNode* sentinel = node;
+    LibListSentinel* node = &this->sentinel;
+    LibListSentinel* sentinel = node;
 
     for (;;)
     {
@@ -871,14 +856,14 @@ void* func_00201EA0(FieldResourceList14* object, u32 kind, u32 key, s8* result)
             break;
         }
 
-        FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
+        FieldArchiveLoader* entry = reinterpret_cast<FieldArchiveLoader*>(node);
 
-        if (kind != entry->unk1c || key != entry->unk20)
+        if (kind != entry->kind || key != entry->resource_key)
         {
             continue;
         }
 
-        if (kind == 0x41545243 && entry->unk49_1)
+        if (kind == 'ATRC' && entry->started)
         {
             if (result)
             {
@@ -893,7 +878,7 @@ void* func_00201EA0(FieldResourceList14* object, u32 kind, u32 key, s8* result)
             *result = 0;
         }
 
-        return (void*)((entry->unk14 + 0x7F) & ~0x7F);
+        return (void*)RESIDENT_ALIGN_RESOURCE(entry->allocation);
     }
 
     return 0;
@@ -901,45 +886,44 @@ void* func_00201EA0(FieldResourceList14* object, u32 kind, u32 key, s8* result)
 
 /**
  * @brief Destroy the listed objects, keeping the ones flagged to stay when asked to.
- * @param list Resource list to walk.
  * @param keep_flagged Nonzero keeps the objects with the stay flag.
  */
-void func_00201FF0(FieldResourceList14* list, s32 keep_flagged)
+void FieldArchiveList::destroy_listed(s32 keep_flagged)
 {
-    FieldClass150060* current;
-    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&list->unk14)->unk08;
+    FieldListLinks* current;
+    FieldListLinks* node = list_head()->next;
 
     for (;;)
     {
         current = node;
 
-        if (!node || reinterpret_cast<FieldClass150060*>(&list->unk14) == node)
+        if (!node || list_head() == node)
         {
             break;
         }
 
-        node = node->unk08;
+        node = node->next;
 
-        if (reinterpret_cast<FieldClass150DF0*>(current)->unk49_0 && keep_flagged)
+        if (reinterpret_cast<FieldArchiveLoader*>(current)->persistent && keep_flagged)
         {
             continue;
         }
 
-        static_cast<FieldListObject*>(current)->func_001DD7B0();
+        static_cast<FieldListObject*>(current)->release();
     }
 }
 
 /** @brief Update the inherited node list while both context gates are clear. */
-void FieldClass150E10::update()
+void FieldArchiveList::update()
 {
     ResidentContext* context = g_field_context_ref->context;
 
-    if (!context->unk08)
+    if (!context->loader)
     {
         return;
     }
 
-    if (context->unkde_1 || (context->unk08->unk60 & 1))
+    if (context->is_suspended || context->loader->is_loading)
     {
         return;
     }
@@ -948,7 +932,7 @@ void FieldClass150E10::update()
     list.update_nodes();
 }
 
-void FieldClass150E10::func_001DD7B0()
+void FieldArchiveList::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -958,27 +942,27 @@ void FieldClass150E10::func_001DD7B0()
  * @brief Report this object's default list kind.
  * @return Always 12.
  */
-s32 FieldClass150E10::get_default_list_kind()
+s32 FieldArchiveList::get_default_list_kind()
 {
     return 12;
 }
 
 /** @brief Release every node still in the list. */
-FieldClass150E10::~FieldClass150E10()
+FieldArchiveList::~FieldArchiveList()
 {
-    FieldClass150060* current;
-    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&sentinel)->unk08;
+    FieldListLinks* current;
+    FieldListLinks* node = list_head()->next;
 
     for (;;)
     {
         current = node;
 
-        if (!node || reinterpret_cast<FieldClass150060*>(&sentinel) == node)
+        if (!node || list_head() == node)
         {
             break;
         }
 
-        node = node->unk08;
-        static_cast<FieldListObject*>(current)->func_001DD7B0();
+        node = node->next;
+        static_cast<FieldListObject*>(current)->release();
     }
 }

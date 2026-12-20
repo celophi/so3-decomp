@@ -31,7 +31,7 @@ static inline void vu0_add_scaled_xyz(void* output, const void* vector, const vo
  * @param vector Aligned vector to scale.
  * @param base Aligned base point.
  * @param scale Scale.
- * @see vu0_add_scaled_xyz; FieldClass15AC40::func_0023D390 (0x2CB710) in 1067-00.
+ * @see vu0_add_scaled_xyz; FieldNamedActorBase::on_impact (0x2CB710) in 1067-00.
  */
 static inline void vu0_add_scaled_xyz_output_last(void* output, const void* vector, const void* base, float scale)
 {

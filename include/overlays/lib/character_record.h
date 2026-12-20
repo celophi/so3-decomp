@@ -5,6 +5,23 @@
 #include "clamp.h"
 #include "overlays/lib/character.h"
 
+/** XOR key of the encoded words in a character record. */
+enum
+{
+    LIB_CHARACTER_XOR_WORD = 0x7DE3F7E3
+};
+
+/** Bits of a character's decoded status flags. */
+enum CharacterStatusFlag
+{
+    CHARACTER_STATUS_DOWN = 0x1,
+    CHARACTER_STATUS_02 = 0x2,
+    CHARACTER_STATUS_04 = 0x4,
+    CHARACTER_STATUS_POISON = 0x8,
+    CHARACTER_STATUS_20 = 0x20,
+    CHARACTER_STATUS_40 = 0x40
+};
+
 /**
  * @brief Checksum the encoded battle skill indices.
  * @param indices Six encoded indices.
@@ -595,7 +612,7 @@ static inline s32 character_hit(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_hit ^ 0x7DE3F7E3;
+    return record->encoded_hit ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -613,12 +630,12 @@ static inline s32 set_character_hit(LibCharacterRecord* record, s32 hit)
 
     hit = limit_by_type(record, hit, 9999, 9999);
 
-    if (hit > (record->encoded_effective_hit ^ 0x7DE3F7E3))
+    if (hit > (record->encoded_effective_hit ^ LIB_CHARACTER_XOR_WORD))
     {
-        hit = record->encoded_effective_hit ^ 0x7DE3F7E3;
+        hit = record->encoded_effective_hit ^ LIB_CHARACTER_XOR_WORD;
     }
 
-    record->encoded_hit = hit ^ 0x7DE3F7E3;
+    record->encoded_hit = hit ^ LIB_CHARACTER_XOR_WORD;
     record->hit_checksum = hit_checksum(record);
     return hit;
 }
@@ -635,7 +652,7 @@ static inline s32 character_intelligence(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_intelligence ^ 0x7DE3F7E3;
+    return record->encoded_intelligence ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -653,12 +670,12 @@ static inline s32 set_character_intelligence(LibCharacterRecord* record, s32 int
 
     intelligence = limit_by_type(record, intelligence, 9999, 9999);
 
-    if (intelligence > (record->encoded_effective_intelligence ^ 0x7DE3F7E3))
+    if (intelligence > (record->encoded_effective_intelligence ^ LIB_CHARACTER_XOR_WORD))
     {
-        intelligence = record->encoded_effective_intelligence ^ 0x7DE3F7E3;
+        intelligence = record->encoded_effective_intelligence ^ LIB_CHARACTER_XOR_WORD;
     }
 
-    record->encoded_intelligence = intelligence ^ 0x7DE3F7E3;
+    record->encoded_intelligence = intelligence ^ LIB_CHARACTER_XOR_WORD;
     record->hit_checksum = hit_checksum(record);
     return intelligence;
 }
@@ -675,7 +692,7 @@ static inline s32 character_defense(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_defense ^ 0x7DE3F7E3;
+    return record->encoded_defense ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -690,7 +707,7 @@ static inline s32 character_attack(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_attack ^ 0x7DE3F7E3;
+    return record->encoded_attack ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -708,12 +725,12 @@ static inline s32 set_character_attack(LibCharacterRecord* record, s32 attack)
 
     attack = limit_by_type(record, attack, 9999, 99999);
 
-    if (attack > (record->encoded_effective_attack ^ 0x7DE3F7E3))
+    if (attack > (record->encoded_effective_attack ^ LIB_CHARACTER_XOR_WORD))
     {
-        attack = record->encoded_effective_attack ^ 0x7DE3F7E3;
+        attack = record->encoded_effective_attack ^ LIB_CHARACTER_XOR_WORD;
     }
 
-    record->encoded_attack = attack ^ 0x7DE3F7E3;
+    record->encoded_attack = attack ^ LIB_CHARACTER_XOR_WORD;
     record->attack_checksum = attack_checksum(record);
     return attack;
 }
@@ -727,7 +744,7 @@ static inline void add_character_flags(LibCharacterRecord* record, s32 bits)
 {
     if (record->flags_experience_checksum == (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
     {
-        record->encoded_flags = ((record->encoded_flags ^ 0x7DE3F7E3) | bits) ^ 0x7DE3F7E3;
+        record->encoded_flags = ((record->encoded_flags ^ LIB_CHARACTER_XOR_WORD) | bits) ^ LIB_CHARACTER_XOR_WORD;
         record->flags_experience_checksum = flags_experience_checksum(record);
     }
 }
@@ -745,7 +762,7 @@ static inline s32 character_max_hp(LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_max_hp ^ 0x7DE3F7E3;
+    return record->encoded_max_hp ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -761,7 +778,7 @@ static inline s32 character_max_mp(LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_max_mp ^ 0x7DE3F7E3;
+    return record->encoded_max_mp ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -773,7 +790,7 @@ static inline void remove_character_flags(LibCharacterRecord* record, s32 bits)
 {
     if (record->flags_experience_checksum == (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
     {
-        record->encoded_flags = ((record->encoded_flags ^ 0x7DE3F7E3) & ~bits) ^ 0x7DE3F7E3;
+        record->encoded_flags = ((record->encoded_flags ^ LIB_CHARACTER_XOR_WORD) & ~bits) ^ LIB_CHARACTER_XOR_WORD;
         record->flags_experience_checksum = record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt));
     }
 }
@@ -838,7 +855,7 @@ static inline float set_character_fury(LibCharacterRecord* record, float fury)
  */
 static inline s32 decoded_max_mp(LibCharacterRecord* record)
 {
-    return record->encoded_max_mp ^ 0x7DE3F7E3;
+    return record->encoded_max_mp ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -848,7 +865,7 @@ static inline s32 decoded_max_mp(LibCharacterRecord* record)
  */
 static inline s32 decoded_max_hp(LibCharacterRecord* record)
 {
-    return record->encoded_max_hp ^ 0x7DE3F7E3;
+    return record->encoded_max_hp ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -873,12 +890,12 @@ static inline s32 character_effective_agility(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_effective_agility ^ 0x7DE3F7E3;
+    return record->encoded_effective_agility ^ LIB_CHARACTER_XOR_WORD;
 }
 
-extern "C" s32 lib_character_set_effective_agility(LibCharacterRecord* record, s32 agility);
+s32 lib_character_set_effective_agility(LibCharacterRecord* record, s32 agility);
 
-extern "C" s32 lib_character_limit_agility(const LibCharacterRecord* record, s32 agility);
+s32 lib_character_limit_agility(const LibCharacterRecord* record, s32 agility);
 
 // TODO: The target has this function inlined into itself once, with the
 // nested limit, read and recursive call left out of line. This helper is a
@@ -898,7 +915,7 @@ static inline s32 set_effective_agility_again(LibCharacterRecord* record, s32 ag
     }
 
     agility = lib_character_limit_agility(record, agility);
-    record->encoded_effective_agility = agility ^ 0x7DE3F7E3;
+    record->encoded_effective_agility = agility ^ LIB_CHARACTER_XOR_WORD;
     record->agility_checksum = agility_checksum(record);
 
     if (agility < lib_character_get_effective_agility(record))
@@ -1079,7 +1096,7 @@ static inline s32 set_character_experience(LibCharacterRecord* record, s32 exper
     }
 
     experience = limit_value(experience, 0, 999999999);
-    record->encoded_experience = experience ^ 0x7DE3F7E3;
+    record->encoded_experience = experience ^ LIB_CHARACTER_XOR_WORD;
     record->flags_experience_checksum = flags_experience_checksum(record);
     return experience;
 }
@@ -1189,7 +1206,7 @@ static inline void set_battle_skill_index(LibCharacterEquipment* equipment, s32 
  * @param bits Bits to set.
  * @return Updated flags, or five for an invalid checksum.
  */
-extern "C" u32 lib_character_add_flags(LibCharacterRecord* record, u32 bits);
+u32 lib_character_add_flags(LibCharacterRecord* record, u32 bits);
 
 /**
  * @brief Keep only the given flag bits after validating the flags/experience checksum.
@@ -1197,7 +1214,7 @@ extern "C" u32 lib_character_add_flags(LibCharacterRecord* record, u32 bits);
  * @param bits Bits to keep.
  * @return Updated flags, or five for an invalid checksum.
  */
-extern "C" u32 lib_character_mask_flags(LibCharacterRecord* record, u32 bits);
+u32 lib_character_mask_flags(LibCharacterRecord* record, u32 bits);
 
 /**
  * @brief Limit HP by type to 99999 or 99999999.
@@ -1205,7 +1222,7 @@ extern "C" u32 lib_character_mask_flags(LibCharacterRecord* record, u32 bits);
  * @param hp HP to limit.
  * @return Limited HP.
  */
-extern "C" s32 lib_character_limit_hp(const LibCharacterRecord* record, s32 hp);
+s32 lib_character_limit_hp(const LibCharacterRecord* record, s32 hp);
 
 /**
  * @brief Limit MP by type to 99999 or 99999999.
@@ -1213,21 +1230,21 @@ extern "C" s32 lib_character_limit_hp(const LibCharacterRecord* record, s32 hp);
  * @param mp MP to limit.
  * @return Limited MP.
  */
-extern "C" s32 lib_character_limit_mp(const LibCharacterRecord* record, s32 mp);
+s32 lib_character_limit_mp(const LibCharacterRecord* record, s32 mp);
 
 /**
  * @brief Decode current HP, flagging the record when its checksum fails.
  * @param record Character record.
  * @return Current HP, or zero for an invalid checksum.
  */
-extern "C" u32 lib_character_get_hp(LibCharacterRecord* record);
+u32 lib_character_get_hp(LibCharacterRecord* record);
 
 /**
  * @brief Decode current MP, flagging the record when its checksum fails.
  * @param record Character record.
  * @return Current MP, or zero for an invalid checksum.
  */
-extern "C" u32 lib_character_get_mp(LibCharacterRecord* record);
+u32 lib_character_get_mp(LibCharacterRecord* record);
 
 /**
  * @brief Store HP, limited by type and to the maximum HP, and update the down flag.
@@ -1237,7 +1254,7 @@ extern "C" u32 lib_character_get_mp(LibCharacterRecord* record);
  * @param hp HP to store.
  * @return Stored HP, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp);
+s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp);
 
 /**
  * @brief Store MP, limited by type and to the maximum MP, and update the down flag.
@@ -1247,7 +1264,7 @@ extern "C" s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp);
  * @param mp MP to store.
  * @return Stored MP, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp);
+s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp);
 
 /**
  * @brief Copy a character name.
@@ -1276,7 +1293,7 @@ static inline s32 character_base_attack(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_base_attack ^ 0x7DE3F7E3;
+    return record->encoded_base_attack ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -1291,7 +1308,7 @@ static inline s32 character_effective_attack(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_effective_attack ^ 0x7DE3F7E3;
+    return record->encoded_effective_attack ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -1306,7 +1323,7 @@ static inline s32 character_base_intelligence(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_base_intelligence ^ 0x7DE3F7E3;
+    return record->encoded_base_intelligence ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -1321,7 +1338,7 @@ static inline s32 character_effective_intelligence(const LibCharacterRecord* rec
         return 0;
     }
 
-    return record->encoded_effective_intelligence ^ 0x7DE3F7E3;
+    return record->encoded_effective_intelligence ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -1336,7 +1353,7 @@ static inline s32 character_base_hit(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_base_hit ^ 0x7DE3F7E3;
+    return record->encoded_base_hit ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -1351,7 +1368,7 @@ static inline s32 character_effective_hit(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_effective_hit ^ 0x7DE3F7E3;
+    return record->encoded_effective_hit ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -1366,7 +1383,7 @@ static inline s32 character_base_defense(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_base_defense ^ 0x7DE3F7E3;
+    return record->encoded_base_defense ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -1381,7 +1398,7 @@ static inline s32 character_effective_defense(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_effective_defense ^ 0x7DE3F7E3;
+    return record->encoded_effective_defense ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -1396,7 +1413,7 @@ static inline s32 character_base_agility(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_base_agility ^ 0x7DE3F7E3;
+    return record->encoded_base_agility ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -1412,7 +1429,7 @@ static inline s32 character_hp(LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_hp ^ 0x7DE3F7E3;
+    return record->encoded_hp ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -1428,7 +1445,7 @@ static inline s32 character_mp(LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_mp ^ 0x7DE3F7E3;
+    return record->encoded_mp ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -1457,12 +1474,12 @@ static inline s32 lower_hp(LibCharacterRecord* record, s32 hp)
         lib_character_add_flags(record, 1);
     }
 
-    if (hp != 0 && (record->encoded_mp ^ 0x7DE3F7E3) != 0)
+    if (hp != 0 && (record->encoded_mp ^ LIB_CHARACTER_XOR_WORD) != 0)
     {
         lib_character_mask_flags(record, ~1);
     }
 
-    record->encoded_hp = hp ^ 0x7DE3F7E3;
+    record->encoded_hp = hp ^ LIB_CHARACTER_XOR_WORD;
     record->hp_checksum = record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp));
     return hp;
 }
@@ -1493,12 +1510,12 @@ static inline s32 lower_mp(LibCharacterRecord* record, s32 mp)
         lib_character_add_flags(record, 1);
     }
 
-    if (mp != 0 && (record->encoded_hp ^ 0x7DE3F7E3) != 0)
+    if (mp != 0 && (record->encoded_hp ^ LIB_CHARACTER_XOR_WORD) != 0)
     {
         lib_character_mask_flags(record, ~1);
     }
 
-    record->encoded_mp = mp ^ 0x7DE3F7E3;
+    record->encoded_mp = mp ^ LIB_CHARACTER_XOR_WORD;
     record->mp_checksum = record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp));
     return mp;
 }
@@ -1516,7 +1533,7 @@ static inline s32 character_base_hp(LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_base_hp ^ 0x7DE3F7E3;
+    return record->encoded_base_hp ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -1532,7 +1549,7 @@ static inline s32 character_base_mp(LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_base_mp ^ 0x7DE3F7E3;
+    return record->encoded_base_mp ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -1555,7 +1572,7 @@ static inline void raise_max_hp(LibCharacterRecord* record, s32 max_hp)
         max_hp = 0;
     }
 
-    record->encoded_max_hp = max_hp ^ 0x7DE3F7E3;
+    record->encoded_max_hp = max_hp ^ LIB_CHARACTER_XOR_WORD;
     record->hp_checksum = record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp));
 
     if (max_hp < (s32)lib_character_get_hp(record))
@@ -1584,7 +1601,7 @@ static inline void raise_base_hp(LibCharacterRecord* record, s32 base_hp)
         base_hp = 0;
     }
 
-    record->encoded_base_hp = base_hp ^ 0x7DE3F7E3;
+    record->encoded_base_hp = base_hp ^ LIB_CHARACTER_XOR_WORD;
     record->hp_checksum = record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp));
 }
 
@@ -1602,7 +1619,7 @@ static inline void raise_max_mp(LibCharacterRecord* record, s32 max_mp)
     }
 
     max_mp = lib_character_limit_mp(record, max_mp);
-    record->encoded_max_mp = max_mp ^ 0x7DE3F7E3;
+    record->encoded_max_mp = max_mp ^ LIB_CHARACTER_XOR_WORD;
     record->mp_checksum = record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp));
 
     if (max_mp < (s32)lib_character_get_mp(record))
@@ -1625,7 +1642,7 @@ static inline void raise_base_mp(LibCharacterRecord* record, s32 base_mp)
     }
 
     base_mp = lib_character_limit_mp(record, base_mp);
-    record->encoded_base_mp = base_mp ^ 0x7DE3F7E3;
+    record->encoded_base_mp = base_mp ^ LIB_CHARACTER_XOR_WORD;
     record->mp_checksum = record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp));
 }
 
@@ -1639,7 +1656,7 @@ static inline void raise_base_attack(LibCharacterRecord* record, s32 value)
     if (record->attack_checksum == (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack))))
     {
         value = limit_by_type(record, value, 9999, 99999);
-        record->encoded_base_attack = value ^ 0x7DE3F7E3;
+        record->encoded_base_attack = value ^ LIB_CHARACTER_XOR_WORD;
         record->attack_checksum = (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack)));
     }
 }
@@ -1654,7 +1671,7 @@ static inline void raise_base_defense(LibCharacterRecord* record, s32 value)
     if (record->defense_checksum == (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense))))
     {
         value = limit_by_type_above(record, value, 9999, 9999, 99999, 99999);
-        record->encoded_base_defense = value ^ 0x7DE3F7E3;
+        record->encoded_base_defense = value ^ LIB_CHARACTER_XOR_WORD;
         record->defense_checksum = (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense)));
     }
 }
@@ -1669,7 +1686,7 @@ static inline void raise_base_agility(LibCharacterRecord* record, s32 value)
     if (record->agility_checksum == (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility))))
     {
         value = limit_by_type(record, value, 9999, 9999);
-        record->encoded_base_agility = value ^ 0x7DE3F7E3;
+        record->encoded_base_agility = value ^ LIB_CHARACTER_XOR_WORD;
         record->agility_checksum = (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility)));
     }
 }
@@ -1684,7 +1701,7 @@ static inline void raise_base_hit(LibCharacterRecord* record, s32 value)
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
         value = limit_by_type(record, value, 9999, 9999);
-        record->encoded_base_hit = value ^ 0x7DE3F7E3;
+        record->encoded_base_hit = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit)));
     }
 }
@@ -1738,7 +1755,7 @@ static inline void store_character_flags(LibCharacterRecord* record, s32 flags)
 {
     if (record->flags_experience_checksum == (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
     {
-        record->encoded_flags = flags ^ 0x7DE3F7E3;
+        record->encoded_flags = flags ^ LIB_CHARACTER_XOR_WORD;
         record->flags_experience_checksum = flags_experience_checksum(record);
     }
 }

@@ -1,17 +1,22 @@
 #include "include_asm.h"
 #include "overlays/1070-00/text_00254730.h"
+#include "overlays/1067-00/corner_boxes.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/1067-00/height_map_object.h"
+#include "overlays/1067-00/field_map.h"
+#include "overlays/1067-00/animation_entries.h"
 
-extern "C" void func_43ACC0(void* object);
+void func_43ACC0(void* object);
 
-extern "C" void func_4DB530(void* context, u32 first, u32 second);
+void func_4DB530(void* context, u32 first, u32 second);
 
-extern "C" void func_4EABF0(void* object);
+void func_4EABF0(void* object);
 
-extern "C" void* g_vector_track_pool;
+extern void* g_vector_track_pool;
 
-extern "C" void func_121E80(void* owner, void* object);
+void func_121E80(void* owner, void* object);
 
-extern "C" void* D_001B6620;
+extern void* D_001B6620;
 
 /** Partial callback interface with a method at vtable offset 0x10. */
 class FieldCallbackDispatch10
@@ -23,7 +28,6 @@ public:
 
     virtual void callback();
 };
-
 
 /** Minimal observed prefix containing the predicate word at offset 0x0C. */
 struct FieldWordPredicate0C
@@ -147,7 +151,7 @@ typedef struct FieldWordReset20
 /** Partial list element with a signed key and signed state byte. */
 typedef struct FieldKeyedStateElementE4
 {
-    FieldListNode link;
+    FieldResourceListNode link;
     u8 unk0c[0xD8];
     s16 unke4;
     u8 unke6[0x17];
@@ -157,7 +161,7 @@ typedef struct FieldKeyedStateElementE4
 /** Partial keyed list element containing the word returned by the lookup. */
 struct FieldKeyedWordElement28
 {
-    FieldListNode link;
+    FieldResourceListNode link;
     u8 unk0c[8];
     u32 unk14;
     u8 unk18[0x10];
@@ -337,15 +341,88 @@ void func_00258A00(void* object)
     state->unk20_0 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00258A20);
+void FieldBoundingSphere::apply_transform(const LibMatrix44Value* matrix)
+{
+    if (transformed)
+    {
+        return;
+    }
+
+    lib_transform_vector(matrix, &center, &world_center);
+    transformed = 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00258A80);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00258CC0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00258E00);
+void FieldBoundingBox::apply_transform(const LibMatrix44Value* matrix)
+{
+    s32 i;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00258EA0);
+    if (transformed)
+    {
+        return;
+    }
+
+    vu0_load_matrix(matrix);
+
+    for (i = 0; i < 8; i++)
+    {
+        lib_transform_vector_loaded(&corners[i], &world_corners[i]);
+    }
+
+    lib_transform_vector_loaded(&center, &world_center);
+    transformed = 1;
+}
+
+void FieldBoundingBox::build_from_record(FieldShapeRecord* source, const LibMatrix44Value* matrix, float scale)
+{
+    const FieldVec4A* record_center = &source->centre;
+    source_record = source;
+
+    for (s32 i = 0; i < 8; i++)
+    {
+        corners[i] = *record_center;
+        corners[i].w = 1.0f;
+    }
+
+    corners[0].x += source->half_x;
+    corners[0].y -= source->half_y;
+    corners[0].z += source->half_z;
+    corners[1].x += source->half_x;
+    corners[1].y -= source->half_y;
+    corners[1].z -= source->half_z;
+    corners[2].x += source->half_x;
+    corners[2].y += source->half_y;
+    corners[2].z += source->half_z;
+    corners[3].x += source->half_x;
+    corners[3].y += source->half_y;
+    corners[3].z -= source->half_z;
+    corners[4].x -= source->half_x;
+    corners[4].y -= source->half_y;
+    corners[4].z += source->half_z;
+    corners[5].x -= source->half_x;
+    corners[5].y -= source->half_y;
+    corners[5].z -= source->half_z;
+    corners[6].x -= source->half_x;
+    corners[6].y += source->half_y;
+    corners[6].z += source->half_z;
+    corners[7].x -= source->half_x;
+    corners[7].y += source->half_y;
+    corners[7].z -= source->half_z;
+    center = *record_center;
+
+    if (matrix)
+    {
+        vu0_load_matrix(matrix);
+
+        for (s32 i = 0; i < 8; i++)
+        {
+            lib_transform_vector_loaded(&corners[i], &corners[i]);
+        }
+    }
+}
 
 void func_002590D0(void* object)
 {
@@ -379,9 +456,88 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002594
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00259600);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002596E0);
+/**
+ * @brief Query a height entry's grid at a point inside its band.
+ * @param point Point to query.
+ * @param height Receives the grid height.
+ * @param range Margin added to the band; zero skips the band test.
+ * @return True with the height written, false outside the band or the grid.
+ */
+bool FieldHeightEntry::query_height(const FieldVec4A* point, float* height, s16 range)
+{
+    if (range)
+    {
+        if (top + range < point->y)
+        {
+            return false;
+        }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002597A0);
+        if (bottom - range > point->y)
+        {
+            return false;
+        }
+    }
+
+    float ground = lib_height_grid_sample(grid, reinterpret_cast<const LibVector4*>(point));
+
+    if (grid->out_of_range)
+    {
+        return false;
+    }
+
+    *height = ground;
+    return true;
+}
+
+/**
+ * @brief Point a height entry at a grid and work out its band: the heights of the grid's highest and lowest cells,
+ *        holes skipped, in world space.
+ * @param grid Grid transform.
+ */
+void FieldHeightEntry::bind_grid(LibHeightGridTransform* grid)
+{
+    this->grid = grid;
+    s16 highest = -0x7FFE;
+    s16 lowest = 0x7FFE;
+    LibHeightGrid* cells = grid->grid;
+    s32 count = cells->stride * cells->rows;
+    s16* heights = cells->heights;
+
+    for (s32 i = 0; i < count; i++, heights++)
+    {
+        s16 height = *heights;
+
+        if (height != LIB_HEIGHT_GRID_HOLE)
+        {
+            if (highest < height)
+            {
+                highest = height;
+            }
+
+            if (height < lowest)
+            {
+                lowest = height;
+            }
+        }
+    }
+
+    if (!grid->matrix_ready)
+    {
+        grid->update_transform_matrix();
+    }
+
+    LibVector4 translation;
+    LibVector4 scales;
+    translation.x = grid->base_transform.m[0][3];
+    translation.y = grid->base_transform.m[1][3];
+    translation.z = grid->base_transform.m[2][3];
+    translation.w = 1.0f;
+    vu0_start_microprogram_7f0_rows(&grid->transform);
+    vu0_wait_microprogram();
+    vu0_read_vf6(&scales);
+    top = translation.y + highest * scales.y;
+    bottom = translation.y + lowest * scales.y;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00259920);
 
@@ -393,11 +549,11 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00259B
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00259DC0);
 
-s32 func_00259E20(const FieldKeyedFlagOwnerD8* object, u32 key)
+s32 is_map_animation_playing(const FieldKeyedFlagOwnerD8* object, u32 key)
 {
-    FieldListNode* node;
+    FieldResourceListNode* node;
     FieldKeyedFlagList14* list = object->unkd8;
-    FieldListNode* sentinel = &list->unk14;
+    FieldResourceListNode* sentinel = &list->unk14;
     node = sentinel;
 
     for (;;)
@@ -420,11 +576,11 @@ s32 func_00259E20(const FieldKeyedFlagOwnerD8* object, u32 key)
     return 0;
 }
 
-u32 func_00259E70(const FieldKeyedFlagOwnerD8* object, u32 key)
+u32 find_map_animation(const FieldKeyedFlagOwnerD8* object, u32 key)
 {
-    FieldListNode* node;
+    FieldResourceListNode* node;
     FieldKeyedFlagList14* list = object->unkd8;
-    FieldListNode* sentinel = &list->unk14;
+    FieldResourceListNode* sentinel = &list->unk14;
     node = sentinel;
 
     for (;;)
@@ -447,10 +603,10 @@ u32 func_00259E70(const FieldKeyedFlagOwnerD8* object, u32 key)
     return 0;
 }
 
-void func_00259EC0(FieldKeyedFlagOwnerD8* object, u32 key, s32 value)
+void start_map_animation(FieldKeyedFlagOwnerD8* object, u32 key, s32 value)
 {
-    FieldListNode* sentinel = &object->unkd8->unk14;
-    FieldListNode* node = sentinel;
+    FieldResourceListNode* sentinel = &object->unkd8->unk14;
+    FieldResourceListNode* node = sentinel;
 
     for (;;)
     {
@@ -477,8 +633,8 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00259F
 
 s32 func_0025A040(const FieldKeyedFlagOwnerD8* object, s32 key)
 {
-    const FieldListNode* node = &object->unkdc;
-    const FieldListNode* sentinel = node;
+    const FieldResourceListNode* node = &object->unkdc;
+    const FieldResourceListNode* sentinel = node;
 
     for (;;)
     {
@@ -525,7 +681,19 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025A6
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025A770);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025A7D0);
+void FieldMapObject::bind_shape_channel()
+{
+    FieldMapShapeChannel* object = static_cast<FieldMapShapeChannel*>(shape_channel);
+    FieldMapAnimationList* context;
+    bind_shape_resource(object, shape_data);
+    bind_shape_transforms(object, static_cast<LibScene*>(scene));
+    context = animations;
+
+    if (context->animation != 0)
+    {
+        object->create_shape_nodes_with_animation(context);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025A830);
 
@@ -575,7 +743,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025C1
  * @brief Initialize the object, then invoke its callback at vtable offset 0x10.
  * @param object Receiver to initialize and dispatch.
  */
-extern "C" void func_0025C290(FieldCallbackDispatch10* object)
+void func_0025C290(FieldCallbackDispatch10* object)
 {
     func_4D7EB0(object);
     object->callback();
@@ -645,7 +813,7 @@ struct FieldLookupState11C
  * @brief Register the receiver's lookup state and refresh the receiver.
  * @param object Receiver containing the lookup state at offset 0x11C.
  */
-extern "C" void func_0025E9A0(FieldLookupState11C* object)
+void func_0025E9A0(FieldLookupState11C* object)
 {
     func_4DB530(g_vector_track_pool, object->values->first, object->values->second);
     func_4EABF0(object);
@@ -661,7 +829,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025FD
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00260140);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00260C60);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", __ct__17FieldNotifiedFlagFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00260CA0);
 
@@ -700,7 +868,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002614
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261590);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002617A0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", update_nodes__16FieldClass150D50Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261940);
 
@@ -719,7 +887,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261D
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261DD0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261F40);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", __dt__20FieldIdleCommandListFv);
 
 bool func_00261FC0(const void* object)
 {
@@ -779,7 +947,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00262A
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00262CF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00262E40);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", __ct__15FieldMotionNodeFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00262FC0);
 
@@ -787,7 +955,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002630
 
 FieldKeyedListElement54* func_00263230(FieldKeyedFloatState98* object, u32 key)
 {
-    FieldListNode* node = &object->link;
+    FieldResourceListNode* node = &object->link;
 
     for (;;)
     {

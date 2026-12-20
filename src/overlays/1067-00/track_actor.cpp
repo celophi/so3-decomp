@@ -2,44 +2,28 @@
 #include "overlays/1067-00/track_actor.h"
 #include "overlays/1067-00/buffer_slots.h"
 #include "overlays/1067-00/field_change.h"
+#include "overlays/1067-00/field_map.h"
+#include "overlays/lib/lod_controller.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/field_loader.h"
 
-/** Partial nested state containing three adjacent words. */
-typedef struct FieldState5CC
+/**
+ * @brief Test whether the field script is playing a movie.
+ * @param object Field context reference.
+ * @return One when the script has a movie player or a movie slot, otherwise zero.
+ */
+s32 field_movie_active(const ResidentContextRef* object)
 {
-    u8 unk00[0x5CC];
-    u32 unk5CC;
-    u32 unk5D0;
-    u32 unk5D4;
-} FieldState5CC;
+    FieldDisplayScript* script = object->context->script;
 
-/** Partial field context with a nested state pointer at offset 0x38. */
-typedef struct FieldContext38
-{
-    u8 unk00[0x38];
-    FieldState5CC* state;
-} FieldContext38;
-
-/** Partial resident state containing a signed word at offset 0x14. */
-typedef struct FieldState6648
-{
-    u8 unk00[0x14];
-    s32 unk14;
-} FieldState6648;
-
-extern FieldState6648* D_001B6648;
-
-s32 func_00291080(const ResidentContextRef* object)
-{
-    FieldState5CC* state = ((FieldContext38*)object->context)->state;
-
-    if (state != 0)
+    if (script != 0)
     {
-        if (state->unk5CC != 0)
+        if (script->movie != 0)
         {
             return 1;
         }
 
-        if (state->unk5D0 != 0)
+        if (script->movie_slot != 0)
         {
             return 1;
         }
@@ -48,9 +32,14 @@ s32 func_00291080(const ResidentContextRef* object)
     return 0;
 }
 
-s32 func_002910D0(const ResidentContextRef* object)
+/**
+ * @brief Return how many bytes a resource stream may decode this frame.
+ * @param object Unused.
+ * @return 1 KiB for each of the 242 visible lines the frame drawer has not reached yet, at least 1 KiB.
+ */
+s32 stream_decode_budget(const ResidentContextRef* object)
 {
-    s32 result = (0xF2 - D_001B6648->unk14 % 0x106) * 1024;
+    s32 result = (0xF2 - g_frame_drawer->frame_start_line % 0x106) * 1024;
 
     if (result < 0x400)
     {
@@ -60,54 +49,31 @@ s32 func_002910D0(const ResidentContextRef* object)
     return result;
 }
 
-s32 func_00291110(void* object)
+/**
+ * @brief Test whether the event-skip prompt is open.
+ * @param object Unused.
+ * @return One while the field script shows the prompt, otherwise zero.
+ */
+s32 field_event_skip_prompt_open(void* object)
 {
-    return ((FieldContext38*)g_field_context_ref->context)->state->unk5D4 != 0;
+    return g_field_context_ref->context->script->event_skip_prompt != 0;
 }
 
-/** Partial state object with a flag halfword. */
-struct FieldFlags291130
-{
-    u8 unk00[0x14];
-    u16 flags;
-};
-
-/** Partial field target with its state object at offset 0x11C. */
-struct FieldTarget291130
-{
-    u8 unk00[0x11C];
-    FieldFlags291130* state;
-};
-
-/** Partial holder of a field target at offset 0xE0. */
-struct FieldHolder291130
-{
-    u8 unk00[0xE0];
-    FieldTarget291130* target;
-};
-
-/** Partial owner of a target holder at offset 8. */
-struct FieldOwner291130
-{
-    u8 unk00[8];
-    FieldHolder291130* holder;
-};
-
 /**
- * @brief Test the first flag of the owner's held target.
- * @param object Receiver whose first word is the owner.
- * @return One when the target exists and its state's first flag is set.
+ * @brief Test whether the current map's image only shows the cells the player has explored.
+ * @param object Holder of the field context.
+ * @return One when there is a map window and its image is flagged FIELD_MAP_IMAGE_EXPLORED_CELLS.
  */
-extern "C" s32 func_00291130(FieldOwner291130** object)
+s32 field_map_keeps_explored_cells(const ResidentContextRef* object)
 {
-    FieldTarget291130* target = (*object)->holder->target;
+    FieldMapWindow* window = object->context->loader->map_window;
 
-    if (target == 0)
+    if (window == 0)
     {
         return 0;
     }
 
-    if (target->state->flags & 1)
+    if (window->map_image->flags & FIELD_MAP_IMAGE_EXPLORED_CELLS)
     {
         return 1;
     }
@@ -115,55 +81,55 @@ extern "C" s32 func_00291130(FieldOwner291130** object)
     return 0;
 }
 
-FieldClass1570D0::~FieldClass1570D0()
+FieldTrackActor::~FieldTrackActor()
 {
 }
 
 /**
- * @brief Start moving along the scalar track.
+ * @brief Start moving along the motion track.
  * @param setting Unused.
  * @param value Unused.
  */
-void FieldClass1570D0::func_002039B0(u8 setting, float value)
+void FieldTrackActor::set_motion_state(u8 setting, float value)
 {
-    unk2f0 = 1;
+    moving_on_track = 1;
 }
 
 /**
- * @brief Create the scalar track if it is missing and clear the two low flags at offset 0x8C, without loading.
+ * @brief Create the motion track if it is missing and mark the actor loaded, without loading anything.
  * @return Always one.
  */
-s32 FieldClass1570D0::func_00205140()
+s32 FieldTrackActor::reload()
 {
-    if (!unk144)
+    if (!motion_track)
     {
-        unk144 = new FieldClass15B890;
+        motion_track = new FieldActorMotionTrack;
     }
 
-    unk8c_0 = 0;
-    unk8c_1 = 0;
+    is_unloaded = 0;
+    unload_pending = 0;
     return 1;
 }
 
-/** @brief Save the position and, while moving, take the scalar track's next step as the velocity. */
-void FieldClass1570D0::func_001DE3D0()
+/** @brief Save the position and, while moving, take the motion track's next step as the correction. */
+void FieldTrackActor::step_motion()
 {
     begin_motion_frame();
 
-    if (unk2f0)
+    if (moving_on_track)
     {
-        FieldVec4B step(unk20);
+        FieldVec4B step(position);
 
-        bool finished = unk144->func_002DD5F0(&step, test_unk204(2));
+        bool finished = motion_track->advance(&step, has_actor_flags(ACTOR_FLAG_FLYING));
 
         if (finished)
         {
             step.set(FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f));
-            unk2f0 = 0;
-            unk144->func_002DDA70();
+            moving_on_track = 0;
+            motion_track->clear();
         }
 
         step *= 138.8889f * g_frame_seconds;
-        reinterpret_cast<FieldVec4B&>(unk190) = step - reinterpret_cast<FieldVec4B&>(unk180);
+        reinterpret_cast<FieldVec4B&>(correction) = step - reinterpret_cast<FieldVec4B&>(displacement);
     }
 }

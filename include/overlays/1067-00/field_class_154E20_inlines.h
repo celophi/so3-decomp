@@ -3,12 +3,8 @@
 
 #include "overlays/1067-00/grid_effect.h"
 
-#ifdef __cplusplus
-
-inline FieldClass154E20::~FieldClass154E20()
+inline FieldParticleEffect::~FieldParticleEffect()
 {
 }
-
-#endif
 
 #endif

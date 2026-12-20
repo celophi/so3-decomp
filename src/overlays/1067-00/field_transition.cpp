@@ -1,12 +1,16 @@
 #include "include_asm.h"
 #include "overlays/1067-00/field_transition.h"
+#include "overlays/1067-00/idle_command_list.h"
 #include "overlays/1067-00/field_camera.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/script_object.h"
 #include "main/resident_data.h"
+#include "overlays/1067-00/camera_motion.h"
+#include "overlays/1067-00/follow_camera.h"
+#include "overlays/1067-00/script_field_commands.h"
 
 /** @brief Detach the object and add it to the resident release queue. */
-void FieldClass155540::func_001DD7B0()
+void FieldReturnTransition::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -16,148 +20,138 @@ void FieldClass155540::func_001DD7B0()
  * @brief Report the list this object joins by default.
  * @return Always 4.
  */
-s32 FieldClass155540::get_default_list_kind()
+s32 FieldReturnTransition::get_default_list_kind()
 {
     return 4;
 }
 
-/** Partial camera at field context offset 0x14. */
-struct FieldCamera155540
+extern const char g_return_camera_name[];
+
+/**
+ * @brief Count down the delay and fade out; then put the player and the camera back at the field's return point and
+ * fade in.
+ */
+void FieldReturnTransition::update()
 {
-    u8 unk00[0x30];
-    FieldMotionRotation210 rotation;
-    u8 unk240[0x10];
-    FieldFlaggedPointerA0 unk250;
-    u8 unk2f8[0x76];
-    s8 mode;
-};
-
-extern "C" const char D_31AD40[];
-
-extern "C" void func_0020F050(FieldClass1516A0* display, float strength, float x, float y, float z);
-
-extern "C" void func_00220DB0(FieldClass150EB0* actor, s32 flag);
-
-extern "C" void func_00226110(FieldCamera155540* camera, s32 flag);
-
-extern "C" void func_00209EB0(FieldMotionRotation210* rotation, FieldVec4A axis);
-
-extern "C" void func_00209F50(FieldMotionRotation210* rotation);
-
-extern "C" void func_001FF7F0(FieldFlaggedPointerA0* pointer, u32 flag);
-
-/** @brief Count down the delay, fade out, then hand the field back to the party leader. */
-void FieldClass155540::update()
-{
-    if (g_field_context_ref->context->unkdd.unk7)
+    if (g_field_context_ref->context->state_flags.menu_active)
     {
         return;
     }
 
-    if (g_field_context_ref->context->unkde_1 || g_field_context_ref->context->unkdd.unk4)
+    if (g_field_context_ref->context->is_suspended || g_field_context_ref->context->state_flags.battle_starting)
     {
         lib_object_detach_owner(this);
-        func_001DD7B0();
+        release();
         return;
     }
 
-    unk18 = unk18 - g_frame_ticks;
+    timer = timer - g_frame_ticks;
 
-    if (unk18 < 50.0f && !unk1d_0)
+    if (timer < 50.0f && !fade_started)
     {
-        unk1d_0 = 1;
-        func_0020F230((FieldClass1516A0*)g_field_context_ref->context->unk38, 0, 0, 0x80000000, 0, 0, 0, 30.0f, 0.0f,
+        fade_started = 1;
+        start_screen_transition(g_field_context_ref->context->script, 0, 0, 0x80000000, 0, 0, 0, 30.0f, 0.0f,
                       0.0f);
     }
 
-    if (unk18 <= 0.0f)
+    if (timer <= 0.0f)
     {
-        func_0020F050((FieldClass1516A0*)g_field_context_ref->context->unk38, 0.0f, 0.0f, 0.0f, 0.0f);
-        FieldClass1DD400* callback = static_cast<FieldClass1DD400*>(g_field_context_ref->context->unk5c);
+        start_camera_shake(g_field_context_ref->context->script, 0.0f, 0.0f, 0.0f, 0.0f);
+        FieldCallback* callback = g_field_context_ref->context->transition_callback;
 
         if (callback)
         {
             s32 done = 0;
-            callback->func_001DDB30(&done);
+            callback->on_notify(&done);
 
             if (!done)
             {
                 ResidentContext* context = g_field_context_ref->context;
-                ::operator delete(context->unk5c);
-                context->unk5c = 0;
+                ::operator delete(context->transition_callback);
+                context->transition_callback = 0;
             }
         }
 
         lib_object_detach_owner(this);
-        func_001DD7B0();
-        func_001DD860(static_cast<FieldClass150060*>(g_field_context_ref->context->unk04));
-        func_0020F230((FieldClass1516A0*)g_field_context_ref->context->unk38, 0, 0x80000000, 0, 0, 0, 0, 20.0f, 0.0f,
+        release();
+        g_field_context_ref->context->object_manager->list_head()->reset_object_states();
+        start_screen_transition(g_field_context_ref->context->script, 0, 0x80000000, 0, 0, 0, 0, 20.0f, 0.0f,
                       0.0f);
 
-        FieldClass150EB0* actor = static_cast<FieldClass150EB0*>(g_field_context_ref->context->unk18);
+        FieldAnimatedActor* actor = g_field_context_ref->context->player;
 
-        if (actor->test_unk204(0x200))
+        if (actor->has_actor_flags(ACTOR_FLAG_ON_EDGE))
         {
-            func_00222EF0(actor);
+            actor->leave_edge();
         }
 
-        func_00220DB0(actor, 1);
-        FieldClass1516A0* display = (FieldClass1516A0*)g_field_context_ref->context->unk38;
-        actor->func_00205710(&display->unk5e0);
-        func_002274F0(actor, (const FieldVector2624*)&display->unk5f0, 0.0f);
+        static_cast<FieldPlayerActor*>(actor)->reset_state(1);
+        FieldDisplayScript* display = g_field_context_ref->context->script;
+        actor->set_position(&display->return_position);
+        set_rotation_and_facing(actor, (const FieldVector2624*)&display->return_rotation, 0.0f);
 
-        if (actor->unk384)
+        if (actor->idle_commands)
         {
-            actor->unk384->func_001DD730();
+            actor->idle_commands->release_nodes();
         }
 
-        actor->func_00202580();
-        actor->unk3a0->func_001E8E00(actor->unk3ac, 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
-        actor->func_00200110(0);
-        actor->unk20c = 0.0f;
+        actor->play_idle_motion();
+        actor->motion_list->set_parameters(actor->motion_set, 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+        actor->set_move_state(0);
+        actor->fall_speed = 0.0f;
 
-        FieldCamera155540* camera = static_cast<FieldCamera155540*>(g_field_context_ref->context->unk14);
-        func_00226110(camera, 1);
-        FieldVec4A axis(0.0f, ((FieldClass1516A0*)g_field_context_ref->context->unk38)->unk600, 0.0f, 1.0f);
-        func_00209EB0(&camera->rotation, axis);
-        func_00225790(camera, D_31AD40, 3);
-        func_001FF7F0(&camera->unk250, 1);
-        func_00209F50(&camera->rotation);
-        camera->mode = unk1c;
-        static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->clear_objects();
-        static_cast<FieldClass1502A0&>(*(FieldClass1516A0*)g_field_context_ref->context->unk38).func_001DD730();
-        g_field_context_ref->context->unk38->unk4c8_0 = 0;
-        g_field_context_ref->context->unkde_2 = 0;
-        func_001E95B0(1);
+        FieldCamera* camera = g_field_context_ref->context->camera;
+        camera->reset_to_default(1);
+        FieldVec4A axis(0.0f, (g_field_context_ref->context->script)->return_camera_heading, 0.0f, 1.0f);
+        camera->motion.set_rotation(axis);
+        queue_named_camera_switch(camera, g_return_camera_name, 3);
+        camera->focus.move_to_target(1);
+        camera->motion.update_placement();
+        camera->mode = saved_camera_mode;
+        g_field_context_ref->context->effects->clear_objects();
+        static_cast<FieldUpdateList&>(*g_field_context_ref->context->script).release_nodes();
+        g_field_context_ref->context->script->event_active = 0;
+        g_field_context_ref->context->transition_active = 0;
+        create_action_prompt(1);
     }
 }
 
-FieldClass155540::~FieldClass155540()
+FieldReturnTransition::~FieldReturnTransition()
 {
 }
 
-s32 func_00278760(FieldClass155540* object, s32 effect, const FieldVec4A* position, const FieldVec4A* direction,
+/**
+ * @brief Start sending the player back to the field's return point after a delay, optionally with a glow burst and a
+ * rumble; the player stops colliding and the camera holds still meanwhile.
+ * @param object Transition object to start.
+ * @param effect Nonzero to add the glow burst and rumble the pad.
+ * @param position Glow burst position.
+ * @param direction Glow burst angles.
+ * @param delay Ticks until the player is moved; the fade out starts 50 ticks before.
+ * @return Zero when a transition is already running, otherwise 1.
+ */
+s32 start_timed_transition(FieldReturnTransition* object, s32 effect, const FieldVec4A* position, const FieldVec4A* direction,
                   float delay)
 {
-    if (g_field_context_ref->context->unkde_2)
+    if (g_field_context_ref->context->transition_active)
     {
         return 0;
     }
 
     if (effect)
     {
-        object->unk14 = new (0) FieldClass156E60;
-        object->unk14->unk30 = *direction;
-        object->unk14->unk20 = *position;
-        g_update_list->append_node(object->unk14, -1);
-        func_0020F110(g_field_context_ref->context->unk38, 1, 0xC4, 30.0f, 0.0f);
+        object->glow_burst = new (0) FieldGlowBurst;
+        object->glow_burst->angles = *direction;
+        object->glow_burst->position = *position;
+        g_update_list->append_node(object->glow_burst, -1);
+        start_vibration(g_field_context_ref->context->script, 1, 0xC4, 30.0f, 0.0f);
     }
 
-    object->unk18 = delay;
-    g_field_context_ref->context->unk38->unk4c8_0 = 1;
-    g_field_context_ref->context->unkde_2 = 1;
-    object->unk1c = static_cast<FieldCamera155540*>(g_field_context_ref->context->unk14)->mode;
-    static_cast<FieldCamera155540*>(g_field_context_ref->context->unk14)->mode = 1;
-    static_cast<FieldClass150EB0*>(g_field_context_ref->context->unk18)->unk204 |= 8;
+    object->timer = delay;
+    g_field_context_ref->context->script->event_active = 1;
+    g_field_context_ref->context->transition_active = 1;
+    object->saved_camera_mode = g_field_context_ref->context->camera->mode;
+    g_field_context_ref->context->camera->mode = 1;
+    g_field_context_ref->context->player->actor_flags |= ACTOR_FLAG_NO_COLLISION;
     return 1;
 }

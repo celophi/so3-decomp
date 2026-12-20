@@ -76,7 +76,7 @@ struct ResidentSound
      * TODO: volatile is my guess from that; it's the only form I found where resident_sound_restore_volume rereads the count.
      */
     volatile u32 unk34;
-    s32 unk38;
+    s32 current_music;
     s32 unk3c;
     s32 unk40;
     u32 music_status[3][16];
@@ -117,7 +117,7 @@ struct ResidentSound
     s32 unk374;
     s32 unk378;
     u8 unk37c[0x40];
-    s32 unk3bc;
+    s32 music_progress;
     u32 unk3c0[16];
     u8* unk400;
     u32 unk404;
@@ -549,7 +549,8 @@ s32 resident_sound_set_reverb(ResidentSound* sound, s32 preset);
 void resident_sound_set_volume_scale(ResidentSound* sound, s32 scale);
 
 /**
- * @brief Send stream command resident_stream_command_18 when unk30 is set and unk38 isn't minus one, then copy unk40 to unk33C.
+ * @brief Send stream command resident_stream_command_18 when music is enabled and a track is current, then copy unk40 to
+ *        unk33C.
  * @param sound Sound system.
  */
 void resident_sound_flush_command_18(ResidentSound* sound);

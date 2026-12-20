@@ -5,10 +5,6 @@
 #include "overlays/lib/grid_types.h"
 #include "overlays/lib/particle_step.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** Return the mapped entry at the indexed 0x120-byte record's offset 0xF0. */
 void* func_0047A860(const void* object, s32 index);
 
@@ -220,7 +216,7 @@ s32 func_0047A120(void* object);
 void func_00479FB0(void* object);
 
 void func_0047A840(void* object);
-#ifdef __cplusplus
+
 /** Store a byte source and word, then set state 0x57 from the source byte. */
 void func_0047A790(void* object, const u8* source, u32 value);
 
@@ -229,7 +225,6 @@ void func_0047A7D0(void* object, s32 enabled);
 
 /** Clear the word at receiver offset 0x2C and copy four aligned values from the source. */
 void func_0047A810(void* object, const void* source);
-#endif
 
 /** Return the mapped entry at the indexed 0x90-byte record's offset 0x60. */
 void* func_0047C6D0(const void* object, s32 index);
@@ -976,7 +971,7 @@ void func_0047D5F0(void* object);
 void func_0047DD20(void* object);
 
 void func_0047DD40(void* object);
-#ifdef __cplusplus
+
 /** Store a byte source and word, then set state 0x57 from the source byte. */
 void func_0047AEF0(void* object, const u8* source, u32 value);
 
@@ -1043,27 +1038,24 @@ void* func_0047DD80(void* object, s32 row, s32 column);
 /** Return the table address at base + index * 320. */
 void* func_0047DD60(void* object, s32 index);
 
-}
-#endif
-
 /** Partial grid emitter with vtable D_175DE0 in main data; slot 0x18 is still pure here. */
-class LibClass175DE0 : public LibClass1774E0
+class LibClass175DE0 : public LibGridB0
 {
 public:
     /** @brief Start emitting with unit scale, one particle per emission and no emitters. */
     LibClass175DE0()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
         emission_kind = 0;
-        unk4d = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
+        trail_mode = 0;
         skip_frame_playback = 0;
-        unk04 = 1;
+        track_bounds = 1;
     }
 
     virtual ~LibClass175DE0()
@@ -1074,21 +1066,21 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot28();
+    virtual void after_rebuild();
 
-    virtual void func_slot2C();
+    virtual s32 rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4C(float value);
+    virtual void set_particle_size(float value);
 
-    virtual void func_slot50();
+    virtual void bind_grid_frame_resource(void* header, void* records);
 
-    virtual void func_slot54();
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 
     virtual void func_slot5C(u8 mode);
 
@@ -1138,23 +1130,23 @@ public:
 
     virtual void func_slotBC();
 
-    float unk28;
+    float particle_size;
     s32 index;
     float emission_value;
-    float unk34;
-    float unk38;
-    float unk3c;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    s32 unk44;
-    LibClass173990* primary_emitter;
+    s32 trail_scale;
+    LibParticleEmitter* primary_emitter;
     u8 emission_kind;
-    u8 unk4d;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
-    LibClass173990* secondary_emitter;
+    LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
+    u8 trail_mode;
     u8 skip_frame_playback;
     u8 unk58[0x58];
 
@@ -1177,18 +1169,18 @@ public:
     /** @brief Start without either buffer. */
     LibClass175760()
     {
-        unkb0 = 0;
-        unkb4 = 0;
+        lights = 0;
+        colliders = 0;
     }
 
     virtual ~LibClass175760()
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 
-    void* unkb0;
-    void* unkb4;
+    LibLightPointerList* lights;
+    LibColliderList* colliders;
     u8 unkb8[8];
 };
 
@@ -1204,7 +1196,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid emitter with vtable D_176050 in main data; slot 0x18 is still pure here. */
@@ -1214,17 +1206,17 @@ public:
     /** @brief Start emitting with unit scale, one particle per emission and no emitters. */
     LibClass176050()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
         emission_kind = 0;
-        unk4d = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
+        trail_mode = 0;
         skip_frame_playback = 0;
-        unk04 = 1;
+        track_bounds = 1;
     }
 
     virtual ~LibClass176050()
@@ -1235,21 +1227,21 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot28();
+    virtual void after_rebuild();
 
-    virtual void func_slot2C();
+    virtual s32 rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4C(float value);
+    virtual void set_particle_size(float value);
 
-    virtual void func_slot50();
+    virtual void bind_grid_frame_resource(void* header, void* records);
 
-    virtual void func_slot54();
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 
     virtual void func_slot5C(u8 mode);
 
@@ -1299,23 +1291,23 @@ public:
 
     virtual void func_slotBC();
 
-    float unk28;
+    float particle_size;
     s32 index;
     float emission_value;
-    float unk34;
-    float unk38;
-    float unk3c;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    s32 unk44;
-    LibClass173990* primary_emitter;
+    s32 trail_scale;
+    LibParticleEmitter* primary_emitter;
     u8 emission_kind;
-    u8 unk4d;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
-    LibClass173990* secondary_emitter;
+    LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
+    u8 trail_mode;
     u8 skip_frame_playback;
     u8 unk58[0x58];
 
@@ -1332,24 +1324,24 @@ public:
 };
 
 /** Partial grid with vtable D_175900 in main data. */
-class LibClass175900 : public LibClass176050
+class LibKind4Particles80 : public LibClass176050
 {
 public:
     /** @brief Start without either buffer. */
-    LibClass175900()
+    LibKind4Particles80()
     {
-        unkb0 = 0;
-        unkb4 = 0;
+        lights = 0;
+        colliders = 0;
     }
 
-    virtual ~LibClass175900()
+    virtual ~LibKind4Particles80()
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 
-    void* unkb0;
-    void* unkb4;
+    LibLightPointerList* lights;
+    LibColliderList* colliders;
     u8 unkb8[8];
 };
 
@@ -1365,7 +1357,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid emitter with vtable D_175B70 in main data; slot 0x18 is still pure here. */
@@ -1375,17 +1367,17 @@ public:
     /** @brief Start emitting with unit scale, one particle per emission and no emitters. */
     LibClass175B70()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
         emission_kind = 0;
-        unk4d = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
+        trail_mode = 0;
         skip_frame_playback = 0;
-        unk04 = 1;
+        track_bounds = 1;
     }
 
     virtual ~LibClass175B70()
@@ -1396,21 +1388,21 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot28();
+    virtual void after_rebuild();
 
-    virtual void func_slot2C();
+    virtual s32 rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4C(float value);
+    virtual void set_particle_size(float value);
 
-    virtual void func_slot50();
+    virtual void bind_grid_frame_resource(void* header, void* records);
 
-    virtual void func_slot54();
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 
     virtual void func_slot5C(u8 mode);
 
@@ -1460,23 +1452,23 @@ public:
 
     virtual void func_slotBC();
 
-    float unk28;
+    float particle_size;
     s32 index;
     float emission_value;
-    float unk34;
-    float unk38;
-    float unk3c;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    s32 unk44;
-    LibClass173990* primary_emitter;
+    s32 trail_scale;
+    LibParticleEmitter* primary_emitter;
     u8 emission_kind;
-    u8 unk4d;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
-    LibClass173990* secondary_emitter;
+    LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
+    u8 trail_mode;
     u8 skip_frame_playback;
     u8 unk58[0x58];
 
@@ -1504,27 +1496,27 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid emitter with vtable D_1762C0 in main data; slot 0x18 is still pure here. */
-class LibClass1762C0 : public LibClass177340
+class LibClass1762C0 : public LibGrid90
 {
 public:
     /** @brief Start emitting with unit scale, one particle per emission and no emitters. */
     LibClass1762C0()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
         emission_kind = 0;
-        unk4d = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
+        trail_mode = 0;
         skip_frame_playback = 0;
-        unk04 = 1;
+        track_bounds = 1;
     }
 
     virtual ~LibClass1762C0()
@@ -1535,21 +1527,21 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot28();
+    virtual void after_rebuild();
 
-    virtual void func_slot2C();
+    virtual s32 rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4C(float value);
+    virtual void set_particle_size(float value);
 
-    virtual void func_slot50();
+    virtual void bind_grid_frame_resource(void* header, void* records);
 
-    virtual void func_slot54();
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 
     virtual void func_slot5C(u8 mode);
 
@@ -1599,23 +1591,23 @@ public:
 
     virtual void func_slotBC();
 
-    float unk28;
+    float particle_size;
     s32 index;
     float emission_value;
-    float unk34;
-    float unk38;
-    float unk3c;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    s32 unk44;
-    LibClass173990* primary_emitter;
+    s32 trail_scale;
+    LibParticleEmitter* primary_emitter;
     u8 emission_kind;
-    u8 unk4d;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
-    LibClass173990* secondary_emitter;
+    LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
+    u8 trail_mode;
     u8 skip_frame_playback;
     u8 unk58[0x58];
 
@@ -1643,7 +1635,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid emitter with vtable D_176530 in main data; slot 0x18 is still pure here. */
@@ -1653,17 +1645,17 @@ public:
     /** @brief Start emitting with unit scale, one particle per emission and no emitters. */
     LibClass176530()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
         emission_kind = 0;
-        unk4d = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
+        trail_mode = 0;
         skip_frame_playback = 0;
-        unk04 = 1;
+        track_bounds = 1;
     }
 
     virtual ~LibClass176530()
@@ -1674,21 +1666,21 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot28();
+    virtual void after_rebuild();
 
-    virtual void func_slot2C();
+    virtual s32 rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4C(float value);
+    virtual void set_particle_size(float value);
 
-    virtual void func_slot50();
+    virtual void bind_grid_frame_resource(void* header, void* records);
 
-    virtual void func_slot54();
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 
     virtual void func_slot5C(u8 mode);
 
@@ -1738,23 +1730,23 @@ public:
 
     virtual void func_slotBC();
 
-    float unk28;
+    float particle_size;
     s32 index;
     float emission_value;
-    float unk34;
-    float unk38;
-    float unk3c;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    s32 unk44;
-    LibClass173990* primary_emitter;
+    s32 trail_scale;
+    LibParticleEmitter* primary_emitter;
     u8 emission_kind;
-    u8 unk4d;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
-    LibClass173990* secondary_emitter;
+    LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
+    u8 trail_mode;
     u8 skip_frame_playback;
     u8 unk58[0x58];
 
@@ -1782,27 +1774,27 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid emitter with vtable D_176940 in main data; slot 0x18 is still pure here. */
-class LibClass176940 : public LibClass1771A0
+class LibClass176940 : public LibGrid60
 {
 public:
     /** @brief Start emitting with unit scale, one particle per emission and no emitters. */
     LibClass176940()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
         emission_kind = 0;
-        unk4d = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
+        trail_mode = 0;
         skip_frame_playback = 0;
-        unk04 = 1;
+        track_bounds = 1;
     }
 
     virtual ~LibClass176940()
@@ -1813,21 +1805,21 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot28();
+    virtual void after_rebuild();
 
-    virtual void func_slot2C();
+    virtual s32 rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4C(float value);
+    virtual void set_particle_size(float value);
 
-    virtual void func_slot50();
+    virtual void bind_grid_frame_resource(void* header, void* records);
 
-    virtual void func_slot54();
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 
     virtual void func_slot5C(u8 mode);
 
@@ -1877,23 +1869,23 @@ public:
 
     virtual void func_slotBC();
 
-    float unk28;
+    float particle_size;
     s32 index;
     float emission_value;
-    float unk34;
-    float unk38;
-    float unk3c;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    s32 unk44;
-    LibClass173990* primary_emitter;
+    s32 trail_scale;
+    LibParticleEmitter* primary_emitter;
     u8 emission_kind;
-    u8 unk4d;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
-    LibClass173990* secondary_emitter;
+    LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
+    u8 trail_mode;
     u8 skip_frame_playback;
     u8 unk58[0x58];
 
@@ -1921,7 +1913,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid with vtable D_176870 in main data. */
@@ -1936,7 +1928,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid with vtable D_176AE0 in main data. */
@@ -1951,7 +1943,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid with vtable D_176C80 in main data. */
@@ -1966,27 +1958,27 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid emitter with vtable D_176EF0 in main data; slot 0x18 is still pure here. */
-class LibClass176EF0 : public LibClass177680
+class LibClass176EF0 : public LibGrid120
 {
 public:
     /** @brief Start emitting with unit scale, one particle per emission and no emitters. */
     LibClass176EF0()
     {
-        unk38 = 1.0f;
-        unk44 = 0;
+        trail_spacing = 1.0f;
+        trail_scale = 0;
         primary_emitter = 0;
         emission_kind = 0;
-        unk4d = 0;
+        trail_color_mode = 0;
         primary_emission_count = 1;
         secondary_emitter = 0;
         secondary_emission_count = 1;
-        unk56 = 0;
+        trail_mode = 0;
         skip_frame_playback = 0;
-        unk04 = 1;
+        track_bounds = 1;
     }
 
     virtual ~LibClass176EF0()
@@ -1997,21 +1989,21 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot28();
+    virtual void after_rebuild();
 
-    virtual void func_slot2C();
+    virtual s32 rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4C(float value);
+    virtual void set_particle_size(float value);
 
-    virtual void func_slot50();
+    virtual void bind_grid_frame_resource(void* header, void* records);
 
-    virtual void func_slot54();
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 
     virtual void func_slot5C(u8 mode);
 
@@ -2061,23 +2053,23 @@ public:
 
     virtual void func_slotBC();
 
-    float unk28;
+    float particle_size;
     s32 index;
     float emission_value;
-    float unk34;
-    float unk38;
-    float unk3c;
+    float trail_alpha_step;
+    float trail_spacing;
+    float secondary_emission_interval;
     float secondary_emission_scale;
-    s32 unk44;
-    LibClass173990* primary_emitter;
+    s32 trail_scale;
+    LibParticleEmitter* primary_emitter;
     u8 emission_kind;
-    u8 unk4d;
+    u8 trail_color_mode;
     u8 primary_emission_flags;
     u8 primary_emission_count;
-    LibClass173990* secondary_emitter;
+    LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
-    u8 unk56;
+    u8 trail_mode;
     u8 skip_frame_playback;
     u8 unk58[0x58];
 
@@ -2105,11 +2097,11 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid with vtable D_1755C0 in main data. */
-class LibClass1755C0 : public LibClass177090
+class LibClass1755C0 : public LibScriptedParticles140
 {
 public:
     LibClass1755C0()
@@ -2132,14 +2124,14 @@ public:
 };
 
 /** Partial grid with vtable D_175830 in main data. */
-class LibClass175830 : public LibClass175900
+class LibSceneKind4Particles80 : public LibKind4Particles80
 {
 public:
-    LibClass175830()
+    LibSceneKind4Particles80()
     {
     }
 
-    virtual ~LibClass175830();
+    virtual ~LibSceneKind4Particles80();
 };
 
 /** Partial grid with vtable D_1759D0 in main data. */

@@ -195,7 +195,7 @@ segments:
         name: script_field_commands
         linker_section: .rodata.0031A7F0
         rodata_anchors:
-          - {function: func_001FC020, offset: 0x0, size: 0x1C}
+          - {function: update_map_change__14FieldMapChangeFv, offset: 0x0, size: 0x1C}
         linker_section_order: .rodata
       - [0x13D48C, rodatabin, rodata_31A80C]
       - [0x13D4C0, .rodata, map_shapes]
@@ -205,7 +205,7 @@ segments:
         name: script_flow_commands
         linker_section: .rodata.0031A850
         rodata_anchors:
-          - {function: func_0021D040, offset: 0x0, size: 0x54}
+          - {function: evaluate_operator__11FieldScriptFUi, offset: 0x0, size: 0x54}
         linker_section_order: .rodata
       - [0x13D524, rodatabin, rodata_31A8A4]
       - start: 0x13D640
@@ -213,9 +213,9 @@ segments:
         name: rigid_body
         linker_section: .rodata.0031A9C0
         rodata_anchors:
-          - {function: func_00240240, offset: 0x0, size: 0x20}
-          - {function: func_00240CB0, offset: 0x20, size: 0x20}
-          - {function: func_002416D0, offset: 0x40, size: 0x20}
+          - {function: record_box_sphere_contact__14FieldRigidBodyFP18FieldBoundingShapeP19FieldBoundingSphereP20FieldShapeDescriptorPv, offset: 0x0, size: 0x20}
+          - {function: record_target_sphere_box_contacts__14FieldRigidBodyFP19FieldBoundingSphereP16FieldBoundingBoxPvP20FieldShapeDescriptorP14FieldRigidBody, offset: 0x20, size: 0x20}
+          - {function: record_target_box_sphere_contacts__14FieldRigidBodyFP16FieldBoundingBoxP19FieldBoundingSphereP20FieldShapeDescriptorPvP14FieldRigidBody, offset: 0x40, size: 0x20}
         linker_section_order: .rodata
       - [0x13D6A0, rodatabin, rodata_31AA20]
       - start: 0x13D6C0
@@ -223,7 +223,7 @@ segments:
         name: rigid_body
         linker_section: .rodata.0031AA40
         rodata_anchors:
-          - {function: func_00242080, offset: 0x0, size: 0x18}
+          - {function: collide_boxes__14FieldRigidBodyFP16FieldBoundingBoxP16FieldBoundingBoxP20FieldShapeDescriptorP20FieldShapeDescriptorP14FieldRigidBody, offset: 0x0, size: 0x18}
         linker_section_order: .rodata
       - [0x13D6D8, rodatabin, rodata_31AA58]
       - start: 0x13D700
@@ -231,7 +231,7 @@ segments:
         name: event_actor
         linker_section: .rodata.0031AA80
         rodata_anchors:
-          - {function: update__16FieldClass1539D0Fv, offset: 0x0, size: 0x28}
+          - {function: update__18FieldTreasureChestFv, offset: 0x0, size: 0x28}
         linker_section_order: .rodata
       - [0x13D728, rodatabin, rodata_31AAA8]
       - start: 0x13D750
@@ -239,27 +239,27 @@ segments:
         name: menu_runtime
         linker_section: .rodata.0031AAD0
         rodata_anchors:
-          - {function: func_00261160, table: 10, offset: 0x0, size: 0x18}
-          - {function: func_00261160, table: 9, offset: 0x20, size: 0x18}
-          - {function: func_00261160, table: 8, offset: 0x40, size: 0x18}
-          - {function: func_00261160, table: 7, offset: 0x60, size: 0x18}
-          - {function: func_00261160, table: 6, offset: 0x80, size: 0x18}
-          - {function: func_00261160, table: 5, offset: 0xA0, size: 0x18}
-          - {function: func_00261160, table: 4, offset: 0xC0, size: 0x18}
-          - {function: func_00261160, table: 3, offset: 0xE0, size: 0x18}
-          - {function: func_00261160, table: 2, offset: 0x100, size: 0x18}
-          - {function: func_00261160, table: 1, offset: 0x120, size: 0x18}
-          - {function: func_00261160, table: 0, offset: 0x140, size: 0x34}
-          - {function: func_002618B0, offset: 0x180, size: 0x30}
+          - {function: select_menu_resources__14FieldMenuOwnerFii, table: 10, offset: 0x0, size: 0x18}
+          - {function: select_menu_resources__14FieldMenuOwnerFii, table: 9, offset: 0x20, size: 0x18}
+          - {function: select_menu_resources__14FieldMenuOwnerFii, table: 8, offset: 0x40, size: 0x18}
+          - {function: select_menu_resources__14FieldMenuOwnerFii, table: 7, offset: 0x60, size: 0x18}
+          - {function: select_menu_resources__14FieldMenuOwnerFii, table: 6, offset: 0x80, size: 0x18}
+          - {function: select_menu_resources__14FieldMenuOwnerFii, table: 5, offset: 0xA0, size: 0x18}
+          - {function: select_menu_resources__14FieldMenuOwnerFii, table: 4, offset: 0xC0, size: 0x18}
+          - {function: select_menu_resources__14FieldMenuOwnerFii, table: 3, offset: 0xE0, size: 0x18}
+          - {function: select_menu_resources__14FieldMenuOwnerFii, table: 2, offset: 0x100, size: 0x18}
+          - {function: select_menu_resources__14FieldMenuOwnerFii, table: 1, offset: 0x120, size: 0x18}
+          - {function: select_menu_resources__14FieldMenuOwnerFii, table: 0, offset: 0x140, size: 0x34}
+          - {function: step_menu_owner__14FieldMenuOwnerFv, offset: 0x180, size: 0x30}
         linker_section_order: .rodata
       - start: 0x13D900
         type: .rodata
         name: menu_windows
         linker_section: .rodata.0031AC80
         rodata_anchors:
-          - {function: func_slotf4__16FieldClass1547D0FUi, offset: 0x0, size: 0x18}
-          - {function: func_slotb0__16FieldClass1548D0Fv, offset: 0x20, size: 0x24}
-          - {function: create_row_display__16FieldClass1548D0Fsff, offset: 0x50, size: 0x28}
+          - {function: create_widgets__24FieldMainMenuPartyWindowFUi, offset: 0x0, size: 0x18}
+          - {function: on_confirm__26FieldMainMenuCommandWindowFv, offset: 0x20, size: 0x24}
+          - {function: create_row_display__26FieldMainMenuCommandWindowFsff, offset: 0x50, size: 0x28}
         linker_section_order: .rodata
       - [0x13D978, rodatabin, rodata_31ACF8]
       - start: 0x13D9E0
@@ -267,7 +267,7 @@ segments:
         name: door_state
         linker_section: .rodata.0031AD60
         rodata_anchors:
-          - {function: func_0028A970, offset: 0x0, size: 0x28}
+          - {function: update__9FieldDoorFv, offset: 0x0, size: 0x28}
         linker_section_order: .rodata
       - [0x13DA08, rodatabin, rodata_31AD88]
       - start: 0x13DA50
@@ -275,7 +275,7 @@ segments:
         name: movie_player
         linker_section: .rodata.0031ADD0
         rodata_anchors:
-          - {function: func_0028D350, offset: 0x0, size: 0x18}
+          - {function: create_heaps__16FieldChangeMovieFv, offset: 0x0, size: 0x18}
         linker_section_order: .rodata
       - [0x13DA68, rodatabin, rodata_31ADE8]
       - start: 0x13DAA0
@@ -283,10 +283,10 @@ segments:
         name: scene_particles
         linker_section: .rodata.0031AE20
         rodata_anchors:
-          - {function: func_0046C540__16FieldClass158820FPv, table: 3, offset: 0x0, size: 0x18}
-          - {function: func_0046C540__16FieldClass158820FPv, table: 2, offset: 0x20, size: 0x18}
-          - {function: func_0046C540__16FieldClass158820FPv, table: 1, offset: 0x40, size: 0x18}
-          - {function: func_0046C540__16FieldClass158820FPv, table: 0, offset: 0x60, size: 0x18}
+          - {function: create_particle_grid__10FieldSceneFPv, table: 3, offset: 0x0, size: 0x18}
+          - {function: create_particle_grid__10FieldSceneFPv, table: 2, offset: 0x20, size: 0x18}
+          - {function: create_particle_grid__10FieldSceneFPv, table: 1, offset: 0x40, size: 0x18}
+          - {function: create_particle_grid__10FieldSceneFPv, table: 0, offset: 0x60, size: 0x18}
         linker_section_order: .rodata
       - [0x13DB18, pad, particle_table_align]
       - start: 0x13DB20
@@ -294,8 +294,8 @@ segments:
         name: scene_particles
         linker_section: .rodata.0031AEA0
         rodata_anchors:
-          - {function: func_002ABF90, table: 1, offset: 0x0, size: 0x28}
-          - {function: func_002ABF90, table: 0, offset: 0x30, size: 0xA8}
+          - {function: step_scripted_particles__FP20LibScriptedParticlesiP23LibGridParticleOutput20, table: 1, offset: 0x0, size: 0x28}
+          - {function: step_scripted_particles__FP20LibScriptedParticlesiP23LibGridParticleOutput20, table: 0, offset: 0x30, size: 0xA8}
         linker_section_order: .rodata
       - [0x13DBF8, rodatabin, rodata_31AF78]
       - start: 0x13DC70
@@ -303,9 +303,9 @@ segments:
         name: paired_actors
         linker_section: .rodata.0031AFF0
         rodata_anchors:
-          - {function: update__16FieldClass15AAB0Fv, table: 1, offset: 0x0, size: 0x18}
-          - {function: update__16FieldClass15AAB0Fv, table: 0, offset: 0x20, size: 0x1C}
-          - {function: update__16FieldClass15AAF0Fv, offset: 0x40, size: 0x18}
+          - {function: update__15FieldBoardPieceFv, table: 1, offset: 0x0, size: 0x18}
+          - {function: update__15FieldBoardPieceFv, table: 0, offset: 0x20, size: 0x1C}
+          - {function: update__14FieldBoardGameFv, offset: 0x40, size: 0x18}
         linker_section_order: .rodata
       - [0x13DCC8, rodatabin, rodata_31B048]
       - [0x13DCD0, .rodata, menu_manager]
@@ -315,7 +315,7 @@ segments:
         name: save_data
         linker_section: .rodata.0031B100
         rodata_anchors:
-          - {function: update__17FieldObject15B9A0Fv, offset: 0x0, size: 0x18}
+          - {function: update__17FieldSaveLoadTaskFv, offset: 0x0, size: 0x18}
         linker_section_order: .rodata
       - [0x13DD98, rodatabin, rodata_31B118]
       - start: 0x13E090
@@ -323,7 +323,7 @@ segments:
         name: save_data
         linker_section: .rodata.0031B410
         rodata_anchors:
-          - {function: func_002EDFD0, offset: 0x0, size: 0x178}
+          - {function: ascii_to_full_width__13FieldSaveDataFPc, offset: 0x0, size: 0x178}
         linker_section_order: .rodata
       - [0x13E208, rodatabin, rodata_31B588]
       - start: 0x13EF50
@@ -331,8 +331,8 @@ segments:
         name: credits
         linker_section: .rodata.0031C2D0
         rodata_anchors:
-          - {function: func_002F7CD0, offset: 0x0, size: 0x68}
-          - {function: func_002F8590, offset: 0x70, size: 0x68}
+          - {function: run_script__12FieldCreditsFv, offset: 0x0, size: 0x68}
+          - {function: measure_script__12FieldCreditsFPCff, offset: 0x70, size: 0x68}
         linker_section_order: .rodata
       - [0x13F028, rodatabin, rodata_31C3A8]
       - [0x14D4A0, .rodata, window_model]

@@ -37,13 +37,11 @@
 #include "overlays/lib/occluder_inlines.h"
 #include "overlays/lib/counted_list_inlines.h"
 
-extern "C" void func_004D6C20(LibUpdateList* list, void** items, u32* offsets);
-
 /**
  * @brief Remove the object from its owner and clear the owner pointer.
  * @param object Object whose owner receives the removal callback.
  */
-extern "C" void lib_object_detach_owner(void* object)
+void lib_object_detach_owner(void* object)
 {
     LibListObject* node = static_cast<LibListObject*>(object);
 
@@ -60,11 +58,11 @@ extern "C" void lib_object_detach_owner(void* object)
  * @param node Node whose list kind is changed.
  * @param kind Kind passed to the owner; its low halfword is stored in the node.
  */
-extern "C" void lib_object_set_list_kind(LibListObject* node, s32 kind)
+void lib_object_set_list_kind(LibListObject* node, s32 kind)
 {
     if (node->owner)
     {
-        lib_list_change_node_kind_counts(node->owner, node, kind);
+        node->owner->lib_list_change_node_kind_counts(node, kind);
     }
 
     node->list_kind = kind;
@@ -72,34 +70,32 @@ extern "C" void lib_object_set_list_kind(LibListObject* node, s32 kind)
 
 /**
  * @brief Release the owned node buffer when no node buffer is active.
- * @param owner List that owns the buffer.
  * @return One if the buffer was released, or zero while a buffer is active.
  */
-extern "C" s32 lib_list_release_node_buffer(LibUpdateList* owner)
+s32 LibUpdateList::lib_list_release_node_buffer()
 {
-    if (owner->active_node_buffer)
+    if (active_node_buffer)
     {
         return 0;
     }
 
-    delete[] owner->owned_node_buffer;
-    owner->owned_node_buffer = 0;
-    owner->node_buffer_capacity = 0;
+    delete[] owned_node_buffer;
+    owned_node_buffer = 0;
+    node_buffer_capacity = 0;
     return 1;
 }
 
 /**
  * @brief Allocate the owned node-pointer buffer and store its capacity.
- * @param owner List that owns the buffer.
  * @param node_count Number of node pointers to allocate.
  */
-extern "C" void lib_list_allocate_node_buffer(LibUpdateList* owner, s32 node_count)
+void LibUpdateList::lib_list_allocate_node_buffer(s32 node_count)
 {
-    owner->owned_node_buffer = new (0) void*[node_count];
-    owner->node_buffer_capacity = node_count;
+    owned_node_buffer = new (0) void*[node_count];
+    node_buffer_capacity = node_count;
 }
 
-extern "C" void func_004D66F0(void* object)
+void func_004D66F0(void* object)
 {
 }
 
@@ -125,7 +121,7 @@ void LibUpdateList::update_nodes()
 
     if (next_list)
     {
-        active_node_count += func_004D69A0(next_list);
+        active_node_count += next_list->func_004D69A0();
     }
 
     if (active_node_count == 0)
@@ -151,7 +147,7 @@ void LibUpdateList::update_nodes()
 
     if (next_list)
     {
-        func_004D68F0(next_list, this);
+        next_list->func_004D68F0(this);
     }
 
     for (active_node_index = 0; active_node_index < active_node_count; active_node_index++)
@@ -201,7 +197,7 @@ void LibUpdateList::update_nodes()
 
     if (next_list)
     {
-        func_004D68F0(next_list, 0);
+        next_list->func_004D68F0(0);
     }
 }
 
@@ -213,16 +209,15 @@ void LibUpdateList::update_nodes()
 
 /**
  * @brief Give a list and every list chained after it the same active buffer owner.
- * @param list First list.
  * @param owner Owner of the active node buffer.
  */
-extern "C" void func_004D68F0(LibUpdateList* list, LibUpdateList* owner)
+void LibUpdateList::func_004D68F0(LibUpdateList* owner)
 {
-    list->active_buffer_owner = owner;
+    active_buffer_owner = owner;
 
-    if (list->next_list)
+    if (next_list)
     {
-        func_004D68F0(list->next_list, owner);
+        next_list->func_004D68F0(owner);
     }
 }
 
@@ -237,16 +232,15 @@ inline u32 LibListReceiver::get_node_count() const
 
 /**
  * @brief Count the nodes of a list and every list chained after it.
- * @param list First list.
  * @return Total node count.
  */
-extern "C" s32 func_004D69A0(LibUpdateList* list)
+s32 LibUpdateList::func_004D69A0()
 {
-    s32 count = list->get_node_count();
+    s32 count = get_node_count();
 
-    if (list->next_list)
+    if (next_list)
     {
-        count += func_004D69A0(list->next_list);
+        count += next_list->func_004D69A0();
     }
 
     return count;
@@ -258,7 +252,7 @@ extern "C" s32 func_004D69A0(LibUpdateList* list)
  * @param list First list whose nodes are collected.
  * @param items Array with room for every node in the chain.
  */
-extern "C" void lib_list_collect_nodes_by_kind(LibUpdateList* list, void** items)
+void lib_list_collect_nodes_by_kind(LibUpdateList* list, void** items)
 {
     u32 offsets[LibUpdateList::NODE_KIND_COUNT];
     u32 count = 0;
@@ -291,7 +285,7 @@ extern "C" void lib_list_collect_nodes_by_kind(LibUpdateList* list, void** items
 
     if (list->next_list)
     {
-        func_004D6C20(list->next_list, items, offsets);
+        list->next_list->func_004D6C20(items, offsets);
     }
 }
 
@@ -306,7 +300,7 @@ extern "C" void lib_list_collect_nodes_by_kind(LibUpdateList* list, void** items
  * @param node Current list node.
  * @return The sign-extended index value.
  */
-extern "C" inline s32 func_004D6DB0(const LibListNode* node)
+inline s32 func_004D6DB0(const LibListNode* node)
 {
     return node->unk0c;
 }
@@ -317,7 +311,7 @@ extern "C" inline s32 func_004D6DB0(const LibListNode* node)
  * @param node Current node.
  * @return True if node is the sentinel.
  */
-extern "C" inline bool func_004D6DC0(const void* sentinel, const void* node)
+inline bool func_004D6DC0(const void* sentinel, const void* node)
 {
     return sentinel == node;
 }
@@ -327,7 +321,7 @@ extern "C" inline bool func_004D6DC0(const void* sentinel, const void* node)
  * @param node Current node or list sentinel.
  * @return Next node, which may be the list sentinel.
  */
-extern "C" inline LibListNode* func_004D6DD0(const LibListNode* node)
+inline LibListNode* func_004D6DD0(const LibListNode* node)
 {
     return node->next;
 }
@@ -337,26 +331,25 @@ extern "C" inline LibListNode* func_004D6DD0(const LibListNode* node)
  * @param object Object or subobject pointer.
  * @return The same pointer.
  */
-extern "C" inline void* func_004D6DE0(void* object)
+inline void* func_004D6DE0(void* object)
 {
     return object;
 }
 
 /**
  * @brief Put the nodes of a list and every list chained after it into an array grouped by list kind.
- * @param list First list.
  * @param items Array with room for every node in the chain.
  * @param offsets Next free position for each list kind; advanced past each node placed.
  */
-extern "C" void func_004D6C20(LibUpdateList* list, void** items, u32* offsets)
+void LibUpdateList::func_004D6C20(void** items, u32* offsets)
 {
-    LibListNode* node = static_cast<LibListNode*>(func_004D6DE0(list));
+    LibListNode* node = static_cast<LibListNode*>(func_004D6DE0(this));
 
     for (;;)
     {
         node = func_004D6DD0(node);
 
-        if (func_004D6DC0(list, node))
+        if (func_004D6DC0(this, node))
         {
             break;
         }
@@ -364,9 +357,9 @@ extern "C" void func_004D6C20(LibUpdateList* list, void** items, u32* offsets)
         items[offsets[func_004D6DB0(node)]++] = node;
     }
 
-    if (list->next_list)
+    if (next_list)
     {
-        func_004D6C20(list->next_list, items, offsets);
+        next_list->func_004D6C20(items, offsets);
     }
 }
 #pragma pop
@@ -376,7 +369,7 @@ extern "C" void func_004D6C20(LibUpdateList* list, void** items, u32* offsets)
  * @param list First list whose counts are added.
  * @param offsets Array of NODE_KIND_COUNT offsets to update.
  */
-extern "C" inline void lib_list_add_chain_kind_offsets(LibUpdateList* list, u32* offsets)
+inline void lib_list_add_chain_kind_offsets(LibUpdateList* list, u32* offsets)
 {
     u32 count = 0;
 
@@ -437,14 +430,13 @@ void LibUpdateList::remove_node(void* object)
 
 /**
  * @brief Transfer one node count from the node's stored kind to a new kind.
- * @param owner List whose per-kind counts are updated.
  * @param node Node supplying the old kind.
  * @param new_kind Kind whose count is incremented.
  */
-extern "C" void lib_list_change_node_kind_counts(LibUpdateList* owner, const LibListObject* node, s32 new_kind)
+void LibUpdateList::lib_list_change_node_kind_counts(const LibListObject* node, s32 new_kind)
 {
-    --owner->node_counts_by_kind[node->list_kind];
-    ++owner->node_counts_by_kind[new_kind];
+    --node_counts_by_kind[node->list_kind];
+    ++node_counts_by_kind[new_kind];
 }
 
 /**

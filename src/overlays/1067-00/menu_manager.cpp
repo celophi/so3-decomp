@@ -14,97 +14,14 @@
 #include "overlays/cshop/cshop.h"
 #include "overlays/citemcreation/item_creation_state.h"
 #include "overlays/1067-00/menu_manager.h"
+#include "overlays/1067-00/input_state.h"
+#include "overlays/1067-00/menu_runtime.h"
+
+extern FieldMenuRuntime* g_menu_runtime;
 
 // This overlay only has an untyped view of the Lib entry tables these take.
 
-extern "C" void func_002CEDA0(FieldCountedList* list);
-
-extern "C" void func_002CEF20(FieldCountedList* list);
-
-extern "C" void func_002CF110(FieldCountedList* list);
-
-extern "C" void func_002CF300(FieldCountedList* list);
-
-extern "C" void func_002CF480(FieldCountedList* list);
-
-extern "C" void func_002CF600(FieldCountedList* list);
-
-extern "C" void func_002CF780(FieldCountedList* list);
-
-extern "C" void func_002CF900(FieldCountedList* list);
-
-extern "C" void func_002CFA80(FieldCountedList* list);
-
-extern "C" void func_002CFC00(FieldCountedList* list);
-
-extern "C" void func_002CFD80(FieldCountedList* list);
-
-/** Partial runtime directory containing the deferred window-removal list. */
-struct FieldWindowRemovalContext
-{
-    u8 pad00[0x30];
-    FieldCountedList pending_removals;
-};
-
-/** Menu manager with vtable D_15B020 in main data; it loads the requested menu and runs its controller. */
-class FieldMenuManager : public FieldListObject
-{
-    public:
-        FieldMenuManager();
-
-        virtual ~FieldMenuManager();
-
-        /**
-         * @brief Report this object's list kind.
-         * @return Always 3.
-         */
-        virtual s32 get_default_list_kind();
-
-        /** @brief Detach the manager and add it to the resident release queue. */
-        virtual void func_001DD7B0();
-
-        /**
-         * @brief Pass the pad's buttons to the active window and play the sound for its result.
-         * @param window Active window.
-         * @return One once the menu is running; zero for a null window or while loading.
-         */
-        u8 handle_input(FieldClass15AE70* window);
-
-        /** @brief Load the requested menu, poll the active controller for the next menu or a close request, flush deferred window removals and fade out on close. */
-        virtual void update();
-
-        FieldClass153E30* state;
-        u8 menu;
-        u8 unk19;
-        u16 argument;
-        FieldClass153E00* owner;
-        FieldResourceRequestHandler* request;
-        s32 resource_key;
-        u8 phase;
-        u8 load_state;
-        u16 unk2a;
-        u8 skip_transition;
-        u8 unk2d[3];
-        FieldClass153EC0 removals;
-        s32 sounds[8];
-        u32 unk5c;
-        u8 ready;
-        u8 closed;
-        u8 unk62;
-        u8 unk63;
-        float transition_time;
-        u8 shown;
-        u8 unk69[3];
-        u32 unk6c;
-        u8 unk70;
-        u8 unk71[3];
-        float timer;
-        u32 unk78;
-        u32 unk7c;
-        u32 unk80;
-        u32 unk84;
-        u8 unk88;
-};
+static const u32 MENU_REPEAT_DELAY = 4;
 
 /**
  * @brief Select the resources for a menu.
@@ -113,46 +30,18 @@ class FieldMenuManager : public FieldListObject
  * @param argument Menu argument.
  * @return The menu's keyed resource, or -1 when it has none.
  */
-static inline s32 menu_resource_key(FieldClass153E00* const& owner, s32 menu, s32 argument)
+static inline s32 menu_resource_key(FieldMenuOwner* const& owner, s32 menu, s32 argument)
 {
-    return func_00261160(owner, menu, argument);
+    return owner->select_menu_resources(menu, argument);
 }
-
-/** Partial resident object reached through the menu runtime. */
-struct FieldMenuRuntimeObject
-{
-    u8 unk00[0x40];
-    u8 unk40;
-};
-
-/** Partial resident menu runtime. */
-struct FieldMenuRuntime
-{
-    u8 unk00[0xC];
-    FieldMenuRuntimeObject* unk0c;
-    FieldMenuManager* manager;
-};
-
-extern "C" FieldMenuRuntime* D_001B643C;
-
-/** Partial pad state with its button masks. */
-struct FieldMenuPad
-{
-    u8 unk00[0x14];
-    u32 unk14;
-    u8 unk18[0xC];
-    u32 pressed;
-    u8 unk28[4];
-    u32 repeat;
-};
 
 /**
  * @brief Return the pad state.
  * @return Pad state.
  */
-static inline FieldMenuPad* menu_pad()
+static inline const FieldInputState* menu_pad()
 {
-    return reinterpret_cast<FieldMenuPad*>(g_field_context_ref->context->input);
+    return g_field_context_ref->context->input;
 }
 
 /**
@@ -161,33 +50,47 @@ static inline FieldMenuPad* menu_pad()
  */
 static inline u16* menu_buttons()
 {
-    return reinterpret_cast<u16*>(g_field_context_ref->unk04);
+    return reinterpret_cast<u16*>(g_field_context_ref->settings_record);
 }
 
 /**
  * @brief Return the field object that owns the screen effects.
  * @return Field display object.
  */
-static inline FieldClass1516A0* field_display()
+static inline FieldDisplayScript* field_display()
 {
-    return reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+    return g_field_context_ref->context->script;
 }
 
-enum FieldMenuId
+/** Phases of FieldMenuManager::update. */
+enum FieldMenuPhase
 {
-    FIELD_MENU_1 = 1,
-    FIELD_MENU_EQUIP = 2,
-    FIELD_MENU_STATUS = 3,
-    FIELD_MENU_SKILL = 4,
-    FIELD_MENU_ITEM = 5,
-    FIELD_MENU_CONFIG = 6,
-    FIELD_MENU_7 = 7,
-    FIELD_MENU_TACTICS = 8,
-    FIELD_MENU_SHOP = 11,
-    FIELD_MENU_ITEM_CREATION = 12
+    MENU_PHASE_IDLE = 0,
+    MENU_PHASE_START = 1,
+    MENU_PHASE_START_2 = 2,
+    MENU_PHASE_WAIT_MENU = 3,
+    MENU_PHASE_LOAD = 4,
+    MENU_PHASE_RUN = 6,
+    MENU_PHASE_FADE_OUT = 7,
+    MENU_PHASE_RELEASE = 8,
+    MENU_PHASE_DONE = 9
 };
 
-FieldClass15B008::FieldClass15B008()
+/** Steps of field_advance_menu_load. */
+enum FieldMenuLoadState
+{
+    MENU_LOAD_IDLE = 0,
+    MENU_LOAD_REQUEST = 1,
+    MENU_LOAD_FADE_OUT = 2,
+    MENU_LOAD_RELEASE = 3,
+    MENU_LOAD_WAIT_RESOURCES = 4,
+    MENU_LOAD_LAUNCH = 5,
+    MENU_LOAD_FADE_IN = 6,
+    MENU_LOAD_WAIT_FADE_IN = 7,
+    MENU_LOAD_DONE = 8
+};
+
+FieldWindowMarkerList::FieldWindowMarkerList()
 {
     head = new (0) FieldListNode;
 
@@ -200,9 +103,9 @@ FieldClass15B008::FieldClass15B008()
     count = 0;
 }
 
-FieldClass15B008::~FieldClass15B008()
+FieldWindowMarkerList::~FieldWindowMarkerList()
 {
-    func_002CEDA0(this);
+    clear_markers();
 
     if (head != 0)
     {
@@ -213,11 +116,10 @@ FieldClass15B008::~FieldClass15B008()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CEDA0(FieldCountedList* list)
+void FieldCountedList::clear_markers()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -231,11 +133,11 @@ extern "C" void func_002CEDA0(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
-FieldClass15AFF8::FieldClass15AFF8()
+FieldWindowStepperList::FieldWindowStepperList()
 {
     head = new (0) FieldListNode;
 
@@ -248,9 +150,9 @@ FieldClass15AFF8::FieldClass15AFF8()
     count = 0;
 }
 
-FieldClass15AFF8::~FieldClass15AFF8()
+FieldWindowStepperList::~FieldWindowStepperList()
 {
-    func_002CEF20(this);
+    clear_steppers();
 
     if (head != 0)
     {
@@ -261,11 +163,10 @@ FieldClass15AFF8::~FieldClass15AFF8()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CEF20(FieldCountedList* list)
+void FieldCountedList::clear_steppers()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -279,19 +180,18 @@ extern "C" void func_002CEF20(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
 /**
  * @brief Remove the first value from the list.
- * @param list List to take from.
  * @param value Receives the removed value.
  * @return One when a value was removed, otherwise zero.
  */
-extern "C" s32 func_002CEFA0(FieldCountedList* list, void** value)
+s32 FieldCountedList::pop_stepper(void** value)
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node != 0)
     {
@@ -302,13 +202,13 @@ extern "C" s32 func_002CEFA0(FieldCountedList* list, void** value)
         return 0;
     }
 
-    list->head->next = node->next;
+    head->next = node->next;
     delete node;
-    list->count--;
+    count--;
     return 1;
 }
 
-FieldClass15AFE8::FieldClass15AFE8()
+FieldWindowGridList::FieldWindowGridList()
 {
     head = new (0) FieldListNode;
 
@@ -321,9 +221,9 @@ FieldClass15AFE8::FieldClass15AFE8()
     count = 0;
 }
 
-FieldClass15AFE8::~FieldClass15AFE8()
+FieldWindowGridList::~FieldWindowGridList()
 {
-    func_002CF110(this);
+    clear_grids();
 
     if (head != 0)
     {
@@ -334,11 +234,10 @@ FieldClass15AFE8::~FieldClass15AFE8()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CF110(FieldCountedList* list)
+void FieldCountedList::clear_grids()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -352,19 +251,18 @@ extern "C" void func_002CF110(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
 /**
  * @brief Remove the first value from the list.
- * @param list List to take from.
  * @param value Receives the removed value.
  * @return One when a value was removed, otherwise zero.
  */
-extern "C" s32 func_002CF190(FieldCountedList* list, void** value)
+s32 FieldCountedList::pop_grid(void** value)
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node != 0)
     {
@@ -375,13 +273,13 @@ extern "C" s32 func_002CF190(FieldCountedList* list, void** value)
         return 0;
     }
 
-    list->head->next = node->next;
+    head->next = node->next;
     delete node;
-    list->count--;
+    count--;
     return 1;
 }
 
-FieldClass15AFD8::FieldClass15AFD8()
+FieldWindowUnusedList2::FieldWindowUnusedList2()
 {
     head = new (0) FieldListNode;
 
@@ -394,9 +292,9 @@ FieldClass15AFD8::FieldClass15AFD8()
     count = 0;
 }
 
-FieldClass15AFD8::~FieldClass15AFD8()
+FieldWindowUnusedList2::~FieldWindowUnusedList2()
 {
-    func_002CF300(this);
+    clear_unused_list_2();
 
     if (head != 0)
     {
@@ -407,11 +305,10 @@ FieldClass15AFD8::~FieldClass15AFD8()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CF300(FieldCountedList* list)
+void FieldCountedList::clear_unused_list_2()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -425,11 +322,11 @@ extern "C" void func_002CF300(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
-FieldClass15AFC8::FieldClass15AFC8()
+FieldWindowImageList::FieldWindowImageList()
 {
     head = new (0) FieldListNode;
 
@@ -442,9 +339,9 @@ FieldClass15AFC8::FieldClass15AFC8()
     count = 0;
 }
 
-FieldClass15AFC8::~FieldClass15AFC8()
+FieldWindowImageList::~FieldWindowImageList()
 {
-    func_002CF480(this);
+    clear_images();
 
     if (head != 0)
     {
@@ -455,11 +352,10 @@ FieldClass15AFC8::~FieldClass15AFC8()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CF480(FieldCountedList* list)
+void FieldCountedList::clear_images()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -473,11 +369,11 @@ extern "C" void func_002CF480(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
-FieldClass15AFB8::FieldClass15AFB8()
+FieldWindowUnusedList1::FieldWindowUnusedList1()
 {
     head = new (0) FieldListNode;
 
@@ -490,9 +386,9 @@ FieldClass15AFB8::FieldClass15AFB8()
     count = 0;
 }
 
-FieldClass15AFB8::~FieldClass15AFB8()
+FieldWindowUnusedList1::~FieldWindowUnusedList1()
 {
-    func_002CF600(this);
+    clear_unused_list_1();
 
     if (head != 0)
     {
@@ -503,11 +399,10 @@ FieldClass15AFB8::~FieldClass15AFB8()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CF600(FieldCountedList* list)
+void FieldCountedList::clear_unused_list_1()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -521,11 +416,11 @@ extern "C" void func_002CF600(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
-FieldClass15AFA8::FieldClass15AFA8()
+FieldWindowLabelList::FieldWindowLabelList()
 {
     head = new (0) FieldListNode;
 
@@ -538,9 +433,9 @@ FieldClass15AFA8::FieldClass15AFA8()
     count = 0;
 }
 
-FieldClass15AFA8::~FieldClass15AFA8()
+FieldWindowLabelList::~FieldWindowLabelList()
 {
-    func_002CF780(this);
+    clear_labels();
 
     if (head != 0)
     {
@@ -551,11 +446,10 @@ FieldClass15AFA8::~FieldClass15AFA8()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CF780(FieldCountedList* list)
+void FieldCountedList::clear_labels()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -569,11 +463,11 @@ extern "C" void func_002CF780(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
-FieldClass15AF98::FieldClass15AF98()
+FieldWindowNumberList::FieldWindowNumberList()
 {
     head = new (0) FieldListNode;
 
@@ -586,9 +480,9 @@ FieldClass15AF98::FieldClass15AF98()
     count = 0;
 }
 
-FieldClass15AF98::~FieldClass15AF98()
+FieldWindowNumberList::~FieldWindowNumberList()
 {
-    func_002CF900(this);
+    clear_numbers();
 
     if (head != 0)
     {
@@ -599,11 +493,10 @@ FieldClass15AF98::~FieldClass15AF98()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CF900(FieldCountedList* list)
+void FieldCountedList::clear_numbers()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -617,11 +510,11 @@ extern "C" void func_002CF900(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
-FieldClass15AF88::FieldClass15AF88()
+FieldWindowTextList::FieldWindowTextList()
 {
     head = new (0) FieldListNode;
 
@@ -634,9 +527,9 @@ FieldClass15AF88::FieldClass15AF88()
     count = 0;
 }
 
-FieldClass15AF88::~FieldClass15AF88()
+FieldWindowTextList::~FieldWindowTextList()
 {
-    func_002CFA80(this);
+    clear_texts();
 
     if (head != 0)
     {
@@ -647,11 +540,10 @@ FieldClass15AF88::~FieldClass15AF88()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CFA80(FieldCountedList* list)
+void FieldCountedList::clear_texts()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -665,11 +557,11 @@ extern "C" void func_002CFA80(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
-FieldClass15AF78::FieldClass15AF78()
+FieldWindowScissorList::FieldWindowScissorList()
 {
     head = new (0) FieldListNode;
 
@@ -682,9 +574,9 @@ FieldClass15AF78::FieldClass15AF78()
     count = 0;
 }
 
-FieldClass15AF78::~FieldClass15AF78()
+FieldWindowScissorList::~FieldWindowScissorList()
 {
-    func_002CFC00(this);
+    clear_scissors();
 
     if (head != 0)
     {
@@ -695,11 +587,10 @@ FieldClass15AF78::~FieldClass15AF78()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CFC00(FieldCountedList* list)
+void FieldCountedList::clear_scissors()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -713,11 +604,11 @@ extern "C" void func_002CFC00(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
-FieldClass15AF68::FieldClass15AF68()
+FieldWindowPanelList::FieldWindowPanelList()
 {
     head = new (0) FieldListNode;
 
@@ -730,9 +621,9 @@ FieldClass15AF68::FieldClass15AF68()
     count = 0;
 }
 
-FieldClass15AF68::~FieldClass15AF68()
+FieldWindowPanelList::~FieldWindowPanelList()
 {
-    func_002CFD80(this);
+    clear_panels();
 
     if (head != 0)
     {
@@ -743,11 +634,10 @@ FieldClass15AF68::~FieldClass15AF68()
 
 /**
  * @brief Delete every node after the head node and reset the count.
- * @param list List to clear.
  */
-extern "C" void func_002CFD80(FieldCountedList* list)
+void FieldCountedList::clear_panels()
 {
-    FieldListNode* node = list->head->next;
+    FieldListNode* node = head->next;
 
     if (node == 0)
     {
@@ -761,20 +651,29 @@ extern "C" void func_002CFD80(FieldCountedList* list)
         node = next;
     }
 
-    list->head->next = 0;
-    list->count = 0;
+    head->next = 0;
+    count = 0;
 }
 
+/**
+ * @brief Report this object's list kind.
+ * @return Always 3.
+ */
 s32 FieldMenuManager::get_default_list_kind()
 {
     return 3;
 }
 
-void field_queue_window_removal(FieldWindowRemovalContext* context, FieldClass15AE70* window)
+/**
+ * @brief Queue a window to be removed from the active controller after the manager's next input step.
+ * @param manager Menu manager holding the pending removals.
+ * @param window Window to remove; null is ignored.
+ */
+void field_queue_window_removal(FieldMenuManager* manager, FieldMenuWindow* window)
 {
     if (window != 0)
     {
-        func_00264460(&context->pending_removals, window);
+        manager->removals.append_window(window);
     }
 }
 
@@ -788,24 +687,24 @@ static inline s32 play_menu_sound(FieldMenuManager* manager, s16 sound)
 {
     u32 index = sound;
 
-    if (sound < 0 || sound >= 8)
+    if (sound < 0 || sound >= MENU_SOUND_COUNT)
     {
         return 0;
     }
 
     if (manager->sounds[index] == -1)
     {
-        manager->sounds[index] = resident_sound_play(g_sound, index, 0, 0, 0x7F, 0x40, 0);
+        manager->sounds[index] = resident_sound_play(g_sound, index, 0, 0, RESIDENT_SOUND_VOLUME_FULL, RESIDENT_SOUND_PAN_CENTRE, 0);
     }
     else
     {
         if (static_cast<u8>(resident_sound_is_active(g_sound, manager->sounds[index])) == 1)
         {
-            manager->unk5c = static_cast<u8>(resident_sound_stop(g_sound, manager->sounds[index], 0));
+            manager->last_stop_result = static_cast<u8>(resident_sound_stop(g_sound, manager->sounds[index], 0));
             manager->sounds[index] = -1;
         }
 
-        manager->sounds[index] = resident_sound_play(g_sound, sound, 0, 0, 0x7F, 0x40, 0);
+        manager->sounds[index] = resident_sound_play(g_sound, sound, 0, 0, RESIDENT_SOUND_VOLUME_FULL, RESIDENT_SOUND_PAN_CENTRE, 0);
     }
 
     return 1;
@@ -817,69 +716,78 @@ static inline s32 play_menu_sound(FieldMenuManager* manager, s16 sound)
  * @param sound Sound slot.
  * @return One when the sound was started; zero for a slot out of range.
  */
-extern "C" s32 field_play_menu_sound(FieldMenuManager* manager, s16 sound)
+s32 field_play_menu_sound(FieldMenuManager* manager, s16 sound)
 {
     return play_menu_sound(manager, sound);
 }
 
-u8 FieldMenuManager::handle_input(FieldClass15AE70* window)
+/**
+ * @brief Pass the pad's buttons to the active window and play the sound for its result.
+ *
+ * Pressed configured buttons come first, then the auto-repeat of buttons 4 to 7 (every fourth frame), then Start,
+ * Select and the d-pad, then held buttons, and with nothing held the d-pad's auto-repeat. A button handler returns
+ * the sound to play: 1 to 3 play that sound slot, 4 plays MENU_SOUND_CURSOR.
+ * @param window Active window.
+ * @return One once the menu is running; zero for a null window or while loading.
+ */
+u8 FieldMenuManager::handle_input(FieldMenuWindow* window)
 {
     if (window == 0)
     {
         return 0;
     }
 
-    if (phase != 6)
+    if (phase != MENU_PHASE_RUN)
     {
         return 0;
     }
 
     u8 result = 0;
-    u32 pressed = menu_pad()->pressed;
-    u32 repeat = menu_pad()->repeat;
+    u32 pressed = menu_pad()->pressed[0];
+    u32 repeat = menu_pad()->repeated[0];
 
-    if (unk78 != 0)
+    if (repeat_delay_4 != 0)
     {
-        unk78--;
+        repeat_delay_4--;
     }
 
-    if (unk7c != 0)
+    if (repeat_delay_5 != 0)
     {
-        unk7c--;
+        repeat_delay_5--;
     }
 
-    if (unk80 != 0)
+    if (repeat_delay_6 != 0)
     {
-        unk80--;
+        repeat_delay_6--;
     }
 
-    if (unk84 != 0)
+    if (repeat_delay_7 != 0)
     {
-        unk84--;
+        repeat_delay_7--;
     }
 
     if (pressed & menu_buttons()[0])
     {
-        result = window->func_slotb0();
+        result = window->on_confirm();
     }
     else if (pressed & menu_buttons()[1])
     {
-        result = window->func_slotb4();
+        result = window->on_cancel();
     }
     else if (pressed & menu_buttons()[2])
     {
-        result = window->func_slotb8();
+        result = window->on_triangle();
     }
     else if (pressed & menu_buttons()[3])
     {
-        result = window->func_slotbc();
+        result = window->on_square();
     }
     else
     {
-        if ((repeat & menu_buttons()[4]) && unk78 == 0)
+        if ((repeat & menu_buttons()[4]) && repeat_delay_4 == 0)
         {
-            unk78 = 4;
-            result = window->func_slotd0();
+            repeat_delay_4 = MENU_REPEAT_DELAY;
+            result = window->on_l1_repeat();
 
             if (result != 0)
             {
@@ -887,10 +795,10 @@ u8 FieldMenuManager::handle_input(FieldClass15AE70* window)
             }
         }
 
-        if ((repeat & menu_buttons()[5]) && unk7c == 0)
+        if ((repeat & menu_buttons()[5]) && repeat_delay_5 == 0)
         {
-            unk7c = 4;
-            result = window->func_slotd4();
+            repeat_delay_5 = MENU_REPEAT_DELAY;
+            result = window->on_r1_repeat();
 
             if (result != 0)
             {
@@ -898,10 +806,10 @@ u8 FieldMenuManager::handle_input(FieldClass15AE70* window)
             }
         }
 
-        if ((repeat & menu_buttons()[6]) && unk80 == 0)
+        if ((repeat & menu_buttons()[6]) && repeat_delay_6 == 0)
         {
-            unk80 = 4;
-            result = window->func_slotd8();
+            repeat_delay_6 = MENU_REPEAT_DELAY;
+            result = window->on_l2_repeat();
 
             if (result != 0)
             {
@@ -909,10 +817,10 @@ u8 FieldMenuManager::handle_input(FieldClass15AE70* window)
             }
         }
 
-        if ((repeat & menu_buttons()[7]) && unk84 == 0)
+        if ((repeat & menu_buttons()[7]) && repeat_delay_7 == 0)
         {
-            unk84 = 4;
-            result = window->func_slotdc();
+            repeat_delay_7 = MENU_REPEAT_DELAY;
+            result = window->on_r2_repeat();
 
             if (result != 0)
             {
@@ -922,120 +830,120 @@ u8 FieldMenuManager::handle_input(FieldClass15AE70* window)
 
         if (pressed & menu_buttons()[4])
         {
-            result = window->func_slotc0();
+            result = window->on_l1();
         }
         else if (pressed & menu_buttons()[5])
         {
-            result = window->func_slotc4();
+            result = window->on_r1();
         }
         else if (pressed & menu_buttons()[6])
         {
-            result = window->func_slotc8();
+            result = window->on_l2();
         }
         else if (pressed & menu_buttons()[7])
         {
-            result = window->func_slotcc();
+            result = window->on_r2();
         }
-        else if (pressed & 8)
+        else if (pressed & PAD_START)
         {
-            window->func_slote0();
+            window->on_start();
         }
-        else if (pressed & 1)
+        else if (pressed & PAD_SELECT)
         {
-            window->func_slote4();
+            window->on_select();
         }
         else
         {
-            if (window->func_slote8())
+            if (window->uses_direction_presses())
             {
-                if (pressed & 0x10)
+                if (pressed & PAD_UP)
                 {
-                    window->func_slota0();
+                    window->on_up();
                     goto play;
                 }
 
-                if (pressed & 0x40)
+                if (pressed & PAD_DOWN)
                 {
-                    window->func_slota4();
+                    window->on_down();
                     goto play;
                 }
 
-                if (pressed & 0x80)
+                if (pressed & PAD_LEFT)
                 {
-                    window->func_slota8();
+                    window->on_left();
                     goto play;
                 }
 
-                if (pressed & 0x20)
+                if (pressed & PAD_RIGHT)
                 {
-                    window->func_slotac();
+                    window->on_right();
                     goto play;
                 }
             }
 
             u16* buttons = menu_buttons();
-            FieldMenuPad* pad = menu_pad();
+            const FieldInputState* pad = menu_pad();
 
-            if (buttons[0] & pad->unk14)
+            if (buttons[0] & pad->held[0])
             {
-                window->func_slot78();
+                window->on_confirm_held();
             }
-            else if (buttons[1] & pad->unk14)
+            else if (buttons[1] & pad->held[0])
             {
-                window->func_slot7c();
+                window->on_cancel_held();
             }
-            else if (buttons[2] & pad->unk14)
+            else if (buttons[2] & pad->held[0])
             {
-                window->func_slot80();
+                window->on_triangle_held();
             }
-            else if (buttons[3] & pad->unk14)
+            else if (buttons[3] & pad->held[0])
             {
-                window->func_slot84();
+                window->on_square_held();
             }
-            else if (buttons[4] & pad->unk14)
+            else if (buttons[4] & pad->held[0])
             {
-                window->func_slot88();
+                window->on_l1_held();
             }
-            else if (buttons[5] & pad->unk14)
+            else if (buttons[5] & pad->held[0])
             {
-                window->func_slot8c();
+                window->on_r1_held();
             }
-            else if (buttons[6] & pad->unk14)
+            else if (buttons[6] & pad->held[0])
             {
-                window->func_slot90();
+                window->on_l2_held();
             }
-            else if (buttons[7] & pad->unk14)
+            else if (buttons[7] & pad->held[0])
             {
-                window->func_slot94();
+                window->on_r2_held();
             }
-            else if (pad->unk14 & 8)
+            else if (pad->held[0] & PAD_START)
             {
-                window->func_slot98();
+                window->on_start_held();
             }
-            else if (pad->unk14 & 1)
+            else if (pad->held[0] & PAD_SELECT)
             {
-                window->func_slot9c();
+                window->on_select_held();
             }
             else
             {
-                if (menu_pad()->repeat & 0x10)
+                if (menu_pad()->repeated[0] & PAD_UP)
                 {
-                    window->func_slot68();
+                    window->on_up_repeat();
                 }
 
-                if (menu_pad()->repeat & 0x40)
+                if (menu_pad()->repeated[0] & PAD_DOWN)
                 {
-                    window->func_slot6c();
+                    window->on_down_repeat();
                 }
 
-                if (menu_pad()->repeat & 0x80)
+                if (menu_pad()->repeated[0] & PAD_LEFT)
                 {
-                    window->func_slot70();
+                    window->on_left_repeat();
                 }
 
-                if (menu_pad()->repeat & 0x20)
+                if (menu_pad()->repeated[0] & PAD_RIGHT)
                 {
-                    window->func_slot74();
+                    window->on_right_repeat();
                 }
             }
         }
@@ -1054,7 +962,7 @@ play:
             play_menu_sound(this, 3);
             break;
         case 4:
-            play_menu_sound(this, 0);
+            play_menu_sound(this, MENU_SOUND_CURSOR);
             break;
         case 0:
             break;
@@ -1072,94 +980,95 @@ play:
  * @param menu Menu to open.
  * @return True when the controller's record selection was created; false for an unknown menu.
  */
-extern "C" s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
+s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
 {
     u8 result = 0;
 
     switch (menu)
     {
-        case FIELD_MENU_1:
+        case FIELD_MENU_MAIN:
         {
-            FieldClass154AD0* controller = new (0) FieldClass154AD0;
-            g_update_list->append_node(static_cast<FieldClass153E30*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
-            manager->state = controller;
-            result = controller->func_00264110();
+            FieldMainMenu* controller = new (0) FieldMainMenu;
+            g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+            manager->controller = controller;
+            result = controller->setup();
             break;
         }
         case FIELD_MENU_ITEM:
         {
             ItemController* controller = new (0) ItemController;
-            g_update_list->append_node(static_cast<FieldClass153E30*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
-            manager->state = controller;
-            result = controller->func_00264110();
+            g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+            manager->controller = controller;
+            result = controller->setup();
             break;
         }
         case FIELD_MENU_EQUIP:
         {
             EquipController* controller = new (0) EquipController;
-            g_update_list->append_node(static_cast<FieldClass153E30*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
-            manager->state = controller;
-            result = controller->func_00264110();
+            g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+            manager->controller = controller;
+            result = controller->setup();
             break;
         }
         case FIELD_MENU_SKILL:
         {
             SkillController* controller = new (0) SkillController;
-            g_update_list->append_node(static_cast<FieldClass153E30*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
-            manager->state = controller;
-            result = controller->func_00264110();
+            g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+            manager->controller = controller;
+            result = controller->setup();
             break;
         }
         case FIELD_MENU_STATUS:
         {
             StatusResourceState* controller = new (0) StatusResourceState;
-            g_update_list->append_node(static_cast<FieldClass153E30*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
-            manager->state = controller;
-            result = controller->func_00264110();
+            g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+            manager->controller = controller;
+            result = controller->setup();
             break;
         }
         case FIELD_MENU_CONFIG:
         {
             ConfigController* controller = new (0) ConfigController;
-            g_update_list->append_node(static_cast<FieldClass153E30*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
-            manager->state = controller;
-            result = controller->func_00264110();
+            g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+            manager->controller = controller;
+            result = controller->setup();
             break;
         }
         case FIELD_MENU_TACTICS:
         {
             TacticsController* controller = new (0) TacticsController;
-            g_update_list->append_node(static_cast<FieldClass153E30*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
-            manager->state = controller;
-            result = controller->func_00264110();
+            g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+            manager->controller = controller;
+            result = controller->setup();
             break;
         }
-        case FIELD_MENU_7:
+        case FIELD_MENU_CARD:
         {
             CardMenuController* controller = new (0) CardMenuController;
-            g_update_list->append_node(static_cast<FieldClass153E30*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
-            manager->state = controller;
-            controller->func_00263CA0(manager->argument);
-            result = controller->func_00264110();
+            g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+            manager->controller = controller;
+            controller->set_menu_argument(manager->argument);
+            result = controller->setup();
             break;
         }
         case FIELD_MENU_SHOP:
         {
             ShopState* controller = new (0) ShopState;
-            g_update_list->append_node(static_cast<FieldClass153E30*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+            g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
             shop_set_id(controller, manager->argument);
-            manager->state = controller;
-            result = controller->func_00264110();
+            manager->controller = controller;
+            result = controller->setup();
             break;
         }
         case FIELD_MENU_ITEM_CREATION:
         {
             ItemCreationSelectedDisplayState* controller = new (0) ItemCreationSelectedDisplayState;
-            g_update_list->append_node(static_cast<FieldClass153E30*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
-            manager->state = controller;
-            result = controller->func_00264110();
+            g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+            manager->controller = controller;
+            result = controller->setup();
             break;
-        }    }
+        }
+    }
 
     return result != 0;
 }
@@ -1169,102 +1078,102 @@ extern "C" s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
  * @param manager Menu manager.
  * @return Load state after this step, or zero while waiting on resources or when the launch fails.
  */
-extern "C" u8 field_advance_menu_load(FieldMenuManager* manager)
+u8 field_advance_menu_load(FieldMenuManager* manager)
 {
     switch (manager->load_state)
     {
-        case 0:
+        case MENU_LOAD_IDLE:
             break;
-        case 1:
+        case MENU_LOAD_REQUEST:
             manager->ready = 0;
             manager->resource_key = menu_resource_key(manager->owner, manager->menu, manager->argument);
 
             if (manager->resource_key != -1)
             {
-                field_start_keyed_resource_request(manager->request, manager->resource_key, 1);
-                field_set_next_resource_request(manager->request, manager->owner->menu_resource_key, 0);
+                manager->request->start_keyed_resource_request(manager->resource_key, 1);
+                manager->request->set_next_resource_request(manager->owner->menu_resource_key, 0);
             }
             else
             {
-                field_start_keyed_resource_request(manager->request, manager->owner->menu_resource_key, 0);
+                manager->request->start_keyed_resource_request(manager->owner->menu_resource_key, 0);
             }
 
             if (manager->skip_transition != 0)
             {
                 manager->skip_transition = 0;
-                manager->load_state = 5;
+                manager->load_state = MENU_LOAD_LAUNCH;
                 manager->transition_time = 4.0f;
             }
             else
             {
-                func_0020F230(field_display(), 0, 0, 0x80000000, 0, 0, 0, 10.0f, 0.0f, 0.0f);
-                FieldScreenTransition* transition;
-                (transition = field_display()->effects.transition)->depth = D_001B6694;
-                transition->unkf0 = 10;
-                manager->load_state = 2;
+                start_screen_transition(field_display(), 0, 0, 0x80000000, 0, 0, 0, 10.0f, 0.0f, 0.0f);
+                FieldColorTransition* transition;
+                (transition = field_display()->effects.transition)->depth = g_screen_overlay_depth;
+                transition->draw_bucket_default = 10;
+                manager->load_state = MENU_LOAD_FADE_OUT;
                 manager->transition_time = 4.0f;
             }
 
             break;
-        case 2:
-            if ((u8)func_0022A160(field_display()->effects.transition) == 0)
+        case MENU_LOAD_FADE_OUT:
+            if ((u8)is_transition_running(field_display()->effects.transition) == 0)
             {
-                manager->load_state = 3;
+                manager->load_state = MENU_LOAD_RELEASE;
             }
 
             break;
-        case 3:
-            if (manager->state != 0)
+        case MENU_LOAD_RELEASE:
+            if (manager->controller != 0)
             {
-                func_00264010(manager->state);
-                manager->state->func_slot5c();
-                manager->state = 0;
+                manager->controller->release_children();
+                manager->controller->destroy_menu();
+                manager->controller = 0;
             }
 
             manager->ready = 0;
 
             if (manager->resource_key != -1)
             {
-                manager->load_state = 4;
+                manager->load_state = MENU_LOAD_WAIT_RESOURCES;
             }
             else
             {
-                manager->load_state = 5;
+                manager->load_state = MENU_LOAD_LAUNCH;
             }
 
             break;
-        case 4:
-            if (manager->request->unk1e == 0)
+        case MENU_LOAD_WAIT_RESOURCES:
+            if (manager->request->overlay_ready == 0)
             {
                 return 0;
             }
 
-            manager->load_state = 5;
-        case 5:
+            manager->load_state = MENU_LOAD_LAUNCH;
+        case MENU_LOAD_LAUNCH:
         {
-            FieldClass153E00* owner = manager->owner;
+            FieldMenuOwner* owner = manager->owner;
 
-            if (owner->unk3c->unk09 == 0)
+            if (owner->menu_display->menu_display_ready == 0)
             {
                 return 0;
             }
 
-            if (owner->unk2e == 0)
+            if (owner->field_hidden == 0)
             {
                 return 0;
             }
 
-            if (manager->request->unk20 == 0)
+            if (manager->request->overlay_was_ready == 0)
             {
                 return 0;
             }
 
-            if (manager->request->unk1c == 0)
+            if (manager->request->request_completed == 0)
             {
                 return 0;
             }
 
-            manager->request->unk28 = manager->menu;
+            manager->request->menu = manager->menu;
 
             bool launched = field_launch_menu(manager, manager->menu);
 
@@ -1274,35 +1183,22 @@ extern "C" u8 field_advance_menu_load(FieldMenuManager* manager)
             }
 
             manager->request->deliver_completed_request();
-            manager->load_state = 6;
+            manager->load_state = MENU_LOAD_FADE_IN;
         }
-        case 6:
+        case MENU_LOAD_FADE_IN:
         {
-            func_0020F230(field_display(), 0, 0x80000000, 0, 0, 0, 0, manager->transition_time, 0.0f, 0.0f);
-            FieldScreenTransition* transition = field_display()->effects.transition;
-            s32 depth = D_001B6694;
-            FieldTransitionRect rect;
-            rect.bounds[0] = 0;
-            rect.bounds[1] = 0;
-            rect.bounds[2] = 768;
-            rect.bounds[3] = 448;
-            const s32* source = rect.bounds;
-
-            for (s32 i = 0; i < 4; i++)
-            {
-                transition->rect.bounds[i] = source[i];
-            }
-
-            transition->depth = depth;
-            transition->unkf0 = 10;
-            manager->load_state = 7;
+            start_screen_transition(field_display(), 0, 0x80000000, 0, 0, 0, 0, manager->transition_time, 0.0f, 0.0f);
+            FieldColorTransition* transition = field_display()->effects.transition;
+            transition->set_area(LibScreenRect(0, 0, 768, 448), g_screen_overlay_depth);
+            transition->draw_bucket_default = 10;
+            manager->load_state = MENU_LOAD_WAIT_FADE_IN;
             manager->timer = 0.0f;
         }
-        case 7:
-            if ((u8)func_0022A160(field_display()->effects.transition) == 0)
+        case MENU_LOAD_WAIT_FADE_IN:
+            if ((u8)is_transition_running(field_display()->effects.transition) == 0)
             {
-                manager->load_state = 8;
-                static_cast<FieldClass15AE70*>(manager->state->func_00261150())->func_slot24(0);
+                manager->load_state = MENU_LOAD_DONE;
+                static_cast<FieldMenuWindow*>(manager->controller->get_focus_window())->set_input_locked(0);
             }
 
             if (!(manager->timer < 2.0f))
@@ -1320,83 +1216,84 @@ extern "C" u8 field_advance_menu_load(FieldMenuManager* manager)
     return manager->load_state;
 }
 
+/** @brief Load the requested menu, poll the active controller for the next menu or a close request, flush deferred window removals and fade out on close. */
 void FieldMenuManager::update()
 {
     switch (phase)
     {
-        case 0:
+        case MENU_PHASE_IDLE:
             break;
-        case 1:
-            phase = 2;
+        case MENU_PHASE_START:
+            phase = MENU_PHASE_START_2;
             break;
-        case 2:
-            phase = 3;
+        case MENU_PHASE_START_2:
+            phase = MENU_PHASE_WAIT_MENU;
             break;
-        case 3:
-            if (menu == 0)
+        case MENU_PHASE_WAIT_MENU:
+            if (menu == FIELD_MENU_NONE)
             {
                 break;
             }
 
-            phase = 4;
-            load_state = 1;
-        case 4:
-            if (field_advance_menu_load(this) != 8)
+            phase = MENU_PHASE_LOAD;
+            load_state = MENU_LOAD_REQUEST;
+        case MENU_PHASE_LOAD:
+            if (field_advance_menu_load(this) != MENU_LOAD_DONE)
             {
                 break;
             }
 
-            phase = 6;
-        case 6:
+            phase = MENU_PHASE_RUN;
+        case MENU_PHASE_RUN:
         {
-            if (state == 0)
+            if (controller == 0)
             {
                 break;
             }
 
-            FieldClass15AE70* window = static_cast<FieldClass15AE70*>(state->func_00261150());
-            u8 next = window->func_slot30();
+            FieldMenuWindow* window = static_cast<FieldMenuWindow*>(controller->get_focus_window());
+            u8 next = window->get_next_menu();
 
             if (next != 0)
             {
                 switch (next & 0xFF)
                 {
-                    case 0xFF:
-                        phase = 7;
+                    case FIELD_MENU_CLOSE:
+                        phase = MENU_PHASE_FADE_OUT;
                         break;
                     default:
                         menu = next;
 
-                        if (window->func_slot38() != 0x80)
+                        if (window->get_menu_argument() != FIELD_MENU_KEEP_ARGUMENT)
                         {
-                            argument = window->func_slot38();
+                            argument = window->get_menu_argument();
                         }
 
-                        phase = 4;
-                        load_state = 1;
+                        phase = MENU_PHASE_LOAD;
+                        load_state = MENU_LOAD_REQUEST;
                         break;
                 }
 
                 return;
             }
 
-            state->func_00263E90();
+            controller->update_windows();
 
             if (ready == 0)
             {
                 break;
             }
 
-            FieldClass153270* child = state->unk30;
+            FieldCursorParker* child = controller->cursor_parker;
 
             if (child != 0)
             {
                 switch (child->state)
                 {
-                    case 1:
+                    case CURSOR_PARKER_PARK:
                         return;
-                    case 2:
-                        child->state = 3;
+                    case CURSOR_PARKER_PARKED:
+                        child->state = CURSOR_PARKER_READY;
                         break;
                 }
             }
@@ -1407,12 +1304,12 @@ void FieldMenuManager::update()
             {
                 void* value = 0;
 
-                while (func_00264650(&removals, &value))
+                while (removals.pop_window(&value))
                 {
-                    state->remove_child(value);
+                    controller->remove_child(value);
                 }
 
-                func_00264580(&removals);
+                removals.clear_windows();
             }
 
             if (shown == 0)
@@ -1422,106 +1319,116 @@ void FieldMenuManager::update()
 
             break;
         }
-        case 7:
+        case MENU_PHASE_FADE_OUT:
         {
-            func_0020F230(field_display(), 0, 0, 0x80000000, 0, 0, 0, 10.0f, 0.0f, 0.0f);
-            FieldScreenTransition* transition;
-            (transition = field_display()->effects.transition)->depth = D_001B6694;
-            transition->unkf0 = 10;
-            phase = 8;
+            start_screen_transition(field_display(), 0, 0, 0x80000000, 0, 0, 0, 10.0f, 0.0f, 0.0f);
+            FieldColorTransition* transition;
+            (transition = field_display()->effects.transition)->depth = g_screen_overlay_depth;
+            transition->draw_bucket_default = 10;
+            phase = MENU_PHASE_RELEASE;
             break;
         }
-        case 8:
-            if ((u8)func_0022A160(field_display()->effects.transition) != 0)
+        case MENU_PHASE_RELEASE:
+            if ((u8)is_transition_running(field_display()->effects.transition) != 0)
             {
                 break;
             }
 
-            if (state != 0)
+            if (controller != 0)
             {
-                FieldClass15AE70* window = static_cast<FieldClass15AE70*>(state->func_00261150());
+                FieldMenuWindow* window = static_cast<FieldMenuWindow*>(controller->get_focus_window());
 
-                if (window->func_slot38() == 0x40)
+                if (window->get_menu_argument() == FIELD_MENU_CLOSE_WITHOUT_FADE)
                 {
-                    D_001B643C->unk0c->unk40 = 1;
+                    g_menu_runtime->owner->closed_without_fade = 1;
                 }
 
-                func_00264010(state);
-                state->func_slot5c();
-                state = 0;
+                controller->release_children();
+                controller->destroy_menu();
+                controller = 0;
             }
 
             closed = 1;
-            phase = 9;
+            phase = MENU_PHASE_DONE;
             break;
-        case 9:
+        case MENU_PHASE_DONE:
             break;
     }
 }
 
-s32 func_002D1440(FieldMenuManager* object, s32 value, u32 flags)
+/**
+ * @brief Set the menu the manager loads and its argument; FIELD_MENU_NO_SAVE clears the manager's can_save.
+ * @param manager Menu manager.
+ * @param menu FieldMenuId to load.
+ * @param argument Menu argument.
+ * @return Always 1.
+ */
+s32 field_select_menu(FieldMenuManager* manager, s32 menu, u32 argument)
 {
-    object->menu = value;
+    manager->menu = menu;
 
-    if (flags != 0)
+    if (argument != 0)
     {
-        object->argument = flags;
+        manager->argument = argument;
     }
     else
     {
-        object->argument = 0;
+        manager->argument = 0;
     }
 
-    if (((u16)flags) & 8)
+    if (((u16)argument) & FIELD_MENU_NO_SAVE)
     {
-        object->unk88 = 0;
+        manager->can_save = 0;
     }
     else
     {
-        object->unk88 = 1;
+        manager->can_save = 1;
     }
 
     return 1;
 }
 
-void FieldMenuManager::func_001DD7B0()
+/** @brief Detach the manager and add it to the resident release queue. */
+void FieldMenuManager::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
+/** @brief Destroy the manager. */
 FieldMenuManager::~FieldMenuManager()
 {
 }
 
+/** @brief Start waiting for a menu, with no sounds playing and the argument kept. */
 FieldMenuManager::FieldMenuManager()
 {
-    state = 0;
+    controller = 0;
     resource_key = 0;
     menu = 0;
-    argument = 0x80;
+    argument = FIELD_MENU_KEEP_ARGUMENT;
     owner = 0;
     request = 0;
-    unk80 = 0;
-    unk84 = 0;
-    phase = 3;
-    load_state = 0;
-    unk2a = 0;
+    repeat_delay_6 = 0;
+    repeat_delay_7 = 0;
+    phase = MENU_PHASE_WAIT_MENU;
+    load_state = MENU_LOAD_IDLE;
+    selected_command = 0;
     skip_transition = 0;
-    memset_guess(sounds, 0, sizeof(sounds));
-    unk5c = 0;
+    memset(sounds, 0, sizeof(sounds));
+    last_stop_result = 0;
     ready = 0;
-    unk62 = 0;
+    selected_character = 0;
     closed = 0;
     shown = 0;
     transition_time = 0.0f;
     unk6c = 0;
     unk70 = 0;
     timer = 0.0f;
-    unk88 = 0;
-    unk78 = 0;
-    // unk80 and unk84 are cleared twice in the original.
-    unk80 = 0;
-    unk7c = 0;
-    unk84 = 0;
+    can_save = 0;
+    repeat_delay_4 = 0;
+    // repeat_delay_6 and repeat_delay_7 are cleared twice in the original.
+    repeat_delay_6 = 0;
+    repeat_delay_5 = 0;
+    repeat_delay_7 = 0;
 }

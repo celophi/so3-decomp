@@ -2,7 +2,7 @@
 #include "overlays/3253-00/text_00202DB0.h"
 #include "types.h"
 
-extern "C" void func_4EABF0(void* object);
+void func_4EABF0(void* object);
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00202DB0", func_00202DB0);
 
@@ -122,7 +122,7 @@ struct FieldByteFlagState12E
 };
 
 /** Store one in the receiver's flag byte. */
-extern "C" void func_00210130(void* receiver)
+void func_00210130(void* receiver)
 {
     FieldByteFlagState12E* object = (FieldByteFlagState12E*)receiver;
     object->unk12E = 1;

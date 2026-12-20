@@ -57,23 +57,22 @@ void LibImageRegistry::update()
 
 /**
  * @brief Remove a resource from the registry, keeping the rest in order.
- * @param registry Registry to search.
  * @param resource Resource to remove; nothing happens when it isn't registered.
  */
-void func_004D0260(LibImageRegistry* registry, LibRenderResource* resource)
+void LibImageRegistry::func_004D0260(LibRenderResource* resource)
 {
-    for (s32 i = 0; i < registry->count; i++)
+    for (s32 i = 0; i < count; i++)
     {
-        if (resource == registry->entries[i])
+        if (resource == entries[i])
         {
-            s32 last = registry->count - 1;
+            s32 last = count - 1;
 
             for (; i < last; i++)
             {
-                registry->entries[i] = registry->entries[i + 1];
+                entries[i] = entries[i + 1];
             }
 
-            registry->count--;
+            count--;
             return;
         }
     }
@@ -81,18 +80,17 @@ void func_004D0260(LibImageRegistry* registry, LibRenderResource* resource)
 
 /**
  * @brief Append a resource to the registry.
- * @param registry Registry to fill.
  * @param resource Resource to add.
  * @return One, or zero when the registry is full.
  */
-s32 func_004D02E0(LibImageRegistry* registry, LibRenderResource* resource)
+s32 LibImageRegistry::func_004D02E0(LibRenderResource* resource)
 {
-    if (registry->count >= registry->capacity)
+    if (count >= capacity)
     {
         return 0;
     }
 
-    registry->entries[registry->count++] = resource;
+    entries[count++] = resource;
     return 1;
 }
 

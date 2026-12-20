@@ -8,7 +8,7 @@
  * @param second Aligned second point.
  * @param third Aligned third point.
  * @param plane Aligned destination.
- * @see vsqrt and vdiv in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0023E2F0 in 1067-00.
+ * @see vsqrt and vdiv in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); triangle_plane in 1067-00.
  */
 static inline void vu0_triangle_plane(const void* first, const void* second, const void* third, void* plane)
 {

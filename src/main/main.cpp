@@ -237,7 +237,7 @@ int main(int argc, char** argv)
         delete buffer;
     }
 
-    free_guess(modules);
+    free(modules);
     resident_debug_initialize();
     resident_archive_start_hard_disk(resident_get_archive(&g_system));
     sceSifInitRpc(0);
@@ -259,7 +259,7 @@ int main(int argc, char** argv)
     resident_sync_gs_path(resident_system_get_input(&g_system), 0, 0);
 
     blank = new (0) u8[0x40000];
-    memset_guess(blank, 0, 0x40000);
+    memset(blank, 0, 0x40000);
 
     for (s32 k = 0; k < 16; k++)
     {
@@ -424,7 +424,7 @@ void operator delete(void* memory) throw()
         }
         else
         {
-            free_guess(memory);
+            free(memory);
         }
     }
 }
@@ -446,7 +446,7 @@ void operator delete[](void* memory) throw()
         }
         else
         {
-            free_guess(memory);
+            free(memory);
         }
     }
 }
@@ -480,7 +480,7 @@ u32 resident_prime_heap(void)
 {
     u32 stack = (u32)_stack_size + 0x1000;
     u32 size = RESIDENT_MEMORY_END - ((u32)_end + stack + 0x1000);
-    free_guess(malloc_guess(size - 0x10));
+    free(malloc(size - 0x10));
     return size - 0x10;
 }
 

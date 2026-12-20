@@ -5,11 +5,10 @@
 #include "overlays/lib/save_data.h"
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/selection_widgets.h"
+#include "overlays/lib/panel.h"
 
-#ifdef __cplusplus
-class FieldClass15BA90;
-class ItemCreationClass1746A0;
-class LibCameraContext;
+class LibScissorWidget;
+class LibDisplay;
 class LibContainer;
 class LibDrawBuffer;
 class LibListObject;
@@ -18,24 +17,15 @@ class LibMoviePlayer;
 struct LibPanel;
 struct LibTextWidget;
 struct ResidentHeap;
-#else
-typedef struct FieldClass15BA90 FieldClass15BA90;
-typedef struct ItemCreationClass1746A0 ItemCreationClass1746A0;
-typedef struct LibCameraContext LibCameraContext;
-typedef struct LibContainer LibContainer;
-typedef struct LibDrawBuffer LibDrawBuffer;
-typedef struct LibListObject LibListObject;
-typedef struct LibModel LibModel;
-typedef struct LibMoviePlayer LibMoviePlayer;
-typedef struct LibPanel LibPanel;
-typedef struct LibTextWidget LibTextWidget;
-typedef struct ResidentHeap ResidentHeap;
-#endif
 
-#ifdef __cplusplus
+enum
+{
+    FIELD_CREDITS_LINE_COUNT = 200,
+    FIELD_CREDITS_MODEL_COUNT = 10
+};
 
 /** One line's fade: alpha, time left, fade time, drift, home position and step. */
-typedef struct FieldLineFade15BA70
+typedef struct FieldCreditsLineFade
 {
     float alpha;
     float time;
@@ -44,49 +34,44 @@ typedef struct FieldLineFade15BA70
     float x;
     float y;
     s32 step;
-} FieldLineFade15BA70;
+} FieldCreditsLineFade;
 
 /**
  * @brief Initialize the settings record to its default values.
  * @param settings Settings record to initialize.
  */
-extern "C" void func_002BE0A0(struct LibDrawSettings* settings);
+void reset_draw_settings(struct LibDrawSettings* settings);
 
 /**
- * @brief Attach the panel and allocate the transform's packet.
- * @param object Transform to set up.
- * @param panel Owning panel.
- * @return 1 when the packet was allocated, else 0.
+ * Field object with vtable D_15BA10 in main data: it checks both memory cards for saves, then runs the script's
+ * prompt packets and opens the menu the answer asks for.
  */
-extern "C" s32 func_002F99F0(FieldClass15BA90* object, LibPanel* panel);
-
-/** Partial Field object with vtable D_15BA10 in main data and an owned child at offset 0x14. */
-
-class FieldClass15BA10 : public FieldListObject
+class FieldSavePrompt : public FieldListObject
 {
 public:
-    /** @brief Clear the child and the state byte, and script variable 0. */
-    FieldClass15BA10();
+    /** @brief Clear the card task and the step, and script variable 0. */
+    FieldSavePrompt();
 
-    virtual ~FieldClass15BA10();
+    virtual ~FieldSavePrompt();
 
-    /** @brief Detach and delete the child, then delete this object. */
-    virtual void func_001DD7B0();
+    /** @brief Detach and release the card task, then delete this object. */
+    virtual void release();
 
+    /** @brief Run the memory card check, then the script packets chosen by the script's answer variable. */
     virtual void update();
 
-    FieldListObject* unk14;
-    s8 unk18;
+    FieldListObject* card_task;
+    s8 step;
 };
 
-/** Partial FieldListObject subclass with vtable D_15BA30 in main data. */
-class FieldClass15BA30 : public FieldListObject
+/** Credits scene switch with vtable D_15BA30 in main data: hides the field, runs FieldCredits, then restores the field. */
+class FieldCreditsScene : public FieldListObject
 {
 public:
-    /** @brief Clear the child and the state, clear script variable 0 and set context flag 0xDD bit 0. */
-    FieldClass15BA30();
+    /** @brief Clear the credits object and the step, clear script variable 0 and mark the credits active. */
+    FieldCreditsScene();
 
-    virtual ~FieldClass15BA30();
+    virtual ~FieldCreditsScene();
 
     /**
      * @brief Report this object's default list kind.
@@ -94,24 +79,25 @@ public:
      */
     virtual s32 get_default_list_kind();
 
+    /** @brief Step through the scene switch: hide the field, run the FieldCredits object, then restore the field. */
     virtual void update();
 
-    LibListObject* unk14;
-    s8 unk18;
+    LibListObject* credits;
+    s8 step;
 };
 
 /** Field image with vtable D_15BA50 in main data: a textured quad drawn through its own draw buffer and model. */
-class FieldClass15BA50 : public FieldListObject
+class FieldImageQuad : public FieldListObject
 {
 public:
     /** @brief Start with no draw buffer or model, uncentred. */
-    inline FieldClass15BA50();
+    inline FieldImageQuad();
 
-    /** @brief Destroy the object. */
-    virtual ~FieldClass15BA50();
+    /** @brief Destroy the model. */
+    virtual ~FieldImageQuad();
 
-    /** @brief Detach this object, delete the child when present, then delete this object. */
-    virtual void func_001DD7B0();
+    /** @brief Detach this object, destroy its model and delete this object. */
+    virtual void release();
 
     /**
      * @brief Build the image's quad from a rectangle of its texture and queue the model for drawing.
@@ -141,13 +127,13 @@ public:
     u8 has_palette;
 };
 
-/** Field object with vtable D_15BA70 in main data, created by FieldClass15BA30 with the display context. */
-class FieldClass15BA70 : public LibListObject
+/** Field object with vtable D_15BA70 in main data, created by FieldCreditsScene with the display context. */
+class FieldCredits : public LibListObject
 {
 public:
-    FieldClass15BA70(LibCameraContext* display);
+    FieldCredits(LibDisplay* display);
 
-    virtual ~FieldClass15BA70();
+    virtual ~FieldCredits();
 
     virtual void update();
 
@@ -163,7 +149,7 @@ public:
      */
     s32 claim_line()
     {
-        for (s32 i = 0; i < 200; i++)
+        for (s32 i = 0; i < FIELD_CREDITS_LINE_COUNT; i++)
         {
             if (lines[i] == 0)
             {
@@ -181,7 +167,7 @@ public:
      */
     s32 claim_model()
     {
-        for (s32 i = 0; i < 10; i++)
+        for (s32 i = 0; i < FIELD_CREDITS_MODEL_COUNT; i++)
         {
             if (models[i] == 0)
             {
@@ -199,88 +185,95 @@ public:
      */
     void add_raised_line(s32 key, u8 small);
 
-    LibContainer* unk14;
-    LibContainer* unk18;
-    LibContainer* unk1c;
-    LibContainer* unk20;
-    LibTextWidget* lines[200];
-    ItemCreationClass1746A0* unk344;
-    ItemCreationClass1746A0* unk348;
-    FieldClass15BA50* models[10];
-    LibClipRegion* unk374[10];
-    LibClipRegion* unk39c[10];
+    /**
+     * @brief Add a credits model from the credits texture below the screen, with a shadow copy for the music credits, and
+     * clip it to the scrolling area unless the screen is widescreen.
+     * @param model Index of the model's rectangle in the credits texture.
+     * @param scale Model scale.
+     */
+    void add_credits_model(s32 model, float scale);
+
+    /**
+     * @brief Add a two-line credits title, with the music version's words beside it.
+     * @param key Message key of the first line; the second follows it, the music version's words are key + 2 on.
+     * @param tinted Nonzero to add the word after the second line.
+     */
+    void add_title(s32 key, s32 tinted);
+
+    /**
+     * @brief Add a credits heading line: an optional small line before it, and an optional third word after it.
+     * @param key Message key of the heading; the music variant's words follow it.
+     * @param small Nonzero to add the small line before the heading.
+     * @param tinted Nonzero to add the word after the heading.
+     */
+    void add_heading(s32 key, s32 small, s32 tinted);
+
+    /**
+     * @brief Add one name of a credits row, fading in after a delay.
+     * @param key Message key of the name; the music version's words are key + 2 and key + 3.
+     * @param column Column of this name in its row.
+     * @param count Names in the row.
+     * @param delay Time before the name fades in.
+     * @param style 0 for the name alone, 1 or 2 to add the word before it, 2 shifted half a column.
+     */
+    void add_name(s32 key, s32 column, s32 count, float delay, s32 style);
+
+    /**
+     * @brief Run the credits script until it waits or ends.
+     * @return True once the script has ended.
+     */
+    bool run_script();
+
+    /**
+     * @brief Measure a credits script: sum its pauses, fixed gaps and model heights, then work out the scroll rate.
+     * @param command Script of float words, each command followed by its operands.
+     * @param duration Time the scroll should take.
+     * @return Scroll rate.
+     */
+    float measure_script(const float* command, float duration);
+
+    LibContainer* area_container;
+    LibContainer* line_container;
+    LibContainer* music_line_container;
+    LibContainer* area_back_container;
+    LibTextWidget* lines[FIELD_CREDITS_LINE_COUNT];
+    LibScissorWidget* area_clip_widget;
+    LibScissorWidget* clip_restore_widget;
+    FieldImageQuad* models[FIELD_CREDITS_MODEL_COUNT];
+    LibClipRegion* area_clips[FIELD_CREDITS_MODEL_COUNT];
+    LibClipRegion* screen_clips[FIELD_CREDITS_MODEL_COUNT];
     ResidentHeap* movie_heap;
     LibMoviePlayer* movie;
-    FieldLineFade15BA70 fades[200];
-    float line_y[200];
-    float model_y[10];
-    float unk1cf4;
+    FieldCreditsLineFade fades[FIELD_CREDITS_LINE_COUNT];
+    float line_y[FIELD_CREDITS_LINE_COUNT];
+    float model_y[FIELD_CREDITS_MODEL_COUNT];
+    float time_left;
     s32 state;
-    u8 unk1cfc;
+    u8 music_version;
     u8 unk1cfd[3];
     LibSystemSettings* settings;
-    LibCameraContext* display;
-    ResidentResourceHeader* unk1d08;
-    u8* unk1d0c;
-    u8* unk1d10;
-    const float* unk1d14;
-    s32 unk1d18;
-    s32 unk1d1c;
-    float unk1d20;
-    float unk1d24;
-    float unk1d28;
-    float unk1d2c;
-    float unk1d30;
-    float unk1d34;
-    u8 unk1d38;
+    LibDisplay* display;
+    ResidentResourceHeader* resource;
+    u8* text_buffer;
+    u8* texture_buffer;
+    const float* script;
+    s32 message_slot;
+    s32 start_delay;
+    float wait;
+    float pause_rate;
+    float zoom;
+    float x_scale;
+    float base_scale;
+    float center_x;
+    u8 widescreen;
     u8 unk1d39[3];
-    float unk1d3c;
+    float scroll_rate;
     float speed;
-    u8 unk1d44;
-    u8 unk1d45;
-    u8 unk1d46;
+    u8 finished;
+    u8 double_step;
+    u8 stepped;
     u8 unk1d47;
     s32 unk1d48;
 };
-
-/** A lib panel's transform: draws the panel's packet on VIF1 and destroys itself once the panel lets go. */
-class FieldClass15BA90 : public LibTransformOwner, public DmaSubmission
-{
-public:
-    FieldClass15BA90();
-
-    /** @brief Free the packet buffer. */
-    virtual ~FieldClass15BA90();
-
-    /** @brief Destroy the transform once the panel has let go of it. */
-    virtual void update();
-
-    /** @brief Queue the object's DMA submission. */
-    virtual void render();
-
-    /** @brief Draw in bucket 2. */
-    virtual void set_default_draw_bucket();
-
-    virtual void build_packet(const void* matrix, void* context);
-
-    /**
-     * @brief Finish the object's packet.
-     * @param channel DMA channel; unused.
-     */
-    virtual void complete_dma(u32 channel);
-
-    /**
-     * @brief Send the packet to channel 1 (VIF1) in normal mode.
-     * @param channel DMA channel; unused.
-     */
-    virtual void submit_dma(u32 channel);
-
-    FieldClass1525F0* packet;
-    u32 quadwords;
-    LibPanel* panel;
-    u8 pending;
-    u8 unka1[0xF];
-};
-#endif
 
 #endif

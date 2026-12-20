@@ -6,269 +6,124 @@
 #include "sdk/main/libc_guess_0013CD50.h"
 #include "overlays/1067-00/map_shapes.h"
 
-#ifdef __cplusplus
-class FieldClass1533E0;
-class FieldClass153400;
-struct FieldObject24B490;
-struct FieldObject24B4C0;
-struct FieldShapeOwner18;
+class FieldLightingTask;
+class FieldNamedActor;
+struct FieldSceneHolder;
+struct FieldSceneNodeHeader;
+struct FieldShapeDescriptor;
 struct FieldVec4A;
 struct FieldVec4B;
-struct ResidentContext08;
-struct ResidentContextObject38;
-#else
-typedef struct FieldClass1533E0 FieldClass1533E0;
-typedef struct FieldClass153400 FieldClass153400;
-typedef struct FieldObject24B490 FieldObject24B490;
-typedef struct FieldObject24B4C0 FieldObject24B4C0;
-typedef struct FieldShapeOwner18 FieldShapeOwner18;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct FieldVec4B FieldVec4B;
-typedef struct ResidentContext08 ResidentContext08;
-typedef struct ResidentContextObject38 ResidentContextObject38;
-#endif
 
-/** Partial object receiving a byte flag at offset 0x3C and a signed count at offset 0xFC. */
-typedef struct FieldCountTarget
+/** Setting bits a script gives a named actor when it binds it to a scene entry. */
+enum
 {
-    u8 unk00[0x3C];
-    u8 unk3c;
-    u8 unk3d[0xBF];
-    s32 unkfc;
-} FieldCountTarget;
+    NAMED_ACTOR_NO_NEIGHBOUR_WAKE = 0x1,
+    NAMED_ACTOR_START_AWAKE = 0x2,
+    NAMED_ACTOR_SETTING_4 = 0x4,
+    NAMED_ACTOR_UNPICKABLE = 0x8,
+    NAMED_ACTOR_START_HELD = 0x10,
+    NAMED_ACTOR_TAKES_BOMB = 0x20,
+    NAMED_ACTOR_ALT_HIT_SOUNDS = 0x40,
+    NAMED_ACTOR_HAS_BREAK_FLAG = 0x80,
+    NAMED_ACTOR_IGNORE_MAP_SHAPES = 0x100,
+    NAMED_ACTOR_DROPS_ITEM = 0x200,
+    NAMED_ACTOR_FADE_ON_BREAK = 0x400,
+    NAMED_ACTOR_TAKES_HAMMER = 0x800
+};
 
-/** Partial receiver holding an optional FieldCountTarget at offset 0x34. */
-typedef struct FieldCountOwner34
+enum
 {
-    u8 unk00[0x34];
-    FieldCountTarget* unk34;
-} FieldCountOwner34;
+    NAMED_ACTOR_LINK_COUNT = 24
+};
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/** Partial object passed to func_00249880, with a target at offset 0x80 and state flags at offset 0x590. */
-typedef struct FieldObject24B6B0
+/** Stages of a named actor breaking apart. */
+enum
 {
-    u8 unk00[0x80];
-    void* target;
-    u32 unk84;
-    s32 value;
-    u8 unk8c[0x504];
-    u8 unk590_0 : 1;
-    u8 unk590_1 : 1;
-    u8 unk590_2 : 1;
-    u8 unk590_3 : 1;
-    u8 unk590_4_7 : 4;
-} FieldObject24B6B0;
-#ifdef __cplusplus
-}
-#endif
-
-/** Partial receiver with state bits at 0x4B5-0x4B6 and a mask at 0x4C0. */
-typedef struct FieldStateCB100
-{
-    u8 unk00[0x4B5];
-    u8 unk4b5_0 : 1;
-    u8 unk4b5_1 : 1;
-    u8 unk4b5_2 : 1;
-    u8 unk4b5_3 : 1;
-    u8 unk4b5_4 : 1;
-    u8 unk4b5_5 : 1;
-    u8 unk4b5_6 : 1;
-    u8 unk4b5_7 : 1;
-    u8 unk4b6_0 : 1;
-    u8 unk4b6_1 : 1;
-    u8 unk4b6_2 : 1;
-    u8 unk4b6_3_7 : 5;
-    u8 unk4b7[9];
-    u32 mask;
-} FieldStateCB100;
-#ifdef __cplusplus
+    NAMED_ACTOR_INTACT = 0,
+    NAMED_ACTOR_BREAKING = 4,
+    NAMED_ACTOR_BREAK_RECORDED = 5,
+    NAMED_ACTOR_BROKEN = 6,
+    NAMED_ACTOR_EXPIRING = 7
+};
 
 /**
- * @brief Set state bits 0 and 1, enter mode 4 and start the 70-frame motion.
- * @param actor Actor to update.
+ * @brief Test one of the script's packed runtime flags.
+ * @param object Field script.
+ * @param key Flag number; only its low halfword is used.
+ * @return Nonzero when the flag is set.
  */
-extern "C" void func_0024A8C0(FieldClass153400* actor);
+s32 test_script_flag(FieldScript* script, s32 key);
 
 /**
- * @brief Get the actor's bounding sphere in world space.
- * @param actor Actor to measure.
- * @return Sphere centre, with the radius in w.
- */
-extern "C" FieldVec4B func_0024BFE0(FieldClass153400* actor);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Store a count and set the byte flag in the optional target at offset 0x34.
- * @param object Receiver holding the target.
- * @param count Signed count stored at the target's offset 0xFC.
- */
-void func_001EB690(FieldCountOwner34* object, s32 count);
-
-/**
- * @brief Allocate a transform attachment and append it to the receiver's list.
- * @param object Receiver containing the attachment list.
- * @param shape Shape descriptor supplying the transform receiver.
- */
-void func_0020D4C0(struct FieldClass151640* object, struct FieldShapeOwner18* shape);
-
-/**
- * @brief Test the resident state for a key.
- * @param object Resident state receiver.
- * @param key Key tested after conversion to a halfword.
- * @return Nonzero when the key is set.
- */
-s32 func_00217600(ResidentContextObject38* object, s32 key);
-
-/**
- * @brief Process the receiver when it has a target and an active resident entry.
- * @param object Receiver to process.
- * @param value Value passed to the field helper.
- */
-void func_00249880(FieldObject24B6B0* object, const void* value);
-
-/**
- * @brief Add one entry when the resident entry owner exists.
- * @param object Calling object; unused here.
- * @param value Value passed to the entry lookup.
- * @param strength Float setting for the new entry.
- */
-void func_0024A030(void* object, void* value, float strength);
-
-/**
- * @brief Return the current field context's attached object at offset 8.
+ * @brief Get the field context's loader.
  * @param ref Holder of the current field context.
- * @return The pointer held at context offset 8.
+ * @return The loader.
  */
-ResidentContext08* func_0024B4B0(ResidentContextRef* ref);
+FieldLoader* field_context_loader(ResidentContextRef* ref);
 
 /**
- * @brief Read the linked pointer at receiver offset 0x7C.
- * @param object Receiver containing the pointer.
- * @return The linked pointer.
+ * @brief Get a field object's scene.
+ * @param object Field object.
+ * @return Its scene.
  */
-void* func_0024B490(const FieldObject24B490* object);
+void* field_object_scene(const FieldSceneHolder* object);
 
 /**
- * @brief Read the pointer at offset 0xDC of a resident context.
- * @param context Context containing the pointer.
- * @return The context pointer at offset 0xDC.
+ * @brief Get the loader's current field object.
+ * @param context Loader.
+ * @return The current field object.
  */
-void* func_0024B4A0(const ResidentContext08* context);
+void* loader_current_object(const FieldLoader* context);
 
 /**
- * @brief Read the receiver's halfword at offset 0x6C.
- * @param object Receiver containing the halfword.
- * @return The unsigned halfword value.
+ * @brief Get a scene node's type.
+ * @param object Scene node.
+ * @return Its type; models are 0x100.
  */
-s32 func_0024B4C0(const FieldObject24B4C0* object);
+s32 scene_node_type(const FieldSceneNodeHeader* object);
 
 /**
- * @brief Find the first scene node of type 0x100 at or below a node, depth first.
+ * @brief Find the first scene model node at or below a node, depth first.
  * @param object Unused; passed down the search.
  * @param node Node to start from.
  * @return The node found, or null.
  */
-void* func_0024B240(void* object, void* node);
+void* find_first_model_node(void* object, void* node);
 
-/**
- * @brief Update the receiver value and notify its target when present.
- * @param object Receiver to update.
- * @param value New value, or -1 to keep the current value.
- */
-void func_0024B6B0(FieldObject24B6B0* object, s32 value);
 
-/**
- * @brief Handle the receiver's target.
- * @param object Receiver whose value is used by the handler.
- * @param target Target to handle.
- */
-void func_0024B4D0(FieldObject24B6B0* object, void* target);
-
-/**
- * @brief Claim up to count grid cells at a position and give each a random grey colour, the strength and a random
- * scale.
- * @param owner Owner of the grid.
- * @param position Position of the cells.
- * @param count Cells to claim.
- * @param strength Value stored on each claimed cell.
- */
-void func_0027EB80(FieldClass154E20* owner, const LibVector4* position, s32 count, float strength);
-
-/**
- * @brief Drop one reference and release the attached object when none remain.
- * @param object Holder of the attached object and its reference count.
- */
-void func_0027E520(FieldHeldObject20* object);
-
-/**
- * @brief Take a reference on the shared image object, creating and registering it on the first one.
- * @param object Holder of the image object and its reference count.
- */
-void func_0027E580(FieldHeldObject20* object);
-
-/**
- * @brief Apply selected state-bit updates and remember the mask.
- * @param object Receiver to update.
- * @param mask Bits selecting which state fields to update.
- */
-void func_002CB100(FieldStateCB100* object, u32 mask);
-#ifdef __cplusplus
-}
-#endif
-
-extern "C" void* D_001B6454;
-#ifdef __cplusplus
-
-/** Record group the current field object keeps at offset 0xA8; its records start at offset 0x30. */
-struct FieldNameGroup24BE00
-{
-    u8 unk00[2];
-    s16 count;
-    u8 unk04[4];
-    const u8* names;
-};
-
-/** Named actor base with vtable 0x15AC40. */
-class FieldClass15AC40 : public FieldClass153330
+/** Rigid body bound by name to a scene entry, with vtable 0x15AC40. */
+class FieldNamedActorBase : public FieldRigidBody
 {
 public:
-    /** @brief Set type bit 0x10000 and clear the name. */
-    FieldClass15AC40()
+    /** @brief Mark the type as a named actor and clear the name. */
+    FieldNamedActorBase()
     {
-        unk4d5 = 0;
-        unk78 |= 0x10000;
-        memset_guess(unk4c4, 0, sizeof(unk4c4));
+        hit_sound_count = 0;
+        type_flags |= FIELD_TYPE_NAMED_ACTOR_BASE;
+        memset(name, 0, sizeof(name));
     }
 
-    virtual ~FieldClass15AC40();
+    virtual ~FieldNamedActorBase();
 
     /**
-     * @brief Find the record whose name matches the actor's name.
-     * @param group_ptr Pointer to the record group.
-     * @return Matching record, or null when none matches.
+     * @brief Find the shape whose name matches the actor's name.
+     * @param group_ptr Pointer to the shape tree.
+     * @return Matching shape, or null when none matches.
      */
-    FieldNameRecord24BE00* find_name_record(FieldNameGroup24BE00** group_ptr)
+    FieldShapeDescriptor* find_name_record(FieldShapeAttributes** group_ptr)
     {
-        FieldNameRecord24BE00* entry;
-        FieldNameGroup24BE00* group = *group_ptr;
-        entry = (FieldNameRecord24BE00*)((u8*)group + 0x30);
+        FieldShapeDescriptor* entry;
+        FieldShapeAttributes* group = *group_ptr;
+        entry = reinterpret_cast<FieldShapeDescriptor*>(group + 1);
         char buffer[17];
 
-        for (s32 index = 0; index < group->count; index++, entry++)
+        for (s32 index = 0; index < group->prefix.shape_count; index++, entry++)
         {
-            const char* source = (const char*)(group->names + entry->name_index * 0x14 + 4);
-            strncpy_guess(buffer, source, 16);
+            const char* source = group->prefix.entries[entry->entry_index].name.text;
+            strncpy(buffer, source, 16);
             buffer[16] = 0;
 
-            if (strcmp(buffer, unk4c4) == 0)
+            if (strcmp(buffer, name) == 0)
             {
                 return entry;
             }
@@ -278,19 +133,38 @@ public:
     }
 
     /**
-     * @brief Handle a hit with the given vector.
-     * @param position Hit position.
-     * @param vector Hit vector.
+     * @brief Play the hit sound for an impact.
+     * @param position Impact point.
+     * @param impulse Impact impulse.
      */
-    virtual void func_0023D390(const FieldVec4A* position, const FieldVec4A* vector);
+    virtual void on_impact(const FieldVec4A* position, const FieldVec4A* impulse);
 
-    u32 unk4c0;
-    char unk4c4[17];
-    s8 unk4d5;
+    /**
+     * @brief Queue a placed hit sound for an impact of at least 50000, while fewer than four are playing; the sound
+     *        and volume rise with the strength, and NAMED_ACTOR_TAKES_BOMB adds a second sound.
+     * @param position Impact point.
+     * @param strength Impact strength.
+     */
+    void play_hit_sound(const FieldVec4A* position, float strength);
+
+    /**
+     * @brief Store the named actor settings and set the body state bits they ask for.
+     * @param mask Settings, NAMED_ACTOR_ bits.
+     */
+    void apply_settings(u32 mask);
+
+    u32 settings;
+    char name[17];
+    s8 hit_sound_count;
 };
 
-/** Named actor with vtable 0x153400 and an update-list helper at offset 0x588. */
-class FieldClass153400 : public FieldClass15AC40
+/**
+ * @brief Named rigid body that the Disintegration Hammer or Bomb can break, with vtable 0x153400.
+ *
+ * Breaking flashes the actor, records its break flag, runs its break script, then lifts it out of sight; it can
+ * also expire a while after it first moves. It can be held up by other named actors until they all break.
+ */
+class FieldNamedActor : public FieldNamedActorBase
 {
 public:
     /**
@@ -307,93 +181,136 @@ public:
     static void operator delete(void* object);
 
     /** @brief Initialize the actor and its named resource state. */
-    FieldClass153400();
+    FieldNamedActor();
 
     /** @brief Release the named resource state and inherited actor. */
-    virtual ~FieldClass153400();
+    virtual ~FieldNamedActor();
 
     /** @brief Run the base update, then the actor's blink, countdown, motion and attachment state. */
     virtual void update();
 
-    /** @brief When active, run the base motion update, or with state bit 0 or 1 set, aim offset 0x190 back at the origin. */
-    virtual void func_001DE3D0();
+    /** @brief When active, run the base motion update, or while breaking, cancel the displacement. */
+    virtual void step_motion();
 
-    /** @brief Run the base handler while state bits 0 and 1 are clear. */
-    virtual void func_00227CC0();
+    /** @brief Run the base handler unless the actor is breaking or broken. */
+    virtual void resolve_collisions();
 
-    /** @brief Run the base handler while state bits 0 and 1 are clear. */
-    virtual void func_001DE3C0();
+    /** @brief Run the base handler unless the actor is breaking or broken. */
+    virtual void step_physics();
 
-    /** @brief Run the base handler, then clear the motion state. */
-    virtual void func_00228DD0();
-
-    /**
-     * @brief Unless state bit 2 at offset 0x591 is set, take the source's position and direction; run the base
-     * handler and refresh the shape, then save the position and direction once.
-     * @param arg0 Source object.
-     * @param arg1 Passed to the base handler.
-     * @param arg2 Passed to the base handler.
-     * @param value Passed to the base handler.
-     */
-    virtual void func_002485B0(void* arg0, void* arg1, void* arg2, float value);
+    /** @brief Run the base handler, then clear the break, blink and fade state. */
+    virtual void stop_motion();
 
     /**
-     * @brief Unless bit 4 at offset 0x4B5 is set, start a context effect for a long enough vector, then run the base handler.
-     * @param position Hit position, passed to the base handler.
-     * @param vector Hit vector.
+     * @brief Take the transform owner's position and rotation until the initial pose is saved; run the base handler,
+     * add the shapes to the current object's shape channel, then save the initial pose once.
+     * @param transform_owner Transform owner.
+     * @param root Root shape owner.
+     * @param shape_data Shape data.
+     * @param body_friction Friction other bodies meet against this one.
      */
-    virtual void func_0023D390(const FieldVec4A* position, const FieldVec4A* vector);
+    virtual void bind_source(void* transform_owner, void* root, void* shape_data, float body_friction);
 
     /**
-     * @brief Play the hit sound for a vector at a position, unless the sound is already playing.
-     * @param position Sound position.
-     * @param vector Hit vector; its length picks the sound parameters.
-     * @param id Sound ID.
+     * @brief Out of the water, shake the camera for a hard enough impact, then run the base handler.
+     * @param position Impact point, passed to the base handler.
+     * @param impulse Impact impulse.
      */
-    virtual void func_0023D3A0(const FieldVec4A* position, const FieldVec4A* vector, u32 id);
+    virtual void on_impact(const FieldVec4A* position, const FieldVec4A* impulse);
+
+    /**
+     * @brief Burst sparks, then play a sound placed at the point unless one with that ID is already playing.
+     * @param position Impact point.
+     * @param impulse Impact impulse; its length picks the pitch and volume.
+     * @param sound_id Sound ID.
+     */
+    virtual void on_splash(const FieldVec4A* position, const FieldVec4A* impulse, u32 sound_id);
+
+    /**
+     * @brief Start grey particle cells where the actor entered the water, when the particle effect exists.
+     * @param position Point the actor entered the water.
+     * @param level Strength of the cells.
+     */
+    virtual void on_water_entry(const FieldVec4A* position, float level);
+
+    /**
+     * @brief Set or clear the asleep flag, running the wake script when the actor wakes.
+     * @param value New flag value.
+     */
+    virtual void set_asleep(u8 value);
+
+    /** @brief Run the actor's wake script, when it has one. */
+    void run_wake_script();
+
+    /**
+     * @brief Store a new blend mode and apply it down the model tree.
+     * @param arg Blend mode, or -1 to keep the current one.
+     */
+    virtual void apply_blend_mode(void* arg);
+
+    /**
+     * @brief Set the base colour factor of every model in a scene entry tree.
+     * @param target Scene entry handle to start from.
+     * @param color_factor Colour factor to set.
+     */
+    void set_base_color_factor(void* target, const void* color_factor);
+
+    /**
+     * @brief Set the base colour factor of the actor's models while the current field object is loaded.
+     * @param color_factor Colour factor to set.
+     */
+    void set_models_color_factor(const void* color_factor);
+
+    /**
+     * @brief Give every model in a scene entry tree the actor's blend mode and colour; the SBLOCK, SHADOW and PBDEL
+     *        models get the inverse colour.
+     * @param target Scene entry handle to start from.
+     */
+    void apply_model_colors(void* target);
 
     /**
      * @brief While the current field object is fading in, bind the named scene entry, reset the motion and run the
      * base handler.
      * @return Zero when there is no current object or it is not fading in, otherwise one.
      */
-    virtual s32 func_00205140();
+    virtual s32 reload();
 
     /**
-     * @brief Run the base reset, then clear the motion flag and state and detach the update-list helper.
+     * @brief Run the base unload, then clear the breaking bit and unk58c and detach the lighting task.
      * @param value Release mode; the release ring passes zero.
      */
-    virtual void func_00204E40(s32 value);
+    virtual void unload(s32 value);
 
-    /** @brief With bit 2 at offset 0x4B5 set, release the attached objects, or run the base handler when none. */
-    virtual void func_00247940();
+    /** @brief When it wakes neighbours, wake the linked actors instead, or run the base handler when it has none. */
+    virtual void wake_nearby_bodies();
 
     /**
-     * @brief Reset the actor's flags, motion and attachments, or with flag 0x80 only re-check its held item.
-     * @param flag Nonzero first clears the command list at offset 0xC4.
+     * @brief Put the actor back as it started: pose, settings, colour, shape bytes, lighting and model flags. An actor
+     *        with a break flag is only lifted away again when that flag is set.
+     * @param clear_commands Nonzero first clears the command list.
      */
-    virtual void func_0023DE90(s32 flag);
+    virtual void reset_to_initial_pose(s32 clear_commands);
 
     /**
-     * @brief Set or clear draw flag 0 on a model entry and its children, following state bit 0 at offset 0x591.
+     * @brief Set or clear draw flag 0 on the PBDEL models of an entry tree, following the awake draw flag.
      * @param target Scene entry handle to start from.
      */
-    void func_00249600(void* target);
+    void set_model_draw_flag(void* target);
 
     /**
-     * @brief Restart the motion from the current position.
-     * @param duration Motion duration.
-     * @param scale Scale the motion ends at.
-     * @param target Target value at offset 0x568.
+     * @brief Fade the actor's colour from its current one.
+     * @param duration Fade time.
+     * @param target_color Colour the fade ends at.
+     * @param end_blend_mode Blend mode set when the fade ends, or -1 to keep the current one.
      */
-    void restart_motion(float duration, const FieldVec4A& scale, s32 target)
+    void start_color_fade(float duration, const FieldVec4A& target_color, s32 end_blend_mode)
     {
-        unk590_2 = 1;
-        unk560 = 0.0f;
-        unk564 = duration;
-        unk4e0 = unk50;
-        unk4f0 = scale;
-        unk568 = target;
+        fading = 1;
+        fade_time = 0.0f;
+        fade_duration = duration;
+        fade_start_color = color;
+        fade_target_color = target_color;
+        fade_end_blend_mode = end_blend_mode;
     }
 
     /**
@@ -402,19 +319,22 @@ public:
      */
     FieldVec4A* get_position()
     {
-        return reinterpret_cast<FieldVec4A*>(unk44c + 0x14);
+        return reinterpret_cast<FieldVec4A*>(&world_centre);
     }
 
-    /** @brief Unless flag 0x400 is set, start a grid effect at the position; with flag 0x200, use up one counted item. */
-    void func_00249960();
+    /**
+     * @brief Finish breaking: unless it fades, start the break effect at the actor; a NAMED_ACTOR_DROPS_ITEM actor
+     *        also drops an item while the item counter is on and has items left.
+     */
+    void finish_breaking();
 
     /**
-     * @brief Restart the motion from the current position.
-     * @param duration Motion duration.
-     * @param scale Scale the motion ends at.
-     * @param target Target value at offset 0x568.
+     * @brief Fade the actor's colour from its current one.
+     * @param duration Fade time.
+     * @param target_color Colour the fade ends at.
+     * @param end_blend_mode Blend mode set when the fade ends, or -1 to keep the current one.
      */
-    void func_0024A3C0(float duration, const FieldVec4A& scale, s32 target);
+    void start_color_fade_copy(float duration, const FieldVec4A& target_color, s32 end_blend_mode);
 
     /**
      * @brief Hide or restore draw flag 1 on a model entry and its children.
@@ -422,59 +342,88 @@ public:
      * @param restore Nonzero restores the flag saved in state bit 5; zero saves the first model's flag and clears it.
      * @param saved Whether the flag was saved already.
      */
-    void func_00249B90(void* target, s32 restore, bool saved);
+    void set_model_hidden(void* target, s32 restore, bool saved);
 
     /**
-     * @brief Bind a named resident object and its settings.
-     * @param name Object name.
-     * @param first First scalar setting.
-     * @param mask Setting mask.
-     * @param duration Duration setting.
+     * @brief Bind the actor to the current object's scene entry with the given name, taking its pose, and store
+     *        its settings.
+     * @param name Scene entry name.
+     * @param body_friction Friction other bodies meet against this one.
+     * @param settings NAMED_ACTOR_ bits; NAMED_ACTOR_DROPS_ITEM is added when the current object asks for it.
+     * @param lifetime Time the actor lasts once it first moves, or negative for no limit.
      * @return One when found, zero otherwise.
      */
-    s32 func_0024BE00(const char* name, float first, u32 mask, float duration);
+    s32 bind_scene_entry(const char* name, float body_friction, u32 settings, float lifetime);
 
-    /** @brief Replace the update-list helper with a fresh one and clear state bit 4. */
-    void func_00249D40();
+    /** @brief Start a fresh lighting task that turns the lighting off. */
+    void turn_lighting_off();
 
-    /** @brief Unless flag 0x400 is set, replace the update-list helper with a fresh one and set state bit 4. */
-    void func_00249E90();
+    /** @brief Unless the actor fades when it breaks, start a fresh lighting task that turns the lighting on. */
+    void turn_lighting_on();
 
-    FieldVec4B unk4e0;
-    FieldVec4A unk4f0;
-    void* unk500[0x18];
-    float unk560;
-    float unk564;
-    s32 unk568;
-    float unk56c;
-    float unk570;
-    float unk574;
-    float unk578;
-    u32 unk57c;
-    u32 unk580;
-    s32 unk584;
-    FieldClass1533E0* unk588;
+    /**
+     * @brief Start the break fade: a bright flash with the break sound, or for NAMED_ACTOR_FADE_ON_BREAK a fade out.
+     * @param duration Fade time.
+     */
+    void start_break_fade(float duration);
+
+    /**
+     * @brief Start breaking the actor: flash it, record the break after 20 frames and lift it away after 40.
+     */
+    void start_breaking();
+
+    /**
+     * @brief Run reset_to_initial_pose, keeping the actor broken only when asked and its break flag is set.
+     * @param keep_broken Bit 0 keeps a recorded break.
+     */
+    void reset_keeping_break(u8 keep_broken);
+
+    /**
+     * @brief Get the actor's bounding sphere in world space.
+     * @return Sphere centre, with the radius in w.
+     */
+    FieldVec4B world_bounding_sphere();
+
+    FieldVec4B fade_start_color;
+    FieldVec4A fade_target_color;
+    void* linked_actors[NAMED_ACTOR_LINK_COUNT];
+    float fade_time;
+    float fade_duration;
+    s32 fade_end_blend_mode;
+    float blink_time;
+    float break_timer;
+    float lifetime;
+    float initial_lifetime;
+    u32 break_script;
+    u32 wake_script;
+    s32 break_flag;
+    FieldLightingTask* lighting_task;
     u8 unk58c;
-    u8 unk58d;
-    s8 unk58e;
-    s8 unk58f;
-    u8 unk590_0 : 1;
-    u8 unk590_1 : 1;
-    u8 unk590_2 : 1;
-    u8 unk590_3 : 1;
-    u8 unk590_4 : 1;
-    u8 unk590_5 : 1;
-    u8 unk590_6 : 1;
-    u8 unk590_7 : 1;
-    u8 unk591_0 : 1;
-    u8 unk591_1 : 1;
-    u8 unk591_2 : 1;
+    u8 break_stage;
+    s8 saved_shape_mask_0;
+    s8 saved_shape_mask_1;
+    u8 breaking : 1;
+    u8 broken : 1;
+    u8 fading : 1;
+    u8 blinking : 1;
+    u8 lighting_on : 1;
+    u8 saved_model_flag : 1;
+    u8 model_flag_cleared : 1;
+    u8 held_by_linked_actors : 1;
+    u8 awake_draw_flag : 1;
+    u8 lifetime_running : 1;
+    u8 initial_pose_saved : 1;
     u8 unk591_3_7 : 5;
-    u8 unk592;
+    u8 saved_mesh_flag;
 };
 
-/** Update-list helper that FieldClass153400 keeps at offset 0x588, with vtable 0x1533E0. */
-class FieldClass1533E0 : public FieldListObject
+/**
+ * @brief One-frame task that turns the lighting of a FieldNamedActor's models on or off, with vtable 0x1533E0.
+ *
+ * Turning it on marks each model's light mask and clears its mesh flag bit 0, saving it in the owner; turning it off
+ * restores both.
+ */
+class FieldLightingTask : public FieldListObject
 {
 public:
     /**
@@ -490,29 +439,29 @@ public:
      */
     static void operator delete(void* object);
 
-    /** @brief Clear state bits 1 and 2. */
-    FieldClass1533E0()
+    /** @brief Start with nothing saved and not cancelled. */
+    FieldLightingTask()
     {
-        unk24_1 = 0;
-        unk24_2 = 0;
+        flag_saved = 0;
+        cancelled = 0;
     }
 
     /**
-     * @brief Bind the helper to its owner.
+     * @brief Bind the task to its owner.
      * @param owner Owning actor.
-     * @param flag Value for state bit 0.
-     * @param target Object handed to the pending check.
-     * @param state Owner state byte.
+     * @param enable Nonzero turns the lighting on.
+     * @param root Scene entry handle of the model tree.
+     * @param saved_flag Owner byte that keeps the first model's mesh flag.
      */
-    void attach(FieldClass153400* owner, u8 flag, void* target, u8* state)
+    void attach(FieldNamedActor* owner, u8 enable, void* root, u8* saved_flag)
     {
-        unk1c = owner;
-        unk24_0 = flag;
-        unk18 = target;
-        unk20 = state;
+        actor = owner;
+        this->enable = enable;
+        this->root = root;
+        this->saved_flag = saved_flag;
     }
 
-    virtual ~FieldClass1533E0();
+    virtual ~FieldLightingTask();
 
     /**
      * @brief Report the list kind used when registration requests the default.
@@ -521,26 +470,25 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Detach and queue the object for release. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
-    /** @brief Run the pending check once, clear the owner's link and release the object. */
+    /** @brief Unless cancelled or the field is suspended, apply the lighting once, then unlink from the owner and release. */
     virtual void update();
 
     /**
-     * @brief Mark or unmark a model entry and its children, following state bit 0.
+     * @brief Turn the lighting on or off for the models of an entry tree, skipping SBLOCK, SHADOW and PBDEL models.
      * @param target Scene entry handle to start from.
      */
-    void func_00249290(void* target);
+    void apply_lighting(void* target);
 
     u32 unk14;
-    void* unk18;
-    FieldClass153400* unk1c;
-    u8* unk20;
-    u8 unk24_0 : 1;
-    u8 unk24_1 : 1;
-    u8 unk24_2 : 1;
+    void* root;
+    FieldNamedActor* actor;
+    u8* saved_flag;
+    u8 enable : 1;
+    u8 flag_saved : 1;
+    u8 cancelled : 1;
     u8 unk24_3_7 : 5;
 };
-#endif
 
 #endif

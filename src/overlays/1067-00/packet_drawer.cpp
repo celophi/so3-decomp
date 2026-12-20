@@ -6,18 +6,18 @@
  * @brief Report the transform kind.
  * @return Fourteen.
  */
-s32 FieldClass1599E0::get_default_list_kind()
+s32 FieldPacketDrawerTransform::get_default_list_kind()
 {
     return 14;
 }
 
 /** @brief Leave the default update state unchanged. */
-void FieldClass1599E0::render()
+void FieldPacketDrawerTransform::render()
 {
 }
 
 /** @brief Queue the receiver for release. */
-void FieldClass1599E0::destroy()
+void FieldPacketDrawerTransform::destroy()
 {
     resident_enqueue_object(g_resident_release_queues, this);
 }
@@ -28,7 +28,7 @@ void FieldClass1599E0::destroy()
  * @param second Second state value.
  * @param third Third state value.
  */
-void FieldClass1599E0::func_0044B100(bool first, bool second, bool third)
+void FieldPacketDrawerTransform::update_and_draw(bool first, bool second, bool third)
 {
 }
 
@@ -36,11 +36,11 @@ void FieldClass1599E0::func_0044B100(bool first, bool second, bool third)
  * @brief Run the default DMA completion hook.
  * @param value Notification value.
  */
-void FieldClass1599E0::on_packet_complete(u32 value)
+void FieldPacketDrawerTransform::on_packet_complete(u32 value)
 {
 }
 
-// TODO: This destructor inlines LibCallbackTransform's but not LibClass172000's, and other units keep
+// TODO: This destructor inlines LibCallbackTransform's but not LibSecondPassTransform's, and other units keep
 // LibCallbackTransform's out of line, so it's only inline here, with the depth held to one level.
 inline LibCallbackTransform::~LibCallbackTransform()
 {
@@ -50,13 +50,13 @@ inline LibCallbackTransform::~LibCallbackTransform()
 #pragma inline_depth(1)
 
 /** @brief Destroy the transform and notification bases. */
-FieldClass1599E0::~FieldClass1599E0()
+FieldPacketDrawerTransform::~FieldPacketDrawerTransform()
 {
 }
 #pragma pop
 
 /** @brief Construct the transform with its words cleared. */
-FieldClass1599E0::FieldClass1599E0()
+FieldPacketDrawerTransform::FieldPacketDrawerTransform()
 {
     unkb0 = unkb4 = unkb8 = 0;
     unkb4 = 0;
@@ -68,16 +68,16 @@ FieldClass1599E0::FieldClass1599E0()
  * @param size Packet size in quadwords.
  * @return One when the packet was allocated, otherwise zero.
  */
-s32 FieldClass159A70::func_002BC370(s32 size)
+s32 FieldPacketBuilder::allocate_packet(s32 size)
 {
     if (size < 0)
     {
         return 0;
     }
 
-    unk08 = new (0) FieldClass1525F0(size);
+    gs_packet = new (0) FieldGsPacket(size);
 
-    if (!unk08)
+    if (!gs_packet)
     {
         return 0;
     }
@@ -85,31 +85,39 @@ s32 FieldClass159A70::func_002BC370(s32 size)
     return 1;
 }
 
-FieldClass159A70::~FieldClass159A70()
+/** @brief Release the packet. */
+FieldPacketBuilder::~FieldPacketBuilder()
 {
-    if (unk08 != 0)
+    if (gs_packet != 0)
     {
-        delete unk08;
-        unk08 = 0;
+        delete gs_packet;
+        gs_packet = 0;
     }
 }
 
-FieldClass159A70::FieldClass159A70()
+/** @brief Start with no packet, a 96.0 width and a 5.0 height. */
+FieldPacketBuilder::FieldPacketBuilder()
 {
-    unk00 = 0;
-    unk1c = 0;
-    unk20 = 0;
-    unk24 = 0;
-    unk28 = 0;
+    draw_depth = 0;
+    screen_left = 0;
+    screen_top = 0;
+    screen_right = 0;
+    screen_bottom = 0;
     unk18 = 0;
     unk16 = 0;
     unk14 = 0;
-    unk04 = 0;
-    unk08 = 0;
-    unk0c = 96.0f;
-    unk10 = 5.0f;
+    parent_container = 0;
+    gs_packet = 0;
+    bar_width = 96.0f;
+    bar_height = 5.0f;
 }
 
-void FieldClass159A70::func_002BC4F0(u32 first, u32 depth, float value)
+/**
+ * @brief Default packet draw hook.
+ * @param first Draw flag.
+ * @param depth Drawing depth.
+ * @param value Additional drawing value.
+ */
+void FieldPacketBuilder::draw_packet(u32 first, u32 depth, float value)
 {
 }

@@ -3,19 +3,16 @@
 
 #include "overlays/lib/indicators.h"
 
-#ifdef __cplusplus
 /** @brief Initialize the widget storage and select kind 3. */
 inline LibListIndicator::LibListIndicator()
 {
-    unk38 = 3;
+    kind = 3;
 }
 
 inline LibListIndicator::LibListIndicator(float x, float y, float height, float extent, float position)
 {
-    unk38 = 3;
+    kind = 3;
     lib_list_indicator_init(this, x, y, height, extent, position);
 }
-
-#endif
 
 #endif

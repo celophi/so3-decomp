@@ -4,349 +4,276 @@
 #include "types.h"
 #include "overlays/1067-00/rigid_body.h"
 
-#ifdef __cplusplus
-class FieldClass1514D0;
-struct FieldMotion2;
-struct FieldMotionC8;
-struct FieldMotionRotation210;
+class FieldCameraMotion;
+class FieldTransformMotion;
 struct FieldVec4A;
 struct FieldVec4B;
-#else
-typedef struct FieldClass1514D0 FieldClass1514D0;
-typedef struct FieldMotion2 FieldMotion2;
-typedef struct FieldMotionC8 FieldMotionC8;
-typedef struct FieldMotionRotation210 FieldMotionRotation210;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct FieldVec4B FieldVec4B;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
+ * @brief Turn the camera motion's yaw by an angle, wrapped to [0, 2pi): over a duration, or at once by rebuilding the
+ * matrix and placing the camera at the field origin plus its rotated offset.
+ * @param object Camera motion.
+ * @param angle Angle to add to the yaw.
+ * @param duration Time the turn takes; zero or less applies it at once.
  */
-void func_00207EE0(void* object);
+void turn_yaw(FieldCameraMotion* object, float angle, float duration);
 
-/**
- * @brief Set a target float and its change rate.
- * @param object Motion receiver.
- * @param target New target value.
- * @param duration Duration used for the rate.
- */
-void func_00209780(FieldMotionF0* object, float target, float duration);
-
-/**
- * @brief Set the first motion target and rate, substituting the fallback sentinel.
- * @param object Motion receiver.
- * @param target New value or sentinel.
- * @param duration Duration used for the rate.
- */
-void func_00209BB0(FieldMotion2* object, float target, float duration);
-
-/**
- * @brief Set or immediately apply the motion target.
- * @param object Motion receiver.
- * @param target New target value.
- * @param duration Duration used for the rate.
- */
-void func_00209C90(FieldMotionC8* object, float target, float duration);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-extern "C" void func_0020A600(FieldClass1514D0* object, float angle, float duration);
-
-/** Partial motion state containing a target and change rate. */
-struct FieldMotionC8
+/** Camera command: turn the camera's yaw by an angle over a duration. */
+class FieldTurnYawCommand : public FieldCommandNode
 {
-    u8 pad00[0x70];
-    u32 flags;
-    u8 pad74[0x3C];
-    float current;
-    float previous;
-    u8 padB8[4];
+public:
+    /**
+     * @brief Set the command code and operands.
+     * @param duration Frames the turn takes.
+     * @param target Angle to turn by, in radians.
+     */
+    FieldTurnYawCommand(float duration, float target)
+    {
+        code = 0x3004D;
+        this->duration = duration;
+        angle = target;
+    }
+
+    virtual ~FieldTurnYawCommand();
+
+    /**
+     * @brief Turn the camera's yaw by the angle and put the camera back in its default mode.
+     * @return Always one.
+     */
+    virtual s32 execute();
+
     float duration;
-    float change;
-    float target;
+    float angle;
 };
 
-/** Partial motion state used by the rotation command. */
-struct FieldMotionRotation210
-{
-    u8 unk00[0x10];
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    FieldVec4A unk30;
-    u8 unk40[0x30];
-    u32 flags;
-    u8 unk74[0x7C];
-    FieldMatrix44 unkf0;
-    u8 unk130[0x14];
-    float unk144;
-    u8 unk148[0x18];
-    FieldVec4A unk160;
-    FieldVec4A unk170;
-    u32 unk180;
-    float unk184;
-    u8 unk188[0x48];
-    FieldMatrix44 unk1d0;
-};
-
-/** Command node storing a motion target and duration. */
-class FieldClass1513C0 : public FieldClass150440
+/** Camera command: ease the camera's roll to an angle. */
+class FieldSetRollCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Set the command kind and operands.
-     * @param duration Duration.
-     * @param target Motion target.
+     * @brief Set the command code and operands.
+     * @param duration Frames the change takes.
+     * @param target Roll angle, in radians.
      */
-    FieldClass1513C0(float duration, float target)
+    FieldSetRollCommand(float duration, float target)
     {
-        unk18 = 0x3004D;
-        unk1c = duration;
-        unk20 = target;
+        code = 0x3004E;
+        this->duration = duration;
+        roll = target;
     }
 
-    virtual ~FieldClass1513C0();
+    virtual ~FieldSetRollCommand();
 
     /**
-     * @brief Begin the queued motion.
+     * @brief Ease the camera's roll to the target angle.
      * @return Always one.
      */
     virtual s32 execute();
 
-    float unk1c;
-    float unk20;
+    float duration;
+    float roll;
 };
 
-/** Command node storing a motion target and duration. */
-class FieldClass1513A0 : public FieldClass150440
+/** Camera command: ease the list motion's height to a target. */
+class FieldSetHeightCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Set the command kind and operands.
-     * @param duration Duration.
-     * @param target Motion target.
+     * @brief Set the command code and operands.
+     * @param duration Frames the change takes.
+     * @param target Height to reach.
      */
-    FieldClass1513A0(float duration, float target)
+    FieldSetHeightCommand(float duration, float target)
     {
-        unk18 = 0x3004E;
-        unk1c = duration;
-        unk20 = target;
+        code = 0x3004F;
+        this->duration = duration;
+        height = target;
     }
 
-    virtual ~FieldClass1513A0();
+    virtual ~FieldSetHeightCommand();
 
     /**
-     * @brief Begin the queued motion.
+     * @brief Ease the list motion's height to the target and put the camera back in its default mode.
      * @return Always one.
      */
     virtual s32 execute();
 
-    float unk1c;
-    float unk20;
+    float duration;
+    float height;
 };
 
-/** Command node storing a motion target and duration. */
-class FieldClass151380 : public FieldClass150440
+/** Camera command: ease the camera's ground distance to a target. */
+class FieldSetDistanceCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Set the command kind and operands.
-     * @param duration Duration.
-     * @param target Motion target.
+     * @brief Set the command code and operands.
+     * @param duration Frames the change takes.
+     * @param target Ground distance to reach.
      */
-    FieldClass151380(float duration, float target)
+    FieldSetDistanceCommand(float duration, float target)
     {
-        unk18 = 0x3004F;
-        unk1c = duration;
-        unk20 = target;
+        code = 0x30050;
+        this->duration = duration;
+        distance = target;
     }
 
-    virtual ~FieldClass151380();
+    virtual ~FieldSetDistanceCommand();
 
     /**
-     * @brief Begin the queued motion.
+     * @brief Ease the camera's ground distance to the target and put the camera back in its default mode.
      * @return Always one.
      */
     virtual s32 execute();
 
-    float unk1c;
-    float unk20;
+    float duration;
+    float distance;
 };
 
-/** Command node storing a motion target and duration. */
-class FieldClass151360 : public FieldClass150440
+/** Command list of a FieldTransformMotion; its commands act on that motion or on the field camera. */
+class FieldMotionCommandList : public FieldCommandList
+{
+public:
+    FieldMotionCommandList()
+    {
+    }
+
+    virtual ~FieldMotionCommandList();
+
+    FieldTransformMotion* motion;
+};
+
+/** Camera command: once an event runs, hold the list for a number of frames. */
+class FieldEventDelayCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Set the command kind and operands.
-     * @param duration Duration.
-     * @param target Motion target.
+     * @brief Set the command code and delay.
+     * @param duration Frames to hold the list.
      */
-    FieldClass151360(float duration, float target)
+    FieldEventDelayCommand(u32 duration)
     {
-        unk18 = 0x30050;
-        unk1c = duration;
-        unk20 = target;
+        code = 0x30076;
+        delay_frames = duration;
     }
 
-    virtual ~FieldClass151360();
+    virtual ~FieldEventDelayCommand();
 
     /**
-     * @brief Begin the queued motion.
+     * @brief Wait for an event, then hold the list for the stored number of frames.
+     * @return One once an event runs, otherwise zero.
+     */
+    virtual s32 execute();
+
+    u32 delay_frames;
+};
+
+/** Camera command: once an event runs, start the list motion along its track. */
+class FieldStartMotionTrackCommand : public FieldCommandNode
+{
+public:
+    /** @brief Set the command code. */
+    FieldStartMotionTrackCommand()
+    {
+        code = 0x30078;
+    }
+
+    virtual ~FieldStartMotionTrackCommand();
+
+    /**
+     * @brief Wait for an event, then start the list motion along its track.
+     * @return One once an event runs, otherwise zero.
+     */
+    virtual s32 execute();
+};
+
+/** Camera command: move the list motion's target position, at once or easing toward it. */
+class FieldSetTargetPositionCommand : public FieldCommandNode
+{
+public:
+    /**
+     * @brief Set the command code, flags and position.
+     * @param flags Bit 0 eases toward the position; otherwise the motion jumps there.
+     * @param value Target position.
+     */
+    FieldSetTargetPositionCommand(u8 flags, const FieldVec4A& value)
+    {
+        code = 0x30049;
+        options = flags;
+        position = value;
+    }
+
+    virtual ~FieldSetTargetPositionCommand();
+
+    /**
+     * @brief During an event, set the motion's target position (and stop it following an object); without flag bit 0
+     * also move it there at once and refresh the sound listener and the view.
      * @return Always one.
      */
     virtual s32 execute();
 
-    float unk1c;
-    float unk20;
+    FieldVec4A position;
+    u8 options;
 };
 
-/** Command list retaining a pointer to its owning receiver. */
-class FieldClass151490 : public FieldClass152FA0
+/** Camera command: wait until the list motion has finished moving. */
+class FieldWaitMotionCommand : public FieldCommandNode
 {
 public:
-    FieldClass151490()
+    /** @brief Set the command code. */
+    FieldWaitMotionCommand()
     {
+        code = 0x30052;
     }
 
-    virtual ~FieldClass151490();
-
-    void* unk7c;
-};
-
-/** Command node that sets the owner timer after the resident state becomes ready. */
-class FieldClass1513E0 : public FieldClass150440
-{
-public:
-    /**
-     * @brief Set the command kind and duration.
-     * @param duration Timer value.
-     */
-    FieldClass1513E0(u32 duration)
-    {
-        unk18 = 0x30076;
-        unk1c = duration;
-    }
-
-    virtual ~FieldClass1513E0();
+    virtual ~FieldWaitMotionCommand();
 
     /**
-     * @brief Wait for readiness, then set the list timer.
-     * @return One when ready, otherwise zero.
-     */
-    virtual s32 execute();
-
-    u32 unk1c;
-};
-
-/** Command node that invokes its motion receiver after resident readiness. */
-class FieldClass151400 : public FieldClass150440
-{
-public:
-    /** @brief Set the command kind. */
-    FieldClass151400()
-    {
-        unk18 = 0x30078;
-    }
-
-    virtual ~FieldClass151400();
-
-    /**
-     * @brief Wait for readiness and invoke the owner motion callback.
-     * @return One when ready, otherwise zero.
+     * @brief Wait until the list's motion has finished moving.
+     * @return Zero while it is busy (checking again next frame), otherwise one.
      */
     virtual s32 execute();
 };
 
-/** Command node retaining a motion vector and flags. */
-class FieldClass151440 : public FieldClass150440
+/** Camera command: ease the camera offset to a new length, keeping its elevation angle. */
+class FieldSetOffsetLengthCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Set the command kind, flags, and vector.
-     * @param flags Command flags.
-     * @param value Vector to copy.
+     * @brief Set the command code and operands.
+     * @param duration Frames the change takes.
+     * @param magnitude Offset length to reach.
      */
-    FieldClass151440(u8 flags, const FieldVec4A& value)
+    FieldSetOffsetLengthCommand(float duration, float magnitude)
     {
-        unk18 = 0x30049;
-        unk30 = flags;
-        unk20 = value;
+        code = 0x3007E;
+        this->duration = duration;
+        length = magnitude;
     }
 
-    virtual ~FieldClass151440();
+    virtual ~FieldSetOffsetLengthCommand();
 
     /**
-     * @brief Apply the retained vector when resident state is ready.
-     * @return One.
+     * @brief Ease the camera's ground distance and height to the length's cosine and sine parts at the current
+     * elevation angle, and put the camera back in its default mode.
+     * @return Always one.
      */
     virtual s32 execute();
 
-    FieldVec4A unk20;
-    u8 unk30;
+    float duration;
+    float length;
 };
 
-/** Command node that waits for its owning motion receiver. */
-class FieldClass151340 : public FieldClass150440
-{
-public:
-    /** @brief Set the command kind. */
-    FieldClass151340()
-    {
-        unk18 = 0x30052;
-    }
-
-    virtual ~FieldClass151340();
-
-    /**
-     * @brief Wait for the owner's motion state.
-     * @return Zero while active, otherwise one.
-     */
-    virtual s32 execute();
-};
-
-/** Command node storing a planar magnitude and duration. */
-class FieldClass151320 : public FieldClass150440
-{
-public:
-    /**
-     * @brief Initialize the command kind and operands.
-     * @param duration Duration.
-     * @param magnitude Movement magnitude.
-     */
-    FieldClass151320(float duration, float magnitude)
-    {
-        unk18 = 0x3007E;
-        unk1c = duration;
-        unk20 = magnitude;
-    }
-
-    virtual ~FieldClass151320();
-
-    /**
-     * @brief Apply a queued planar movement at the current angle.
-     * @return One.
-     */
-    virtual s32 execute();
-
-    float unk1c;
-    float unk20;
-};
-
-/** Partial motion interface whose virtual pointer follows the receiver's data. */
-class FieldClass151460
+/**
+ * Base of the field camera's two motions (FieldCameraMotion, and FieldFollowMotion for the point it looks at): a
+ * position easing toward a target, optionally along a track, that it copies to an attached transform. Its virtual
+ * pointer follows the data.
+ */
+class FieldTransformMotion
 {
 public:
     /** @brief Clear the source, the lists, the motion vectors and the state bits. */
-    FieldClass151460();
+    FieldTransformMotion();
 
     // TODO: The vectors go through FieldVec4B here, so most of these members are probably FieldVec4B.
     /**
@@ -354,28 +281,28 @@ public:
      * @param other Motion to copy.
      * @return This motion.
      */
-    FieldClass151460& operator=(const FieldClass151460& other)
+    FieldTransformMotion& operator=(const FieldTransformMotion& other)
     {
-        unk00 = other.unk00;
-        unk04 = other.unk04;
-        unk08 = other.unk08;
-        reinterpret_cast<FieldVec4B&>(unk10) = other.unk10;
-        reinterpret_cast<FieldVec4B&>(unk20) = other.unk20;
-        reinterpret_cast<FieldVec4B&>(unk30) = other.unk30;
-        reinterpret_cast<FieldVec4B&>(unk40) = other.unk40;
-        reinterpret_cast<FieldVec4B&>(unk50) = other.unk50;
-        unk60 = other.unk60;
-        unk70 = other.unk70;
-        unk74 = other.unk74;
-        unk78 = other.unk78;
-        unk7c = other.unk7c;
-        unk80 = other.unk80;
+        attached_transform = other.attached_transform;
+        commands = other.commands;
+        track = other.track;
+        reinterpret_cast<FieldVec4B&>(current_position) = other.current_position;
+        reinterpret_cast<FieldVec4B&>(sway_offset) = other.sway_offset;
+        reinterpret_cast<FieldVec4B&>(target_position) = other.target_position;
+        reinterpret_cast<FieldVec4B&>(shake_offset) = other.shake_offset;
+        reinterpret_cast<FieldVec4B&>(target_offset) = other.target_offset;
+        saved_translation = other.saved_translation;
+        motion_flags = other.motion_flags;
+        height_time = other.height_time;
+        height_rate = other.height_rate;
+        height_end = other.height_end;
+        kind = other.kind;
         reinterpret_cast<u8*>(this)[0x81] = reinterpret_cast<const u8*>(&other)[0x81];
         return *this;
     }
 
     /** @brief Create the interpolation and command lists once, on the field's allocation heap. */
-    void func_00208D40();
+    void create_lists();
 
     /**
      * @brief Move a value a frame-scaled fraction of the way toward a target.
@@ -385,169 +312,164 @@ public:
      * @param speed Step scale.
      * @return True when the value moved and has not reached the target yet.
      */
-    bool func_00208C90(float target, float* value, float threshold, float speed);
+    bool approach_value(float target, float* value, float threshold, float speed);
 
-    LibPositionTransform* unk00;
-    FieldClass151490* unk04;
-    FieldClass15B900* unk08;
+    LibPositionTransform* attached_transform;
+    FieldMotionCommandList* commands;
+    FieldCameraMotionTrack* track;
     u8 unk0c[4];
-    FieldVec4A unk10;
-    FieldVec4A unk20;
-    FieldVec4A unk30;
-    FieldVec4A unk40;
-    FieldVec4A unk50;
-    FieldVec4B unk60;
-    u32 unk70;
-    float unk74;
-    float unk78;
-    float unk7c;
-    u8 unk80;
-    u8 unk81_0 : 1;
-    u8 unk81_1 : 1;
-    u8 unk81_2 : 1;
+    FieldVec4A current_position;
+    FieldVec4A sway_offset;
+    FieldVec4A target_position;
+    FieldVec4A shake_offset;
+    FieldVec4A target_offset;
+    FieldVec4B saved_translation;
+    u32 motion_flags;
+    float height_time;
+    float height_rate;
+    float height_end;
+    u8 kind;
+    u8 interpolating : 1;
+    u8 lists_created : 1;
+    u8 paused : 1;
     u8 unk81_3_7 : 5;
     u8 unk82[2];
 
-    virtual ~FieldClass151460();
+    virtual ~FieldTransformMotion();
 
-    virtual void func_00208E60();
+    virtual void update_motion();
 
-    virtual void func_00209160(void* source, u32 flags);
+    virtual void follow_transform(void* source, u32 flags);
 
-    virtual void func_00208AB0();
+    virtual void reset_motion();
 
-    virtual void func_00208C30();
+    virtual void start_interpolation();
 
-    virtual bool func_00208C80() const;
+    virtual bool is_busy() const;
 
-    virtual void func_00207EE0(float target, float duration);
+    /**
+     * @brief Ease the motion's height to a target; the base motion ignores it.
+     * @param target Height to reach.
+     * @param duration Frames the change takes.
+     */
+    virtual void set_height_target(float target, float duration);
 };
 
 /** @brief Drop the source, create the lists if needed and reset the command list and the motion offsets. */
-inline void FieldClass151460::func_00208AB0()
+inline void FieldTransformMotion::reset_motion()
 {
-    unk00 = 0;
-    func_00208D40();
-    unk04->func_001DD730();
-    unk04->unk78 = 0.0f;
-    unk20 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    unk40 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    attached_transform = 0;
+    create_lists();
+    commands->release_nodes();
+    commands->delay = 0.0f;
+    sway_offset = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    shake_offset = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-/** Command node retaining a second buffer and two float operands. */
-class FieldClass151420 : public FieldClass152C70
+/** Camera command: during an event, rebuild the list motion's track from the keys, optionally with timing pairs. */
+class FieldSetMotionTrackCommand : public FieldAppendTrackKeysCommand
 {
 public:
-    /** @brief Set the command kind and clear the second buffer. */
-    FieldClass151420()
+    /** @brief Set the command code and clear the timing pairs. */
+    FieldSetMotionTrackCommand()
     {
-        unk18 = 0x3004C;
-        unk24 = 0;
+        code = 0x3004C;
+        timing_pairs = 0;
     }
 
-    virtual ~FieldClass151420();
+    virtual ~FieldSetMotionTrackCommand();
 
     /**
-     * @brief Apply the retained records and second buffer.
-     * @return One when complete.
+     * @brief Wait for an event, then rebuild the track from the keys and set its timing.
+     * @return One when done, zero while waiting for an event or while the motion has no track.
      */
     virtual s32 execute();
 
-    void* unk24;
-    float unk28;
-    float unk2c;
-    s32 unk30;
+    void* timing_pairs;
+    float timing_first;
+    float timing_second;
+    s32 timing_pair_count;
 };
 
-/** Command node storing a target and duration. */
-class FieldClass151300 : public FieldClass150440
+/** Camera command: ease the camera's zoom to a target. */
+class FieldSetZoomCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Initialize the command kind and operands.
-     * @param duration Duration.
-     * @param target Target value.
+     * @brief Set the command code and operands.
+     * @param duration Frames the change takes; zero sets the zoom at once.
+     * @param target Zoom to reach.
      */
-    FieldClass151300(float duration, float target)
+    FieldSetZoomCommand(float duration, float target)
     {
-        unk18 = 0x3007F;
-        unk1c = duration;
-        unk20 = target;
+        code = 0x3007F;
+        this->duration = duration;
+        zoom = target;
     }
 
-    virtual ~FieldClass151300();
+    virtual ~FieldSetZoomCommand();
 
     /**
-     * @brief Set or apply the target and complete the command.
-     * @return One.
+     * @brief Ease the camera's zoom to the target, or set it at once for a zero duration.
+     * @return Always one.
      */
     virtual s32 execute();
 
-    float unk1c;
-    float unk20;
+    float duration;
+    float zoom;
 };
 
-/** Command node with a count and a borrowed array of float pairs. */
-class FieldClass1512C0 : public FieldClass150440
+/** Camera command: rebuild the camera's zoom curve from points borrowed from the script and ease the zoom along it. */
+class FieldZoomCurveCommand : public FieldCommandNode
 {
 public:
-    /** @brief Set the command kind and clear the borrowed array. */
-    FieldClass1512C0()
+    /** @brief Set the command code and clear the borrowed points. */
+    FieldZoomCurveCommand()
     {
-        unk18 = 0x3009C;
-        unk28 = 0;
+        code = 0x3009C;
+        points = 0;
     }
 
-    virtual ~FieldClass1512C0();
+    virtual ~FieldZoomCurveCommand();
 
     /**
-     * @brief Apply the queued curve command.
-     * @return One when complete.
+     * @brief Rebuild the zoom curve from the points, framed by (0, 0) and (1, 1), and start easing the zoom along it.
+     * @return Always one.
      */
     virtual s32 execute();
 
-    s32 unk1c;
-    float unk20;
-    float unk24;
-    FieldFloatPair8* unk28;
+    s32 point_count;
+    float zoom;
+    float duration;
+    FieldTimingPoint* points;
 };
 
-/** Command node storing a float value and duration. */
-class FieldClass1512E0 : public FieldClass150440
+/** Camera command: ease the camera's near fog to a target. */
+class FieldSetNearFogCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Set the command kind and float operands.
-     * @param first First operand.
-     * @param second Second operand.
+     * @brief Set the command code and operands.
+     * @param first Near fog fraction to reach.
+     * @param second Frames the change takes.
      */
-    FieldClass1512E0(float first, float second)
+    FieldSetNearFogCommand(float first, float second)
     {
-        unk18 = 0x300C1;
-        unk1c = first;
-        unk20 = second;
+        code = 0x300C1;
+        near_fog = first;
+        duration = second;
     }
 
-    virtual ~FieldClass1512E0();
+    virtual ~FieldSetNearFogCommand();
 
     /**
-     * @brief Apply the queued float command.
-     * @return One when complete.
+     * @brief Ease the camera's near fog to the target.
+     * @return Always one.
      */
     virtual s32 execute();
 
-    float unk1c;
-    float unk20;
-};
-#endif
-
-struct FieldMotion2 {
-    u8 pad00[0x70]; u32 flags;
-    u8 pad74[0x80]; float unkf4; float current;
-    u8 padFC[0xC]; float fallback;
-    u8 pad10C[0x14]; float duration;
-    float change;
-    float target;
+    float near_fog;
+    float duration;
 };
 
 #endif

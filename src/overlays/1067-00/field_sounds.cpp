@@ -13,241 +13,204 @@
 #include "overlays/1067-00/field_settings.h"
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/1067-00/field_sounds.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/field_loader.h"
 
-typedef struct FieldLookupNode2BF70
+/** Bank kind in the top byte of a sound number, and the number in the bank below it. */
+enum FieldSoundNumberBits
 {
-    u8 unk00[8];
-    struct FieldLookupNode2BF70* next;
-    u8 unk0c[8];
-    u32 unk14;
-} FieldLookupNode2BF70;
+    SOUND_BANK_SHIFT = 24,
+    SOUND_BANK_MASK = 0xFF000000,
+    SOUND_NUMBER_MASK = 0xFFFFFF
+};
 
-typedef struct FieldLookupList2BF70
+enum
 {
-    u8 unk00[0x14];
-    FieldLookupNode2BF70 head;
-} FieldLookupList2BF70;
+    SOUND_BANK_UPLOADED = 1,
+    SOUND_UPLOAD_SELECTOR = 7,
+    VOICE_TIMEOUT_FRAMES = 1800
+};
 
-typedef struct FieldState2BAF0
-{
-    u8 unk00[0x1CC];
-    u32 unk1cc;
-    u8 unk1d0[0x18];
-    u8 unk1e8;
-} FieldState2BAF0;
 
-typedef struct FieldQword27A9A0
-{
-    unsigned __int128 value;
-} FieldQword27A9A0;
 
-typedef struct FieldState27B2A0
+/** @brief Resume the sound and attach to the object again. */
+void FieldSoundObject::resume()
 {
-    u8 unk00[0x14];
-    u32 unk14;
-    u32 unk18;
-    u8 unk1c[0x0C];
-    u32 unk28;
-    u32 unk2c;
-    u32 unk30;
-    u32 unk34;
-} FieldState27B2A0;
-
-typedef struct FieldSource2A550
-{
-    u8 unk00[0x70];
-    u32 unk70;
-} FieldSource2A550;
-
-typedef struct FieldState2A550
-{
-    u8 unk00[0x14];
-    u32 unk14;
-    u32 unk18;
-    u8 unk1c[0x0C];
-    u32 unk28;
-    u32 unk2c;
-    u32 unk30;
-    u8 unk34[0x1C];
-    u32 unk50;
-    u32 unk54;
-    u8 unk58[0x10];
-    u8 unk68;
-    u8 unk69_0 : 1;
-    u8 unk69_1_7 : 7;
-} FieldState2A550;
-
-typedef struct FieldState27A9A0
-{
-    u8 unk00[0x14];
-    u32 unk14;
-    u32 unk18;
-    u8 unk1c[0x0C];
-    u32 unk28;
-    u32 unk2c;
-    u32 unk30;
-    u8 unk34[0x24C];
-    FieldQword27A9A0 unk280;
-    FieldQword27A9A0 unk290;
-} FieldState27A9A0;
-
-/** @brief Clear state bit 3 and the bit at offset 0x69, and set the handle to -3. */
-void FieldClass155690::func_slot24()
-{
-    unk4c_3 = 0;
-    unk24 = -3;
-    unk69_1 = 0;
+    suspended = 0;
+    handle = SOUND_HANDLE_RESUME;
+    attached = 0;
 }
 
-/** @brief Attach to the actor's named entry or transform once it is ready, then update the sound. */
-void FieldClass155690::update()
+/** @brief Attach to the object once it is active, releasing the sound when the object is gone, then update. */
+void FieldSoundObject::update()
 {
-    if (!unk69_1 && !unk4c_0)
+    if (!attached && !stopping)
     {
-        FieldClass150F90* actor = reinterpret_cast<FieldClass150F90*>(
-            func_001DEE30(static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), unk54, -1));
+        FieldObject* actor = reinterpret_cast<FieldObject*>(
+            g_field_context_ref->context->object_manager->find_object_by_id(object_id, -1));
 
         if (!actor)
         {
             lib_object_detach_owner(this);
-            func_001DD7B0();
+            release();
             return;
         }
 
-        if (!actor->func_00204420())
+        if (!actor->is_active())
         {
             return;
         }
 
-        if (unk58[0])
+        if (entry_name[0])
         {
-            if (!actor->unk7c)
+            if (!actor->scene)
             {
                 return;
             }
 
-            unk50 = lib_find_named_entry(static_cast<const LibEntryManager*>(actor->unk7c), unk58);
+            emitter = lib_find_named_entry(static_cast<const LibEntryManager*>(actor->scene), entry_name);
 
-            if (!unk50)
+            if (!emitter)
             {
                 return;
             }
         }
-        else if (actor->unk78 & 0x100)
+        else if (actor->type_flags & FIELD_TYPE_PROXY)
         {
-            unk50 = static_cast<FieldClass1535B0*>(actor)->unk310;
+            emitter = static_cast<FieldProxyActor*>(actor)->bound_node;
         }
         else
         {
-            unk50 = actor->unk80;
+            emitter = actor->transform;
         }
 
-        unk69_1 = 1;
+        attached = 1;
     }
 
-    FieldClass155780::update();
+    FieldSound::update();
 }
 
-void func_0027A550(FieldState2A550* object, u32 value14, const FieldSource2A550* source,
-                   const void* data, u32 value18, u32 value28, u32 value2c, u32 value30)
+/**
+ * @brief Set up an object sound: its id, sound and play values, and the object and named entry to play it from.
+ * @param object Sound to set up.
+ * @param id Sound id, for the commands that change or stop it.
+ * @param source Object to play from.
+ * @param name Name of the object's scene entry, 16 characters, or null for the object's transform.
+ * @param sound Sound number, with the bank kind in the top byte.
+ * @param volume Volume before the sound volume setting.
+ * @param low Value passed as the low half of the play request.
+ * @param value Value passed with the play request.
+ */
+void setup_object_sound(FieldSoundObject* object, u32 id, const FieldObject* source, const void* name, u32 sound,
+                   u32 volume, u32 low, u32 value)
 {
-    object->unk14 = value14;
-    object->unk54 = source->unk70;
-    object->unk18 = value18;
-    object->unk28 = value28;
-    object->unk2c = value2c;
-    object->unk30 = value30;
+    object->id = id;
+    object->object_id = source->object_id;
+    object->sound = sound;
+    object->volume = volume;
+    object->play_low = low;
+    object->play_value = value;
 
-    if (data != 0)
+    if (name != 0)
     {
-        memcpy_guess(object->unk58, data, 0x10);
+        memcpy(object->entry_name, name, sizeof(object->entry_name));
     }
     else
     {
-        memset_guess(object->unk58, 0, 0x10);
+        memset(object->entry_name, 0, sizeof(object->entry_name));
     }
 
-    object->unk68 = 0;
+    object->entry_name_end = 0;
     object->unk69_0 = 1;
 }
 
-/** @brief Look up the named entry once the scene has a model, then run the base update. */
-void FieldClass1556C0::update()
+/** @brief Look up the named entry once the map has a scene, releasing the sound when it has none, then update. */
+void FieldSceneEntrySound::update()
 {
-    if (!unk69_1)
+    if (!entry_found)
     {
-        if (!unk50 && unk58[0])
+        if (!emitter && entry_name[0])
         {
-            FieldClass150F90* current = g_field_context_ref->context->unk08->current_object;
+            FieldObject* current = g_field_context_ref->context->loader->current_object;
 
             if (!current)
             {
                 return;
             }
 
-            if (!current->unk7c)
+            if (!current->scene)
             {
                 return;
             }
 
-            unk50 = lib_find_named_entry(static_cast<const LibEntryManager*>(current->unk7c), unk58);
+            emitter = lib_find_named_entry(static_cast<const LibEntryManager*>(current->scene), entry_name);
 
-            if (!unk50)
+            if (!emitter)
             {
                 lib_object_detach_owner(this);
-                func_001DD7B0();
+                release();
                 return;
             }
         }
 
-        unk69_1 = 1;
+        entry_found = 1;
     }
 
-    FieldClass155780::update();
+    FieldSound::update();
 }
 
-/** @brief Stop the sound: clear bit 3 at 0x4C, set the state to -3 and clear the lookup flag. */
-void FieldClass1556C0::func_slot24()
+/** @brief Resume the sound and look up the entry again. */
+void FieldSceneEntrySound::resume()
 {
-    unk4c_3 = 0;
-    unk24 = -3;
-    unk69_1 = 0;
-}
-
-void func_0027A6F0(FieldState2A550* object, u32 value14, u32 value50,
-                   const void* data, u32 value18, u32 value28, u32 value2c, u32 value30)
-{
-    object->unk14 = value14;
-    object->unk18 = value18;
-    object->unk28 = value28;
-    object->unk2c = value2c;
-    object->unk30 = value30;
-
-    if (data != 0)
-    {
-        memcpy_guess(object->unk58, data, 0x10);
-    }
-    else
-    {
-        memset_guess(object->unk58, 0, 0x10);
-    }
-
-    object->unk68 = 0;
-    object->unk50 = value50;
-    object->unk69_0 = 1;
+    suspended = 0;
+    handle = SOUND_HANDLE_RESUME;
+    entry_found = 0;
 }
 
 /**
- * @brief Keep the object on its segment at the point nearest the camera's target, clamped to 300 units from the camera.
+ * @brief Set up a scene-entry sound: its id, sound and play values, and the emitter or the name of the scene entry
+ * to play it from.
+ * @param object Sound to set up.
+ * @param id Sound id, for the commands that change or stop it.
+ * @param emitter Emitter to play from, or zero to look up the named entry.
+ * @param name Name of the scene entry, 16 characters, or null for none.
+ * @param sound Sound number, with the bank kind in the top byte.
+ * @param volume Volume before the sound volume setting.
+ * @param low Value passed as the low half of the play request.
+ * @param value Value passed with the play request.
  */
-void FieldClass1556F0::update()
+void setup_scene_entry_sound(FieldSceneEntrySound* object, u32 id, u32 emitter, const void* name, u32 sound, u32 volume, u32 low,
+                   u32 value)
+{
+    object->id = id;
+    object->sound = sound;
+    object->volume = volume;
+    object->play_low = low;
+    object->play_value = value;
+
+    if (name != 0)
+    {
+        memcpy(object->entry_name, name, sizeof(object->entry_name));
+    }
+    else
+    {
+        memset(object->entry_name, 0, sizeof(object->entry_name));
+    }
+
+    object->entry_name_end = 0;
+    object->emitter = reinterpret_cast<void*>(emitter);
+    object->unk69_0 = 1;
+}
+
+/** @brief Move to the point of the segment nearest the camera's focus, at most 300 units from the camera. */
+void FieldSegmentSound::update()
 {
     const FieldVec4A* point;
-    FieldClass152410* camera = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
-    FieldClass1514D0& eye = camera->unk30;
-    FieldClass151460& focus = camera->unk250;
-    point = &eye.unk10;
-    const FieldVec4A* target = &focus.unk10;
+    FieldCamera* camera = g_field_context_ref->context->camera;
+    FieldCameraMotion& eye = camera->motion;
+    FieldTransformMotion& focus = camera->focus;
+    point = &eye.current_position;
+    const FieldVec4A* target = &focus.current_position;
     FieldVec4A offset;
     FieldVec4A closest;
     FieldVec4A axis;
@@ -272,13 +235,13 @@ void FieldClass1556F0::update()
         vu0_add_scaled_xyz(&offset, &offset, point, 300.0f / distance);
     }
 
-    vu0_project_on_segment(&unk280[0], &unk280[1], point);
+    vu0_project_on_segment(&segment[0], &segment[1], point);
     vu0_store_segment_projection(&closest, &axis, &from_start, &from_end);
     vu0_dot_xyz(&dot, &axis, &from_start);
 
     if (dot.x < 0.0f)
     {
-        closest = reinterpret_cast<const FieldVec4A&>(unk280[0]);
+        closest = reinterpret_cast<const FieldVec4A&>(segment[0]);
     }
     else
     {
@@ -286,75 +249,74 @@ void FieldClass1556F0::update()
 
         if (end_dot.x > 0.0f)
         {
-            closest = reinterpret_cast<const FieldVec4A&>(unk280[1]);
+            closest = reinterpret_cast<const FieldVec4A&>(segment[1]);
         }
     }
 
     closest.w = 1.0f;
-    unk60.set_translation_vector(reinterpret_cast<const LibVector4*>(&closest));
-    unk60.update_transform_matrix();
-    FieldClass155780::update();
-}
-
-void func_0027A9A0(FieldState27A9A0* object, u32 value14,
-                   const FieldQword27A9A0* first, const FieldQword27A9A0* second,
-                   u32 value18, u32 value28, u32 value2c, u32 value30)
-{
-    object->unk28 = value28;
-    object->unk2c = value2c;
-    object->unk30 = value30;
-    object->unk14 = value14;
-    object->unk18 = value18;
-    object->unk280 = *first;
-    object->unk290 = *second;
+    transform.set_translation_vector(reinterpret_cast<const LibVector4*>(&closest));
+    transform.update_transform_matrix();
+    FieldSound::update();
 }
 
 /**
- * @brief Place the sound object's transform and store its operand words.
- * @param object Sound object to initialize.
- * @param value14 Word stored at offset 0x14.
- * @param position Position passed to the embedded transform.
- * @param value18 Word stored at offset 0x18.
- * @param value28 Word stored at offset 0x28.
- * @param value2c Word stored at offset 0x2C.
- * @param value30 Word stored at offset 0x30.
+ * @brief Set up a segment sound: its id, sound, play values and the segment it slides along.
+ * @param object Sound to set up.
+ * @param id Sound id, for the commands that change or stop it.
+ * @param start Start of the segment.
+ * @param end End of the segment.
+ * @param sound Sound number, with the bank kind in the top byte.
+ * @param volume Volume before the sound volume setting.
+ * @param low Value passed as the low half of the play request.
+ * @param value Value passed with the play request.
  */
-void func_0027A9D0(FieldClass152740* object, u32 value14, const FieldVec4A* position, u32 value18, u32 value28,
-                   u32 value2c, u32 value30)
+void setup_segment_sound(FieldSegmentSound* object, u32 id, const FieldVec4A* start, const FieldVec4A* end, u32 sound,
+                         u32 volume, u32 low, u32 value)
 {
-    object->unk60.set_translation_vector(reinterpret_cast<const LibVector4*>(position));
-    object->unk28 = value28;
-    object->unk2c = value2c;
-    object->unk30 = value30;
-    object->unk14 = value14;
-    object->unk18 = value18;
+    object->volume = volume;
+    object->play_low = low;
+    object->play_value = value;
+    object->id = id;
+    object->sound = sound;
+    object->segment[0].set(*start);
+    object->segment[1].set(*end);
 }
 
-/** Resource section 4 viewed for the sound effect volume percentage. */
-struct FieldSoundVolumeSection
+/**
+ * @brief Place the sound and set its id, sound and play values.
+ * @param id Sound id, for the commands that change or stop it.
+ * @param position Where the sound plays from.
+ * @param sound Sound number, with the bank kind in the top byte.
+ * @param volume Volume before the sound volume setting.
+ * @param low Value passed as the low half of the play request.
+ * @param value Value passed with the play request.
+ */
+void FieldPlacedSound::place_sound(u32 id, const FieldVec4A* position, u32 sound, u32 volume, u32 low, u32 value)
 {
-    u8 unk00[0xC7E2];
-    s16 unkC7E2;
-};
+    transform.set_translation_vector(reinterpret_cast<const LibVector4*>(position));
+    this->volume = volume;
+    play_low = low;
+    play_value = value;
+    this->id = id;
+    this->sound = sound;
+}
 
 /**
- * @brief Start the sound selected by offset 0x18 on the object at offset 0x50.
- * @return True when a sound was started.
+ * @brief Start the sound at the emitter.
+ * @return False when the sound can't be played yet, otherwise true.
  */
-bool FieldClass155750::func_slot1c()
+bool FieldEmitterSound::start_playback()
 {
-    s32 level = unk28;
-    s32 volume =
-        level * reinterpret_cast<FieldSoundVolumeSection*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4))->unkC7E2 /
-        100;
-    LibTransform* transform = static_cast<LibTransform*>(unk50);
+    s32 level = this->volume;
+    s32 volume = level * field_name_section()->sound_volume / 100;
+    LibTransform* transform = static_cast<LibTransform*>(emitter);
 
     if (transform && !transform->matrix_ready)
     {
         transform->update_transform_matrix();
     }
 
-    if (unk18 & 0xFF000000)
+    if (sound & SOUND_BANK_MASK)
     {
         s32 kind;
         s32 number;
@@ -365,87 +327,88 @@ bool FieldClass155750::func_slot1c()
             return 0;
         }
 
-        if (kind == 1)
+        if (kind == SOUND_BANK_UPLOADED)
         {
-            if (reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->test_unk1e8())
+            if (g_field_context_ref->context->sounds->is_uploading())
             {
                 return 0;
             }
 
-            unk24 = resident_sound_play_at(g_sound, number, static_cast<ResidentSoundEmitter*>(unk50), 7, unk30, volume, unk2c);
+            handle = resident_sound_play_at(g_sound, number, static_cast<ResidentSoundEmitter*>(emitter),
+                                            SOUND_UPLOAD_SELECTOR, play_value, volume, play_low);
         }
         else
         {
-            unk24 = resident_sound_play_data_at(g_sound, data, static_cast<ResidentSoundEmitter*>(unk50), unk30, volume, unk2c, 0);
+            handle = resident_sound_play_data_at(g_sound, data, static_cast<ResidentSoundEmitter*>(emitter), play_value, volume, play_low, 0);
         }
     }
     else
     {
-        unk24 = resident_sound_play_at(g_sound, unk18, static_cast<ResidentSoundEmitter*>(unk50), 0, unk30, volume, unk2c);
+        handle = resident_sound_play_at(g_sound, sound, static_cast<ResidentSoundEmitter*>(emitter), 0, play_value, volume, play_low);
     }
 
     return 1;
 }
 
-/** @brief Release the object at offset 0x50 and update the state bits at offset 0x4C. */
-void FieldClass155750::func_slot20()
+/** @brief Detach the sound from its emitter, then stop and release it or suspend it. */
+void FieldEmitterSound::stop_or_suspend()
 {
-    if (unk50 != 0)
+    if (emitter != 0)
     {
-        resident_sound_iclear_target(g_sound, reinterpret_cast<ResidentSoundEmitter*>(unk50));
-        unk50 = 0;
+        resident_sound_iclear_target(g_sound, reinterpret_cast<ResidentSoundEmitter*>(emitter));
+        emitter = 0;
     }
 
-    if (unk4c_5 == 0)
+    if (keep_on_stop == 0)
     {
-        unk4c_0 = 1;
+        stopping = 1;
     }
     else
     {
-        unk4c_3 = 1;
+        suspended = 1;
     }
 }
 
-/** @brief Update the object's sound. */
-void FieldClass155780::update()
+/** @brief Stop, start or finish the sound as its state flags ask, and apply pending voice changes. */
+void FieldSound::update()
 {
-    if (unk4c_0)
+    if (stopping)
     {
-        if (unk24 > -1)
+        if (handle > -1)
         {
-            if (!unk4c_1)
+            if (!stop_sent)
             {
-                resident_sound_stop(g_sound, unk24, 0);
-                unk4c_1 = 1;
+                resident_sound_stop(g_sound, handle, 0);
+                stop_sent = 1;
             }
 
-            if (resident_sound_is_active(g_sound, unk24))
+            if (resident_sound_is_active(g_sound, handle))
             {
                 return;
             }
         }
 
-        unk24 = -1;
-        unk4c_0 = false;
-        unk4c_1 = false;
+        handle = SOUND_HANDLE_NONE;
+        stopping = false;
+        stop_sent = false;
         lib_object_detach_owner(this);
-        func_001DD7B0();
+        release();
         return;
     }
 
-    if (unk4c_3)
+    if (suspended)
     {
-        if (unk24 > -1)
+        if (handle > -1)
         {
-            if (resident_sound_stop(g_sound, unk24, 0))
+            if (resident_sound_stop(g_sound, handle, 0))
             {
-                unk24 = -1;
+                handle = SOUND_HANDLE_NONE;
             }
-            else if (!resident_sound_is_active(g_sound, unk24))
+            else if (!resident_sound_is_active(g_sound, handle))
             {
-                unk24 = -1;
+                handle = SOUND_HANDLE_NONE;
                 lib_object_detach_owner(this);
-                func_001DD7B0();
+                release();
                 return;
             }
         }
@@ -453,66 +416,66 @@ void FieldClass155780::update()
         return;
     }
 
-    if (unk4c_4)
+    if (this->started)
     {
-        if (unk24 == -2 || (unk24 > -1 && !resident_sound_is_active(g_sound, unk24)))
+        if (handle == -2 || (handle > -1 && !resident_sound_is_active(g_sound, handle)))
         {
-            unk24 = -1;
+            handle = SOUND_HANDLE_NONE;
             lib_object_detach_owner(this);
-            func_001DD7B0();
+            release();
             return;
         }
     }
 
-    if ((unk24 == -1 || unk24 == -3) && !unk4c_0)
+    if ((handle == SOUND_HANDLE_NONE || handle == SOUND_HANDLE_RESUME) && !stopping)
     {
-        if (unk20 <= 0.0f)
+        if (delay <= 0.0f)
         {
-            s32 saved = unk30;
+            s32 saved = play_value;
 
-            if (unk24 == -3)
+            if (handle == SOUND_HANDLE_RESUME)
             {
-                unk30 = 0x78;
+                play_value = 0x78;
             }
 
-            bool started = func_slot1c();
-            unk30 = saved;
+            bool started = start_playback();
+            play_value = saved;
 
             if (!started)
             {
-                unk24 = -1;
+                handle = SOUND_HANDLE_NONE;
                 return;
             }
 
-            if (unk24 <= 0)
+            if (handle <= 0)
             {
                 lib_object_detach_owner(this);
-                func_001DD7B0();
+                release();
                 return;
             }
 
-            unk4c_4 = 1;
+            this->started = 1;
         }
         else
         {
-            unk20 -= g_frame_ticks;
+            delay -= g_frame_ticks;
         }
     }
 
-    if (unk4c_2)
+    if (changes_pending)
     {
-        if (unk48 > 0)
+        if (pending_delay > 0)
         {
-            unk48--;
+            pending_delay--;
             return;
         }
 
-        if (unk24 > -1)
+        if (handle > -1)
         {
-            resident_sound_set_voice_volume(g_sound, unk24, unk38, unk40, 0);
-            resident_sound_voice_command_1(g_sound, unk24, unk44, unk40);
-            resident_sound_voice_command_5(g_sound, unk24, unk3c, unk40);
-            unk4c_2 = false;
+            resident_sound_set_voice_volume(g_sound, handle, pending_volume, pending_argument, 0);
+            resident_sound_voice_command_1(g_sound, handle, pending_command1, pending_argument);
+            resident_sound_voice_command_5(g_sound, handle, pending_command5, pending_argument);
+            changes_pending = false;
         }
     }
 }
@@ -536,55 +499,55 @@ struct FieldSoundBank
 #pragma push
 #pragma optimization_level 4
 /**
- * @brief Split offset 0x18 into a sound kind and number, and find the field's data for kind other than 1.
+ * @brief Split the sound into a bank kind and number, and find the field's sound data for kinds other than 1.
  * @param kind Receives the kind from the top byte.
  * @param number Receives the number from the low 24 bits, then the found entry's index.
  * @param data Receives the found entry's sound data.
  * @return 1 when the sound can be played, otherwise 0.
  */
-s32 FieldClass155780::find_sound_data(s32* kind, s32* number, u8** data)
+s32 FieldSound::find_sound_data(s32* kind, s32* number, u8** data)
 {
-    *kind = (unk18 & 0xFF000000) >> 24;
-    *number = unk18 & 0xFFFFFF;
+    *kind = (sound & SOUND_BANK_MASK) >> SOUND_BANK_SHIFT;
+    *number = sound & SOUND_NUMBER_MASK;
 
-    if (*kind == 1)
+    if (*kind == SOUND_BANK_UPLOADED)
     {
         return 1;
     }
 
     ResidentContext* context = g_field_context_ref->context;
 
-    if (!context->unk08)
+    if (!context->loader)
     {
         return 0;
     }
 
-    if (!context->unk08->unkf5_5)
+    if (!context->loader->map_ready)
     {
         return 0;
     }
 
-    FieldResourceList14* list = context->unk2c;
-    FieldResourceListNode* node = &list->unk14;
+    FieldArchiveList* list = context->archives;
+    LibListSentinel* node = &list->sentinel;
 
     for (;;)
     {
         node = node->next;
 
-        if (&list->unk14 == node)
+        if (&list->sentinel == node)
         {
             break;
         }
 
-        FieldResourceListEntry* entry = reinterpret_cast<FieldResourceListEntry*>(node);
+        FieldArchiveLoader* entry = reinterpret_cast<FieldArchiveLoader*>(node);
 
-        if (entry->unk1c != 0x505345)
+        if (entry->kind != 'PSE')
         {
             continue;
         }
 
         // The game aligns the entry's data twice.
-        FieldSoundBank* bank = reinterpret_cast<FieldSoundBank*>((((entry->unk14 + 0x7F) & ~0x7F) + 0x7F) & ~0x7F);
+        FieldSoundBank* bank = reinterpret_cast<FieldSoundBank*>(RESIDENT_ALIGN_RESOURCE(RESIDENT_ALIGN_RESOURCE(entry->allocation)));
 
         if (!bank)
         {
@@ -641,17 +604,15 @@ s32 FieldClass155780::find_sound_data(s32* kind, s32* number, u8** data)
 #pragma pop
 
 /**
- * @brief Start the sound selected by offset 0x18 at the volume at offset 0x28.
- * @return True when a sound was started.
+ * @brief Start the sound at its volume scaled by the sound volume setting.
+ * @return False when the sound can't be played yet, otherwise true.
  */
-bool FieldClass155780::func_slot1c()
+bool FieldSound::start_playback()
 {
-    s32 level = unk28;
-    s32 volume =
-        level * reinterpret_cast<FieldSoundVolumeSection*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4))->unkC7E2 /
-        100;
+    s32 level = this->volume;
+    s32 volume = level * field_name_section()->sound_volume / 100;
 
-    if (unk18 & 0xFF000000)
+    if (sound & SOUND_BANK_MASK)
     {
         s32 kind;
         s32 number;
@@ -662,121 +623,103 @@ bool FieldClass155780::func_slot1c()
             return 0;
         }
 
-        if (kind == 1)
+        if (kind == SOUND_BANK_UPLOADED)
         {
-            if (reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->test_unk1e8())
+            if (g_field_context_ref->context->sounds->is_uploading())
             {
                 return 0;
             }
 
-            unk24 = resident_sound_play(g_sound, number, 7, unk30, volume, unk34, unk2c);
+            handle = resident_sound_play(g_sound, number, SOUND_UPLOAD_SELECTOR, play_value, volume, pan, play_low);
         }
         else
         {
-            unk24 = resident_sound_play_data(g_sound, data, unk30, volume, unk34, unk2c, 0);
+            handle = resident_sound_play_data(g_sound, data, play_value, volume, pan, play_low, 0);
         }
     }
     else
     {
-        unk24 = resident_sound_play(g_sound, unk18, 0, unk30, volume, unk34, unk2c);
+        handle = resident_sound_play(g_sound, sound, 0, play_value, volume, pan, play_low);
     }
 
     return 1;
 }
 
-void func_0027B2A0(FieldState27B2A0* object, u32 value14, u32 value18,
-                   u32 value28, u32 value34, u32 value2c, u32 value30)
+/**
+ * @brief Set up a plain sound: its id, sound, volume, pan and play values.
+ * @param object Sound to set up.
+ * @param id Sound id, for the commands that change or stop it.
+ * @param sound Sound number, with the bank kind in the top byte.
+ * @param volume Volume before the sound volume setting.
+ * @param pan Pan.
+ * @param low Value passed as the low half of the play request.
+ * @param value Value passed with the play request.
+ */
+void setup_sound(FieldSound* object, u32 id, u32 sound, u32 volume, u32 pan, u32 low, u32 value)
 {
-    object->unk14 = value14;
-    object->unk18 = value18;
-    object->unk28 = value28;
-    object->unk34 = value34;
-    object->unk2c = value2c;
-    object->unk30 = value30;
+    object->id = id;
+    object->sound = sound;
+    object->volume = volume;
+    object->pan = pan;
+    object->play_low = low;
+    object->play_value = value;
 }
 
-/** Owner of a FieldClass155780 list whose sentinel starts at offset 0x14. */
-struct FieldSoundList27B2C0
+/** @brief Resume every suspended sound. */
+void FieldSoundList::resume_sounds()
 {
-    u8 unk00[0x14];
-    FieldClass150060 head;
-};
-
-/**
- * @brief Run slot 0x24 on every listed object.
- * @param object Owner of the list.
- */
-extern "C" void func_0027B2C0(ResidentContextObject58* object)
-{
-    FieldSoundList27B2C0* list = reinterpret_cast<FieldSoundList27B2C0*>(object);
-    FieldClass150060* node = &list->head;
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
-        node = node->unk08;
+        node = node->next;
 
-        if (&list->head == node)
+        if (list_head() == node)
         {
             break;
         }
 
-        static_cast<FieldClass155780*>(node)->func_slot24();
+        static_cast<FieldSound*>(node)->resume();
     }
 }
 
-/** @brief Clear state bit 3 and set the handle to -3. */
-void FieldClass155780::func_slot24()
+/** @brief Resume a suspended sound: it starts again on the next update. */
+void FieldSound::resume()
 {
-    unk4c_3 = 0;
-    unk24 = -3;
+    suspended = 0;
+    handle = SOUND_HANDLE_RESUME;
 }
 
-/** Partial list node with a flag byte at offset 0x4C. */
-struct FieldNode27B350
+/** @brief Suspend every sound: each stops playing but stays listed. */
+void FieldSoundList::suspend_sounds()
 {
-    u8 unk00[8];
-    FieldNode27B350* next;
-    u8 unk0c[0x40];
-    u8 unk4c_0 : 1;
-    u8 unk4c_1_2 : 2;
-    u8 unk4c_3 : 1;
-    u8 unk4c_4_7 : 4;
-};
+    FieldListLinks* node = list_head();
 
-/** Partial owner of a node list whose sentinel starts at offset 0x14. */
-struct FieldList27B350
-{
-    u8 unk00[0x14];
-    FieldNode27B350 head;
-};
-
-/**
- * @brief Set bit 3 of the flag byte on every listed node.
- * @param object Owner of the list.
- */
-extern "C" void func_0027B350(FieldList27B350* object)
-{
-    FieldNode27B350* node = &object->head;
-
-    while (1)
+    for (;;)
     {
         node = node->next;
 
-        if (&object->head == node)
+        if (list_head() == node)
         {
             break;
         }
 
-        node->unk4c_3 = 1;
+        static_cast<FieldSound*>(node)->suspended = 1;
     }
 }
 
-void func_0027B390(ResidentContextObject58* object, u32 value, s32 force)
+/**
+ * @brief Set the reverb mode, flagging it for the next update when it changes.
+ * @param object Field sound list.
+ * @param mode Reverb mode.
+ * @param force Nonzero to flag it even when unchanged.
+ */
+void set_reverb_mode(FieldSoundList* object, u32 mode, s32 force)
 {
-    if (value != object->unk1e4 || force != 0)
+    if (mode != object->reverb_mode || force != 0)
     {
-        object->unk1ea_4 = 1;
-        object->unk1e4 = value;
+        object->reverb_changed = 1;
+        object->reverb_mode = mode;
     }
 }
 
@@ -787,7 +730,7 @@ struct FieldMusicBank
     s32 bank;
 };
 
-extern FieldMusicBank D_30DF00[];
+extern FieldMusicBank g_music_banks[];
 
 /**
  * @brief Find the sound bank a music number plays from.
@@ -798,11 +741,11 @@ static inline s32 find_music_bank(s32 music)
 {
     FieldMusicBank* entry = 0;
 
-    for (s32 i = 0; (i < D_30DF00[i].music) != -1; i++)
+    for (s32 i = 0; (i < g_music_banks[i].music) != -1; i++)
     {
-        if (music == D_30DF00[i].music)
+        if (music == g_music_banks[i].music)
         {
-            entry = &D_30DF00[i];
+            entry = &g_music_banks[i];
             break;
         }
     }
@@ -812,93 +755,74 @@ static inline s32 find_music_bank(s32 music)
 
 /**
  * @brief Request a music track and switch to the sound bank the track needs.
- * @param list List holding the music state.
  * @param music Music number; negative values are ignored.
- * @param second Second request value; negative values are ignored.
+ * @param voice Voice to read ahead once the bank is switched; negative values are ignored.
  */
-void func_0027B3D0(FieldClass1557B0* list, s32 music, s32 second)
+void FieldSoundList::request_music(s32 music, s32 voice)
 {
-    if (music < 0 || second < 0)
+    if (music < 0 || voice < 0)
     {
         return;
     }
 
-    list->cue_count = 1;
-    list->cues[0].music = music;
-    list->cues[0].second = second;
-    s32 bank = find_music_bank(list->cues[0].music);
+    cue_count = 1;
+    cues[0].music = music;
+    cues[0].voice = voice;
+    s32 bank = find_music_bank(cues[0].music);
 
     if (bank != -1)
     {
         resident_sound_switch_bank(g_sound, bank);
-        list->unk1ea_5 = 1;
+        bank_switch_pending = 1;
     }
 }
 
 /**
  * @brief Read a text's music cues and switch to the sound bank of the first valid one.
- * @param list List receiving the cues and their count.
  * @param slot Resource slot of the text.
  * @param key Key of the text in the slot.
  */
-void func_0027B4C0(FieldClass1557B0* list, s32 slot, u32 key)
+void FieldSoundList::apply_text_music_cues(s32 slot, u32 key)
 {
-    list->cue_count = func_465100(g_field_runtime, slot, key, reinterpret_cast<u8*>(list->cues));
+    cue_count = lib_count_sound_cues(g_field_runtime, slot, key, reinterpret_cast<u8*>(cues));
     s32 bank = -1;
 
-    for (s32 i = 0; i < list->cue_count; i++)
+    for (s32 i = 0; i < cue_count; i++)
     {
-        if (list->cues[i].music < 0 || list->cues[i].second < 0)
+        if (cues[i].music < 0 || cues[i].voice < 0)
         {
             continue;
         }
 
-        bank = find_music_bank(list->cues[i].music);
+        bank = find_music_bank(cues[i].music);
         break;
     }
 
     if (bank != -1)
     {
         resident_sound_switch_bank(g_sound, bank);
-        list->unk1ea_5 = 1;
+        bank_switch_pending = 1;
     }
 }
 
-/** Partial list node with a signed word at offset 0x24. */
-struct FieldNode27B5F0
-{
-    u8 unk00[8];
-    FieldNode27B5F0* next;
-    u8 unk0c[0x18];
-    s32 unk24;
-};
-
-/** Partial owner of a node list whose sentinel starts at offset 0x14. */
-struct FieldList27B5F0
-{
-    u8 unk00[0x14];
-    FieldNode27B5F0 head;
-};
-
 /**
- * @brief Test whether any listed node has a non-negative word at offset 0x24.
- * @param object Owner of the list.
- * @return One when such a node exists, otherwise zero.
+ * @brief Report whether any listed sound has a live handle.
+ * @return One when such a sound exists, otherwise zero.
  */
-extern "C" s32 func_0027B5F0(const FieldList27B5F0* object)
+s32 FieldSoundList::any_sound_playing() const
 {
-    const FieldNode27B5F0* node = &object->head;
+    const FieldListLinks* node = reinterpret_cast<const FieldListLinks*>(&sentinel);
 
     while (1)
     {
         node = node->next;
 
-        if (&object->head == node)
+        if (reinterpret_cast<const FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
 
-        s32 waiting = node->unk24 <= -1;
+        s32 waiting = static_cast<const FieldSound*>(node)->handle <= -1;
 
         if (!waiting)
         {
@@ -909,101 +833,75 @@ extern "C" s32 func_0027B5F0(const FieldList27B5F0* object)
     return 0;
 }
 
-/** Listed object with kind flags and a key at offset 0x54 or 0x270, depending on its kind. */
-struct FieldKeyedNode27B640
-{
-    u8 unk00[8];
-    FieldKeyedNode27B640* next;
-    u8 unk0c[0x10];
-    u32 kind_flags;
-    u8 unk20[0x2C];
-    u8 unk4c_0 : 1;
-    u8 unk4c_1_7 : 7;
-    u8 unk4d[7];
-    s32 key54;
-    u8 unk58[0x218];
-    s32 key270;
-};
-
-/** Partial owner of a keyed node list whose sentinel starts at offset 0x14. */
-struct FieldKeyedList27B640
-{
-    u8 unk00[0x14];
-    FieldKeyedNode27B640 head;
-};
-
 /**
- * @brief Mark every listed object whose key matches.
- * @param object Object table.
- * @param key Key to match.
+ * @brief Stop and release every sound attached to the object with a key.
+ * @param key Key of the object the sounds belong to.
  */
-void func_0027B640(ResidentContextObject58* object, s32 key)
+void FieldSoundList::stop_sounds_with_key(s32 key)
 {
-    FieldKeyedList27B640* list = reinterpret_cast<FieldKeyedList27B640*>(object);
-    FieldKeyedNode27B640* node = &list->head;
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (&list->head == node)
+        if (list_head() == node)
         {
             break;
         }
 
-        if (node->kind_flags & 2)
+        FieldSound* sound = static_cast<FieldSound*>(node);
+
+        if (sound->kind_flags & SOUND_KIND_OBJECT)
         {
-            if (key == node->key54)
+            if (key == static_cast<FieldEmitterSound*>(sound)->object_id)
             {
-                node->unk4c_0 = 1;
+                sound->stopping = 1;
             }
         }
-        else if (node->kind_flags & 8)
+        else if (sound->kind_flags & SOUND_KIND_OWNED)
         {
-            if (key == node->key270)
+            if (key == static_cast<FieldScriptPlacedSound*>(sound)->owner_id)
             {
-                node->unk4c_0 = 1;
+                sound->stopping = 1;
             }
         }
     }
 }
 
-/**
- * @brief Set bit 0 of the flag byte on every listed node.
- * @param object Owner of the list.
- */
-extern "C" void func_0027B6D0(FieldList27B350* object)
+/** @brief Stop and release every sound. */
+void FieldSoundList::stop_sounds()
 {
-    FieldNode27B350* node = &object->head;
+    FieldListLinks* node = list_head();
 
-    while (1)
+    for (;;)
     {
         node = node->next;
 
-        if (&object->head == node)
+        if (list_head() == node)
         {
             break;
         }
 
-        node->unk4c_0 = 1;
+        static_cast<FieldSound*>(node)->stopping = 1;
     }
 }
 
 /**
- * @brief Test the state byte of the receiver's attached object.
- * @param object Field-context object to inspect.
- * @return One when the attachment exists and its byte at +0x15 is 5.
+ * @brief Report whether the music loader has finished loading.
+ * @param object Field sound list.
+ * @return One when there is a music loader in FIELD_REQUEST_COMPLETE, otherwise zero.
  */
-s32 func_0027B710(ResidentContextObject58* object)
+s32 is_music_loaded(FieldSoundList* object)
 {
-    ResidentContextAttachment* attachment = object->unk1c8;
+    FieldResourceLoader* loader = object->music_loader;
 
-    if (attachment == 0)
+    if (loader == 0)
     {
         return 0;
     }
 
-    if (attachment->unk15 == 5)
+    if (loader->request_state == FIELD_REQUEST_COMPLETE)
     {
         return 1;
     }
@@ -1013,11 +911,10 @@ s32 func_0027B710(ResidentContextObject58* object)
 
 /**
  * @brief Stop the music if it's playing, then ask the music loader to remove itself and forget it.
- * @param list List holding the loader.
  */
-void func_0027B740(FieldClass1557B0* list)
+void FieldSoundList::stop_music()
 {
-    list->release_music_loader();
+    release_music_loader();
 }
 
 /** Music file table entry. */
@@ -1027,19 +924,18 @@ struct FieldMusicFile
     u16 file_key;
 };
 
-extern "C" FieldMusicFile D_143BFC[];
+extern FieldMusicFile g_music_files[];
 
 /**
  * @brief Start loading a music track unless it's the one already loaded, replacing the current music loader.
- * @param list Sound list holding the music loader.
  * @param index Music table index, below 90.
  */
-void func_0027B7D0(FieldClass1557B0* list, s32 index)
+void FieldSoundList::load_music(s32 index)
 {
     if (index < 90)
     {
-        s32 file_key = D_143BFC[index].file_key;
-        FieldClass15B040* loader = static_cast<FieldClass15B040*>(list->music_loader);
+        s32 file_key = g_music_files[index].file_key;
+        FieldMusicLoader* loader = static_cast<FieldMusicLoader*>(music_loader);
 
         if (loader)
         {
@@ -1048,21 +944,21 @@ void func_0027B7D0(FieldClass1557B0* list, s32 index)
                 return;
             }
 
-            loader->unk34_0 = 1;
-            list->music_loader->request_removal();
+            loader->replaced = 1;
+            music_loader->request_removal();
 
-            if (list->music_playing)
+            if (music_playing)
             {
-                list->music_playing = 0;
-                list->music_stopped = 1;
+                music_playing = 0;
+                music_stopped = 1;
                 resident_sound_stop_music(g_sound, 0, -1);
             }
         }
 
-        list->music_loader = new FieldClass15B040;
-        FieldResourceLoader* created = list->music_loader;
+        music_loader = new FieldMusicLoader;
+        FieldResourceLoader* created = music_loader;
 
-        if (created->unk30_0)
+        if (created->uses_current_heap)
         {
             if (created->requests != 0)
             {
@@ -1073,7 +969,7 @@ void func_0027B7D0(FieldClass1557B0* list, s32 index)
         }
         else
         {
-            void* previous_heap = resident_exchange_allocation_heap(g_field_context_ref->context->unk6c);
+            void* previous_heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
 
             if (created->requests != 0)
             {
@@ -1085,47 +981,51 @@ void func_0027B7D0(FieldClass1557B0* list, s32 index)
         }
 
         created->request_capacity = 1;
-        field_append_resource_request(list->music_loader, file_key, 4);
-        static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->unk30)->insert(list->music_loader);
+        music_loader->append_resource_request(file_key, 4);
+        g_field_context_ref->context->loader_list->insert(music_loader);
     }
 }
 
-void func_0027BAF0(FieldState2BAF0* object, u32 value, s32 unused)
+/**
+ * @brief Hand a sound file to the sound list for upload in its next updates; the list deletes it afterwards.
+ * @param object Field sound list.
+ * @param data Sound file buffer.
+ * @param unused Unused.
+ */
+void upload_sound_file(FieldSoundList* object, u8* data, s32 unused)
 {
-    object->unk1cc = value;
-    object->unk1e8 = 1;
+    object->upload_data = data;
+    object->upload_state = SOUND_UPLOAD_PENDING;
 }
 
 /**
  * @brief Report whether a voice request is playing or waiting.
- * @param list List holding the requests.
  * @param index Request slot.
  * @return 1 while playing, 2 while waiting, otherwise 0.
  */
-s32 func_0027BB00(FieldClass1557B0* list, s8 index)
+s32 FieldSoundList::is_voice_active(s8 index)
 {
-    FieldVoiceRequest* request = &list->requests[index];
+    FieldVoiceRequest* request = &requests[index];
 
-    if (request->unk1c_2)
+    if (request->playing)
     {
         return 1;
     }
 
-    return request->unk1c_0 ? 2 : 0;
+    return request->queued ? 2 : 0;
 }
 
 /**
  * @brief Report a voice request's playback state.
- * @param list List holding the requests.
  * @param index Request slot.
  * @return The voice level state while playing, -1 for a free slot, otherwise 0.
  */
-s32 func_0027BB50(FieldClass1557B0* list, s8 index)
+s32 FieldSoundList::voice_state(s8 index)
 {
     // TODO: the game narrows each returned state to a signed byte; I think the original kept them as s8 somewhere.
-    FieldVoiceRequest* request = &list->requests[index];
+    FieldVoiceRequest* request = &this->requests[index];
 
-    if (request->unk1c_2)
+    if (request->playing)
     {
         s32 level = resident_sound_get_voice_level(g_sound, request->voice, 0.0f);
 
@@ -1148,15 +1048,14 @@ s32 func_0027BB50(FieldClass1557B0* list, s8 index)
         return static_cast<s8>(level);
     }
 
-    return -static_cast<s8>(!request->unk1c_0);
+    return -static_cast<s8>(!request->queued);
 }
 
 /**
  * @brief Stop and free one voice request, or all of them.
- * @param list List holding the requests.
  * @param index Request slot, or -1 for all slots.
  */
-void func_0027BC80(FieldClass1557B0* list, s8 index)
+void FieldSoundList::stop_voice(s8 index)
 {
     if (index < 0)
     {
@@ -1165,17 +1064,17 @@ void func_0027BC80(FieldClass1557B0* list, s8 index)
             return;
         }
 
-        for (s32 i = 0; i < 8; i++)
+        for (s32 i = 0; i < FIELD_VOICE_REQUEST_COUNT; i++)
         {
-            FieldVoiceRequest* request = &list->requests[i];
+            FieldVoiceRequest* request = &requests[i];
 
             if (request->voice != -1)
             {
                 resident_sound_stop(g_sound, request->voice, 0);
             }
 
-            request->unk1c_2 = false;
-            request->unk1c_0 = false;
+            request->playing = false;
+            request->queued = false;
             request->voice = -1;
         }
 
@@ -1183,38 +1082,38 @@ void func_0027BC80(FieldClass1557B0* list, s8 index)
         return;
     }
 
-    FieldVoiceRequest* request = &list->requests[index];
+    FieldVoiceRequest* request = &requests[index];
 
-    if ((request->unk1c_0 || request->unk1c_2) && request->voice != -1)
+    if ((request->queued || request->playing) && request->voice != -1)
     {
         resident_sound_stop(g_sound, request->voice, 0);
-        resident_sound_free_read_ahead_voice(g_sound, request->unk0c);
+        resident_sound_free_read_ahead_voice(g_sound, request->voice_number);
     }
 
-    request->unk1c_0 = false;
-    request->unk1c_2 = false;
+    request->queued = false;
+    request->playing = false;
     request->voice = -1;
 }
 
 /**
  * @brief Queue a voice request in the next slot of the ring and switch to its sound bank.
- * @param list List holding the requests.
- * @param number Sound number, also the music number whose bank is needed.
- * @param second Value stored at offset 0x0C.
- * @param third Value stored at offset 0x10.
- * @param fourth Value stored at offset 0x1A.
- * @param attachment Attached object, or null.
- * @param flag Nonzero to set bit 1 of the request flags.
+ * @param number Music number whose bank holds the voice.
+ * @param voice_number Voice in the bank.
+ * @param text_length Length of the text the voice speaks, used to pace the window's text to the voice.
+ * @param window Message window showing the text, or -1 for none.
+ * @param emitter Object to play the voice from, or null.
+ * @param positional Nonzero to play the voice from the emitter.
  * @return The request slot, or -1 when the number has no sound bank.
  */
-s32 func_0027BDD0(FieldClass1557B0* list, s32 number, s32 second, s32 third, s32 fourth, void* attachment, u32 flag)
+s32 FieldSoundList::queue_voice(s32 number, s32 voice_number, s32 text_length, s32 window, void* emitter,
+                                u32 positional)
 {
-    s32 slot = list->next_request++;
-    FieldVoiceRequest* request = &list->requests[slot];
+    s32 slot = next_request++;
+    FieldVoiceRequest* request = &requests[slot];
 
-    if (list->next_request >= 8)
+    if (next_request >= FIELD_VOICE_REQUEST_COUNT)
     {
-        list->next_request = 0;
+        next_request = 0;
     }
 
     s32 bank = find_music_bank(number);
@@ -1225,23 +1124,29 @@ s32 func_0027BDD0(FieldClass1557B0* list, s32 number, s32 second, s32 third, s32
     }
 
     resident_sound_switch_bank(g_sound, bank);
-    request->unk1c_0 = 1;
-    request->unk1c_2 = false;
-    request->unk1c_1 = flag != 0;
-    request->attachment = attachment;
+    request->queued = 1;
+    request->playing = false;
+    request->positional = positional != 0;
+    request->emitter = emitter;
     request->number = number;
-    request->unk0c = second;
-    request->unk10 = third;
-    request->unk1a = fourth;
-    request->unk18 = 0;
-    request->unk14 = 0x40;
+    request->voice_number = voice_number;
+    request->text_length = text_length;
+    request->window = window;
+    request->age = 0;
+    request->pan = RESIDENT_SOUND_PAN_CENTRE;
     return slot;
 }
 
-FieldLookupNode2BF70* func_0027BF70(FieldLookupList2BF70* object, u32 key)
+/**
+ * @brief Find a sound by its id.
+ * @param list Field sound list.
+ * @param id Sound id.
+ * @return Matching sound, or null when the list ends.
+ */
+FieldSound* find_sound_by_id(FieldSoundList* list, u32 id)
 {
-    FieldLookupNode2BF70* node = &object->head;
-    FieldLookupNode2BF70* head = node;
+    FieldListLinks* node = list->list_head();
+    FieldListLinks* head = node;
 
     while (1)
     {
@@ -1257,184 +1162,151 @@ FieldLookupNode2BF70* func_0027BF70(FieldLookupList2BF70* object, u32 key)
             break;
         }
 
-        if (key == node->unk14)
+        if (id == static_cast<FieldSound*>(node)->id)
         {
-            return node;
+            return static_cast<FieldSound*>(node);
         }
     }
 
     return 0;
 }
 
-/**
- * @brief Run slot 0x24 on every listed object, reading each link before the call.
- * @param object Owner of the list.
- */
-extern "C" void func_0027BFC0(ResidentContextObject58* object)
+/** @brief Resume every sound, reading each link before the call. */
+void FieldSoundList::restart_sounds()
 {
-    FieldSoundList27B2C0* list = reinterpret_cast<FieldSoundList27B2C0*>(object);
-    FieldClass150060* node = list->head.unk08;
+    FieldListLinks* node = list_head()->next;
 
     for (;;)
     {
-        FieldClass150060* current = node;
+        FieldListLinks* current = node;
 
         if (current == 0)
         {
             break;
         }
 
-        if (&list->head == current)
+        if (list_head() == current)
         {
             break;
         }
 
-        node = node->unk08;
-        static_cast<FieldClass155780*>(current)->func_slot24();
+        node = node->next;
+        static_cast<FieldSound*>(current)->resume();
     }
 }
 
-/**
- * @brief Run the shutdown hook on each object in the retained list.
- * @param object Owner of the list.
- */
-void func_0027C020(ResidentContextObject58* object)
+/** @brief Stop every sound, or suspend the ones that ask to be kept, reading each link before the call. */
+void FieldSoundList::stop_or_suspend_sounds()
 {
-    FieldSoundList27B2C0* list = reinterpret_cast<FieldSoundList27B2C0*>(object);
-    FieldClass150060* node = list->head.unk08;
+    FieldListLinks* node = list_head()->next;
 
     for (;;)
     {
-        FieldClass150060* current = node;
+        FieldListLinks* current = node;
 
         if (current == 0)
         {
             break;
         }
 
-        if (&list->head == current)
+        if (list_head() == current)
         {
             break;
         }
 
-        node = node->unk08;
-        static_cast<FieldClass155780*>(current)->func_slot20();
+        node = node->next;
+        static_cast<FieldSound*>(current)->stop_or_suspend();
     }
 }
 
-/** @brief Set state bit 0, or state bit 3 when bit 5 is set. */
-void FieldClass155780::func_slot20()
+/** @brief Stop and release the sound, or suspend it when it asks to be kept. */
+void FieldSound::stop_or_suspend()
 {
-    if (!unk4c_5)
+    if (!keep_on_stop)
     {
-        unk4c_0 = 1;
+        stopping = 1;
     }
     else
     {
-        unk4c_3 = 1;
+        suspended = 1;
     }
 }
 
-/** Sound list entry with its id, sound handle and play parameters. */
-struct FieldSoundNode27C0D0
-{
-    u8 unk00[8];
-    FieldSoundNode27C0D0* next;
-    u8 unk0c[8];
-    s32 id;
-    u8 unk18[0xC];
-    s32 sound;
-    u8 unk28[0x10];
-    u32 first;
-    u32 second;
-    u32 third;
-    u32 mode;
-    s32 state;
-    u8 unk4c_0_1 : 2;
-    u8 unk4c_2 : 1;
-    u8 unk4c_3_7 : 5;
-};
-
-/** Owner of a sound entry list whose sentinel starts at offset 0x14. */
-struct FieldSoundEntries27C0D0
-{
-    u8 unk00[0x14];
-    FieldSoundNode27C0D0 head;
-};
-
 /**
- * @brief Update the selected entry with four caller values.
- * @param context Resident entry collection.
- * @param id Selected entry identifier.
- * @param first First value to store.
- * @param mode Mode value to store.
- * @param second Second value to store.
- * @param third Third value to store.
+ * @brief Change the volume and two other voice settings of the sound with an id, five updates from now.
+ * @param list Field sound list.
+ * @param id Sound id.
+ * @param volume New volume.
+ * @param command1 Argument of voice command 1.
+ * @param command5 Argument of voice command 5.
+ * @param argument Second argument of all three commands.
  */
-void func_0027C0D0(void* context, s32 id, u32 first, u32 mode, u32 second, u32 third)
+void change_sound_by_id(FieldSoundList* list, s32 id, u32 volume, u32 command1, u32 command5, u32 argument)
 {
-    FieldSoundEntries27C0D0* entries = static_cast<FieldSoundEntries27C0D0*>(context);
-    FieldSoundNode27C0D0* node = &entries->head;
+    FieldListLinks* node = list->list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (&entries->head == node)
+        if (list->list_head() == node)
         {
             break;
         }
 
-        if (id == node->id)
+        FieldSound* sound = static_cast<FieldSound*>(node);
+
+        if (id == sound->id)
         {
-            node->first = first;
-            node->mode = mode;
-            node->second = second;
-            node->third = third;
-            node->unk4c_2 = 1;
-            node->state = 5;
+            sound->pending_volume = volume;
+            sound->pending_command1 = command1;
+            sound->pending_command5 = command5;
+            sound->pending_argument = argument;
+            sound->changes_pending = 1;
+            sound->pending_delay = 5;
             break;
         }
     }
 }
 
 /**
- * @brief Stop the sound of the selected entry.
- * @param context Resident entry collection.
- * @param id Selected entry identifier.
- * @param extra Passed on to the sound stop.
+ * @brief Stop the sound with an id.
+ * @param list Field sound list.
+ * @param id Sound id.
+ * @param mode Stop mode.
  */
-void func_0027C130(void* context, s32 id, u32 extra)
+void stop_sound_by_id(FieldSoundList* list, s32 id, u32 mode)
 {
-    FieldSoundEntries27C0D0* entries = static_cast<FieldSoundEntries27C0D0*>(context);
-    FieldSoundNode27C0D0* node = &entries->head;
+    FieldListLinks* node = list->list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (&entries->head == node)
+        if (list->list_head() == node)
         {
             break;
         }
 
-        if (id == node->id)
+        FieldSound* sound = static_cast<FieldSound*>(node);
+
+        if (id == sound->id)
         {
-            resident_sound_stop(g_sound, node->sound, extra);
+            resident_sound_stop(g_sound, sound->handle, mode);
             break;
         }
     }
 }
 
 /**
- * @brief Start moving the receiver's level at offset 0x1D0 toward a target.
- * @param object Field-context object holding the level.
+ * @brief Start moving the music level toward a target.
+ * @param object Field sound list.
  * @param target Level to reach.
  * @param duration Requested duration; raised to at least one, and lengthened when the rate would pass 2000.
  */
-void func_0027C180(ResidentContextObject58* object, float target, float duration)
+void move_level(FieldSoundList* object, float target, float duration)
 {
-    float rate = target - object->unk1d0;
+    float rate = target - object->music_level;
 
     rate = ee_abs(rate);
 
@@ -1450,53 +1322,58 @@ void func_0027C180(ResidentContextObject58* object, float target, float duration
         duration *= rate / 2000.0f;
     }
 
-    object->unk1d8 = duration;
-    object->unk1dc = target;
-    object->unk1d4 = (target - object->unk1d0) / duration;
+    object->music_level_duration = duration;
+    object->music_level_target = target;
+    object->music_level_rate = (target - object->music_level) / duration;
 }
 
 /**
- * @brief Give the object the next order after the last listed object with the same key, then append it.
+ * @brief Append a sound, delaying it one tick after the last waiting sound with the same sound number.
  * @param object Object to append.
  * @param kind List kind, or DEFAULT_NODE_KIND to use the node's virtual kind.
  */
-void FieldClass1557B0::append_node(void* object, s32 kind)
+void FieldSoundList::append_node(void* object, s32 kind)
 {
-    FieldOrderedNode1557B0* added = static_cast<FieldOrderedNode1557B0*>(object);
+    FieldSound* added = static_cast<FieldSound*>(object);
     float last = -1.0f;
-    FieldOrderedNode1557B0* node = reinterpret_cast<FieldOrderedNode1557B0*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (reinterpret_cast<FieldOrderedNode1557B0*>(&sentinel) == node)
+        if (list_head() == node)
         {
             break;
         }
 
-        if (node->key == added->key && node->unk24 <= -1 && !(node->order <= last))
+        FieldSound* sound = static_cast<FieldSound*>(node);
+
+        if (sound->sound == added->sound && sound->handle <= -1 && !(sound->delay <= last))
         {
-            last = node->order;
+            last = sound->delay;
         }
     }
 
     if (last != -1.0f)
     {
-        added->order = last + 1.0f;
+        added->delay = last + 1.0f;
     }
 
     LibUpdateList::append_node(object, kind);
 }
 
-/** @brief Run the music, voice and volume state machines, then update the attached nodes. */
-void FieldClass1557B0::update()
+/**
+ * @brief Apply a reverb change, switch the music, start queued voices and pace their text, upload a sound file,
+ * move the music level, then update the listed sounds.
+ */
+void FieldSoundList::update()
 {
-    if (unk1ea_4)
+    if (reverb_changed)
     {
-        if (resident_sound_set_reverb(g_sound, unk1e4))
+        if (resident_sound_set_reverb(g_sound, reverb_mode))
         {
-            unk1ea_4 = 0;
+            reverb_changed = 0;
         }
         else
         {
@@ -1504,31 +1381,31 @@ void FieldClass1557B0::update()
         }
     }
 
-    if (unk1ea_0 && !unk1e8)
+    if (music_switch_pending && !upload_state)
     {
         music_playing = 0;
 
         if (!music_stopped && resident_sound_is_music_playing(g_sound, -1))
         {
-            resident_sound_stop_music(g_sound, unk1c0, -1);
+            resident_sound_stop_music(g_sound, fade_out_frames, -1);
             music_stopped = 1;
         }
         else
         {
-            unk1ea_0 = 0;
+            music_switch_pending = 0;
 
             if (music >= 0)
             {
-                if (!resident_sound_play_music(g_sound, music, 1, unk1c4, 0))
+                if (!resident_sound_play_music(g_sound, music, 1, music_start_value, 0))
                 {
-                    unk1ea_0 = 1;
+                    music_switch_pending = 1;
                 }
             }
-            else if (music == -2 && music_loaded())
+            else if (music == FIELD_MUSIC_LOADED_FILE && music_loaded())
             {
-                if (!resident_sound_load_bank(g_sound, (const void*)music_loader->requests->buffer_address(), 1, unk1c4))
+                if (!resident_sound_load_bank(g_sound, (const void*)music_loader->requests->buffer_address(), 1, music_start_value))
                 {
-                    unk1ea_0 = 1;
+                    music_switch_pending = 1;
                 }
                 else
                 {
@@ -1537,22 +1414,22 @@ void FieldClass1557B0::update()
             }
         }
     }
-    else if (unk1e0 > 0.0f)
+    else if (music_delay > 0.0f)
     {
-        unk1e0 -= g_frame_ticks;
+        music_delay -= g_frame_ticks;
     }
 
-    if (unk1ea_2 && resident_sound_start_pending_music(g_sound, unk1c4))
+    if (fade_queued && resident_sound_start_pending_music(g_sound, music_start_value))
     {
-        music = unk1b8;
-        unk1ea_2 = 0;
+        music = pending_music;
+        fade_queued = 0;
     }
 
-    for (s32 i = 0; i < 8; i++)
+    for (s32 i = 0; i < FIELD_VOICE_REQUEST_COUNT; i++)
     {
         FieldVoiceRequest* request = &requests[i];
 
-        if (request->unk1c_0 && !unk1ea_5)
+        if (request->queued && !bank_switch_pending)
         {
             float delay = 0.0f;
             LibSystemSettings* settings = field_system_settings();
@@ -1561,67 +1438,67 @@ void FieldClass1557B0::update()
             {
                 if (field_voice_mode(settings) != 2)
                 {
-                    s32 volume = field_name_section()->unkC7E4 * 127 / 100;
+                    s32 volume = field_name_section()->voice_volume * RESIDENT_SOUND_VOLUME_FULL / 100;
 
-                    if (request->unk1c_1 && request->attachment)
+                    if (request->positional && request->emitter)
                     {
                         request->voice = resident_sound_play_voice_at(
-                            g_sound, request->unk0c, (ResidentSoundEmitter*)request->attachment, 0, volume, 0);
+                            g_sound, request->voice_number, (ResidentSoundEmitter*)request->emitter, 0, volume, 0);
                     }
                     else
                     {
-                        request->voice = resident_sound_play_voice_number(g_sound, request->unk0c, 0, volume, request->unk14, 0);
+                        request->voice = resident_sound_play_voice_number(g_sound, request->voice_number, 0, volume, request->pan, 0);
                     }
                 }
 
                 u32 length;
-                resident_sound_get_bank_entry(g_sound, request->unk0c, &length);
+                resident_sound_get_bank_entry(g_sound, request->voice_number, &length);
                 length <<= 11;
-                float frames = request->unk10 + 3;
+                float frames = request->text_length + 3;
                 float seconds = (s32)length / 13714.286f;
-                request->unk1c_0 = 0;
-                request->unk1c_2 = 1;
-                request->unk18 = 0;
+                request->queued = 0;
+                request->playing = 1;
+                request->age = 0;
                 delay = seconds / (float)(s32)frames;
             }
 
-            if ((field_voice_mode(settings) == 1 || field_voice_mode(settings) == 3) && request->unk1a != -1 && delay != 0.0f)
+            if ((field_voice_mode(settings) == 1 || field_voice_mode(settings) == 3) && request->window != -1 && delay != 0.0f)
             {
-                if (!request->unk1c_0)
+                if (!request->queued)
                 {
                     if (delay < 1e-6f)
                     {
                         delay = 1e-6f;
                     }
 
-                    reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->set_window_text_delay(request->unk1a, delay);
+                    g_field_context_ref->context->script->set_window_text_delay(request->window, delay);
                 }
                 else
                 {
-                    reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->set_window_text_delay(request->unk1a, 1000000.0f);
+                    g_field_context_ref->context->script->set_window_text_delay(request->window, 1000000.0f);
                 }
             }
         }
 
         if (request->voice != -1)
         {
-            if (request->unk1c_2)
+            if (request->playing)
             {
                 if (!resident_sound_is_active(g_sound, request->voice))
                 {
-                    request->unk1c_2 = 0;
-                    request->unk1c_0 = 0;
+                    request->playing = 0;
+                    request->queued = 0;
                     request->voice = -1;
-                    resident_sound_free_read_ahead_voice(g_sound, request->unk0c);
+                    resident_sound_free_read_ahead_voice(g_sound, request->voice_number);
                 }
                 else
                 {
-                    request->unk18++;
+                    request->age++;
 
-                    if (request->unk18 > 0x708)
+                    if (request->age > VOICE_TIMEOUT_FRAMES)
                     {
-                        request->unk1c_2 = 0;
-                        request->unk1c_0 = 0;
+                        request->playing = 0;
+                        request->queued = 0;
 
                         if (request->voice != -1)
                         {
@@ -1633,33 +1510,34 @@ void FieldClass1557B0::update()
                 }
             }
         }
-        else if (!request->unk1c_0)
+        else if (!request->queued)
         {
-            request->unk1c_2 = 0;
+            request->playing = 0;
         }
     }
 
-    if (unk1e8 && !g_field_context_ref->context->unkde_1)
+    if (upload_state && !g_field_context_ref->context->is_suspended)
     {
-        switch (unk1e8)
+        switch (upload_state)
         {
-        case 1:
-            if (resident_sound_upload_file(g_sound, (const void*)(((u32)unk1cc + 0x7F) & ~0x7F), 7, false))
+        case SOUND_UPLOAD_PENDING:
+            if (resident_sound_upload_file(g_sound, (const void*)RESIDENT_ALIGN_RESOURCE(upload_data),
+                                           SOUND_UPLOAD_SELECTOR, false))
             {
-                unk1e8 = 2;
+                upload_state = SOUND_UPLOAD_TRANSFERRING;
             }
 
             break;
-        case 2:
+        case SOUND_UPLOAD_TRANSFERRING:
         {
             ResidentSound* sound = g_sound;
             resident_sound_update(sound, 0);
 
             if (!sound->state)
             {
-                delete[] unk1cc;
-                unk1cc = 0;
-                unk1e8 = 0;
+                delete[] upload_data;
+                upload_data = 0;
+                upload_state = SOUND_UPLOAD_IDLE;
             }
 
             break;
@@ -1667,21 +1545,21 @@ void FieldClass1557B0::update()
         }
     }
 
-    if (unk1d8 > 0.0f)
+    if (music_level_duration > 0.0f)
     {
-        unk1d8 -= g_frame_ticks;
+        music_level_duration -= g_frame_ticks;
 
-        if (unk1d8 <= 0.0f)
+        if (music_level_duration <= 0.0f)
         {
-            unk1d0 = unk1dc;
-            unk1d8 = 0.0f;
+            music_level = music_level_target;
+            music_level_duration = 0.0f;
         }
         else
         {
-            unk1d0 += unk1d4;
+            music_level += music_level_rate;
         }
 
-        s32 scale = 0.01f * (unk1d0 * field_name_section()->unkC7E0);
+        s32 scale = 0.01f * (music_level * field_name_section()->music_volume);
 
         if (scale < 0)
         {
@@ -1691,109 +1569,117 @@ void FieldClass1557B0::update()
         resident_sound_set_volume_scale(g_sound, scale);
     }
 
-    if (unk1ea_5 && resident_sound_count_bank_entries(g_sound))
+    if (bank_switch_pending && resident_sound_count_bank_entries(g_sound))
     {
         for (s32 i = 0; i < cue_count; i++)
         {
-            if (cues[i].second >= 0)
+            if (cues[i].voice >= 0)
             {
-                resident_sound_read_ahead_voice(g_sound, cues[i].second);
+                resident_sound_read_ahead_voice(g_sound, cues[i].voice);
             }
         }
 
-        unk1ea_5 = 0;
+        bank_switch_pending = 0;
     }
 
-    static_cast<FieldClass1502A0&>(*this).update_nodes();
+    static_cast<FieldUpdateList&>(*this).update_nodes();
 }
 
 /**
- * @brief Apply the stored context identifier using the supplied transition value.
- * @param object Field-context object containing the identifier.
- * @param value Second transition value.
+ * @brief Switch back to the previous music track, without a fade-out.
+ * @param object Field sound list.
+ * @param value Value passed when starting the track.
  */
-void func_0027CB20(ResidentContextObject58* object, s32 value)
+void restore_previous_music(FieldSoundList* object, s32 value)
 {
-    func_0027CB50(reinterpret_cast<FieldClass1557B0*>(object), object->unk1bc, 0, value);
+    switch_music_track(object, object->previous_music, 0, value);
 }
 
-s32 func_0027CB50(FieldClass1557B0* list, s32 identifier, s32 first, s32 second)
+/**
+ * @brief Switch to another music track, releasing the current loader unless the track is FIELD_MUSIC_LOADED_FILE.
+ * @param list Sound list holding the current track.
+ * @param track New track.
+ * @param fade_out_frames Fade-out frames for the track that is playing.
+ * @param start_value Value passed when starting the new track.
+ * @return Zero when the track is unchanged, otherwise 1.
+ */
+s32 switch_music_track(FieldSoundList* list, s32 track, s32 fade_out_frames, s32 start_value)
 {
-    if (list->music == identifier)
+    if (list->music == track)
     {
         return 0;
     }
 
-    if (identifier != -2 && list->music_loader)
+    if (track != FIELD_MUSIC_LOADED_FILE && list->music_loader)
     {
         list->release_music_loader();
     }
 
     list->previous_music = list->music;
-    list->music = identifier;
-    FieldNameSection* section = (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    list->music = track;
+    FieldRuntimeValues* section = field_name_section();
 
-    if (section->unkC7E0 == 0)
+    if (section->music_volume == 0)
     {
         return 1;
     }
 
-    list->unk1c0 = first;
-    list->unk1c4 = second;
-    list->unk1ea_0 = 1;
+    list->fade_out_frames = fade_out_frames;
+    list->music_start_value = start_value;
+    list->music_switch_pending = 1;
     list->music_stopped = 0;
-    list->unk1ea_2 = 0;
-    list->unk1e0 = 15.0f;
+    list->fade_queued = 0;
+    list->music_delay = 15.0f;
     return 1;
 }
 
-/** @brief Delete the listed objects, release the music loader and free the decode buffer. */
-FieldClass1557B0::~FieldClass1557B0()
+/** @brief Delete the listed sounds, release the music loader and free the upload buffer. */
+FieldSoundList::~FieldSoundList()
 {
-    func_001DD730();
+    release_nodes();
     release_music_loader();
 
-    if (unk1cc)
+    if (upload_data)
     {
-        delete[] unk1cc;
-        unk1cc = 0;
+        delete[] upload_data;
+        upload_data = 0;
     }
 }
 
-FieldClass1557B0::FieldClass1557B0()
+FieldSoundList::FieldSoundList()
 {
-    music = -1;
-    unk1b8 = -1;
-    unk1ea_0 = 0;
+    music = FIELD_MUSIC_NONE;
+    pending_music = FIELD_MUSIC_NONE;
+    music_switch_pending = 0;
     music_stopped = 0;
-    unk1ea_2 = 0;
+    fade_queued = 0;
     music_playing = 0;
-    unk1ea_4 = 0;
-    unk1ea_5 = 0;
-    unk1e8 = 0;
-    unk1e0 = 0.0f;
+    reverb_changed = 0;
+    bank_switch_pending = 0;
+    upload_state = SOUND_UPLOAD_IDLE;
+    music_delay = 0.0f;
     music_loader = 0;
-    unk1cc = 0;
-    unk1d0 = 100.0f;
-    unk1d8 = 0.0f;
-    unk1e4 = -1;
+    upload_data = 0;
+    music_level = 100.0f;
+    music_level_duration = 0.0f;
+    reverb_mode = -1;
     cue_count = 0;
     next_request = 0;
 }
 
 /** @brief Destroy the object through its base chain. */
-FieldClass1556C0::~FieldClass1556C0()
+FieldSceneEntrySound::~FieldSceneEntrySound()
 {
 }
 
-// TODO: Inlined into FieldClass1556F0's destructor; the out-of-line copy follows it.
+// TODO: Inlined into FieldSegmentSound's destructor; the out-of-line copy follows it.
 /** @brief Destroy the object through its base chain. */
-inline FieldClass155720::~FieldClass155720()
+inline FieldScriptPlacedSound::~FieldScriptPlacedSound()
 {
 }
 
 /** @brief Destroy the object through its base chain. */
-FieldClass1556F0::~FieldClass1556F0()
+FieldSegmentSound::~FieldSegmentSound()
 {
 }
 
@@ -1801,13 +1687,13 @@ FieldClass1556F0::~FieldClass1556F0()
  * @brief Report this object's default list kind.
  * @return Always 2.
  */
-s32 FieldClass1557B0::get_default_list_kind()
+s32 FieldSoundList::get_default_list_kind()
 {
     return 2;
 }
 
 /** @brief Delete this object. */
-void FieldClass1557B0::func_001DD7B0()
+void FieldSoundList::release()
 {
     delete this;
 }

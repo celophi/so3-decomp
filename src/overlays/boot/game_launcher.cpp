@@ -72,7 +72,7 @@ void BootGameLauncher::update()
         if ((u8)settings->continue_selected == 0)
         {
             LibSealedRecord* record = &settings->sealed_record;
-            memset_guess(record, 0, sizeof(LibSealedRecord));
+            memset(record, 0, sizeof(LibSealedRecord));
             seal_record(record);
             LibTrophyFlags* bits = &settings->trophy_flags;
             s32 size = bits->flags.size;
@@ -179,9 +179,9 @@ void seal_record(LibSealedRecord* record)
     if (record->sealed == 0)
     {
         record->sealed = LIB_RECORD_SEALED;
-        record->unk00 ^= LIB_RECORD_XOR_BYTE;
-        record->unk02 ^= LIB_RECORD_XOR_HALFWORD;
-        record->unk04 ^= LIB_RECORD_XOR_WORD;
+        record->game_cleared ^= LIB_RECORD_XOR_BYTE;
+        record->variable_bits ^= LIB_RECORD_XOR_HALFWORD;
+        record->encoded_encounters ^= LIB_RECORD_XOR_WORD;
         record->unk08 ^= LIB_RECORD_XOR_WORD;
         record->unk0C ^= LIB_RECORD_XOR_WORD;
         record->unk10 ^= LIB_RECORD_XOR_WORD;
@@ -214,7 +214,7 @@ void seal_record(LibSealedRecord* record)
     }
     else if (record->sealed != LIB_RECORD_SEALED)
     {
-        memset_guess(record, 0, sizeof(LibSealedRecord));
+        memset(record, 0, sizeof(LibSealedRecord));
     }
 }
 

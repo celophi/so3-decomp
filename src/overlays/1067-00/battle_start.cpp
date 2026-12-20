@@ -23,28 +23,37 @@
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/transitions.h"
 #include "overlays/1067-00/field_loader_storage.h"
+#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/particle_effects.h"
 
-s32 FieldClass15ACF0::get_default_list_kind()
+#define FIELD_BATTLE_HEAP_SIZE 0x100000
+
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 9.
+ */
+s32 FieldBattleStart::get_default_list_kind()
 {
     return 9;
 }
 
-void FieldClass15ACF0::func_001DD7B0()
+/** @brief Detach the object and add it to the resident release queue. */
+void FieldBattleStart::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-u32 func_002CBAE0()
+/**
+ * @brief Sum the sizes of the two battle program resources, each rounded up to a 2,048-byte boundary.
+ * @return Combined aligned size.
+ */
+u32 sum_aligned_resource_sizes()
 {
-    return ((resident_get_resource_size(g_resource_archive, 0xD7E) + 0x7FF) & ~0x7FF)
-        + ((resident_get_resource_size(g_resource_archive, 0xD7F) + 0x7FF) & ~0x7FF);
+    return ((resident_get_resource_size(g_resource_archive, FIELD_BATTLE_RESOURCE_MAIN) + 0x7FF) & ~0x7FF)
+        + ((resident_get_resource_size(g_resource_archive, FIELD_BATTLE_RESOURCE_DATA) + 0x7FF) & ~0x7FF);
 }
-
-#define FIELD_BATTLE_HEAP_SIZE 0x100000
-
-#define FIELD_BATTLE_RESOURCE_MAIN 0xD7E
-#define FIELD_BATTLE_RESOURCE_DATA 0xD7F
 
 /**
  * @brief Read a resource's size rounded up to a 2,048-byte boundary.
@@ -86,37 +95,37 @@ static inline u32 battle_resource_size()
 }
 
 /**
- * @brief Choose whether the transition also runs its held glare, creating the glare when it does.
- * @param transition Screen transition.
- * @param mode One to use the glare.
+ * @brief Set the warp's style; style 1 also runs the expanding rings, creating them when the warp has none.
+ * @param transition Screen warp.
+ * @param mode Style to set.
  */
-static inline void set_transition_mode(LibClass172120* transition, u8 mode)
+static inline void set_transition_mode(LibScreenWarp* transition, u8 mode)
 {
-    transition->unkf9 = mode;
+    transition->style = mode;
 
-    if (transition->unkf9 == 1 && !transition->held)
+    if (transition->style == 1 && !transition->held)
     {
-        LibClass172080* glare = new (0) LibClass172080;
+        LibExpandingRings* rings = new (0) LibExpandingRings;
 
-        if (glare)
+        if (rings)
         {
-            transition->held = glare;
+            transition->held = rings;
         }
     }
 }
 
 /**
- * @brief Set how far the transition and its held glare advance each frame.
+ * @brief Set how far the warp and its rings advance each frame.
  * @param transition Screen transition.
  * @param step Frame ticks.
  */
-static inline void set_transition_step(LibClass172120* transition, float step)
+static inline void set_transition_step(LibScreenWarp* transition, float step)
 {
-    transition->unke8 = step;
+    transition->frame_step = step;
 
     if (transition->held)
     {
-        static_cast<LibClass172080*>(transition->held)->unk2b8 = step;
+        static_cast<LibExpandingRings*>(transition->held)->frame_step = step;
     }
 }
 
@@ -142,29 +151,15 @@ static inline s32 music_waiting(ResidentSound* sound)
  */
 static inline void reset_storage(FieldLoaderStorage* storage, bool reset_setup)
 {
-    memset_guess(storage->commands, 0, sizeof(storage->commands));
-    memset_guess(storage->positions, 0, sizeof(storage->positions));
+    memset(storage->commands, 0, sizeof(storage->commands));
+    memset(storage->positions, 0, sizeof(storage->positions));
     storage->position_count = 0;
     storage->command_count = 0;
-    storage->unk17e4 = 0;
+    storage->battle_result = 0;
 
     if (reset_setup)
     {
-        storage->buffer.func_003F5AC0();
-    }
-}
-
-/**
- * @brief Append a position while there is room.
- * @param storage Resident entry 6.
- * @param position Position to append.
- */
-static inline void add_position(FieldLoaderStorage* storage, const FieldVec4A& position)
-{
-    if (storage->position_count < 0x100)
-    {
-        storage->positions[storage->position_count] = position;
-        storage->position_count++;
+        storage->battle_setup.reset();
     }
 }
 
@@ -175,7 +170,7 @@ static inline void add_position(FieldLoaderStorage* storage, const FieldVec4A& p
  */
 static inline bool has_battle_mode(const FieldBattleResourcePreloader* preloader)
 {
-    if (preloader->unk7d5 < 0)
+    if (preloader->battle_mode < 0)
     {
         return false;
     }
@@ -184,12 +179,12 @@ static inline bool has_battle_mode(const FieldBattleResourcePreloader* preloader
 }
 
 /**
- * @brief Build the LibClass3F5B80 option bits from the field context's word at offset 0xD0.
+ * @brief Build the LibBattleSetup option bits from the field context's word at offset 0xD0.
  * @return Bits 0, 1, 2, 4 and 3 for context bits 1, 2, 3, 4 and 5.
  */
 static inline u8 settings_option_flags()
 {
-    u32 options = g_field_context_ref->context->unkd0;
+    u32 options = g_field_context_ref->context->battle_options;
     u32 bits = 0;
     bits |= (options & 0x2) ? 0x1 : 0;
     bits |= (options & 0x4) ? 0x2 : 0;
@@ -213,7 +208,7 @@ static inline u32 checked_counter(LibSystemSettings* settings)
         return 0;
     }
 
-    return settings->unk30 ^ LIB_RECORD_XOR_WORD;
+    return settings->encoded_encounters ^ LIB_RECORD_XOR_WORD;
 }
 
 /**
@@ -227,10 +222,8 @@ static inline void set_checked_counter(LibSystemSettings* settings, s32 value)
 
     if (checksum == lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
     {
-        value += 40597;
-        value = clamp(value, 40597, 140596);
-        value -= 40597;
-        settings->unk30 = value ^ LIB_RECORD_XOR_WORD;
+        value = clamp_biased(value, 99999);
+        settings->encoded_encounters = value ^ LIB_RECORD_XOR_WORD;
         settings->key = resident_next_random_word();
         settings->checksum = lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start);
     }
@@ -243,48 +236,48 @@ static inline void set_checked_counter(LibSystemSettings* settings, s32 value)
  */
 static inline u8 owns_buffer(const FieldPreloadRequest& request)
 {
-    return request.unk16_1;
+    return request.release_when_done;
 }
 
 /** @brief Start the battle: set up the transition, load the battle program, put the field away and hand over. */
-void FieldClass15ACF0::update()
+void FieldBattleStart::update()
 {
     void* directory = resident_get_entry_table(resident_get_system());
-    FieldClass150DB0* saved = reinterpret_cast<FieldClass150DB0*>(resident_find_entry(directory, 5));
+    FieldSavedState* saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(directory, 5));
 
     if (!buffers_created)
     {
-        FieldBattleResourcePreloader* preloader = static_cast<FieldBattleResourcePreloader*>(g_field_context_ref->context->unk1c);
-        void* block = func_00433880(FIELD_BATTLE_HEAP_SIZE, 0x80);
+        FieldBattleResourcePreloader* preloader = g_field_context_ref->context->battle_preloader;
+        void* block = lib_allocate_highest(FIELD_BATTLE_HEAP_SIZE, 0x80);
 
         if (!block && preloader)
         {
             do
             {
-                if (!func_00279440(preloader))
+                if (!preloader->free_last_request_buffer())
                 {
                     break;
                 }
 
-                block = func_00433880(FIELD_BATTLE_HEAP_SIZE, 0x80);
+                block = lib_allocate_highest(FIELD_BATTLE_HEAP_SIZE, 0x80);
             } while (!block);
         }
 
         if (!block)
         {
-            block = func_00433880(FIELD_BATTLE_HEAP_SIZE, 0x80);
+            block = lib_allocate_highest(FIELD_BATTLE_HEAP_SIZE, 0x80);
         }
 
         if (block)
         {
-            saved->unk8b8 = reinterpret_cast<u32>(block);
-            ResidentHeap* heap = g_field_context_ref->context->unk74;
+            saved->battle_heap_block = reinterpret_cast<u32>(block);
+            ResidentHeap* heap = g_field_context_ref->context->battle_heap;
             resident_heap_set_range(heap, reinterpret_cast<void*>(align16(static_cast<u8*>(block) + 0x20) - 0x20), FIELD_BATTLE_HEAP_SIZE);
             resident_exchange_allocation_heap(heap);
-            transition = new (0) LibClass172120;
+            transition = new (0) LibScreenWarp;
             transition->unk9c = new (0) u8[transition->unk100 * transition->unkfc + 0x80];
 
-            if (preloader && (preloader->current_request >= 4 || preloader->request_state == 5))
+            if (preloader && (preloader->current_request >= 4 || preloader->request_state == FIELD_REQUEST_COMPLETE))
             {
                 set_transition_mode(transition, 0);
             }
@@ -321,7 +314,7 @@ void FieldClass15ACF0::update()
         if (!resident_find_resource_request(resource_queue(), FIELD_BATTLE_RESOURCE_MAIN, reinterpret_cast<u32>(resource_buffer), 0x80000001,
                                             battle_resource_size(), 0))
         {
-            receiver.func_001DDB30(0);
+            receiver.on_notify(0);
         }
     }
 
@@ -336,89 +329,89 @@ void FieldClass15ACF0::update()
     }
 
     ResidentContext* context = g_field_context_ref->context;
-    FieldClass1522C0* manager = static_cast<FieldClass1522C0*>(context->unk34);
-    ResidentContextB0* info = &context->unkb0;
+    FieldLoaderManager* manager = context->loader_manager;
+    ResidentScriptedBattle* info = &context->scripted_battle;
 
     switch (step)
     {
     case 1:
     {
-        func_00428B90(1);
-        func_004288C0(1);
+        release_link_shapes(1);
+        release_link_colliders(1);
         resident_sound_free_read_ahead(g_sound);
-        func_0027C020(g_field_context_ref->context->unk58);
-        func_00217D20(reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38));
-        reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->clear_field_requests(-1, 1);
-        func_001DEF00(reinterpret_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04));
-        static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->release_objects();
-        func_002721B0(g_field_context_ref->context->unk4c);
-        FieldClass152410* owner = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
+        g_field_context_ref->context->sounds->stop_or_suspend_sounds();
+        g_field_context_ref->context->script->destroy_attachments();
+        g_field_context_ref->context->script->stop_voices(-1, 1);
+        g_field_context_ref->context->object_manager->release_character_shadows();
+        g_field_context_ref->context->effects->release_objects();
+        field_controllers_release_resources(g_field_context_ref->context->controllers);
+        FieldCamera* field_camera = g_field_context_ref->context->camera;
 
-        if (owner->depth_of_field)
+        if (field_camera->depth_of_field)
         {
-            lib_object_detach_owner(owner->depth_of_field);
-            owner->depth_of_field->destroy();
-            owner->depth_of_field = 0;
+            lib_object_detach_owner(field_camera->depth_of_field);
+            field_camera->depth_of_field->destroy();
+            field_camera->depth_of_field = 0;
         }
 
-        FieldHeldObject20* held = D_001B645C;
+        FieldSharedCameraImage* held = g_shared_camera_image;
 
         if (held)
         {
-            func_0027E7D0(held);
-            held->unk250 = 0;
+            held->release_held_object();
+            held->users = 0;
         }
 
-        func_001DE470(reinterpret_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04), 0);
-        FieldClass1530A0* loader = new FieldClass1530A0(-1, (info->unk02 != -1 ? 2 : 0) | 1);
-        g_update_list->append_node(loader, -1);
-        loader->unk18 = this;
+        g_field_context_ref->context->object_manager->queue_object_releases(0);
+        FieldChangeRequest* change = new FieldChangeRequest(-1, (info->resource_index != -1 ? 2 : 0) | 1);
+        g_update_list->append_node(change, -1);
+        change->done_callback = this;
         step++;
         break;
     }
     case 3:
-        if (func_0027B5F0(reinterpret_cast<const FieldList27B5F0*>(context->unk58)))
+        if (context->sounds->any_sound_playing())
         {
             return;
         }
 
-        if (resident_sound_bank_set_get_pending(g_field_context_ref->context->unk24))
+        if (resident_sound_bank_set_get_pending(g_field_context_ref->context->sound_banks))
         {
             return;
         }
 
-        if (rings_pending(static_cast<FieldClass153590*>(g_field_context_ref->context->unk40)))
+        if (rings_pending(g_field_context_ref->context->release_rings))
         {
             return;
         }
 
-        func_00258860(reinterpret_cast<FieldClass153CD0*>(g_field_context_ref->context->unk08), 0, 0);
+        release_resource_buffers(g_field_context_ref->context->loader, 0, 0);
 
-        if (info->unk02 != -1)
+        if (info->resource_index != -1)
         {
-            reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58)->func_001DD730();
-            static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->func_001DD730();
-            static_cast<FieldClass1505F0*>(g_field_context_ref->context->unk3c)->func_001DD730();
-            g_field_context_ref->context->unk4c->func_001DD730();
-            g_field_context_ref->context->unk68->func_001DD730();
-            saved->list4.func_001DD730();
-            field_clear_object_slots(g_field_context_ref->context->object_slots);
-            func_001DEF70(static_cast<FieldClass150060*>(g_field_context_ref->context->unk04), 1);
+            g_field_context_ref->context->sounds->release_nodes();
+            g_field_context_ref->context->effects->release_nodes();
+            g_field_context_ref->context->event_shapes->release_nodes();
+            g_field_context_ref->context->controllers->release_nodes();
+            g_field_context_ref->context->occluders->release_nodes();
+            saved->list4.release_nodes();
+            g_field_context_ref->context->object_slots->clear_object_slots();
+            g_field_context_ref->context->object_manager->list_head()->release_objects(1);
         }
         else
         {
-            func_0021F760(manager);
-            func_002D4A30(reinterpret_cast<FieldClass150A20*>(g_field_context_ref->context->unk68));
-            func_00200970(saved);
+            manager->release_all_requests();
+            g_field_context_ref->context->occluders->release_occluders();
+            saved->take_object_lists();
         }
 
         {
-            static_cast<LibRenderer*>(g_renderer)->unk4464->unkaf = 0;
-            static_cast<LibRenderer*>(g_renderer)->unk4468->unkaf = 0;
+            static_cast<LibRenderer*>(g_renderer)->blur_pass->enabled = 0;
+            static_cast<LibRenderer*>(g_renderer)->glow_pass->enabled = 0;
             LibRendererExtra* extra = static_cast<LibRenderer*>(g_renderer)->extra;
             extra->enabled = 0;
             extra->display = 0;
-            D_001B6550 = 0;
+            g_renderer_extra_enabled = 0;
         }
 
         step++;
@@ -428,9 +421,9 @@ void FieldClass15ACF0::update()
         break;
     }
 
-    if (step > 10 && stop_requested && receiver.done)
+    if (step > 10 && field_released && receiver.done)
     {
-        if ((flags & 0x200) && step < 0xF0)
+        if ((flags & BATTLE_FLAG_KEEP_MUSIC) && step < 0xF0)
         {
             if (music_position(g_sound) <= 0 || music_waiting(g_sound))
             {
@@ -439,40 +432,40 @@ void FieldClass15ACF0::update()
         }
 
         resident_clear_resource_requests(g_resource_queue);
-        FieldClass152410* camera = static_cast<FieldClass152410*>(g_field_context_ref->context->unk14);
+        FieldCamera* camera = g_field_context_ref->context->camera;
         FieldLoaderStorage* storage = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(directory, 6));
-        reset_storage(storage, (flags & 0x8000) ? false : true);
+        reset_storage(storage, (flags & BATTLE_FLAG_KEEP_SETUP) ? false : true);
         storage->transition = transition;
-        FieldBattleResourcePreloader* preloader = static_cast<FieldBattleResourcePreloader*>(g_field_context_ref->context->unk1c);
-        u32 buffer = reinterpret_cast<u32>(func_00433880(aligned_resource_size(FIELD_BATTLE_RESOURCE_DATA), 0));
+        FieldBattleResourcePreloader* preloader = g_field_context_ref->context->battle_preloader;
+        u32 buffer = reinterpret_cast<u32>(lib_allocate_highest(aligned_resource_size(FIELD_BATTLE_RESOURCE_DATA), 0));
         u32 source = reinterpret_cast<u32>(resource_buffer);
         source = source ? source : preloader->requests->buffer_base;
         FlushCache(0);
         u32 data = source + aligned_resource_size(FIELD_BATTLE_RESOURCE_MAIN);
-        memcpy_guess(reinterpret_cast<void*>(buffer), reinterpret_cast<const void*>(data), aligned_resource_size(FIELD_BATTLE_RESOURCE_DATA));
+        memcpy(reinterpret_cast<void*>(buffer), reinterpret_cast<const void*>(data), aligned_resource_size(FIELD_BATTLE_RESOURCE_DATA));
         u32 options = flags >> 8;
-        LibClass3F5B80* setup = &storage->buffer;
+        LibBattleSetup* setup = &storage->battle_setup;
 
-        if (!(flags & 0x8000))
+        if (!(flags & BATTLE_FLAG_KEEP_SETUP))
         {
-            setup->func_003F5AC0();
+            setup->reset();
 
             if (preloader && has_battle_mode(preloader))
             {
-                setup->buffer->unk66A = preloader->unk7d5;
+                setup->buffer->unk66A = preloader->battle_mode;
             }
 
-            setup->func_003F4EB0(id, formation, level, settings_option_flags());
-            setup->func_003F4B90(g_field_context_ref->context->unka8);
-            options |= (g_field_context_ref->context->unkd0 & 0x40) ? 0x400 : 0;
-            options |= (g_field_context_ref->context->unkd0 & 0x80) ? 0x200 : 0;
-            options |= (g_field_context_ref->context->unkd0 & 0x100) ? 0x800 : 0;
-            options |= (g_field_context_ref->context->unkd0 & 0x200) ? 0x100 : 0;
+            setup->prepare(id, formation, level, settings_option_flags());
+            setup->set_music(g_field_context_ref->context->battle_music);
+            options |= (g_field_context_ref->context->battle_options & 0x40) ? 0x400 : 0;
+            options |= (g_field_context_ref->context->battle_options & 0x80) ? 0x200 : 0;
+            options |= (g_field_context_ref->context->battle_options & 0x100) ? 0x800 : 0;
+            options |= (g_field_context_ref->context->battle_options & 0x200) ? 0x100 : 0;
         }
 
         setup->buffer->unk0DC = options;
         setup->buffer->unk66E = flags;
-        setup->func_003F4BC0(0, buffer, 1);
+        setup->set_file_buffer(0, buffer, 1);
 
         if (preloader)
         {
@@ -480,13 +473,13 @@ void FieldClass15ACF0::update()
             {
                 if (preloader->requests[i].read_complete)
                 {
-                    setup->func_003F4BC0(i, preloader->requests[i].buffer_base, owns_buffer(preloader->requests[i]));
-                    preloader->requests[i].unk16_1 = false;
+                    setup->set_file_buffer(i, preloader->requests[i].buffer_base, owns_buffer(preloader->requests[i]));
+                    preloader->requests[i].release_when_done = false;
                 }
                 else
                 {
-                    setup->func_003F4BC0(i, 0, 0);
-                    preloader->requests[i].unk16_1 = true;
+                    setup->set_file_buffer(i, 0, 0);
+                    preloader->requests[i].release_when_done = true;
 
                     if (preloader->requests[i].release_buffer())
                     {
@@ -496,20 +489,20 @@ void FieldClass15ACF0::update()
             }
         }
 
-        s32 index = g_field_context_ref->context->unk08->unkb8;
+        s32 index = g_field_context_ref->context->loader->map_index;
 
-        if (info->unk02 != -1)
+        if (info->resource_index != -1)
         {
-            saved->resource_index = info->unk02;
-            FieldClass152430* player = static_cast<FieldClass152430*>(g_field_context_ref->context->unk18);
-            player->func_00205710(reinterpret_cast<const FieldVec4A*>(&info->unk10));
-            func_00227610(player, TWO_PI * info->unk06 / 360.0f, 0.0f);
-            FieldClass1514D0* motion = &camera->unk30;
-            func_0020A470(motion, TWO_PI * info->unk04 / 360.0f, 0.0f);
-            camera->unk370_1 = 0;
-            index = info->unk02;
-            saved->script.unk4c8_0 = 0;
-            saved->unk8d4 = -1;
+            saved->resource_index = info->resource_index;
+            FieldActor* player = g_field_context_ref->context->player;
+            player->set_position(reinterpret_cast<const FieldVec4A*>(&info->player_x));
+            update_heading(player, TWO_PI * info->player_degrees / 360.0f, 0.0f);
+            FieldCameraMotion* motion = &camera->motion;
+            motion->set_yaw(TWO_PI * info->camera_degrees / 360.0f, 0.0f);
+            camera->view_direction_set = 0;
+            index = info->resource_index;
+            saved->script.event_active = 0;
+            saved->battle_music = -1;
             storage->state = 3;
         }
         else
@@ -517,35 +510,35 @@ void FieldClass15ACF0::update()
             storage->state = 2;
         }
 
-        saved->unk8c8 = flags;
-        saved->unk8cc = g_field_context_ref->context->unkd0;
+        saved->battle_flags = flags;
+        saved->battle_options = g_field_context_ref->context->battle_options;
         FieldVec4A position(0.0f, 0.0f, 0.0f, 0.0f);
 
-        if ((s32)resident_get_resource_size(g_resource_archive, D_303CB0[index].file_key) > 0x800)
+        if ((s32)resident_get_resource_size(g_resource_archive, g_field_resources[index].file_key) > 0x800)
         {
-            position.x = D_303CB0[index].file_key;
-            position.y = aligned_resource_size(D_303CB0[index].file_key);
+            position.x = g_field_resources[index].file_key;
+            position.y = aligned_resource_size(g_field_resources[index].file_key);
             position.z = 0.0f;
-            add_position(storage, position);
+            storage->add_position(position);
         }
 
-        position.x = D_303CB0[index].file_key + 1;
-        position.y = (D_303CB0[index].byte_count + 0x7FF) & ~0x7FF;
+        position.x = g_field_resources[index].file_key + 1;
+        position.y = (g_field_resources[index].byte_count + 0x7FF) & ~0x7FF;
         position.z = 1.0f;
-        add_position(storage, position);
-        position.x = func_002D4B30(index, 0);
-        position.y = aligned_resource_size(func_002D4B30(index, 0));
+        storage->add_position(position);
+        position.x = field_auxiliary_file_key(index, 0);
+        position.y = aligned_resource_size(field_auxiliary_file_key(index, 0));
         position.z = 2.0f;
-        add_position(storage, position);
-        g_field_context_ref->context->unk7c = reinterpret_cast<void*>(source);
+        storage->add_position(position);
+        g_field_context_ref->context->battle_program = reinterpret_cast<void*>(source);
         bool counted = true;
 
-        if (preloader && preloader->unk7d5 >= 0)
+        if (preloader && preloader->battle_mode >= 0)
         {
             counted = false;
         }
 
-        if (flags & 0x8000)
+        if (flags & BATTLE_FLAG_KEEP_SETUP)
         {
             counted = false;
         }
@@ -565,28 +558,37 @@ void FieldClass15ACF0::update()
                 preloader->requests = 0;
             }
 
-            preloader->func_001DD7B0();
+            preloader->release();
         }
 
-        g_field_context_ref->context->unk1c = 0;
+        g_field_context_ref->context->battle_preloader = 0;
         g_update_list->append_node(new (0) FieldShutdownSequence, -1);
         lib_object_detach_owner(this);
-        func_001DD7B0();
+        release();
         FlushCache(0);
     }
 }
 
-void FieldClass15AD20::func_001DDB30(void* arg)
+/**
+ * @brief Record the completion.
+ * @param arg Unused.
+ */
+void FieldCalledFlagCallback::on_notify(void* arg)
 {
     done = 1;
 }
 
-void FieldClass15ACF0::func_001DDB30(void* arg)
+/**
+ * @brief Note that the field change has put the field away.
+ * @param arg Unused.
+ */
+void FieldBattleStart::on_notify(void* arg)
 {
-    stop_requested = 1;
+    field_released = 1;
 }
 
-FieldClass15ACF0::~FieldClass15ACF0()
+/** @brief Destroy the battle start. */
+FieldBattleStart::~FieldBattleStart()
 {
 }
 
@@ -597,11 +599,11 @@ FieldClass15ACF0::~FieldClass15ACF0()
  */
 static inline void fade_field_music(s16 track, u32 flags)
 {
-    ResidentContextObject58* music = g_field_context_ref->context->unk58;
+    FieldSoundList* music = g_field_context_ref->context->sounds;
 
-    if (music->unk1b4 != -1 && track != music->unk1b4 && !(flags & 0x200))
+    if (music->music != -1 && track != music->music && !(flags & BATTLE_FLAG_KEEP_MUSIC))
     {
-        func_0027CB50(reinterpret_cast<FieldClass1557B0*>(music), -1, 180, 0);
+        switch_music_track(music, -1, 180, 0);
     }
 }
 
@@ -611,9 +613,10 @@ static inline void fade_field_music(s16 track, u32 flags)
  * @param id Battle id.
  * @param formation Enemy formation.
  * @param level Battle level.
- * @param flags Battle flags; bit 9 keeps the field music playing.
+ * @param flags Battle flags (BATTLE_FLAG_KEEP_MUSIC, BATTLE_FLAG_KEEP_SETUP); bits 8 and up go to the battle as its
+ *        options.
  */
-FieldClass15ACF0::FieldClass15ACF0(const LibVector4* position, s32 id, u8 formation, s32 level, u32 flags)
+FieldBattleStart::FieldBattleStart(const LibVector4* position, s32 id, u8 formation, s32 level, u32 flags)
 {
     receiver.done = false;
     this->id = id;
@@ -621,7 +624,7 @@ FieldClass15ACF0::FieldClass15ACF0(const LibVector4* position, s32 id, u8 format
     this->level = level;
     this->flags = flags;
     unk39_0 = false;
-    stop_requested = false;
+    field_released = false;
     resources_missing = false;
     buffers_created = false;
     transition = 0;
@@ -635,36 +638,35 @@ FieldClass15ACF0::FieldClass15ACF0(const LibVector4* position, s32 id, u8 format
         context->wait_skip_count = 5;
     }
 
-    g_field_context_ref->context->unkdd.unk4 = 1;
-    ResidentContextB0* info = &g_field_context_ref->context->unkb0;
+    g_field_context_ref->context->state_flags.battle_starting = 1;
+    ResidentScriptedBattle* info = &g_field_context_ref->context->scripted_battle;
 
-    if (info->unk02 != -1)
+    if (info->resource_index != -1)
     {
-        reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38)->func_00217AD0(0, 0, 0);
+        g_field_context_ref->context->script->load_script(0, 0, 0);
     }
 
     s32 i;
-    FieldClass1516A0* field = reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+    FieldDisplayScript* field = g_field_context_ref->context->script;
 
     for (i = 0; i < 8; i++)
     {
         if (field->effects.objects[i])
         {
-            field->effects.objects[i]->func_001DD7B0();
+            field->effects.objects[i]->release();
             field->effects.objects[i] = 0;
         }
     }
 
-    if (field->unk5c4)
+    if (field->texture_transition)
     {
-        field->unk5c4->func_001DD7B0();
-        field->unk5c4 = 0;
+        field->texture_transition->destroy();
+        field->texture_transition = 0;
     }
 
-    FieldClass150DB0* saved = new FieldClass150DB0;
-    saved->context74 = g_field_context_ref->context->unk74;
-    FieldBattleResourcePreloader* preloader =
-        static_cast<FieldBattleResourcePreloader*>(g_field_context_ref->context->unk1c);
+    FieldSavedState* saved = new FieldSavedState;
+    saved->battle_heap = g_field_context_ref->context->battle_heap;
+    FieldBattleResourcePreloader* preloader = g_field_context_ref->context->battle_preloader;
 
     if (!preloader)
     {
@@ -672,7 +674,7 @@ FieldClass15ACF0::FieldClass15ACF0(const LibVector4* position, s32 id, u8 format
     }
     else
     {
-        preloader->set_resource_selection(id, level, formation, preloader->unk7d5, preloader->include_optional_resource);
+        preloader->set_resource_selection(id, level, formation, preloader->battle_mode, preloader->include_optional_resource);
 
         if (preloader->current_request > 0 && !preloader->requests->buffer_address())
         {
@@ -684,27 +686,27 @@ FieldClass15ACF0::FieldClass15ACF0(const LibVector4* position, s32 id, u8 format
         }
     }
 
-    func_0027C180(g_field_context_ref->context->unk58, 100.0f, 10.0f);
-    s16 track = g_field_context_ref->context->unka8 == -1 ? 0x37 : g_field_context_ref->context->unka8;
-    ResidentContextObject58* music = g_field_context_ref->context->unk58;
+    move_level(g_field_context_ref->context->sounds, 100.0f, 10.0f);
+    s16 track = g_field_context_ref->context->battle_music == -1 ? 0x37 : g_field_context_ref->context->battle_music;
+    FieldSoundList* music = g_field_context_ref->context->sounds;
 
-    switch (info->unk00)
+    switch (info->music)
     {
     case -2:
         fade_field_music(track, flags);
-        music->unk1bc = -1;
+        music->previous_music = -1;
         break;
     case -1:
-        if (music->unk1b4 >= 0)
+        if (music->music >= 0)
         {
             resident_sound_flush_command_18(g_sound);
         }
 
-        music->unk1b8 = music->unk1b4;
+        music->pending_music = music->music;
         fade_field_music(track, flags);
         break;
     default:
-        music->unk1bc = info->unk00;
+        music->previous_music = info->music;
         fade_field_music(track, flags);
         break;
     }

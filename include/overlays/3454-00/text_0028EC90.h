@@ -3,10 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Return the fixed value 0.
  * @param object Receiver or first argument; unused.
@@ -113,12 +109,7 @@ s32 func_0029D590(void* object);
  */
 void func_0029D5A0(void* object);
 
-
 /** Store the byte constant at receiver offset 0x2E. */
 void func_00294150(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

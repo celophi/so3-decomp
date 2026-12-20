@@ -10,15 +10,20 @@
 #include "main/sound.h"
 #include "overlays/1067-00/field_frame.h"
 #include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/player_actor.h"
 
-/** Partial receiver with an attached Field object at offset 0x40. */
-typedef struct FieldAttached2D47A0
+extern u8 g_builtin_dtt_data[];
+
+/**
+ * @brief Round an address up to the next 128-byte boundary.
+ * @param address Address to align.
+ * @return The aligned address.
+ */
+static inline u32 align_128(u32 address)
 {
-    u8 unk00[0x40];
-    FieldListObject* unk40;
-} FieldAttached2D47A0;
-
-extern u8 D_30EC10[];
+    return (address + 127) & ~0x7F;
+}
 
 /**
  * @brief Delete an allocation and clear its slot.
@@ -43,7 +48,7 @@ s32 FieldBufferSlots::get_default_list_kind()
 }
 
 /** @brief Detach the object and queue it for disposal. */
-void FieldBufferSlots::func_001DD7B0()
+void FieldBufferSlots::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -56,42 +61,39 @@ void FieldBufferSlots::update()
 
 /**
  * @brief Read the stored size for a buffer slot.
- * @param object Receiver containing the buffer slots.
  * @param index Slot index from zero to two; the caller supplies a valid index.
  * @return The stored signed size.
  */
-s32 field_get_buffer_slot_size(const FieldBufferSlots* object, s32 index)
+s32 FieldBufferSlots::get_buffer_slot_size(s32 index) const
 {
-    return object->buffer_sizes[index];
+    return buffer_sizes[index];
 }
 
 /**
  * @brief Read the aligned pointer for a buffer slot.
- * @param object Receiver containing the buffer slots.
  * @param index Slot index from zero to two; the caller supplies a valid index.
  * @return The stored aligned pointer.
  */
-void* field_get_aligned_buffer_slot(const FieldBufferSlots* object, s32 index)
+void* FieldBufferSlots::get_aligned_buffer_slot(s32 index) const
 {
-    return object->aligned_buffers[index];
+    return aligned_buffers[index];
 }
 
 /**
  * @brief Attach an allocation to an empty buffer slot and store its aligned address.
- * @param object Receiver containing the three buffer slots.
  * @param allocation Allocation to attach.
  * @param size Allocation size; must be positive.
  * @param index Slot index from zero to two.
  * @return One when attached, or zero when rejected.
  */
-u8 field_attach_buffer_slot(FieldBufferSlots* object, void* allocation, s32 size, s32 index)
+u8 FieldBufferSlots::attach_buffer_slot(void* allocation, s32 size, s32 index)
 {
     if (index < 0)
     {
         return 0;
     }
 
-    if (index > 2)
+    if (index > FIELD_BUFFER_SLOT_COUNT - 1)
     {
         return 0;
     }
@@ -101,15 +103,15 @@ u8 field_attach_buffer_slot(FieldBufferSlots* object, void* allocation, s32 size
         return 0;
     }
 
-    if (object->buffer_allocations[index] != 0)
+    if (buffer_allocations[index] != 0)
     {
         return 0;
     }
 
-    void*& buffer = object->buffer_allocations[index];
-    object->buffer_sizes[index] = size;
+    void*& buffer = buffer_allocations[index];
+    buffer_sizes[index] = size;
     buffer = allocation;
-    object->aligned_buffers[index] = (void*)(((u32)buffer + 127) & ~0x7F);
+    aligned_buffers[index] = (void*)align_128((u32)buffer);
     return 1;
 }
 
@@ -131,7 +133,7 @@ FieldResourceRecord* field_find_resource_record(const FieldBufferSlots* object, 
         return 0;
     }
 
-    FieldResourceRecord* record = (FieldResourceRecord*)(((u32)object->block_chain_allocation + 127) & ~0x7F);
+    FieldResourceRecord* record = (FieldResourceRecord*)align_128((u32)object->block_chain_allocation);
 
     for (s32 position = 0; ; position++)
     {
@@ -154,26 +156,25 @@ FieldResourceRecord* field_find_resource_record(const FieldBufferSlots* object, 
 /**
  * @brief Store the chain size, then attach its allocation if the slot is empty.
  * The size is written even when the allocation cannot be attached.
- * @param object Receiver containing the resource allocation.
  * @param allocation Allocation to attach.
  * @param size Allocation size to store.
  * @return One when attached, or zero when rejected.
  */
-u8 field_attach_resource_chain(FieldBufferSlots* object, void* allocation, s32 size)
+u8 FieldBufferSlots::attach_resource_chain(void* allocation, s32 size)
 {
-    object->block_chain_size = size;
+    block_chain_size = size;
 
-    if (object->block_chain_size <= 0)
+    if (block_chain_size <= 0)
     {
         return 0;
     }
 
-    if (object->block_chain_allocation != 0)
+    if (block_chain_allocation != 0)
     {
         return 0;
     }
 
-    object->block_chain_allocation = allocation;
+    block_chain_allocation = allocation;
     return 1;
 }
 
@@ -187,7 +188,7 @@ void* field_get_aligned_allocation(const FieldBufferSlots* object, u32 raw_index
 {
     u8 index = (u8)raw_index;
 
-    if (index >= 64)
+    if (index >= FIELD_BUFFER_ALLOCATION_COUNT)
     {
         return 0;
     }
@@ -208,7 +209,7 @@ u8 field_queue_allocation_release(FieldBufferSlots* object, u8 index)
         return 0;
     }
 
-    if (index >= 64)
+    if (index >= FIELD_BUFFER_ALLOCATION_COUNT)
     {
         return 0;
     }
@@ -227,12 +228,11 @@ u8 field_queue_allocation_release(FieldBufferSlots* object, u8 index)
 
 /**
  * @brief Attach a non-null allocation to an empty allocation slot.
- * @param object Receiver containing the allocation table.
  * @param allocation Allocation to attach.
  * @param index Allocation slot index.
  * @return One when attached, or zero when rejected.
  */
-u8 field_attach_allocation(FieldBufferSlots* object, void* allocation, u8 index)
+u8 FieldBufferSlots::attach_allocation(void* allocation, u8 index)
 {
     if (allocation == 0)
     {
@@ -244,17 +244,17 @@ u8 field_attach_allocation(FieldBufferSlots* object, void* allocation, u8 index)
         return 0;
     }
 
-    if (index >= 64)
+    if (index >= FIELD_BUFFER_ALLOCATION_COUNT)
     {
         return 0;
     }
 
-    if (object->allocations[index] != 0)
+    if (allocations[index] != 0)
     {
         return 0;
     }
 
-    object->allocations[index] = allocation;
+    allocations[index] = allocation;
     return 1;
 }
 
@@ -266,7 +266,7 @@ u8 field_attach_allocation(FieldBufferSlots* object, void* allocation, u8 index)
  */
 void* field_get_builtin_resource_data(void* object, u32 raw_index)
 {
-    return D_30EC10;
+    return g_builtin_dtt_data;
 }
 
 /** @brief Delete every attached allocation. */
@@ -279,7 +279,7 @@ FieldBufferSlots::~FieldBufferSlots()
         free_allocation(block_chain_allocation);
     }
 
-    for (s32 i = 0; i < 64; i++)
+    for (s32 i = 0; i < FIELD_BUFFER_ALLOCATION_COUNT; i++)
     {
         if (allocations[i] != 0)
         {
@@ -287,7 +287,7 @@ FieldBufferSlots::~FieldBufferSlots()
         }
     }
 
-    for (s32 i = 0; i < 3; i++)
+    for (s32 i = 0; i < FIELD_BUFFER_SLOT_COUNT; i++)
     {
         if (buffer_allocations[i] != 0)
         {
@@ -295,11 +295,11 @@ FieldBufferSlots::~FieldBufferSlots()
         }
     }
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < FIELD_BUFFER_EXTRA_ALLOCATION_COUNT; i++)
     {
-        if (unk144[i] != 0)
+        if (extra_allocations[i] != 0)
         {
-            free_allocation(unk144[i]);
+            free_allocation(extra_allocations[i]);
         }
     }
 }
@@ -307,7 +307,7 @@ FieldBufferSlots::~FieldBufferSlots()
 /** @brief Start with every slot empty. */
 FieldBufferSlots::FieldBufferSlots()
 {
-    for (s32 i = 0; i < 64; i++)
+    for (s32 i = 0; i < FIELD_BUFFER_ALLOCATION_COUNT; i++)
     {
         allocations[i] = 0;
     }
@@ -315,229 +315,223 @@ FieldBufferSlots::FieldBufferSlots()
     block_chain_allocation = 0;
     block_chain_size = 0;
 
-    for (s32 i = 0; i < 3; i++)
+    for (s32 i = 0; i < FIELD_BUFFER_SLOT_COUNT; i++)
     {
         buffer_allocations[i] = 0;
         aligned_buffers[i] = 0;
         buffer_sizes[i] = 0;
     }
 
-    unk140 = 0;
+    buffers_attached = 0;
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < FIELD_BUFFER_EXTRA_ALLOCATION_COUNT; i++)
     {
-        unk144[i] = 0;
+        extra_allocations[i] = 0;
     }
 }
 
 /** @brief Destroy the object. */
-FieldClass15B130::~FieldClass15B130()
+FieldSavePoint::~FieldSavePoint()
 {
 }
 
 /**
- * @brief Run the base handler, then clear unk3c0, unk3c8 and unk3c4.
+ * @brief Run the base handler, then forget the three models looked up in the scene.
  * @param value Release mode; the release ring passes zero.
  */
-void FieldClass15B130::func_00204E40(s32 value)
+void FieldSavePoint::unload(s32 value)
 {
-    FieldClass150EB0::func_00204E40(value);
-    unk3c0 = 0;
-    unk3c8 = 0;
-    unk3c4 = 0;
+    FieldAnimatedActor::unload(value);
+    pitching_model = 0;
+    metal01_model = 0;
+    metal00_model = 0;
 }
-
-extern "C" s32 func_00202310(void* object);
 
 extern const char D_31B0D8[];
 extern const char D_31B0E0[];
 extern const char D_31B0E8[];
 
 /**
- * @brief Test the actor's unk204 flags.
+ * @brief Test the actor's flags.
  * @param actor Actor to test.
  * @param mask Flags to test.
  * @return One when any flag in the mask is set, otherwise zero.
  */
-static inline u8 actor_test_flags(FieldClass150EB0* actor, u32 mask)
+static inline u8 actor_test_flags(FieldAnimatedActor* actor, u32 mask)
 {
-    return (actor->unk204 & mask) ? 1 : 0;
+    return (actor->actor_flags & mask) ? 1 : 0;
 }
 
 /**
  * @brief Animate the actor near the player: fade its two named models in while the player is close and out
- *        otherwise, spread them apart, bob the third model and play the approach sound once.
+ *        otherwise, spread them apart, bob the third model, play the approach sound once and record whether the
+ *        player is near a save point.
  */
-void FieldClass15B130::update()
+void FieldSavePoint::update()
 {
-    if (g_field_context_ref->context->unkdd.unk6 || func_00291110(g_field_context_ref))
+    if (g_field_context_ref->context->state_flags.menu_open || field_event_skip_prompt_open(g_field_context_ref))
     {
         return;
     }
 
-    if (!func_00204420())
+    if (!is_active())
     {
-        if (unk3bb_0)
+        if (motions_pending)
         {
-            if (!func_00202310(this) && !actor_test_flags(this, 2))
+            if (!FieldAnimatedActor::load_next_animations() && !actor_test_flags(this, ACTOR_FLAG_FLYING))
             {
-                unk20.y = func_00227840();
+                position.y = query_ground_height();
             }
             else
             {
-                FieldClass1502E0* list = unk3a0;
-                list->unk94 = -1;
-                list->unk88 = 0;
+                FieldMotionList* list = motion_list;
+                list->loop_count = -1;
+                list->callback = 0;
             }
         }
 
-        FieldClass150F90::update();
+        FieldObject::update();
         return;
     }
 
-    FieldClass150EB0::update();
+    FieldAnimatedActor::update();
 
-    if (!unk7c)
+    if (!scene)
     {
         return;
     }
 
-    FieldClass150280* node = unk3a0->unk7c;
+    FieldMotionNode* node = motion_list->current;
 
-    if (node && node->unk14)
+    if (node && node->animation)
     {
-        lib_animation_apply_frame(node->unk14, unk3d0, 0);
-        unk3d0 = unk3d0 + field_frame_ticks();
+        lib_animation_apply_frame(node->animation, animation_frame, 0);
+        animation_frame = animation_frame + field_frame_ticks();
     }
 
     bool near = false;
-    FieldClass150F90* player = static_cast<FieldClass150F90*>(g_field_context_ref->context->unk18);
+    FieldObject* player = g_field_context_ref->context->player;
 
-    FieldDelta delta = field_delta(player->unk20, unk20);
+    FieldDelta delta = field_delta(player->position, position);
 
     if (field_length(delta) < 90.0f)
     {
         near = true;
     }
 
-    if (!unk3c4 && unk7c)
+    if (!metal00_model && scene)
     {
-        unk3c4 = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31B0D8));
+        metal00_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_31B0D8));
     }
 
-    if (!unk3c8 && unk7c)
+    if (!metal01_model && scene)
     {
-        unk3c8 = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31B0E0));
+        metal01_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_31B0E0));
     }
 
     if (near)
     {
-        if (unk3d4 < 1.0f)
+        if (metal_alpha < 1.0f)
         {
-            unk3d4 += 0.075f * field_frame_ticks();
+            metal_alpha += 0.075f * field_frame_ticks();
         }
 
-        if (unk3dc < 30.0f)
+        if (metal_spread < 30.0f)
         {
-            unk3dc += 1.5f * field_frame_ticks();
+            metal_spread += 1.5f * field_frame_ticks();
         }
     }
     else
     {
-        if (unk3d4 > 0.5f)
+        if (metal_alpha > 0.5f)
         {
-            unk3d4 -= 0.075f * field_frame_ticks();
+            metal_alpha -= 0.075f * field_frame_ticks();
         }
 
-        if (unk3dc > 0.0f)
+        if (metal_spread > 0.0f)
         {
-            unk3dc -= 1.5f * field_frame_ticks();
+            metal_spread -= 1.5f * field_frame_ticks();
         }
     }
 
-    if (unk3c4 && unk3c8)
+    if (metal00_model && metal01_model)
     {
-        FieldVec4A vector(1.0f, 1.0f, 1.0f, unk3d4);
-        unk3c4->LibColorModel::set_color_modulation(0, reinterpret_cast<const LibVector4*>(&vector));
-        unk3c8->LibColorModel::set_color_modulation(0, reinterpret_cast<const LibVector4*>(&vector));
-        vector = *reinterpret_cast<const FieldVec4A*>(&unk3c4->translation);
-        vector.y = -unk3dc - 5.0f;
-        unk3c4->set_translation_vector(reinterpret_cast<const LibVector4*>(&vector));
-        vector = *reinterpret_cast<const FieldVec4A*>(&unk3c8->translation);
-        vector.y = 5.0f + unk3dc;
-        unk3c8->set_translation_vector(reinterpret_cast<const LibVector4*>(&vector));
+        FieldVec4A vector(1.0f, 1.0f, 1.0f, metal_alpha);
+        metal00_model->LibColorModel::set_color_modulation(0, reinterpret_cast<const LibVector4*>(&vector));
+        metal01_model->LibColorModel::set_color_modulation(0, reinterpret_cast<const LibVector4*>(&vector));
+        vector = *reinterpret_cast<const FieldVec4A*>(&metal00_model->translation);
+        vector.y = -metal_spread - 5.0f;
+        metal00_model->set_translation_vector(reinterpret_cast<const LibVector4*>(&vector));
+        vector = *reinterpret_cast<const FieldVec4A*>(&metal01_model->translation);
+        vector.y = 5.0f + metal_spread;
+        metal01_model->set_translation_vector(reinterpret_cast<const LibVector4*>(&vector));
     }
 
-    if (!unk3c0)
+    if (!pitching_model)
     {
-        if (unk7c)
+        if (scene)
         {
-            unk3c0 = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(unk7c), D_31B0E8));
+            pitching_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_31B0E8));
         }
     }
     else
     {
         if (near)
         {
-            if (unk3d8 > -130.0f)
+            if (pitching_offset > -130.0f)
             {
-                unk3d8 -= 8.0f * field_frame_ticks();
+                pitching_offset -= 8.0f * field_frame_ticks();
 
-                if (unk3d8 < -130.0f)
+                if (pitching_offset < -130.0f)
                 {
-                    unk3d8 = -130.0f;
+                    pitching_offset = -130.0f;
                 }
             }
         }
-        else if (unk3d8 < 0.0f)
+        else if (pitching_offset < 0.0f)
         {
-            unk3d8 += 8.0f * field_frame_ticks();
+            pitching_offset += 8.0f * field_frame_ticks();
 
-            if (unk3d8 > 0.0f)
+            if (pitching_offset > 0.0f)
             {
-                unk3d8 = 0.0f;
+                pitching_offset = 0.0f;
             }
         }
 
-        unk3cc += 0.0628318548f * field_frame_ticks();
+        bob_phase += 0.0628318548f * field_frame_ticks();
 
-        if (unk3cc > 6.2831855f)
+        if (bob_phase > 6.2831855f)
         {
-            unk3cc = 0.0f;
+            bob_phase = 0.0f;
         }
 
-        FieldVec4A position = *reinterpret_cast<const FieldVec4A*>(&unk3c0->translation);
-        position.y = unk3d8 + (-10.0f + 10.0f * lib_sine_degree9(unk3cc));
-        unk3c0->set_translation_vector(reinterpret_cast<const LibVector4*>(&position));
+        FieldVec4A pitching_position = *reinterpret_cast<const FieldVec4A*>(&pitching_model->translation);
+        pitching_position.y = pitching_offset + (-10.0f + 10.0f * lib_sine_degree9(bob_phase));
+        pitching_model->set_translation_vector(reinterpret_cast<const LibVector4*>(&pitching_position));
     }
 
-    if (near && !unk3e0_0)
+    if (near && !approach_sound_played)
     {
-        unk3e0_0 = 1;
+        approach_sound_played = 1;
         resident_sound_play(g_sound, 0xB, 0, 0, 0x7F, 0x40, 0);
     }
 
-    if (unk3e0_0 && unk3d8 >= 0.0f)
+    if (approach_sound_played && pitching_offset >= 0.0f)
     {
-        unk3e0_0 = false;
+        approach_sound_played = false;
     }
 
-    g_field_context_ref->context->unkdf_1 = near;
+    g_field_context_ref->context->near_save_point = near;
 }
 
-/**
- * @brief Detach and dispose of the attached object, then clear the pointer.
- * @param receiver Receiver with the attached object at offset 0x40.
- */
-void func_002D47A0(void* receiver)
+/** @brief Detach and destroy the renderer occluder, if there is one. */
+void FieldOccluder::release_renderer_occluder()
 {
-    FieldAttached2D47A0* object = (FieldAttached2D47A0*)receiver;
-
-    if (object->unk40 != 0)
+    if (occluder != 0)
     {
-        lib_object_detach_owner(object->unk40);
-        object->unk40->func_001DD7B0();
-        object->unk40 = 0;
+        lib_object_detach_owner(occluder);
+        occluder->destroy();
+        occluder = 0;
     }
 }
 
@@ -548,12 +542,12 @@ void func_002D47A0(void* receiver)
  * @param orientation Occluder rotation quaternion.
  * @param half_width Half the occluder's width.
  * @param half_depth Half the occluder's depth.
- * @param flag Value for the occluder's flag byte.
+ * @param one_sided Whether the occluder hides only what is behind its front face.
  */
-static inline void create_occluder(FieldClass150A20* node, const LibVector4* translation,
-                                   const LibVector4* orientation, float half_width, float half_depth, u8 flag)
+static inline void create_occluder(FieldOccluder* node, const LibVector4* translation,
+                                   const LibVector4* orientation, float half_width, float half_depth, u8 one_sided)
 {
-    node->occluder = new (0) LibClass1734D0;
+    node->occluder = new (0) LibOccluder;
 
     if (node->occluder != 0)
     {
@@ -561,72 +555,67 @@ static inline void create_occluder(FieldClass150A20* node, const LibVector4* tra
         node->occluder->set_orientation(orientation);
         node->occluder->half_width = half_width;
         node->occluder->half_depth = half_depth;
-        node->occluder->unk21c = flag;
-        func_00431020(node->occluder);
+        node->occluder->one_sided = one_sided;
+        lib_occluder_update_corners(node->occluder);
         static_cast<LibRenderer*>(g_renderer)->unk40d8.append_node(node->occluder, -1);
     }
 }
 
 /**
  * @brief Create the node's occluder and remember its placement.
- * @param node Node receiving the occluder.
- * @param id Value stored at offset 0x44.
+ * @param id Id that release_by_id matches.
  * @param translation Occluder position.
  * @param orientation Occluder rotation quaternion.
  * @param half_width Half the occluder's width.
  * @param half_depth Half the occluder's depth.
- * @param flag Value for the occluder's flag byte.
+ * @param one_sided Whether the occluder hides only what is behind its front face.
  */
-void func_002D47F0(FieldClass150A20* node, s32 id, const LibVector4* translation, const LibVector4* orientation,
-                   float half_width, float half_depth, u8 flag)
+void FieldOccluder::build_occluder(s32 id, const LibVector4* translation, const LibVector4* orientation, float half_width, float half_depth, u8 one_sided)
 {
-    create_occluder(node, translation, orientation, half_width, half_depth, flag);
-    node->unk44 = id;
-    copy_vector(&node->translation, translation);
-    copy_vector(&node->orientation, orientation);
-    node->half_width = half_width;
-    node->half_depth = half_depth;
-    node->unk50_0 = flag;
+    create_occluder(this, translation, orientation, half_width, half_depth, one_sided);
+    this->id = id;
+    copy_vector(&this->translation, translation);
+    copy_vector(&this->orientation, orientation);
+    this->half_width = half_width;
+    this->half_depth = half_depth;
+    this->one_sided = one_sided;
 }
 
-/**
- * @brief Rebuild every node's occluder from its remembered placement.
- * @param list Sentinel node of the list.
- */
-void func_002D4930(FieldClass150A20* list)
+/** @brief Rebuild every listed occluder's renderer occluder from its remembered placement. */
+void FieldOccluderList::rebuild_occluders()
 {
-    FieldClass150A20* current = list;
+    FieldListLinks* link = list_head();
 
     for (;;)
     {
-        current = current->next();
+        link = link->next;
 
-        if (list == current)
+        if (list_head() == link)
         {
             break;
         }
 
+        FieldOccluder* current = static_cast<FieldOccluder*>(link);
         create_occluder(current, &current->translation, &current->orientation, current->half_width,
-                        current->half_depth, current->unk50_0);
+                        current->half_depth, current->one_sided);
     }
 }
 
-/**
- * @brief Detach and dispose of every node's occluder.
- * @param list Sentinel node of the list.
- */
-void func_002D4A30(FieldClass150A20* list)
+/** @brief Drop every listed occluder's renderer occluder, keeping the nodes so it can be rebuilt. */
+void FieldOccluderList::release_occluders()
 {
-    FieldClass150A20* current = list;
+    FieldListLinks* link = list_head();
 
     for (;;)
     {
-        current = current->next();
+        link = link->next;
 
-        if (list == current)
+        if (list_head() == link)
         {
             break;
         }
+
+        FieldOccluder* current = static_cast<FieldOccluder*>(link);
 
         if (current->occluder == 0)
         {
@@ -640,55 +629,54 @@ void func_002D4A30(FieldClass150A20* list)
 }
 
 /**
- * @brief Detach and release every node with the given id.
- * @param list Sentinel node of the list.
+ * @brief Detach and release every listed occluder with the given id.
  * @param id Id to remove.
  */
-void func_002D4AA0(FieldClass150A20* list, s32 id)
+void FieldOccluderList::release_by_id(s32 id)
 {
-    FieldClass150A20* node;
-    FieldClass150A20* current = list->next();
+    FieldOccluder* node;
+    FieldOccluder* current = static_cast<FieldOccluder*>(list_head()->next);
 
     for (;;)
     {
         node = current;
 
-        if (current == 0 || list == current)
+        if (current == 0 || list_head() == current)
         {
             break;
         }
 
-        current = current->next();
+        current = current->get_next();
 
-        if (id == node->unk44)
+        if (id == node->id)
         {
             lib_object_detach_owner(node);
-            node->func_001DD7B0();
+            node->release();
         }
     }
 }
 
-extern "C" s16 D_30CD10[];
+extern s16 g_auxiliary_base_keys[];
 
 /**
- * @brief Pick the file key to load for a field resource: the next file key is matched against the ascending
- *        D_30CD10 list, ended by -1, and the auxiliary file offset is added.
+ * @brief Pick the auxiliary file key of a field resource: the key after the resource's file is matched against an
+ *        ascending list of base keys ended by -1, and the resource's auxiliary file offset is added.
  * @param resource_index Field resource descriptor index.
  * @param flag Nonzero to round down to the listed key below; zero to take the nearer of the two around it.
  * @return File key.
  */
-s32 func_002D4B30(s32 resource_index, s32 flag)
+s32 field_auxiliary_file_key(s32 resource_index, s32 flag)
 {
-    s16 key = D_303CB0[resource_index].file_key + 1;
+    s16 key = g_field_resources[resource_index].file_key + 1;
     s16 result;
     s32 i;
     const s16* entry;
 
     i = 0;
 
-    if (D_30CD10[0] != -1)
+    if (g_auxiliary_base_keys[0] != -1)
     {
-        entry = D_30CD10;
+        entry = g_auxiliary_base_keys;
 
         do
         {
@@ -700,29 +688,29 @@ s32 func_002D4B30(s32 resource_index, s32 flag)
                 {
                     if (i == 0)
                     {
-                        result = D_30CD10[0];
+                        result = g_auxiliary_base_keys[0];
                     }
                     else
                     {
-                        result = D_30CD10[i - 1];
+                        result = g_auxiliary_base_keys[i - 1];
                     }
                 }
                 else if (i == 0)
                 {
-                    result = D_30CD10[i];
+                    result = g_auxiliary_base_keys[i];
                 }
                 else
                 {
-                    s16 above = D_30CD10[i] - value;
-                    s16 below = value - D_30CD10[i - 1];
+                    s16 above = g_auxiliary_base_keys[i] - value;
+                    s16 below = value - g_auxiliary_base_keys[i - 1];
 
                     if (below < above)
                     {
-                        result = D_30CD10[i - 1];
+                        result = g_auxiliary_base_keys[i - 1];
                     }
                     else
                     {
-                        result = D_30CD10[i];
+                        result = g_auxiliary_base_keys[i];
                     }
                 }
 
@@ -734,10 +722,10 @@ s32 func_002D4B30(s32 resource_index, s32 flag)
         } while (*entry != -1);
     }
 
-    if (D_30CD10[i] == -1)
+    if (g_auxiliary_base_keys[i] == -1)
     {
-        result = D_30CD10[i - 1];
+        result = g_auxiliary_base_keys[i - 1];
     }
 
-    return result + D_303CB0[resource_index].auxiliary_file_offset;
+    return result + g_field_resources[resource_index].auxiliary_file_offset;
 }

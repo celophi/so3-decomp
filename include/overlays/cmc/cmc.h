@@ -3,7 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
 #include "overlays/lib/animation.h"
 #include "overlays/lib/battle_setup.h"
 #include "overlays/lib/color_fade.h"
@@ -19,6 +18,7 @@
 #include "main/resident_data.h"
 #include "overlays/1067-00/window_base.h"
 #include "overlays/1067-00/save_data.h"
+#include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_widgets.h"
 
 class CardTask;
@@ -39,7 +39,7 @@ class LibModel;
 class CardMessageWindow;
 
 /** Partial controller of the memory card menu: creates and drives every card window, with MAIN vtable at 0x18AF20. */
-class CardMenuController : public FieldClass153E30
+class CardMenuController : public FieldMenuController
 {
 public:
     /** @brief Initialize the callback controller and its retained object pointers. */
@@ -78,13 +78,13 @@ public:
      * @brief Create the memory card handler, add it to the update list and link its Field object to the controller.
      * @return One on success, or zero when the handler or its Field object couldn't be set up.
      */
-    virtual u8 func_00264110();
+    virtual u8 setup();
 
     /** @brief Destroy the callback controller. */
     virtual ~CardMenuController();
 
     /** @brief Add this object to the resident queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /**
      * @brief Bind a completed resource buffer and finish controller setup.
@@ -100,7 +100,7 @@ public:
     virtual s32 init_windows();
 
     /** @brief Release the retained resource slot, detach the controller, and queue it. */
-    virtual void func_slot5c();
+    virtual void destroy_menu();
 
     /**
      * @brief Report the controller's default list kind.
@@ -124,17 +124,17 @@ public:
      * @brief Return the linked memory card handler.
      * @return Handler pointer as a word.
      */
-    virtual s32 func_slot60();
+    virtual s32 get_card_task();
 
     /**
      * @brief Return the Field save-data object.
      * @return Object pointer as a word.
      */
-    virtual s32 func_slot64();
+    virtual s32 get_save_data();
 
     s32 resource_slot;
     CardTask* linked_object;
-    FieldClass15B9C0* unk3c;
+    FieldSaveData* unk3c;
     u8 unk40;
     u8 unk41[3];
     CmcClass189C20* unk44;
@@ -159,7 +159,7 @@ public:
 };
 
 /** Partial title and help window of the card menu ("Memory Card", Save / Load / Import Data, message 0x2328 on), with MAIN vtable at 0x18AD20. */
-class CardMessageWindow : public FieldClass15AE70
+class CardMessageWindow : public FieldMenuWindow
 {
 public:
     /** @brief Initialize the window, retained widgets, and animation state. */
@@ -169,19 +169,19 @@ public:
      * @brief Set the window message.
      * @param text_key Message key.
      */
-    virtual void func_slot60(s32 text_key);
+    virtual void show_help(s32 text_key);
 
     virtual ~CardMessageWindow();
 
     /** @brief Update widget state and advance the text rectangle animation. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Create the window's panel, message text and option displays.
      * @param associated Full resource source word.
      * @return One on success.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     LibTextWidget* unkA8;
     LibTextWidget* unkAc;
@@ -198,13 +198,13 @@ public:
     float unkC4;
     float unkC8;
     float unkCc;
-    ItemCreationClass172870* unkD0;
+    LibMarker* unkD0;
     u8 unkD4;
     u8 unkD5;
 };
 
 /** Partial 0xB0-byte window saying there's no Battle Trophies data on the card (message 0x234A), with MAIN vtable at 0x188F10. */
-class TrophyNoDataWindow : public FieldClass15AE70
+class TrophyNoDataWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -223,21 +223,21 @@ public:
      * @brief Request controller action 0x79 and hide the nested display.
      * @return One.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Create the window frame, its panel, and its resource text.
      * @param associated Full resource source word.
      * @return One.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     CardMenuController* unka8;
     LibTextWidget* unkac;
 };
 
 /** Partial 0xC0-byte yes/no dialog asking whether to go on without loading Battle Trophies data (message 0x2349), with MAIN vtable at 0x189010. */
-class TrophySkipConfirmWindow : public FieldClass15AE70
+class TrophySkipConfirmWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -260,37 +260,37 @@ public:
      * @brief Request controller action 0x79, hide the nested display, and select the second choice.
      * @return Two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Confirm the first choice, or behave like func_slotb4 for the second.
      * @return Zero while the selector is still moving, otherwise one.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /** @brief Move the selector in direction two and recolour the choices. */
-    virtual void func_slot74();
+    virtual void on_right_repeat();
 
     /** @brief Move the selector in direction three and recolour the choices. */
-    virtual void func_slot70();
+    virtual void on_left_repeat();
 
     /**
      * @brief Create the panel, the question and both choices, the selector, and its marker.
      * @param associated Full resource source word.
      * @return One.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     CardMenuController* unka8;
     LibTextWidget* unkac;
     LibTextWidget* unkb0;
     LibTextWidget* unkb4;
-    FieldClass153130* selector;
-    FieldClass153170* marker;
+    FieldSelectionWidget* selector;
+    FieldTextUnderline* marker;
 };
 
 /** Partial 0xC0-byte yes/no dialog for a card with no Battle Trophies data, asking whether to start anyway (message 0x2345), with MAIN vtable at 0x189310. */
-class TrophyNoDataConfirmWindow : public FieldClass15AE70
+class TrophyNoDataConfirmWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -313,37 +313,37 @@ public:
      * @brief Request controller action 0x79 and hide the nested display once the selector stops.
      * @return Zero while the selector is still moving, otherwise one.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Confirm the first choice, or request controller action 0x79 for the second.
      * @return Zero while the selector is still moving, otherwise one.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /** @brief Move the selector in direction two and recolour the choices. */
-    virtual void func_slot74();
+    virtual void on_right_repeat();
 
     /** @brief Move the selector in direction three and recolour the choices. */
-    virtual void func_slot70();
+    virtual void on_left_repeat();
 
     /**
      * @brief Create the panel, the question and both choices, the selector, and its marker.
      * @param associated Full resource source word.
      * @return One.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     CardMenuController* unka8;
     LibTextWidget* unkac;
     LibTextWidget* unkb0;
     LibTextWidget* unkb4;
-    FieldClass153130* selector;
-    FieldClass153170* marker;
+    FieldSelectionWidget* selector;
+    FieldTextUnderline* marker;
 };
 
 /** Partial window choosing the MEMORY CARD slot to load Battle Trophies data from, with MAIN vtable at 0x189110. */
-class TrophySlotSelectWindow : public FieldClass15AE70
+class TrophySlotSelectWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -364,42 +364,42 @@ public:
      * @brief Run the selection action.
      * @return Window action status.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Request the controller action and hide the nested display.
      * @return Two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     virtual ~TrophySlotSelectWindow();
 
     /** @brief Move the child selector backward. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** @brief Move the child selector forward. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /** @brief While this is the focused window, colour each choice by its record state and move the marker. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Create the panel, the two choices and their selector and marker.
      * @param associated Full resource source word.
      * @return Zero when the controller has no linked object, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     CardMenuController* unka8;
     CardTask* linked;
-    FieldClass153130* selector;
+    FieldSelectionWidget* selector;
     LibTextWidget* first_text;
     LibTextWidget* second_text;
-    FieldClass153170* marker;
+    FieldTextUnderline* marker;
 };
 
 /** Partial 0xB0-byte window saying the Battle Trophies data is corrupted (message 0x2348), with MAIN vtable at 0x189210. */
-class TrophyCorruptWindow : public FieldClass15AE70
+class TrophyCorruptWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -418,21 +418,21 @@ public:
      * @brief Request controller action 0x79 and hide the nested display.
      * @return One.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Create the window frame, its panel, and its resource text.
      * @param associated Full resource source word.
      * @return One.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     CardMenuController* unka8;
     LibTextWidget* unkac;
 };
 
 /** Partial 0xB0-byte window saying the Battle Trophies data failed to load (message 0x2344), with MAIN vtable at 0x189410. */
-class TrophyLoadFailedWindow : public FieldClass15AE70
+class TrophyLoadFailedWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -451,21 +451,21 @@ public:
      * @brief Request controller action 0x79 and hide the nested display.
      * @return One.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Create the window frame, its panel, and its resource text.
      * @param associated Full resource source word.
      * @return One.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     CardMenuController* unka8;
     LibTextWidget* unkac;
 };
 
 /** Partial 0xB0-byte window saying the Battle Trophies data loaded (message 0x2343), with MAIN vtable at 0x189510. */
-class TrophyLoadedWindow : public FieldClass15AE70
+class TrophyLoadedWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -484,21 +484,21 @@ public:
      * @brief Set bit 6 of the checked record's byte 0x25, lock the window, and run the controller's closing step.
      * @return One.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Create the window frame, its panel, and its resource text.
      * @param associated Full resource source word.
      * @return One.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     CardMenuController* unka8;
     LibTextWidget* unkac;
 };
 
 /** Partial 0xB0-byte window saying the chosen slot has no memory card, in the Battle Trophies flow (message 0x519), with MAIN vtable at 0x189710. */
-class TrophyNoCardWindow : public FieldClass15AE70
+class TrophyNoCardWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -519,27 +519,27 @@ public:
      * @brief Request controller action 0x79 and hide the nested display.
      * @return One.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Request controller action 0x79 and hide the nested display.
      * @return One.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Create the window frame, its panel, and its resource text.
      * @param associated Full resource source word.
      * @return Zero when either widget couldn't be allocated, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     CardMenuController* unka8;
     LibTextWidget* unkac;
 };
 
 /** Partial 0xB4-byte window shown while the Battle Trophies data is checked (message 0x2342), with MAIN vtable at 0x189610. */
-class TrophyCheckingWindow : public FieldClass15AE70
+class TrophyCheckingWindow : public FieldMenuWindow
 {
 public:
     /**
@@ -556,14 +556,14 @@ public:
     virtual ~TrophyCheckingWindow();
 
     /** @brief Once this is the focused window and the linked object has finished, hide the window and request the follow-up window its result codes select. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Take the controller's linked object, then create the window frame, its panel, and its resource text.
      * @param associated Full resource source word.
      * @return Zero when the controller has no linked object, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     CardMenuController* unka8;
     CardTask* unkac;
@@ -571,7 +571,7 @@ public:
 };
 
 /** Partial 0xB8-byte window with the three option resource displays, with MAIN vtable at 0x18AE20. */
-class CmcClass18AE20 : public FieldClass15AE70
+class CmcClass18AE20 : public FieldMenuWindow
 {
 public:
     virtual ~CmcClass18AE20();
@@ -581,17 +581,17 @@ public:
      * @param associated Full resource source word.
      * @return One.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     s8 unka8;
     u8 unka9[3];
-    ItemCreationOptionResourceDisplay* unkac;
-    ItemCreationOptionResourceDisplay* unkb0;
-    ItemCreationOptionResourceDisplay* unkb4;
+    FieldImageResourceWidget* unkac;
+    FieldImageResourceWidget* unkb0;
+    FieldImageResourceWidget* unkb4;
 };
 
 /** Partial 0xAC-byte window shown while a memory card is formatted (message 0x515), with MAIN vtable at 0x18A720. */
-class CardFormattingWindow : public FieldClass15AE70
+class CardFormattingWindow : public FieldMenuWindow
 {
 public:
     CardFormattingWindow() : unka8(0), unkac(0)
@@ -601,14 +601,14 @@ public:
     virtual ~CardFormattingWindow();
 
     /** @brief Once this is the focused window, act on the memory card handler's result. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Create the window frame, its panel, and its resource text.
      * @param associated Full resource source word.
      * @return Zero when a required object is missing, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     /** @brief Open the save window for the selected slot and restart the card handler. */
     void func_00353B60();
@@ -618,7 +618,7 @@ public:
 };
 
 /** Partial 0xE0-byte save or load verification dialog ("Create new data?", "Overwrite?", "Load data?" with Yes / No), with MAIN vtable at 0x189B20. */
-class CardVerifyWindow : public FieldClass15AE70
+class CardVerifyWindow : public FieldMenuWindow
 {
 public:
     CardVerifyWindow()
@@ -629,25 +629,25 @@ public:
     virtual ~CardVerifyWindow();
 
     /** @brief Once this is the focused window, recolour the choices for the grid's cursor and finish when the card handler is done. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /** @brief Move the grid in direction two. */
-    virtual void func_slot74();
+    virtual void on_right_repeat();
 
     /** @brief Move the grid in direction three. */
-    virtual void func_slot70();
+    virtual void on_left_repeat();
 
     /**
      * @brief Close the window, restore its parent and set the alternate window's text unless input is locked.
      * @return Zero while locked, otherwise two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief On the first choice act for the window's mode and restart the card handler, otherwise act like func_slotb4.
      * @return Zero without a handler or while locked, two when func_slotb4 handled it, otherwise one.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Store the mode and card kind, then create the window.
@@ -656,7 +656,7 @@ public:
      * @param kind Card kind; anything outside two to four becomes five.
      * @return func_slotf8's result.
      */
-    virtual s32 func_slotf4(u32 associated, u8 mode, s8 kind);
+    virtual s32 create_widgets(u32 associated, u8 mode, s8 kind);
 
     /**
      * @brief Create the panels, texts and the choice grid.
@@ -678,25 +678,25 @@ public:
     void func_0034F310();
 
     CardTask* unka8;
-    FieldObject23CEA0* grid;
+    FieldGridSelector* grid;
     u8 mode;
     u8 unkb1;
     s16 unkb2;
     s16 slot;
     s8 kind;
     u8 unkb7;
-    LibWidgetColors4C5590 colors;
+    LibPanelColors colors;
     LibTextWidget* first_text;
     LibTextWidget* second_text;
     u8 unkd0;
     u8 unkd1[3];
     void* unkd4;
-    FieldClass153170* marker;
+    FieldTextUnderline* marker;
     u8 unkdc;
 };
 
 /** Partial 0xC4-byte yes/no dialog offering to format an unformatted memory card (message 0x50D), with MAIN vtable at 0x18A920. */
-class CardFormatPromptWindow : public FieldClass15AE70
+class CardFormatPromptWindow : public FieldMenuWindow
 {
 public:
     CardFormatPromptWindow()
@@ -713,67 +713,49 @@ public:
     virtual ~CardFormatPromptWindow();
 
     /** @brief Once this is the focused window, lock it when the card handler finished, otherwise recolour the choices for the grid's cursor. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /** @brief Move the grid in direction two. */
-    virtual void func_slot74();
+    virtual void on_right_repeat();
 
     /** @brief Move the grid in direction three. */
-    virtual void func_slot70();
+    virtual void on_left_repeat();
 
     /**
      * @brief Restore the parent window, close this one and set the alternate window's text unless it's locked.
      * @return Zero while locked, otherwise two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief On the first choice open the result window for the card handler, otherwise act like func_slotb4.
      * @return Zero while locked or without a handler, two when func_slotb4 handled it, otherwise one.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Create the window's panels, texts, grid and marker.
      * @param associated Full resource source word.
      * @return One on success.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     /** @brief Close the slot list and its window, dim the top window's choices and open the follow-up window. */
     void func_003545C0();
 
     CardTask* unka8;
-    FieldObject23CEA0* grid;
+    FieldGridSelector* grid;
     LibTextWidget* first_text;
     LibTextWidget* second_text;
     s32 unkb8;
-    FieldClass153170* marker;
+    FieldTextUnderline* marker;
     u8 locked;
 };
 
-/** Partial save entry the slot list finds by slot number. */
-struct CmcRowRecord
-{
-    u8 unk00[0x10];
-    char display_text;
-    u8 unk11[0x23];
-    s32 slot;
-    u32 elapsed_seconds;
-    u32 unk3c;
-    u32 text_resource_key;
-    u8 unk44[8];
-    s32 unk4c;
-    u8 unk50[8];
-    u32 unk58;
-    u8 unk5c[4];
-    u8 codes[8];
-    u8 unk68[0x15];
-    u8 unk7d;
-};
+#define CARD_SLOT_COUNT 45
 
 /** Partial 0x5E0-byte list of the save files on a memory card, with MAIN vtable at 0x189810. */
-class CardFileList : public LibClass1721F0
+class CardFileList : public LibRowContainer
 {
 public:
     /**
@@ -785,7 +767,7 @@ public:
     virtual ~CardFileList();
 
     /** @brief While a selection runs, finish it with the chosen index or a cancel, otherwise apply a pending index. */
-    virtual void func_00412C40();
+    virtual void update_state();
 
     /**
      * @brief Create a save slot row and its panel, texts, name, play-time digits and separators.
@@ -807,13 +789,13 @@ public:
      * @brief Refresh the visible rows for the slots starting at an index.
      * @param index Slot shown in the first row.
      */
-    virtual void func_00412C10(s32 index);
+    virtual void refresh_rows(s32 index);
 
     /**
      * @brief Move every row to x zero, 64 apart vertically starting at the given y.
      * @param value Vertical position of the first row.
      */
-    virtual void func_00412C20(float value);
+    virtual void arrange_rows(float value);
 
     /**
      * @brief Set the number of slots shown as available and the unk5d6 flag.
@@ -849,20 +831,20 @@ public:
      * @param slot Slot number, counting from zero.
      * @return The entry, or null when no entry has that slot.
      */
-    CmcRowRecord* func_0034BB50(u16 slot);
+    FieldSaveHeader* func_0034BB50(u16 slot);
 
     /**
      * @brief Get the save entry for a slot index.
      * @param index Slot index.
      * @return The entry, or null when the index is out of range.
      */
-    CmcRowRecord* entry(s32 index)
+    FieldSaveHeader* entry(s32 index)
     {
         if (index < 0)
         {
             return 0;
         }
-        else if (index > 0x2D)
+        else if (index > CARD_SLOT_COUNT)
         {
             return 0;
         }
@@ -877,7 +859,7 @@ public:
      */
     bool in_state(s32 state)
     {
-        return unk4a4 == state;
+        return list_state == state;
     }
 
     /**
@@ -886,35 +868,35 @@ public:
      */
     s32 cursor()
     {
-        return unk308;
+        return selected_entry;
     }
 
     /** @brief Cancel the running selection. */
     void cancel()
     {
-        unk4a4 = 3;
-        unk30c = -1;
-        unk308 = -1;
-        unk316 = -1;
+        list_state = 3;
+        chosen_entry = -1;
+        selected_entry = -1;
+        chosen_button = -1;
     }
 
     u32 resource_source;
     CardMenuController* controller;
     CardTask* card;
-    CmcRowRecord* found;
+    FieldSaveHeader* found;
     u16 unk4c0;
     u8 unk4c2;
     u16 unk4c4;
-    u8 unk4c6[45];
-    CmcRowRecord* entries[45];
-    s8 unk5a8[45];
+    u8 unk4c6[CARD_SLOT_COUNT];
+    FieldSaveHeader* entries[CARD_SLOT_COUNT];
+    s8 unk5a8[CARD_SLOT_COUNT];
     u8 unk5d5;
     u8 unk5d6;
     u8 unk5d7[9];
 };
 
 /** Partial 0xC4-byte window shown while saving, with a progress bar (message 0x531), with MAIN vtable at 0x18A520. */
-class CardSavingWindow : public FieldClass15AE70
+class CardSavingWindow : public FieldMenuWindow
 {
 public:
     CardSavingWindow()
@@ -931,14 +913,14 @@ public:
     virtual ~CardSavingWindow();
 
     /** @brief Once this is the focused window, follow the memory card handler's progress. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Create the window's widgets.
      * @param associated Full resource source word.
      * @return One on success.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     /** @brief Open the save confirmation window under the controller's slot window, close the parent's slot list and this window. */
     void func_00352D40();
@@ -954,7 +936,7 @@ public:
 };
 
 /** Partial window listing the card's save files to save over, with MAIN vtable at 0x189D20. */
-class CardSaveListWindow : public FieldClass15AE70
+class CardSaveListWindow : public FieldMenuWindow
 {
 public:
     CardSaveListWindow()
@@ -974,14 +956,14 @@ public:
     virtual ~CardSaveListWindow();
 
     /** @brief Once this is the focused window, follow the memory card handler's progress. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Create the save slot list for the card handler, show the controller's slot window and open the frame.
      * @param associated Full resource source word.
      * @return Zero when something is missing or the list already exists, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     /** @brief Close the slot list and this window and open the result window for the selected card slot. */
     void func_0034F830();
@@ -992,7 +974,7 @@ public:
     u16 unkb4;
     u8 unkb6;
     u8 unkb7;
-    FieldClass15AE70* unkb8;
+    FieldMenuWindow* unkb8;
     s32 unkbc;
     u8 unkc0;
     u8 unkc1;
@@ -1000,7 +982,7 @@ public:
 };
 
 /** Partial window listing the card's save files to load, with MAIN vtable at 0x189E20. */
-class CardLoadListWindow : public FieldClass15AE70
+class CardLoadListWindow : public FieldMenuWindow
 {
 public:
     CardLoadListWindow()
@@ -1020,14 +1002,14 @@ public:
     virtual ~CardLoadListWindow();
 
     /** @brief Once this is the focused window, follow the memory card handler's progress. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Create the save slot list for the card handler, show the controller's slot window and open the frame.
      * @param associated Full resource source word.
      * @return Zero when something is missing or the list already exists, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     /** @brief Close the slot list and this window and open the result window for the selected card slot. */
     void func_00350260();
@@ -1038,7 +1020,7 @@ public:
     u16 unkb4;
     u8 unkb6;
     u8 unkb7;
-    FieldClass15AE70* unkb8;
+    FieldMenuWindow* unkb8;
     s32 unkbc;
     u8 unkc0;
     u8 unkc1;
@@ -1046,7 +1028,7 @@ public:
 };
 
 /** Partial window shown while loading (message 0x532), with MAIN vtable at 0x18A420. */
-class CardLoadingWindow : public FieldClass15AE70
+class CardLoadingWindow : public FieldMenuWindow
 {
 public:
     /** @brief Start with no card handler and the runtime's controller. */
@@ -1055,14 +1037,14 @@ public:
     virtual ~CardLoadingWindow();
 
     /** @brief Once this is the focused window, follow the memory card handler's progress. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Take the card handler, then create the frame, its panel and two resource texts.
      * @param associated Full resource source word.
      * @return Zero when the handler or a widget is missing, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     /**
      * @brief Open the save result window, optionally closing the parent's slot list, and close this window.
@@ -1270,7 +1252,7 @@ public:
     s32 func_0035AFD0(s16 index);
 
     LibMemoryCard* card;
-    FieldClass15B9C0* unk18;
+    FieldSaveData* unk18;
     s16 selected;
     s16 unk1e;
     s16 unk20;
@@ -1390,14 +1372,14 @@ public:
     LibTextWidget first_text;
     LibStringLabel string_widget;
     LibTextWidget second_text;
-    LibObject174F20 numbers[5];
+    LibNumberWidget numbers[5];
     LibTextWidget array_text[2];
     LibTextWidget third_text;
     LibTextWidget fourth_text;
 };
 
 /** Partial 0xB0-byte window saying MEMORY CARD slot 1 or 2 is empty (messages 0x535 and 0x536), with MAIN vtable at 0x189920. */
-class CardSlotEmptyWindow : public FieldClass15AE70
+class CardSlotEmptyWindow : public FieldMenuWindow
 {
 public:
     CardSlotEmptyWindow() : unka8(-1), unkac(0)
@@ -1410,20 +1392,20 @@ public:
      * @brief Restore the parent window, queue this window, and set the alternate window text key.
      * @return One.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Run the window action and return status one.
      * @return One.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the window frame, its panel, and its resource text.
      * @param associated Full resource source word.
      * @return Zero when either widget couldn't be allocated, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     s16 unka8;
     u8 unkaa[2];
@@ -1431,7 +1413,7 @@ public:
 };
 
 /** Partial 0xA8-byte memory card error window (message 0x50F), with MAIN vtable at 0x189A20. */
-class CardErrorWindow : public FieldClass15AE70
+class CardErrorWindow : public FieldMenuWindow
 {
 public:
     virtual ~CardErrorWindow();
@@ -1440,25 +1422,25 @@ public:
      * @brief Restore the parent window, queue this window, and set the alternate window text key.
      * @return One.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Run the window action and return status one.
      * @return One.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the window frame, its panel, and its resource text.
      * @param associated Full resource source word.
      * @return Zero when either widget couldn't be allocated, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
 };
 
 /** Partial 0xA8-byte window saying the card has no Star Ocean data (message 0x527), with MAIN vtable at 0x189F20. */
-class CardNoDataWindow : public FieldClass15AE70
+class CardNoDataWindow : public FieldMenuWindow
 {
 public:
     virtual ~CardNoDataWindow();
@@ -1467,25 +1449,25 @@ public:
      * @brief Restore the parent window, queue this window, and set the alternate window text key.
      * @return One.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Run the window action and return status one.
      * @return One.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the window frame, its panel, and its resource text.
      * @param associated Full resource source word.
      * @return Zero when either widget couldn't be allocated, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
 };
 
 /** Partial 0xA8-byte "Load failed" window (message 0x511), with MAIN vtable at 0x18A020. */
-class CardLoadFailedWindow : public FieldClass15AE70
+class CardLoadFailedWindow : public FieldMenuWindow
 {
 public:
     virtual ~CardLoadFailedWindow();
@@ -1494,25 +1476,25 @@ public:
      * @brief Restore the parent window, queue this window, and set the alternate window text key.
      * @return One.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Run the window action and return status one.
      * @return One.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the window frame, its panel, and its resource text.
      * @param associated Full resource source word.
      * @return Zero when either widget couldn't be allocated, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
 };
 
 /** Partial 0xB0-byte "Load Successful" window (message 0x2341), with MAIN vtable at 0x18A120. */
-class CardLoadedWindow : public FieldClass15AE70
+class CardLoadedWindow : public FieldMenuWindow
 {
 public:
     /** @brief Clear the window and play the confirmation sound. */
@@ -1527,7 +1509,7 @@ public:
      * @brief Close this window, then either finish the card menu or reopen the slot window's request after closing the parent's slot list.
      * @return One.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     virtual ~CardLoadedWindow();
 
@@ -1535,21 +1517,21 @@ public:
      * @brief Run the window action and return status one.
      * @return One.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the window frame, its panel, and its resource text.
      * @param associated Full resource source word.
      * @return Zero when a required object is missing, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     CardMenuController* unka8;
     void* unkac;
 };
 
 /** Partial 0xA8-byte "Save failed" window (message 0x510), with MAIN vtable at 0x18A220. */
-class CardSaveFailedWindow : public FieldClass15AE70
+class CardSaveFailedWindow : public FieldMenuWindow
 {
 public:
     virtual ~CardSaveFailedWindow();
@@ -1558,25 +1540,25 @@ public:
      * @brief Restore the parent window, queue this window, and set the alternate window text key.
      * @return One.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Run the window action and return status one.
      * @return One.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the window frame, its panel, and its resource text.
      * @param associated Full resource source word.
      * @return Zero when either widget couldn't be allocated, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
 };
 
 /** Partial 0xB0-byte "Save Successful" window (message 0x517), with MAIN vtable at 0x18A320. */
-class CardSavedWindow : public FieldClass15AE70
+class CardSavedWindow : public FieldMenuWindow
 {
 public:
     /** @brief Clear the window and play the confirmation sound. */
@@ -1591,7 +1573,7 @@ public:
      * @brief Unless locked, store the card's record back into the Field object, refresh the slot list, restore the parent, and close the parent too when the controller asks for it.
      * @return Zero while locked, otherwise one.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     virtual ~CardSavedWindow();
 
@@ -1599,10 +1581,10 @@ public:
      * @brief Run the window action when its guard byte is clear.
      * @return Zero when guarded, otherwise one after running the action.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /** @brief Once this is the focused window and the card handler finished, lock the window and finish it. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /** @brief Open the result window for the selected card slot, then close the slot list and its window and this window. */
     void func_003519B0();
@@ -1612,7 +1594,7 @@ public:
      * @param associated Full resource source word.
      * @return Zero when a required object is missing, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     CardMenuController* unka8;
     u8 unkac;
@@ -1620,7 +1602,7 @@ public:
 };
 
 /** Partial 0xA8-byte "Format failed" window (message 0x523), with MAIN vtable at 0x18A620. */
-class CardFormatFailedWindow : public FieldClass15AE70
+class CardFormatFailedWindow : public FieldMenuWindow
 {
 public:
     CardFormatFailedWindow()
@@ -1631,7 +1613,7 @@ public:
      * @brief Handle the window action.
      * @return Action status.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     virtual ~CardFormatFailedWindow();
 
@@ -1639,21 +1621,21 @@ public:
      * @brief Run the window action and return status one.
      * @return One.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /** @brief Check whether this is the focused window; nothing else happens either way. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Create the window frame, its panel, and its resource text.
      * @param associated Full resource source word.
      * @return Zero when either widget couldn't be allocated, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 };
 
 /** Partial 0xB0-byte window saying the card lacks free space (message 0x50E), with MAIN vtable at 0x18A820. */
-class CardNoSpaceWindow : public FieldClass15AE70
+class CardNoSpaceWindow : public FieldMenuWindow
 {
 public:
     CardNoSpaceWindow()
@@ -1666,7 +1648,7 @@ public:
      * @brief Handle the window action.
      * @return Action status.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     virtual ~CardNoSpaceWindow();
 
@@ -1674,24 +1656,24 @@ public:
      * @brief Run the window action and return status one.
      * @return One.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /** @brief Perform no work. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Take the card handler, then create the frame, its panel and its resource text.
      * @param associated Full resource source word.
      * @return Zero when the handler or a widget is missing, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     CardTask* unka8;
     s32 text_key;
 };
 
 /** Partial 0xCC-byte window interface, with MAIN vtable at 0x189C20. */
-class CmcClass189C20 : public FieldClass15AE70
+class CmcClass189C20 : public FieldMenuWindow
 {
 public:
     CmcClass189C20()
@@ -1705,14 +1687,14 @@ public:
     virtual ~CmcClass189C20();
 
     /** @brief Release nested displays and unregister this window. */
-    virtual void func_slot0c();
+    virtual void destroy_window();
 
     /**
      * @brief Create the eight option resource displays in a row and the resource text below them.
      * @param associated Full resource source word.
      * @return One.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     /**
      * @brief Hide the eight displays, then show one per nonzero code in a save entry's code list.
@@ -1722,12 +1704,12 @@ public:
      */
     s32 func_0034F3F0(const u8* codes, u8 show);
 
-    ItemCreationOptionResourceDisplay* displays[8];
+    FieldImageResourceWidget* displays[8];
     LibTextWidget* unkc8;
 };
 
 /** Partial 0xB4-byte window shown while a memory card is checked (message 0x51A), with MAIN vtable at 0x18AA20. */
-class CardCheckingWindow : public FieldClass15AE70
+class CardCheckingWindow : public FieldMenuWindow
 {
 public:
     CardCheckingWindow()
@@ -1738,7 +1720,7 @@ public:
     }
 
     /** @brief Once this is the focused window, act on the memory card handler's result and open the window that follows it. */
-    virtual void func_slot5c();
+    virtual void update();
 
     virtual ~CardCheckingWindow();
 
@@ -1747,14 +1729,14 @@ public:
      * @param flag Display flag word.
      * @param list_mask List groups selected by bits 0 through 6.
      */
-    virtual void func_slot18(u32 flag, u32 list_mask);
+    virtual void set_lists_visible(u32 flag, u32 list_mask);
 
     /**
      * @brief Create the window frame, its panel, and its resource text.
      * @param associated Full resource source word.
      * @return Zero when a required object is missing, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     /**
      * @brief Open the save slot list window for the card handler and close this window.
@@ -1776,7 +1758,7 @@ public:
 };
 
 /** Partial 0xAC-byte window saying the chosen slot has no memory card (message 0x519), with MAIN vtable at 0x18AB20. */
-class CardNoCardWindow : public FieldClass15AE70
+class CardNoCardWindow : public FieldMenuWindow
 {
 public:
     CardNoCardWindow() : unka8(0)
@@ -1791,7 +1773,7 @@ public:
      * @brief Restore the parent window, dim its two choices, close this window and set the alternate text.
      * @return One.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     virtual ~CardNoCardWindow();
 
@@ -1799,27 +1781,27 @@ public:
      * @brief Restore the parent window, dim its two choices, close this window and set the alternate text.
      * @return Two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Set display flags on selected lists.
      * @param flag Display flag word.
      * @param list_mask List groups selected by bits 0 through 6.
      */
-    virtual void func_slot18(u32 flag, u32 list_mask);
+    virtual void set_lists_visible(u32 flag, u32 list_mask);
 
     /**
      * @brief Create the window frame, its panel, and its resource text.
      * @param associated Full resource source word.
      * @return Zero when a required object is missing, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     CardMenuController* unka8;
 };
 
 /** Partial 0xC0-byte window choosing MEMORY CARD slot 1 or 2, with MAIN vtable at 0x18AC20. */
-class CardSlotSelectWindow : public FieldClass15AE70
+class CardSlotSelectWindow : public FieldMenuWindow
 {
 public:
     CardSlotSelectWindow()
@@ -1835,7 +1817,7 @@ public:
     }
 
     /** @brief While this is the focused window, colour both card slots by readiness, move the marker, and close the menu once confirmed. */
-    virtual void func_slot5c();
+    virtual void update();
 
     virtual ~CardSlotSelectWindow();
 
@@ -1844,38 +1826,38 @@ public:
      * @param flag Display flag word.
      * @param list_mask List groups selected by bits 0 through 6.
      */
-    virtual void func_slot18(u32 flag, u32 list_mask);
+    virtual void set_lists_visible(u32 flag, u32 list_mask);
 
     /**
      * @brief Find the final associated window.
      * @return Last window in the chain, including this window when it has no association.
      */
-    virtual void* func_slot3c();
+    virtual void* get_root_window();
 
     /**
      * @brief Set the window control byte to one and return status two.
      * @return Two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /** @brief Move the grid in direction one while the window is unlocked and the grid is enabled. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /** @brief Move the grid in direction zero while the window is unlocked and the grid is enabled. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /**
      * @brief Confirm the grid's card slot: open the slot window when it's ready, otherwise the card error window.
      * @return Zero while locked or disabled, three after opening the error window, otherwise one.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Create the card slot window's panel, both slot texts, the grid and its marker.
      * @param associated Full resource source word.
      * @return Zero when the card handler or a widget is missing, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     /**
      * @brief Select a card slot and open the slot window under this one.
@@ -1884,72 +1866,21 @@ public:
     void func_003568C0(s16 slot);
 
     CardTask* unka8;
-    FieldObject23CEA0* grid;
+    FieldGridSelector* grid;
     LibTextWidget* unkb0;
     LibTextWidget* unkb4;
     u8 unkb8;
     u8 unkb9[2];
     u8 unkbb;
-    FieldClass153170* marker;
+    FieldTextUnderline* marker;
 };
-
-/** Active window receiver directory reached through the Field runtime. */
-struct FieldWindowCallbacks
-{
-    u8 unk00[0x14];
-    FieldClass153E30* unk14;
-    u8 unk18[2];
-    u16 unk1a;
-};
-
-/** Partial menu state the card windows signal when they close. */
-struct CmcMenuState
-{
-    /**
-     * @brief Check whether the menu is closing.
-     * @return True when the closing flag is set.
-     */
-    bool is_closing()
-    {
-        return unk2d != 0;
-    }
-
-    u8 unk00[0x2D];
-    u8 unk2d;
-    u8 unk2e[0x6D];
-    u8 unk9b;
-    u8 unk9c;
-    u8 unk9d;
-    u8 unk9e;
-};
-
-/** Field runtime prefix containing the active window directory. */
-struct FieldWindowRuntime
-{
-    ResidentCheckedRecord* unk00;
-    u8 unk04[8];
-    CmcMenuState* unk0c;
-    FieldWindowCallbacks* unk10;
-    u8 unk14[0xC];
-    FieldBufferSlots* slots;
-};
-
-#endif
 
 typedef struct CmcDrawParameters CmcDrawParameters;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Initialize the drawing parameters to their defaults.
  * @param parameters Drawing parameters to initialize.
  */
 void cmc_initialize_drawing_parameters(CmcDrawParameters* parameters);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

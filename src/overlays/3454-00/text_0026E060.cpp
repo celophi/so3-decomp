@@ -1,7 +1,6 @@
 #include "include_asm.h"
 #include "overlays/3454-00/text_0026E060.h"
 
-extern "C" {
 void func_002AE610(void* object);
 
 s32 func_002AB490(void* object);
@@ -20,8 +19,6 @@ typedef struct ByteGetterOwnertext_0026E060
     u8 unkcd4[0x2];
     u8 unkcd6;
 } ByteGetterOwnertext_0026E060;
-
-
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0026E060", func_0026E060);
 
@@ -397,4 +394,3 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0026E060", func_0027DC
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0026E060", func_0027DDF0);
 
-}

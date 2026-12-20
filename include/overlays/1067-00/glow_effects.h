@@ -4,473 +4,420 @@
 #include "types.h"
 #include "overlays/1067-00/particle_effects.h"
 
-#ifdef __cplusplus
-class FieldClass156E60;
-class FieldClass156E90;
-struct FieldObject156D50;
+class FieldGlowBurst;
+class FieldGlowParticleArray;
 struct FieldVec4A;
-#else
-typedef struct FieldClass156E60 FieldClass156E60;
-typedef struct FieldClass156E90 FieldClass156E90;
-typedef struct FieldObject156D50 FieldObject156D50;
-typedef struct FieldVec4A FieldVec4A;
-#endif
 
-/** Partial receiver containing its signed iteration count. */
-typedef struct FieldObject156C80
-{
-    u8 unk00[0x28];
-    s32 unk28;
-} FieldObject156C80;
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Report the supported operation flags.
- * @param object Callback receiver.
- * @return Always 3.
- */
-u32 func_00288640(FieldObject156C80* object);
-
-/**
- * @brief Reset the signed iteration count.
- * @param object Callback receiver.
- * @param actor Actor supplied by the dispatcher.
- */
-void func_00288650(FieldObject156C80* object, FieldFloatSourceAF0* actor);
-
-/**
- * @brief Return the floating-point limit.
- * @param object Callback receiver.
- * @return Always 2500.0f.
- */
-float func_00288660(FieldObject156C80* object);
-
-/**
- * @brief Report the callback's default state.
- * @param object Callback receiver.
- * @return Always one.
- */
-s32 func_00288680(FieldObject156C80* object);
-
-/**
- * @brief Perform the default callback without changing the receiver.
- * @param object Callback receiver.
- */
-void func_00289450(FieldObject156D50* object);
-
-/**
- * @brief Return the default floating-point limit.
- * @param object Callback receiver.
- * @return Always 100.0f.
- */
-float func_00289460(FieldObject156D50* object);
-
-/**
- * @brief Leave the callback receiver unchanged.
- * @param object Callback receiver.
- */
-void func_00289470(FieldObject156D50* object);
-
-/**
- * @brief Handle the resource callback without changing the receiver.
- * @param object Callback receiver.
- * @param resource Resource descriptor supplied by the dispatcher.
- * @param records Resource records supplied by the dispatcher.
- */
-void func_00289480(FieldObject156D50* object, FieldResourceHeader273720* resource, FieldResourceRecord273720* records);
-
-/**
- * @brief Get the first default element count.
- * @param object Callback receiver.
- * @return Always zero.
- */
-s32 func_002894D0(FieldObject156D50* object);
-
-/**
- * @brief Get the second default element count.
- * @param object Callback receiver.
- * @return Always zero.
- */
-s32 func_00289510(FieldObject156D50* object);
-
-/**
- * @brief Handle the floating-point callback without changing the receiver.
- * @param object Callback receiver.
- * @param value Floating-point value supplied by the dispatcher.
- */
-void func_002895A0(FieldObject156D50* object, float value);
-
-/**
- * @brief Return the default floating-point value.
- * @param object Callback receiver.
- * @return Always 0.0f.
- */
-float func_002895B0(FieldObject156D50* object);
-
-/**
- * @brief Return the default floating-point value.
- * @param object Callback receiver.
- * @return Always 0.0f.
- */
-float func_00289620(FieldObject156D50* object);
-
-/**
- * @brief Get the default byte mode.
- * @param object Callback receiver.
- * @return Always zero.
- */
-u8 func_002895E0(FieldObject156D50* object);
-
-/**
- * @brief Get the address of an element in the 112-byte-stride array.
- * @param object Receiver holding the array base.
- * @param index Element index.
- * @return Address of the indexed element.
- */
-void* func_002896A0(FieldClass156E90* object, s32 index);
-
-/**
- * @brief Get an address in the receiver's 64-byte-stride grid.
- * @param object Receiver holding the grid width and base.
- * @param row Row index.
- * @param column Column index.
- * @return Address selected by the row and column.
- */
-void* func_002896C0(FieldClass156E90* object, s32 row, s32 column);
-
-/**
- * @brief Get the associated bitset object.
- * @param object Callback receiver.
- * @return Stored bitset object pointer.
- */
-FieldBitset154E80* func_002896E0(FieldClass156E90* object);
-
-/**
- * @brief Get the first configured dimension.
- * @param object Callback receiver.
- * @return Signed dimension stored at offset 0xC.
- */
-s32 func_002896F0(FieldClass156E90* object);
-
-/**
- * @brief Get the second configured dimension.
- * @param object Callback receiver.
- * @return Signed dimension stored at offset 0x10.
- */
-s32 func_00289700(FieldClass156E90* object);
-
-/**
- * @brief Report the supported operation flags.
- * @param object Callback receiver.
- * @return Always 1.
- */
-u32 func_00289710(FieldClass156E90* object);
-
-/**
- * @brief Report whether the receiver has an array at offset 0x14.
- * @param object Receiver holding the optional array.
- * @return One when the array exists, otherwise zero.
- */
-s32 func_00289720(FieldClass156E90* object);
-
-/**
- * @brief Return the default floating-point value.
- * @param object Callback receiver.
- * @return Always 1.0f.
- */
-float func_00289EB0(FieldClass156E90* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002892C0(void* object);
-
-/**
- * @brief Return the fixed value 4.
- * @param object Receiver or first argument; unused.
- * @return Always 4.
- */
-s32 func_00289430(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00289440(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00289490(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002894A0(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002894B0(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002894C0(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002894E0(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002894F0(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00289500(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00289520(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00289530(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00289540(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00289550(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00289560(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00289570(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00289580(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00289590(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002895C0(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002895D0(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002895F0(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00289600(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00289610(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00289630(void* object);
-
-/**
- * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param object Grid to resize.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
- */
-void func_00289770(FieldClass156E90* object, s32 rows, s32 columns);
-
-/**
- * @brief Copy another grid's size and reallocate this grid to match.
- * @param object Grid to resize.
- * @param other Grid whose size is copied.
- */
-void func_00289730(FieldClass156E90* object, const FieldClass156E90* other);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/** Partial 112-byte grid element with vtable D_156E80 in main data. */
-class FieldClass156E80 : public FieldClass154E70
+/** 0x70-byte glow particle (vtable D_156E80 in main data): position, colour, tail point, per-frame velocity, fade timer, size and flags. */
+class FieldGlowParticle : public FieldGridElement
 {
 public:
-    /** @brief Start with 15.0 extents and both flags clear. */
-    FieldClass156E80();
+    /** @brief Start with a 15-tick timer and duration, neither trailing nor floating. */
+    FieldGlowParticle();
 
-    virtual ~FieldClass156E80();
+    virtual ~FieldGlowParticle();
 
-    u8 unk04[0x5C];
-    float unk60;
-    float unk64;
-    u8 unk68[4];
-    u8 unk6C_0 : 1;
-    u8 unk6C_1 : 1;
-    u8 unk6C_2_7 : 6;
-    u8 unk6D[3];
+    u8 unk04[0xC];
+    FieldVec4B position;
+    FieldVec4B colour;
+    FieldVec4B tail;
+    FieldVec4B velocity;
+    u8 unk50[0x10];
+    float timer;
+    float duration;
+    float size;
+    u8 trailing : 1;
+    u8 floating : 1;
+    u8 unk6c_2_7 : 6;
+    u8 unk6d[3];
 };
 
-/** Partial grid of FieldClass156E80 cells with vtable D_156E90 in main data. */
-class FieldClass156E90 : public FieldClass154D50
+/** Partial grid of FieldGlowParticle cells with vtable D_156E90 in main data. */
+class FieldGlowParticleArray : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass156E90();
+    FieldGlowParticleArray();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass156E90();
+    virtual ~FieldGlowParticleArray();
 
-    u8* base14;
-    FieldClass156E80* unk18;
-    FieldBitset154E80* unk1C;
-    u8* base20;
-    FieldClass154E60* unk24;
+    void* row_at(s32 index);
+
+    void* cell_at(s32 row, s32 column);
+
+    /**
+     * @brief Get the live-cell bit set.
+     * @return The bit set.
+     */
+    FieldGridBitset* get_live_cells();
+
+    /**
+     * @brief Get the row count.
+     * @return Rows allocated.
+     */
+    s32 get_cell_count();
+
+    /**
+     * @brief Get the column count.
+     * @return Secondary elements per cell plus one.
+     */
+    s32 get_columns();
+
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 1.
+     */
+    u32 feature_mask();
+
+    /**
+     * @brief Report whether the cells are allocated.
+     * @return Nonzero once the cells exist.
+     */
+    s32 has_storage();
+
+    /**
+     * @brief Copy another grid's size and reallocate this grid to match.
+     * @param other Grid whose size is copied.
+     */
+    void copy_settings(const FieldGlowParticleArray* other);
+
+    /**
+     * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+     * @param rows Cell count.
+     * @param columns Secondary elements per cell plus one.
+     */
+    void resize(s32 rows, s32 columns);
+
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always one.
+     */
+    float bounds_padding();
+
+    u8* cells;
+    FieldGlowParticle* cell_storage;
+    FieldGridBitset* live_cells;
+    u8* sub_elements;
+    FieldGridSubElement* sub_element_storage;
 };
 
-/** Partial FieldClass156E90 with vtable D_156D50 in main data. */
-class FieldClass156D50 : public FieldClass156E90
+/** Partial FieldGlowParticleArray with vtable D_156D50 in main data. */
+class FieldGlowParticleBatch : public FieldGlowParticleArray
 {
 public:
-    /** @brief Clear the iteration count. */
-    FieldClass156D50()
+    /** @brief Start the cursor at the first row. */
+    FieldGlowParticleBatch()
     {
-        unk28 = 0;
+        cursor = 0;
     }
 
-    virtual ~FieldClass156D50()
+    virtual ~FieldGlowParticleBatch()
     {
     }
 
-    s32 unk28;
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 3.
+     */
+    u32 feature_mask();
+
+    /**
+     * @brief Restart the batch at the first row.
+     * @param model Image model starting the pass; unused.
+     */
+    void reset_cursor(FieldScaledImageModel* model);
+
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always 2500.
+     */
+    float bounds_padding();
+
+    /**
+     * @brief Report whether the cells changed since the last pass.
+     * @return Always one.
+     */
+    s32 cells_changed();
+
+    /**
+     * @brief Report the value handed back with a claimed cell.
+     * @return Always zero.
+     */
+    s32 cell_value();
+
+    /**
+     * @brief Do nothing when the image model clears its image.
+     */
+    void on_image_cleared();
+
+    /**
+     * @brief Do nothing when an image model finishes a draw pass.
+     */
+    void finish_pass();
+
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always 100.
+     */
+    float batch_bounds_padding();
+
+    /**
+     * @brief Take a frame header and records without keeping them.
+     * @param header Frame header supplied by the caller.
+     * @param records Frame records supplied by the caller.
+     */
+    void ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
+
+    /**
+     * @brief Ignore a request to step a secondary row out from its cell.
+     * @param cell Cell; unused.
+     * @param row First secondary element; unused.
+     * @param index Size flag; unused.
+     * @param position_step Position step; unused.
+     * @param angle_pair Starting angles; unused.
+     * @param axis_radii Axis radii; unused.
+     * @param angle_step Angle step; unused.
+     * @param radius_step Radius step; unused.
+     */
+    void position_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* position_step,
+                                const FieldVector4* angle_pair, const FieldVector4* axis_radii,
+                                const FieldVector4* angle_step, const FieldVector4* radius_step);
+
+    /**
+     * @brief Ignore a request to fill a secondary row from its cell.
+     * @param cell Cell; unused.
+     * @param row First secondary element; unused.
+     * @param index Unused.
+     * @param source Vector to copy; unused.
+     */
+    void fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source);
+
+    /**
+     * @brief Ignore a particle size; the bounds padding is fixed.
+     * @param value Particle size; unused.
+     */
+    void set_particle_size(float value);
+
+    /**
+     * @brief Ignore a trail colour mode; these cells draw no trails.
+     * @param value Trail colour mode; unused.
+     */
+    void set_trail_color_mode(u8 value);
+
+    /**
+     * @brief Report the trail colour mode of a grid without trails.
+     * @return Always zero.
+     */
+    u8 get_trail_color_mode();
+
+    /**
+     * @brief Ignore a trail alpha step; these cells draw no trails.
+     * @param value Alpha step; unused.
+     */
+    void set_trail_alpha_step(float value);
+
+    /**
+     * @brief Ignore a trail mode; these cells draw no trails.
+     * @param value Trail mode; unused.
+     */
+    void set_trail_mode(u8 value);
+
+    /**
+     * @brief Report the trail mode of a grid without trails.
+     * @return Always zero.
+     */
+    u8 get_trail_mode();
+
+    /**
+     * @brief Ignore a trail scale; these cells draw no trails.
+     * @param value Trail scale; unused.
+     */
+    void set_trail_scale(float value);
+
+    /**
+     * @brief Report the trail scale of a grid without trails.
+     * @return Always zero.
+     */
+    float get_trail_scale();
+
+    /**
+     * @brief Ignore a trail spacing; these cells draw no trails.
+     * @param value Trail spacing; unused.
+     */
+    void set_trail_spacing(float value);
+
+    /**
+     * @brief Ignore a primary emitter; this grid emits nothing.
+     * @param value Emitter; unused.
+     */
+    void set_primary_emitter(LibParticleEmitter* value);
+
+    /**
+     * @brief Report that the grid keeps no primary emitter.
+     * @return Always null.
+     */
+    LibParticleEmitter* get_primary_emitter() const;
+
+    /**
+     * @brief Ignore a primary emission count; this grid emits nothing.
+     * @param value Entry count; unused.
+     */
+    void set_primary_emission_count(u8 value);
+
+    /**
+     * @brief Ignore primary emission flags; this grid emits nothing.
+     * @param value FieldEmissionInputFlags bits; unused.
+     */
+    void set_primary_emission_flags(u8 value);
+
+    /**
+     * @brief Ignore a secondary emitter; this grid emits nothing.
+     * @param value Emitter; unused.
+     */
+    void set_secondary_emitter(LibParticleEmitter* value);
+
+    /**
+     * @brief Report that the grid keeps no secondary emitter.
+     * @return Always null.
+     */
+    LibParticleEmitter* get_secondary_emitter() const;
+
+    /**
+     * @brief Ignore a secondary emission count; this grid emits nothing.
+     * @param value Entry count; unused.
+     */
+    void set_secondary_emission_count(u8 value);
+
+    /**
+     * @brief Ignore a secondary emission interval; this grid emits nothing.
+     * @param value Interval in seconds; unused.
+     */
+    void set_secondary_emission_interval(float value);
+
+    /**
+     * @brief Ignore a secondary emission offset scale; this grid emits nothing.
+     * @param value Offset scale; unused.
+     */
+    void set_secondary_emission_scale(float value);
+
+    /**
+     * @brief Ignore secondary emission flags; this grid emits nothing.
+     * @param value FieldEmissionInputFlags bits; unused.
+     */
+    void set_secondary_emission_flags(u8 value);
+
+    /**
+     * @brief Ignore a light list; this grid keeps none.
+     * @param value Light list; unused.
+     */
+    void set_lights(FieldGridLightList* value);
+
+    /**
+     * @brief Report that the grid keeps no light list.
+     * @return Always null.
+     */
+    FieldGridLightList* get_lights();
+
+    /**
+     * @brief Ignore a collider list; this grid keeps none.
+     * @param value Collider list; unused.
+     */
+    void set_colliders(FieldGridColliderList* value);
+
+    /**
+     * @brief Report that the grid keeps no collider list.
+     * @return Always null.
+     */
+    FieldGridColliderList* get_colliders();
+
+    /**
+     * @brief Ignore an emission value; this grid emits nothing.
+     * @param value Emission value; unused.
+     */
+    void set_emission_value(float value);
+
+    /**
+     * @brief Report the emission value of a grid that emits nothing.
+     * @return Always zero.
+     */
+    float get_emission_value();
+
+    s32 cursor;
 };
 
-/** Partial FieldClass156D50 with vtable D_156C80 in main data. */
-class FieldClass156C80 : public FieldClass156D50
+/** Partial FieldGlowParticleBatch with vtable D_156C80 in main data. */
+class FieldGlowParticles : public FieldGlowParticleBatch
 {
 public:
-    virtual ~FieldClass156C80();
+    virtual ~FieldGlowParticles();
 
-    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    /**
+     * @brief Move each live glow (and its tail) by its velocity, damping the velocity unless it floats; emit the glow and
+     *        its tail, grow the vf26/vf27 bounds, fade it with its timer and retire it when the timer runs out.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldParticleOutput records, two per glow.
+     * @return Entries used.
+     */
+    virtual s32 fill_batch(s32 capacity, void* output);
+
+    // TODO: Nothing in this class is named for these slots: its vtable points at bodies shared with other classes or
+    // under other names, so they are declared without definitions.
     virtual void func_slot0c();
-
-    virtual s32 func_slot18(s32 capacity, void* output);
-
-    virtual void* row_at(s32 index);
 
     virtual void func_slot20();
 
-    virtual void* cell_at(s32 row, s32 column);
+    virtual void after_rebuild();
 
-    virtual void func_slot28();
-
-    virtual void func_slot2c();
-
-    virtual FieldBitset154E80* func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
+    virtual bool rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4c();
+    virtual void bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
 
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void resize(s32 rows, s32 columns);
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 };
 
-/** Partial Field object with vtable D_156E60 in main data and an owned child at offset 0x40. */
-class FieldClass156E60 : public FieldListObject
+/**
+ * Glow burst at a position: a sound and a white screen fade, then a ring of glows thrown from its FieldGlowEffect
+ * child (vtable D_156E60 in main data).
+ */
+class FieldGlowBurst : public FieldListObject
 {
 public:
-    /** @brief Create the child and add it to the context's object list. */
-    FieldClass156E60();
+    /** @brief Create the glow effect child and add it to the context's effect list. */
+    FieldGlowBurst();
 
-    virtual ~FieldClass156E60();
+    virtual ~FieldGlowBurst();
+
+    /**
+     * @brief Report this burst's default list kind.
+     * @return Always 4.
+     */
+    virtual s32 get_default_list_kind();
 
     /** @brief Detach and delete the child, then detach this object and queue it for release. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
-    /** @brief Release the object once the field exits; otherwise start the sound and fade, then follow the grid. */
+    /**
+     * @brief Release the object once the field is suspended; otherwise start the sound and fade, burst the glows once
+     *        the child is live, and release the object when its glows are gone.
+     */
     virtual void update();
 
     u8 unk14[0xC];
-    FieldVec4A unk20;
-    FieldVec4A unk30;
-    FieldListObject* unk40;
-    u8 unk44;
-    u8 unk45_0 : 1;
-    u8 unk45_1 : 1;
+    FieldVec4A position;
+    FieldVec4A angles;
+    FieldListObject* glow_effect;
+    u8 step;
+    u8 release_when_done : 1;
+    u8 silent : 1;
     u8 unk45_2_7 : 6;
     u8 unk46[2];
 };
-#endif
 
 #endif

@@ -2,32 +2,7 @@
 #define SO3_OVERLAYS_1070_00_TEXT_002A4F10_H
 
 #include "overlays/1070-00/text_001E2B40.h"
-
-/** Partial resource list entry with its size, keys and observed flag byte. */
-typedef struct FieldResourceListEntry
-{
-    FieldListNode link;
-    u8 unk0c[8];
-    u32 unk14;
-    u32 unk18;
-    u32 unk1c;
-    u32 unk20;
-    u8 unk24[0x1C];
-    s32 unk40;
-    u8 unk44[5];
-    u8 unk49_0 : 1;
-    u8 unk49_1 : 1;
-    u8 unk49_2 : 1;
-    u8 unk49_3 : 1;
-    u8 unk49_4_7 : 4;
-} FieldResourceListEntry;
-
-/** Partial resource-list owner with an embedded sentinel. */
-typedef struct FieldResourceList14
-{
-    u8 unk00[0x14];
-    FieldListNode unk14;
-} FieldResourceList14;
+#include "overlays/1067-00/resource_list.h"
 
 /** Opaque source whose float scale values are read by the entry update. */
 typedef struct FieldScaleSource296670 FieldScaleSource296670;
@@ -58,7 +33,6 @@ typedef struct FieldResetState24
     void* unk24;
 } FieldResetState24;
 
-#ifdef __cplusplus
 class FieldVector1FAD90;
 
 /** Partial destruction interface of the particle allocator ancestor. */
@@ -218,13 +192,9 @@ public:
     u8 unkc9;
 };
 
-#endif
-
-#ifdef __cplusplus
-extern "C" {
 void* func_002A8E50(void* receiver);
 
-void func_002B0A50(void* object, void* cell, void* row, s32 index, void* extra4, void* extra5, void* extra6, void* extra7, void* extra8);
+void field_prepare_cell_row(void* object, void* cell, void* row, s32 index, void* extra4, void* extra5, void* extra6, void* extra7, void* extra8);
 
 /** @brief Copy two words to the receiver, then pass them to its callback. */
 void func_002B0950(void* object, const void* source);
@@ -296,7 +266,6 @@ void func_002A5220(void* destination, const void* source);
  * @param source Object containing the source values.
  */
 void func_002B0920(void* destination, const void* source);
-#endif
 
 /**
  * @brief Initialize the particle arrays and their group mask.
@@ -370,7 +339,6 @@ void func_002AB800(void* object, s32 count, FieldScaleEntry296670* entries);
  */
 void func_002AAF90(void* object, s32 count, FieldScaleEntry296670* entries);
 
-
 /**
  * @brief Find the size selected by a resource entry's flag.
  * @param object Resource list to search.
@@ -378,7 +346,7 @@ void func_002AAF90(void* object, s32 count, FieldScaleEntry296670* entries);
  * @param key Resource key to match.
  * @return The selected size, or zero when no matching entry exists.
  */
-u32 func_002B3140(FieldResourceList14* object, u32 kind, u32 key);
+u32 func_002B3140(FieldArchiveListView* object, u32 kind, u32 key);
 
 /**
  * @brief Count flagged resource entries matching either of two kind and key conditions.
@@ -387,7 +355,7 @@ u32 func_002B3140(FieldResourceList14* object, u32 kind, u32 key);
  * @param second Low-halfword key for kind 0x414E494D.
  * @return Number of flagged entries with a matching kind and key.
  */
-s32 func_002B2950(FieldResourceList14* object, s32 first, s32 second);
+s32 func_002B2950(FieldArchiveListView* object, s32 first, s32 second);
 
 /**
  * @brief Decrement counters for matching resource entries that pass their flag checks.
@@ -395,7 +363,7 @@ s32 func_002B2950(FieldResourceList14* object, s32 first, s32 second);
  * @param first Low-halfword key for kinds 0x43484152 and 0x41545243.
  * @param second Low-halfword key for kind 0x414E494D.
  */
-void func_002B29F0(FieldResourceList14* object, s32 first, s32 second);
+void func_002B29F0(FieldArchiveListView* object, s32 first, s32 second);
 
 /**
  * @brief Increment counters for matching resource entries that pass their flag checks.
@@ -403,7 +371,7 @@ void func_002B29F0(FieldResourceList14* object, s32 first, s32 second);
  * @param first Low-halfword key for kinds 0x43484152 and 0x41545243.
  * @param second Low-halfword key for kind 0x414E494D.
  */
-void func_002B2AB0(FieldResourceList14* object, s32 first, s32 second);
+void func_002B2AB0(FieldArchiveListView* object, s32 first, s32 second);
 
 /**
  * @brief Write the float field at offset 0x28.
@@ -1206,10 +1174,6 @@ void func_002B4810(void* object);
  * @param object Receiver used to update the output.
  * @param output Output block whose bytes at 0x130 through 0x133 are cleared.
  */
-void func_002B0A80(void* object, void* output);
-
-#ifdef __cplusplus
-}
-#endif
+void field_prepare_cell_row_from_vector(void* object, void* output);
 
 #endif

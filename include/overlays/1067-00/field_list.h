@@ -3,21 +3,30 @@
 
 #include "overlays/lib/update_list.h"
 
-#ifdef __cplusplus
+class FieldListLinks;
+
 /**
  * Lib list class with vtable D_1502A0 in main data. It adds no data to
  * LibUpdateList; its sentinel is the list's first 12 bytes (unk00).
  */
-class FieldClass1502A0 : public LibUpdateList
+class FieldUpdateList : public LibUpdateList
 {
 public:
-    virtual ~FieldClass1502A0()
+    virtual ~FieldUpdateList()
     {
     }
 
     /** @brief Detach and delete every listed object; traversal stops on return to the sentinel or at a null link. */
-    virtual void func_001DD730();
+    virtual void release_nodes();
+
+    /**
+     * @brief Get the list's sentinel as the links the listed objects chain from.
+     * @return List head; iteration ends when it comes back to it.
+     */
+    FieldListLinks* list_head()
+    {
+        return reinterpret_cast<FieldListLinks*>(&sentinel);
+    }
 };
-#endif
 
 #endif

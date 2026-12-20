@@ -5,28 +5,35 @@
 #include "overlays/lib/screen_transitions.h"
 #include "overlays/1067-00/object_lists.h"
 
-#ifdef __cplusplus
+/** Bits of the battle flags FieldBattleStart takes. */
+enum FieldBattleFlags
+{
+    BATTLE_FLAG_KEEP_MUSIC = 0x200,
+    BATTLE_FLAG_KEEP_SETUP = 0x8000
+};
+
 /** Completion receiver that only records that it was called, with vtable D_15AD20 in main data. */
-class FieldClass15AD20 : public FieldClass1DD400
+class FieldCalledFlagCallback : public FieldCallback
 {
 public:
     /**
      * @brief Record the completion.
      * @param arg Unused.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
     u8 done : 1;
     u8 unk04_1_7 : 7;
 };
 
 /**
- * @brief Field list object with a completion receiver member, with vtable D_15ACF0 in main data.
+ * @brief Battle start the script's battle command creates: it fades the field out, loads the battle program, puts
+ * the field away and hands over to the battle. Vtable D_15ACF0 in main data.
  *
- * Its FieldClass1DD400 base at offset 0x14 receives the stop request, and the
- * FieldClass15AD20 member at 0x18 is handed to the work it starts.
+ * Its FieldCallback base hears when the field change has put the field away, and the receiver hears when the battle
+ * program's read is done.
  */
-class FieldClass15ACF0 : public FieldListObject, public FieldClass1DD400
+class FieldBattleStart : public FieldListObject, public FieldCallback
 {
 public:
     /**
@@ -35,11 +42,12 @@ public:
      * @param id Battle id.
      * @param formation Enemy formation.
      * @param level Battle level.
-     * @param flags Battle flags; bit 9 keeps the field music playing.
+     * @param flags Battle flags (BATTLE_FLAG_KEEP_MUSIC, BATTLE_FLAG_KEEP_SETUP); bits 8 and up go to the battle as
+     *        its options.
      */
-    FieldClass15ACF0(const LibVector4* position, s32 id, u8 formation, s32 level, u32 flags);
+    FieldBattleStart(const LibVector4* position, s32 id, u8 formation, s32 level, u32 flags);
 
-    virtual ~FieldClass15ACF0();
+    virtual ~FieldBattleStart();
 
     /**
      * @brief Report this object's default list kind.
@@ -48,18 +56,19 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Detach the object and add it to the resident release queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
+    /** @brief Start the battle: set up the transition, load the battle program, put the field away and hand over. */
     virtual void update();
 
     /**
-     * @brief Request a stop by setting flag bit one.
+     * @brief Note that the field change has put the field away.
      * @param arg Unused.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
-    FieldClass15AD20 receiver;
-    LibClass172120* transition;
+    FieldCalledFlagCallback receiver;
+    LibScreenWarp* transition;
     s32 id;
     s32 level;
     u32 flags;
@@ -67,12 +76,11 @@ public:
     void* resource_buffer;
     u8 formation;
     u8 unk39_0 : 1;
-    bool stop_requested : 1;
+    bool field_released : 1;
     bool resources_missing : 1;
     bool buffers_created : 1;
     u8 unk39_4_7 : 4;
 };
-#endif
 
 /**
  * @brief Read how far the music has got.
@@ -86,7 +94,7 @@ static inline s32 music_position(ResidentSound* sound)
         return 1;
     }
 
-    return sound->unk38 >= 0 ? sound->unk3bc : 0;
+    return sound->current_music >= 0 ? sound->music_progress : 0;
 }
 
 #endif

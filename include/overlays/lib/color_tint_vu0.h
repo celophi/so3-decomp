@@ -7,7 +7,7 @@
  * The game widens through t0 here, so I've hard-coded it.
  * @param color Packed color, red in the low byte.
  * @return The four channels, one per word.
- * @see The EE Core Instruction Set Manual (PEXTLB, PEXTLH); LibClass174D50::func_slot10 in Lib.
+ * @see The EE Core Instruction Set Manual (PEXTLB, PEXTLH); LibColorEntry::func_slot10 in Lib.
  */
 static inline unsigned __int128 vu0_widen_color(u32 color)
 {
@@ -21,7 +21,7 @@ static inline unsigned __int128 vu0_widen_color(u32 color)
 /**
  * @brief Put a widened color in vf1 and start the microprogram at 0x7E0, which tints it by the color in vf2.
  * @param wide Color from vu0_widen_color.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6); LibClass174D50::func_slot10 in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6); LibColorEntry::func_slot10 in Lib.
  */
 static inline void vu0_start_color_tint(unsigned __int128 wide)
 {

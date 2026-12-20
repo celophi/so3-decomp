@@ -2,31 +2,33 @@
 #include "vu0.h"
 #include "overlays/1070-00/text_00202FB0.h"
 #include "overlays/1070-00/text_00284BF0.h"
+#include "overlays/1067-00/character_resources.h"
+#include "overlays/1067-00/field_sounds.h"
 
-extern "C" void func_001FCE00(void);
+void func_001FCE00(void);
 
-extern "C" void func_002074B0(void* receiver, void* child);
+void func_002074B0(void* receiver, void* child);
 
-extern "C" void func_0020E850(void* receiver, void* child);
+void func_0020E850(void* receiver, void* child);
 
-extern "C" s32 func_0020AA00(void* object, s32 value, s32 flags, s32 parameter);
+s32 func_0020AA00(void* object, s32 value, s32 flags, s32 parameter);
 
-extern "C" void* D_001B64E4;
+extern void* D_001B64E4;
 
-extern "C" void func_00265A70(void* owner, void* value, s32 enabled);
+void func_00265A70(void* owner, void* value, s32 enabled);
 
-extern "C" void* D_001B6620;
-extern "C" FieldContextRef* D_001B64B0;
+extern void* D_001B6620;
+extern FieldContextRef* D_001B64B0;
 
-extern "C" void func_121E80(void* owner, void* object);
+void func_121E80(void* owner, void* object);
 
-extern "C" void func_00206880(void* object);
+void func_00206880(void* object);
 
-extern "C" void func_002B3010(void* context, u32 value);
+void func_002B3010(void* context, u32 value);
 
-extern "C" void func_002C84A0(void* object);
+void func_002C84A0(void* object);
 
-extern "C" void func_4F0EF0(void);
+void func_4F0EF0(void);
 
 /** Partial receiver with an optional child pointer at offset 0x300. */
 struct FieldOptionalChild300
@@ -45,7 +47,6 @@ struct FieldOptionalChild80
     u32 unk84;
     s32 unk88;
 };
-
 
 /** Partial list element with a word key at offset 0x54. */
 typedef struct FieldKeyListElement54
@@ -82,7 +83,7 @@ static inline FieldStateListElement3C* find_state_element(FieldContext34* object
  */
 static inline FieldStateListElement3C* find_state_element(FieldContext34* object, s32 key)
 {
-    FieldListNode* node = &object->unk14;
+    FieldResourceListNode* node = &object->unk14;
 
     for (;;)
     {
@@ -118,7 +119,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002034
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002034D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002035B0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__18FieldTreasureChestFv);
 
 void func_00203690(void* object)
 {
@@ -141,7 +142,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002038
  * @brief Run the shared update when either receiver flag is set.
  * @param object Receiver with the two flags at offset 0x590.
  */
-extern "C" void func_00203850(FieldBytePairOwner* object)
+void func_00203850(FieldBytePairOwner* object)
 {
     u8 flags = object->unk590_0 | object->unk590_1;
 
@@ -207,11 +208,11 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00203D
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00204120);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00204190);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__20FieldTransformMotionFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00204230);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00204290);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__22FieldCameraMotionTrackFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00204300);
 
@@ -263,7 +264,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00204A
  * @brief Initialize the receiver and update its shared context value.
  * @param object Receiver containing the value at offset 0x3C.
  */
-extern "C" void func_00205090(void* object)
+void func_00205090(void* object)
 {
     func_00206880(object);
     func_002B3010(D_001B64B0->context->unk2c, *(u32*)((u8*)object + 0x3C));
@@ -291,9 +292,58 @@ FieldRecord1C* func_00205620(FieldRecord1C* record)
     return record;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002056A0);
+/**
+ * @brief Release the requests of every loader in the manager's list.
+ */
+void FieldLoaderManager::release_all_requests()
+{
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00205710);
+    for (;;)
+    {
+        node = node->next;
+
+        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        {
+            break;
+        }
+
+        static_cast<FieldRangeLoader*>(node)->release_requests();
+    }
+}
+
+/** @brief Update the loaders, then run and drop the completion callback once every loader has finished. */
+void FieldLoaderManager::update()
+{
+    update_nodes();
+
+    if (finished_callback != 0)
+    {
+        bool finished = true;
+        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+
+        for (;;)
+        {
+            node = node->next;
+
+            if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+            {
+                break;
+            }
+
+            if (static_cast<FieldRangeLoader*>(node)->request_state < 5)
+            {
+                finished = false;
+            }
+        }
+
+        if (finished)
+        {
+            finished_callback->on_notify(0);
+            finished_callback = 0;
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002057A0);
 
@@ -316,7 +366,7 @@ FieldStateListElement3C* func_002058F0(FieldContext34* object, s32 key, s32 unus
     return find_state_element(object, key);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00205930);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__28FieldHeapSceneResourceLoaderFv);
 
 s32 func_002059A0(void* object)
 {
@@ -325,7 +375,7 @@ s32 func_002059A0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002059B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00205A70);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__16FieldRangeLoaderFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00205B10);
 
@@ -372,13 +422,13 @@ void* func_00206AA0(void* object)
     return (u8*)object + 0x120;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00206AB0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__18FieldTransformListFv);
 
 /**
  * @brief Copy the shared vector, set the receiver's float limit, and update it.
  * @param object Receiver whose vector and limit fields are updated.
  */
-extern "C" void func_00206B70(void* object)
+void func_00206B70(void* object)
 {
     unsigned __int128* vector = (unsigned __int128*)((u8*)D_001B64B0->context->unk14 + 0x250);
     *(unsigned __int128*)((u8*)object + 0x120) = *vector;
@@ -504,7 +554,24 @@ void func_002085D0(FieldFlagVectorElement* object, u32 value14,
     object->unk290 = *value290;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00208600);
+/**
+ * @brief Place the sound object's transform and store its operand words.
+ * @param value14 Word stored at offset 0x14.
+ * @param position Position passed to the embedded transform.
+ * @param value18 Word stored at offset 0x18.
+ * @param value28 Word stored at offset 0x28.
+ * @param value2c Word stored at offset 0x2C.
+ * @param value30 Word stored at offset 0x30.
+ */
+void FieldPlacedSound::place_sound(u32 value14, const FieldVec4A* position, u32 value18, u32 value28, u32 value2c, u32 value30)
+{
+    transform.set_translation_vector(reinterpret_cast<const LibVector4*>(position));
+    volume = value28;
+    play_low = value2c;
+    play_value = value30;
+    id = value14;
+    sound = value18;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00208690);
 
@@ -527,7 +594,23 @@ void func_00208E70(FieldFlagListElement* object, u32 value14, u32 value18,
     object->unk30 = value30;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00208E90);
+/** @brief Resume every suspended sound. */
+void FieldSoundList::resume_sounds()
+{
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        {
+            break;
+        }
+
+        static_cast<FieldSound*>(node)->resume();
+    }
+}
 
 void func_00208EF0(FieldFlagListElement* object)
 {
@@ -537,7 +620,7 @@ void func_00208EF0(FieldFlagListElement* object)
 
 void func_00208F20(FieldContext58* object)
 {
-    FieldListNode* node = &object->unk14;
+    FieldResourceListNode* node = &object->unk14;
 
     for (;;)
     {
@@ -560,7 +643,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002090
 
 s32 func_002091E0(FieldContext58* object)
 {
-    FieldListNode* node = &object->unk14;
+    FieldResourceListNode* node = &object->unk14;
 
     for (;;)
     {
@@ -589,7 +672,7 @@ void func_00209230(FieldContext58* object, u32 key)
         FIELD_LIST_FLAG_1 = 0x2,
         FIELD_LIST_FLAG_3 = 0x8
     };
-    FieldListNode* node = &object->unk14;
+    FieldResourceListNode* node = &object->unk14;
 
     for (;;)
     {
@@ -621,7 +704,7 @@ void func_00209230(FieldContext58* object, u32 key)
 
 void func_002092C0(FieldContext58* object)
 {
-    FieldListNode* node = &object->unk14;
+    FieldResourceListNode* node = &object->unk14;
 
     for (;;)
     {
@@ -636,7 +719,27 @@ void func_002092C0(FieldContext58* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00209300);
+/**
+ * @brief Test the state byte of the receiver's attached object.
+ * @param object Field-context object to inspect.
+ * @return One when the attachment exists and its byte at +0x15 is 5.
+ */
+s32 func_00209300(ResidentContextSounds* object)
+{
+    ResidentContextAttachment* attachment = object->music_loader;
+
+    if (attachment == 0)
+    {
+        return 0;
+    }
+
+    if (attachment->unk15 == 5)
+    {
+        return 1;
+    }
+
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00209330);
 
@@ -713,7 +816,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00209C
 
 FieldFlagListElement* func_00209E40(FieldContext58* object, u32 key)
 {
-    FieldListNode* node = &object->unk14;
+    FieldResourceListNode* node = &object->unk14;
 
     for (;;)
     {
@@ -733,9 +836,53 @@ FieldFlagListElement* func_00209E40(FieldContext58* object, u32 key)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00209E90);
+/** @brief Resume every sound, reading each link before the call. */
+void FieldSoundList::restart_sounds()
+{
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel)->next;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00209EF0);
+    for (;;)
+    {
+        FieldListLinks* current = node;
+
+        if (current == 0)
+        {
+            break;
+        }
+
+        if (reinterpret_cast<FieldListLinks*>(&sentinel) == current)
+        {
+            break;
+        }
+
+        node = node->next;
+        static_cast<FieldSound*>(current)->resume();
+    }
+}
+
+/** @brief Stop every sound, or suspend the ones that ask to be kept, reading each link before the call. */
+void FieldSoundList::stop_or_suspend_sounds()
+{
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel)->next;
+
+    for (;;)
+    {
+        FieldListLinks* current = node;
+
+        if (current == 0)
+        {
+            break;
+        }
+
+        if (reinterpret_cast<FieldListLinks*>(&sentinel) == current)
+        {
+            break;
+        }
+
+        node = node->next;
+        static_cast<FieldSound*>(current)->stop_or_suspend();
+    }
+}
 
 void func_00209F50(FieldFlagListElement* object)
 {
@@ -751,7 +898,7 @@ void func_00209F50(FieldFlagListElement* object)
 
 void func_00209FA0(FieldContext58* object, u32 key, u32 value38, u32 value44, u32 value3c, u32 value40)
 {
-    FieldListNode* node = &object->unk14;
+    FieldResourceListNode* node = &object->unk14;
 
     for (;;)
     {
@@ -781,7 +928,41 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020A0
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020A050);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020A0D0);
+/**
+ * @brief Give the object the next order after the last listed object with the same key, then append it.
+ * @param object Object to append.
+ * @param kind List kind, or DEFAULT_NODE_KIND to use the node's virtual kind.
+ */
+void FieldSoundList::append_node(void* object, s32 kind)
+{
+    FieldSound* added = static_cast<FieldSound*>(object);
+    float last = -1.0f;
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        {
+            break;
+        }
+
+        FieldSound* sound = static_cast<FieldSound*>(node);
+
+        if (sound->sound == added->sound && sound->handle <= -1 && !(sound->delay <= last))
+        {
+            last = sound->delay;
+        }
+    }
+
+    if (last != -1.0f)
+    {
+        added->delay = last + 1.0f;
+    }
+
+    LibUpdateList::append_node(object, kind);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020A170);
 
@@ -1023,7 +1204,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020F1
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020F380);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020F450);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __ct__15FieldNamedActorFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020F5A0);
 

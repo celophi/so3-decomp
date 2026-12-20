@@ -4,23 +4,21 @@
 #include "types.h"
 #include "overlays/1067-00/script_actor_commands.h"
 
-#ifdef __cplusplus
-
 /** Timed pad vibration with an optional ramp of the large motor level; vtable D_1526A0. */
-class FieldClass1526A0 : public FieldClass1507A0
+class FieldPadVibration : public FieldScriptAttachment
 {
 public:
     /** @brief Use list key 4 and clear the motor levels and timers. */
-    FieldClass1526A0()
+    FieldPadVibration()
     {
-        unk18 = 4;
+        key = 4;
         reset();
     }
 
-    virtual ~FieldClass1526A0();
+    virtual ~FieldPadVibration();
 
     /** @brief Detach the effect and add it to the resident release queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /** @brief Advance the timers and send the current motor levels to the pad. */
     virtual void update();
@@ -46,6 +44,5 @@ public:
     float ramp_duration;
     float ramp_elapsed;
 };
-#endif
 
 #endif

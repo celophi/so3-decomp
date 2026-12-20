@@ -697,7 +697,7 @@ void BootInstaller::update()
         {
             sizes[i] = header->decoded_size;
             system_file_buffers[i] = (u8*)memalign(0x200, header->decoded_size + 0x200);
-            memset_guess(system_file_buffers[i], 0, header->decoded_size + 0x200);
+            memset(system_file_buffers[i], 0, header->decoded_size + 0x200);
             resident_decode_resource_block(g_resident_resource_decoder, header, system_file_buffers[i], 0);
             header = (ResidentResourceHeader*)((u8*)header + header->next_offset);
         }
@@ -710,7 +710,7 @@ void BootInstaller::update()
         {
             sizes[i] = header->decoded_size;
             navigator_file_buffers[i] = (u8*)memalign(0x200, header->decoded_size + 0x200);
-            memset_guess(navigator_file_buffers[i], 0, header->decoded_size + 0x200);
+            memset(navigator_file_buffers[i], 0, header->decoded_size + 0x200);
             resident_decode_resource_block(g_resident_resource_decoder, header, navigator_file_buffers[i], 0);
             header = (ResidentResourceHeader*)((u8*)header + header->next_offset);
         }
@@ -723,9 +723,9 @@ void BootInstaller::update()
     case BOOT_INSTALL_WAIT_FOR_FILES:
         if (resident_archive_is_busy(g_resource_archive) == 0)
         {
-            free_guess(system_file_buffers[0]);
-            free_guess(system_file_buffers[1]);
-            free_guess(system_file_buffers[2]);
+            free(system_file_buffers[0]);
+            free(system_file_buffers[1]);
+            free(system_file_buffers[2]);
             system_file_buffers[0] = 0;
             system_file_buffers[1] = 0;
             system_file_buffers[2] = 0;
@@ -820,7 +820,7 @@ void BootInstaller::update()
 
         if (install_buffer != 0)
         {
-            free_guess(install_buffer);
+            free(install_buffer);
             install_buffer = 0;
         }
 

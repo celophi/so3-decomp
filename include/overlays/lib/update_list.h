@@ -12,13 +12,8 @@
 #include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/lib/counted_list.h"
 
-#ifdef __cplusplus
 class LibListObject;
 class LibUpdateList;
-#else
-typedef struct LibListObject LibListObject;
-typedef struct LibUpdateList LibUpdateList;
-#endif
 
 /** Partial list node; the leading bytes and full object extent are unknown. */
 typedef struct LibListNode
@@ -27,75 +22,33 @@ typedef struct LibListNode
     struct LibListNode* next;
     s16 unk0c;
 } LibListNode;
-#ifdef __cplusplus
 
 /**
  * @brief Detach an object from its owner.
  * @param object Intrusive receiver.
  */
-extern "C" void lib_object_detach_owner(void* object);
-
-/**
- * @brief Allocate the owned node-pointer buffer and store its capacity.
- * @param owner List that owns the buffer.
- * @param node_count Number of node pointers to allocate.
- */
-extern "C" void lib_list_allocate_node_buffer(LibUpdateList* owner, s32 node_count);
-
-/**
- * @brief Release the owned node buffer when no node buffer is active.
- * @param owner List that owns the buffer.
- * @return One if the buffer was released, or zero while a buffer is active.
- */
-extern "C" s32 lib_list_release_node_buffer(LibUpdateList* owner);
-
-/**
- * @brief Transfer one node count from the node's stored kind to a new kind.
- * @param owner List whose per-kind counts are updated.
- * @param node Node supplying the old kind.
- * @param new_kind Kind whose count is incremented.
- */
-extern "C" void lib_list_change_node_kind_counts(LibUpdateList* owner, const LibListObject* node, s32 new_kind);
+void lib_object_detach_owner(void* object);
 
 /**
  * @brief Update the owner's kind counts, then store the node's list kind.
  * @param node Node whose list kind is changed.
  * @param kind Kind passed to the owner; its low halfword is stored in the node.
  */
-extern "C" void lib_object_set_list_kind(LibListObject* node, s32 kind);
+void lib_object_set_list_kind(LibListObject* node, s32 kind);
 
 /**
  * @brief Collect the list chain's nodes into an array grouped by list kind.
  * @param list First list whose nodes are collected.
  * @param items Array with room for every node in the chain.
  */
-extern "C" void lib_list_collect_nodes_by_kind(LibUpdateList* list, void** items);
-
-/**
- * @brief Give a list and every list chained after it the same active buffer owner.
- * @param list First list.
- * @param owner Owner of the active node buffer.
- */
-extern "C" void func_004D68F0(LibUpdateList* list, LibUpdateList* owner);
-
-/**
- * @brief Count the nodes of a list and every list chained after it.
- * @param list First list.
- * @return Total node count.
- */
-extern "C" s32 func_004D69A0(LibUpdateList* list);
+void lib_list_collect_nodes_by_kind(LibUpdateList* list, void** items);
 
 /**
  * @brief Add each list's per-kind prefix sums to the chain's kind offsets.
  * @param list First list whose counts are added.
  * @param offsets Array of NODE_KIND_COUNT offsets to update.
  */
-extern "C" void lib_list_add_chain_kind_offsets(LibUpdateList* list, u32* offsets);
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+void lib_list_add_chain_kind_offsets(LibUpdateList* list, u32* offsets);
 
 /**
  * @brief Update one node of an update list.
@@ -136,11 +89,6 @@ void* func_004D6DE0(void* object);
  * @param object Receiver or first argument; unused.
  */
 void func_004D66F0(void* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** Partial list owner with resident vtable at 0x178DD0 and an owned node buffer. */
 class LibUpdateList : public LibListReceiver
@@ -195,6 +143,44 @@ public:
     virtual void insert_node_after(void* position, void* object, s32 kind);
 
     /**
+     * @brief Release the owned node buffer when no node buffer is active.
+     * @return One if the buffer was released, or zero while a buffer is active.
+     */
+    s32 lib_list_release_node_buffer();
+
+    /**
+     * @brief Allocate the owned node-pointer buffer and store its capacity.
+     * @param node_count Number of node pointers to allocate.
+     */
+    void lib_list_allocate_node_buffer(s32 node_count);
+
+    /**
+     * @brief Give a list and every list chained after it the same active buffer owner.
+     * @param owner Owner of the active node buffer.
+     */
+    void func_004D68F0(LibUpdateList* owner);
+
+    /**
+     * @brief Count the nodes of a list and every list chained after it.
+     * @return Total node count.
+     */
+    s32 func_004D69A0();
+
+    /**
+     * @brief Put the nodes of a list and every list chained after it into an array grouped by list kind.
+     * @param items Array with room for every node in the chain.
+     * @param offsets Next free position for each list kind; advanced past each node placed.
+     */
+    void func_004D6C20(void** items, u32* offsets);
+
+    /**
+     * @brief Transfer one node count from the node's stored kind to a new kind.
+     * @param node Node supplying the old kind.
+     * @param new_kind Kind whose count is incremented.
+     */
+    void lib_list_change_node_kind_counts(const LibListObject* node, s32 new_kind);
+
+    /**
      * @brief Set the next list in the chain.
      * @param attached List that follows this list.
      */
@@ -218,6 +204,5 @@ public:
     LibUpdateList* next_list;
     LibUpdateList* active_buffer_owner;
 };
-#endif
 
 #endif

@@ -6,293 +6,76 @@
 #include "main/resident_data.h"
 #include "main/object_list.h"
 
-#ifdef __cplusplus
-class FieldClass150060;
-struct FieldClass1515D0;
-class FieldClass152430;
-class FieldClass152F00;
-struct FieldFlaggedListObject;
-struct FieldHeldObject20;
+class FieldListLinks;
+class FieldActor;
+class FieldCharacterActor;
+class FieldObject;
+class FieldSharedCameraImage;
 class FieldListObject;
-class FieldListOwner94;
 class FieldResourceLoadTask;
 class FieldResourceLoaderList;
 struct FieldVec4A;
 class LibTransform;
 struct LibUpdateList;
-struct ResidentContext;
-#else
-typedef struct FieldClass150060 FieldClass150060;
-typedef struct FieldClass1515D0 FieldClass1515D0;
-typedef struct FieldClass152430 FieldClass152430;
-typedef struct FieldClass152F00 FieldClass152F00;
-typedef struct FieldListObject FieldListObject;
-typedef struct FieldListOwner94 FieldListOwner94;
-typedef struct FieldResourceLoadTask FieldResourceLoadTask;
-typedef struct FieldResourceLoaderList FieldResourceLoaderList;
-typedef struct FieldVec4A FieldVec4A;
-typedef struct LibTransform LibTransform;
-typedef struct LibUpdateList LibUpdateList;
-typedef struct ResidentContext ResidentContext;
-#endif
+struct ResidentResourceHeader;
 
-/** Partial object linked into a circular list, with flag and state words. */
-typedef struct FieldFlaggedListObject
+/** 16-byte entry of the array owned by FieldHermiteTrackBase: a sort value followed by three floats. */
+typedef struct FieldHermiteKey
 {
-    u8 unk00[8];
-    struct FieldFlaggedListObject* next;
-    u8 unk0c[0x64];
-    s32 unk70;
-    s32 unk74;
-    u32 unk78;
-    void* unk7c;
-    u8 unk80[0xC];
-    u8 unk8c_0_1 : 2;
-    u8 unk8c_2 : 1;
-    u8 unk8c_3_7 : 5;
-    u8 unk8d[0x17B];
-    u32 unk208;
-} FieldFlaggedListObject;
-
-/** 16-byte entry of the array owned by FieldEntryArrayObject: a sort value followed by three floats. */
-typedef struct FieldArrayEntry10
-{
-#ifdef __cplusplus
     /**
      * @brief Copy the key and three values.
      * @param entry Entry to copy.
      * @return This entry.
      */
-    FieldArrayEntry10& operator=(const FieldArrayEntry10& entry)
+    FieldHermiteKey& operator=(const FieldHermiteKey& entry)
     {
-        unk00 = entry.unk00;
-        unk04 = entry.unk04;
-        unk08 = entry.unk08;
-        unk0c = entry.unk0c;
+        key = entry.key;
+        value = entry.value;
+        in_tangent = entry.in_tangent;
+        out_tangent = entry.out_tangent;
         return *this;
     }
 
-#endif
-    float unk00;
-    float unk04;
-    float unk08;
-    float unk0c;
-} FieldArrayEntry10;
-
-/** Partial object owning a counted array of 16-byte entries, with index, nibble and flag state. */
-typedef struct FieldEntryArrayObject
-{
-    u8 unk00[4];
-    FieldArrayEntry10* unk04;
-    float unk08;
-    float unk0c;
-    float unk10;
-    float unk14;
-    s32 unk18;
-    float unk1c;
-    s16 unk20;
-    s16 unk22;
-    s16 unk24;
-    s16 unk26;
-    s16 unk28;
-    u8 unk2a_0_3 : 4;
-    u8 unk2a_4_7 : 4;
-    u8 unk2b_0 : 1;
-    u8 unk2b_1 : 1;
-    u8 unk2b_2 : 1;
-    u8 unk2b_3_7 : 5;
-    u8 unk2c[0x20];
-    u32 unk4c;
-    float unk50;
-} FieldEntryArrayObject;
+    float key;
+    float value;
+    float in_tangent;
+    float out_tangent;
+} FieldHermiteKey;
 
 /** Partial record of four copied floats, a start/end pair and their cached nonzero span. */
-typedef struct FieldFloatSpan1C
+typedef struct FieldHermiteCoefficients
 {
-    float unk00;
-    float unk04;
-    float unk08;
-    float unk0c;
-    float unk10;
-    float unk14;
-    float unk18;
-} FieldFloatSpan1C;
-
-/** Partial holder of a shared image object and the hit box it lends it, reached through D_001B645C. */
-typedef struct FieldHeldObject20
-{
-    u8 unk00[0x20];
-    ResidentImageObject* unk20;
-    u8 unk24[0xC];
-    ResidentHitBox unk30;
-    s32 unk250;
-} FieldHeldObject20;
-
-/** Partial target with two state bits at offset 0x34. */
-typedef struct FieldFlagTarget2B0BC0
-{
-    u8 unk00[0x34];
-    u8 first : 1;
-    u8 second : 1;
-    u8 rest : 6;
-} FieldFlagTarget2B0BC0;
-
-/** Partial receiver with an optional state target at offset 0x20. */
-typedef struct FieldFlagOwner2B0BC0
-{
-    u8 unk00[0x20];
-    FieldFlagTarget2B0BC0* target;
-} FieldFlagOwner2B0BC0;
-#ifdef __cplusplus
-extern "C" {
+    float start_value;
+    float end_value;
+    float start_tangent;
+    float end_tangent;
+    float start_key;
+    float end_key;
+    float key_span;
+} FieldHermiteCoefficients;
 
 /** Resident scale used when caching the change in an evaluated keyframe value. */
 extern float g_inverse_frame_ticks;
-
-/**
- * @brief Find the segment containing a key, or select endpoint extrapolation.
- * @param object Keyframe track.
- * @param key Sort value.
- * @param lower Receives the lower entry index.
- * @param upper Receives the upper entry index.
- * @return Nonzero when the key requires endpoint extrapolation.
- */
-u8 func_001E1310(FieldEntryArrayObject* object, float key, s32* lower, s32* upper);
-
-/**
- * @brief Release listed objects, optionally preserving the focus object and clearing its track.
- * @param list Circular list sentinel; traversal also stops at a null link.
- * @param preserve_focus Nonzero to clear the focus object's track instead of releasing the object.
- */
-void func_001DEF70(FieldClass150060* list, s32 preserve_focus);
-}
-
-#endif
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Call func_00234000 for each listed object whose flag bit 3 is set.
- * @param list Head of a circular object list; traversal stops on return to it or at a null link.
- */
-void func_001DEE90(FieldFlaggedListObject* list);
-
-/**
- * @brief Call func_00233620 for each listed object whose flag bit 3 is set.
- * @param list Head of a circular object list; traversal stops on return to it or at a null link.
- */
-void func_001DEF00(FieldFlaggedListObject* list);
-
-/**
- * @brief Report the fixed value 0 for this receiver class.
- * @param object Receiver of the virtual call.
- * @return Always 0.
- */
-s32 func_001DF2B0(const void* object);
-
-/**
- * @brief Report the fixed value 0 for this receiver class.
- * @param object Receiver of the virtual call.
- * @return Always 0.
- */
-s32 func_001DF2C0(const void* object);
-
-/**
- * @brief Report the fixed value 0 for this receiver class.
- * @param object Receiver of the virtual call.
- * @return Always 0.
- */
-s32 func_001DF2D0(const void* object);
-
-/**
- * @brief Default virtual handler that performs no work.
- * @param object Receiver of the virtual call.
- */
-void func_001DF2F0(void* object);
-
-/**
- * @brief Wrap a key into the entry span, recording the whole number of spans at offset 0x18.
- * @param object Receiver owning the entry array, the span at offset 0x1C and the count at 0x20.
- * @param key Key to wrap.
- * @return key minus the recorded number of spans; mirrored back from the last entry on odd counts
- *         when the low nibble at 0x2A is 3 and the count is negative, or the high nibble is 3 and
- *         the count is positive. key unchanged when the count is zero.
- */
-float func_001E1230(FieldEntryArrayObject* object, float key);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-/**
- * @brief Allocate a 128-byte-aligned buffer, retrying after other loaders release storage.
- * @param loader Loader attached to the resource list.
- * @param size Requested buffer size in bytes.
- * @param mode Nonzero for the library allocator, zero for the resident allocator.
- * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
- */
-void* field_allocate_preload_buffer(FieldListObject* loader, u32 size, s32 mode);
-}
-
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Find a listed object whose flag word shares a bit with the mask and whose word at offset 0x70 matches the key.
- * @param list Head of a circular object list; traversal stops on return to it or at a null link.
- * @param key Value compared with the word at offset 0x70.
- * @param mask Bits tested against the flag word at offset 0x78.
- * @return The first matching object, or null if none matches.
- */
-FieldFlaggedListObject* func_001DEE30(FieldFlaggedListObject* list, s32 key, u32 mask);
 
 /**
  * @brief Detach the supplied object and invoke its release handler.
  * @param list First argument; unused by this callee.
  * @param object Object to detach and release.
  */
-void func_001DEDF0(void* list, void* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifndef __cplusplus
+void field_detach_and_release(void* list, void* object);
 
 /**
- * @brief Update the attached field state.
- * @param object Receiver to update.
- * @param enable Boolean setting to apply.
- * @param update Nonzero to store the setting in the receiver.
+ * @brief Reload the object's resource through load_resource with its resource_key.
+ * @param object Field object.
  */
-void func_00204370(void* object, u8 enable, s32 update);
-#endif
-#ifdef __cplusplus
-extern "C" {
-#endif
+void field_object_reload_resource(void* object);
 
 /**
- * @brief Invoke the receiver's virtual handler at vtable offset 0x20, passing its word at offset 0x74.
- * @param object Receiver of the virtual call.
+ * @brief Switch the player between its shadow models and shadow copies in five seconds, unless keep_shadow_mode is set.
+ * @param object Player actor.
+ * @param flag Whether the shadow copies are shown when the delay runs out.
  */
-void func_00227130(void* object);
-
-/**
- * @brief Set two state bits and a float when the receiver allows the update.
- * @param object Receiver with state bytes at offsets 0x6D2 and 0x6D3.
- * @param flag Value stored in bit 7 at offset 0x6D2.
- */
-void func_00220150(void* object, s32 flag);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-extern "C" {
+void schedule_shadow_switch(void* object, s32 flag);
 
 /**
  * @brief Poll other loaders in reverse snapshot order until one reports released buffers.
@@ -301,195 +84,120 @@ extern "C" {
  * @return One when a loader reports released buffers, otherwise zero.
  */
 u8 field_reclaim_loader_buffers(FieldResourceLoaderList* owner, FieldListObject* excluded);
-}
-
-#endif
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
- * @brief Release the object stored at offset 0x548 through its virtual handler at vtable offset 0x10, then clear the field.
- * @param object Receiver owning the stored object.
+ * @brief Release the character's shadow, if it has one.
+ * @param object Character actor.
  */
-void func_00233620(void* object);
+void field_character_release_shadow(void* object);
 
 /**
- * @brief Create and register the object stored at offset 0x548 when the current state permits it.
- * @param object Receiver owning the stored object.
+ * @brief Give the character a shadow when it has a scene, the map is outside 699 to 801 and its shape channel has
+ * shadow shapes.
+ * @param object Character actor.
  */
-void func_00234000(void* object);
+void field_character_create_shadow(void* object);
 
 /**
- * @brief Submit a newly allocated request for the actor when its state bits permit, then update those bits.
- * @param actor Actor whose state bits are checked and updated.
- * @param flag Nonzero to give the request a pseudo-random bit.
+ * @brief Queue a request to unload a streamed actor whose load was requested: a loaded actor is unloaded first, one
+ * still loading only has its resources released.
+ * @param actor Actor to unload.
+ * @param flag Nonzero to delay the unload by a random 0 or 1 frames.
  */
-void func_002379A0(FieldClass152F00* actor, s32 flag);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/**
- * @brief Pass the table entries of each listed type-0x8 object to the g_renderer manager.
- *
- * Objects whose func_00204420 check fails or that have no table at offset 0x7C
- * are skipped. At most 32 entries are collected per object.
- * @param list Head of a circular object list; traversal stops on return to it or at a null link.
- */
-extern "C" void func_001DD5E0(FieldClass150060* list);
-
-/**
- * @brief Run each listed object's type-specific update.
- *
- * Type-0x400 objects run slot 37 with 1; type-0x20000 objects are detached and
- * released; type-0x20 objects without an object at offset 0x148 copy the vector
- * at offset 0x670 through slot 15. Afterwards the D_001B645C holder, if any,
- * releases its attached object and clears its word at offset 0x250.
- * @param list Head of a circular object list; traversal stops on return to it or at a null link.
- */
-extern "C" void func_001DD860(FieldClass150060* list);
-
-/**
- * @brief Update the type-0x2 and type-0x20000 objects in a list through slots 12 and 14.
- *
- * Objects whose word at offset 0x70 has its sign bit set are skipped. With mode
- * 2 or more, each object's own bits 5 and 6 at offset 0x8C select the settings
- * and type-0x10 objects are also passed to func_00220150; otherwise mode and arg
- * are passed to slot 12.
- * @param list Head of a circular object list.
- * @param mode Setting passed to slot 12, or 2 or more to use each object's own settings.
- * @param arg Update argument passed to slot 12 when mode is below 2.
- */
-extern "C" void func_001DD9A0(FieldClass150060* list, s8 mode, s32 arg);
-
-/**
- * @brief Test the listed type-0x1 objects other than self with func_0045BD20.
- *
- * Objects with type bit 0x10000 but not 0x200, failing func_00204420, with bit 3
- * at offset 0x204 set, or without an object at offset 0xA8 are skipped.
- * @param list Head of a circular object list; traversal stops on return to it or at a null link.
- * @param self Object to skip; nothing is tested when bit 22 at its offset 0x204 is set.
- * @param arg0 First argument passed to func_0045BD20.
- * @param arg1 Second argument passed to func_0045BD20.
- * @return 1 when a test succeeds, otherwise 0.
- */
-extern "C" s32 func_001DDBA0(FieldClass150060* list, FieldClass152430* self, void* arg0, void* arg1);
-
-/**
- * @brief Find the first listed type-0x1 object whose shape passes func_0045F5A0 against the target's shape.
- *
- * Objects equal to the target, with type bit 0x10000 but not 0x200, type-0x10
- * objects with a positive float at offset 0x638, objects failing
- * func_00204420, with bit 3 at offset 0x204 set, or without an object at offset
- * 0xA8 are skipped. When the target is a type-0x20 object with bit 0 at offset
- * 0x69F set, type-0x10 objects are skipped; type-0x20 objects are skipped when
- * their own bit 0 at offset 0x69F is set or the target is a type-0x10 object
- * with a positive float at offset 0x638.
- * @param list Head of a circular object list; traversal stops on return to it or at a null link.
- * @param target In: object whose shape is tested; nothing is tested when bit 22 at its offset 0x204 is set. Out: the object found.
- * @return True when an object is found; it is also stored at the list's offset 0x94.
- */
-extern "C" bool func_001DDD30(FieldListOwner94* list, FieldClass152430** target);
+void field_character_request_unload(FieldCharacterActor* actor, s32 flag);
 
 /** Resident Lib list that many Field objects insert themselves into. */
-extern "C" LibUpdateList* g_update_list;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+extern LibUpdateList* g_update_list;
 
 /**
- * @brief Call func_002379A0 with a nonzero flag for each listed object whose flag bit 3 is set.
- * @param list Head of a circular object list; traversal stops on return to it or at a null link.
- */
-void func_001DD570(FieldFlaggedListObject* list);
-
-/**
- * @brief Clear the word at offset 0x208 for each listed object whose flag bit 1 is set.
- * @param list Head of a circular object list; traversal stops on return to it or at a null link.
- */
-void func_001DD6E0(FieldFlaggedListObject* list);
-
-/**
- * @brief Find a listed object with a matching key, bit 2 at offset 0x8C clear and a nonnull pointer at offset 0x7C.
- * @param list Head of a circular object list; traversal stops on return to it or at a null link.
- * @param key Value compared with the word at offset 0x74.
- * @return The first matching object, or null if none matches.
- */
-FieldFlaggedListObject* func_001DDF50(FieldFlaggedListObject* list, s32 key);
-
-/**
- * @brief Update the table of every listed object that has one at offset 0x7C.
- * @param list Head of a circular object list; traversal stops on return to it or at a null link.
- * @param flag Nonzero to enable the setting passed to func_004728A0.
- */
-void func_001DE400(FieldFlaggedListObject* list, s32 flag);
-
-/**
- * @brief Append listed objects to the field context's queue, all of them or only those with a nonzero word at offset 0x70.
- * @param list Head of a circular object list; traversal stops on return to it or at a null link.
- * @param only_keyed Nonzero to skip objects whose word at offset 0x70 is zero.
- */
-void func_001DE470(FieldFlaggedListObject* list, s32 only_keyed);
-
-/**
- * @brief Append an object to the ring buffer at offset 0x220 unless it is full.
- * @param queue Receiver owning the ring buffer.
+ * @brief Append an object to the release rings unless they are full.
+ * @param queue FieldReleaseRings receiving the object.
  * @param object Object to append.
  * @return 1 when the object was appended, 0 when the buffer is full.
  */
-s32 func_0024CE10(void* queue, void* object);
+s32 field_release_queue_push(void* queue, void* object);
 
-extern FieldHeldObject20* D_001B645C;
-
-/**
- * @brief Detach and release the object at offset 0x20 through its virtual handler at vtable offset 0x10, then clear the pointer.
- * @param object Holder of the attached object; nothing happens when the pointer is null.
- */
-void func_0027E7D0(FieldHeldObject20* object);
-#ifdef __cplusplus
-/**
- * @brief Test the two low state bits of the optional target.
- * @param object Receiver holding the optional target.
- * @return True when either bit is set; false when both are clear or the target is absent.
- */
-bool func_002B0BC0(FieldFlagOwner2B0BC0* object);
-
-}
-#endif
-
-#ifdef __cplusplus
+extern FieldSharedCameraImage* g_shared_camera_image;
 
 /** Root of the FieldListObject hierarchy, with vtable D_150050 in main data. */
-class FieldClass150050
+class FieldObjectRoot
 {
 public:
-    virtual ~FieldClass150050()
+    virtual ~FieldObjectRoot()
     {
     }
 };
 
 /** Intermediate base with two list links, with vtable D_150060 in main data. */
-class FieldClass150060 : public FieldClass150050
+class FieldListLinks : public FieldObjectRoot
 {
 public:
+    /**
+     * @brief Remove every command with a code from a command list and release it.
+     * @param code Command code to remove.
+     */
+    void remove_commands_with_code(u32 code);
+
+    /**
+     * @brief Pass the renderable entries of each listed character's scene to the g_renderer manager.
+     *
+     * Inactive characters and characters without a scene are skipped. At most 32
+     * entries are collected per character.
+     */
+    void submit_character_entries();
+
+    /**
+     * @brief Put each listed object back in its initial state.
+     *
+     * Rigid bodies return to their initial pose, type-0x20000 objects are
+     * detached and released, and enemies without a parent go back to their
+     * spawn position. Afterwards the shared camera image, if any, is destroyed
+     * and its user count cleared.
+     */
+    void reset_object_states();
+
+    /**
+     * @brief Show or hide the listed actors and type-0x20000 objects.
+     *
+     * Suspended objects are skipped. With mode 2 or more, each object's own
+     * is_hidden and models_hidden flags are restored and the player's shadow switch is
+     * re-armed; otherwise mode and arg are passed to set_visible.
+     * @param mode Visibility passed to set_visible, or 2 or more to restore each object's own settings.
+     * @param arg Second set_visible argument when mode is below 2.
+     */
+    void set_actors_visible(s8 mode, s32 arg);
+
+    /**
+     * @brief Test the listed shaped objects other than self with collision_hits_segment.
+     *
+     * Named actor bases without type bit 0x200, inactive actors, actors without
+     * collision and actors without a shape channel are skipped.
+     * @param self Object to skip; nothing is tested while it is invincible.
+     * @param arg0 First argument passed to collision_hits_segment.
+     * @param arg1 Second argument passed to collision_hits_segment.
+     * @return 1 when a test succeeds, otherwise 0.
+     */
+    s32 test_listed_shapes(FieldActor* self, void* arg0, void* arg1);
+
+    /**
+     * @brief Release listed objects, optionally preserving the focus object and clearing its track.
+     * @param preserve_focus Nonzero to clear the focus object's track instead of releasing the object.
+     */
+    void release_objects(s32 preserve_focus);
+
     /** @brief Clear the link words. */
-    FieldClass150060()
+    FieldListLinks()
     {
-        unk04 = 0;
-        unk08 = 0;
+        previous = 0;
+        next = 0;
     }
 
-    virtual ~FieldClass150060()
+    virtual ~FieldListLinks()
     {
     }
 
-    FieldClass150060* unk04;
-    FieldClass150060* unk08;
+    FieldListLinks* previous;
+    FieldListLinks* next;
 };
 
 /**
@@ -498,14 +206,14 @@ public:
  * The owner points to the Lib list subobject, which can sit inside a larger
  * list object. Registration and node updates use the shared list interface.
  */
-class FieldListObject : public FieldClass150060
+class FieldListObject : public FieldListLinks
 {
 public:
     /** @brief Clear the registration flag, state byte and list owner. */
     FieldListObject()
     {
         is_listed = 0;
-        unk0f = 0;
+        list_flags = 0;
         owner = 0;
     }
 
@@ -525,7 +233,7 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Delete the object through its virtual destructor. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /**
      * @brief Advance this registered object's state.
@@ -536,55 +244,112 @@ public:
     virtual void update();
 
     /** @brief Default handler that performs no work. */
-    virtual void func_001DD410();
+    virtual void reserved_slot_5();
+
+    /**
+     * @brief Detach the object and queue it for release.
+     */
+    void queue_object_release();
+
+    /**
+     * @brief Allocate a 128-byte-aligned buffer, retrying after other listed loaders release storage.
+     * @param size Requested buffer size in bytes.
+     * @param mode Nonzero for the library allocator, zero for the resident allocator.
+     * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
+     */
+    void* allocate_loader_buffer(u32 size, s32 mode);
+
+    /**
+     * @brief Allocate a 128-byte-aligned buffer, retrying after other loaders release storage.
+     * @param size Requested buffer size in bytes.
+     * @param mode Nonzero for the library allocator, zero for the resident allocator.
+     * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
+     */
+    void* allocate_preload_buffer(u32 size, s32 mode);
+
+    /**
+     * @brief Allocate a 128-byte-aligned buffer, retrying after other loaders release storage.
+     * @param size Requested size in bytes.
+     * @param mode Nonzero for the Lib allocator, zero for the resident allocator.
+     * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
+     */
+    void* allocate_request_buffer(u32 size, s32 mode);
+
+    /**
+     * @brief Allocate a 128-byte-aligned buffer, retrying after other loaders release storage.
+     * @param size Requested buffer size in bytes.
+     * @param mode Nonzero for the library allocator, zero for the resident allocator.
+     * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
+     */
+    void* allocate_scene_buffer(u32 size, s32 mode);
+
+    /**
+     * @brief Allocate a 128-byte-aligned buffer, retrying after other listed loaders release storage.
+     * @param size Requested buffer size in bytes.
+     * @param mode Nonzero for the library allocator, zero for the resident allocator.
+     * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
+     */
+    void* allocate_scene_buffer_copy(u32 size, s32 mode);
+
+    /**
+     * @brief Allocate a 128-byte-aligned buffer, retrying after other listed loaders release storage.
+     * @param size Requested buffer size in bytes.
+     * @param mode Nonzero for the library allocator, zero for the resident allocator.
+     * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
+     */
+    void* allocate_scene_buffer_copy2(u32 size, s32 mode);
 
     s16 list_kind;
     u8 is_listed;
-    u8 unk0f;
+    u8 list_flags;
     LibUpdateList* owner;
 };
 
 /**
  * Partial base class with two virtual handlers, with vtable D_150000 in main
- * data. Slot 1 is named after its lowest known override (func_001DDB30); its
- * own implementation is func_001DF370.
+ * data. Slot 1 is named after its lowest known override (on_notify); its
+ * own implementation is FieldCallback::on_notify.
  */
-class FieldClass1DD400
+class FieldCallback
 {
 public:
     /** @brief Default handler that performs no work. */
-    virtual void func_001DD400();
+    virtual void reserved_callback();
 
     /**
      * @brief Default handler that performs no work.
      * @param arg Pointer argument; the FieldResourcePreloader state machine passes null and
      *        FieldResourceRequestHandler's override reads its word at offset 0x1C.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 };
 
-// TODO: guessed. Something keeps the FieldClass1DD400 base at 0x90, and an
+// TODO: guessed. Something keeps the FieldCallback base at 0x90, and an
 // 8-byte-aligned intermediate base adds a vtable store the constructor doesn't have.
-struct FieldClass14FE30Word8C
+struct FieldObjectManagerPadding
 {
-    u32 unk8c;
+    u32 padding;
 };
 
-/** Partial class with bases at offsets 0x78 and 0x90 and a Lib member at 0xA0, with vtable D_14FE30 in main data. */
-class FieldClass14FE30 : public LibUpdateList, public FieldListObject, public FieldClass14FE30Word8C, public FieldClass1DD400
+/**
+ * @brief Owner of the field's listed objects: updates them each frame, sorted by height, and runs list-wide queries.
+ *
+ * Vtable D_14FE30 in main data.
+ */
+class FieldObjectManager : public LibUpdateList, public FieldListObject, public FieldObjectManagerPadding, public FieldCallback
 {
 public:
     static void* operator new(u32 size);
 
-    FieldClass14FE30();
+    FieldObjectManager();
 
     // TODO: guessed. An inline first virtual makes every unit that needs the
     // vtable emit it, and the game keeps object_lists' thunk copies.
     /** @brief Detach the FieldListObject base and queue it on the resident object queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
-    /** @brief Detach the member at offset 0xA0, then destroy the object. */
-    virtual ~FieldClass14FE30();
+    /** @brief Detach the root transform, then destroy the object. */
+    virtual ~FieldObjectManager();
 
     /**
      * @brief Release the object's storage through the Lib heap.
@@ -592,14 +357,14 @@ public:
      */
     static void operator delete(void* object)
     {
-        func_004DB570(object);
+        lib_free(object);
     }
 
     /**
-     * @brief Call func_00227130 for each listed object whose flag bit 1 is set.
+     * @brief Call field_object_reload_resource for each listed actor.
      * @param arg Unused interface argument.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
     /**
      * @brief Report this object's default list kind.
@@ -611,36 +376,142 @@ public:
      * @brief Sort the list items by height, then run their per-frame handlers.
      *
      * Items are collected into a temporary array and bubble-sorted from the
-     * second entry on by unk464 (type-0x400 objects) or the y component of
-     * unk20. Unless the context object at offset 0x8 has a positive float at
-     * offset 0x90, live type-0x2 items then run slots 21, 23 and 24; every live
-     * item runs slot 13. Nothing happens when bit 7 at context offset 0xDD is set.
+     * second entry on by unk464 (rigid bodies) or the height of their position.
+     * Unless the loader's current object is still waiting out its activation
+     * delay, live items are updated and live actors run step_motion,
+     * resolve_collisions and step_physics; every live item runs apply_motion.
+     * Nothing happens while the menu is active.
      */
     virtual void update_nodes();
 
     /**
-     * @brief Point the context's FieldBattleResourcePreloader at the nearest live type-0x20 list item.
+     * @brief Update the listed objects, then point the context's FieldBattleResourcePreloader at the nearest enemy.
      *
      * Skipped while context flags or the focus object block it. Otherwise runs
-     * the per-frame list handler, then finds the type-0x20 item nearest to the
-     * context object at offset 0x18 among those with a valid word at offset
-     * 0x690. The context's FieldBattleResourcePreloader, created on first use, is updated
-     * through set_resource_selection when its settings differ from that item's.
+     * update_nodes, then finds the enemy with a battle group nearest to the
+     * player. The context's FieldBattleResourcePreloader, created on first use,
+     * is updated through set_resource_selection when its battle differs from
+     * that enemy's.
      */
     virtual void update();
 
-    u32 unk94;
+    /**
+     * @brief Get the object list's sentinel as the links the listed objects chain from.
+     * @return List head; iteration ends when it comes back to it.
+     */
+    FieldListLinks* list_head()
+    {
+        return reinterpret_cast<FieldListLinks*>(&sentinel);
+    }
+
+    /**
+     * @brief Get how many objects are listed.
+     * @return Object count.
+     */
+    u32 object_count() const
+    {
+        return node_count;
+    }
+
+    /** @brief Ask every listed character to unload. */
+    void request_character_unloads();
+
+    /** @brief Clear the tint flags of every listed actor. */
+    void clear_actor_tint_flags();
+
+    /**
+     * @brief Find a listed object, not a copy, that has a resource's scene loaded.
+     * @param key Resource key.
+     * @return The first matching object, or null if none matches.
+     */
+    FieldObject* find_loaded_object_by_resource(s32 key);
+
+    /**
+     * @brief Turn fog on or off in the scene of every listed object that has one.
+     * @param flag Nonzero for fog.
+     */
+    void set_scene_fog(s32 flag);
+
+    /**
+     * @brief Queue listed objects for release on the field context's rings.
+     * @param only_keyed Nonzero to skip objects whose id is zero.
+     */
+    void queue_object_releases(s32 only_keyed);
+
+    /**
+     * @brief Find a listed object by id among the types in a mask.
+     * @param key Object id.
+     * @param mask Type flags; the object must have at least one of them.
+     * @return The first matching object, or null if none matches.
+     */
+    FieldObject* find_object_by_id(s32 key, u32 mask);
+
+    /** @brief Create the shadow of every listed character. */
+    void create_character_shadows();
+
+    /** @brief Release the shadow of every listed character. */
+    void release_character_shadows();
+
+    /**
+     * @brief Find the first listed shaped object whose shape overlaps the target's shape (collisions_touch).
+     *
+     * The target itself, named actor bases without type bit 0x200, players still
+     * repelling, inactive actors, actors without collision and actors without a
+     * shape channel are skipped. When the target is an enemy that ignores player
+     * contact, players are skipped; enemies are skipped when they ignore player
+     * contact themselves or the target is a player still repelling.
+     * @param target In: object whose shape is tested; nothing is tested while it is invincible. Out: the object found.
+     * @return True when an object is found; it is also stored in last_match.
+     */
+    bool find_overlapping_object(FieldActor** target);
+
+    FieldObject* last_match;
     u64 unk98;
-    LibTransform unkA0;
+    LibTransform root_transform;
 };
 
 /** @brief Detach the FieldListObject base and queue it on the resident object queue. */
-inline void FieldClass14FE30::func_001DD7B0()
+inline void FieldObjectManager::release()
 {
     FieldListObject& base = *this;
     lib_object_detach_owner(&base);
     resident_enqueue_object(g_resident_release_queues, static_cast<FieldListObject*>(this));
 }
+
+/** Loader kinds reported by FieldResourceLoadTask::get_load_kind. */
+enum
+{
+    FIELD_LOAD_KIND_SCRIPT = 0,
+    FIELD_LOAD_KIND_CONTEXT = 1,
+    FIELD_LOAD_KIND_BATTLE = 2,
+    FIELD_LOAD_KIND_DEFAULT = 5,
+    FIELD_LOAD_KIND_MUSIC = 6,
+    FIELD_LOAD_KIND_KEYED = 8
+};
+
+/** Request states shared by the resource loaders. */
+enum
+{
+    FIELD_REQUEST_IDLE = 0,
+    FIELD_REQUEST_READING = 1,
+    FIELD_REQUEST_COMPLETE = 5,
+    FIELD_REQUEST_REMOVING = 7,
+    FIELD_REQUEST_CANCELLED = 9,
+    FIELD_REQUEST_RECLAIMING = 10
+};
+
+enum
+{
+    FIELD_RESOURCE_READ_TAG = 0x80000000,
+    FIELD_RESOURCE_PRIORITY = 0x34BC0,
+    FIELD_ALLOCATION_ATTEMPTS = 8
+};
+
+/** Object id bit set on keyed objects while the field is saved, which keeps them out of the list updates. */
+enum
+{
+    FIELD_OBJECT_ID_SUSPENDED = 0x80000000
+};
 
 /**
  * @brief Shared lifecycle for resource loaders registered with the field context.
@@ -652,11 +523,11 @@ inline void FieldClass14FE30::func_001DD7B0()
 class FieldResourceLoadTask : public FieldListObject
 {
 public:
-    /** @brief Initialize load kind 5 and the idle request state. */
+    /** @brief Start with the default load kind and an idle request state. */
     FieldResourceLoadTask()
     {
-        load_kind = 5;
-        request_state = 0;
+        load_kind = FIELD_LOAD_KIND_DEFAULT;
+        request_state = FIELD_REQUEST_IDLE;
     }
 
     virtual ~FieldResourceLoadTask()
@@ -670,7 +541,7 @@ public:
     virtual s32 get_default_list_kind();
 
     /** @brief Detach the object and queue it on the resident object queue. */
-    virtual void func_001DD7B0();
+    virtual void release();
 
     /**
      * @brief Advance resource reads or handle a cancellation request.
@@ -701,32 +572,33 @@ public:
 };
 
 /** Seven-float interpolation state followed by vtable D_159960. */
-class FieldClass159960 : public FieldFloatSpan1C
+class FieldHermiteSegment : public FieldHermiteCoefficients
 {
 public:
-    FieldClass159960();
+    FieldHermiteSegment();
 
     /**
-     * @brief Copy four coefficients and cache the segment's key range, using 1.0f when the range is empty.
-     * @param a First coefficient, stored at offset 0.
-     * @param b Second coefficient, stored at offset 8.
-     * @param c Third coefficient, stored at offset 4.
-     * @param d Fourth coefficient, stored at offset 0xC.
-     * @param start First key, stored at offset 0x10.
-     * @param end Last key, stored at offset 0x14.
+     * @brief Copy the segment's end values and tangents and cache its key range, using 1.0f when the range is empty.
+     * @param from_value Start value.
+     * @param from_tangent Start tangent.
+     * @param to_value End value.
+     * @param to_tangent End tangent.
+     * @param start Start key.
+     * @param end End key.
      */
-    virtual void func_001E11E0(const float* a, const float* b, const float* c, const float* d, float start, float end);
+    virtual void set_segment(const float* from_value, const float* from_tangent, const float* to_value,
+                             const float* to_tangent, float start, float end);
 
     /**
      * @brief Evaluate the interpolation state.
      * @param key Sort value.
      * @return Interpolated value.
      */
-    virtual float func_002B6DF0(float key) = 0;
+    virtual float evaluate_segment(float key) = 0;
 };
 
 /** Interpolation state with vtable D_1591D0, installed by the keyframe constructor. */
-class FieldClass1591D0 : public FieldClass159960
+class FieldHermiteEvaluator : public FieldHermiteSegment
 {
 public:
     /**
@@ -734,16 +606,60 @@ public:
      * @param key Sort value.
      * @return Interpolated value.
      */
-    virtual float func_002B6DF0(float key);
+    virtual float evaluate_segment(float key);
 };
 
 /** Root of the keyframe classes, with only a destructor, with vtable D_14FF50 in main data. */
-class FieldClass14FF50
+class FieldTrackRoot
 {
 public:
-    virtual ~FieldClass14FF50()
+    virtual ~FieldTrackRoot()
     {
     }
+
+    // TODO: These four are the root's defaults for its key slots. The track bases declare those slots with typed
+    // keys instead of Lib's void* ones, so they can't be virtual here without moving every base's slots.
+
+    /**
+     * @brief Append a keyframe; the root ignores it.
+     * @param value Keyframe value; unused.
+     * @param first First tangent; unused.
+     * @param second Second tangent; unused.
+     * @param key Sort key; unused.
+     * @return Always zero.
+     */
+    s32 append_key(const void* value, const void* first, const void* second, float key) const;
+
+    /**
+     * @brief Replace an indexed keyframe; the root ignores it.
+     * @param index Keyframe index; unused.
+     * @param key Sort key; unused.
+     * @param value Keyframe value; unused.
+     * @param first First tangent; unused.
+     * @param second Second tangent; unused.
+     * @return Always zero.
+     */
+    s32 set_key(s32 index, float key, const void* value, const void* first, const void* second) const;
+
+    /**
+     * @brief Insert a keyframe at an index; the root ignores it.
+     * @param index Keyframe index; unused.
+     * @param key Sort key; unused.
+     * @param value Keyframe value; unused.
+     * @param first First tangent; unused.
+     * @param second Second tangent; unused.
+     * @return Always zero.
+     */
+    s32 insert_key(s32 index, float key, const void* value, const void* first, const void* second) const;
+
+    /**
+     * @brief Store the single keyframe that applies before the key array; the root ignores it.
+     * @param value Keyframe value; unused.
+     * @param first First tangent; unused.
+     * @param second Second tangent; unused.
+     * @param key Sort key; unused.
+     */
+    void add_key(const void* value, const void* first, const void* second, float key);
 };
 
 /**
@@ -751,45 +667,47 @@ public:
  * D_150090 in main data. Slots 14, 16 and 30-33 are pure virtual. Slots are
  * named after the first implementation.
  */
-class FieldClass150090 : public FieldClass14FF50
+class FieldHermiteTrackBase : public FieldTrackRoot
 {
 public:
     /** @brief Clear the pooled flag and reset the keyframe state. */
-    FieldClass150090();
+    FieldHermiteTrackBase();
 
     /** @brief Free the entry array, then destroy the object. */
-    virtual ~FieldClass150090();
+    virtual ~FieldHermiteTrackBase();
 
     /**
      * @brief Replace the entry array with count new entries.
      * @param count Number of entries.
      */
-    virtual void func_001DFB70(s32 count);
+    virtual void allocate_keys(s32 count);
 
     /**
      * @brief Install an entry array, set both counts, mark the array as installed and cache its span.
      * @param count Number of entries; must be at least one.
      * @param entries Entry array to install.
      */
-    virtual void func_001DFF70(s32 count, FieldArrayEntry10* entries);
+    virtual void attach_keys(s32 count, FieldHermiteKey* entries);
 
     /**
-     * @brief Store the low nibble at offset 0x2A, then set flag bit 0 at offset 0x2B when either nibble is 4.
-     * @param value Value whose low four bits are stored.
+     * @brief Store the end mode used before the first key, then set extends_segment when either end mode is
+     *        LIB_TRACK_END_EXTEND_SEGMENT.
+     * @param value End mode; only its low four bits are stored.
      */
-    virtual void func_001DFC10(s32 value);
+    virtual void set_before_mode(s32 value);
 
     /**
-     * @brief Store the high nibble at offset 0x2A, then set flag bit 0 at offset 0x2B when either nibble is 4.
-     * @param value Value whose low four bits are stored.
+     * @brief Store the end mode used after the last key, then set extends_segment when either end mode is
+     *        LIB_TRACK_END_EXTEND_SEGMENT.
+     * @param value End mode; only its low four bits are stored.
      */
-    virtual void func_001DFC70(s32 value);
+    virtual void set_after_mode(s32 value);
 
     /**
-     * @brief Read the signed cycle count at offset 0x18.
-     * @return The stored count.
+     * @brief Read the number of spans the last evaluated key was wrapped by.
+     * @return The cycle count.
      */
-    virtual s32 func_001DFCD0() const;
+    virtual s32 get_cycle_count() const;
 
     /**
      * @brief Append an entry through slot 24.
@@ -799,10 +717,13 @@ public:
      * @param key Sort value.
      * @return The result of slot 24.
      */
-    virtual s32 func_001E1470(const float* x, const float* y, const float* z, float key);
+    virtual s32 append_key(const float* x, const float* y, const float* z, float key);
 
-    /** @brief Default virtual handler that performs no work. */
-    virtual void func_001DF220();
+    /**
+     * @brief Append a keyframe from an unpacked record; the base ignores it.
+     * @param record Keyframe record in the track's own layout.
+     */
+    virtual void append_key_record(const void* record);
 
     /**
      * @brief Set an entry through slot 25.
@@ -813,7 +734,7 @@ public:
      * @param z Third component, or null.
      * @return The result of slot 25.
      */
-    virtual s32 func_001E14A0(s32 index, float key, const float* x, const float* y, const float* z);
+    virtual s32 set_key(s32 index, float key, const float* x, const float* y, const float* z);
 
     /**
      * @brief Insert an entry through slot 26.
@@ -824,7 +745,7 @@ public:
      * @param z Third component, or null.
      * @return The result of slot 26.
      */
-    virtual s32 func_001E14D0(s32 index, float key, const float* x, const float* y, const float* z);
+    virtual s32 insert_key(s32 index, float key, const float* x, const float* y, const float* z);
 
     /**
      * @brief Default entry reader that returns zero.
@@ -835,7 +756,7 @@ public:
      * @param z Receives the third component, or null.
      * @return Always 0.
      */
-    virtual s32 func_001DF2E0(s32 index, float* key, float* x, float* y, float* z) const;
+    virtual s32 read_key(s32 index, float* key, float* x, float* y, float* z) const;
 
     /**
      * @brief Add an entry through slot 27.
@@ -844,75 +765,75 @@ public:
      * @param z Third component, or null.
      * @param key Sort value.
      */
-    virtual void func_001E1500(const float* x, const float* y, const float* z, float key);
+    virtual void add_key(const float* x, const float* y, const float* z, float key);
 
     /** @brief Default virtual handler that performs no work. */
-    virtual void func_001DF300();
+    virtual void add_zero_key();
 
     /**
      * @brief Test whether an entry has exactly the given sort value.
      * @param key Sort value to find.
      * @return 1 when a matching entry exists, otherwise 0.
      */
-    virtual s32 func_001DFF20(float key) const;
+    virtual s32 has_key_at(float key) const;
 
     /**
      * @brief Pure virtual handler slot 14.
      * @param out Receives a value.
      */
-    virtual void func_001DFA40(float* out) const = 0;
+    virtual void get_total_change(float* out) const = 0;
 
     /**
      * @brief Wrap a value into the span between the first and last entry sort values.
      * @param value Value to wrap.
      * @return value reduced by a whole number of spans, or value unchanged when that number is zero.
      */
-    virtual float func_001DFDE0(float value) const;
+    virtual float wrap_key(float value) const;
 
     /**
      * @brief Pure virtual handler slot 16.
      * @param out Receives a value.
      */
-    virtual void func_001DFA30(float* out) const = 0;
+    virtual void get_rate(float* out) const = 0;
 
     /**
      * @brief Compute the span between the first and last entry sort values.
      * @return The span, or 0.0f when fewer than two entries exist.
      */
-    virtual float func_001DFED0() const;
+    virtual float get_span() const;
 
     /**
      * @brief Store slot 30's value for a sort value.
      * @param key Sort value.
      * @param out Receives the value.
      */
-    virtual void func_001DFD50(float key, float* out);
+    virtual void evaluate_to(float key, float* out);
 
     /**
-     * @brief Read the signed entry count at offset 0x20.
-     * @return The stored count.
+     * @brief Read the number of keys in use.
+     * @return The key count.
      */
-    virtual s16 func_001DFCE0() const;
+    virtual s16 get_key_count() const;
 
     /** @brief Delete the object through its virtual destructor. */
-    virtual void func_001DF230();
+    virtual void release_track();
 
     /**
-     * @brief Read the entry array pointer at offset 4.
-     * @return The stored entry array, possibly null.
+     * @brief Read the key array.
+     * @return The key array, possibly null.
      */
-    virtual FieldArrayEntry10* func_001DFD80() const;
+    virtual FieldHermiteKey* get_keys() const;
 
     /**
      * @brief Reset the entry array pointer, counters, indices, nibbles and ownership flags.
      */
-    virtual void func_001DFAE0();
+    virtual void reset();
 
     /**
-     * @brief Read the signed halfword at offset 0x22.
-     * @return The stored halfword.
+     * @brief Read the number of keys the array can hold.
+     * @return The key capacity.
      */
-    virtual s16 func_001DFCF0() const;
+    virtual s16 get_key_capacity() const;
 
     /**
      * @brief Default append handler.
@@ -922,7 +843,7 @@ public:
      * @param key Sort value.
      * @return Always 0.
      */
-    virtual s32 func_001DFD00(const float* x, const float* y, const float* z, float key);
+    virtual s32 append_key_impl(const float* x, const float* y, const float* z, float key);
 
     /**
      * @brief Default set handler.
@@ -933,7 +854,7 @@ public:
      * @param z Third component, or null.
      * @return Always 0.
      */
-    virtual s32 func_001DFD10(s32 index, float key, const float* x, const float* y, const float* z);
+    virtual s32 set_key_impl(s32 index, float key, const float* x, const float* y, const float* z);
 
     /**
      * @brief Default insert handler.
@@ -944,7 +865,7 @@ public:
      * @param z Third component, or null.
      * @return Always 0.
      */
-    virtual s32 func_001DFD20(s32 index, float key, const float* x, const float* y, const float* z);
+    virtual s32 insert_key_impl(s32 index, float key, const float* x, const float* y, const float* z);
 
     /**
      * @brief Default add handler.
@@ -953,27 +874,27 @@ public:
      * @param z Third component, or null.
      * @param key Sort value.
      */
-    virtual void func_001DFD30(const float* x, const float* y, const float* z, float key);
+    virtual void add_key_impl(const float* x, const float* y, const float* z, float key);
 
     /**
      * @brief Report a fixed zero value for this receiver class.
      * @return Always 0.0f.
      */
-    virtual float func_001DFD40() const;
+    virtual float get_zero_value() const;
 
     /**
      * @brief Find the first entry with the requested sort value.
      * @param key Sort value to find.
      * @return The entry's first component, or zero when no entry matches.
      */
-    virtual float func_001DFE70(float key);
+    virtual float find_value(float key);
 
     /**
      * @brief Pure virtual evaluation slot 30.
      * @param key Sort value.
      * @return The value for key.
      */
-    virtual float func_001E0380(float key) = 0;
+    virtual float evaluate(float key) = 0;
 
     /**
      * @brief Pure virtual append slot 31.
@@ -983,7 +904,7 @@ public:
      * @param key Sort value.
      * @return A status value.
      */
-    virtual s32 func_001E02C0(const float* x, const float* y, const float* z, float key) = 0;
+    virtual s32 append_tangent_key(const float* x, const float* y, const float* z, float key) = 0;
 
     /**
      * @brief Pure virtual set slot 32.
@@ -994,7 +915,7 @@ public:
      * @param z Third component.
      * @return A status value.
      */
-    virtual s32 func_001E0220(s32 index, float key, const float* x, const float* y, const float* z) = 0;
+    virtual s32 set_tangent_key(s32 index, float key, const float* x, const float* y, const float* z) = 0;
 
     /**
      * @brief Pure virtual insert slot 33.
@@ -1005,54 +926,71 @@ public:
      * @param z Third component.
      * @return A status value.
      */
-    virtual s32 func_001E0100(s32 index, float key, const float* x, const float* y, const float* z) = 0;
+    virtual s32 insert_tangent_key(s32 index, float key, const float* x, const float* y, const float* z) = 0;
 
-    /** @brief Free the entry array unless bit 1 at offset 0x2B marks it as external. */
-    void func_001DFD90();
+    /** @brief Free the key array unless it is external. */
+    void free_keys();
 
-    FieldArrayEntry10* unk04;
-    FieldArrayEntry10 unk08;
-    s32 unk18;
-    float unk1c;
-    s16 unk20;
-    s16 unk22;
-    s16 unk24;
-    s16 unk26;
-    s16 unk28;
-    u8 unk2a_0_3 : 4;
-    u8 unk2a_4_7 : 4;
-    u8 unk2b_0 : 1;
-    u8 unk2b_1 : 1;
-    u8 unk2b_2 : 1;
+    /**
+     * @brief Wrap a key into the entry span, recording the whole number of spans in cycle_count.
+     * @param key Key to wrap.
+     * @return key minus the recorded number of spans; mirrored back from the last entry on odd counts
+     *         when the end mode on that side is LIB_TRACK_END_PING_PONG. key unchanged when the count is zero.
+     */
+    float fold_key(float key);
+
+    /**
+     * @brief Find the segment containing a key, or select endpoint extrapolation.
+     * @param key Sort value.
+     * @param lower Receives the lower entry index.
+     * @param upper Receives the upper entry index.
+     * @return Nonzero when the key requires endpoint extrapolation.
+     */
+    u8 find_segment(float key, s32* lower, s32* upper);
+
+    FieldHermiteKey* keys;
+    FieldHermiteKey single_key;
+    s32 cycle_count;
+    float span;
+    s16 key_count;
+    s16 key_capacity;
+    s16 search_index;
+    s16 segment_lower;
+    s16 segment_upper;
+    u8 before_mode : 4;
+    u8 after_mode : 4;
+    u8 extends_segment : 1;
+    u8 external_keys : 1;
+    u8 pooled : 1;
     u8 unk2b_3_7 : 5;
 };
 
 /** Partial three-component keyframe class, with vtable D_14FEB0 in main data. */
-class FieldClass14FEB0 : public FieldClass150090
+class FieldHermiteTrack : public FieldHermiteTrackBase
 {
 public:
     /**
      * @brief Copy one entry's sort value and floats to the optional outputs.
-     * @param index Entry index; rejected unless below the halfword at offset 0x22.
+     * @param index Entry index; rejected unless below the key capacity.
      * @param key Optional destination for the sort value.
      * @param x Optional destination for the first float.
      * @param y Optional destination for the second float.
      * @param z Optional destination for the third float.
      * @return 1 when the entry was read, or 0 when the array is null or the index is rejected.
      */
-    virtual s32 func_001DF2E0(s32 index, float* key, float* x, float* y, float* z) const;
+    virtual s32 read_key(s32 index, float* key, float* x, float* y, float* z) const;
 
     /** @brief Clear the cached change and reset the entry array state. */
-    virtual void func_001DFAE0();
+    virtual void reset();
 
     /**
      * @brief Evaluate the keyframe track, applying its wrap and extrapolation modes.
      * @param key Sort value.
      * @return Evaluated value; also updates the cached value and scaled change.
      */
-    virtual float func_001E0380(float key);
+    virtual float evaluate(float key);
 
-    virtual ~FieldClass14FEB0()
+    virtual ~FieldHermiteTrack()
     {
     }
 
@@ -1064,7 +1002,7 @@ public:
      * @param key Sort value.
      * @return The result of slot 31.
      */
-    virtual s32 func_001E1470(const float* x, const float* y, const float* z, float key);
+    virtual s32 append_key(const float* x, const float* y, const float* z, float key);
 
     /**
      * @brief Set an entry, using 0 for a missing second or third component.
@@ -1075,7 +1013,7 @@ public:
      * @param z Third component, or null.
      * @return The result of slot 32.
      */
-    virtual s32 func_001E14A0(s32 index, float key, const float* x, const float* y, const float* z);
+    virtual s32 set_key(s32 index, float key, const float* x, const float* y, const float* z);
 
     /**
      * @brief Insert an entry, using 0 for a missing second or third component.
@@ -1086,7 +1024,7 @@ public:
      * @param z Third component, or null.
      * @return The result of slot 33.
      */
-    virtual s32 func_001E14D0(s32 index, float key, const float* x, const float* y, const float* z);
+    virtual s32 insert_key(s32 index, float key, const float* x, const float* y, const float* z);
 
     /**
      * @brief Add an entry, using 0 for a missing second or third component.
@@ -1095,10 +1033,10 @@ public:
      * @param z Third component, or null.
      * @param key Sort value.
      */
-    virtual void func_001E1500(const float* x, const float* y, const float* z, float key);
+    virtual void add_key(const float* x, const float* y, const float* z, float key);
 
     /** @brief Add an all-zero entry with sort value 0 through slot 11. */
-    virtual void func_001DF300();
+    virtual void add_zero_key();
 
     /**
      * @brief Virtual handler slot 34.
@@ -1107,19 +1045,19 @@ public:
      * @param z Third component.
      * @param key Sort value.
      */
-    virtual void func_001E0080(const float* x, const float* y, const float* z, float key);
+    virtual void add_tangent_key(const float* x, const float* y, const float* z, float key);
 
     /**
-     * @brief Store the difference between the float at offset 4 of the last and first entries.
+     * @brief Store the difference between the last and first key values.
      * @param out Destination for the difference; unchanged when the array pointer is null.
      */
-    virtual void func_001DFA40(float* out) const;
+    virtual void get_total_change(float* out) const;
 
     /**
-     * @brief Copy the float at offset 0x50 to the output.
-     * @param out Destination for the float.
+     * @brief Copy the rate of change of the last evaluated value to the output.
+     * @param out Destination for the rate.
      */
-    virtual void func_001DFA30(float* out) const;
+    virtual void get_rate(float* out) const;
 
     /**
      * @brief Append an entry after the active ones and refresh the cached span.
@@ -1129,18 +1067,18 @@ public:
      * @param key Sort value to store.
      * @return 1 when the entry was appended, or 0 when the array is null or full.
      */
-    virtual s32 func_001E02C0(const float* x, const float* y, const float* z, float key);
+    virtual s32 append_tangent_key(const float* x, const float* y, const float* z, float key);
 
     /**
      * @brief Write one entry, refreshing the cached span when it is the last active entry.
-     * @param index Entry index; rejected unless below the halfword at offset 0x22.
+     * @param index Entry index; rejected unless below the key capacity.
      * @param key Sort value to store.
      * @param x First float to store.
      * @param y Second float to store.
      * @param z Third float to store.
      * @return 1 when the entry was written, or 0 when the array is null or the index is rejected.
      */
-    virtual s32 func_001E0220(s32 index, float key, const float* x, const float* y, const float* z);
+    virtual s32 set_tangent_key(s32 index, float key, const float* x, const float* y, const float* z);
 
     /**
      * @brief Insert an entry before the given active index, shifting later entries up by one.
@@ -1151,11 +1089,11 @@ public:
      * @param z Third float to store.
      * @return 1 when the entry was inserted, or 0 when the array is null, full or the index is rejected.
      */
-    virtual s32 func_001E0100(s32 index, float key, const float* x, const float* y, const float* z);
+    virtual s32 insert_tangent_key(s32 index, float key, const float* x, const float* y, const float* z);
 
-    FieldClass1591D0 unk2c;
-    float unk4c;
-    float unk50;
+    FieldHermiteEvaluator segment;
+    float last_value;
+    float rate;
 };
 
 /**
@@ -1171,10 +1109,10 @@ public:
         file_key = -1;
         buffer_base = 0;
         request_address = 0;
-        unk16_0 = 0;
-        unk16_1 = 1;
-        unk08_0 = 0;
-        unk16_2 = 0;
+        is_loaded = 0;
+        release_when_done = 1;
+        borrows_buffer = 0;
+        is_unaligned = 0;
         slot_index = 0;
         kind = 0;
     }
@@ -1187,16 +1125,16 @@ public:
 
     u32 byte_capacity;
     u32 buffer_base;
-    u8 unk08_0 : 1;
+    u8 borrows_buffer : 1;
     u8 unk08_1_7 : 7;
     u8 unk09[3];
     s32 file_key;
     u32 request_address;
     u8 slot_index;
     u8 kind;
-    u8 unk16_0 : 1;
-    u8 unk16_1 : 1;
-    u8 unk16_2 : 1;
+    u8 is_loaded : 1;
+    u8 release_when_done : 1;
+    u8 is_unaligned : 1;
     u8 unk16_3_7 : 5;
     u8 unk17;
 
@@ -1208,18 +1146,27 @@ public:
     }
 
     /**
-     * @brief Return the buffer address, aligned to 128 bytes unless bit 0
-     *        at offset 8 or bit 2 at offset 0x16 is set.
+     * @brief Return the buffer address, aligned to 128 bytes unless the buffer
+     *        is borrowed or marked unaligned.
      * @return The raw or aligned buffer address.
      */
     u32 buffer_address() const
     {
-        if (unk08_0 || unk16_2)
+        if (borrows_buffer || is_unaligned)
         {
             return buffer_base;
         }
 
         return (buffer_base + 0x7F) & ~0x7F;
+    }
+
+    /**
+     * @brief Get the loaded resource file at the buffer address.
+     * @return The file's header.
+     */
+    ResidentResourceHeader* resource_header() const
+    {
+        return reinterpret_cast<ResidentResourceHeader*>(buffer_address());
     }
 
     /**
@@ -1267,7 +1214,7 @@ public:
  * The 52-byte object has its completion callback base at offset 0x18.
  * Its primary vtable is at 0x14FFB0; the callback part follows at 0x14FFDC.
  */
-class FieldResourcePreloader : public FieldResourceLoadTask, public FieldClass1DD400
+class FieldResourcePreloader : public FieldResourceLoadTask, public FieldCallback
 {
 public:
     /** @brief Clear the record array and state, set the defaults, then reset the records. */
@@ -1285,9 +1232,9 @@ public:
     /**
      * @brief Poll cancellation and release the requests when cleanup can proceed.
      *
-     * State 1 releases every record not flagged by bit 0 at its offset 0x08 and moves to
-     * state 10. State 10 only reports. State 9 waits while field_records_blocked() reports
-     * a block; otherwise, like any other state, it notes whether a record still has a
+     * While reading, cancels the reads of every record that does not borrow its buffer and
+     * moves to FIELD_REQUEST_RECLAIMING, which only reports. FIELD_REQUEST_CANCELLED waits while
+     * field_records_blocked() reports a block; otherwise, like any other state, it notes whether a record still has a
      * nonzero buffer address, releases all request_capacity records,
      * and resets the state and current request index.
      * @return 1 if that scan found such a record, otherwise 2 if a record still has a
@@ -1298,10 +1245,11 @@ public:
     /**
      * @brief Cancel pending reads or queue the preloader for removal.
      *
-     * State 1 cancels reads for records that do not borrow their buffers and
-     * enters state 7. States 9 and 10 also enter state 7. That state waits for
-     * update_requests to finish the reads and queue removal; other states
-     * queue the object immediately through func_001DD7B0.
+     * While reading, cancels the reads of records that do not borrow their
+     * buffers and enters FIELD_REQUEST_REMOVING, as do the cancelled and
+     * reclaiming states. That state waits for update_requests to finish the
+     * reads and queue removal; other states queue the object at once through
+     * release.
      * @return One after queuing the preloader for removal, otherwise zero.
      */
     virtual s32 request_removal();
@@ -1310,7 +1258,7 @@ public:
      * @brief Queue a read into the current request's buffer.
      *
      * A missing buffer leaves the request unchanged. Otherwise keeps the resident
-     * queue slot in request_address, enters state 1 and clears callback_ready.
+     * queue slot in request_address, enters FIELD_REQUEST_READING and clears callback_ready.
      */
     virtual void start_current_read();
 
@@ -1327,7 +1275,7 @@ public:
      * @brief Flush the cache and mark the current read ready for completion handling.
      * @param arg Unused callback argument.
      */
-    virtual void func_001DDB30(void* arg);
+    virtual void on_notify(void* arg);
 
     /**
      * @brief Replace the record array with count newly constructed records.
@@ -1335,29 +1283,72 @@ public:
      */
     void allocate_requests(s32 count);
 
+    /**
+     * @brief Free the buffer of the last request record, other than the current one, that can release it.
+     * @return 1 when a record was freed and reset, otherwise 0.
+     */
+    s32 free_last_request_buffer();
+
+    /**
+     * @brief Cancel pending reads or queue the preloader for removal.
+     *
+     * While reading, cancels the reads of records that do not borrow their
+     * buffers and enters FIELD_REQUEST_REMOVING, as do the cancelled and
+     * reclaiming states. That state waits for update_requests to finish the
+     * reads and queue removal; other states queue the object at once through
+     * release.
+     * @return One after queuing the preloader for removal, otherwise zero.
+     */
+    s32 request_removal_copy();
+
+    /**
+     * @brief Queue a read into the current request's buffer.
+     *
+     * A missing buffer leaves the request unchanged. Otherwise keeps the resident
+     * queue slot in request_address, enters FIELD_REQUEST_READING and clears callback_ready.
+     */
+    void start_current_read_copy();
+
+    /**
+     * @brief Cancel pending reads or queue the preloader for removal.
+     *
+     * While reading, cancels the reads of records that do not borrow their
+     * buffers and enters FIELD_REQUEST_REMOVING, as do the cancelled and
+     * reclaiming states. That state waits for update_requests to finish the
+     * reads and queue removal; other states queue the object at once through
+     * release.
+     * @return One after queuing the preloader for removal, otherwise zero.
+     */
+    s32 request_removal_copy2();
+
+    /**
+     * @brief Finish or cancel pending record requests and report their remaining state.
+     * @return One when cancelled storage remains, two when requests remain, or zero otherwise.
+     */
+    s32 poll_request_release_copy();
+
+    /**
+     * @brief Advance resource reads or wait for their cancellation and cleanup.
+     * @param flag One to request cancellation, zero to continue loading.
+     */
+    void update_requests_copy(s32 flag);
+
+    /**
+     * @brief Advance past the completed read and skip requests marked as finished.
+     */
+    void advance_requests_copy();
+
     FieldPreloadRequest* requests;
-    u32 unk20;
+    u32 completion_callback;
     s32 request_capacity;
     s32 request_priority;
     u8 unk2c;
     u8 request_count;
     u8 current_request;
     u8 unk2f;
-    u8 unk30_0 : 1;
+    u8 uses_current_heap : 1;
     u8 callback_ready : 1;
     u8 unk30_2_7 : 6;
 };
-
-/**
- * Partial list head reached through a listed object's owner pointer at offset
- * 0x10, recording the last object found by func_001DDD30.
- */
-class FieldListOwner94 : public FieldClass150060
-{
-public:
-    u8 unk0c[0x88];
-    FieldClass150060* unk94;
-};
-#endif
 
 #endif

@@ -41,7 +41,7 @@
  * @brief Report the model's list kind.
  * @return Seven.
  */
-s32 LibObject1751A0::get_default_list_kind()
+s32 LibImageModel::get_default_list_kind()
 {
     return 7;
 }
@@ -51,7 +51,7 @@ s32 LibObject1751A0::get_default_list_kind()
  * @param offset Offset to resolve.
  * @return Null.
  */
-void* LibObject1751A0::resolve_offset(const u32* offset)
+void* LibImageModel::resolve_offset(const u32* offset)
 {
     return 0;
 }
@@ -60,7 +60,7 @@ void* LibObject1751A0::resolve_offset(const u32* offset)
  * @brief Return the image record while an image is set.
  * @return The record, or null.
  */
-void* LibObject1751A0::get_data()
+void* LibImageModel::get_data()
 {
     if (image != 0)
     {
@@ -70,14 +70,14 @@ void* LibObject1751A0::get_data()
     return 0;
 }
 
-/** Next phase handed out by LibObject1751A0::set_phase_period. */
-extern "C" u8 D_001B6580;
+/** Next phase handed out by LibImageModel::set_phase_period. */
+extern u8 D_001B6580;
 
 /**
  * @brief Take the next phase of a shared counter that cycles through a period.
  * @param period Period length; zero leaves the counter alone.
  */
-void LibObject1751A0::set_phase_period(u8 period)
+void LibImageModel::set_phase_period(u8 period)
 {
     phase_period = period;
     phase = D_001B6580;
@@ -92,7 +92,7 @@ void LibObject1751A0::set_phase_period(u8 period)
  * @brief Bind the renderer's first pass target (LATF image 1) as the model's texture and point the setup packet's
  *        TEX0 registers at it.
  */
-void LibObject1751A0::func_004683E0()
+void LibImageModel::func_004683E0()
 {
     void* data = &record;
 
@@ -132,7 +132,7 @@ void LibObject1751A0::func_004683E0()
  * @param object Model holding the record.
  * @return The record holding the image, or null when none is registered yet.
  */
-static inline ResidentRenderDataRecord* lib_image_model_resolved_record(LibObject1751A0* object)
+static inline ResidentRenderDataRecord* lib_image_model_resolved_record(LibImageModel* object)
 {
     ResidentRenderDataRecord* found = reinterpret_cast<ResidentRenderDataRecord*>(object->record.resolved_data);
 
@@ -151,7 +151,7 @@ static inline ResidentRenderDataRecord* lib_image_model_resolved_record(LibObjec
  * @brief Load the image record's texture and palette into the texture cache if they are not there yet, then point
  *        the setup packet's TEX0 registers at slot 0's texture.
  */
-void LibObject1751A0::bind_texture()
+void LibImageModel::bind_texture()
 {
     ResidentRenderDataRecord* current = &record;
     s16 kind = record.storage_kind;
@@ -190,13 +190,13 @@ void LibObject1751A0::bind_texture()
 
         if (g_texture_cache->func_004A6D20(image, 0, reinterpret_cast<LibTextureUser*>(current)))
         {
-            u32 address = func_004A7100(g_texture_cache, reinterpret_cast<LibTextureRequest*>(info), *reinterpret_cast<u32*>(image->name),
+            u32 address = func_004A7100(g_texture_cache, info, *reinterpret_cast<u32*>(image->name),
                                         image->id, 0, image->flags, reinterpret_cast<LibTextureUser*>(current));
 
             if (address == 1)
             {
                 g_texture_cache->release_unstamped();
-                address = func_004A7100(g_texture_cache, reinterpret_cast<LibTextureRequest*>(info), *reinterpret_cast<u32*>(image->name),
+                address = func_004A7100(g_texture_cache, info, *reinterpret_cast<u32*>(image->name),
                                         image->id, 0, image->flags, reinterpret_cast<LibTextureUser*>(current));
 
                 if (address == 1)
@@ -213,7 +213,7 @@ void LibObject1751A0::bind_texture()
         if (image->unk02)
         {
             u8* palette = reinterpret_cast<u8*>(image) + image->palette_offset;
-            u32 clut = g_texture_cache->func_004A6EA0(image, 0, 0);
+            u32 clut = g_texture_cache->acquire_clut(image, 0, 0);
 
             if (clut != 0)
             {
@@ -250,16 +250,16 @@ void LibObject1751A0::bind_texture()
  * @param value Receives the grid's value for the cell, when not null.
  * @return The cell index, or -1 when there is no grid or every cell is taken.
  */
-s32 LibObject1751A0::claim_cell(const LibVector4* position, LibClass174228** cell, s32* value)
+s32 LibImageModel::claim_cell(const LibVector4* position, LibCommonGridCell** cell, s32* value)
 {
     if (reference == 0)
     {
         return -1;
     }
 
-    s32 count = reference->func_slot34();
-    LibGridBitset* used = reference->func_slot30();
-    LibClass174228* claimed;
+    s32 count = reference->get_cell_count();
+    LibGridBitset* used = reference->get_live_cells();
+    LibCommonGridCell* claimed;
 
     for (s32 i = 0; i < count; i++)
     {
@@ -273,7 +273,7 @@ s32 LibObject1751A0::claim_cell(const LibVector4* position, LibClass174228** cel
         if (!((bits >> bit) & 1))
         {
             *word = bits | ((u64)1 << bit);
-            reference->func_slot38();
+            reference->get_columns();
             claimed = reference->func_slot1c(next_cell);
 
             if (value)
@@ -282,7 +282,7 @@ s32 LibObject1751A0::claim_cell(const LibVector4* position, LibClass174228** cel
             }
 
             *cell = claimed;
-            claimed->unk10.packed = *(const unsigned __int128*)position;
+            claimed->position.packed = *(const unsigned __int128*)position;
 
             if (++next_cell >= count)
             {
@@ -307,9 +307,9 @@ s32 LibObject1751A0::claim_cell(const LibVector4* position, LibClass174228** cel
  * @brief Make a copy of this model that stays linked to it.
  * @return The copy, or null.
  */
-LibTransformOwner* LibObject1751A0::clone()
+LibTransformOwner* LibImageModel::clone()
 {
-    LibObject1751A0* copy = new (0) LibObject1751A0;
+    LibImageModel* copy = new (0) LibImageModel;
 
     if (copy == 0)
     {
@@ -326,13 +326,13 @@ LibTransformOwner* LibObject1751A0::clone()
  * @brief Copy another model's image state.
  * @param model Model to copy.
  */
-void LibObject1751A0::copy_image_state(LibObject1751A0* model)
+void LibImageModel::copy_image_state(LibImageModel* model)
 {
-    unkaa4 = model->unkaa4;
-    unkadf = model->unkadf;
-    unkabc = model->unkabc;
+    bounds_padding = model->bounds_padding;
+    pauses_when_culled = model->pauses_when_culled;
+    culled_grace_time = model->culled_grace_time;
     unkac0 = model->unkac0;
-    unkae0 = model->unkae0;
+    blend_bucket = model->blend_bucket;
     image = model->image;
     unkae6 = model->unkae6;
     unkac4 = model->unkac4;
@@ -354,7 +354,7 @@ void LibObject1751A0::copy_image_state(LibObject1751A0* model)
     unkade = model->unkade;
     unkadd = model->unkadd;
     kind = model->kind;
-    unkae2 = model->unkae2;
+    blended = model->blended;
     LibColorModel::copy_color_state(model);
 
     if (unka90[0] == 0)
@@ -362,18 +362,18 @@ void LibObject1751A0::copy_image_state(LibObject1751A0* model)
         allocate_packets();
     }
 
-    unk59d_0 = 1;
+    header_dirty = 1;
 }
 
 /**
  * @brief Turn fogging on or off in the model's packet.
  * @param enabled Nonzero for fog.
  */
-void LibObject1751A0::set_fog_enabled(u8 enabled)
+void LibImageModel::set_fog_enabled(u8 enabled)
 {
     if (packet != 0 && fog_enabled != enabled)
     {
-        unk59d_0 = 1;
+        header_dirty = 1;
         LibImagePacket* uncached = reinterpret_cast<LibImagePacket*>(reinterpret_cast<u32>(packet) | UNCACHED_SEGMENT);
 
         if (enabled)
@@ -396,7 +396,7 @@ void LibObject1751A0::set_fog_enabled(u8 enabled)
  * @param blend Blend mode; nonzero also turns alpha blending on in the primitive.
  * @param unk54 Value stored in the packet at 0x54.
  */
-void LibObject1751A0::set_primitive(s32 primitive, u8 value, s32 blend, float unk54)
+void LibImageModel::set_primitive(s32 primitive, u8 value, s32 blend, float unk54)
 {
     kind = primitive;
 
@@ -419,17 +419,17 @@ void LibObject1751A0::set_primitive(s32 primitive, u8 value, s32 blend, float un
             {
                 if (image->flags[i])
                 {
-                    unkae2 = 1;
+                    blended = 1;
                     break;
                 }
             }
         }
         else
         {
-            unkae2 = blend;
+            blended = blend;
         }
 
-        uncached->alpha = D_004ED320[blend];
+        uncached->alpha = g_blend_mode_alphas[blend];
         uncached->alpha_address = GS_REGISTER_ALPHA_1;
 
         if (blend)
@@ -477,7 +477,7 @@ void LibObject1751A0::set_primitive(s32 primitive, u8 value, s32 blend, float un
             uncached->primitive_tag_words[1] |= GIF_TAG_HIGH_PRIM_FGE;
         }
 
-        unk59d_0 = 1;
+        header_dirty = 1;
     }
 }
 
@@ -486,7 +486,7 @@ void LibObject1751A0::set_primitive(s32 primitive, u8 value, s32 blend, float un
  *        uploads bind_texture marked dirty and the setup packet, then the cell packet calls when the cell count
  *        changed.
  */
-void LibObject1751A0::build_dma_chain()
+void LibImageModel::build_dma_chain()
 {
     s32 index;
 
@@ -775,16 +775,16 @@ void LibObject1751A0::build_dma_chain()
 // TODO: The bounds starts and their two flags look like function-local statics and their guards; they are written
 // out because the guards sit at fixed addresses in sbss.
 /** Set once D_0050CB90 holds the bounds minimum start. */
-extern "C" s8 D_001B6584;
+extern s8 D_001B6584;
 
 /** Set once D_0050CBA0 holds the bounds maximum start. */
-extern "C" s8 D_001B6588;
+extern s8 D_001B6588;
 
 /** Bounds minimum start: positive infinity, with w = 1. */
-extern "C" LibVector4 D_0050CB90;
+extern LibVector4 D_0050CB90;
 
 /** Bounds maximum start: negative infinity, with w = 0.5 to halve the sum into the centre. */
-extern "C" LibVector4 D_0050CBA0;
+extern LibVector4 D_0050CBA0;
 
 /**
  * @brief Flag a renderer pass ready to draw.
@@ -800,7 +800,7 @@ static inline void lib_mark_pass_ready(LibRendererPass* pass)
  *        refresh the transform, pick the detail level from the camera depth and, when the cells changed, stream the
  *        grid's packets through the scratchpad into the free buffer and refit the bounds.
  */
-void LibObject1751A0::update()
+void LibImageModel::update()
 {
     if (reference != 0 && reference->func_slotc0())
     {
@@ -830,9 +830,9 @@ void LibObject1751A0::update()
             bounding_sphere.w = 10000.0f;
         }
 
-        if (!(unkabc <= 0.0f))
+        if (!(culled_grace_time <= 0.0f))
         {
-            if (unkadf && (draw_flags & 0x10) && phase_period)
+            if (pauses_when_culled && (draw_flags & LIB_DRAW_CULLED) && phase_period)
             {
                 phase = (phase + 1) % phase_period;
 
@@ -842,13 +842,13 @@ void LibObject1751A0::update()
                 }
             }
 
-            unkabc -= g_frame_seconds;
+            culled_grace_time -= g_frame_seconds;
         }
         else
         {
-            unkabc = 0.0f;
+            culled_grace_time = 0.0f;
 
-            if (unkadf && (draw_flags & 0x10))
+            if (pauses_when_culled && (draw_flags & LIB_DRAW_CULLED))
             {
                 return;
             }
@@ -880,7 +880,7 @@ void LibObject1751A0::update()
             D_001B6588 = 1;
         }
 
-        if (reference->func_slot2c())
+        if (reference->rebuilds_every_frame())
         {
             unkada[0] = 1;
             unkada[1] = 1;
@@ -968,7 +968,7 @@ void LibObject1751A0::update()
         DisableDmac(queue->channel);
         *D8_QWC = 0;
         s32 batches = 0;
-        s32 stride = reference->func_slot38();
+        s32 stride = reference->get_columns();
         s32 count = 0x30 / stride;
 
         switch (kind)
@@ -1057,7 +1057,7 @@ void LibObject1751A0::update()
                         reference->func_slot14(count, scratch + 0x20, interpolate);
                     }
 
-                    s32 written = reference->func_slot18(count, scratch + 0x20);
+                    s32 written = reference->fill_batch(count, scratch + 0x20);
 
                     if (written == 0)
                     {
@@ -1150,17 +1150,17 @@ void LibObject1751A0::update()
                     {
                         reference->func_slot14(count, scratch + 0x20, interpolate);
                     }
-                } while (reference->func_slot18(count, scratch + 0x20) != 0);
+                } while (reference->fill_batch(count, scratch + 0x20) != 0);
             }
         }
 
         g_frame_seconds = seconds;
         unkab0[buffer] = batches;
 
-        if (reference->unk04 && unkaac)
+        if (reference->track_bounds && unkaac)
         {
             LibVector4 padding;
-            padding.x = unkaa4 + reference->func_slot48();
+            padding.x = bounds_padding + reference->get_particle_size();
             vu0_begin_bounds_sphere(&padding);
             vu0_store_bounds(&box_min);
             vu0_store_bounds_sphere(&bounding_sphere);
@@ -1179,7 +1179,7 @@ void LibObject1751A0::update()
             }
         }
 
-        reference->func_slot28();
+        reference->after_rebuild();
         unkadd ^= 1;
         EnableDmac(D_001B6604->channel);
     }
@@ -1189,7 +1189,7 @@ void LibObject1751A0::update()
  * @brief Send the model's packet chain on VIF1.
  * @param channel DMA channel; unused.
  */
-void LibObject1751A0::submit_dma(u32 channel)
+void LibImageModel::submit_dma(u32 channel)
 {
     dma_pending = 1;
     *D1_QWC = 0;
@@ -1202,13 +1202,13 @@ void LibObject1751A0::submit_dma(u32 channel)
  * @brief Finish the model's packet.
  * @param channel DMA channel; unused.
  */
-void LibObject1751A0::complete_dma(u32 channel)
+void LibImageModel::complete_dma(u32 channel)
 {
     lib_finish_packet(this);
 }
 
 /** @brief Queue the model's DMA submission. */
-void LibObject1751A0::render()
+void LibImageModel::render()
 {
     resident_dma_queue_push(g_vif1_dma_queue, this);
 }
@@ -1219,7 +1219,7 @@ void LibObject1751A0::render()
  * @param matrix Camera the model is drawn with.
  * @param context Light list, or null for none.
  */
-void LibObject1751A0::build_packet(const void* matrix, void* context)
+void LibImageModel::build_packet(const void* matrix, void* context)
 {
     if (reference != 0 && reference->func_slotc0())
     {
@@ -1256,7 +1256,7 @@ void LibObject1751A0::build_packet(const void* matrix, void* context)
 
         if (lights != 0)
         {
-            vu0_multiply_xyzw_right_first(&color, &combined_color_factor, &lights->unk340);
+            vu0_multiply_xyzw_right_first(&color, &combined_color_factor, &lights->light_scale);
 
             if (unkade || lights->has_local_lights)
             {
@@ -1270,21 +1270,21 @@ void LibObject1751A0::build_packet(const void* matrix, void* context)
                 {
                     LibVector4 ambient;
 
-                    func_004E8510(lights, &color, &position, light_mask, 0);
+                    lights->func_004E8510(&color, &position, light_mask, 0);
 
                     const unsigned __int128* rows = reinterpret_cast<const unsigned __int128*>(&lights->unk90);
                     packet->light_matrix[0] = rows[0];
                     packet->light_matrix[1] = rows[1];
                     packet->light_matrix[2] = rows[2];
                     packet->light_matrix[3] = rows[3];
-                    vu0_multiply_xyzw_vf1(&ambient, &lights->unk310, &color);
+                    vu0_multiply_xyzw_vf1(&ambient, &lights->ambient, &color);
                     packet->ambient = *reinterpret_cast<unsigned __int128*>(&ambient);
                     ee_transpose_matrix_input_first(&packet->light_transposed, &lights->unk1d0);
                 }
 
                 if (lights->has_local_lights)
                 {
-                    func_004E7AA0(lights, &bounding_sphere, &color, &position, light_mask, 0);
+                    lights->func_004E7AA0(&bounding_sphere, &color, &position, light_mask, 0);
 
                     s32 any = 0;
 
@@ -1354,17 +1354,17 @@ void LibObject1751A0::build_packet(const void* matrix, void* context)
             packet->light_mode = 0;
         }
 
-        if (D_001B6550 && !unk59d_1 && !(color.w <= 0.993f))
+        if (g_renderer_extra_enabled && !sets_alpha_bit && !(color.w <= 0.993f))
         {
             color.w = 0.993f;
         }
 
         *reinterpret_cast<FieldVec4B*>(&packet->color) = *reinterpret_cast<FieldVec4B*>(&color);
 
-        if (unk59d_0)
+        if (header_dirty)
         {
-            unk59d_0 = 0;
-            packet->unk120 = unk59d_1;
+            header_dirty = 0;
+            packet->unk120 = sets_alpha_bit;
             packet->test = lib_model_test_register(this, static_cast<const LibCamera*>(matrix));
 
             if (kind == 3 || kind == 5 || kind == 6)
@@ -1379,7 +1379,7 @@ void LibObject1751A0::build_packet(const void* matrix, void* context)
             }
         }
 
-        packet->unk10c = (u8)(fog_enabled ? (unk67 ? true : false) : false);
+        packet->unk10c = (u8)(fog_enabled ? (in_fog ? true : false) : false);
 
         if (color.x == 1.0f && color.y == 1.0f && color.z == 1.0f && color.w == 1.0f)
         {
@@ -1427,7 +1427,7 @@ void LibObject1751A0::build_packet(const void* matrix, void* context)
 
         build_dma_chain();
         ee_sync();
-        unk63 = 1;
+        packet_built = 1;
     }
 }
 
@@ -1436,11 +1436,11 @@ void LibObject1751A0::build_packet(const void* matrix, void* context)
  * @param output Receives the box (LibCullBox).
  * @return Nonzero when the shared object is ready and the box was written.
  */
-s32 LibObject1751A0::get_box_cull_center(void* output)
+s32 LibImageModel::get_box_cull_center(void* output)
 {
     LibVector4 extent;
 
-    if (!reference->unk04)
+    if (!reference->track_bounds)
     {
         return 0;
     }
@@ -1462,7 +1462,7 @@ s32 LibObject1751A0::get_box_cull_center(void* output)
  * @brief Transform the bounding sphere's centre into world space; the radius stays.
  * @return Bounding sphere in world space.
  */
-const LibVector4* LibObject1751A0::get_bounding_sphere()
+const LibVector4* LibImageModel::get_bounding_sphere()
 {
     LibVector4 center;
     copy_vector(&center, &bounding_sphere);
@@ -1473,7 +1473,7 @@ const LibVector4* LibObject1751A0::get_bounding_sphere()
 }
 
 /** @brief Pick the draw bucket from the blend and image state. */
-void LibObject1751A0::set_default_draw_bucket()
+void LibImageModel::set_default_draw_bucket()
 {
     draw_bucket = blend_mode ? 2 : 0;
 
@@ -1485,9 +1485,9 @@ void LibObject1751A0::set_default_draw_bucket()
     {
         draw_bucket = 8;
     }
-    else if (unkae2)
+    else if (blended)
     {
-        switch (unkae0)
+        switch (blend_bucket)
         {
         case 0:
             draw_bucket = 1;
@@ -1506,14 +1506,14 @@ void LibObject1751A0::set_default_draw_bucket()
 }
 
 /** @brief Clear the image and reset the texture state. */
-void LibObject1751A0::clear_image()
+void LibImageModel::clear_image()
 {
     record.data = 0;
     image = 0;
     record.storage_kind = 0;
     record.resolved_data = 0;
     reset_texture_uploads();
-    memset_guess(&setup, 0, sizeof(setup));
+    memset(&setup, 0, sizeof(setup));
     setup.unpack = VIF_UNPACK(VIF_UNPACK_V4_32, 9, 0x2E0);
     setup.unk10 = 1;
     setup.unk14 = 1;
@@ -1531,20 +1531,20 @@ void LibObject1751A0::clear_image()
 
     if (reference)
     {
-        reference->func_slot54(1);
+        reference->clear_grid_frame_resource(1);
     }
 
     record.next_offset = 0;
 }
 
-extern "C" LibImageRegistry* g_image_registry;
+extern LibImageRegistry* g_image_registry;
 
 /**
  * @brief Point the model at one image of a resource's FISP chunk.
  * @param resource First chunk of the resource.
  * @param index Image index in the FISP chunk; past the count, nothing changes.
  */
-void LibObject1751A0::set_image(LibResourceChunkHeader* resource, u32 index)
+void LibImageModel::set_image(LibResourceChunkHeader* resource, u32 index)
 {
     record.data = reinterpret_cast<u8*>(resource + 1);
     LibResourceChunkHeader* chunk = resource;
@@ -1581,7 +1581,7 @@ found:
 
     if (reference)
     {
-        reference->func_slot50(image, image->pixels);
+        reference->bind_grid_frame_resource(image, image->pixels);
     }
 
     record.next_offset = 0;
@@ -1592,15 +1592,15 @@ found:
     width += height;
     diagonal = ee_sqrt(width);
     registered = 1;
-    func_004D02E0(g_image_registry, this);
+    g_image_registry->func_004D02E0(this);
 }
 
 /** @brief Size and allocate the packet buffers for the grid, and point the DMA chains at them. */
-void LibObject1751A0::allocate_packets()
+void LibImageModel::allocate_packets()
 {
     if (reference != 0 && reference->func_slotc0())
     {
-        s32 unit = reference->func_slot38();
+        s32 unit = reference->get_columns();
         s32 batch = 0x30 / unit;
 
         switch (kind)
@@ -1625,7 +1625,7 @@ void LibObject1751A0::allocate_packets()
         unka90[0] = 0;
         delete unka8c;
         unka8c = 0;
-        s32 batches = (batch + unit * reference->func_slot34() - 1) / batch;
+        s32 batches = (batch + unit * reference->get_cell_count() - 1) / batch;
         s32 size = batches * 4 + 0x18;
         unka84[0] = new (0) u8[size * 32];
         unka84[1] = unka84[0] + size * 16;
@@ -1654,7 +1654,7 @@ void LibObject1751A0::allocate_packets()
 
         if (packet)
         {
-            memset_guess(packet, 0, sizeof(LibImagePacket));
+            memset(packet, 0, sizeof(LibImagePacket));
         }
 
         chains[0].tags[0][0] = DMA_TAG(0, DMA_TAG_ID_CALL, unka8c + 0x40);
@@ -1673,7 +1673,7 @@ void LibObject1751A0::allocate_packets()
  * @brief Release the counted reference the object holds and clear it.
  * @param object Object holding the reference.
  */
-void func_0046B3F0(LibObject1751A0* object)
+void lib_image_model_release(LibImageModel* object)
 {
     object->release_reference();
 }
@@ -1683,7 +1683,7 @@ void func_0046B3F0(LibObject1751A0* object)
  * @param holder Object that keeps the reference.
  * @param reference Shared object to hold.
  */
-void func_0046B480(LibObject1751A0* holder, LibGridBase* reference)
+void lib_image_model_hold(LibImageModel* holder, LibGridBase* reference)
 {
     holder->hold_reference(reference);
 }
@@ -1691,13 +1691,13 @@ void func_0046B480(LibObject1751A0* holder, LibGridBase* reference)
 /** Registry of the image resources in use. */
 
 /** @brief Let go of the shared object, unregister the image and free the buffers. */
-LibObject1751A0::~LibObject1751A0()
+LibImageModel::~LibImageModel()
 {
     release_reference();
 
     if (registered)
     {
-        func_004D0260(g_image_registry, this);
+        g_image_registry->func_004D0260(this);
     }
 
     delete packet;
@@ -1707,7 +1707,7 @@ LibObject1751A0::~LibObject1751A0()
 }
 
 /** @brief Start without an image, with an open bounding box and two texture upload records. */
-LibObject1751A0::LibObject1751A0()
+LibImageModel::LibImageModel()
 {
     set_type_id(0x400);
     clear_vector(&bounding_sphere);
@@ -1716,7 +1716,7 @@ LibObject1751A0::LibObject1751A0()
     set_vector(&box_min, -10000.0f, -10000.0f, -10000.0f, 0.0f);
     set_vector(&box_max, 10000.0f, 10000.0f, 10000.0f, 0.0f);
     diagonal = 1.0f;
-    unkaa4 = 10.0f;
+    bounds_padding = 10.0f;
     unka98[0] = -1;
     unka98[1] = -1;
     unkae6 = 0;
@@ -1732,10 +1732,10 @@ LibObject1751A0::LibObject1751A0()
     unkada[0] = 1;
     unkada[1] = 1;
     next_cell = 0;
-    unkadf = 0;
-    unkabc = 0.0f;
+    pauses_when_culled = 0;
+    culled_grace_time = 0.0f;
     unkac0 = 1.0f;
-    unkae0 = 0;
+    blend_bucket = 0;
     image = 0;
     unkae4 = 0;
     registered = 0;
@@ -1762,7 +1762,7 @@ LibObject1751A0::LibObject1751A0()
 }
 
 /** @brief Set the vector to (0, 0, 0, 1). */
-inline void LibClass173490Entry::set_identity()
+inline void LibVectorEntry::set_identity()
 {
     *(unsigned __int128*)this = 0;
     w = 1.0f;
@@ -1781,7 +1781,7 @@ inline void LibLight::set_light_type(u32 type)
  * @brief Set all four components to one value.
  * @param value Value for every component.
  */
-inline LibClass173490Entry::LibClass173490Entry(float value)
+inline LibVectorEntry::LibVectorEntry(float value)
 {
     x = value;
     y = value;

@@ -4,112 +4,102 @@
 #include "types.h"
 #include "overlays/lib/transform.h"
 
-#ifdef __cplusplus
-class LibClass173070;
-struct LibClass173070Link;
+class LibLinkNode;
+struct LibNodeLink;
 class LibClass1730D8;
-#else
-typedef struct LibClass173070 LibClass173070;
-typedef struct LibClass173070Link LibClass173070Link;
-typedef struct LibClass1730D8 LibClass1730D8;
-#endif
-
-#ifdef __cplusplus
 
 #define LIB_LINK_NODE_GRAVITY 0x01
 #define LIB_LINK_NODE_DAMPING 0x02
 #define LIB_LINK_NODE_FORCE 0x40
 
-/** Number of slots in use in the first retained set; trailing empty slots are trimmed. */
-extern "C" u8 D_001B650C;
+/** Number of slots in use in the retained link shapes; trailing empty slots are trimmed. */
+extern u8 D_001B650C;
 
-/** First retained set: objects, and the byte tag each was added with. */
-extern "C" LibListObject* D_00507CD0[64];
-extern "C" u8 D_00507DD0[64];
+/** Retained link shapes: objects, and the byte tag each was added with. */
+extern LibListObject* g_retained_link_shapes[64];
+extern u8 D_00507DD0[64];
 
-/** Number of slots in use in the second retained set; trailing empty slots are trimmed. */
-extern "C" u8 D_001B6514;
+/** Number of slots in use in the retained link colliders; trailing empty slots are trimmed. */
+extern u8 D_001B6514;
 
-/** Second retained set: objects, and the byte tag each was added with. */
-extern "C" LibListObject* D_00507E50[64];
-extern "C" u8 D_00507E10[64];
-
-/**
- * @brief Take an object out of the first retained set, trimming the set when it was the last one.
- * @param object Object to remove.
- */
-extern "C" void func_00428C80(LibListObject* object);
+/** Retained link colliders: objects, and the byte tag each was added with. */
+extern LibListObject* g_retained_link_colliders[64];
+extern u8 D_00507E10[64];
 
 /**
- * @brief Take an object out of the second retained set, trimming the set when it was the last one.
+ * @brief Take an object out of the retained link shapes, trimming the set when it was the last one.
  * @param object Object to remove.
  */
-extern "C" void func_004289B0(LibListObject* object);
+void forget_link_shape(LibListObject* object);
+
+/**
+ * @brief Take an object out of the retained link colliders, trimming the set when it was the last one.
+ * @param object Object to remove.
+ */
+void forget_link_collider(LibListObject* object);
 
 /** Point (0, 0, 0, 1): the transforms' local origin. */
-extern "C" LibClass173490Entry D_00507F60;
+extern LibVectorEntry D_00507F60;
 
 /** Link solver constants: x and y unused here, z the share a fixed point's partner takes when its weight is tiny, w a scale for the correction. */
-extern "C" LibClass173490Entry D_00507F50;
+extern LibVectorEntry D_00507F50;
 
 /** Direction (0, -1, 0, 1): the transforms' local down axis. */
-extern "C" LibClass173490Entry D_00507F70;
+extern LibVectorEntry D_00507F70;
 
-/** Field mask new LibClass172BD0 fields start with. */
-extern "C" u32 D_001B6508;
+/** Field mask new LibForceField fields start with. */
+extern u32 D_001B6508;
 
-/** Word new LibClass173050 objects start with at 0x1C. */
-extern "C" u32 D_001B6504;
+/** Word new LibLinkNodeArray objects start with at 0x1C. */
+extern u32 D_001B6504;
 
-/** Flag byte new LibClass173050 objects start with at 0x1B. */
-extern "C" u8 D_001B6510;
+/** Flag byte new LibLinkNodeArray objects start with at 0x1B. */
+extern u8 g_link_arrays_use_retained;
 
 extern LibClass1730D8 D_001B6500;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/** Detach and release the retained objects with the supplied byte tag. */
-void func_00428B90(u8 tag);
-
-/** Detach and release the first retained set with the supplied byte tag. */
-void func_004288C0(u8 tag);
 
 /**
- * @brief Count the objects in the second retained set.
- * @return Number of occupied slots.
+ * @brief Detach and destroy every retained link shape that was added with a tag.
+ * @param tag Tag to release.
  */
-s32 func_00428AF0(void);
+void release_link_shapes(u8 tag);
 
 /**
- * @brief Count the objects in the first retained set.
+ * @brief Detach and destroy every retained link collider that was added with a tag.
+ * @param tag Tag to release.
+ */
+void release_link_colliders(u8 tag);
+
+/**
+ * @brief Count the retained link colliders.
  * @return Number of occupied slots.
  */
-s32 func_00428B40(void);
-#ifdef __cplusplus
-}
-#endif
+s32 count_link_colliders(void);
 
-#ifdef __cplusplus
+/**
+ * @brief Count the retained link shapes.
+ * @return Number of occupied slots.
+ */
+s32 count_link_shapes(void);
 
-/** Partial Lib transform with vtable D_172A20 in main data, kept in the second retained set. */
-class LibClass172A20 : public LibTransform
+/**
+ * Shape that link nodes are pushed out of, with vtable D_172A20 in main data; kept in the retained link colliders.
+ */
+class LibLinkCollider : public LibTransform
 {
 public:
-    LibClass172A20()
+    LibLinkCollider()
     {
-        unk210 = 0;
-        unk214 = 0;
+        unretained = 0;
+        bounce = 0;
     }
 
-    /** @brief Take the transform out of the second retained set unless unk210 is set, then destroy it. */
-    virtual ~LibClass172A20()
+    /** @brief Take the transform out of the retained link colliders unless it is unretained, then destroy it. */
+    virtual ~LibLinkCollider()
     {
-        if (!unk210)
+        if (!unretained)
         {
-            func_004289B0(this);
+            forget_link_collider(this);
         }
     }
 
@@ -129,27 +119,27 @@ public:
      * @param radius Sphere radius.
      * @return Whether the centre was moved.
      */
-    virtual bool func_00425870(const LibVector4* position, LibVector4* output, float radius) = 0;
+    virtual bool push_out_sphere(const LibVector4* position, LibVector4* output, float radius) = 0;
 
-    u8 unk210;
-    float unk214;
+    u8 unretained;
+    float bounce;
 };
 
-/** Partial Lib transform with vtable D_172AB0 in main data, kept in the first retained set. */
-class LibClass172AB0 : public LibTransform
+/** Shape that links collide with, with vtable D_172AB0 in main data; kept in the retained link shapes. */
+class LibLinkShape : public LibTransform
 {
 public:
-    LibClass172AB0()
+    LibLinkShape()
     {
-        unk210 = 0;
+        unretained = 0;
     }
 
-    /** @brief Take the transform out of the first retained set unless unk210 is set, then destroy it. */
-    virtual ~LibClass172AB0()
+    /** @brief Take the transform out of the retained link shapes unless it is unretained, then destroy it. */
+    virtual ~LibLinkShape()
     {
-        if (!unk210)
+        if (!unretained)
         {
-            func_00428C80(this);
+            forget_link_shape(this);
         }
     }
 
@@ -166,7 +156,7 @@ public:
     virtual void update();
 
     /** @brief Bring the world-space shape up to date; the base shape has none. */
-    virtual void func_00425280();
+    virtual void update_world_shape();
 
     /**
      * @brief Test against another shape; the base shape never touches anything.
@@ -176,7 +166,7 @@ public:
      * @param second Receives a depth.
      * @return Nonzero when the shapes touch.
      */
-    virtual s32 func_004284E0(LibClass172AB0* other, LibVector4* direction, float* first, float* second);
+    virtual s32 test_contact(LibLinkShape* other, LibVector4* direction, float* first, float* second);
 
     /**
      * @brief Test against another shape with a scale; the base shape never touches anything.
@@ -187,24 +177,24 @@ public:
      * @param second Receives a depth.
      * @return Nonzero when the shapes touch.
      */
-    virtual s32 func_004284F0(LibClass172AB0* other, const LibVector4* scale, LibVector4* direction, float* first,
-                              float* second);
+    virtual s32 test_scaled_contact(LibLinkShape* other, const LibVector4* scale, LibVector4* direction, float* first,
+                                    float* second);
 
-    u8 unk210;
-    float unk214;
+    u8 unretained;
+    float bounce;
 };
 
 /** Partial Lib transform with vtable D_172BD0 in main data. */
-class LibClass172BD0 : public LibTransform
+class LibForceField : public LibTransform
 {
 public:
     /** @brief Start with the default field mask. */
-    LibClass172BD0()
+    LibForceField()
     {
         field_mask = D_001B6508;
     }
 
-    virtual ~LibClass172BD0()
+    virtual ~LibForceField()
     {
     }
 
@@ -215,22 +205,22 @@ public:
      * @param output Receives the effect.
      * @param source Object the effect applies to; its word at 0x1C is a mask.
      */
-    virtual void func_00428500(const LibVector4* position, const void* unk, LibVector4* output, const void* source)
+    virtual void compute_push(const LibVector4* position, const void* unk, LibVector4* output, const void* source)
     {
     }
 
     u32 field_mask;
 };
 
-/** Partial LibClass172BD0 with vtable D_172B40 in main data. */
-class LibClass172B40 : public LibClass172BD0
+/** Partial LibForceField with vtable D_172B40 in main data. */
+class LibRadialField : public LibForceField
 {
 public:
-    LibClass172B40()
+    LibRadialField()
     {
     }
 
-    virtual ~LibClass172B40()
+    virtual ~LibRadialField()
     {
     }
 
@@ -253,37 +243,37 @@ public:
      * @param output Receives the effect.
      * @param source Object the effect applies to; its word at 0x1C is a mask.
      */
-    virtual void func_00428500(const LibVector4* position, const void* unk, LibVector4* output, const void* source);
+    virtual void compute_push(const LibVector4* position, const void* unk, LibVector4* output, const void* source);
 
     /**
-     * @brief Set the shape's three parameters.
-     * @param first Value at 0x220.
-     * @param second Value at 0x224.
-     * @param third Value at 0x228.
+     * @brief Set the field's push and falloff.
+     * @param minimum Smallest push.
+     * @param range Random extra push.
+     * @param distance Falloff distance; negative to swirl the push round in x/z.
      */
-    void set_parameters(float first, float second, float third)
+    void set_parameters(float minimum, float range, float distance)
     {
-        unk220 = first;
-        unk224 = second;
-        unk228 = third;
+        min_push = minimum;
+        push_range = range;
+        falloff = distance;
     }
 
-    float unk220;
-    float unk224;
-    float unk228;
+    float min_push;
+    float push_range;
+    float falloff;
     u8 unk22c[4];
     LibVector4 position;
 };
 
-/** Partial LibClass172BD0 with vtable D_172C60 in main data. */
-class LibClass172C60 : public LibClass172BD0
+/** Partial LibForceField with vtable D_172C60 in main data. */
+class LibCylinderField : public LibForceField
 {
 public:
-    LibClass172C60()
+    LibCylinderField()
     {
     }
 
-    virtual ~LibClass172C60()
+    virtual ~LibCylinderField()
     {
     }
 
@@ -297,40 +287,40 @@ public:
      * @param output Receives the effect.
      * @param source Object the effect applies to; its word at 0x1C is a mask.
      */
-    virtual void func_00428500(const LibVector4* position, const void* unk, LibVector4* output, const void* source);
+    virtual void compute_push(const LibVector4* position, const void* unk, LibVector4* output, const void* source);
 
     /**
-     * @brief Set the shape's four parameters.
-     * @param first Value at 0x270.
-     * @param second Value at 0x274.
-     * @param third Value at 0x278.
-     * @param fourth Value at 0x27C.
+     * @brief Set the field's push, radius and spread.
+     * @param minimum Smallest push.
+     * @param range Random extra push.
+     * @param field_radius Distance from the axis the field reaches.
+     * @param field_spread Distance at which the push halves.
      */
-    void set_parameters(float first, float second, float third, float fourth)
+    void set_parameters(float minimum, float range, float field_radius, float field_spread)
     {
-        unk270 = first;
-        unk274 = second;
-        unk278 = third;
-        unk27c = fourth;
+        min_push = minimum;
+        push_range = range;
+        radius = field_radius;
+        spread = field_spread;
     }
 
     LibMatrix44Value inverse;
     LibVector4 down;
-    float unk270;
-    float unk274;
-    float unk278;
-    float unk27c;
+    float min_push;
+    float push_range;
+    float radius;
+    float spread;
 };
 
-/** Partial LibClass172BD0 with vtable D_172CF0 in main data. */
-class LibClass172CF0 : public LibClass172BD0
+/** Partial LibForceField with vtable D_172CF0 in main data. */
+class LibDirectionalField : public LibForceField
 {
 public:
-    LibClass172CF0()
+    LibDirectionalField()
     {
     }
 
-    virtual ~LibClass172CF0()
+    virtual ~LibDirectionalField()
     {
     }
 
@@ -344,34 +334,34 @@ public:
      * @param output Receives the effect.
      * @param source Object the effect applies to; its word at 0x1C is a mask.
      */
-    virtual void func_00428500(const LibVector4* position, const void* unk, LibVector4* output, const void* source);
+    virtual void compute_push(const LibVector4* position, const void* unk, LibVector4* output, const void* source);
 
     /**
-     * @brief Set the shape's two parameters.
-     * @param first Value at 0x220.
-     * @param second Value at 0x224.
+     * @brief Set the field's push.
+     * @param minimum Smallest push.
+     * @param range Random extra push.
      */
-    void set_parameters(float first, float second)
+    void set_parameters(float minimum, float range)
     {
-        unk220 = first;
-        unk224 = second;
+        min_push = minimum;
+        push_range = range;
     }
 
-    float unk220;
-    float unk224;
+    float min_push;
+    float push_range;
     u8 unk228[8];
     LibVector4 down;
 };
 
-/** Partial LibClass172A20 with vtable D_172D80 in main data. */
-class LibClass172D80 : public LibClass172A20
+/** Partial LibLinkCollider with vtable D_172D80 in main data. */
+class LibRectCollider : public LibLinkCollider
 {
 public:
-    LibClass172D80()
+    LibRectCollider()
     {
     }
 
-    virtual ~LibClass172D80()
+    virtual ~LibRectCollider()
     {
     }
 
@@ -385,7 +375,7 @@ public:
      * @param radius Sphere radius.
      * @return Whether the centre was moved.
      */
-    virtual bool func_00425870(const LibVector4* position, LibVector4* output, float radius);
+    virtual bool push_out_sphere(const LibVector4* position, LibVector4* output, float radius);
 
     LibVector4 down;
     LibVector4 position;
@@ -393,15 +383,15 @@ public:
     float extent_z;
 };
 
-/** Partial LibClass172A20 with vtable D_172E10 in main data. */
-class LibClass172E10 : public LibClass172A20
+/** Partial LibLinkCollider with vtable D_172E10 in main data. */
+class LibBoxCollider : public LibLinkCollider
 {
 public:
-    LibClass172E10()
+    LibBoxCollider()
     {
     }
 
-    virtual ~LibClass172E10();
+    virtual ~LibBoxCollider();
 
     /** @brief Update the matrices. */
     virtual void update();
@@ -413,20 +403,20 @@ public:
      * @param radius Sphere radius.
      * @return Whether the centre was moved.
      */
-    virtual bool func_00425870(const LibVector4* position, LibVector4* output, float radius);
+    virtual bool push_out_sphere(const LibVector4* position, LibVector4* output, float radius);
 
     LibVector4 extent;
 };
 
-/** Partial LibClass172A20 with vtable D_172EA0 in main data. */
-class LibClass172EA0 : public LibClass172A20
+/** Partial LibLinkCollider with vtable D_172EA0 in main data. */
+class LibPlaneCollider : public LibLinkCollider
 {
 public:
-    LibClass172EA0()
+    LibPlaneCollider()
     {
     }
 
-    virtual ~LibClass172EA0()
+    virtual ~LibPlaneCollider()
     {
     }
 
@@ -440,24 +430,24 @@ public:
      * @param radius Sphere radius.
      * @return Whether the centre was moved.
      */
-    virtual bool func_00425870(const LibVector4* position, LibVector4* output, float radius);
+    virtual bool push_out_sphere(const LibVector4* position, LibVector4* output, float radius);
 
     LibVector4 down;
     LibVector4 position;
 };
 
-/** Partial LibClass172AB0 with vtable D_172F30 in main data. */
-class LibClass172F30 : public LibClass172AB0
+/** Partial LibLinkShape with vtable D_172F30 in main data. */
+class LibSphereShape : public LibLinkShape
 {
 public:
-    LibClass172F30()
+    LibSphereShape()
     {
     }
 
-    virtual ~LibClass172F30();
+    virtual ~LibSphereShape();
 
     /** @brief Update the matrix and the world position. */
-    virtual void func_00425280();
+    virtual void update_world_shape();
 
     /**
      * @brief Test against another shape.
@@ -467,7 +457,7 @@ public:
      * @param second Receives a depth.
      * @return Nonzero when the shapes touch.
      */
-    virtual s32 func_004284E0(LibClass172AB0* other, LibVector4* direction, float* first, float* second);
+    virtual s32 test_contact(LibLinkShape* other, LibVector4* direction, float* first, float* second);
 
     /**
      * @brief Test against another shape with a scale.
@@ -478,28 +468,28 @@ public:
      * @param second Receives a depth.
      * @return Nonzero when the shapes touch.
      */
-    virtual s32 func_004284F0(LibClass172AB0* other, const LibVector4* scale, LibVector4* direction, float* first,
-                              float* second);
+    virtual s32 test_scaled_contact(LibLinkShape* other, const LibVector4* scale, LibVector4* direction, float* first,
+                                    float* second);
 
-    float unk220;
+    float radius;
     u8 unk224[0xC];
     LibVector4 position;
 };
 
-/** Partial LibClass172AB0 with vtable D_172FC0 in main data. */
-class LibClass172FC0 : public LibClass172AB0
+/** Partial LibLinkShape with vtable D_172FC0 in main data. */
+class LibCapsuleShape : public LibLinkShape
 {
 public:
-    LibClass172FC0()
+    LibCapsuleShape()
     {
     }
 
-    virtual ~LibClass172FC0()
+    virtual ~LibCapsuleShape()
     {
     }
 
     /** @brief Update the matrix and move the local point and axis into world space. */
-    virtual void func_00425280();
+    virtual void update_world_shape();
 
     /**
      * @brief Test against another shape.
@@ -509,7 +499,7 @@ public:
      * @param second Receives a depth.
      * @return Nonzero when the shapes touch.
      */
-    virtual s32 func_004284E0(LibClass172AB0* other, LibVector4* direction, float* first, float* second);
+    virtual s32 test_contact(LibLinkShape* other, LibVector4* direction, float* first, float* second);
 
     /**
      * @brief Test against another shape with a scale.
@@ -520,10 +510,10 @@ public:
      * @param second Receives a depth.
      * @return Nonzero when the shapes touch.
      */
-    virtual s32 func_004284F0(LibClass172AB0* other, const LibVector4* scale, LibVector4* direction, float* first,
-                              float* second);
+    virtual s32 test_scaled_contact(LibLinkShape* other, const LibVector4* scale, LibVector4* direction, float* first,
+                                    float* second);
 
-    float unk220;
+    float radius;
     u8 unk224[0xC];
     LibVector4 local_point;
     LibVector4 local_axis;
@@ -541,8 +531,10 @@ public:
     virtual void update();
 };
 
+struct LibVector4;
+
 /** Node with a table of links to other nodes, built in arrays by the scene loader; 0xA0 bytes, vtable D_173070. */
-class LibClass173070
+class LibLinkNode
 {
 public:
     u8 fixed;
@@ -550,8 +542,8 @@ public:
     u8 group;
     u8 unk03;
     LibTransform* transform;
-    LibClass172A20* unk08;
-    LibClass173070Link* links;
+    LibLinkCollider* unk08;
+    LibNodeLink* links;
     float unk10;
     s32 link_count;
     float unk18;
@@ -567,23 +559,58 @@ public:
     u8 unk70[0x20];
 
     /** @brief Clear the link table and its counts. */
-    LibClass173070();
+    LibLinkNode();
 
     /** @brief Release the buffer's allocation. */
-    virtual ~LibClass173070();
+    virtual ~LibLinkNode();
+
+    /**
+     * @brief Pull a link's two nodes together along a direction, splitting the move by weight unless one end is fixed.
+     * @param link Link from the first node to the second.
+     * @param direction Aligned correction direction.
+     * @param weight Share of the move the second node takes.
+     * @param amount Length of the correction.
+     */
+    void func_00425B40(LibNodeLink* link, const LibVector4* direction, float weight, float amount);
+
+    /**
+     * @brief Pull two linked nodes towards the link's rest length, a stiffness times the step of the way, sharing the
+     *        move by the nodes' weights (all of it to the free one when the other is fixed).
+     * @param link Link between them.
+     * @param other Second node.
+     * @param step Time step.
+     */
+    void func_004261E0(LibNodeLink* link, LibLinkNode* other, float step);
+
+    /**
+     * @brief Pull two linked nodes all the way to the link's rest length, sharing the move by the nodes' weights (all of
+     *        it to the free one when the other is fixed).
+     * @param link Link between them.
+     * @param other Second node.
+     * @param step Unused; the solver passes it to both link functions.
+     */
+    void func_00426370(LibNodeLink* link, LibLinkNode* other, float step);
+
+    /**
+     * @brief Step a node: a fixed node follows its transform, a free one moves by its velocity plus gravity and a force
+     *        and minus damping, as its flags ask.
+     * @param force Aligned force for LIB_LINK_NODE_FORCE.
+     * @param step Time step.
+     */
+    void func_004264F0(const LibVector4* force, float step);
 
     u8 unk94[0xC];
 };
 
-/** List object with an array of LibClass173070 and two buffers, with vtable D_173050 in main data; only its destructor is known. */
-class LibClass173050 : public LibListObject
+/** List object with an array of LibLinkNode and two buffers, with vtable D_173050 in main data; only its destructor is known. */
+class LibLinkNodeArray : public LibListObject
 {
 public:
     /** @brief Start empty with the default flag byte and word, and mark the object. */
-    LibClass173050();
+    LibLinkNodeArray();
 
     /** @brief Destroy the array and release both buffers. */
-    virtual ~LibClass173050();
+    virtual ~LibLinkNodeArray();
 
     /**
      * @brief Return the list kind.
@@ -593,6 +620,30 @@ public:
 
     virtual void update();
 
+    /**
+     * @brief Turn each linked parent so its child's position points at the linked node, ease the nodes' orientations
+     *        toward their stored targets, move every free node's transform to its simulated position, then read the
+     *        positions back from the updated transforms.
+     * @param rate Rate the orientation easing is scaled by.
+     */
+    void func_00426650(float rate);
+
+    /**
+     * @brief Give a group number to every node reachable over unblocked links whose target's transform hangs off the
+     * node's own transform, stopping at a link between two nodes that are both grouped already.
+     * @param node Node to spread from.
+     * @param group Group number.
+     * @return Whether any node was grouped.
+     */
+    bool func_00428570(LibLinkNode* node, s32 group);
+
+    /**
+     * @brief Set the links up from the nodes' current transforms: each node starts at its transform's position at rest
+     *        with its orientation copied, each link's rest length becomes the current distance, the nodes are grouped
+     *        along their links, and the group buffer is reallocated for the group count.
+     */
+    void reset_links_from_transforms();
+
     s16 node_count;
     s16 unk16;
     s16 group_count;
@@ -600,8 +651,8 @@ public:
     u8 unk1b;
     u32 unk1c;
     float unk20;
-    LibClass173070* unk24;
-    LibClass172AB0** unk28;
+    LibLinkNode* unk24;
+    LibLinkShape** unk28;
     u8* unk2c;
     void* unk30;
     u8 unk34[0xC];
@@ -610,15 +661,7 @@ public:
     u32 unk48;
     u32 unk4c;
 };
-#endif
 
-#ifdef __cplusplus
-extern "C" {
-
-}
-#endif
-
-#ifdef __cplusplus
 /** Contact test with vtable D_1730D8 in main data; its one global (D_001B6500) is made by the static initialiser. */
 class LibClass1730D8
 {
@@ -632,6 +675,5 @@ public:
      */
     virtual s32 func_004284A0(const void* value, float* zero_output, float* small_output);
 };
-#endif
 
 #endif

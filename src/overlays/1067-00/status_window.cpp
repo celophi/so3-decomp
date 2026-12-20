@@ -3,16 +3,16 @@
 #include "overlays/1067-00/status_window.h"
 #include "main/resource_queue.h"
 
-/** @brief Advance the model window: wait for and decode its resources, build and animate the model, then release it. */
-void FieldClass15BB90::update()
+/** @brief Advance the model window: wait for and decode its resources, build and animate the model, or release it. */
+void FieldStatusModelWindow::update()
 {
     FieldModelRequests* requests = (FieldModelRequests*)this;
 
     switch (status)
     {
-        case 0:
+        case MODEL_WINDOW_IDLE:
             break;
-        case 1:
+        case MODEL_WINDOW_LOADING:
             if (requests->first_buffer_address
                 && resident_find_resource_request(g_resource_queue, requests->first_key, requests->first_buffer_address, 0, -1, 0))
             {
@@ -25,40 +25,40 @@ void FieldClass15BB90::update()
                 break;
             }
 
-            unk16 = 0;
-            unk17 = 0;
-            unk59 = 0;
-            unk5a = 0;
-            status = 2;
-        case 2:
-            func_002FE020(this);
+            decode_stage = 0;
+            decode_block = 0;
+            scene_count = 0;
+            animation_count = 0;
+            status = MODEL_WINDOW_DECODING;
+        case MODEL_WINDOW_DECODING:
+            decode_next_block();
             break;
-        case 3:
-            if (func_002FDCD0(this))
+        case MODEL_WINDOW_BUILDING:
+            if (build_scenes())
             {
-                status = 4;
+                status = MODEL_WINDOW_READY;
             }
             else
             {
-                status = 5;
+                status = MODEL_WINDOW_RELEASING;
             }
 
             break;
-        case 4:
-            if (unk5b)
+        case MODEL_WINDOW_READY:
+            if (animating)
             {
-                func_002FD490(this);
+                advance_animation();
             }
 
-            if (unk5c)
+            if (orbiting)
             {
-                rotation += values[0] * g_frame_seconds;
-                func_002FD2E0(this, values[1], values[2], rotation, values[3], values[4]);
+                rotation += orbit[0] * g_frame_seconds;
+                orbit_camera(orbit[1], orbit[2], rotation, orbit[3], orbit[4]);
             }
 
             break;
-        case 5:
-            func_002FD800(this);
+        case MODEL_WINDOW_RELEASING:
+            release_model();
 
             if (display && display_attached && previous_display)
             {
@@ -69,31 +69,31 @@ void FieldClass15BB90::update()
                 display = 0;
             }
 
-            status = 6;
+            status = MODEL_WINDOW_RELEASED;
             break;
-        case 6:
-            status = 0;
+        case MODEL_WINDOW_RELEASED:
+            status = MODEL_WINDOW_IDLE;
             break;
-        case 7:
-            delete[] unk24;
-            unk24 = 0;
-            delete[] unk28;
-            unk28 = 0;
-            delete[] unk2c[0];
-            unk2c[0] = 0;
-            delete[] unk2c[1];
-            unk2c[1] = 0;
-            delete[] unk2c[2];
-            unk2c[2] = 0;
-            delete[] unk2c[3];
-            unk2c[3] = 0;
+        case MODEL_WINDOW_FAILED:
+            delete[] scene_data;
+            scene_data = 0;
+            delete[] linked_scene_data;
+            linked_scene_data = 0;
+            delete[] animation_data[0];
+            animation_data[0] = 0;
+            delete[] animation_data[1];
+            animation_data[1] = 0;
+            delete[] animation_data[2];
+            animation_data[2] = 0;
+            delete[] animation_data[3];
+            animation_data[3] = 0;
             delete (u8*)requests->first_buffer_address;
             requests->first_buffer_address = 0;
             delete (u8*)requests->second_buffer_address;
             requests->second_buffer_address = 0;
-            status = 0;
+            status = MODEL_WINDOW_IDLE;
             break;
-        case 8:
+        case MODEL_WINDOW_CANCELLING:
             if (requests->first_buffer_address
                 && resident_find_resource_request(g_resource_queue, requests->first_key, requests->first_buffer_address, 0, -1, 0))
             {
@@ -120,15 +120,15 @@ void FieldClass15BB90::update()
             requests->first_buffer_address = 0;
             delete[] (u8*)requests->second_buffer_address;
             requests->second_buffer_address = 0;
-            status = 0;
+            status = MODEL_WINDOW_IDLE;
             break;
     }
 }
 
 /** @brief Restore the previous display, release the auxiliary display, and delete the window. */
-void FieldClass15BB90::func_001DD7B0()
+void FieldStatusModelWindow::release()
 {
-    func_002FD800(this);
+    release_model();
 
     if (display && display_attached && previous_display)
     {
@@ -143,38 +143,38 @@ void FieldClass15BB90::func_001DD7B0()
     delete this;
 }
 
-FieldClass15BB90::~FieldClass15BB90()
+FieldStatusModelWindow::~FieldStatusModelWindow()
 {
 }
 
 /** @brief Initialize window state, owned transform storage, and homogeneous vectors. */
-FieldClass15BB90::FieldClass15BB90()
+FieldStatusModelWindow::FieldStatusModelWindow()
 {
-    status = 0;
-    unk1c = 0;
-    unk20 = 0;
-    unk24 = 0;
-    unk28 = 0;
-    unk2c[0] = 0;
-    unk2c[1] = 0;
-    unk2c[2] = 0;
-    unk2c[3] = 0;
-    unk3c = 0;
-    unk40 = 0;
-    unk44[0] = 0;
-    unk44[1] = 0;
-    unk44[2] = 0;
-    unk44[3] = 0;
+    status = MODEL_WINDOW_IDLE;
+    first_buffer_address = 0;
+    second_buffer_address = 0;
+    scene_data = 0;
+    linked_scene_data = 0;
+    animation_data[0] = 0;
+    animation_data[1] = 0;
+    animation_data[2] = 0;
+    animation_data[3] = 0;
+    scene = 0;
+    linked_scene = 0;
+    animations[0] = 0;
+    animations[1] = 0;
+    animations[2] = 0;
+    animations[3] = 0;
     previous_display = 0;
-    unk58 = 0;
-    unk54 = 0;
-    unk5b = 0;
+    second_animations = 0;
+    root_transform = 0;
+    animating = 0;
     display_attached = 0;
-    unk5c = 0;
+    orbiting = 0;
     display = 0;
-    unk78 = 0;
-    clear_vector(&unk80);
-    unk80.w = 1.0f;
-    clear_vector(&unk90);
-    unk90.w = 1.0f;
+    animation_length = 0;
+    clear_vector(&model_position);
+    model_position.w = 1.0f;
+    clear_vector(&model_orientation);
+    model_orientation.w = 1.0f;
 }

@@ -46,7 +46,7 @@
  * @param second Second aligned quaternion.
  * @param fraction Interpolation fraction.
  */
-extern "C" void lib_quaternion_slerp_async(FieldVec4B* output, const FieldVec4B* first, const FieldVec4B* second, float fraction)
+void lib_quaternion_slerp_async(FieldVec4B* output, const FieldVec4B* first, const FieldVec4B* second, float fraction)
 {
     float linear_threshold = 0.01f;
     float dot = ((first->x * second->x + first->y * second->y) + first->z * second->z) + first->w * second->w;
@@ -101,9 +101,9 @@ extern "C" void lib_quaternion_slerp_async(FieldVec4B* output, const FieldVec4B*
  * @param quaternion Source quaternion.
  * @return Quaternion extracted from the converted matrix.
  */
-extern "C" FieldVec4B func_004CD570(const FieldVec4B& quaternion)
+FieldVec4B func_004CD570(const FieldVec4B& quaternion)
 {
-    LibMatrix44Value source = func_004CE980(quaternion);
+    LibMatrix44Value source = lib_quaternion_to_scaled_matrix(quaternion);
     LibMatrix44Value converted;
     FieldVec4B result;
     ((unsigned __int128*)&converted)[0] = 0;
@@ -135,7 +135,7 @@ extern "C" FieldVec4B func_004CD570(const FieldVec4B& quaternion)
  * @param second Second aligned quaternion.
  * @param fraction Interpolation fraction.
  */
-extern "C" void lib_quaternion_slerp(FieldVec4B* output, const FieldVec4B* first, const FieldVec4B* second, float fraction)
+void lib_quaternion_slerp(FieldVec4B* output, const FieldVec4B* first, const FieldVec4B* second, float fraction)
 {
     float dot = ((first->x * second->x + first->y * second->y) + first->z * second->z) + first->w * second->w;
     bool negative;
@@ -170,13 +170,13 @@ extern "C" void lib_quaternion_slerp(FieldVec4B* output, const FieldVec4B* first
     else if (negative)
     {
         FieldVec4A sines;
-        func_004CA090(&sines, angle * (1.0f - fraction), angle * fraction, angle);
+        lib_sine3(&sines, angle * (1.0f - fraction), angle * fraction, angle);
         vu0_quaternion_spherical_negative(first, second);
     }
     else
     {
         FieldVec4A sines;
-        func_004CA090(&sines, angle * (1.0f - fraction), angle * fraction, angle);
+        lib_sine3(&sines, angle * (1.0f - fraction), angle * fraction, angle);
         vu0_quaternion_spherical_positive(first, second);
     }
 
@@ -219,10 +219,9 @@ static inline LibMatrix44Value quaternion_rotation_matrix(const void* quaternion
 
 /**
  * @brief Extract rotation angles from a quaternion, through its rotation matrix.
- * @param angles Receives the angles about x, y and z.
  * @param quaternion Source quaternion.
  */
-void func_004CD8C0(LibVector4* angles, const LibVector4* quaternion)
+void LibVector4::func_004CD8C0(const LibVector4* quaternion)
 {
     LibVector4 result;
     FieldVec4B normalized(quaternion->x, quaternion->y, quaternion->z, quaternion->w);
@@ -231,7 +230,7 @@ void func_004CD8C0(LibVector4* angles, const LibVector4* quaternion)
 
     LibMatrix44Value matrix = quaternion_rotation_matrix(quaternion);
 
-    result.z = -func_00142048(matrix.m[0][1]);
+    result.z = -asinf(matrix.m[0][1]);
     float cosine = lib_cosine(result.z);
 
     if (cosine != 0.0f)
@@ -256,15 +255,14 @@ void func_004CD8C0(LibVector4* angles, const LibVector4* quaternion)
         result.y = 0.0f;
     }
 
-    *reinterpret_cast<unsigned __int128*>(angles) = *reinterpret_cast<const unsigned __int128*>(&result);
+    *reinterpret_cast<unsigned __int128*>(this) = *reinterpret_cast<const unsigned __int128*>(&result);
 }
 
 /**
  * @brief Extract rotation components from a quaternion.
- * @param angles Destination rotation vector.
  * @param quaternion Source quaternion.
  */
-void func_004CDA40(LibVector4* angles, const LibVector4* quaternion)
+void LibVector4::func_004CDA40(const LibVector4* quaternion)
 {
     LibVector4 result;
     FieldVec4B normalized(quaternion->x, quaternion->y, quaternion->z, quaternion->w);
@@ -273,7 +271,7 @@ void func_004CDA40(LibVector4* angles, const LibVector4* quaternion)
 
     LibMatrix44Value matrix = quaternion_rotation_matrix(quaternion);
 
-    result.x = -func_00142048(matrix.m[1][2]);
+    result.x = -asinf(matrix.m[1][2]);
     float cosine = lib_cosine(result.x);
 
     if (cosine != 0.0f)
@@ -298,16 +296,15 @@ void func_004CDA40(LibVector4* angles, const LibVector4* quaternion)
         result.z = 0.0f;
     }
 
-    *reinterpret_cast<unsigned __int128*>(angles) = *reinterpret_cast<const unsigned __int128*>(&result);
+    *reinterpret_cast<unsigned __int128*>(this) = *reinterpret_cast<const unsigned __int128*>(&result);
 }
 
 /**
  * @brief Build the unit quaternion for three rotation angles about the positive axes: the product (y * x) * z of the
  *        three rotations, normalized.
- * @param orientation Receives the quaternion.
  * @param angles Angles in radians about x, y and z.
  */
-extern "C" void func_004CDBC0(LibVector4* orientation, const LibVector4* angles)
+void LibVector4::func_004CDBC0(const LibVector4* angles)
 {
     LibVector4 x_axis;
     LibVector4 y_axis;
@@ -326,16 +323,15 @@ extern "C" void func_004CDBC0(LibVector4* orientation, const LibVector4* angles)
     rotation = multiply_rotations(y_rotation, x_rotation);
     rotation = multiply_rotations(rotation, z_rotation);
     normalize_quaternion(&rotation);
-    *reinterpret_cast<FieldVec4B*>(orientation) = rotation;
+    *reinterpret_cast<FieldVec4B*>(this) = rotation;
 }
 
 /**
  * @brief Build the unit quaternion for three rotation angles about the negative axes: the product (y * z) * x of the
  *        three rotations, normalized.
- * @param output Receives the quaternion.
  * @param angles Angles in radians about x, y and z.
  */
-extern "C" void func_004CE040(LibVector4* output, const LibVector4* angles)
+void LibVector4::func_004CE040(const LibVector4* angles)
 {
     LibVector4 x_axis;
     LibVector4 y_axis;
@@ -354,7 +350,7 @@ extern "C" void func_004CE040(LibVector4* output, const LibVector4* angles)
     rotation = multiply_rotations(y_rotation, z_rotation);
     rotation = multiply_rotations(rotation, x_rotation);
     normalize_quaternion(&rotation);
-    *reinterpret_cast<FieldVec4B*>(output) = rotation;
+    *reinterpret_cast<FieldVec4B*>(this) = rotation;
 }
 
 /**
@@ -391,7 +387,7 @@ void lib_quaternion_from_euler(FieldVec4B* output, const float* angles)
  * @param quaternion Source quaternion.
  * @return Rotation matrix.
  */
-LibMatrix44Value func_004CE930(const FieldVec4B& quaternion)
+LibMatrix44Value lib_quaternion_to_matrix(const FieldVec4B& quaternion)
 {
     LibMatrix44Value result;
     vu0_start_microprogram_720_vf5(&quaternion);
@@ -405,7 +401,7 @@ LibMatrix44Value func_004CE930(const FieldVec4B& quaternion)
  * @param quaternion Quaternion components in x, y, z, w order.
  * @return Row-vector rotation matrix with the squared norm in its homogeneous diagonal.
  */
-extern "C" LibMatrix44Value func_004CE980(const FieldVec4B& quaternion)
+LibMatrix44Value lib_quaternion_to_scaled_matrix(const FieldVec4B& quaternion)
 {
     LibMatrix44Value result;
     float xx = quaternion.x * quaternion.x;
@@ -448,7 +444,7 @@ extern "C" LibMatrix44Value func_004CE980(const FieldVec4B& quaternion)
  * @param second Quaternion components to add.
  * @return Copy of the updated quaternion.
  */
-extern "C" FieldVec4B lib_quaternion_add_assign(FieldVec4B& first, const FieldVec4B& second)
+FieldVec4B lib_quaternion_add_assign(FieldVec4B& first, const FieldVec4B& second)
 {
     first.x = first.x + second.x;
     first.y = first.y + second.y;
@@ -463,7 +459,7 @@ extern "C" FieldVec4B lib_quaternion_add_assign(FieldVec4B& first, const FieldVe
  * @param second Right-hand quaternion factor.
  * @return Copy of the updated quaternion.
  */
-extern "C" FieldVec4B lib_quaternion_multiply_assign(FieldVec4B& first, const FieldVec4B& second)
+FieldVec4B lib_quaternion_multiply_assign(FieldVec4B& first, const FieldVec4B& second)
 {
     vu0_quaternion_multiply_assign(&first, &second);
     return first;
@@ -474,7 +470,7 @@ extern "C" FieldVec4B lib_quaternion_multiply_assign(FieldVec4B& first, const Fi
  * @param quaternion Quaternion to invert.
  * @return Inverse quaternion.
  */
-extern "C" FieldVec4B lib_quaternion_inverse(const FieldVec4B& quaternion)
+FieldVec4B lib_quaternion_inverse(const FieldVec4B& quaternion)
 {
     FieldVec4B result;
     float w = quaternion.w;
@@ -498,7 +494,7 @@ void func_004CEBA0(float* angles, const LibMatrix44Value* matrix)
     vu0_start_microprogram_830_matrix(matrix);
     vu0_wait_microprogram();
     vu0_store_vf1_vf4(&rows);
-    angles[0] = -func_00142048(rows.m[1][2]);
+    angles[0] = -asinf(rows.m[1][2]);
     float cosine = lib_cosine(angles[0]);
 
     if (cosine != 0.0f)
@@ -529,7 +525,7 @@ void func_004CEBA0(float* angles, const LibMatrix44Value* matrix)
  * @param input Source matrix.
  * @return Transposed matrix.
  */
-LibMatrix44Value func_004CECD0(const LibMatrix44Value& input)
+LibMatrix44Value lib_transpose_matrix(const LibMatrix44Value& input)
 {
     LibMatrix44Value result;
     ee_transpose_matrix(&result, &input);
@@ -538,16 +534,15 @@ LibMatrix44Value func_004CECD0(const LibMatrix44Value& input)
 
 /**
  * @brief Replace a position with direction angles toward a target, using the XY plane for heading.
- * @param value Source position, overwritten with elevation in x, heading in z, and w set to one.
  * @param target Target position; only x, y, and z are read.
  * @param y_angle Angle to store in the y component.
  */
-extern "C" void lib_direction_angles_xy(LibVector4* value, const LibVector4* target, float y_angle)
+void LibVector4::lib_direction_angles_xy(const LibVector4* target, float y_angle)
 {
     FieldVec4A delta;
-    delta.x = target->x - value->x;
-    delta.y = target->y - value->y;
-    delta.z = target->z - value->z;
+    delta.x = target->x - x;
+    delta.y = target->y - y;
+    delta.z = target->z - z;
     float x_squared = delta.x * delta.x;
     float y_squared = delta.y * delta.y;
 
@@ -555,25 +550,25 @@ extern "C" void lib_direction_angles_xy(LibVector4* value, const LibVector4* tar
     {
         if (delta.z < 0.0f)
         {
-            value->x = HALF_PI;
+            x = HALF_PI;
         }
         else
         {
-            value->x = -HALF_PI;
+            x = -HALF_PI;
         }
 
-        value->z = 0.0f;
+        z = 0.0f;
     }
     else
     {
         float horizontal_squared = x_squared + y_squared;
         float horizontal_distance = __sqrt(horizontal_squared, horizontal_squared);
-        value->x = func_00142148(-delta.z, horizontal_distance);
-        value->z = func_00142148(delta.x, delta.y);
+        x = atan2f(-delta.z, horizontal_distance);
+        z = atan2f(delta.x, delta.y);
     }
 
-    value->y = y_angle;
-    value->w = 1.0f;
+    y = y_angle;
+    w = 1.0f;
 }
 
 /**
@@ -582,7 +577,7 @@ extern "C" void lib_direction_angles_xy(LibVector4* value, const LibVector4* tar
  * @param target Target position; only x, y, and z are read.
  * @param z_angle Angle to store in the z component.
  */
-extern "C" void lib_direction_angles_xz(LibVector4* value, const LibVector4* target, float z_angle)
+void lib_direction_angles_xz(LibVector4* value, const LibVector4* target, float z_angle)
 {
     float dx = target->x - value->x;
     float dy = target->y - value->y;
@@ -608,8 +603,8 @@ extern "C" void lib_direction_angles_xz(LibVector4* value, const LibVector4* tar
     {
         float horizontal_squared = x_squared + z_squared;
         float horizontal_distance = __sqrt(horizontal_squared, horizontal_squared);
-        value->x = func_00142148(-delta.y, horizontal_distance);
-        value->y = func_00142148(delta.x, delta.z);
+        value->x = atan2f(-delta.y, horizontal_distance);
+        value->y = atan2f(delta.x, delta.z);
     }
 
     value->z = z_angle;
@@ -618,10 +613,9 @@ extern "C" void lib_direction_angles_xz(LibVector4* value, const LibVector4* tar
 
 /**
  * @brief Invert an orthonormal rotation and its row-vector translation.
- * @param input Source matrix.
  * @param output Destination matrix, distinct from input.
  */
-extern "C" void func_004CEF20(const LibMatrix44Value* input, LibMatrix44Value* output)
+void LibMatrix44Value::func_004CEF20(LibMatrix44Value* output) const
 {
     ((unsigned __int128*)output)[0] = 0;
     ((unsigned __int128*)output)[1] = 0;
@@ -639,20 +633,19 @@ extern "C" void func_004CEF20(const LibMatrix44Value* input, LibMatrix44Value* o
         for (column = 0; column < 3; column++)
         {
             float* output_row = output->m[row];
-            const float* input_row = input->m[column];
+            const float* input_row = m[column];
             output_row[column] = input_row[row];
         }
     }
 
-    vu0_inverse_translation(output, input);
+    vu0_inverse_translation(output, this);
 }
 
 /**
  * @brief Invert a rigid transform: transpose its rotation and rotate the negated translation back.
- * @param input Transform to invert.
  * @param output Receives the inverse.
  */
-void func_004CEFD0(const LibMatrix44Value* input, LibMatrix44Value* output)
+void LibMatrix44Value::func_004CEFD0(LibMatrix44Value* output) const
 {
     LibVector4 translation;
 
@@ -664,11 +657,11 @@ void func_004CEFD0(const LibMatrix44Value* input, LibMatrix44Value* output)
     output->m[1][1] = 1.0f;
     output->m[2][2] = 1.0f;
     output->m[3][3] = 1.0f;
-    translation.x = input->m[0][3];
-    translation.y = input->m[1][3];
-    translation.z = input->m[2][3];
-    vu0_rotate_translation_vf4(&translation, input);
-    ee_transpose_matrix(output, input);
+    translation.x = m[0][3];
+    translation.y = m[1][3];
+    translation.z = m[2][3];
+    vu0_rotate_translation_vf4(&translation, this);
+    ee_transpose_matrix(output, this);
     vu0_store_vf4(&translation);
     matrix_row_vector(*output, 0).w = -translation.x;
     matrix_row_vector(*output, 1).w = -translation.y;
@@ -680,7 +673,7 @@ void func_004CEFD0(const LibMatrix44Value* input, LibMatrix44Value* output)
  * @param input Source transformation matrix.
  * @return Inverse transformation matrix.
  */
-extern "C" LibMatrix44Value func_004CF0B0(const LibMatrix44Value& input)
+LibMatrix44Value func_004CF0B0(const LibMatrix44Value& input)
 {
     LibMatrix44Value result;
     FieldVec4B translation;
@@ -718,7 +711,7 @@ extern "C" LibMatrix44Value func_004CF0B0(const LibMatrix44Value& input)
  * @param input Source matrix.
  * @param output Destination matrix, which may alias input.
  */
-extern "C" void func_004CF1C0(const LibMatrix44Value* input, LibMatrix44Value* output)
+void lib_invert_matrix(const LibMatrix44Value* input, LibMatrix44Value* output)
 {
     s32 permutation[4];
     LibMatrix44Value work;
@@ -853,7 +846,7 @@ void lib_normalize_vector3(float* value)
  * @brief Normalize four floating-point components in place, leaving a zero vector unchanged.
  * @param value Four components, such as a quaternion.
  */
-void func_004CF640(float* value)
+void lib_normalize4(float* value)
 {
     float length = value[0] * value[0] + value[1] * value[1] + value[2] * value[2] + value[3] * value[3];
 
@@ -873,7 +866,7 @@ void func_004CF640(float* value)
  * @param value Source vector.
  * @return Transformed vector.
  */
-extern "C" FieldVec4A func_004CF6C0(const LibMatrix44Value& matrix, const FieldVec4A& value)
+FieldVec4A lib_multiply_matrix_vector(const LibMatrix44Value& matrix, const FieldVec4A& value)
 {
     FieldVec4A result;
     result.x = matrix.m[0][0] * value.x + matrix.m[0][1] * value.y + matrix.m[0][2] * value.z + matrix.m[0][3] * value.w;
@@ -889,7 +882,7 @@ extern "C" FieldVec4A func_004CF6C0(const LibMatrix44Value& matrix, const FieldV
  * @param right Second matrix (vf5-vf8).
  * @return Combined matrix.
  */
-LibMatrix44Value func_004CF7C0(const LibMatrix44Value& left, const LibMatrix44Value& right)
+LibMatrix44Value lib_multiply_matrices(const LibMatrix44Value& left, const LibMatrix44Value& right)
 {
     LibMatrix44Value result;
     vu0_start_microprogram_250_vf1_vf8(&left, &right);
@@ -904,7 +897,7 @@ LibMatrix44Value func_004CF7C0(const LibMatrix44Value& left, const LibMatrix44Va
  * @param matrix Source matrix.
  * @return Transformed vector.
  */
-extern "C" FieldVec4A func_004CF830(const FieldVec4B& value, const LibMatrix44Value& matrix)
+FieldVec4A lib_multiply_vector_matrix(const FieldVec4B& value, const LibMatrix44Value& matrix)
 {
     FieldVec4A result;
     result.x = value.x * matrix.m[0][0] + value.y * matrix.m[1][0] + value.z * matrix.m[2][0] + value.w * matrix.m[3][0];
@@ -916,13 +909,12 @@ extern "C" FieldVec4A func_004CF830(const FieldVec4B& value, const LibMatrix44Va
 
 /**
  * @brief Build a matrix from a camera's screen bounds.
- * @param output Destination matrix.
  * @param min Screen minimum corner.
  * @param max Screen maximum corner.
  * @param distance Projection distance.
  * @param aspect Aspect factor.
  */
-extern "C" void func_004CF930(LibMatrix44Value* output, const FieldVec4A* min, const FieldVec4A* max, float distance, float aspect)
+void LibMatrix44Value::func_004CF930(const FieldVec4A* min, const FieldVec4A* max, float distance, float aspect)
 {
     float far = max->z;
     float near = min->z;
@@ -939,25 +931,24 @@ extern "C" void func_004CF930(LibMatrix44Value* output, const FieldVec4A* min, c
     limit = min->y;
     centre_y = limit + (max->y - limit) / two;
     centre_x += width;
-    ((unsigned __int128*)output)[0] = 0;
-    ((unsigned __int128*)output)[1] = 0;
-    ((unsigned __int128*)output)[2] = 0;
-    ((unsigned __int128*)output)[3] = 0;
+    ((unsigned __int128*)this)[0] = 0;
+    ((unsigned __int128*)this)[1] = 0;
+    ((unsigned __int128*)this)[2] = 0;
+    ((unsigned __int128*)this)[3] = 0;
     limit = 4090.0f;
     float x = ee_abs(centre_x);
     x = limit - (x - 2048.0f);
     float y = ee_abs(centre_y);
     y = 4090.0f - (y - 2048.0f);
-    output->m[0][0] = (2.0f * distance) / x;
-    output->m[1][1] = (2.0f * distance * aspect) / y;
-    output->m[2][2] = (far + near) / (far - near);
-    output->m[2][3] = (-2.0f * (far * near)) / (far - near);
-    output->m[3][2] = 1.0f;
+    this->m[0][0] = (2.0f * distance) / x;
+    this->m[1][1] = (2.0f * distance * aspect) / y;
+    this->m[2][2] = (far + near) / (far - near);
+    this->m[2][3] = (-2.0f * (far * near)) / (far - near);
+    this->m[3][2] = 1.0f;
 }
 
 /**
  * @brief Build a clip matrix from a camera's screen bounds and depth range.
- * @param output Destination matrix.
  * @param min Screen minimum corner.
  * @param max Screen maximum corner.
  * @param distance Projection distance.
@@ -967,8 +958,8 @@ extern "C" void func_004CF930(LibMatrix44Value* output, const FieldVec4A* min, c
  * @param first_depth First depth-range coefficient.
  * @param second_depth Second depth-range coefficient.
  */
-extern "C" void func_004CFA30(LibMatrix44Value* output, const FieldVec4A* min, const FieldVec4A* max, float distance, float aspect, float x_offset,
-                              float y_offset, float first_depth, float second_depth)
+void LibMatrix44Value::func_004CFA30(const FieldVec4A* min, const FieldVec4A* max, float distance, float aspect, float x_offset, float y_offset,
+                                     float first_depth, float second_depth)
 {
     float two = 2.0f;
     float centre_x;
@@ -983,27 +974,26 @@ extern "C" void func_004CFA30(LibMatrix44Value* output, const FieldVec4A* min, c
     limit = min->y;
     centre_y = limit + (max->y - limit) / two;
     centre_x += width;
-    ((unsigned __int128*)output)[0] = 0;
-    ((unsigned __int128*)output)[1] = 0;
-    ((unsigned __int128*)output)[2] = 0;
-    ((unsigned __int128*)output)[3] = 0;
+    ((unsigned __int128*)this)[0] = 0;
+    ((unsigned __int128*)this)[1] = 0;
+    ((unsigned __int128*)this)[2] = 0;
+    ((unsigned __int128*)this)[3] = 0;
     limit = 4090.0f;
     float x = ee_abs(centre_x);
     x = limit - (x - 2048.0f);
     float y = ee_abs(centre_y);
     y = 4090.0f - (y - 2048.0f);
-    output->m[0][0] = x / 2.0f;
-    output->m[1][1] = y / 2.0f;
-    output->m[2][2] = (first_depth - second_depth) / 2.0f;
-    output->m[2][3] = (first_depth + second_depth) / 2.0f;
-    output->m[0][3] = x_offset;
-    output->m[1][3] = y_offset;
-    output->m[3][3] = 1.0f;
+    this->m[0][0] = x / 2.0f;
+    this->m[1][1] = y / 2.0f;
+    this->m[2][2] = (first_depth - second_depth) / 2.0f;
+    this->m[2][3] = (first_depth + second_depth) / 2.0f;
+    this->m[0][3] = x_offset;
+    this->m[1][3] = y_offset;
+    this->m[3][3] = 1.0f;
 }
 
 /**
  * @brief Compose a projection that exchanges depth and homogeneous coordinates with an inverse transform.
- * @param output Destination matrix.
  * @param input Orthonormal source transformation.
  * @param scale Projection scale, halved before division.
  * @param x_divisor Divisor for the horizontal scale.
@@ -1011,8 +1001,7 @@ extern "C" void func_004CFA30(LibMatrix44Value* output, const FieldVec4A* min, c
  * @param x_offset Horizontal projection offset.
  * @param y_offset Vertical projection offset.
  */
-extern "C" void func_004CFB20(LibMatrix44Value* output, const LibMatrix44Value& input, float scale, float x_divisor, float y_divisor,
-                            float x_offset, float y_offset)
+void LibMatrix44Value::func_004CFB20(const LibMatrix44Value& input, float scale, float x_divisor, float y_divisor, float x_offset, float y_offset)
 {
     LibMatrix44Value inverse = func_004CF0B0(input);
     LibMatrix44Value projection;
@@ -1033,12 +1022,11 @@ extern "C" void func_004CFB20(LibMatrix44Value* output, const LibMatrix44Value& 
     float half_scale = 0.5f * scale;
     projection.m[0][0] = half_scale / x_divisor;
     projection.m[1][1] = half_scale / y_divisor;
-    vu0_multiply_matrix(output, &projection, &inverse);
+    vu0_multiply_matrix(this, &projection, &inverse);
 }
 
 /**
  * @brief Compose a projection with third-column offsets with an inverse transform.
- * @param output Destination matrix.
  * @param input Orthonormal source transformation.
  * @param scale Projection scale, halved before division.
  * @param x_divisor Divisor for the horizontal scale.
@@ -1046,8 +1034,7 @@ extern "C" void func_004CFB20(LibMatrix44Value* output, const LibMatrix44Value& 
  * @param x_offset Horizontal projection offset.
  * @param y_offset Vertical projection offset.
  */
-extern "C" void func_004CFC50(LibMatrix44Value* output, const LibMatrix44Value& input, float scale, float x_divisor, float y_divisor,
-                            float x_offset, float y_offset)
+void LibMatrix44Value::func_004CFC50(const LibMatrix44Value& input, float scale, float x_divisor, float y_divisor, float x_offset, float y_offset)
 {
     LibMatrix44Value inverse = func_004CF0B0(input);
     LibMatrix44Value projection;
@@ -1064,12 +1051,11 @@ extern "C" void func_004CFC50(LibMatrix44Value* output, const LibMatrix44Value& 
     float half_scale = 0.5f * scale;
     projection.m[0][0] = half_scale / x_divisor;
     projection.m[1][1] = half_scale / y_divisor;
-    vu0_multiply_matrix(output, &projection, &inverse);
+    vu0_multiply_matrix(this, &projection, &inverse);
 }
 
 /**
  * @brief Build a perspective matrix with depth-range coefficients.
- * @param output Destination matrix.
  * @param x_scale Horizontal projection scale.
  * @param y_scale_factor Multiplier for the vertical projection scale.
  * @param x_offset Horizontal projection offset.
@@ -1079,67 +1065,65 @@ extern "C" void func_004CFC50(LibMatrix44Value* output, const LibMatrix44Value& 
  * @param near_plane Near clipping distance.
  * @param far_plane Far clipping distance.
  */
-extern "C" void func_004CFD80(LibMatrix44Value* output, float x_scale, float y_scale_factor, float x_offset, float y_offset,
-                            float first_depth, float second_depth, float near_plane, float far_plane)
+void LibMatrix44Value::func_004CFD80(float x_scale, float y_scale_factor, float x_offset, float y_offset, float first_depth, float second_depth,
+                                     float near_plane, float far_plane)
 {
-    ((unsigned __int128*)output)[0] = 0;
-    ((unsigned __int128*)output)[1] = 0;
-    ((unsigned __int128*)output)[2] = 0;
-    ((unsigned __int128*)output)[3] = 0;
-    output->m[0][0] = x_scale;
-    output->m[0][2] = x_offset;
-    output->m[1][1] = y_scale_factor * x_scale;
+    ((unsigned __int128*)this)[0] = 0;
+    ((unsigned __int128*)this)[1] = 0;
+    ((unsigned __int128*)this)[2] = 0;
+    ((unsigned __int128*)this)[3] = 0;
+    m[0][0] = x_scale;
+    m[0][2] = x_offset;
+    m[1][1] = y_scale_factor * x_scale;
     float span = far_plane - near_plane;
-    output->m[1][2] = y_offset;
-    output->m[2][2] = (first_depth * far_plane - second_depth * near_plane) / span;
-    output->m[2][3] = (far_plane * near_plane * (second_depth - first_depth)) / span;
-    output->m[3][2] = 1.0f;
+    m[1][2] = y_offset;
+    m[2][2] = (first_depth * far_plane - second_depth * near_plane) / span;
+    m[2][3] = (far_plane * near_plane * (second_depth - first_depth)) / span;
+    m[3][2] = 1.0f;
 }
 
 /**
  * @brief Set the upper 3x3 rotation from three angles.
- * @param output Matrix whose rotation is updated.
  * @param angles Three rotation angles in radians.
  */
-extern "C" void func_004CFDE0(LibMatrix44Value* output, const float* angles)
+void LibMatrix44Value::func_004CFDE0(const float* angles)
 {
-    float cosine_x = cosf_guess(angles[0]);
-    float sine_x = sinf_guess(angles[0]);
-    float cosine_y = cosf_guess(angles[1]);
-    float sine_y = sinf_guess(angles[1]);
-    float cosine_z = cosf_guess(angles[2]);
-    float sine_z = sinf_guess(angles[2]);
+    float cosine_x = cosf(angles[0]);
+    float sine_x = sinf(angles[0]);
+    float cosine_y = cosf(angles[1]);
+    float sine_y = sinf(angles[1]);
+    float cosine_z = cosf(angles[2]);
+    float sine_z = sinf(angles[2]);
     float sine_x_sine_y = sine_x * sine_y;
-    output->m[0][0] = cosine_y * cosine_z - sine_z * sine_x_sine_y;
-    output->m[1][0] = -cosine_x * sine_z;
+    m[0][0] = cosine_y * cosine_z - sine_z * sine_x_sine_y;
+    m[1][0] = -cosine_x * sine_z;
     float cosine_y_sine_x = cosine_y * sine_x;
-    output->m[2][0] = -sine_y * cosine_z - sine_z * cosine_y_sine_x;
-    output->m[0][1] = cosine_y * sine_z + cosine_z * sine_x_sine_y;
-    output->m[1][1] = cosine_x * cosine_z;
-    output->m[2][1] = -sine_y * sine_z + cosine_z * cosine_y_sine_x;
-    output->m[0][2] = cosine_x * sine_y;
-    output->m[1][2] = -sine_x;
-    output->m[2][2] = cosine_y * cosine_x;
+    m[2][0] = -sine_y * cosine_z - sine_z * cosine_y_sine_x;
+    m[0][1] = cosine_y * sine_z + cosine_z * sine_x_sine_y;
+    m[1][1] = cosine_x * cosine_z;
+    m[2][1] = -sine_y * sine_z + cosine_z * cosine_y_sine_x;
+    m[0][2] = cosine_x * sine_y;
+    m[1][2] = -sine_x;
+    m[2][2] = cosine_y * cosine_x;
 }
 
 /**
  * @brief Set the upper 3x3 rotation about the Y axis.
- * @param output Matrix whose rotation is updated.
  * @param angle Rotation angle in radians.
  */
-extern "C" void func_004CFEE0(LibMatrix44Value* output, float angle)
+void LibMatrix44Value::func_004CFEE0(float angle)
 {
-    float cosine = cosf_guess(angle);
-    float sine = sinf_guess(angle);
-    output->m[0][0] = cosine;
-    output->m[1][0] = 0.0f;
-    output->m[2][0] = -sine;
-    output->m[0][1] = 0.0f;
-    output->m[1][1] = 1.0f;
-    output->m[2][1] = 0.0f;
-    output->m[0][2] = sine;
-    output->m[1][2] = 0.0f;
-    output->m[2][2] = cosine;
+    float cosine = cosf(angle);
+    float sine = sinf(angle);
+    m[0][0] = cosine;
+    m[1][0] = 0.0f;
+    m[2][0] = -sine;
+    m[0][1] = 0.0f;
+    m[1][1] = 1.0f;
+    m[2][1] = 0.0f;
+    m[0][2] = sine;
+    m[1][2] = 0.0f;
+    m[2][2] = cosine;
 }
 
 /** @brief Set the matrix to the identity transformation. */
@@ -1159,7 +1143,7 @@ void LibMatrix44Value::set_identity()
  * @brief Clear all sixteen matrix components.
  * @param matrix Matrix to clear.
  */
-extern "C" void func_004CFF80(LibMatrix44Value* matrix)
+void lib_clear_matrix(LibMatrix44Value* matrix)
 {
     ((unsigned __int128*)matrix)[0] = 0;
     ((unsigned __int128*)matrix)[1] = 0;

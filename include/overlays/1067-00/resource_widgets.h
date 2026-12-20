@@ -4,126 +4,103 @@
 #include "types.h"
 #include "overlays/1067-00/buffer_slots.h"
 
-#ifdef __cplusplus
-class FieldClass15B200;
-struct ItemCreationOptionResourceDisplay;
+class FieldBevelPanel;
+struct FieldImageResourceWidget;
 class LibContainer;
-#else
-typedef struct FieldClass15B200 FieldClass15B200;
-typedef struct ItemCreationOptionResourceDisplay ItemCreationOptionResourceDisplay;
-typedef struct LibContainer LibContainer;
-#endif
-
-#ifdef __cplusplus
 
 /**
- * @brief Store two floats and mark the attached state updated when present.
- * @param object Owner of the optional state.
- * @param first First float to store.
- * @param second Second float to store.
+ * @brief Resize the panel's fill quad, if it has one, and mark it for redraw.
+ * @param object Panel to resize.
+ * @param width New fill width.
+ * @param height New fill height.
  */
-extern "C" void func_002D5260(FieldClass15B200* object, float first, float second);
+void set_bevel_panel_fill_size(FieldBevelPanel* object, float width, float height);
 
 /**
- * @brief Store the owner's bounds and flags, then create its colored child panel.
- * @param object Resource owner; nothing is created when it has no parent.
- * @param first Byte stored at offset 0x14.
- * @param second Byte stored at offset 0x15.
- * @param colors Four packed panel colors.
+ * @brief Store the panel's rectangle and edge levels, create its fill quad and, when bevelled, its four edges.
+ * @param object Panel; nothing is created without a container.
+ * @param light_level Grey level of the top and left edges.
+ * @param dark_level Grey level of the bottom and right edges.
+ * @param colors Four packed fill colours.
  * @param x Horizontal position.
  * @param y Vertical position.
  * @param width Panel width.
  * @param height Panel height.
- * @return One once the panel is set up, or zero without a parent.
+ * @return One once the panel is set up, or zero without a container.
  */
-extern "C" s32 func_002D5290(FieldClass15B200* object, u8 first, u8 second, const LibWidgetColors4C5590* colors,
+s32 create_coloured_panel(FieldBevelPanel* object, u8 light_level, u8 dark_level, const LibPanelColors* colors,
                              float x, float y, float width, float height);
-#endif
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 /**
- * @brief Replace non-null resource pointers and a nonzero index, then mark the display for refresh.
- * @param object Resource display to update.
- * @param allocation Allocation pointer, or null to retain the current pointer.
- * @param record Resource record, or null to retain the current record.
- * @param index Nonzero value whose low byte replaces the current resource index.
+ * @brief Replace the image, record and slot that are given, then flag the image as changed.
+ * @param object Image display to update.
+ * @param image Image allocation, or null to keep the current one.
+ * @param record Resource record, or null to keep the current one.
+ * @param slot Allocation slot, or zero to keep the current one.
  */
-void func_002D5CF0(ItemCreationOptionResourceDisplay* object, void* allocation, FieldResourceRecord* record, u32 index);
+void replace_image(FieldImageResourceWidget* object, void* image, FieldResourceRecord* record, u32 slot);
 
 /**
- * @brief Clear the known fields in this receiver's state.
- * @param object Receiver to reset.
- */
-void func_002D6410(ItemCreationOptionResourceDisplay* object);
-
-/**
- * @brief Set the resource record and its displayed position.
- * @param object Resource display to update.
+ * @brief Allocate the display's drawing storage and set its record and position.
+ * @param object Image display to update.
  * @param x Horizontal coordinate.
  * @param y Vertical coordinate.
  * @param record Resource record to display.
  * @return One on success, or zero when allocation fails.
  */
-s32 func_002D6440(ItemCreationOptionResourceDisplay* object, float x, float y, FieldResourceRecord* record);
-#ifdef __cplusplus
-}
-#endif
+s32 init_image_display(FieldImageResourceWidget* object, float x, float y, FieldResourceRecord* record);
 
-#ifdef __cplusplus
-
-/** Resource owner with MAIN vtable at 0x15B200. */
-class FieldClass15B200
+/** Filled panel with optional light and dark bevel edges; MAIN vtable at 0x15B200. */
+class FieldBevelPanel
 {
 public:
-    LibContainer* unk00;
-    float unk04;
-    float unk08;
-    float unk0c;
-    float unk10;
-    u8 unk14;
-    u8 unk15;
+    LibContainer* container;
+    float x;
+    float y;
+    float width;
+    float height;
+    u8 light_level;
+    u8 dark_level;
     u8 unk16[2];
-    LibWidgetColors4C5590 edge_colors;
-    u8 unk28;
+    LibPanelColors edge_colors;
+    u8 bevelled;
     u8 unk29[3];
-    float unk2c;
-    LibWidget* unk30;
+    float edge_alpha;
+    LibWidget* fill;
 
     /**
-     * @brief Initialize the resource owner.
-     * @param parent Associated owner.
-     * @param flag Initial resource flag.
+     * @brief Start the panel empty in a container.
+     * @param parent Container the panel draws in.
+     * @param with_bevel Nonzero to draw the bevel edges.
      */
-    FieldClass15B200(LibContainer* parent, u8 flag);
+    FieldBevelPanel(LibContainer* parent, u8 with_bevel);
 
-    virtual ~FieldClass15B200();
+    virtual ~FieldBevelPanel();
 };
 
-/** Field resource widget using resident table 0x15B240. */
-struct ItemCreationOptionResourceDisplay : public ItemCreationClass175110
+/** Widget that uploads an image resource's texture and palette and draws a frame of it; resident table 0x15B240. */
+struct FieldImageResourceWidget : public LibImageWidget
 {
     /** @brief Initialize the resource widget and clear its trailing state. */
-    ItemCreationOptionResourceDisplay()
+    FieldImageResourceWidget()
     {
         unk124 = 0;
         unk120 = 0;
         unk11c = 0;
         unk118 = 0;
-        func_002D6410();
+        clear_resources();
     }
 
     /**
-     * @brief Replace non-null resource pointers and a nonzero resource index, then request an update.
-     * @param allocation Allocation pointer, or null to keep the current pointer.
-     * @param record Resource record, or null to keep the current record.
-     * @param index Nonzero full word whose low byte replaces the resource index.
+     * @brief Replace the image, record and slot that are given, then flag the image as changed.
+     * @param image Image allocation, or null to keep the current one.
+     * @param record Resource record, or null to keep the current one.
+     * @param slot Allocation slot, or zero to keep the current one.
      */
-    void func_002D5CF0(void* allocation, FieldResourceRecord* record, u32 index);
+    void replace_image(void* image, FieldResourceRecord* record, u32 slot);
 
-    /** @brief Clear the resource pointers, indices and trailing update flags. */
-    void func_002D6410();
+    /** @brief Clear the image, record, slot and texture layout. */
+    void clear_resources();
 
     /**
      * @brief Allocate the resource drawing storage and set its record and position.
@@ -132,33 +109,27 @@ struct ItemCreationOptionResourceDisplay : public ItemCreationClass175110
      * @param record Resource record to display.
      * @return One on success, or zero if drawing-storage allocation fails.
      */
-    s32 func_002D6440(float x, float y, FieldResourceRecord* record);
+    s32 init_image_display(float x, float y, FieldResourceRecord* record);
 
-    virtual ~ItemCreationOptionResourceDisplay();
+    virtual ~FieldImageResourceWidget();
 
-    /** @brief Refresh the resource widget. */
-    virtual void func_00413D20();
+    /** @brief Mark the widget for redraw and refresh its base drawing state. */
+    virtual void update_widget();
 
-    /** @brief Draw the resource widget. */
+    /** @brief Upload the image's texture and palette, then draw the animation frame from them once. */
     virtual void draw();
 
-    void* unkcc;
-    u8 unkd0;
+    void* image_buffer;
+    u8 image_slot;
     u8 unkd1[0x37];
-    FieldResourceRecord* unk108;
-    u16 unk10c;
-    u16 unk10e;
-    u8 unk110;
-    u8 unk111;
-    u8 unk112;
-    u8 unk113;
-    u8 unk114;
+    FieldResourceRecord* resource_record;
+    LibImageFormat loaded_format;
+    u8 image_changed;
     u8 unk115[3];
     u32 unk118;
     u32 unk11c;
     u32 unk120;
     u32 unk124;
 };
-#endif
 
 #endif

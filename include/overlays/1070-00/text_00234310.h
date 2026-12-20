@@ -3,7 +3,6 @@
 
 #include "overlays/1070-00/text_00284BF0.h"
 
-
 /** Partial receiver for the observed conditional state update. */
 typedef struct FieldConditionalLinkA0
 {
@@ -74,18 +73,11 @@ typedef struct FieldConditionalVectorState
     s32 unka8;
 } FieldConditionalVectorState;
 
-#ifdef __cplusplus
-extern "C" {
-
-
-#endif
-
 /** Initialize the receiver and select state 6. */
 void* func_00239E90(void* object);
 
 /** Initialize the receiver and select state 5. */
 void* func_00239ED0(void* object);
-
 
 /**
  * @brief Call the shared no-argument helper at 0x004967C0.
@@ -108,7 +100,6 @@ void func_0023C5D0(void);
  * @return One after the update.
  */
 s32 func_00238F30(const void* object);
-
 
 /**
  * @brief Call the shared no-argument helper at 0x004EABF0.
@@ -524,9 +515,5 @@ void func_002343C0(void* object);
  * @param object Receiver containing the child pointer.
  */
 void func_002362D0(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

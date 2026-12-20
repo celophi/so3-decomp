@@ -4,10 +4,6 @@
 #include "types.h"
 #include "overlays/lib/render_buffer.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Append a transform receiver to the runtime display queue.
  * @param runtime Runtime manager.
@@ -33,8 +29,5 @@ s32 lib_load_resource_slot(FieldRuntime* runtime, void* data);
  * @param index Slot to release.
  */
 void lib_release_resource_slot(void* manager, s32 index);
-#ifdef __cplusplus
-}
-#endif
 
 #endif

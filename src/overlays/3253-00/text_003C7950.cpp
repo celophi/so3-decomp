@@ -1,11 +1,11 @@
 #include "include_asm.h"
 #include "overlays/3253-00/text_003C7950.h"
 
-extern "C" void func_4EABF0(void* object);
+void func_4EABF0(void* object);
 
-extern "C" void func_4D7EB0(void* object);
+void func_4D7EB0(void* object);
 
-extern "C" void func_123020(void* owner, void* object);
+void func_123020(void* owner, void* object);
 
 void func_003C7950(BattlePairedWords* object, u32 first, u32 second)
 {

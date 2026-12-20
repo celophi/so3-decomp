@@ -16,18 +16,18 @@ void __construct_array(void* array, void* constructor, void* destructor, u32 siz
 
 void __register_global_object(void* object, void* destructor, void* registration);
 
-void __ct__19LibClass173490EntryFv(void);
+void __ct__14LibVectorEntryFv(void);
 
 void __dt__15LibPacketBufferFv(void);
 
 void resident_packet_allocate(void* packet, s32 quadwords);
 
 extern char D_00173F68[];
-extern void* D_001B6544;
+extern void* g_default_grid_collider;
 extern float D_00508230[8];
 extern u8 D_00508250[];
 extern u8 D_0050A250[];
-extern float D_0050CAD0[4];
+extern float g_lib_negative_z_normal[4];
 extern float D_0050CC40[];
 extern float D_0050CC50[];
 extern float D_0050CC54[];
@@ -61,10 +61,10 @@ extern u8 D_0050CD50[];
 extern void* __vt__15LibPacketBuffer[];
 extern float D_0050CD80[4];
 
-/** @brief Point D_001B6544 at D_00173F68. */
+/** @brief Point g_default_grid_collider at D_00173F68. */
 void func_00507560(void)
 {
-    D_001B6544 = D_00173F68;
+    g_default_grid_collider = D_00173F68;
 }
 
 /** @brief Set both D_00508230 vectors to the origin with a w of 1e30. */
@@ -80,11 +80,11 @@ void func_00507570(void)
     D_00508230[7] = 1e30f;
 }
 
-/** @brief Construct the two 512-entry LibClass173490Entry pools. */
+/** @brief Construct the two 512-entry LibVectorEntry pools. */
 void func_005075C0(void)
 {
-    __construct_array(D_00508250, __ct__19LibClass173490EntryFv, 0, 0x10, 0x200);
-    __construct_array(D_0050A250, __ct__19LibClass173490EntryFv, 0, 0x10, 0x200);
+    __construct_array(D_00508250, __ct__14LibVectorEntryFv, 0, 0x10, 0x200);
+    __construct_array(D_0050A250, __ct__14LibVectorEntryFv, 0, 0x10, 0x200);
 }
 
 void func_00507620(void* object)
@@ -95,13 +95,13 @@ void func_00507630(void* object)
 {
 }
 
-/** @brief Set D_0050CAD0 to (0, 0, -1, 1). */
+/** @brief Set g_lib_negative_z_normal to (0, 0, -1, 1). */
 void func_00507640(void)
 {
-    D_0050CAD0[0] = 0.0f;
-    D_0050CAD0[1] = 0.0f;
-    D_0050CAD0[2] = -1.0f;
-    D_0050CAD0[3] = 1.0f;
+    g_lib_negative_z_normal[0] = 0.0f;
+    g_lib_negative_z_normal[1] = 0.0f;
+    g_lib_negative_z_normal[2] = -1.0f;
+    g_lib_negative_z_normal[3] = 1.0f;
 }
 
 void func_00507670(void* object)

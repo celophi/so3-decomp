@@ -29,14 +29,17 @@ struct LibImagePalette
     u32 colors[1];
 };
 
-/** Block of a FIS image that holds its size; the width and height are powers of two. */
+/**
+ * Block of a FIS image that holds its size and pixel format; the width and height are powers of two. The texture
+ * cache takes it as the request for a VRAM area, and code that makes its own VRAM areas fills one in.
+ */
 struct LibImageInfo
 {
     u16 width;
     u16 height;
-    u32 data_size;
+    s32 data_size;
     u32 pixel_offset;
-    u16 texture_code;
+    u16 psm;
     u8 width_log2;
     u8 height_log2;
 };

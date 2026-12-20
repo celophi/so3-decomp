@@ -149,9 +149,9 @@ void LibColorModel::update()
     {
         light_mask = source->light_mask;
         set_fog_enabled(source->fog_enabled);
-        unk59d_1 = source->unk59d_1;
-        unk59c = source->unk59c;
-        unk59d_0 = 1;
+        sets_alpha_bit = source->sets_alpha_bit;
+        dest_alpha_test = source->dest_alpha_test;
+        header_dirty = 1;
         copy_vector(&base_color_factor, &source->base_color_factor);
         copy_vector(&color_modulation, &source->color_modulation);
         copy_vector(&combined_color_factor, &source->combined_color_factor);
@@ -162,7 +162,7 @@ void LibColorModel::update()
 
     if (draw_flags & LIB_DRAW_FLAG_0020)
     {
-        if (func_004DA0F0(this) >= 0.5f)
+        if (func_004DA0F0() >= 0.5f)
         {
             draw_flags &= ~LIB_DRAW_FLAG_0040;
         }
@@ -206,9 +206,9 @@ void LibColorModel::copy_color_state(const LibColorModel* source)
 {
     light_mask = source->light_mask;
     set_fog_enabled(source->fog_enabled);
-    unk59d_1 = source->unk59d_1;
-    unk59c = source->unk59c;
-    unk59d_0 = 1;
+    sets_alpha_bit = source->sets_alpha_bit;
+    dest_alpha_test = source->dest_alpha_test;
+    header_dirty = 1;
     copy_vector(&base_color_factor, &source->base_color_factor);
     copy_vector(&color_modulation, &source->color_modulation);
     copy_vector(&combined_color_factor, &source->combined_color_factor);
@@ -245,10 +245,10 @@ LibColorModel::LibColorModel()
 {
     LibModelPacket* packet = reinterpret_cast<LibModelPacket*>(reinterpret_cast<u32>(&draw_packet) & 0x0FFFFFFF);
 
-    memset_guess(packet, 0, sizeof(LibModelPacket));
+    memset(packet, 0, sizeof(LibModelPacket));
     set_vector(reinterpret_cast<LibVector4*>(&packet->unk10), 255.0f, 255.0f, 255.0f, 255.0f);
     set_vector(reinterpret_cast<LibVector4*>(&packet->unke0), 1.0f, 1.0f, 1.0f, 1.0f);
-    unk65 = 0;
+    build_pass = 0;
     packet->unk00[0] = 0;
     packet->unk00[1] = 0;
     packet->unk00[2] = 0;
@@ -262,16 +262,16 @@ LibColorModel::LibColorModel()
     packet->unkf0 = 0;
     packet->test = *reinterpret_cast<u32*>(&g_display->buffers[0].environment.context1.test) & ~0xC000;
     packet->test_address = GS_REGISTER_TEST_1;
-    func_004CFF80(reinterpret_cast<LibMatrix44Value*>(&packet->unka0));
+    lib_clear_matrix(reinterpret_cast<LibMatrix44Value*>(&packet->unka0));
     set_vector(&base_color_factor, 1.0f, 1.0f, 1.0f, 1.0f);
     set_vector(&combined_color_factor, 1.0f, 1.0f, 1.0f, 1.0f);
     set_vector(&color_modulation, 1.0f, 1.0f, 1.0f, 1.0f);
-    unk59d_0 = 1;
+    header_dirty = 1;
     color_dirty = 1;
     fog_enabled = 0;
     light_mask = 0;
-    unk59c = 0;
-    unk59d_1 = D_001B6550;
+    dest_alpha_test = 0;
+    sets_alpha_bit = g_renderer_extra_enabled;
     original = 0;
     next_clone = 0;
 }
@@ -281,7 +281,7 @@ inline LibModelPacketMatrix::LibModelPacketMatrix()
 {
 }
 
-extern "C" LibImageRegistry* g_image_registry;
+extern LibImageRegistry* g_image_registry;
 
 /** @brief Let go of the textures of every image the resource holds. */
 void LibRenderResource::release_textures()
@@ -384,7 +384,7 @@ void LibRenderResource::release_textures()
  * @param second_key Second key of the image.
  * @return The record, or null when no resource holds the image.
  */
-extern "C" LibRenderDataRecord* func_00448910(u32 first_key, u32 second_key)
+LibRenderDataRecord* func_00448910(u32 first_key, u32 second_key)
 {
     LibRenderResource* resource;
 
@@ -430,7 +430,7 @@ extern "C" LibRenderDataRecord* func_00448910(u32 first_key, u32 second_key)
  * @param second_key Second key of the image (the layer for MLPS).
  * @return The image header for MLPS and LATF, otherwise the record holding the image, or null.
  */
-extern "C" void* func_00448A10(void* skip, u32 first_key, u32 second_key)
+void* func_00448A10(void* skip, u32 first_key, u32 second_key)
 {
     if (first_key == LIB_TEXTURE_TAG_MLPS)
     {

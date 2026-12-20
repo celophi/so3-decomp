@@ -1,6 +1,8 @@
 #include "include_asm.h"
 #include "overlays/1070-00/text_00223F90.h"
 #include "overlays/1070-00/text_00284BF0.h"
+#include "overlays/lib/tracks.h"
+#include "overlays/1067-00/object_lists.h"
 
 /** Partial callback interface with a method at offset 0x58. */
 class FieldCallbackDispatch58
@@ -49,23 +51,23 @@ public:
     virtual void callback(u32 first, u32 second);
 };
 
-extern "C" float D_001B66B4;
-extern "C" FieldContextRef* D_001B64B0;
-extern "C" void* D_001B6620;
+extern float D_001B66B4;
+extern FieldContextRef* D_001B64B0;
+extern void* D_001B6620;
 
-extern "C" void func_4D7EB0(void* object);
+void func_4D7EB0(void* object);
 
-extern "C" void func_4EAB40(void* object);
+void func_4EAB40(void* object);
 
-extern "C" s32 func_00209810(void* object);
+s32 func_00209810(void* object);
 
-extern "C" s32 func_00209860(void* object);
+s32 func_00209860(void* object);
 
-extern "C" void func_00248FD0(void* object, u32 value, u32 nextValue);
+void func_00248FD0(void* object, u32 value, u32 nextValue);
 
-extern "C" void func_0023BC00(void* object);
+void func_0023BC00(void* object);
 
-extern "C" void func_001FE900(void* object);
+void func_001FE900(void* object);
 
 /** Partial receiver with a word cursor at offset 0x540. */
 struct FieldWordCursor540
@@ -84,15 +86,15 @@ struct FieldSharedFlag230
     u8 bits3_7 : 5;
 };
 
-extern "C" void func_121E80(void* owner, void* object);
+void func_121E80(void* owner, void* object);
 
-extern "C" void func_002090B0(void* object);
+void func_002090B0(void* object);
 
-extern "C" u8 func_002CDB60(void* object);
+u8 func_002CDB60(void* object);
 
-extern "C" void func_4D9140(void* object);
+void func_4D9140(void* object);
 
-extern "C" u8 D_16ACE0[];
+extern u8 D_16ACE0[];
 
 /** Partial receiver exposing the secondary vtable pointer at offset 0x10. */
 struct FieldSecondaryVTable10
@@ -184,7 +186,6 @@ public:
 
     virtual void callback98();
 };
-
 
 struct FieldBitState204
 {
@@ -291,11 +292,67 @@ typedef struct FloatKeyScanOwner_text_00223F90_10
     s16 count20;
 } FloatKeyScanOwner_text_00223F90_10;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00224040);
+/** @brief Delete the key storage unless it is external, and clear the key pointer. */
+void LibFloatCurveTrackBase::free_keys()
+{
+    if (!state.external_keys)
+    {
+        delete[] key_array;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00224090);
+    key_array = 0;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00224120);
+/**
+ * @brief Adjust a scalar key by whole spans determined from the endpoint records.
+ * @param key Scalar key whose normalized span quotient must fit in a signed word.
+ * @return Key minus the computed number of endpoint spans, or the key for zero spans.
+ */
+float LibFloatCurveTrackBase::wrap_key(float key) const
+{
+    s32 last_index = state.key_count - 1;
+    LibFloatCurveTrackKey* entries = key_array;
+    LibFloatCurveTrackKey* last = entries + last_index;
+    float first = entries[0].key;
+    float span = last->key - first;
+    float quotient = (key - first) / span;
+    s32 periods;
+
+    if (quotient < 0.0f)
+    {
+        quotient -= 1.0f;
+    }
+
+    periods = quotient;
+
+    if (periods != 0)
+    {
+        return key - (float)periods * span;
+    }
+
+    return key;
+}
+
+/**
+ * @brief Find the value stored with the first exactly equal scalar key.
+ * @param key Scalar key to find.
+ * @return The first matching value, or zero when the key is absent.
+ */
+float LibFloatCurveTrackBase::find_key_value(float key)
+{
+    s32 index;
+
+    for (index = 0; index < state.key_count; index++)
+    {
+        if (key == key_array[index].key)
+        {
+            LibFloatCurveTrackKey* entry = key_array + index;
+            return entry->value;
+        }
+    }
+
+    return 0.0f;
+}
 
 float func_00224180(const FieldFloatValueSequence20* object)
 {
@@ -338,23 +395,285 @@ void func_00224220(FieldFloatSequenceState2C* object, s32 count, FieldFloatValue
     object->range1c = last->unk00 - object->entries[0].unk00;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00224270);
+/**
+ * @brief Read an indexed keyframe.
+ * @param index Keyframe index.
+ * @param key Receives the sort key.
+ * @param value Receives the value.
+ * @param first Receives the incoming tangent.
+ * @param second Receives the outgoing tangent.
+ * @return One when the index is within the capacity, otherwise zero.
+ */
+s32 LibFloatCurveTrack::read_key(s32 index, float* key, void* value, void* first, void* second) const
+{
+    if (!key_array)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00224330);
+    if (index >= state.key_capacity)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002243B0);
+    if (key)
+    {
+        *key = key_array[index].key;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002244D0);
+    if (value)
+    {
+        *static_cast<float*>(value) = key_array[index].value;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00224570);
+    if (first)
+    {
+        *static_cast<float*>(first) = key_array[index].in_tangent;
+    }
+
+    if (second)
+    {
+        *static_cast<float*>(second) = key_array[index].out_tangent;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Store a single entry in the cached entry.
+ * @param value Key value.
+ * @param in_tangent Tangent arriving at the key.
+ * @param out_tangent Tangent leaving the key.
+ * @param key Sort value.
+ */
+void LibFloatCurveTrack::set_single_curve_key(const float* value, const float* in_tangent, const float* out_tangent, float key)
+{
+    set_before_mode(LIB_TRACK_END_USE_PRE_START_KEY);
+    single_key.value = *value;
+    single_key.in_tangent = *in_tangent;
+    single_key.out_tangent = *out_tangent;
+    single_key.key = key;
+}
+
+/**
+ * @brief Insert three values and their key before an existing entry.
+ * @param index Nonnegative insertion index, less than the current entry count.
+ * @param key Key associated with the inserted entry.
+ * @param value Key value.
+ * @param in_tangent Tangent arriving at the key.
+ * @param out_tangent Tangent leaving the key.
+ * @return One if inserted, or zero if storage, index, or remaining capacity is invalid.
+ */
+s32 LibFloatCurveTrack::insert_curve_key(s32 index, float key, const float* value, const float* in_tangent, const float* out_tangent)
+{
+    s32 cursor;
+
+    if (!key_array)
+    {
+        return 0;
+    }
+
+    if (index >= state.key_count)
+    {
+        return 0;
+    }
+
+    if (state.key_count >= state.key_capacity)
+    {
+        return 0;
+    }
+
+    for (cursor = state.key_count; cursor > index; cursor--)
+    {
+        LibFloatCurveTrackKey* destination = &key_array[cursor];
+        LibFloatCurveTrackKey* source = &key_array[cursor - 1];
+        destination->key = source->key;
+        destination->value = source->value;
+        destination->in_tangent = source->in_tangent;
+        destination->out_tangent = source->out_tangent;
+    }
+
+    key_array[index].value = *value;
+    key_array[index].in_tangent = *in_tangent;
+    key_array[index].out_tangent = *out_tangent;
+    key_array[index].key = key;
+
+    if (index == state.key_count - 1)
+    {
+        state.span = key - key_array[0].key;
+    }
+
+    state.key_count++;
+    return 1;
+}
+
+/**
+ * @brief Replace an indexed three-value entry and update the span for the last entry.
+ * @param index Nonnegative entry index, checked against capacity.
+ * @param key Key associated with the entry.
+ * @param value Key value.
+ * @param in_tangent Tangent arriving at the key.
+ * @param out_tangent Tangent leaving the key.
+ * @return One if stored, or zero if storage is absent or the index is outside capacity.
+ */
+bool LibFloatCurveTrack::replace_curve_key(s32 index, float key, const float* value, const float* in_tangent, const float* out_tangent)
+{
+    if (!key_array)
+    {
+        return 0;
+    }
+
+    if (index >= state.key_capacity)
+    {
+        return 0;
+    }
+
+    key_array[index].value = *value;
+    key_array[index].in_tangent = *in_tangent;
+    key_array[index].out_tangent = *out_tangent;
+    key_array[index].key = key;
+
+    if (index == state.key_count - 1)
+    {
+        state.span = key - key_array[0].key;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Append three values and their key, updating the span and entry count.
+ * @param value Key value.
+ * @param in_tangent Tangent arriving at the key.
+ * @param out_tangent Tangent leaving the key.
+ * @param key Key associated with the new entry.
+ * @return One if appended, or zero if storage is absent or capacity is exhausted.
+ */
+bool LibFloatCurveTrack::append_curve_key(const float* value, const float* in_tangent, const float* out_tangent, float key)
+{
+    if (!key_array)
+    {
+        return 0;
+    }
+
+    if (state.key_count >= state.key_capacity)
+    {
+        return 0;
+    }
+
+    key_array[state.key_count].value = *value;
+    key_array[state.key_count].in_tangent = *in_tangent;
+    key_array[state.key_count].out_tangent = *out_tangent;
+    key_array[state.key_count].key = key;
+    state.span = key - key_array[0].key;
+    state.key_count++;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00224630);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00224A50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00224AA0);
+/**
+ * @brief Normalize a key across the cached span and store its signed period count.
+ * @param key Key whose period count is representable as a signed 32-bit integer.
+ * @return Normalized key, with odd-period reflection selected by the control fields.
+ */
+float LibFloatCurveTrackBase::update_cycle_count(float key)
+{
+    float first = key_array[0].key;
+    float quotient = (key - first) / state.span;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00224B80);
+    if (key < first)
+    {
+        quotient -= 1.0f;
+    }
+
+    state.cycle_count = quotient;
+
+    if (state.cycle_count)
+    {
+        float result = key - (float)state.cycle_count * state.span;
+
+        if ((state.before_mode == LIB_TRACK_END_PING_PONG && state.cycle_count < 0) || (state.after_mode == LIB_TRACK_END_PING_PONG && state.cycle_count > 0))
+        {
+            s32 last_index = state.key_count - 1;
+            LibFloatCurveTrackKey* last_entry = key_array + last_index;
+            float last = last_entry->key;
+
+            if (state.cycle_count & 1)
+            {
+                result = first + (last - result);
+            }
+        }
+
+        return result;
+    }
+
+    return key;
+}
+
+/**
+ * @brief Find the entries around a key, starting from the cached cursor.
+ * @param key Key to place.
+ * @param lower Receives the lower entry index.
+ * @param upper Receives the upper entry index.
+ * @return One when the active end mode extends the first or last segment, otherwise zero.
+ */
+u8 LibFloatCurveTrackBase::find_surrounding_keys(float key, s32* lower, s32* upper)
+{
+    s32 index;
+    s32 count;
+    s32 next;
+
+    if (state.extends_segment)
+    {
+        if (state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT && state.cycle_count < 0)
+        {
+            *lower = 0;
+            *upper = 1;
+            state.search_index = 0;
+            return 1;
+        }
+
+        if (state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT && state.cycle_count > 0)
+        {
+            *lower = state.key_count - 2;
+            *upper = state.key_count - 1;
+            state.search_index = state.key_count - 2;
+            return 1;
+        }
+    }
+
+    index = state.search_index;
+    count = state.key_count;
+
+    while (index > 0 && key < key_array[index].key)
+    {
+        index--;
+    }
+
+    index = clamp_low(index, 0);
+
+    while ((next = index + 1) < count && !(key < key_array[next].key))
+    {
+        index++;
+    }
+
+    if (index >= count - 1)
+    {
+        *lower = count - 2;
+        *upper = count - 1;
+    }
+    else
+    {
+        *lower = index;
+        *upper = index + 1;
+    }
+
+    state.search_index = index;
+    return 0;
+}
 
 /**
  * @brief Invoke the receiver's callback at vtable offset 0x64.
@@ -440,9 +759,9 @@ void func_002279E0(FieldWordByteState30* object, u32 value, u8 state)
     object->unk34 = state;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002279F0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __dt__27FieldResourceRequestHandlerFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00227AD0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __ct__27FieldResourceRequestHandlerFv);
 
 void func_00227BC0(void* object)
 {
@@ -460,7 +779,7 @@ void func_00228020(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00228030);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00228110);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __dt__24FieldKeyedResourceLoaderFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00228190);
 
@@ -474,7 +793,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002283
  * @brief Detach the receiver, then process it through the shared owner.
  * @param object Receiver to detach and process.
  */
-extern "C" void func_00228480(void* object)
+void func_00228480(void* object)
 {
     func_4D7EB0(object);
     func_121E80(D_001B6620, object);
@@ -520,7 +839,7 @@ s32 func_00228770(void* object)
     return 14;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00228780);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", update__16FieldClass152320Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00228850);
 
@@ -633,7 +952,7 @@ s32 func_0022D6C0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022D6D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022DAC0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __ct__22FieldPrecipitationCellFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022DB20);
 
@@ -662,7 +981,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022EF
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022F050);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022F0B0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __dt__21FieldScaledImageModelFv);
 
 s32 func_0022F140(void* object)
 {
@@ -691,7 +1010,7 @@ void* func_0022F170(const void* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022F190);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __dt__24FieldPrecipitationEffectFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022F270);
 
@@ -968,7 +1287,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002306
  * @param value Signed byte used to select the result path.
  * @return Negative one or the shared helper result.
  */
-extern "C" s32 func_00230790(void* object, s8 value)
+s32 func_00230790(void* object, s8 value)
 {
     if (value < 0)
     {
@@ -984,7 +1303,7 @@ extern "C" s32 func_00230790(void* object, s8 value)
  * @param value Signed byte used to select the result path.
  * @return Negative one or the shared helper result.
  */
-extern "C" s32 func_002307D0(void* object, s8 value)
+s32 func_002307D0(void* object, s8 value)
 {
     if (value < 0)
     {
@@ -1024,7 +1343,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002318
  * @brief Detach the receiver, then process it through the shared owner.
  * @param object Receiver to detach and process.
  */
-extern "C" void func_00231920(void* object)
+void func_00231920(void* object)
 {
     func_4D7EB0(object);
     func_121E80(D_001B6620, object);
@@ -1034,7 +1353,7 @@ extern "C" void func_00231920(void* object)
  * @brief Invoke the receiver's callback, then run its shared follow-up helper.
  * @param object Receiver used for both calls.
  */
-extern "C" void func_00231950(FieldCallbackDispatch98* object)
+void func_00231950(FieldCallbackDispatch98* object)
 {
     object->callback98();
     func_4EAB40(object);
@@ -1079,7 +1398,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002324
  * @param object Receiver whose word cursor is at offset 0x540.
  * @return One after updating the shared flag.
  */
-extern "C" s32 func_00232550(const FieldWordCursor540* object)
+s32 func_00232550(const FieldWordCursor540* object)
 {
     FieldSharedFlag230* flags = (FieldSharedFlag230*)D_001B64B0->context->unk14;
     flags->bit2 = (object->cursor[0] & 1) != 0;
@@ -1097,7 +1416,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002327
  * @param object Unused receiver retained by the callback signature.
  * @return One after refreshing both objects.
  */
-extern "C" s32 func_002328D0(void* object)
+s32 func_002328D0(void* object)
 {
     u8* state = (u8*)D_001B64B0->context->unk14;
     func_0023BC00(state + 0x240);

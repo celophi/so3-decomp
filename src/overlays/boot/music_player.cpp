@@ -67,7 +67,7 @@ void BootNeedleMeter::render()
 void BootNeedleMeter::build_packet(const void* matrix, void* context)
 {
     resident_packet_rewind(packet);
-    log10f_guess(1073741824.0f);
+    log10f(1073741824.0f);
 
     if (levels[0] > needles[0])
     {
@@ -214,7 +214,7 @@ void BootNeedleMeter::build_packet(const void* matrix, void* context)
     resident_packet_add_line(packet, right_tip_x, right_tip_y, right_tail_x, right_tail_y, 0xFFFFFF, 0x80A0FFA0);
     resident_packet_add_line(packet, left_tip_x, left_tip_y, left_tail_x, left_tail_y, 0xFFFFFF, 0x80FFD0D0);
     resident_packet_add_line(packet, peak_tip_x, peak_tip_y, peak_tail_x, peak_tail_y, 0xFFFFFF, 0x801010FF);
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Release the packet and destroy the transform. */
@@ -354,7 +354,7 @@ void BootFft::make_sine_table(s32 n, float* table)
     s32 n2 = n / 2;
     s32 n4 = n / 4;
     s32 n8 = n / 8;
-    float t = sinf_guess(PI / n);
+    float t = sinf(PI / n);
     float dc = 2.0f * t * t;
     float ds = sqrtf(dc * (2.0f - dc));
     float c;
@@ -932,7 +932,7 @@ void BootMusicPlayer::update()
             }
         }
 
-        sprintf_guess(number, g_track_number_format, track + 1);
+        sprintf(number, g_track_number_format, track + 1);
 
         if (number_text != 0)
         {
@@ -942,7 +942,7 @@ void BootMusicPlayer::update()
         lib_text_set_resource(name_text, g_boot_program.messages, g_music_track_sounds[track] + BOOT_MUSIC_TRACK_NAME_MESSAGE_OFFSET, 0);
         lib_text_set_resource(mode_text, g_boot_program.messages, play_mode + BOOT_MUSIC_PLAY_MODE_MESSAGE_BASE, 0);
 
-        if ((resident_sound_is_music_playing(g_sound, -1) != 0 && (g_sound->music_disabled ? 1 : g_sound->unk3bc) > 0) || next_track_delay > 0.0f)
+        if ((resident_sound_is_music_playing(g_sound, -1) != 0 && (g_sound->music_disabled ? 1 : g_sound->music_progress) > 0) || next_track_delay > 0.0f)
         {
             samples_played += (float)BOOT_MUSIC_SAMPLE_RATE * g_frame_ticks / BOOT_MUSIC_FRAME_RATE;
 
@@ -983,7 +983,7 @@ void BootMusicPlayer::update()
                         band_power += spectra[0].real[i] * spectra[0].real[i] + spectra[0].imag[i] * spectra[0].imag[i];
                     }
 
-                    meters[0]->levels[0] = 10.0f * log10f_guess(4.0f * band_power / 2.0f);
+                    meters[0]->levels[0] = 10.0f * log10f(4.0f * band_power / 2.0f);
                     band_power = 0.0f;
 
                     {
@@ -1007,7 +1007,7 @@ void BootMusicPlayer::update()
                         band_power += re * re + im * im;
                     }
 
-                    meters[1]->levels[0] = 10.0f * log10f_guess(4.0f * band_power / 17.0f);
+                    meters[1]->levels[0] = 10.0f * log10f(4.0f * band_power / 17.0f);
                     band_power = 0.0f;
 
                     for (s32 i = 22; i < 86; i++)
@@ -1015,7 +1015,7 @@ void BootMusicPlayer::update()
                         band_power += spectra[0].real[i] * spectra[0].real[i] + spectra[0].imag[i] * spectra[0].imag[i];
                     }
 
-                    meters[2]->levels[0] = 10.0f * log10f_guess(4.0f * band_power / 64.0f);
+                    meters[2]->levels[0] = 10.0f * log10f(4.0f * band_power / 64.0f);
                     band_power = 0.0f;
 
                     for (s32 i = 86; i < 170; i++)
@@ -1023,7 +1023,7 @@ void BootMusicPlayer::update()
                         band_power += spectra[0].real[i] * spectra[0].real[i] + spectra[0].imag[i] * spectra[0].imag[i];
                     }
 
-                    meters[3]->levels[0] = 10.0f * log10f_guess(4.0f * band_power / 84.0f);
+                    meters[3]->levels[0] = 10.0f * log10f(4.0f * band_power / 84.0f);
                     band_power = 0.0f;
 
                     for (s32 i = 170; i < 320; i++)
@@ -1031,7 +1031,7 @@ void BootMusicPlayer::update()
                         band_power += spectra[0].real[i] * spectra[0].real[i] + spectra[0].imag[i] * spectra[0].imag[i];
                     }
 
-                    meters[4]->levels[0] = 10.0f * log10f_guess(4.0f * band_power / 150.0f);
+                    meters[4]->levels[0] = 10.0f * log10f(4.0f * band_power / 150.0f);
                     band_power = 0.0f;
 
                     for (s32 i = 2; i < 4; i++)
@@ -1039,7 +1039,7 @@ void BootMusicPlayer::update()
                         band_power += spectra[1].real[i] * spectra[1].real[i] + spectra[1].imag[i] * spectra[1].imag[i];
                     }
 
-                    meters[0]->levels[1] = 10.0f * log10f_guess(4.0f * band_power / 2.0f);
+                    meters[0]->levels[1] = 10.0f * log10f(4.0f * band_power / 2.0f);
                     band_power = 0.0f;
 
                     {
@@ -1063,7 +1063,7 @@ void BootMusicPlayer::update()
                         band_power += re * re + im * im;
                     }
 
-                    meters[1]->levels[1] = 10.0f * log10f_guess(4.0f * band_power / 17.0f);
+                    meters[1]->levels[1] = 10.0f * log10f(4.0f * band_power / 17.0f);
                     band_power = 0.0f;
 
                     for (s32 i = 22; i < 86; i++)
@@ -1071,7 +1071,7 @@ void BootMusicPlayer::update()
                         band_power += spectra[1].real[i] * spectra[1].real[i] + spectra[1].imag[i] * spectra[1].imag[i];
                     }
 
-                    meters[2]->levels[1] = 10.0f * log10f_guess(4.0f * band_power / 64.0f);
+                    meters[2]->levels[1] = 10.0f * log10f(4.0f * band_power / 64.0f);
                     band_power = 0.0f;
 
                     for (s32 i = 86; i < 170; i++)
@@ -1079,7 +1079,7 @@ void BootMusicPlayer::update()
                         band_power += spectra[1].real[i] * spectra[1].real[i] + spectra[1].imag[i] * spectra[1].imag[i];
                     }
 
-                    meters[3]->levels[1] = 10.0f * log10f_guess(4.0f * band_power / 84.0f);
+                    meters[3]->levels[1] = 10.0f * log10f(4.0f * band_power / 84.0f);
                     band_power = 0.0f;
 
                     for (s32 i = 170; i < 320; i++)
@@ -1087,7 +1087,7 @@ void BootMusicPlayer::update()
                         band_power += spectra[1].real[i] * spectra[1].real[i] + spectra[1].imag[i] * spectra[1].imag[i];
                     }
 
-                    meters[4]->levels[1] = 10.0f * log10f_guess(4.0f * band_power / 150.0f);
+                    meters[4]->levels[1] = 10.0f * log10f(4.0f * band_power / 150.0f);
                 }
             }
         }
@@ -1394,7 +1394,7 @@ s32 BootMusicPlayer::get_default_list_kind()
 BootNeedleMeter::BootNeedleMeter()
 {
     set_type_id(0x4001);
-    unk65 = 1;
+    build_pass = 1;
     set_draw_flags(LIB_DRAW_FLAG_0400);
     packet = new (0) LibPacketBuffer(0x800);
     levels[0] = 0.0f;

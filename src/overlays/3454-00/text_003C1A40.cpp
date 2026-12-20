@@ -55,8 +55,6 @@ typedef struct IndexedRecordTableOwnertext_003C1A40
     IndexedRecordOwnertext_003C1A40 records[1];
 } IndexedRecordTableOwnertext_003C1A40;
 
-
-
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003C1A40", func_003C1A40);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003C1A40", func_003C1B60);
@@ -133,7 +131,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003C1A40", func_003C81
 
 void func_003C8240(void* object, s32 index, u32 value)
 {
-    IndexedRecordTableOwnertext_003C1A40* table = object;
+    IndexedRecordTableOwnertext_003C1A40* table = (IndexedRecordTableOwnertext_003C1A40*)object;
     IndexedRecordOwnertext_003C1A40* record = &table->records[index];
     record->flags24 |= 0x10;
     record->value14 = value;
@@ -141,7 +139,7 @@ void func_003C8240(void* object, s32 index, u32 value)
 
 void func_003C8270(void* object, s32 index, u32 value)
 {
-    IndexedRecordTableOwnertext_003C1A40* table = object;
+    IndexedRecordTableOwnertext_003C1A40* table = (IndexedRecordTableOwnertext_003C1A40*)object;
     IndexedRecordOwnertext_003C1A40* record = &table->records[index];
     record->flags24 |= 0x08;
     record->value10 = value;
@@ -149,7 +147,7 @@ void func_003C8270(void* object, s32 index, u32 value)
 
 void func_003C82A0(void* object, s32 index, u32 value)
 {
-    IndexedRecordTableOwnertext_003C1A40* table = object;
+    IndexedRecordTableOwnertext_003C1A40* table = (IndexedRecordTableOwnertext_003C1A40*)object;
     IndexedRecordOwnertext_003C1A40* record = &table->records[index];
     record->flags24 |= 0x04;
     record->value0C = value;
@@ -157,7 +155,7 @@ void func_003C82A0(void* object, s32 index, u32 value)
 
 void func_003C82D0(void* object, s32 index, u32 value)
 {
-    IndexedRecordTableOwnertext_003C1A40* table = object;
+    IndexedRecordTableOwnertext_003C1A40* table = (IndexedRecordTableOwnertext_003C1A40*)object;
     IndexedRecordOwnertext_003C1A40* record = &table->records[index];
     record->flags24 |= 0x02;
     record->value08 = value;
@@ -165,7 +163,7 @@ void func_003C82D0(void* object, s32 index, u32 value)
 
 void func_003C8300(void* object, s32 index, float first, float second)
 {
-    IndexedRecordTableOwnertext_003C1A40* table = object;
+    IndexedRecordTableOwnertext_003C1A40* table = (IndexedRecordTableOwnertext_003C1A40*)object;
     IndexedRecordOwnertext_003C1A40* record = &table->records[index];
     record->flags24 |= 0x01;
     record->first = first;
@@ -174,7 +172,7 @@ void func_003C8300(void* object, s32 index, float first, float second)
 
 void func_003C8330(void* object, s32 index)
 {
-    IndexedRecordTableOwnertext_003C1A40* table = object;
+    IndexedRecordTableOwnertext_003C1A40* table = (IndexedRecordTableOwnertext_003C1A40*)object;
     IndexedRecordOwnertext_003C1A40* record = &table->records[index];
     record->flags24 |= 0x20;
 }
@@ -443,7 +441,7 @@ s32 func_003CB380(void* object)
 /** Store 0x1 at receiver offset 0x528. */
 void func_003CB390(void* object)
 {
-    ConstantByteSetterOwnertext_003C1A40* receiver = object;
+    ConstantByteSetterOwnertext_003C1A40* receiver = (ConstantByteSetterOwnertext_003C1A40*)object;
     receiver->unk528 = 0x1;
 }
 
@@ -593,7 +591,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003C1A40", func_003CF7
 
 void func_003CFE40(void* object, u8* first, void* second)
 {
-    SourceByteStateSetterOwnertext_003C1A40* receiver = object;
+    SourceByteStateSetterOwnertext_003C1A40* receiver = (SourceByteStateSetterOwnertext_003C1A40*)object;
     receiver->unk48 = first;
     receiver->unk4C = second;
     receiver->unk50 = receiver->unk48[0] == 1;
@@ -601,7 +599,7 @@ void func_003CFE40(void* object, u8* first, void* second)
 
 void func_003CFE60(void* object, s32 enabled)
 {
-    TwoWordClearArgStateOwnertext_003C1A40* receiver = object;
+    TwoWordClearArgStateOwnertext_003C1A40* receiver = (TwoWordClearArgStateOwnertext_003C1A40*)object;
     receiver->unk48 = 0;
     receiver->unk4C = 0;
 
@@ -619,7 +617,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003C1A40", func_003CFE
 
 void func_003D0560(void* object, u8* first, void* second)
 {
-    SourceByteStateSetterOwnertext_003C1A40* receiver = object;
+    SourceByteStateSetterOwnertext_003C1A40* receiver = (SourceByteStateSetterOwnertext_003C1A40*)object;
     receiver->unk48 = first;
     receiver->unk4C = second;
     receiver->unk50 = receiver->unk48[0] == 1;
@@ -627,7 +625,7 @@ void func_003D0560(void* object, u8* first, void* second)
 
 void func_003D0580(void* object, s32 enabled)
 {
-    TwoWordClearArgStateOwnertext_003C1A40* receiver = object;
+    TwoWordClearArgStateOwnertext_003C1A40* receiver = (TwoWordClearArgStateOwnertext_003C1A40*)object;
     receiver->unk48 = 0;
     receiver->unk4C = 0;
 
@@ -645,7 +643,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003C1A40", func_003D05
 
 void func_003D0C80(void* object, u8* first, void* second)
 {
-    SourceByteStateSetterOwnertext_003C1A40* receiver = object;
+    SourceByteStateSetterOwnertext_003C1A40* receiver = (SourceByteStateSetterOwnertext_003C1A40*)object;
     receiver->unk48 = first;
     receiver->unk4C = second;
     receiver->unk50 = receiver->unk48[0] == 1;
@@ -653,7 +651,7 @@ void func_003D0C80(void* object, u8* first, void* second)
 
 void func_003D0CA0(void* object, s32 enabled)
 {
-    TwoWordClearArgStateOwnertext_003C1A40* receiver = object;
+    TwoWordClearArgStateOwnertext_003C1A40* receiver = (TwoWordClearArgStateOwnertext_003C1A40*)object;
     receiver->unk48 = 0;
     receiver->unk4C = 0;
 
@@ -671,7 +669,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_003C1A40", func_003D0C
 
 void func_003D1360(void* object, u8* first, void* second)
 {
-    SourceByteStateSetterOwnertext_003C1A40* receiver = object;
+    SourceByteStateSetterOwnertext_003C1A40* receiver = (SourceByteStateSetterOwnertext_003C1A40*)object;
     receiver->unk48 = first;
     receiver->unk4C = second;
     receiver->unk50 = receiver->unk48[0] == 1;
@@ -679,7 +677,7 @@ void func_003D1360(void* object, u8* first, void* second)
 
 void func_003D1380(void* object, s32 enabled)
 {
-    TwoWordClearArgStateOwnertext_003C1A40* receiver = object;
+    TwoWordClearArgStateOwnertext_003C1A40* receiver = (TwoWordClearArgStateOwnertext_003C1A40*)object;
     receiver->unk48 = 0;
     receiver->unk4C = 0;
 

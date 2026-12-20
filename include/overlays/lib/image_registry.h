@@ -10,7 +10,7 @@
 #include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/lib/render_buffer.h"
 
-#ifdef __cplusplus
+class LibRenderResource;
 
 /** Fixed-capacity table of the registered render resources, with vtable D_178B10 in main data. */
 class LibImageRegistry : public LibListObject
@@ -35,6 +35,19 @@ public:
     virtual void update();
 
     /**
+     * @brief Remove a resource from the registry, keeping the rest in order.
+     * @param resource Resource to remove; nothing happens when it isn't registered.
+     */
+    void func_004D0260(LibRenderResource* resource);
+
+    /**
+     * @brief Append a resource to the registry.
+     * @param resource Resource to add.
+     * @return One, or zero when the registry is full.
+     */
+    s32 func_004D02E0(LibRenderResource* resource);
+
+    /**
      * @brief Step the search cursor down to the next registered resource.
      * @return The resource at the cursor, or null once the cursor has passed the first one.
      */
@@ -48,6 +61,5 @@ public:
     s32 count;
     s32 cursor;
 };
-#endif
 
 #endif

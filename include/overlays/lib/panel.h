@@ -4,72 +4,62 @@
 #include "types.h"
 #include "main/decode.h"
 #include "overlays/lib/label_widgets.h"
+#include "overlays/lib/clip_region.h"
+#include "main/dma_queue.h"
 
-#ifdef __cplusplus
+class FieldGsPacket;
+class FieldPanelTransform;
 class LibContainer;
 struct LibPanel;
 struct N54Owner84_004BD360;
 struct ResidentResourceHeader;
-#else
-typedef struct LibContainer LibContainer;
-typedef struct LibPanel LibPanel;
-typedef struct N54Owner84_004BD360 N54Owner84_004BD360;
-typedef struct ResidentResourceHeader ResidentResourceHeader;
-#endif
 
 #define LIB_ENTRY_SHARED_FONT 0x25466887
 
-/** Four packed panel colors used by the resident panel API. */
-typedef struct LibWidgetColors4C5590
+/**
+ * The four corner colours of a window gradient, packed as 0xAABBGGRR; the settings keep the player's window colours as
+ * one.
+ */
+typedef struct LibPanelColors
 {
     u32 values[4];
-} LibWidgetColors4C5590;
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+} LibPanelColors;
 
 /**
- * @brief Unlink a widget from the container and clear its owner.
- * @param object Container receiver.
- * @param child Widget to detach.
- */
-void func_004C6120(LibContainer* object, LibWidget* child);
-
-/**
- * @brief Detach the widget from its associated object.
- * @param object Widget receiver.
+ * @brief Let go of the panel's transform, which then destroys itself.
+ * @param object Panel.
  */
 void lib_panel_detach(LibPanel* object);
 
 /**
- * @brief Allocate and initialize the panel transform, then set its third component.
- * @param object Panel widget.
- * @param z Third transform component.
- * @return One on successful setup, otherwise zero.
+ * @brief Give the panel a FieldPanelTransform at depth z and add it to the renderer's update list; a shown panel hands
+ *        its drawing over to the transform.
+ * @param object Panel.
+ * @param z Transform depth.
+ * @return One on success, otherwise zero.
  */
 s32 lib_panel_init_transform(LibPanel* object, float z);
 
 /**
- * @brief Configure the widget mode and rectangle.
- * @param object Widget receiver.
- * @param mode Widget mode.
- * @param x Origin x.
- * @param y Origin y.
- * @param width Rectangle width.
- * @param height Rectangle height.
- * @param extra Additional widget component.
- * @return Configuration status.
+ * @brief Allocate the panel's drawing storage and set its rectangle, fill and the window colors from the settings.
+ * @param object Panel.
+ * @param dim_fill Nonzero to dim the fill by the fill level instead of making it translucent.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ * @param width Panel width.
+ * @param height Panel height.
+ * @param fill_level Fill level out of 128.
+ * @return One on success, or zero if the storage cannot be allocated.
  */
-s32 lib_panel_init_rectangle(LibPanel* object, s32 mode, float x, float y, float width, float height, float extra);
+s32 lib_panel_init_rectangle(LibPanel* object, s32 dim_fill, float x, float y, float width, float height,
+                             float fill_level);
 
 /**
  * @brief Set the four packed panel colors.
  * @param object Panel widget.
  * @param colors Four packed colors.
  */
-void lib_panel_set_colors(LibPanel* object, const LibWidgetColors4C5590* colors);
-#ifdef __cplusplus
+void lib_panel_set_colors(LibPanel* object, const LibPanelColors* colors);
 
 /** Set the active byte and notify the embedded receiver. */
 void func_004C61F0(N54Owner84_004BD360* object);
@@ -82,11 +72,9 @@ void func_004C61F0(N54Owner84_004BD360* object);
  */
 s32 lib_load_shared_font(struct LibFontChunk* chunks, struct ResidentResourceHeader* source);
 
-}
-#endif
+void func_00461830(void* embedded, void* adjusted);
 
-extern "C" void func_00461830(void* embedded, void* adjusted);
-#ifdef __cplusplus
+struct LibWidget;
 
 /** 0xF0-byte container, with a list base and a secondary transform base. */
 class LibContainer : public LibListReceiver, public LibCallbackTransform
@@ -147,7 +135,7 @@ public:
      * @param second Second update flag.
      * @param third Third update flag.
      */
-    virtual void func_0044B100(bool first, bool second, bool third);
+    virtual void update_and_draw(bool first, bool second, bool third);
 
     /** @brief Prepare the container storage. */
     virtual void render();
@@ -159,45 +147,83 @@ public:
     virtual void on_packet_complete(u32 value);
 
     /** @brief Run the default container state hook. */
-    virtual void func_00412C40();
+    virtual void update_state();
 
-    LibStorageBlock0C unkD0;
+    /**
+     * @brief Unlink a widget from the container and clear its owner.
+     * @param child Widget to detach.
+     */
+    void detach_widget(LibWidget* child);
+
+    /**
+     * @brief Link a widget into the container after a position and record its owner.
+     * @param position Node the widget follows.
+     * @param child Widget to insert.
+     */
+    void insert_widget_after(void* position, LibWidget* child);
+
+    LibStorageBlock0C setup_storage;
     u8 unkDC[4];
-    float unkE0;
+    float alpha;
     u8 unkE4[0xC];
 };
 
-/** 0x90-byte widget, constructed inline over LibWidget. */
+/** LibPanel::transition_state: the steps of opening (grow the width, then the height, then fade in) and closing. */
+enum LibPanelTransition
+{
+    LIB_PANEL_IDLE = 0,
+    LIB_PANEL_OPEN = 1,
+    LIB_PANEL_GROW_WIDTH = 2,
+    LIB_PANEL_GROW_HEIGHT = 3,
+    LIB_PANEL_FINISH_FADE_IN = 4,
+    LIB_PANEL_CLOSE = 5,
+    LIB_PANEL_SHRINK_HEIGHT = 6,
+    LIB_PANEL_SHRINK_WIDTH = 7,
+    LIB_PANEL_FINISH_FADE_OUT = 8
+};
+
+/** LibPanel::fade: which way the panel's alpha moves each update. */
+enum LibPanelFade
+{
+    LIB_PANEL_FADE_NONE = 0,
+    LIB_PANEL_FADE_IN = 1,
+    LIB_PANEL_FADE_OUT = 2
+};
+
+/**
+ * Window frame widget: a four-corner gradient fill inside a textured border, which can grow open and shrink shut. A
+ * panel can hand its drawing over to a FieldPanelTransform.
+ */
 struct LibPanel : public LibWidget
 {
     /** @brief Initialize widget state and select kind 1. */
     LibPanel()
     {
-        unk50.unk0c = 0.0f;
-        unk50.unk08 = 0.0f;
-        unk50.unk04 = 0.0f;
-        unk50.unk00 = 0.0f;
-        unk38 = 1;
-        unk60 = 0;
+        transition_rect.height = 0.0f;
+        transition_rect.width = 0.0f;
+        transition_rect.y = 0.0f;
+        transition_rect.x = 0.0f;
+        kind = 1;
+        transform = 0;
     }
 
     /**
-     * @brief Initialize widget state and drawing dimensions.
-     * @param mode Drawing mode.
+     * @brief Create the panel and set its rectangle and fill.
+     * @param dim_fill Nonzero to dim the fill by the fill level instead of making it translucent.
      * @param x Horizontal position.
      * @param y Vertical position.
-     * @param width Drawing width.
-     * @param height Drawing height.
-     * @param extra Extra drawing coordinate.
+     * @param width Panel width.
+     * @param height Panel height.
+     * @param fill_level Fill level out of 128.
      */
-    LibPanel(s32 mode, float x, float y, float width, float height, float extra)
+    LibPanel(s32 dim_fill, float x, float y, float width, float height, float fill_level)
     {
-        unk50.unk0c = 0.0f;
-        unk50.unk08 = 0.0f;
-        unk50.unk04 = 0.0f;
-        unk50.unk00 = 0.0f;
-        unk38 = 1;
-        lib_panel_init_rectangle(this, mode, x, y, width, height, extra);
+        transition_rect.height = 0.0f;
+        transition_rect.width = 0.0f;
+        transition_rect.y = 0.0f;
+        transition_rect.x = 0.0f;
+        kind = 1;
+        lib_panel_init_rectangle(this, dim_fill, x, y, width, height, fill_level);
     }
 
     /** @brief Destroy the widget. */
@@ -207,26 +233,26 @@ struct LibPanel : public LibWidget
     }
 
     /** @brief Refresh the panel drawing state. */
-    virtual void func_00413D20();
+    virtual void update_widget();
 
     /** @brief Draw the panel. */
     virtual void draw();
 
-    LibStorageBlock0C unk40;
+    LibStorageBlock0C storage;
     u8 unk4c[4];
-    LibUiRect16 unk50;
-    void* unk60;
+    LibUiRect transition_rect;
+    FieldPanelTransform* transform;
     u32 colors[4];
     float centre_x;
     float centre_y;
     float step_width;
     float step_height;
-    float unk84;
+    float fill_level;
     u8 transition_state;
-    u8 unk89;
-    u8 unk8a;
-    u8 unk8b;
-    u8 unk8c;
+    u8 fade;
+    u8 dim_fill;
+    u8 depth_masked;
+    u8 draws_itself;
     u8 unk8d[3];
 
     /**
@@ -240,17 +266,65 @@ struct LibPanel : public LibWidget
     }
 };
 
-/** Arguments func_004C4B90 builds a panel's packet from. */
+/** A lib panel's transform: draws the panel's packet on VIF1 and destroys itself once the panel lets go. */
+class FieldPanelTransform : public LibTransformOwner, public DmaSubmission
+{
+public:
+    /** @brief Set up the transform with draw flag 0x400 and type 0x6FF9, with no packet and no panel. */
+    FieldPanelTransform();
+
+    /** @brief Free the packet buffer. */
+    virtual ~FieldPanelTransform();
+
+    /** @brief Destroy the transform once the panel has let go of it. */
+    virtual void update();
+
+    /** @brief Queue the object's DMA submission. */
+    virtual void render();
+
+    /** @brief Draw in bucket 2. */
+    virtual void set_default_draw_bucket();
+
+    virtual void build_packet(const void* matrix, void* context);
+
+    /**
+     * @brief Finish the object's packet.
+     * @param channel DMA channel; unused.
+     */
+    virtual void complete_dma(u32 channel);
+
+    /**
+     * @brief Send the packet to channel 1 (VIF1) in normal mode.
+     * @param channel DMA channel; unused.
+     */
+    virtual void submit_dma(u32 channel);
+
+    FieldGsPacket* packet;
+    u32 quadwords;
+    LibPanel* panel;
+    u8 draws_panel;
+    u8 unka1[0xF];
+};
+
+/**
+ * @brief Attach the panel and allocate the transform's packet.
+ * @param object Transform to set up.
+ * @param panel Owning panel.
+ * @return 1 when the packet was allocated, else 0.
+ */
+s32 attach_panel(FieldPanelTransform* object, LibPanel* panel);
+
+/** What a panel's drawing packet is built from. */
 struct LibPanelDrawArgs
 {
     const LibVector4* position;
-    const LibUiRect16* rect;
-    u32 address;
+    const LibUiRect* rect;
+    u32 depth;
     u32* colors;
     float alpha;
-    float unk84;
-    u8 unk8b;
-    u8 unk8a;
+    float fill_level;
+    u8 depth_masked;
+    u8 dim_fill;
 };
 
 /**
@@ -260,8 +334,7 @@ struct LibPanelDrawArgs
  * @param args What to draw.
  * @return The end of the packet.
  */
-extern "C" u8* func_004C4B90(LibPanel* panel, u8* packet, const LibPanelDrawArgs* args);
-#endif
+u8* lib_panel_write_packet(LibPanel* panel, u8* packet, const LibPanelDrawArgs* args);
 
 /**
  * @brief Read a container's alpha, which scales its widgets' alpha.
@@ -270,7 +343,7 @@ extern "C" u8* func_004C4B90(LibPanel* panel, u8* packet, const LibPanelDrawArgs
  */
 static inline float container_alpha(const LibContainer* container)
 {
-    return container->unkE0;
+    return container->alpha;
 }
 
 #endif

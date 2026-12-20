@@ -29,35 +29,29 @@
 #include "main/object_list.h"
 #include "overlays/lib/link_vu0.h"
 #include "overlays/lib/counted_list_inlines.h"
-
-extern "C" void func_004A1D10(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
-
-extern "C" void func_004A1E90(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
+#include "overlays/lib/lights.h"
 
 /**
  * @brief Step the live particles of a grid with 0x60-byte cells (colliders, trails, no color fade) into draw
  *        records.
- * @param object Grid.
  * @param capacity Draw records available.
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-extern "C" s32 func_0049B2D0(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+s32 LibGridEmitter::func_0049B2D0(s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
-    s32 index = object->index;
-    s32 columns = object->columns;
-    u64* words = object->active->bits;
+    s32 index = this->index;
+    s32 columns = this->columns;
+    u64* words = this->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word;
-    s32 cells = object->cell_count;
+    s32 cells = cell_count;
     active_word = words[word_index++];
-    float limit = object->unk30;
+    float limit = emission_value;
     vu0_set_emission_delta(g_frame_seconds);
-    bool trail = object->unk38 != 1.0f ? true : false;
+    bool trail = trail_spacing != 1.0f ? true : false;
 
     while (consumed < capacity && index < cells)
     {
@@ -76,7 +70,7 @@ extern "C" s32 func_0049B2D0(LibGridEmitter* object, s32 capacity, LibGridPartic
             continue;
         }
 
-        LibGridCell60View* cell = &static_cast<LibGridCell60View*>(object->cells)[index];
+        LibGridCell60View* cell = &static_cast<LibGridCell60View*>(this->cells)[index];
         void* position = &cell->position;
         vu0_particle_load_position(position);
         void* velocity = &cell->velocity;
@@ -93,18 +87,18 @@ extern "C" s32 func_0049B2D0(LibGridEmitter* object, s32 capacity, LibGridPartic
         output += columns;
         consumed += columns;
 
-        switch (object->unk4C)
+        switch (emission_kind)
         {
             case 1:
                 vu0_particle_store_motion(travel, position, velocity);
 
                 if (limit <= reinterpret_cast<float*>(travel)[3])
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1D10(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                        func_004A1D10((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
                     }
                 }
 
@@ -118,11 +112,11 @@ extern "C" s32 func_0049B2D0(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                 if (!(length.x < limit))
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1D10(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                        func_004A1D10((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
                     }
                 }
 
@@ -132,16 +126,16 @@ extern "C" s32 func_0049B2D0(LibGridEmitter* object, s32 capacity, LibGridPartic
             {
                 LibVector4 local;
 
-                vu0_particle_to_local(&object->unk60);
+                vu0_particle_to_local(&unk60);
                 vu0_particle_store_motion_local(travel, position, velocity, &local);
 
                 if (limit <= local.y)
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1D10(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                        func_004A1D10((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
                     }
                 }
 
@@ -150,13 +144,13 @@ extern "C" s32 func_0049B2D0(LibGridEmitter* object, s32 capacity, LibGridPartic
             case 6:
                 vu0_particle_store_motion(travel, position, velocity);
 
-                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, color, travel, limit))
+                if (g_grid_collider && g_grid_collider->collide(reinterpret_cast<const LibVector4*>(&unk60), position, color, travel, limit))
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1D10(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                        func_004A1D10((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
                     }
                 }
 
@@ -171,7 +165,7 @@ extern "C" s32 func_0049B2D0(LibGridEmitter* object, s32 capacity, LibGridPartic
             LibGridParticleOutput20* first = output - columns;
 
             vu0_particle_load_position(first);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -179,15 +173,15 @@ extern "C" s32 func_0049B2D0(LibGridEmitter* object, s32 capacity, LibGridPartic
             }
         }
 
-        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        if (secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
-            func_004A1E90(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+            func_004A1E90((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
 
         index++;
     }
 
-    object->index = index;
+    this->index = index;
     return consumed;
 }
 
@@ -204,46 +198,27 @@ typedef struct FourQuadwordCopySourceOwnertext_0049B820
     unsigned __int128 values150[4];
 } FourQuadwordCopySourceOwnertext_0049B820;
 
-extern "C" void func_004A1320(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
-
-extern "C" void func_004A14A0(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
-
-extern "C" void func_004A1670(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
-
-extern "C" void func_004A17F0(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
-
-extern "C" void func_004A19C0(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
-
-extern "C" void func_004A1B40(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
-
 /**
  * @brief Step the live particles of a grid with 0x90-byte cells (colliders, trails, no color fade) into draw
  *        records.
- * @param object Grid.
  * @param capacity Draw records available.
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-extern "C" s32 func_0049B820(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+s32 LibGridEmitter::func_0049B820(s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
-    s32 index = object->index;
-    s32 columns = object->columns;
-    u64* words = object->active->bits;
+    s32 index = this->index;
+    s32 columns = this->columns;
+    u64* words = this->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word;
-    s32 cells = object->cell_count;
+    s32 cells = cell_count;
     active_word = words[word_index++];
-    float limit = object->unk30;
+    float limit = emission_value;
     vu0_set_emission_delta(g_frame_seconds);
-    bool trail = object->unk38 != 1.0f ? true : false;
+    bool trail = trail_spacing != 1.0f ? true : false;
 
     while (consumed < capacity && index < cells)
     {
@@ -262,7 +237,7 @@ extern "C" s32 func_0049B820(LibGridEmitter* object, s32 capacity, LibGridPartic
             continue;
         }
 
-        LibGridCell90View* cell = &static_cast<LibGridCell90View*>(object->cells)[index];
+        LibGridCell90View* cell = &static_cast<LibGridCell90View*>(this->cells)[index];
         void* position = &cell->position;
         vu0_particle_load_position(position);
         void* velocity = &cell->velocity;
@@ -279,18 +254,18 @@ extern "C" s32 func_0049B820(LibGridEmitter* object, s32 capacity, LibGridPartic
         output += columns;
         consumed += columns;
 
-        switch (object->unk4C)
+        switch (emission_kind)
         {
             case 1:
                 vu0_particle_store_motion(travel, position, velocity);
 
                 if (limit <= reinterpret_cast<float*>(travel)[3])
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A19C0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                        func_004A19C0((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
                     }
                 }
 
@@ -304,11 +279,11 @@ extern "C" s32 func_0049B820(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                 if (!(length.x < limit))
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A19C0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                        func_004A19C0((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
                     }
                 }
 
@@ -318,16 +293,16 @@ extern "C" s32 func_0049B820(LibGridEmitter* object, s32 capacity, LibGridPartic
             {
                 LibVector4 local;
 
-                vu0_particle_to_local(&object->unk60);
+                vu0_particle_to_local(&unk60);
                 vu0_particle_store_motion_local(travel, position, velocity, &local);
 
                 if (limit <= local.y)
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A19C0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                        func_004A19C0((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
                     }
                 }
 
@@ -336,13 +311,13 @@ extern "C" s32 func_0049B820(LibGridEmitter* object, s32 capacity, LibGridPartic
             case 6:
                 vu0_particle_store_motion(travel, position, velocity);
 
-                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, color, travel, limit))
+                if (g_grid_collider && g_grid_collider->collide(reinterpret_cast<const LibVector4*>(&unk60), position, color, travel, limit))
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A19C0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                        func_004A19C0((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
                     }
                 }
 
@@ -357,7 +332,7 @@ extern "C" s32 func_0049B820(LibGridEmitter* object, s32 capacity, LibGridPartic
             LibGridParticleOutput20* first = output - columns;
 
             vu0_particle_load_position(first);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -365,38 +340,37 @@ extern "C" s32 func_0049B820(LibGridEmitter* object, s32 capacity, LibGridPartic
             }
         }
 
-        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        if (secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
-            func_004A1B40(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+            func_004A1B40((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
 
         index++;
     }
 
-    object->index = index;
+    this->index = index;
     return consumed;
 }
 
 /**
  * @brief Step the live particles of a grid with 0x80-byte cells (color fade, colliders, trails) into draw
  *        records.
- * @param object Grid.
  * @param capacity Draw records available.
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-extern "C" s32 func_0049BD70(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+s32 LibGridEmitter::func_0049BD70(s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
-    s32 index = object->index;
-    s32 columns = object->columns;
-    u64* words = object->active->bits;
+    s32 index = this->index;
+    s32 columns = this->columns;
+    u64* words = this->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word;
-    s32 cells = object->cell_count;
+    s32 cells = cell_count;
     active_word = words[word_index++];
-    float limit = object->unk30;
+    float limit = emission_value;
     vu0_set_emission_delta(g_frame_seconds);
     LibVector4 ceiling;
     ceiling.x = 255.0f;
@@ -405,7 +379,7 @@ extern "C" s32 func_0049BD70(LibGridEmitter* object, s32 capacity, LibGridPartic
     ceiling.w = 255.0f;
     vu0_clear_grid_vf30();
     vu0_load_grid_color_limit(&ceiling);
-    bool trail = object->unk38 != 1.0f ? true : false;
+    bool trail = trail_spacing != 1.0f ? true : false;
 
     while (consumed < capacity && index < cells)
     {
@@ -424,7 +398,7 @@ extern "C" s32 func_0049BD70(LibGridEmitter* object, s32 capacity, LibGridPartic
             continue;
         }
 
-        LibGridCell80View* cell = &static_cast<LibGridCell80View*>(object->cells)[index];
+        LibGridCell80View* cell = &static_cast<LibGridCell80View*>(this->cells)[index];
         void* position = &cell->position;
         vu0_particle_load_position(position);
         void* velocity = &cell->velocity;
@@ -443,18 +417,18 @@ extern "C" s32 func_0049BD70(LibGridEmitter* object, s32 capacity, LibGridPartic
         output += columns;
         consumed += columns;
 
-        switch (object->unk4C)
+        switch (emission_kind)
         {
             case 1:
                 vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
 
                 if (limit <= reinterpret_cast<float*>(travel)[3])
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1670(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1670((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -464,11 +438,11 @@ extern "C" s32 func_0049BD70(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                 if (reinterpret_cast<float*>(color)[3] < 1.0f)
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1670(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1670((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -482,11 +456,11 @@ extern "C" s32 func_0049BD70(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                 if (!(length.x < limit))
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1670(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1670((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -496,17 +470,17 @@ extern "C" s32 func_0049BD70(LibGridEmitter* object, s32 capacity, LibGridPartic
             {
                 LibVector4 local;
 
-                vu0_particle_to_local(&object->unk60);
+                vu0_particle_to_local(&unk60);
                 vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
                 vu0_particle_store_local(&local);
 
                 if (limit <= local.y)
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1670(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1670((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -515,13 +489,14 @@ extern "C" s32 func_0049BD70(LibGridEmitter* object, s32 capacity, LibGridPartic
             case 6:
                 vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
 
-                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, lib_grid_cell_color(cell), travel, limit))
+                if (g_grid_collider &&
+                    g_grid_collider->collide(reinterpret_cast<const LibVector4*>(&unk60), position, lib_grid_cell_color(cell), travel, limit))
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1670(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1670((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -536,7 +511,7 @@ extern "C" s32 func_0049BD70(LibGridEmitter* object, s32 capacity, LibGridPartic
             LibGridParticleOutput20* first = output - columns;
 
             vu0_particle_load_position(first);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -544,38 +519,37 @@ extern "C" s32 func_0049BD70(LibGridEmitter* object, s32 capacity, LibGridPartic
             }
         }
 
-        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        if (secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
-            func_004A17F0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+            func_004A17F0((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
 
         index++;
     }
 
-    object->index = index;
+    this->index = index;
     return consumed;
 }
 
 /**
  * @brief Step the live particles of a grid with 0xB0-byte cells (color fade, colliders, trails) into draw
  *        records.
- * @param object Grid.
  * @param capacity Draw records available.
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-extern "C" s32 func_0049C3E0(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+s32 LibGridEmitter::func_0049C3E0(s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
-    s32 index = object->index;
-    s32 columns = object->columns;
-    u64* words = object->active->bits;
+    s32 index = this->index;
+    s32 columns = this->columns;
+    u64* words = this->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word;
-    s32 cells = object->cell_count;
+    s32 cells = cell_count;
     active_word = words[word_index++];
-    float limit = object->unk30;
+    float limit = emission_value;
     vu0_set_emission_delta(g_frame_seconds);
     LibVector4 ceiling;
     ceiling.x = 255.0f;
@@ -584,7 +558,7 @@ extern "C" s32 func_0049C3E0(LibGridEmitter* object, s32 capacity, LibGridPartic
     ceiling.w = 255.0f;
     vu0_clear_grid_vf30();
     vu0_load_grid_color_limit(&ceiling);
-    bool trail = object->unk38 != 1.0f ? true : false;
+    bool trail = trail_spacing != 1.0f ? true : false;
 
     while (consumed < capacity && index < cells)
     {
@@ -603,7 +577,7 @@ extern "C" s32 func_0049C3E0(LibGridEmitter* object, s32 capacity, LibGridPartic
             continue;
         }
 
-        LibGridCellB0View* cell = &static_cast<LibGridCellB0View*>(object->cells)[index];
+        LibGridCellB0View* cell = &static_cast<LibGridCellB0View*>(this->cells)[index];
         void* position = &cell->position;
         vu0_particle_load_position(position);
         void* velocity = &cell->velocity;
@@ -622,18 +596,18 @@ extern "C" s32 func_0049C3E0(LibGridEmitter* object, s32 capacity, LibGridPartic
         output += columns;
         consumed += columns;
 
-        switch (object->unk4C)
+        switch (emission_kind)
         {
             case 1:
                 vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
 
                 if (limit <= reinterpret_cast<float*>(travel)[3])
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1320(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1320((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -643,11 +617,11 @@ extern "C" s32 func_0049C3E0(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                 if (reinterpret_cast<float*>(color)[3] < 1.0f)
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1320(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1320((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -661,11 +635,11 @@ extern "C" s32 func_0049C3E0(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                 if (!(length.x < limit))
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1320(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1320((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -675,17 +649,17 @@ extern "C" s32 func_0049C3E0(LibGridEmitter* object, s32 capacity, LibGridPartic
             {
                 LibVector4 local;
 
-                vu0_particle_to_local(&object->unk60);
+                vu0_particle_to_local(&unk60);
                 vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
                 vu0_particle_store_local(&local);
 
                 if (limit <= local.y)
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1320(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1320((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -694,13 +668,14 @@ extern "C" s32 func_0049C3E0(LibGridEmitter* object, s32 capacity, LibGridPartic
             case 6:
                 vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
 
-                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, lib_grid_cell_color(cell), travel, limit))
+                if (g_grid_collider &&
+                    g_grid_collider->collide(reinterpret_cast<const LibVector4*>(&unk60), position, lib_grid_cell_color(cell), travel, limit))
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1320(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1320((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -715,7 +690,7 @@ extern "C" s32 func_0049C3E0(LibGridEmitter* object, s32 capacity, LibGridPartic
             LibGridParticleOutput20* first = output - columns;
 
             vu0_particle_load_position(first);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -723,51 +698,38 @@ extern "C" s32 func_0049C3E0(LibGridEmitter* object, s32 capacity, LibGridPartic
             }
         }
 
-        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        if (secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
-            func_004A14A0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+            func_004A14A0((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
 
         index++;
     }
 
-    object->index = index;
+    this->index = index;
     return consumed;
 }
-
-extern "C" void func_004A0FD0(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
-
-extern "C" void func_004A1150(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
-
-extern "C" void func_004A0C80(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
-
-extern "C" void func_004A0E00(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
 
 /**
  * @brief Step the live particles of a grid with 0xF0-byte cells (swirl, color fade, colliders, trails) into
  *        draw records.
- * @param object Grid.
  * @param capacity Draw records available.
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-extern "C" s32 func_0049CA60(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+s32 LibGridEmitter::func_0049CA60(s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
-    s32 index = object->index;
-    s32 columns = object->columns;
-    u64* words = object->active->bits;
+    s32 index = this->index;
+    s32 columns = this->columns;
+    u64* words = this->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word;
     s32 cells;
     active_word = words[word_index++];
-    cells = object->cell_count;
-    float limit = object->unk30;
+    cells = cell_count;
+    float limit = emission_value;
     vu0_set_emission_delta(g_frame_seconds);
     LibVector4 ceiling;
     ceiling.x = 255.0f;
@@ -776,7 +738,7 @@ extern "C" s32 func_0049CA60(LibGridEmitter* object, s32 capacity, LibGridPartic
     ceiling.w = 255.0f;
     vu0_clear_grid_vf30();
     vu0_load_grid_color_limit(&ceiling);
-    bool trail = object->unk38 != 1.0f ? true : false;
+    bool trail = trail_spacing != 1.0f ? true : false;
 
     while (consumed < capacity && index < cells)
     {
@@ -795,7 +757,7 @@ extern "C" s32 func_0049CA60(LibGridEmitter* object, s32 capacity, LibGridPartic
             continue;
         }
 
-        LibGridCellF0View* cell = &static_cast<LibGridCellF0View*>(object->cells)[index];
+        LibGridCellF0View* cell = &static_cast<LibGridCellF0View*>(this->cells)[index];
         void* position = &cell->position;
         vu0_particle_load_position(position);
         LibGridVector4* angle = &cell->angle;
@@ -847,7 +809,7 @@ extern "C" s32 func_0049CA60(LibGridEmitter* object, s32 capacity, LibGridPartic
         output += columns;
         consumed += columns;
 
-        switch (object->unk4C)
+        switch (emission_kind)
         {
             case 1:
                 vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
@@ -855,11 +817,11 @@ extern "C" s32 func_0049CA60(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                 if (limit <= reinterpret_cast<float*>(travel)[3])
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A0FD0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A0FD0((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -870,11 +832,11 @@ extern "C" s32 func_0049CA60(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                 if (reinterpret_cast<float*>(color)[3] < 1.0f)
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A0FD0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A0FD0((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -889,11 +851,11 @@ extern "C" s32 func_0049CA60(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                 if (!(length.x < limit))
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A0FD0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A0FD0((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -905,17 +867,17 @@ extern "C" s32 func_0049CA60(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                 vu0_particle_store_radius_velocity(radius_velocity);
                 vu0_particle_store_angle_velocity(angle_velocity);
-                vu0_particle_to_local(&object->unk60);
+                vu0_particle_to_local(&unk60);
                 vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
                 vu0_particle_store_local(&local);
 
                 if (limit <= local.y)
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A0FD0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A0FD0((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -925,13 +887,14 @@ extern "C" s32 func_0049CA60(LibGridEmitter* object, s32 capacity, LibGridPartic
                 vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
                                                angle_velocity);
 
-                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, lib_grid_cell_color(cell), travel, limit))
+                if (g_grid_collider &&
+                    g_grid_collider->collide(reinterpret_cast<const LibVector4*>(&unk60), position, lib_grid_cell_color(cell), travel, limit))
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A0FD0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A0FD0((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -947,7 +910,7 @@ extern "C" s32 func_0049CA60(LibGridEmitter* object, s32 capacity, LibGridPartic
             LibGridParticleOutput20* first_point = output - columns;
 
             vu0_particle_load_position(first_point);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -955,39 +918,38 @@ extern "C" s32 func_0049CA60(LibGridEmitter* object, s32 capacity, LibGridPartic
             }
         }
 
-        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        if (secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
-            func_004A1150(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+            func_004A1150((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
 
         index++;
     }
 
-    object->index = index;
+    this->index = index;
     return consumed;
 }
 
 /**
  * @brief Step the live particles of a grid with 0x120-byte cells (swirl, color fade, colliders, trails) into
  *        draw records.
- * @param object Grid.
  * @param capacity Draw records available.
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-extern "C" s32 func_0049D260(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+s32 LibGridEmitter::func_0049D260(s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
-    s32 index = object->index;
-    s32 columns = object->columns;
-    u64* words = object->active->bits;
+    s32 index = this->index;
+    s32 columns = this->columns;
+    u64* words = this->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word;
     s32 cells;
     active_word = words[word_index++];
-    cells = object->cell_count;
-    float limit = object->unk30;
+    cells = cell_count;
+    float limit = emission_value;
     vu0_set_emission_delta(g_frame_seconds);
     LibVector4 ceiling;
     ceiling.x = 255.0f;
@@ -996,7 +958,7 @@ extern "C" s32 func_0049D260(LibGridEmitter* object, s32 capacity, LibGridPartic
     ceiling.w = 255.0f;
     vu0_clear_grid_vf30();
     vu0_load_grid_color_limit(&ceiling);
-    bool trail = object->unk38 != 1.0f ? true : false;
+    bool trail = trail_spacing != 1.0f ? true : false;
 
     while (consumed < capacity && index < cells)
     {
@@ -1015,7 +977,7 @@ extern "C" s32 func_0049D260(LibGridEmitter* object, s32 capacity, LibGridPartic
             continue;
         }
 
-        LibGridCell120View* cell = &static_cast<LibGridCell120View*>(object->cells)[index];
+        LibGridCell120View* cell = &static_cast<LibGridCell120View*>(this->cells)[index];
         void* position = &cell->position;
         vu0_particle_load_position(position);
         LibGridVector4* angle = &cell->angle;
@@ -1067,7 +1029,7 @@ extern "C" s32 func_0049D260(LibGridEmitter* object, s32 capacity, LibGridPartic
         output += columns;
         consumed += columns;
 
-        switch (object->unk4C)
+        switch (emission_kind)
         {
             case 1:
                 vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
@@ -1075,11 +1037,11 @@ extern "C" s32 func_0049D260(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                 if (limit <= reinterpret_cast<float*>(travel)[3])
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A0C80(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A0C80((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -1090,11 +1052,11 @@ extern "C" s32 func_0049D260(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                 if (reinterpret_cast<float*>(color)[3] < 1.0f)
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A0C80(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A0C80((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -1109,11 +1071,11 @@ extern "C" s32 func_0049D260(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                 if (!(length.x < limit))
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A0C80(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A0C80((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -1125,17 +1087,17 @@ extern "C" s32 func_0049D260(LibGridEmitter* object, s32 capacity, LibGridPartic
 
                 vu0_particle_store_radius_velocity(radius_velocity);
                 vu0_particle_store_angle_velocity(angle_velocity);
-                vu0_particle_to_local(&object->unk60);
+                vu0_particle_to_local(&unk60);
                 vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
                 vu0_particle_store_local(&local);
 
                 if (limit <= local.y)
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A0C80(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A0C80((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -1145,13 +1107,14 @@ extern "C" s32 func_0049D260(LibGridEmitter* object, s32 capacity, LibGridPartic
                 vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
                                                angle_velocity);
 
-                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, lib_grid_cell_color(cell), travel, limit))
+                if (g_grid_collider &&
+                    g_grid_collider->collide(reinterpret_cast<const LibVector4*>(&unk60), position, lib_grid_cell_color(cell), travel, limit))
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A0C80(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A0C80((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -1167,7 +1130,7 @@ extern "C" s32 func_0049D260(LibGridEmitter* object, s32 capacity, LibGridPartic
             LibGridParticleOutput20* first_point = output - columns;
 
             vu0_particle_load_position(first_point);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -1175,78 +1138,67 @@ extern "C" s32 func_0049D260(LibGridEmitter* object, s32 capacity, LibGridPartic
             }
         }
 
-        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        if (secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
-            func_004A0E00(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+            func_004A0E00((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
 
         index++;
     }
 
-    object->index = index;
+    this->index = index;
     return consumed;
 }
 
 /**
  * @brief Copy another grid's size, emission settings, frame data and the two words at 0xB0: the settings copy of
- *        LibClass175900 (vtable slot 0xB4, also inherited by LibClass175830).
- * @param object Grid to update.
+ *        LibKind4Particles80 (vtable slot 0xB4, also inherited by LibSceneKind4Particles80).
  * @param other Grid to copy.
  */
-extern "C" void func_0049DA60(LibGridEmitterB0* object, const LibGridEmitterB0* other)
+void LibGridEmitterB0::func_0049DA60(const LibGridEmitterB0* other)
 {
-    object->cell_count = other->cell_count;
-    object->columns = other->columns;
-    object->resize(object->cell_count, object->columns);
-    object->unk28 = other->unk28;
-    object->unk30 = other->unk30;
-    object->unk34 = other->unk34;
-    object->unk38 = other->unk38;
-    object->primary_emitter = other->primary_emitter;
-    object->unk4C = other->unk4C;
-    object->unk4D = other->unk4D;
-    object->primary_emission_flags = other->primary_emission_flags;
-    object->primary_emission_count = other->primary_emission_count;
-    object->secondary_emitter = other->secondary_emitter;
-    object->secondary_emission_flags = other->secondary_emission_flags;
-    object->secondary_emission_count = other->secondary_emission_count;
-    object->unk3C = other->unk3C;
-    object->frame_header = other->frame_header;
-    object->frame_records = other->frame_records;
-    object->unkb0 = other->unkb0;
-    object->unkb4 = other->unkb4;
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
+    lights = other->lights;
+    colliders = other->colliders;
 }
 
 /**
- * @brief Add up the force a grid's force field gives at a point.
- * @param force Force field.
- * @param point Point.
- * @param velocity Velocity at the point.
- * @param result Receives the force.
- */
-extern "C" void func_004348E0(void* force, const LibVector4* point, const LibVector4* velocity, LibVector4* result);
-
-/**
  * @brief Step the live particles of a grid with 0x80-byte cells (force field, colliders, trails) into draw records.
- * @param object Grid.
  * @param capacity Draw records available.
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-extern "C" s32 func_0049DB40(LibGridEmitterB0* object, s32 capacity, LibGridParticleOutput20* output)
+s32 LibGridEmitterB0::func_0049DB40(s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
-    s32 index = object->index;
-    s32 columns = object->columns;
-    u64* words = object->active->bits;
+    s32 index = this->index;
+    s32 columns = this->columns;
+    u64* words = this->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word;
     s32 cells;
     active_word = words[word_index++];
-    cells = object->cell_count;
-    float limit = object->unk30;
-    bool trail = object->unk38 != 1.0f ? true : false;
+    cells = cell_count;
+    float limit = emission_value;
+    bool trail = trail_spacing != 1.0f ? true : false;
     LibVector4 scratch;
     LibVector4 corrected;
 
@@ -1267,7 +1219,7 @@ extern "C" s32 func_0049DB40(LibGridEmitterB0* object, s32 capacity, LibGridPart
             continue;
         }
 
-        LibGridCell80View* cell = &static_cast<LibGridCell80View*>(object->cells)[index];
+        LibGridCell80View* cell = &static_cast<LibGridCell80View*>(this->cells)[index];
         void* position = &cell->position;
         vu0_particle_load_position(position);
         void* velocity = &cell->velocity;
@@ -1283,20 +1235,20 @@ extern "C" s32 func_0049DB40(LibGridEmitterB0* object, s32 capacity, LibGridPart
         void* color_acceleration = &cell->color_acceleration;
         vu0_particle_load_color_acceleration(color_acceleration);
 
-        if (object->unkb0 && static_cast<u8*>(object->unkb0)[0x20])
+        if (lights && lights->has_positional)
         {
-            func_004348E0(object->unkb0, (LibVector4*)position, (LibVector4*)velocity, &scratch);
+            lights->sum_lights((LibVector4*)position, (LibVector4*)velocity, &scratch);
             vu0_particle_load_force(&scratch);
         }
 
         vu0_particle_step_with_force(color_acceleration);
         vu0_particle_store_position(output);
 
-        if (object->unkb4)
+        if (colliders)
         {
             vu0_particle_store_velocity(velocity);
 
-            if (func_0043CBF0(static_cast<LibColliderList*>(object->unkb4), (LibVector4*)position, (LibVector4*)output,
+            if (lib_collide_moving_point(colliders, (LibVector4*)position, (LibVector4*)output,
                              (LibVector4*)velocity, &scratch, &corrected))
             {
                 vu0_particle_load_bounce(&scratch);
@@ -1310,18 +1262,18 @@ extern "C" s32 func_0049DB40(LibGridEmitterB0* object, s32 capacity, LibGridPart
         output += columns;
         consumed += columns;
 
-        switch (object->unk4C)
+        switch (emission_kind)
         {
             case 1:
                 vu0_particle_store_state(travel, position, velocity, acceleration, color, color_velocity);
 
                 if (limit <= reinterpret_cast<float*>(travel)[3])
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1670(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1670((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -1331,11 +1283,11 @@ extern "C" s32 func_0049DB40(LibGridEmitterB0* object, s32 capacity, LibGridPart
 
                 if (reinterpret_cast<float*>(color)[3] < 1.0f)
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1670(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1670((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -1349,11 +1301,11 @@ extern "C" s32 func_0049DB40(LibGridEmitterB0* object, s32 capacity, LibGridPart
 
                 if (!(length.x < limit))
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1670(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1670((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -1363,17 +1315,17 @@ extern "C" s32 func_0049DB40(LibGridEmitterB0* object, s32 capacity, LibGridPart
             {
                 LibVector4 local;
 
-                vu0_particle_to_local(&object->unk60);
+                vu0_particle_to_local(&unk60);
                 vu0_particle_store_state(travel, position, velocity, acceleration, color, color_velocity);
                 vu0_particle_store_local(&local);
 
                 if (limit <= local.y)
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1670(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1670((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -1382,13 +1334,13 @@ extern "C" s32 func_0049DB40(LibGridEmitterB0* object, s32 capacity, LibGridPart
             case 6:
                 vu0_particle_store_state(travel, position, velocity, acceleration, color, color_velocity);
 
-                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, &cell->color, travel, limit))
+                if (g_grid_collider && g_grid_collider->collide(reinterpret_cast<const LibVector4*>(&unk60), position, &cell->color, travel, limit))
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1670(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1670((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -1403,7 +1355,7 @@ extern "C" s32 func_0049DB40(LibGridEmitterB0* object, s32 capacity, LibGridPart
             LibGridParticleOutput20* first = output - columns;
 
             vu0_particle_load_position(first);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -1411,48 +1363,40 @@ extern "C" s32 func_0049DB40(LibGridEmitterB0* object, s32 capacity, LibGridPart
             }
         }
 
-        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        if (secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
-            func_004A17F0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+            func_004A17F0((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
 
         index++;
     }
 
-    object->index = index;
+    this->index = index;
     return consumed;
 }
 
 /**
- * @brief Update a grid's force from the transform it emits from.
- * @param force Force record; its vector is at 0x10.
- * @param source Transform.
- */
-extern "C" void func_004349D0(void* force, LibTransform* source);
-
-/**
  * @brief Start a grid's emission pass: reset its cursor, copy the source's transposed transform, update its colliders
  *        and force, and load the force, frame time and color limit into VU0.
- * @param object Grid.
  * @param source Transform the grid emits from.
  */
-extern "C" void func_0049E270(LibGridEmitterB0* object, LibTransform* source)
+void LibGridEmitterB0::func_0049E270(LibTransform* source)
 {
-    object->index = 0;
-    object->unk60.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
-    object->unk70.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
-    object->unk80.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
-    object->unk90.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
+    index = 0;
+    unk60.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
+    unk70.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
+    unk80.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
+    unk90.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
 
-    if (object->unkb4)
+    if (colliders)
     {
-        func_0043CCE0(static_cast<LibColliderList*>(object->unkb4), source);
+        colliders->run_against(source);
     }
 
-    if (object->unkb0)
+    if (lights)
     {
-        func_004349D0(object->unkb0, source);
-        vu0_load_grid_force(static_cast<u8*>(object->unkb0) + 0x10);
+        lights->transform_into(source);
+        vu0_load_grid_force(&lights->ambient);
     }
     else
     {
@@ -1470,54 +1414,52 @@ extern "C" void func_0049E270(LibGridEmitterB0* object, LibTransform* source)
 /**
  * @brief Copy another grid's size, emission settings, frame data and the two words at 0xB0: the settings copy of
  *        LibClass175760 (vtable slot 0xB4, also inherited by LibClass175690).
- * @param object Grid to update.
  * @param other Grid to copy.
  */
-extern "C" void func_0049E360(LibGridEmitterB0* object, const LibGridEmitterB0* other)
+void LibGridEmitterB0::func_0049E360(const LibGridEmitterB0* other)
 {
-    object->cell_count = other->cell_count;
-    object->columns = other->columns;
-    object->resize(object->cell_count, object->columns);
-    object->unk28 = other->unk28;
-    object->unk30 = other->unk30;
-    object->unk34 = other->unk34;
-    object->unk38 = other->unk38;
-    object->primary_emitter = other->primary_emitter;
-    object->unk4C = other->unk4C;
-    object->unk4D = other->unk4D;
-    object->primary_emission_flags = other->primary_emission_flags;
-    object->primary_emission_count = other->primary_emission_count;
-    object->secondary_emitter = other->secondary_emitter;
-    object->secondary_emission_flags = other->secondary_emission_flags;
-    object->secondary_emission_count = other->secondary_emission_count;
-    object->unk3C = other->unk3C;
-    object->frame_header = other->frame_header;
-    object->frame_records = other->frame_records;
-    object->unkb0 = other->unkb0;
-    object->unkb4 = other->unkb4;
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
+    lights = other->lights;
+    colliders = other->colliders;
 }
 
 /**
  * @brief Step the live particles of a grid with 0xB0-byte cells (force field, colliders, trails) into draw records.
- * @param object Grid.
  * @param capacity Draw records available.
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-extern "C" s32 func_0049E440(LibGridEmitterB0* object, s32 capacity, LibGridParticleOutput20* output)
+s32 LibGridEmitterB0::func_0049E440(s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
-    s32 index = object->index;
-    s32 columns = object->columns;
-    u64* words = object->active->bits;
+    s32 index = this->index;
+    s32 columns = this->columns;
+    u64* words = this->active->bits;
     u64 mask = (u64)1 << (index & 63);
     s32 word_index = index / 64;
     u64 active_word;
     s32 cells;
     active_word = words[word_index++];
-    cells = object->cell_count;
-    float limit = object->unk30;
-    bool trail = object->unk38 != 1.0f ? true : false;
+    cells = cell_count;
+    float limit = emission_value;
+    bool trail = trail_spacing != 1.0f ? true : false;
     LibVector4 scratch;
     LibVector4 corrected;
 
@@ -1538,7 +1480,7 @@ extern "C" s32 func_0049E440(LibGridEmitterB0* object, s32 capacity, LibGridPart
             continue;
         }
 
-        LibGridCellB0View* cell = &static_cast<LibGridCellB0View*>(object->cells)[index];
+        LibGridCellB0View* cell = &static_cast<LibGridCellB0View*>(this->cells)[index];
         void* position = &cell->position;
         vu0_particle_load_position(position);
         void* velocity = &cell->velocity;
@@ -1554,20 +1496,20 @@ extern "C" s32 func_0049E440(LibGridEmitterB0* object, s32 capacity, LibGridPart
         void* color_acceleration = &cell->color_acceleration;
         vu0_particle_load_color_acceleration(color_acceleration);
 
-        if (object->unkb0 && static_cast<u8*>(object->unkb0)[0x20])
+        if (lights && lights->has_positional)
         {
-            func_004348E0(object->unkb0, (LibVector4*)position, (LibVector4*)velocity, &scratch);
+            lights->sum_lights((LibVector4*)position, (LibVector4*)velocity, &scratch);
             vu0_particle_load_force(&scratch);
         }
 
         vu0_particle_step_with_force(color_acceleration);
         vu0_particle_store_position(output);
 
-        if (object->unkb4)
+        if (colliders)
         {
             vu0_particle_store_velocity(velocity);
 
-            if (func_0043CBF0(static_cast<LibColliderList*>(object->unkb4), (LibVector4*)position, (LibVector4*)output,
+            if (lib_collide_moving_point(colliders, (LibVector4*)position, (LibVector4*)output,
                              (LibVector4*)velocity, &scratch, &corrected))
             {
                 vu0_particle_load_bounce(&scratch);
@@ -1581,18 +1523,18 @@ extern "C" s32 func_0049E440(LibGridEmitterB0* object, s32 capacity, LibGridPart
         output += columns;
         consumed += columns;
 
-        switch (object->unk4C)
+        switch (emission_kind)
         {
             case 1:
                 vu0_particle_store_state(travel, position, velocity, acceleration, color, color_velocity);
 
                 if (limit <= reinterpret_cast<float*>(travel)[3])
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1320(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1320((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -1602,11 +1544,11 @@ extern "C" s32 func_0049E440(LibGridEmitterB0* object, s32 capacity, LibGridPart
 
                 if (reinterpret_cast<float*>(color)[3] < 1.0f)
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1320(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1320((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -1620,11 +1562,11 @@ extern "C" s32 func_0049E440(LibGridEmitterB0* object, s32 capacity, LibGridPart
 
                 if (!(length.x < limit))
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1320(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1320((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -1634,17 +1576,17 @@ extern "C" s32 func_0049E440(LibGridEmitterB0* object, s32 capacity, LibGridPart
             {
                 LibVector4 local;
 
-                vu0_particle_to_local(&object->unk60);
+                vu0_particle_to_local(&unk60);
                 vu0_particle_store_state(travel, position, velocity, acceleration, color, color_velocity);
                 vu0_particle_store_local(&local);
 
                 if (limit <= local.y)
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1320(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1320((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -1653,13 +1595,13 @@ extern "C" s32 func_0049E440(LibGridEmitterB0* object, s32 capacity, LibGridPart
             case 6:
                 vu0_particle_store_state(travel, position, velocity, acceleration, color, color_velocity);
 
-                if (D_001B6540 && D_001B6540->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, &cell->color, travel, limit))
+                if (g_grid_collider && g_grid_collider->collide(reinterpret_cast<const LibVector4*>(&unk60), position, &cell->color, travel, limit))
                 {
-                    object->active->clear_bit(index);
+                    this->active->clear_bit(index);
 
-                    if (object->primary_emitter)
+                    if (primary_emitter)
                     {
-                        func_004A1320(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                        func_004A1320((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
                     }
                 }
 
@@ -1674,7 +1616,7 @@ extern "C" s32 func_0049E440(LibGridEmitterB0* object, s32 capacity, LibGridPart
             LibGridParticleOutput20* first = output - columns;
 
             vu0_particle_load_position(first);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(trail_spacing);
 
             for (s32 i = 1; i < columns; i++)
             {
@@ -1682,41 +1624,40 @@ extern "C" s32 func_0049E440(LibGridEmitterB0* object, s32 capacity, LibGridPart
             }
         }
 
-        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        if (secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
-            func_004A14A0(object, (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+            func_004A14A0((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
 
         index++;
     }
 
-    object->index = index;
+    this->index = index;
     return consumed;
 }
 
 /**
  * @brief Start a grid's emission pass: reset its cursor, copy the source's transposed transform, update its colliders
  *        and force, and load the force, frame time and color limit into VU0.
- * @param object Grid.
  * @param source Transform the grid emits from.
  */
-extern "C" void func_0049EB80(LibGridEmitterB0* object, LibTransform* source)
+void LibGridEmitterB0::func_0049EB80(LibTransform* source)
 {
-    object->index = 0;
-    object->unk60.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
-    object->unk70.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
-    object->unk80.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
-    object->unk90.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
+    index = 0;
+    unk60.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
+    unk70.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
+    unk80.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
+    unk90.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
 
-    if (object->unkb4)
+    if (colliders)
     {
-        func_0043CCE0(static_cast<LibColliderList*>(object->unkb4), source);
+        colliders->run_against(source);
     }
 
-    if (object->unkb0)
+    if (lights)
     {
-        func_004349D0(object->unkb0, source);
-        vu0_load_grid_force(static_cast<u8*>(object->unkb0) + 0x10);
+        lights->transform_into(source);
+        vu0_load_grid_force(&lights->ambient);
     }
     else
     {
@@ -1735,77 +1676,70 @@ extern "C" void func_0049EB80(LibGridEmitterB0* object, LibTransform* source)
  * @brief Copy another grid's size, emission settings and storage settings.
  * @param source Grid to copy.
  */
-void LibClass177090::copy_settings(const LibClass173A40* source)
+void LibScriptedParticles140::copy_settings(const LibClass173A40* source)
 {
-    const LibClass177090* other = static_cast<const LibClass177090*>(source);
+    const LibScriptedParticles140* other = static_cast<const LibScriptedParticles140*>(source);
 
-    unk0c = other->unk0c;
-    unk10 = other->unk10;
-    resize(unk0c, unk10);
-    unk28 = other->unk28;
-    unk30 = other->unk30;
-    unk34 = other->unk34;
-    unk38 = other->unk38;
-    unk48 = other->unk48;
-    unk4c = other->unk4c;
-    unk4d = other->unk4d;
-    unk4e = other->unk4e;
-    unk4f = other->unk4f;
-    unk50 = other->unk50;
-    unk54 = other->unk54;
-    unk55 = other->unk55;
-    unk3c = other->unk3c;
-    unka0 = other->unka0;
-    unka4 = other->unka4;
-    unkb8 = other->unkb8;
-    unkbc = other->unkbc;
-    unkc0 = other->unkc0;
-    unkc4 = other->unkc4;
-    unkc8 = other->unkc8;
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
+    lights = other->lights;
+    colliders = other->colliders;
+    script_capacity = other->script_capacity;
+    script_length = other->script_length;
+    swirl = other->swirl;
     // TODO: The copy marks its own storage borrowed by storing the same pointers back. I think this was
     // an inline setter given unkb0 and unkb4, but every helper form I tried loads them in the other order.
-    u8* first = unkb0;
-    LibClass173490Entry* second = unkb4;
-    unkc9 = 1;
-    unkb0 = first;
-    unkb4 = second;
-    unkc4 = 0;
+    u8* first = script_opcodes;
+    LibVectorEntry* second = script_operands;
+    borrowed_script = 1;
+    script_opcodes = first;
+    script_operands = second;
+    script_length = 0;
 }
-
-extern "C" void func_004A08F0(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
-
-extern "C" void func_004A0A70(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale);
 
 /**
  * @brief Run each live particle's script and step it (force field, colliders, swirl, color jitter, trails) into
  *        draw records.
- * @param object Grid.
  * @param capacity Draw records available.
  * @param output Draw records; each live particle fills one row of the grid's columns.
  * @return Draw records used.
  */
-extern "C" s32 func_0049ED80(LibClass177090* object, s32 capacity, LibGridParticleOutput20* output)
+s32 LibScriptedParticles140::func_0049ED80(s32 capacity, LibGridParticleOutput20* output)
 {
     s32 consumed = 0;
     LibVector4 scratch;
     LibVector4 corrected;
-    s32 index = object->unk2c;
-    s32 columns = object->unk10;
-    u64* words = object->unk1c->bits;
-    u64 mask = (u64)1 << (index & 63);
-    s32 word_index = index / 64;
+    s32 cursor = index;
+    s32 column_count = columns;
+    u64* words = active->bits;
+    u64 mask = (u64)1 << (cursor & 63);
+    s32 word_index = cursor / 64;
     u64 active_word;
-    s32 cells;
+    s32 cell_limit;
     active_word = words[word_index++];
-    cells = object->unk0c;
-    float limit = object->unk30;
-    bool trail = object->unk38 != 0.0f ? true : false;
+    cell_limit = cell_count;
+    float limit = emission_value;
+    bool trail = trail_spacing != 0.0f ? true : false;
 
-    while (consumed < capacity && index < cells)
+    while (consumed < capacity && cursor < cell_limit)
     {
-        u64 active = active_word & mask;
+        u64 live = active_word & mask;
         mask <<= 1;
 
         if (mask == 0)
@@ -1814,9 +1748,9 @@ extern "C" s32 func_0049ED80(LibClass177090* object, s32 capacity, LibGridPartic
             active_word = words[word_index++];
         }
 
-        if (active == 0)
+        if (live == 0)
         {
-            index++;
+            cursor++;
             continue;
         }
 
@@ -1824,7 +1758,7 @@ extern "C" s32 func_0049ED80(LibClass177090* object, s32 capacity, LibGridPartic
         LibVector4 first;
         LibVector4 delta;
         u8 stop_on_hit = 0;
-        LibClass1741F8* element = &object->unk14[index];
+        LibGridCell140* element = &cells[cursor];
         LibGridParticleCell* cell = reinterpret_cast<LibGridParticleCell*>(element);
         void* acceleration = &cell->acceleration;
         void* position = &cell->position;
@@ -1843,9 +1777,9 @@ extern "C" s32 func_0049ED80(LibClass177090* object, s32 capacity, LibGridPartic
 
                 while (state == 0)
                 {
-                    LibClass173490Entry* arg = &object->unkb4[pc];
+                    LibVectorEntry* arg = &script_operands[pc];
 
-                    switch (object->unkb0[pc])
+                    switch (script_opcodes[pc])
                     {
                     case 1:
                         cell->velocity.packed = *(unsigned __int128*)arg;
@@ -1962,10 +1896,10 @@ extern "C" s32 func_0049ED80(LibClass177090* object, s32 capacity, LibGridPartic
                         cell->wait_value = arg->w;
                         break;
                     case 29:
-                        if (object->unk48)
+                        if (primary_emitter)
                         {
-                            object->unk4f = (s32)arg->w;
-                            func_004A08F0(reinterpret_cast<LibGridEmitter*>(object), (LibVector4*)position, (LibVector4*)velocity,
+                            primary_emission_count = (s32)arg->w;
+                            reinterpret_cast<LibGridEmitter*>(this)->func_004A08F0((LibVector4*)position, (LibVector4*)velocity,
                                           (LibVector4*)acceleration, (LibVector4*)color);
                         }
 
@@ -2065,7 +1999,7 @@ extern "C" s32 func_0049ED80(LibClass177090* object, s32 capacity, LibGridPartic
 
                     if (state == 2)
                     {
-                        object->unk1c->clear_bit(index);
+                        active->clear_bit(cursor);
                     }
                     else
                     {
@@ -2139,9 +2073,9 @@ extern "C" s32 func_0049ED80(LibClass177090* object, s32 capacity, LibGridPartic
                 case 7:
                 {
                     LibVector4 local;
-                    vu0_particle_point_through(position, object->unk60, &local);
+                    vu0_particle_point_through(position, transform_rows, &local);
 
-                    if (D_001B654C->height(&local, 0) <= local.y)
+                    if (g_particle_step_ground->height(&local, 0) <= local.y)
                     {
                         wait = 0;
                     }
@@ -2152,7 +2086,7 @@ extern "C" s32 func_0049ED80(LibClass177090* object, s32 capacity, LibGridPartic
                 case 8:
                 {
                     LibVector4 local;
-                    vu0_particle_point_through(position, object->unk60, &local);
+                    vu0_particle_point_through(position, transform_rows, &local);
 
                     if (!(local.y < cell->wait_value))
                     {
@@ -2163,7 +2097,8 @@ extern "C" s32 func_0049ED80(LibClass177090* object, s32 capacity, LibGridPartic
                     break;
                 }
                 case 9:
-                    if (D_001B6540 && D_001B6540->collide(object->unk60, reinterpret_cast<const LibVector4*>(position), lib_grid_particle_color(cell), travel, limit))
+                    if (g_grid_collider &&
+                        g_grid_collider->collide(transform_rows, reinterpret_cast<const LibVector4*>(position), lib_grid_particle_color(cell), travel, limit))
                     {
                         wait = 0;
                     }
@@ -2180,7 +2115,7 @@ extern "C" s32 func_0049ED80(LibClass177090* object, s32 capacity, LibGridPartic
             }
         }
 
-        if (object->unkc8)
+        if (swirl)
         {
             LibGridVector4* radius = &cell->radius;
             LibGridVector4* angle = &cell->angle;
@@ -2190,21 +2125,21 @@ extern "C" s32 func_0049ED80(LibClass177090* object, s32 capacity, LibGridPartic
             vu0_particle_load_radius_velocity(radius_velocity);
             LibGridVector4* angle_velocity = &cell->angle_velocity;
             vu0_particle_load_angle_velocity(angle_velocity);
-            LibGridVector4* swirl = &cell->swirl;
+            LibGridVector4* cell_swirl = &cell->swirl;
             vu0_particle_swirl_advance(&cell->velocity);
             vu0_particle_store_radius(radius);
             vu0_particle_store_angle(angle);
             lib_compute_sine_cosine_pair(angle->floats[0], &first);
             lib_compute_sine_cosine_pair(angle->floats[1], &second);
             float x = first.z * (radius->floats[0] * second.z);
-            delta.x = x - swirl->floats[0];
-            swirl->floats[0] = x;
+            delta.x = x - cell_swirl->floats[0];
+            cell_swirl->floats[0] = x;
             float y = radius->floats[1] * first.w;
-            delta.y = y - swirl->floats[1];
-            swirl->floats[1] = y;
+            delta.y = y - cell_swirl->floats[1];
+            cell_swirl->floats[1] = y;
             float z = first.z * (radius->floats[2] * second.w);
-            delta.z = z - swirl->floats[2];
-            swirl->floats[2] = z;
+            delta.z = z - cell_swirl->floats[2];
+            cell_swirl->floats[2] = z;
             vu0_particle_load_swirl_delta(&delta);
             vu0_particle_load_radius_velocity(radius_velocity);
             vu0_particle_load_radius_acceleration(&cell->radius_acceleration);
@@ -2242,7 +2177,7 @@ extern "C" s32 func_0049ED80(LibClass177090* object, s32 capacity, LibGridPartic
                 LibGridVector4* angles = &cell->unk120;
                 vu0_particle_load_spin_angles(angles);
                 vu0_particle_save_swirl_delta(&saved);
-                func_004CA090((FieldVec4A*)&rotation, angles->floats[0], angles->floats[1], angles->floats[2]);
+                lib_sine3((FieldVec4A*)&rotation, angles->floats[0], angles->floats[1], angles->floats[2]);
                 rotation.w = lib_sine_degree9(angles->floats[3]);
                 vu0_particle_load_swirl_delta(&saved);
                 vu0_particle_clear_script_force();
@@ -2271,20 +2206,20 @@ extern "C" s32 func_0049ED80(LibClass177090* object, s32 capacity, LibGridPartic
         void* color_acceleration = &cell->color_acceleration;
         vu0_particle_load_color_acceleration(color_acceleration);
 
-        if (object->unkb8 && static_cast<u8*>(object->unkb8)[0x20])
+        if (lights && lights->has_positional)
         {
-            func_004348E0(object->unkb8, (LibVector4*)position, (LibVector4*)velocity, &scratch);
+            lights->sum_lights((LibVector4*)position, (LibVector4*)velocity, &scratch);
             vu0_particle_load_script_force(&scratch);
         }
 
         vu0_particle_step_scripted(color_acceleration);
         vu0_particle_store_position(output);
 
-        if (object->unkbc)
+        if (colliders)
         {
             vu0_particle_store_velocity(velocity);
 
-            if (func_0043CBF0(static_cast<LibColliderList*>(object->unkbc), (LibVector4*)position, (LibVector4*)output,
+            if (lib_collide_moving_point(colliders, (LibVector4*)position, (LibVector4*)output,
                               (LibVector4*)velocity, &scratch, &corrected))
             {
                 if (stop_on_hit)
@@ -2310,55 +2245,54 @@ extern "C" s32 func_0049ED80(LibClass177090* object, s32 capacity, LibGridPartic
         if (trail)
         {
             vu0_particle_load_position(output);
-            vu0_particle_trail_start(object->unk38);
+            vu0_particle_trail_start(trail_spacing);
 
-            for (s32 i = 1; i < columns; i++)
+            for (s32 i = 1; i < column_count; i++)
             {
                 vu0_particle_trail_step(&output[i]);
             }
         }
 
-        if (object->unk50 && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        if (secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
         {
-            func_004A0A70(reinterpret_cast<LibGridEmitter*>(object), (LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+            reinterpret_cast<LibGridEmitter*>(this)->func_004A0A70((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
         }
 
-        output += columns;
-        consumed += columns;
-        index++;
+        output += column_count;
+        consumed += column_count;
+        cursor++;
     }
 
-    object->unk2c = index;
+    index = cursor;
     return consumed;
 }
 
 /**
  * @brief Start the grid's emission pass: reset its cursor, copy the source's transposed transform, update its
  *        colliders and force, and load the force, frame time and color limit into VU0.
- * @param object Grid.
  * @param source Transform the grid emits from.
  */
-extern "C" void func_004A02D0(LibClass177090* object, LibTransform* source)
+void LibScriptedParticles140::func_004A02D0(LibTransform* source)
 {
-    object->unk2c = 0;
-    *reinterpret_cast<unsigned __int128*>(&object->unk60[0]) =
+    index = 0;
+    *reinterpret_cast<unsigned __int128*>(&transform_rows[0]) =
         reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
-    *reinterpret_cast<unsigned __int128*>(&object->unk60[1]) =
+    *reinterpret_cast<unsigned __int128*>(&transform_rows[1]) =
         reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
-    *reinterpret_cast<unsigned __int128*>(&object->unk60[2]) =
+    *reinterpret_cast<unsigned __int128*>(&transform_rows[2]) =
         reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
-    *reinterpret_cast<unsigned __int128*>(&object->unk60[3]) =
+    *reinterpret_cast<unsigned __int128*>(&transform_rows[3]) =
         reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
 
-    if (object->unkbc)
+    if (colliders)
     {
-        func_0043CCE0(static_cast<LibColliderList*>(object->unkbc), source);
+        colliders->run_against(source);
     }
 
-    if (object->unkb8)
+    if (lights)
     {
-        func_004349D0(object->unkb8, source);
-        vu0_load_grid_force_vf18(static_cast<u8*>(object->unkb8) + 0x10);
+        lights->transform_into(source);
+        vu0_load_grid_force_vf18(&lights->ambient);
     }
     else
     {
@@ -2374,35 +2308,35 @@ extern "C" void func_004A02D0(LibClass177090* object, LibTransform* source)
 }
 
 /** @brief Free the storage unless it's borrowed, then destroy the grid. */
-LibClass177090::~LibClass177090()
+LibScriptedParticles140::~LibScriptedParticles140()
 {
-    if (!unkc9)
+    if (!borrowed_script)
     {
-        delete[] unkb0;
-        delete[] unkb4;
+        delete[] script_opcodes;
+        delete[] script_operands;
     }
 }
 
 /** @brief Start with no storage. */
-LibClass177090::LibClass177090()
+LibScriptedParticles140::LibScriptedParticles140()
 {
-    unkc8 = 0;
-    unkc9 = 0;
-    unkb8 = 0;
-    unkbc = 0;
-    unkb0 = 0;
-    unkb4 = 0;
+    swirl = 0;
+    borrowed_script = 0;
+    lights = 0;
+    colliders = 0;
+    script_opcodes = 0;
+    script_operands = 0;
 }
 
 /** @brief Start with no storage. */
-LibClass174120::LibClass174120()
+LibScriptedParticles::LibScriptedParticles()
 {
-    unkc8 = 0;
-    unkc9 = 0;
-    unkb8 = 0;
-    unkbc = 0;
-    unkb0 = 0;
-    unkb4 = 0;
+    swirl = 0;
+    borrowed_script = 0;
+    lights = 0;
+    colliders = 0;
+    script_opcodes = 0;
+    script_operands = 0;
 }
 
 /**
@@ -2413,24 +2347,24 @@ void LibClass176FC0::copy_settings(const LibClass173A40* source)
 {
     const LibClass176FC0* other = static_cast<const LibClass176FC0*>(source);
 
-    unk0c = other->unk0c;
-    unk10 = other->unk10;
-    resize(unk0c, unk10);
-    unk28 = other->unk28;
-    unk30 = other->unk30;
-    unk34 = other->unk34;
-    unk38 = other->unk38;
-    unk48 = other->unk48;
-    unk4c = other->unk4c;
-    unk4d = other->unk4d;
-    unk4e = other->unk4e;
-    unk4f = other->unk4f;
-    unk50 = other->unk50;
-    unk54 = other->unk54;
-    unk55 = other->unk55;
-    unk3c = other->unk3c;
-    unka0 = other->unka0;
-    unka4 = other->unka4;
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
 }
 
 void func_004A06B0(void* object, const void* source)
@@ -2448,11 +2382,11 @@ void func_004A06B0(void* object, const void* source)
  * @brief Copy another grid's size and resize this grid to match.
  * @param source Grid to copy.
  */
-void LibClass1771A0::copy_settings(const LibClass173A40* source)
+void LibGrid60::copy_settings(const LibClass173A40* source)
 {
-    unk0c = source->unk0c;
-    unk10 = source->unk10;
-    resize(unk0c, unk10);
+    cell_count = source->cell_count;
+    columns = source->columns;
+    resize(cell_count, columns);
 }
 
 /**
@@ -2461,20 +2395,20 @@ void LibClass1771A0::copy_settings(const LibClass173A40* source)
  */
 void LibClass177270::copy_settings(const LibClass173A40* source)
 {
-    unk0c = source->unk0c;
-    unk10 = source->unk10;
-    resize(unk0c, unk10);
+    cell_count = source->cell_count;
+    columns = source->columns;
+    resize(cell_count, columns);
 }
 
 /**
  * @brief Copy another grid's size and resize this grid to match.
  * @param source Grid to copy.
  */
-void LibClass177340::copy_settings(const LibClass173A40* source)
+void LibGrid90::copy_settings(const LibClass173A40* source)
 {
-    unk0c = source->unk0c;
-    unk10 = source->unk10;
-    resize(unk0c, unk10);
+    cell_count = source->cell_count;
+    columns = source->columns;
+    resize(cell_count, columns);
 }
 
 /**
@@ -2483,20 +2417,20 @@ void LibClass177340::copy_settings(const LibClass173A40* source)
  */
 void LibClass177410::copy_settings(const LibClass173A40* source)
 {
-    unk0c = source->unk0c;
-    unk10 = source->unk10;
-    resize(unk0c, unk10);
+    cell_count = source->cell_count;
+    columns = source->columns;
+    resize(cell_count, columns);
 }
 
 /**
  * @brief Copy another grid's size and resize this grid to match.
  * @param source Grid to copy.
  */
-void LibClass1774E0::copy_settings(const LibClass173A40* source)
+void LibGridB0::copy_settings(const LibClass173A40* source)
 {
-    unk0c = source->unk0c;
-    unk10 = source->unk10;
-    resize(unk0c, unk10);
+    cell_count = source->cell_count;
+    columns = source->columns;
+    resize(cell_count, columns);
 }
 
 /**
@@ -2505,20 +2439,20 @@ void LibClass1774E0::copy_settings(const LibClass173A40* source)
  */
 void LibClass1775B0::copy_settings(const LibClass173A40* source)
 {
-    unk0c = source->unk0c;
-    unk10 = source->unk10;
-    resize(unk0c, unk10);
+    cell_count = source->cell_count;
+    columns = source->columns;
+    resize(cell_count, columns);
 }
 
 /**
  * @brief Copy another grid's size and resize this grid to match.
  * @param source Grid to copy.
  */
-void LibClass177680::copy_settings(const LibClass173A40* source)
+void LibGrid120::copy_settings(const LibClass173A40* source)
 {
-    unk0c = source->unk0c;
-    unk10 = source->unk10;
-    resize(unk0c, unk10);
+    cell_count = source->cell_count;
+    columns = source->columns;
+    resize(cell_count, columns);
 }
 
 void func_004A08A0(void* object)
@@ -2541,7 +2475,7 @@ typedef struct MappedOwner004A08C0
     MappedEntry004A08C0* entries;
 } MappedOwner004A08C0;
 
-extern "C" void* func_004A08C0(const void* object, s32 index)
+void* func_004A08C0(const void* object, s32 index)
 {
     const MappedOwner004A08C0* owner = (const MappedOwner004A08C0*)object;
     MappedEntry004A08C0* item = &owner->entries[index];
@@ -2557,30 +2491,26 @@ extern "C" void* func_004A08C0(const void* object, s32 index)
 
 /**
  * @brief Emit entries through the grid's primary linked emitter.
- * @param grid Grid.
  * @param position Position transformed when the position flag is set.
  * @param first_offset First offset, transformed when its flag is set.
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-extern "C" void func_004A08F0(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale)
+void LibGridEmitter::func_004A08F0(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale)
 {
-    lib_grid_emit_primary(grid, position, first_offset, second_offset, color_scale);
+    lib_grid_emit_primary(this, position, first_offset, second_offset, color_scale);
 }
 
 /**
  * @brief Emit entries through the grid's secondary linked emitter, if it has one.
- * @param grid Grid.
  * @param position Position transformed when the position flag is set.
  * @param first_offset First offset, transformed when its flag is set; its fourth component receives the grid's unk3C.
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-extern "C" void func_004A0A70(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale)
+void LibGridEmitter::func_004A0A70(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale)
 {
-    lib_grid_emit_secondary(grid, position, first_offset, second_offset, color_scale);
+    lib_grid_emit_secondary(this, position, first_offset, second_offset, color_scale);
 }
 
 void func_004A0C40(void* object)
@@ -2603,200 +2533,176 @@ s32 func_004A0C70(void* object)
 
 /**
  * @brief Emit entries through the grid's primary linked emitter.
- * @param grid Grid.
  * @param position Position transformed when the position flag is set.
  * @param first_offset First offset, transformed when its flag is set.
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-extern "C" void func_004A0C80(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale)
+void LibGridEmitter::func_004A0C80(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale)
 {
-    lib_grid_emit_primary(grid, position, first_offset, second_offset, color_scale);
+    lib_grid_emit_primary(this, position, first_offset, second_offset, color_scale);
 }
 
 /**
  * @brief Emit entries through the grid's secondary linked emitter, if it has one.
- * @param grid Grid.
  * @param position Position transformed when the position flag is set.
  * @param first_offset First offset, transformed when its flag is set; its fourth component receives the grid's unk3C.
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-extern "C" void func_004A0E00(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale)
+void LibGridEmitter::func_004A0E00(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale)
 {
-    lib_grid_emit_secondary(grid, position, first_offset, second_offset, color_scale);
+    lib_grid_emit_secondary(this, position, first_offset, second_offset, color_scale);
 }
 
 /**
  * @brief Emit entries through the grid's primary linked emitter.
- * @param grid Grid.
  * @param position Position transformed when the position flag is set.
  * @param first_offset First offset, transformed when its flag is set.
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-extern "C" void func_004A0FD0(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale)
+void LibGridEmitter::func_004A0FD0(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale)
 {
-    lib_grid_emit_primary(grid, position, first_offset, second_offset, color_scale);
+    lib_grid_emit_primary(this, position, first_offset, second_offset, color_scale);
 }
 
 /**
  * @brief Emit entries through the grid's secondary linked emitter, if it has one.
- * @param grid Grid.
  * @param position Position transformed when the position flag is set.
  * @param first_offset First offset, transformed when its flag is set; its fourth component receives the grid's unk3C.
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-extern "C" void func_004A1150(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale)
+void LibGridEmitter::func_004A1150(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale)
 {
-    lib_grid_emit_secondary(grid, position, first_offset, second_offset, color_scale);
+    lib_grid_emit_secondary(this, position, first_offset, second_offset, color_scale);
 }
 
 /**
  * @brief Emit entries through the grid's primary linked emitter.
- * @param grid Grid.
  * @param position Position transformed when the position flag is set.
  * @param first_offset First offset, transformed when its flag is set.
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-extern "C" void func_004A1320(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale)
+void LibGridEmitter::func_004A1320(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale)
 {
-    lib_grid_emit_primary(grid, position, first_offset, second_offset, color_scale);
+    lib_grid_emit_primary(this, position, first_offset, second_offset, color_scale);
 }
 
 /**
  * @brief Emit entries through the grid's secondary linked emitter, if it has one.
- * @param grid Grid.
  * @param position Position transformed when the position flag is set.
  * @param first_offset First offset, transformed when its flag is set; its fourth component receives the grid's unk3C.
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-extern "C" void func_004A14A0(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale)
+void LibGridEmitter::func_004A14A0(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale)
 {
-    lib_grid_emit_secondary(grid, position, first_offset, second_offset, color_scale);
+    lib_grid_emit_secondary(this, position, first_offset, second_offset, color_scale);
 }
 
 /**
  * @brief Emit entries through the grid's primary linked emitter.
- * @param grid Grid.
  * @param position Position transformed when the position flag is set.
  * @param first_offset First offset, transformed when its flag is set.
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-extern "C" void func_004A1670(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale)
+void LibGridEmitter::func_004A1670(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale)
 {
-    lib_grid_emit_primary(grid, position, first_offset, second_offset, color_scale);
+    lib_grid_emit_primary(this, position, first_offset, second_offset, color_scale);
 }
 
 /**
  * @brief Emit entries through the grid's secondary linked emitter, if it has one.
- * @param grid Grid.
  * @param position Position transformed when the position flag is set.
  * @param first_offset First offset, transformed when its flag is set; its fourth component receives the grid's unk3C.
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-extern "C" void func_004A17F0(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale)
+void LibGridEmitter::func_004A17F0(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale)
 {
-    lib_grid_emit_secondary(grid, position, first_offset, second_offset, color_scale);
+    lib_grid_emit_secondary(this, position, first_offset, second_offset, color_scale);
 }
 
 /**
  * @brief Emit entries through the grid's primary linked emitter.
- * @param grid Grid.
  * @param position Position transformed when the position flag is set.
  * @param first_offset First offset, transformed when its flag is set.
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-extern "C" void func_004A19C0(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale)
+void LibGridEmitter::func_004A19C0(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale)
 {
-    lib_grid_emit_primary(grid, position, first_offset, second_offset, color_scale);
+    lib_grid_emit_primary(this, position, first_offset, second_offset, color_scale);
 }
 
 /**
  * @brief Emit entries through the grid's secondary linked emitter, if it has one.
- * @param grid Grid.
  * @param position Position transformed when the position flag is set.
  * @param first_offset First offset, transformed when its flag is set; its fourth component receives the grid's unk3C.
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-extern "C" void func_004A1B40(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale)
+void LibGridEmitter::func_004A1B40(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale)
 {
-    lib_grid_emit_secondary(grid, position, first_offset, second_offset, color_scale);
+    lib_grid_emit_secondary(this, position, first_offset, second_offset, color_scale);
 }
 
 /**
  * @brief Emit entries through the grid's primary linked emitter.
- * @param grid Grid.
  * @param position Position transformed when the position flag is set.
  * @param first_offset First offset, transformed when its flag is set.
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-extern "C" void func_004A1D10(LibGridEmitter* grid, const LibVector4* position, const LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale)
+void LibGridEmitter::func_004A1D10(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale)
 {
-    lib_grid_emit_primary(grid, position, first_offset, second_offset, color_scale);
+    lib_grid_emit_primary(this, position, first_offset, second_offset, color_scale);
 }
 
 /**
  * @brief Emit entries through the grid's secondary linked emitter, if it has one.
- * @param grid Grid.
  * @param position Position transformed when the position flag is set.
  * @param first_offset First offset, transformed when its flag is set; its fourth component receives the grid's unk3C.
  * @param second_offset Second offset, transformed when its flag is set.
  * @param color_scale Color multiplier used when its flag is set.
  */
-extern "C" void func_004A1E90(LibGridEmitter* grid, const LibVector4* position, LibVector4* first_offset,
-                              const LibVector4* second_offset, const LibVector4* color_scale)
+void LibGridEmitter::func_004A1E90(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset, const LibVector4* color_scale)
 {
-    lib_grid_emit_secondary(grid, position, first_offset, second_offset, color_scale);
+    lib_grid_emit_secondary(this, position, first_offset, second_offset, color_scale);
 }
 
 /** @brief Start with no storage. */
-LibClass174240::LibClass174240()
+LibGrid170::LibGrid170()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1c = 0;
-    unk20 = 0;
-    unk24 = 0;
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
 }
 
 /** @brief Start with no storage. */
-LibClass177750::LibClass177750()
+LibGrid140::LibGrid140()
 {
-    unk04 = 0;
-    unk14 = 0;
-    unk18 = 0;
-    unk1c = 0;
-    unk20 = 0;
-    unk24 = 0;
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
 }
 
 /** @brief Release the cells, the bit set and the secondary elements. */
-LibClass177750::~LibClass177750()
+LibGrid140::~LibGrid140()
 {
-    delete[] unk18;
-    delete unk1c;
-    delete[] unk24;
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
 }
 
 float func_004A2200(void* object)
@@ -2838,9 +2744,9 @@ float func_004A2260(void* object)
  * @brief Copy another grid's size and resize this grid to match.
  * @param source Grid to copy.
  */
-void LibClass177750::copy_settings(const LibClass173A40* source)
+void LibGrid140::copy_settings(const LibClass173A40* source)
 {
-    unk0c = source->unk0c;
-    unk10 = source->unk10;
-    resize(unk0c, unk10);
+    cell_count = source->cell_count;
+    columns = source->columns;
+    resize(cell_count, columns);
 }

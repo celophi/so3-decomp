@@ -4,454 +4,374 @@
 #include "types.h"
 #include "overlays/1067-00/field_object.h"
 #include "overlays/1067-00/arc_effect.h"
+#include "overlays/1067-00/named_actor.h"
 
-#ifdef __cplusplus
-class FieldClass15A6B0;
-class FieldClass15AAB0;
-struct FieldFloat48;
-struct FieldGrid20;
-struct FieldList;
-struct FieldMotion;
-struct FieldPair;
-struct FieldSelector;
-struct FieldState28;
-struct FieldTable14;
-struct FieldThing;
-struct FieldVec4A;
-#else
-typedef struct FieldClass15A6B0 FieldClass15A6B0;
-typedef struct FieldClass15AAB0 FieldClass15AAB0;
-typedef struct FieldFloat48 FieldFloat48;
-typedef struct FieldGrid20 FieldGrid20;
-typedef struct FieldList FieldList;
-typedef struct FieldMotion FieldMotion;
-typedef struct FieldPair FieldPair;
-typedef struct FieldSelector FieldSelector;
-typedef struct FieldState28 FieldState28;
-typedef struct FieldTable14 FieldTable14;
-typedef struct FieldThing FieldThing;
-typedef struct FieldVec4A FieldVec4A;
-#endif
+class FieldPieceFragment;
+class FieldBoardPiece;
+class FieldCharacterActor;
+class FieldVec4B;
 
 /** A 16-byte script-resource record with a signed key and opaque payload. */
-typedef struct FieldScriptRecord217590
+typedef struct FieldScriptRecord
 {
-    s32 unk00;
+    s32 key;
     u32 offset;
     u32 packet;
     u8 unk0c[4];
-} FieldScriptRecord217590;
+} FieldScriptRecord;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/**
- * @brief Find a record in the script resource's sentinel-terminated table.
- * @param object Script receiver containing the resource header.
- * @param key Record key to find, or -1 to return the first record.
- * @return Matching record, or null when the table is absent or the key is missing.
- */
-FieldScriptRecord217590* func_00217590(FieldScriptObject151D40* object, s32 key);
-
-/**
- * @brief Decrease a positive float by the current field time step.
- * @param object Receiver containing the float at offset 0x48.
- */
-void func_002C95B0(FieldFloat48* object);
-
-/**
- * @brief Set the motion selector, rate and flag.
- * @param object Motion state to update.
- * @param value Byte value to store.
- * @param index Selector, or -1 to reuse the current selector.
- * @param rate New rate.
- */
-void func_002C5640(FieldMotion* object, u8 value, s16 index, float rate);
-
-/**
- * @brief Start a motion when its flags permit it.
- * @param object Motion state to update.
- * @param value New word value.
- * @param mode New mode bit.
- * @param rate New rate.
- */
-void func_002C5A10(FieldMotion* object, s32 value, s32 mode, float rate);
-
-/**
- * @brief Mark matching linked-list nodes and clear the owner state.
- * @param object List owner to update.
- */
-void func_002C7780(FieldList* object);
-
-/**
- * @brief Return the fixed value 3.
- * @param object Receiver of the call.
- * @return The fixed value.
- */
-int func_002C9660(void* object);
-
-/**
- * @brief Clear the word at offset 0x28.
- * @param object State to update.
- */
-void func_002C9670(FieldState28* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C9680(void* object);
-
-/**
- * @brief Return the fixed float value 2500.0f.
- * @param object Receiver of the call.
- * @return The fixed float value.
- */
-float func_002C9690(void* object);
-
-/**
- * @brief Return the fixed value 1.
- * @param object Receiver of the call.
- * @return The fixed value.
- */
-int func_002C96B0(void* object);
-
-/**
- * @brief Store selection pointers and update the mode byte.
- * @param object Selector to update.
- * @param value Byte stream to select.
- * @param context Associated context.
- */
-void func_002CA150(FieldSelector* object, const u8* value, void* context);
-
-/**
- * @brief Return a null pointer.
- * @param object Receiver of the call.
- * @return Null.
- */
-void* func_002CA190(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA1A0(void* object);
-
-/**
- * @brief Return the fixed float value 100.0f.
- * @param object Receiver of the call.
- * @return The fixed float value.
- */
-float func_002CA1B0(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA1C0(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA1D0(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA1E0(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA1F0(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA200(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA210(void* object);
-
-/**
- * @brief Return the fixed value zero.
- * @param object Receiver of the call.
- * @return Zero.
- */
-int func_002CA220(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA230(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA240(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA250(void* object);
-
-/**
- * @brief Return the fixed value zero.
- * @param object Receiver of the call.
- * @return Zero.
- */
-int func_002CA260(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA270(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA280(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA290(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA2A0(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA2B0(void* object);
-
-/**
- * @brief Return the fixed value zero.
- * @param object Receiver of the call.
- * @return Zero.
- */
-int func_002CA2C0(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA2D0(void* object);
-
-/**
- * @brief Return the fixed value zero.
- * @param object Receiver of the call.
- * @return Zero.
- */
-int func_002CA2E0(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA2F0(void* object);
-
-/**
- * @brief Return zero as a float.
- * @param object Receiver of the call.
- * @return Zero.
- */
-float func_002CA300(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA310(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA320(void* object);
-
-/**
- * @brief Return the fixed value zero.
- * @param object Receiver of the call.
- * @return Zero.
- */
-int func_002CA330(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA340(void* object);
-
-/**
- * @brief Return the fixed value zero.
- * @param object Receiver of the call.
- * @return Zero.
- */
-int func_002CA350(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA360(void* object);
-
-/**
- * @brief Return zero as a float.
- * @param object Receiver of the call.
- * @return Zero.
- */
-float func_002CA370(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002CA380(void* object);
-
-/**
- * @brief Find the indexed 64-byte entry.
- * @param object Table owner.
- * @param index Entry index.
- * @return The entry address.
- */
-void* func_002CA3F0(FieldTable14* object, u32 index);
-
-/**
- * @brief Find a 64-byte grid entry.
- * @param object Grid owner.
- * @param column Column index.
- * @param row Row index.
- * @return The entry address.
- */
-void* func_002CA400(FieldGrid20* object, u32 column, u32 row);
-
-/**
- * @brief Read the word at offset 0x1C.
- * @param object Receiver to read.
- * @return The stored word.
- */
-u32 func_002CA420(const FieldWord1C* object);
-
-/**
- * @brief Read the word at offset 0xC.
- * @param object Receiver to read.
- * @return The stored word.
- */
-u32 func_002CA430(const FieldWord0C* object);
-
-/**
- * @brief Read the word at offset 0x10.
- * @param object Receiver to read.
- * @return The stored word.
- */
-u32 func_002CA440(const FieldWord10* object);
-
-/**
- * @brief Return the fixed value one.
- * @param object Receiver of the call.
- * @return One.
- */
-int func_002CA450(void* object);
-
-/**
- * @brief Test the word at offset 0x14.
- * @param object Receiver to test.
- * @return True when the word is nonzero.
- */
-bool func_002CA460(const FieldWord14* object);
-
-/**
- * @brief Return the float value one.
- * @param object Receiver of the call.
- * @return One as a float.
- */
-float func_002CABA0(void* object);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-
-/** Partial 0x40-byte grid element with vtable D_15AB58 in main data. */
-class FieldClass15AB58 : public FieldClass154E70
+/** 0x40-byte capture smoke particle, a grid element with vtable D_15AB58 in main data. */
+class FieldCaptureSmokeParticle : public FieldGridElement
 {
 public:
-    /** @brief Start with a 60.0 extent. */
-    FieldClass15AB58();
+    /** @brief Hold the cell for 60 ticks before it starts to fade. */
+    FieldCaptureSmokeParticle();
 
-    virtual ~FieldClass15AB58();
+    virtual ~FieldCaptureSmokeParticle();
 
-    u8 unk04[0x2C];
-    float unk30;
-    u8 unk34[0xC];
+    u8 unk04[0xC];
+    FieldVec4B position;
+    FieldVec4B colour;
+    float delay;
+    float speed;
+    float alpha;
+    u8 unk3c[4];
 };
 
-/** Partial grid of FieldClass15AB58 cells with vtable D_15AB70 in main data. */
-class FieldClass15AB70 : public FieldClass154D50
+/** Grid of FieldCaptureSmokeParticle capture smoke particles with vtable D_15AB70 in main data. */
+class FieldCaptureSmokeParticleArray : public FieldGrid
 {
 public:
     /** @brief Start with no storage. */
-    FieldClass15AB70();
+    FieldCaptureSmokeParticleArray();
 
     /** @brief Release the cells, the bit set and the secondary elements. */
-    virtual ~FieldClass15AB70();
+    virtual ~FieldCaptureSmokeParticleArray();
 
-    u8* unk14;
-    FieldClass15AB58* unk18;
-    FieldBitset154E80* unk1C;
-    u8* unk20;
-    FieldClass154E60* unk24;
+    /**
+     * @brief Address a cell.
+     * @param index Cell index.
+     * @return The cell.
+     */
+    void* row_at(u32 index);
+
+    /**
+     * @brief Address a cell's secondary element.
+     * @param row Cell index.
+     * @param column Element index, counted from the cell.
+     * @return The element.
+     */
+    void* cell_at(u32 row, u32 column);
+
+    /**
+     * @brief Get the live-cell bit set.
+     * @return The bit set.
+     */
+    FieldGridBitset* get_live_cells();
+
+    /**
+     * @brief Get the row count.
+     * @return Rows allocated.
+     */
+    s32 get_cell_count();
+
+    /**
+     * @brief Get the column count.
+     * @return Secondary elements per cell plus one.
+     */
+    s32 get_columns();
+
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 1.
+     */
+    u32 feature_mask();
+
+    /**
+     * @brief Report whether the cells are allocated.
+     * @return Nonzero once the cells exist.
+     */
+    s32 has_storage();
+
+    /**
+     * @brief Copy another grid's size and reallocate this grid to match.
+     * @param other Grid whose size is copied.
+     */
+    void copy_settings(const FieldCaptureSmokeParticleArray* other);
+
+    /**
+     * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+     * @param rows Cell count.
+     * @param columns Secondary elements per cell plus one.
+     */
+    void resize(s32 rows, s32 columns);
+
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always one.
+     */
+    float bounds_padding();
+
+    u8* cells;
+    FieldCaptureSmokeParticle* cell_storage;
+    FieldGridBitset* live_cells;
+    u8* sub_elements;
+    FieldGridSubElement* sub_element_storage;
 };
 
-/** Partial FieldClass15AB70 with vtable D_15A8D0 in main data. */
-class FieldClass15A8D0 : public FieldClass15AB70
+/** FieldCaptureSmokeParticleArray that walks its live cells with a cursor, with vtable D_15A8D0 in main data. */
+class FieldCaptureSmokeParticleBatch : public FieldCaptureSmokeParticleArray
 {
 public:
-    /** @brief Clear the iteration count. */
-    FieldClass15A8D0()
+    /** @brief Start the cursor at the first cell. */
+    FieldCaptureSmokeParticleBatch()
     {
-        unk28 = 0;
+        cursor = 0;
     }
 
-    virtual ~FieldClass15A8D0()
+    virtual ~FieldCaptureSmokeParticleBatch()
     {
     }
 
-    s32 unk28;
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 3.
+     */
+    u32 feature_mask();
+
+    /** @brief Start the next batch at the first row. */
+    void reset_cursor();
+
+    /** @brief Do nothing in place of writing the batch's second stream. */
+    void skip_second_stream();
+
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return The padding.
+     */
+    float bounds_padding();
+
+    /**
+     * @brief Report whether the cells changed since the last pass.
+     * @return Always one.
+     */
+    s32 cells_changed();
+
+    /**
+     * @brief Report the value handed back with a claimed cell.
+     * @return Always zero.
+     */
+    s32 cell_value();
+
+    /** @brief Do nothing when an image model finishes a draw pass. */
+    void finish_pass();
+
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always 100.
+     */
+    float batch_bounds_padding();
+
+    /**
+     * @brief Take a frame header and records without keeping them.
+     * @param header Frame header supplied by the caller.
+     * @param records Frame records supplied by the caller.
+     */
+    void ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
+
+    /** @brief Do nothing when the image model clears its image. */
+    void on_image_cleared();
+
+    /**
+     * @brief Ignore a request to step a secondary row out from its cell.
+     * @param cell Cell; unused.
+     * @param row First secondary element; unused.
+     * @param index Size flag; unused.
+     * @param position_step Position step; unused.
+     * @param angle_pair Starting angles; unused.
+     * @param axis_radii Axis radii; unused.
+     * @param angle_step Angle step; unused.
+     * @param radius_step Radius step; unused.
+     */
+    void position_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* position_step,
+                                const FieldVector4* angle_pair, const FieldVector4* axis_radii,
+                                const FieldVector4* angle_step, const FieldVector4* radius_step);
+
+    /**
+     * @brief Ignore a request to fill a secondary row from its cell.
+     * @param cell Cell; unused.
+     * @param row First secondary element; unused.
+     * @param index Unused.
+     * @param source Vector to copy; unused.
+     */
+    void fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source);
+
+    /**
+     * @brief Ignore a particle size; the bounds padding is fixed.
+     * @param value Particle size; unused.
+     */
+    void set_particle_size(float value);
+
+    /**
+     * @brief Ignore a trail colour mode; these cells draw no trails.
+     * @param value Trail colour mode; unused.
+     */
+    void set_trail_color_mode(u8 value);
+
+    /**
+     * @brief Report the trail colour mode of a grid without trails.
+     * @return Always zero.
+     */
+    u8 get_trail_color_mode();
+
+    /**
+     * @brief Ignore a trail alpha step; these cells draw no trails.
+     * @param value Alpha step; unused.
+     */
+    void set_trail_alpha_step(float value);
+
+    /**
+     * @brief Ignore a trail mode; these cells draw no trails.
+     * @param value Trail mode; unused.
+     */
+    void set_trail_mode(u8 value);
+
+    /**
+     * @brief Report the trail mode of a grid without trails.
+     * @return Always zero.
+     */
+    u8 get_trail_mode();
+
+    /**
+     * @brief Ignore a trail scale; these cells draw no trails.
+     * @param value Trail scale; unused.
+     */
+    void set_trail_scale(float value);
+
+    /**
+     * @brief Report the trail scale of a grid without trails.
+     * @return Always zero.
+     */
+    float get_trail_scale();
+
+    /**
+     * @brief Ignore a trail spacing; these cells draw no trails.
+     * @param value Trail spacing; unused.
+     */
+    void set_trail_spacing(float value);
+
+    /**
+     * @brief Ignore a primary emitter; this grid emits nothing.
+     * @param value Emitter; unused.
+     */
+    void set_primary_emitter(LibParticleEmitter* value);
+
+    /**
+     * @brief Report that the grid keeps no primary emitter.
+     * @return Always null.
+     */
+    LibParticleEmitter* get_primary_emitter() const;
+
+    /**
+     * @brief Ignore a primary emission count; this grid emits nothing.
+     * @param value Entry count; unused.
+     */
+    void set_primary_emission_count(u8 value);
+
+    /**
+     * @brief Ignore primary emission flags; this grid emits nothing.
+     * @param value FieldEmissionInputFlags bits; unused.
+     */
+    void set_primary_emission_flags(u8 value);
+
+    /**
+     * @brief Ignore a secondary emitter; this grid emits nothing.
+     * @param value Emitter; unused.
+     */
+    void set_secondary_emitter(LibParticleEmitter* value);
+
+    /**
+     * @brief Report that the grid keeps no secondary emitter.
+     * @return Always null.
+     */
+    LibParticleEmitter* get_secondary_emitter() const;
+
+    /**
+     * @brief Ignore a secondary emission count; this grid emits nothing.
+     * @param value Entry count; unused.
+     */
+    void set_secondary_emission_count(u8 value);
+
+    /**
+     * @brief Ignore a secondary emission interval; this grid emits nothing.
+     * @param value Interval in seconds; unused.
+     */
+    void set_secondary_emission_interval(float value);
+
+    /**
+     * @brief Ignore a secondary emission offset scale; this grid emits nothing.
+     * @param value Offset scale; unused.
+     */
+    void set_secondary_emission_scale(float value);
+
+    /**
+     * @brief Ignore secondary emission flags; this grid emits nothing.
+     * @param value FieldEmissionInputFlags bits; unused.
+     */
+    void set_secondary_emission_flags(u8 value);
+
+    /**
+     * @brief Ignore a light list; this grid keeps none.
+     * @param value Light list; unused.
+     */
+    void set_lights(FieldGridLightList* value);
+
+    /**
+     * @brief Report that the grid keeps no light list.
+     * @return Always null.
+     */
+    FieldGridLightList* get_lights();
+
+    /**
+     * @brief Ignore a collider list; this grid keeps none.
+     * @param value Collider list; unused.
+     */
+    void set_colliders(FieldGridColliderList* value);
+
+    /**
+     * @brief Report that the grid keeps no collider list.
+     * @return Always null.
+     */
+    FieldGridColliderList* get_colliders();
+
+    /**
+     * @brief Ignore an emission value; this grid emits nothing.
+     * @param value Emission value; unused.
+     */
+    void set_emission_value(float value);
+
+    /**
+     * @brief Report the emission value of a grid that emits nothing.
+     * @return Always zero.
+     */
+    float get_emission_value();
+
+    s32 cursor;
 };
 
-/** Partial FieldClass15A8D0 with vtable D_15A9A0 in main data. */
-class FieldClass15A9A0 : public FieldClass15A8D0
+/** FieldCaptureSmokeParticleBatch that plays frame records into its cells, with vtable D_15A9A0 in main data. */
+class FieldAnimatedCaptureSmokeParticleBatch : public FieldCaptureSmokeParticleBatch
 {
 public:
-    /** @brief Clear the two words and the flag. */
-    FieldClass15A9A0()
+    /** @brief Start with no frame header or records, and frame playback on. */
+    FieldAnimatedCaptureSmokeParticleBatch()
     {
         frame_header = 0;
         frame_records = 0;
         skip_frame_playback = 0;
     }
 
-    virtual ~FieldClass15A9A0();
+    virtual ~FieldAnimatedCaptureSmokeParticleBatch();
 
     /**
      * @brief Advance the active cells' frame vectors and playback state into an output batch.
@@ -459,27 +379,42 @@ public:
      * @param output FieldGridOutputRecord records, each cell written at the start of its row.
      * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
      */
-    virtual void func_002729A0(s32 capacity, void* output, s32 preserve_row_vector);
+    virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
 
-    FieldResourceHeader273720* frame_header;
-    FieldResourceRecord273720* frame_records;
+    /**
+     * @brief Bind the frame header and records, playing the frames unless the header holds a single frame.
+     * @param header Frame header to bind.
+     * @param records Frame records to bind.
+     */
+    void bind_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
+
+    FieldGridFrameHeader* frame_header;
+    FieldGridFrameRecord* frame_records;
     u8 skip_frame_playback;
 };
 
-inline FieldClass15A9A0::~FieldClass15A9A0()
+inline FieldAnimatedCaptureSmokeParticleBatch::~FieldAnimatedCaptureSmokeParticleBatch()
 {
 }
 
-/** Partial FieldClass15A9A0 with vtable D_15A800 in main data. */
-class FieldClass15A800 : public FieldClass15A9A0
+/** Particle grid of the capture smoke, whose cells rise and fade; vtable D_15A800 in main data. */
+class FieldCaptureSmokeGrid : public FieldAnimatedCaptureSmokeParticleBatch
 {
 public:
-    virtual ~FieldClass15A800();
+    virtual ~FieldCaptureSmokeGrid();
 
-    // FieldClass154D50 slot overrides; their bodies are still free functions at the slot addresses.
+    /**
+     * @brief Move the live cells up, copy them into an output batch and grow the vf26/vf27 bounds; once their delay runs
+     *        out fade them and retire the transparent ones.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldParticleOutput records.
+     * @return Entries used.
+     */
+    virtual s32 fill_batch(s32 capacity, void* output);
+
+    // TODO: Nothing in this class is named for these slots: its vtable points at bodies shared with other classes or
+    // under other names, so they are declared without definitions.
     virtual void func_slot0c();
-
-    virtual s32 func_slot18(s32 capacity, void* output);
 
     virtual void* row_at(s32 index);
 
@@ -487,33 +422,23 @@ public:
 
     virtual void* cell_at(s32 row, s32 column);
 
-    virtual void func_slot28();
+    virtual void after_rebuild();
 
-    virtual void func_slot2c();
-
-    virtual FieldBitset154E80* func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
+    virtual bool rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4c();
+    virtual void bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
 
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void resize(s32 rows, s32 columns);
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 };
 
-/** Partial FieldListObject subclass with vtable D_15A760 in main data. */
-class FieldClass15A760 : public FieldListObject
+/** Base of the board game's listed objects: an actor, a kind and a square; vtable D_15A760 in main data. */
+class FieldBoardObject : public FieldListObject
 {
 public:
     /**
@@ -523,17 +448,29 @@ public:
      */
     static void* operator new(u32 size);
 
-    /** @brief Start with no actor, kind or key. */
-    FieldClass15A760()
+    /** @brief Start with no actor, kind or square. */
+    FieldBoardObject()
     {
-        unk18 = 0;
-        unk1c = 0;
-        unk20 = 0;
+        actor = 0;
+        kind = 0;
+        key = 0;
         unk21 = 0;
     }
 
-    virtual ~FieldClass15A760()
+    virtual ~FieldBoardObject()
     {
+    }
+
+    /** @brief Detach the object and add it to the resident release queue. */
+    virtual void release();
+
+    /**
+     * @brief Read the next object in the board's list.
+     * @return The next object, or the list's sentinel.
+     */
+    FieldBoardObject* get_next()
+    {
+        return static_cast<FieldBoardObject*>(next);
     }
 
     /**
@@ -542,31 +479,34 @@ public:
      */
     static void operator delete(void* object);
 
+    /** @brief Remove the actor from the field's object manager and forget it. */
+    void release_actor();
+
     u8 unk14[4];
-    void* unk18;
-    u32 unk1c;
-    s8 unk20;
+    FieldCharacterActor* actor;
+    u32 kind;
+    s8 key;
     u8 unk21;
     u8 unk22[2];
 };
 
-/** Partial FieldClass15A760 object with vtable D_15A690 in main data. */
-class FieldClass15A690 : public FieldClass15A760
+/** Shatters a captured piece into its model parts and removes it; vtable D_15A690 in main data. */
+class FieldPieceShatter : public FieldBoardObject
 {
 public:
     /** @brief Start with no anchor, key or timer and the flag clear. */
-    FieldClass15A690()
+    FieldPieceShatter()
     {
         parts[0] = 0;
         parts[1] = 0;
         parts[2] = 0;
         parts[3] = 0;
         parts[4] = 0;
-        unk5e_0 = false;
-        unk58 = 0;
+        parts_bound = false;
+        timer = 0;
     }
 
-    virtual ~FieldClass15A690();
+    virtual ~FieldPieceShatter();
 
     /**
      * @brief Once the timer runs out, bind up to five named parts of the actor's model, then on later timeouts send
@@ -575,101 +515,156 @@ public:
     virtual void update();
 
     u8 unk24[0xC];
-    FieldVec4A unk30;
-    FieldClass15A6B0* parts[5];
-    FieldClass150F90* unk54;
-    float unk58;
-    s8 unk5c;
-    u8 unk5d;
-    u8 unk5e_0 : 1;
+    FieldVec4A burst_centre;
+    FieldPieceFragment* parts[5];
+    FieldObject* source;
+    float timer;
+    s8 piece_type;
+    u8 step;
+    u8 parts_bound : 1;
     u8 unk5e_1_7 : 7;
     u8 unk5f;
 };
 
-/** Partial FieldClass15A760 object with vtable D_15A7E0 in main data. */
-class FieldClass15A7E0 : public FieldClass15A760
+/** Clash between an attacking and a defending piece; vtable D_15A7E0 in main data. */
+class FieldPieceClash : public FieldBoardObject
 {
 public:
     /** @brief Start with no state. */
-    FieldClass15A7E0()
+    FieldPieceClash()
     {
-        unk4c = 0;
-        unk48 = 0;
+        step = 0;
+        timer = 0;
     }
 
-    virtual ~FieldClass15A7E0()
+    virtual ~FieldPieceClash()
     {
     }
+
+    /** @brief Count the timer down. */
+    virtual void update();
 
     /**
-     * @brief Attach the effect to a node and its partner.
-     * @param node Node the effect starts from.
-     * @param partner The node's partner.
+     * @brief Attach the clash to its pieces and note whether the attacker's type beats the defender's.
+     * @param node Attacking piece.
+     * @param partner Defending piece.
      */
-    virtual void link(FieldClass15AAB0* node, FieldClass15AAB0* partner);
+    virtual void link(FieldBoardPiece* node, FieldBoardPiece* partner);
 
-    u8 unk24[0x1C];
-    FieldClass15AAB0* unk40;
-    FieldClass15AAB0* unk44;
-    u32 unk48;
-    u8 unk4c;
-    u8 unk4d_0 : 1;
+    u8 unk24[0xC];
+    FieldVec4A direction;
+    FieldBoardPiece* attacker;
+    FieldBoardPiece* defender;
+    float timer;
+    s8 step;
+    u8 captures : 1;
     u8 unk4d_1_7 : 7;
     u8 unk4e[2];
 };
 
-/** Partial FieldClass15A7E0 object with vtable D_15A780 in main data. */
-class FieldClass15A780 : public FieldClass15A7E0
+/** Clash of piece types 2 and 5; vtable D_15A780 in main data. */
+class FieldPieceClash2 : public FieldPieceClash
 {
 public:
     /** @brief Set the effect kind. */
-    FieldClass15A780()
+    FieldPieceClash2()
     {
-        unk1c = 0x40014;
+        kind = 0x40014;
     }
 
-    virtual ~FieldClass15A780();
+    virtual ~FieldPieceClash2();
+
+    /**
+     * @brief Count down the timer; after 90 ticks either place the effects or make two actor copies, and release the
+     *        clash unless a script record is missing.
+     */
+    virtual void update();
+
+    /**
+     * @brief Link the attacking and defending pieces, then make the controller's actor copy for them and post its
+     *        script event.
+     * @param first Attacking piece; its actor places the copy.
+     * @param second Defending piece.
+     */
+    virtual void link(FieldBoardPiece* first, FieldBoardPiece* second);
 };
 
-/** Partial FieldClass15A7E0 object with vtable D_15A7A0 in main data. */
-class FieldClass15A7A0 : public FieldClass15A7E0
+/** Clash of piece types 1 and 4; vtable D_15A7A0 in main data. */
+class FieldPieceClash1 : public FieldPieceClash
 {
 public:
     /** @brief Set the effect kind. */
-    FieldClass15A7A0()
+    FieldPieceClash1()
     {
-        unk1c = 0x40012;
+        kind = 0x40012;
     }
 
-    virtual ~FieldClass15A7A0();
+    virtual ~FieldPieceClash1();
+
+    /**
+     * @brief Count down the timer; once the actor copy is ready, wait 80 ticks, then either place the effects
+     *        or make a second actor copy, and release the clash.
+     */
+    virtual void update();
+
+    /**
+     * @brief Link the attacking and defending pieces, then make the controller's actor copy for them and post its
+     *        script event.
+     * @param first Attacking piece; its actor places the copy.
+     * @param second Defending piece.
+     */
+    virtual void link(FieldBoardPiece* first, FieldBoardPiece* second);
 };
 
-/** Partial FieldClass15A7E0 object with vtable D_15A7C0 in main data. */
-class FieldClass15A7C0 : public FieldClass15A7E0
+/** Clash of piece types 0 and 3; vtable D_15A7C0 in main data. */
+class FieldPieceClash0 : public FieldPieceClash
 {
 public:
     /** @brief Set the effect kind. */
-    FieldClass15A7C0()
+    FieldPieceClash0()
     {
-        unk1c = 0x40011;
+        kind = 0x40011;
     }
 
-    virtual ~FieldClass15A7C0();
+    virtual ~FieldPieceClash0();
+
+    /**
+     * @brief Count down the timer; once the actor copy is ready, wait 37 ticks, then either place the effects
+     *        or make two more actor copies, and release the clash unless a script record is missing.
+     */
+    virtual void update();
+
+    /**
+     * @brief Link the attacking and defending pieces, then make the controller's actor copy for them and post its
+     *        script event.
+     * @param first Attacking piece; its actor places the copy.
+     * @param second Defending piece.
+     */
+    virtual void link(FieldBoardPiece* first, FieldBoardPiece* second);
 };
 
-/** Partial FieldClass15A760 object with vtable D_15AAD0 in main data. */
-class FieldClass15AAD0 : public FieldClass15A760
+/** Object a board square owns unless it is shared; only its destructor is known. */
+class FieldBoardSquareAttachment
+{
+public:
+    u32 unk00;
+
+    virtual ~FieldBoardSquareAttachment();
+};
+
+/** A square of the game board; vtable D_15AAD0 in main data. */
+class FieldBoardSquare : public FieldBoardObject
 {
 public:
     /** @brief Start with the flags clear, no values and a negative timer. */
-    FieldClass15AAD0()
+    FieldBoardSquare()
     {
         set_flags(0);
-        unk64 = 0;
-        unk50 = 0;
-        unk54 = 0;
+        marked = 0;
+        attachment = 0;
+        display = 0;
         unk58 = 0;
-        unk5c = 0;
+        countdown = 0;
         unk60 = -1.0f;
     }
 
@@ -680,90 +675,178 @@ public:
     void set_flags(s32 value)
     {
         unk65_0 = value;
-        unk65_3 = value;
+        shared = value;
         unk65_1 = value;
         unk65_2 = value;
     }
 
-    virtual ~FieldClass15AAD0();
+    virtual ~FieldBoardSquare();
+
+    /** @brief Release the display object and the attachment, then detach the square and queue it for release. */
+    virtual void release();
+
+    /** @brief Count the delay down; once it has run out, run the handler the square's state picks. */
+    virtual void update();
+
+    /** @brief Destroy the display object, then delete the attachment unless it is shared. */
+    void release_attachments();
+
+    /**
+     * @brief Place the square's actor at the square's position, either at once or by easing its list there.
+     * @param keep_height Nonzero to keep the position's height; zero raises it by 25.
+     * @param snap Nonzero to move the actor at once.
+     */
+    void return_actor(s32 keep_height, s32 snap);
 
     u8 unk24[0xC];
-    FieldVec4A unk30;
+    FieldVec4A position;
     u8 unk40[0x10];
-    u32 unk50;
-    u32 unk54;
+    FieldBoardSquareAttachment* attachment;
+    LibListObject* display;
     u32 unk58;
-    u32 unk5c;
+    float countdown;
     float unk60;
-    u8 unk64;
+    s8 marked;
     u8 unk65_0 : 1;
     u8 unk65_1 : 1;
     u8 unk65_2 : 1;
-    u8 unk65_3 : 1;
+    u8 shared : 1;
     u8 unk65_4_7 : 4;
     u8 unk66[0xA];
 };
 
-/** Partial Field object with vtable D_15AAB0 in main data and an owned child at offset 0x2C. */
-class FieldClass15AAB0 : public FieldClass15A760
+/** What a board piece is doing; several steps can run at once. */
+struct FieldBoardPieceState
+{
+    u8 clashing : 1;
+    u8 counter_clash : 1;
+    u8 captured : 1;
+    u8 impact_reached : 1;
+    u8 moving : 1;
+    u8 leaving : 1;
+    u8 appearing : 1;
+    u8 unk7 : 1;
+};
+
+/** A piece on the game board; vtable D_15AAB0 in main data. */
+class FieldBoardPiece : public FieldBoardObject
 {
 public:
-    /** @brief Start with no target or child and the flags clear. */
-    FieldClass15AAB0()
+    /** @brief Start with no square, opponent or attachment, and every state bit clear. */
+    FieldBoardPiece()
     {
-        unk24 = 0;
-        unk28 = 0;
-        unk2C = 0;
+        square = 0;
+        opponent = 0;
+        attachment = 0;
         set_flags(0);
-        unk38 = 0;
+        appear_delay = 0;
     }
 
     /**
-     * @brief Set the six single-bit flags at offset 0x47 to one value.
+     * @brief Set the piece's six state bits to one value.
      * @param value Value for each flag.
      */
     void set_flags(s32 value)
     {
-        unk47_0 = value;
-        unk47_2 = value;
-        unk47_4 = value;
-        unk47_5 = value;
-        unk47_6 = value;
-        unk47_7 = value;
+        state.clashing = value;
+        state.captured = value;
+        state.moving = value;
+        state.leaving = value;
+        state.appearing = value;
+        state.unk7 = value;
     }
 
-    virtual ~FieldClass15AAB0();
+    virtual ~FieldBoardPiece();
 
-    /** @brief Delete the child, then detach this object and queue it for release. */
-    virtual void func_001DD7B0();
+    /**
+     * @brief Start the piece appearing: hide its actor, wait 10 ticks, and turn its square's actor to the square's
+     *        heading.
+     */
+    void start_appearing();
 
-    /** @brief Run the node's turn, swap, lift, drop and return steps, then count its timer down. */
+    /**
+     * @brief Remove the piece at once if it is captured or the removal is forced, otherwise start it leaving.
+     * @param force Nonzero to remove the piece at once even when it isn't captured.
+     * @param duration Delay before a leaving piece starts to fade.
+     */
+    void remove(s32 force, float duration);
+
+    /**
+     * @brief Start the piece moving to another square.
+     * @param to_square Square to move to.
+     * @param to_heading Heading offset to turn to, or -1 to keep the current one.
+     * @param time Timer to start the move with.
+     */
+    void start_move(u8 to_square, s16 to_heading, float time);
+
+    /**
+     * @brief Capture the piece unless it already is: place the capture effect, post its script records and shatter it.
+     * @param orientation Orientation for the effects.
+     * @param position Position for the effects.
+     */
+    void capture(const FieldVec4A* orientation, const FieldVec4B* position);
+
+    /**
+     * @brief Start the piece clashing with an opponent, unless it is captured or already clashing.
+     * @param other Opposing piece.
+     * @param counter Nonzero when this piece answers the other's clash.
+     * @param time Timer to start the clash with.
+     */
+    void start_clash(FieldBoardPiece* other, s32 counter, float time);
+
+    /** @brief Release the attachment, then detach the piece and queue it for release. */
+    virtual void release();
+
+    /** @brief Run the piece's clash, move, capture, leave and appear steps, then count its timer down. */
     virtual void update();
 
-    FieldClass15AAD0* unk24;
-    FieldClass15AAB0* unk28;
-    FieldListObject* unk2C;
-    float unk30;
-    float unk34;
-    float unk38;
-    s16 unk3c;
-    s16 unk3e;
-    s8 unk40;
-    s8 unk41;
-    s8 unk42;
-    s8 unk43;
-    s8 unk44;
-    s8 unk45;
-    s8 unk46;
-    u8 unk47_0 : 1;
-    u8 unk47_1 : 1;
-    u8 unk47_2 : 1;
-    u8 unk47_3 : 1;
-    u8 unk47_4 : 1;
-    u8 unk47_5 : 1;
-    u8 unk47_6 : 1;
-    u8 unk47_7 : 1;
+    FieldBoardSquare* square;
+    FieldBoardPiece* opponent;
+    FieldListObject* attachment;
+    float timer;
+    float leave_delay;
+    float appear_delay;
+    s16 heading_offset;
+    s16 next_heading_offset;
+    s8 clash_step;
+    s8 move_step;
+    s8 capture_step;
+    s8 leave_step;
+    s8 appear_step;
+    s8 piece_type;
+    s8 next_square;
+    FieldBoardPieceState state;
 };
-#endif
+
+/** Named actor for one model part of a shattered board piece; vtable D_15A6B0 in main data. */
+class FieldPieceFragment : public FieldNamedActorBase
+{
+public:
+    /** @brief Set type bit 0x8000. */
+    FieldPieceFragment()
+    {
+        type_flags |= FIELD_TYPE_PIECE_FRAGMENT;
+    }
+
+    virtual ~FieldPieceFragment();
+
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Find the shape whose name matches the fragment's name; FieldNamedActorBase::find_name_record out of line.
+     * @param group_ptr Pointer to the shape tree.
+     * @return Matching shape, or null when none matches.
+     */
+    FieldShapeDescriptor* find_named_record(FieldShapeAttributes** group_ptr);
+
+    LibMatrix44Value relative_matrix;
+    FieldActor* owner_object;
+    LibTransform* bound_transform;
+};
 
 #endif

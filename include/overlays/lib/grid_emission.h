@@ -15,7 +15,6 @@ enum LibEmissionInputFlags
     LIB_EMISSION_COLOR_SCALE = 0x08
 };
 
-#ifdef __cplusplus
 /**
  * @brief Emit entries through a grid's primary linked emitter.
  * @param grid Grid owning the emitter, its settings and its transform.
@@ -157,9 +156,8 @@ static inline void lib_grid_emit_secondary(LibGridEmitter* grid, const LibVector
         vu0_reset_emission_state();
         vu0_set_emission_delta(g_frame_seconds);
         vu0_restore_emission_state(saved_state);
-        first_offset->w = grid->unk3C;
+        first_offset->w = grid->secondary_emission_interval;
     }
 }
-#endif
 
 #endif

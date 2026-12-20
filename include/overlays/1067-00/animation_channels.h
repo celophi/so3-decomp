@@ -4,15 +4,8 @@
 #include "types.h"
 #include "overlays/lib/tracks.h"
 
-#ifdef __cplusplus
 struct LibAnimation;
-class LibClass173180;
-#else
-typedef struct LibAnimation LibAnimation;
-typedef struct LibClass173180 LibClass173180;
-#endif
-
-#ifdef __cplusplus
+class LibTrackRoot;
 
 /** Saved 12-byte animation entry descriptor used while its channel is replaced. */
 struct FieldSavedChannelEntry
@@ -21,20 +14,19 @@ struct FieldSavedChannelEntry
     s16 type;
     u8 kind;
     u8 flags;
-    LibClass173180* channel;
+    LibTrackRoot* channel;
 };
 
 /**
- * Partial class with its vtable pointer at offset 0xC, after its data, with
- * vtable D_150320 in main data. It owns an array of 12-byte entries at offset 4
- * with the count at offset 8.
+ * Blend from a FieldMotionList's previous animation, with vtable D_150320 in main data: it swaps the new animation's
+ * type-6 channels for pooled one-key slerp tracks and saves the originals so it can put them back.
  */
-class FieldClass150320
+class FieldMotionBlend
 {
 public:
-    LibAnimation* unk00;
-    FieldSavedChannelEntry* unk04;
-    s32 unk08;
+    LibAnimation* animation;
+    FieldSavedChannelEntry* saved_entries;
+    s32 saved_count;
 
     /**
      * @brief Save animation entries and substitute channels from the shared pool.
@@ -42,19 +34,14 @@ public:
      * @param owner Owner argument; unused.
      * @param duration Duration argument; unused.
      */
-    FieldClass150320(LibAnimation* animation, void* owner, float duration);
+    FieldMotionBlend(LibAnimation* animation, void* owner, float duration);
 
-    /** @brief Release the entries, then destroy the object. */
-    virtual ~FieldClass150320();
+    /** @brief Restore the saved entries, then destroy the object. */
+    virtual ~FieldMotionBlend();
 
     /** @brief Release replacement channels, restore the saved animation entries, then delete the saved entry array. */
-    void func_001E9050();
+    void restore_saved_entries();
 };
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /** Shared animation channel pool. */
 extern LibTrackPool<LibPooledSlerpQuaternionTrack>* g_slerp_quaternion_track_pool;
@@ -64,9 +51,6 @@ extern LibTrackPool<LibPooledSlerpQuaternionTrack>* g_slerp_quaternion_track_poo
  * @param pool Channel pool.
  * @return Acquired channel, or null when none is available.
  */
-LibPooledSlerpQuaternionTrack* func_001E93E0(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool);
-#ifdef __cplusplus
-}
-#endif
+LibPooledSlerpQuaternionTrack* allocate_pooled_channel(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool);
 
 #endif

@@ -19,10 +19,6 @@ struct BattleObject178;
 
 struct BattleParent23;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * @brief Raise the float at offset 0x714 to at least the given value.
  * @param object Battle object containing the float.
@@ -189,9 +185,5 @@ s32 func_002B5A60(void* object);
  * @param object Receiver or first argument; unused.
  */
 void func_002B5A80(void* object);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

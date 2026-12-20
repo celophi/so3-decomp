@@ -26,7 +26,7 @@
 #include "overlays/lib/marker_inlines.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 
-extern "C" s32 lib_allocate_drawing_storage(LibStorageBlock0C* storage, s32 word_count);
+s32 lib_allocate_drawing_storage(LibStorageBlock0C* storage, s32 word_count);
 
 /**
  * @brief Set the movement target and reset its completion flags.
@@ -160,7 +160,7 @@ bool LibMovementState::step()
                     step = distance;
                 }
 
-                float angle = func_00142148(dy, dx);
+                float angle = atan2f(dy, dx);
 
                 position.x += step * lib_cosine_degree9(angle);
                 position.y += step * lib_sine_degree9(angle);
@@ -205,37 +205,27 @@ s32 LibMovementState::init_position(float x, float y)
 }
 
 /** @brief Build the packet once, at the container's position, and point the widget's packet at it. */
-void ItemCreationClass175030::draw()
+void LibMovingWidget::draw()
 {
-    if (!unk3b)
+    if (!packet_ready)
     {
         LibContainer* owner = container;
         LibCallbackTransform& transform = *owner;
 
-        func_00466E70(&transform.translation, transform.unka4 + unk34, owner->unkE0);
+        func_00466E70(&transform.translation, transform.depth + depth_offset, owner->alpha);
         packet = packet_tag = reinterpret_cast<u64*>(unk00.dma_address);
-        unk3b = 1;
+        packet_ready = 1;
     }
 }
 
 /** @brief Move one step and redraw when the position changed. */
-void ItemCreationClass175030::func_00413D20()
+void LibMovingWidget::update_widget()
 {
     if (step())
     {
         needs_redraw = 1;
     }
 }
-
-typedef struct LibFieldWidgetState
-{
-    u8 pad00[0x34];
-    u32 unk34;
-    u8 pad38;
-    u8 unk39;
-    u8 pad3a[6];
-    LibMovementState movement;
-} LibFieldWidgetState;
 
 /**
  * @brief Initialize the moving widget storage and position, then set its drawing flags.
@@ -244,16 +234,14 @@ typedef struct LibFieldWidgetState
  * @param y Vertical position.
  * @return One on success, or zero when storage initialization fails.
  */
-extern "C" s32 lib_moving_widget_init_position(LibClass175030* object, float x, float y)
+s32 lib_moving_widget_init_position(LibMovingWidget* object, float x, float y)
 {
-    LibFieldWidgetState* state = (LibFieldWidgetState*)object;
-
-    if (!state->movement.init_position(x, y))
+    if (!object->init_position(x, y))
     {
         return 0;
     }
 
-    state->unk34 = 8;
-    state->unk39 = 1;
+    object->depth_offset = 8;
+    object->active = 1;
     return 1;
 }

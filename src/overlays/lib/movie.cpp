@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/lib/sdk/libmpeg_003E6900.h"
 #include "overlays/lib/scratchpad_texture_cache.h"
 #include "overlays/lib/movie.h"
 #include "overlays/lib/render_channels.h"
@@ -7,6 +8,7 @@
 #include "main/resident_data.h"
 #include "overlays/lib/item_allocation.h"
 #include "overlays/lib/movie_player.h"
+#include "main/heap.h"
 #include "main/sound.h"
 #include "main/sound_stream.h"
 #include "main/stream_thread.h"
@@ -79,73 +81,72 @@ static inline s32 lib_movie_sound_append(ResidentSound* sound, const void* data,
 
 /**
  * @brief Keep the movie's sound stream fed.
- * @param stream Movie stream.
  * @return Bytes handed to the sound stream.
  */
-extern "C" s32 func_004144F0(LibMovieStream* stream)
+s32 LibMovieStream::func_004144F0()
 {
-    if (!stream->kind)
+    if (!kind)
     {
         return 0;
     }
 
     s32 written = 0;
-    s32 position = stream->position;
-    s32 fill = stream->fill;
-    s32 size = stream->size;
+    s32 position = this->position;
+    s32 fill = this->fill;
+    s32 size = this->size;
     u8* read;
-    u8* start = stream->data;
+    u8* start = data;
     read = start + (size + (position - fill)) % size;
     s32 total = fill / 1024 * 1024;
-    s32 first = stream->data + stream->size - read;
+    s32 first = data + this->size - read;
 
     first = first < total ? first : total;
 
     s32 second = total - first;
 
-    if (stream->kind == LIB_MOVIE_STREAM_KIND_1)
+    if (kind == LIB_MOVIE_STREAM_KIND_1)
     {
-        if (stream->unk24 == 0)
+        if (unk24 == 0)
         {
-            stream->unk24 = 0x14000;
+            unk24 = 0x14000;
         }
 
-        LibMoviePlayer* player = stream->player;
+        LibMoviePlayer* player = this->player;
 
         if (player->decoder.state->current_frame == 0)
         {
-            if (!stream->unk33)
+            if (!unk33)
             {
                 LibMovieDecoder* decoder = &player->decoder;
                 LibMovieState* state = decoder->state;
                 state->unk80B8 -= 8;
                 state->unk80B8 = clamp_low(state->unk80B8, 0);
-                stream->unk33 = 1;
+                unk33 = 1;
             }
 
             return 0;
         }
 
-        if (first + second >= 0x400 && !stream->unk31 && stream->fill > stream->unk24)
+        if (first + second >= 0x400 && !unk31 && this->fill > unk24)
         {
-            ResidentSound* sound = stream->sound;
+            ResidentSound* sound = this->sound;
 
             if (!sound->music_disabled)
             {
                 resident_stream_thread_request_2(sound->stream->thread, 0, (void*)resident_sound_set_stream_second_state, 0, 0);
             }
 
-            stream->unk31 = 1;
+            unk31 = 1;
         }
     }
     else
     {
-        if (stream->unk24 == 0)
+        if (unk24 == 0)
         {
-            stream->unk24 = 0x4800;
+            unk24 = 0x4800;
         }
 
-        if ((first + second >= 0x400 && !stream->unk31 && stream->fill < stream->unk24) || !stream->player->decoder.get_picture_count())
+        if ((first + second >= 0x400 && !unk31 && this->fill < unk24) || !this->player->decoder.get_picture_count())
         {
             return 0;
         }
@@ -153,11 +154,11 @@ extern "C" s32 func_004144F0(LibMovieStream* stream)
 
     if (first + second >= 0x400)
     {
-        if (stream->kind == LIB_MOVIE_STREAM_KIND_1)
+        if (kind == LIB_MOVIE_STREAM_KIND_1)
         {
-            if (!stream->unk32)
+            if (!unk32)
             {
-                stream->unk32 = 1;
+                unk32 = 1;
 
                 ResidentSound* sound = g_sound;
 
@@ -167,32 +168,32 @@ extern "C" s32 func_004144F0(LibMovieStream* stream)
                 }
             }
 
-            written = lib_movie_sound_write(stream->sound, read, first);
+            written = lib_movie_sound_write(this->sound, read, first);
 
             if (second && written == first)
             {
-                second = lib_movie_sound_write(stream->sound, start, second);
+                second = lib_movie_sound_write(this->sound, start, second);
                 written += second;
             }
         }
         else
         {
-            if (!stream->unk31)
+            if (!unk31)
             {
-                if (resident_sound_is_stream_state_set(stream->sound))
+                if (resident_sound_is_stream_state_set(this->sound))
                 {
                     return 0;
                 }
 
-                u8* buffer = stream->buffer->aligned_data();
-                ResidentSound* sound = stream->sound;
+                u8* buffer = this->buffer->aligned_data();
+                ResidentSound* sound = this->sound;
                 s32 started;
 
                 if (sound->music_disabled)
                 {
                     started = 0;
                 }
-                else if (sound->unk38 >= 0)
+                else if (sound->current_music >= 0)
                 {
                     started = 0;
                 }
@@ -205,34 +206,34 @@ extern "C" s32 func_004144F0(LibMovieStream* stream)
 
                 if (started)
                 {
-                    stream->unk31 = 1;
+                    unk31 = 1;
                 }
             }
 
-            written = lib_movie_sound_append(stream->sound, read, first);
+            written = lib_movie_sound_append(this->sound, read, first);
 
             if (second && written == first)
             {
-                written += lib_movie_sound_append(stream->sound, start, second);
+                written += lib_movie_sound_append(this->sound, start, second);
             }
 
             if (written == 0)
             {
-                if (++stream->unk28 >= 120)
+                if (++unk28 >= 120)
                 {
                     written = first + second;
-                    stream->unk28 = 0;
+                    unk28 = 0;
                 }
             }
             else
             {
-                stream->unk28 = 0;
+                unk28 = 0;
             }
         }
     }
 
-    stream->fill -= written;
-    stream->unk20 += written;
+    this->fill -= written;
+    unk20 += written;
     return written;
 }
 
@@ -247,7 +248,7 @@ struct LibMpegStreamData
     s64 dts;
 };
 
-extern "C" s32 func_00415D30(u8* first, s32 first_size, u8* second, s32 second_size, const u8* head, s32 head_size, const u8* body,
+s32 func_00415D30(u8* first, s32 first_size, u8* second, s32 second_size, const u8* head, s32 head_size, const u8* body,
                              s32 body_size);
 
 /**
@@ -320,7 +321,7 @@ static inline s32 movie_stream_write(LibMovieStream* stream, LibMpegStreamData* 
  * @param stream Stream the callback was registered for.
  * @return One when the payload was copied, or zero when it didn't fit.
  */
-extern "C" s32 func_004149B0(void* mpeg, LibMpegStreamData* packet, LibMovieStream* stream)
+s32 func_004149B0(void* mpeg, LibMpegStreamData* packet, LibMovieStream* stream)
 {
     stream->kind = 2;
     return movie_stream_write(stream, packet);
@@ -333,7 +334,7 @@ extern "C" s32 func_004149B0(void* mpeg, LibMpegStreamData* packet, LibMovieStre
  * @param stream Stream the callback was registered for.
  * @return One when the payload was copied, or zero when it didn't fit.
  */
-extern "C" s32 func_00414AC0(void* mpeg, LibMpegStreamData* packet, LibMovieStream* stream)
+s32 func_00414AC0(void* mpeg, LibMpegStreamData* packet, LibMovieStream* stream)
 {
     stream->kind = 1;
     return movie_stream_write(stream, packet);
@@ -379,29 +380,27 @@ LibMovieStream::LibMovieStream()
 
 /**
  * @brief Take up to a size from the buffer's fill.
- * @param buffer Stream buffer.
  * @param size Bytes wanted.
  * @return Bytes taken.
  */
-extern "C" s32 func_00414CE0(LibMovieStreamBuffer* buffer, s32 size)
+s32 LibMovieStreamBuffer::func_00414CE0(s32 size)
 {
-    s32 taken = buffer->fill < size ? buffer->fill : size;
-    buffer->fill -= taken;
+    s32 taken = fill < size ? fill : size;
+    fill -= taken;
     return taken;
 }
 
 /**
  * @brief Add up to a size to the buffer's fill and advance its position, wrapping at its size.
- * @param buffer Stream buffer.
  * @param size Bytes that arrived.
  * @return Bytes added.
  */
-extern "C" s32 func_00414D30(LibMovieStreamBuffer* buffer, s32 size)
+s32 LibMovieStreamBuffer::func_00414D30(s32 size)
 {
-    s32 space = buffer->size - buffer->fill;
+    s32 space = this->size - fill;
     s32 added = space < size ? space : size;
-    buffer->position = (buffer->position + added) % buffer->size;
-    buffer->fill += added;
+    position = (position + added) % this->size;
+    fill += added;
     return added;
 }
 
@@ -427,9 +426,9 @@ static inline s32 lib_ring_copy(u8* first, s32 first_size, u8* second, s32 secon
 
     if (head_size >= first_size)
     {
-        memcpy_guess(first, head, first_size);
-        memcpy_guess(second, head + first_size, head_size - first_size);
-        memcpy_guess(second + head_size - first_size, body, body_size);
+        memcpy(first, head, first_size);
+        memcpy(second, head + first_size, head_size - first_size);
+        memcpy(second + head_size - first_size, body, body_size);
     }
     else
     {
@@ -437,23 +436,19 @@ static inline s32 lib_ring_copy(u8* first, s32 first_size, u8* second, s32 secon
 
         if (body_size >= remaining)
         {
-            memcpy_guess(first, head, head_size);
-            memcpy_guess(first + head_size, body, remaining);
-            memcpy_guess(second, body + first_size - head_size, body_size - remaining);
+            memcpy(first, head, head_size);
+            memcpy(first + head_size, body, remaining);
+            memcpy(second, body + first_size - head_size, body_size - remaining);
         }
         else
         {
-            memcpy_guess(first, head, head_size);
-            memcpy_guess(first + head_size, body, body_size);
+            memcpy(first, head, head_size);
+            memcpy(first + head_size, body, body_size);
         }
     }
 
     return head_size + body_size;
 }
-
-extern "C" void func_00417D30(LibMovieRing* ring, s32 amount);
-
-extern "C" void func_00417E50(LibMovieRing* ring, u8** first, s32* first_size, u8** second, s32* second_size);
 
 /**
  * @brief Copy a video packet's payload out of the demultiplexer's ring into the decoder's ring and record its
@@ -463,7 +458,7 @@ extern "C" void func_00417E50(LibMovieRing* ring, u8** first, s32* first_size, u
  * @param decoder Decoder receiving the payload.
  * @return One when the payload was copied, or zero when it didn't fit.
  */
-extern "C" s32 func_00414DB0(void* mpeg, LibMpegStreamData* packet, LibMovieDecoder* decoder)
+s32 func_00414DB0(void* mpeg, LibMpegStreamData* packet, LibMovieDecoder* decoder)
 {
     LibMovieStreamBuffer* buffer = &decoder->input;
     s32 size = buffer->size;
@@ -487,7 +482,7 @@ extern "C" s32 func_00414DB0(void* mpeg, LibMpegStreamData* packet, LibMovieDeco
     length = packet->length;
     head_size = head_size < length ? head_size : length;
     body_size = length - head_size;
-    func_00417E50(decoder, &first, &first_size, &second, &second_size);
+    decoder->func_00417E50(&first, &first_size, &second, &second_size);
     first_uncached = (u8*)((u32)first | UNCACHED_SEGMENT);
     second_uncached = (u8*)((u32)second | UNCACHED_SEGMENT);
     s32 written = lib_ring_copy(first_uncached, first_size, second_uncached, second_size, head, head_size, body, body_size);
@@ -497,7 +492,7 @@ extern "C" s32 func_00414DB0(void* mpeg, LibMpegStreamData* packet, LibMovieDeco
         decoder->add_timestamp(packet->pts, packet->dts, first, written);
     }
 
-    func_00417D30(decoder, written);
+    decoder->func_00417D30(written);
     return written > 0;
 }
 
@@ -510,8 +505,6 @@ struct LibMpegTimeStampData
     s64 dts;
 };
 
-extern "C" void func_004166F0(LibMovieRing* ring, LibMovieTimeStamp* stamp);
-
 /**
  * @brief libmpeg callback that supplies the timestamps of the data the IPU is decoding.
  * @param mpeg libmpeg decoder; unused.
@@ -519,17 +512,15 @@ extern "C" void func_004166F0(LibMovieRing* ring, LibMovieTimeStamp* stamp);
  * @param user Decoder the callback was registered for.
  * @return Always 1.
  */
-extern "C" s32 func_00414FB0(void* mpeg, void* data, void* user)
+s32 func_00414FB0(void* mpeg, void* data, void* user)
 {
     LibMpegTimeStampData* timestamps = static_cast<LibMpegTimeStampData*>(data);
     LibMovieTimeStamp stamp;
-    func_004166F0(static_cast<LibMovieDecoder*>(user), &stamp);
+    static_cast<LibMovieDecoder*>(user)->func_004166F0(&stamp);
     timestamps->pts = stamp.pts;
     timestamps->dts = stamp.dts;
     return 1;
 }
-
-extern "C" void func_00416D60(LibMovieRing* ring);
 
 /**
  * @brief libmpeg callback that restarts the IPU's DMA from the decoder's saved state.
@@ -538,13 +529,11 @@ extern "C" void func_00416D60(LibMovieRing* ring);
  * @param user Decoder the callback was registered for.
  * @return Always 1.
  */
-extern "C" s32 func_00414FF0(void* mpeg, void* data, void* user)
+s32 func_00414FF0(void* mpeg, void* data, void* user)
 {
-    func_00416D60(static_cast<LibMovieDecoder*>(user));
+    static_cast<LibMovieDecoder*>(user)->func_00416D60();
     return 1;
 }
-
-extern "C" void func_00417460(LibMovieRing* ring);
 
 /**
  * @brief libmpeg callback that stops the IPU's DMA and saves its state in the decoder.
@@ -553,9 +542,9 @@ extern "C" void func_00417460(LibMovieRing* ring);
  * @param user Decoder the callback was registered for.
  * @return Always 1.
  */
-extern "C" s32 func_00415010(void* mpeg, void* data, void* user)
+s32 func_00415010(void* mpeg, void* data, void* user)
 {
-    func_00417460(static_cast<LibMovieDecoder*>(user));
+    static_cast<LibMovieDecoder*>(user)->func_00417460();
     return 1;
 }
 
@@ -571,20 +560,12 @@ s32 func_00415030(void* mpeg, void* data, void* user)
     return 1;
 }
 
-extern "C" {
-    /**
-     * @brief Abort the picture libmpeg is decoding.
-     * @param mpeg libmpeg decoder.
-     */
-    void sceMpegGetPictureAbort(void* mpeg);
-
     /**
      * @brief Move the ring's DMA chain on.
      * @param decoder Decoder whose ring is fed.
      * @return True while sectors are queued.
      */
     bool func_00417740(LibMovieDecoder* decoder);
-}
 
 /**
  * @brief libmpeg callback while it waits for data: abort on START when the decoder allows skipping, otherwise count
@@ -594,7 +575,7 @@ extern "C" {
  * @param user Decoder the callback was registered for.
  * @return Always 1.
  */
-extern "C" s32 func_00415040(void* mpeg, void* data, void* user)
+s32 func_00415040(void* mpeg, void* data, void* user)
 {
     LibMovieDecoder* decoder = static_cast<LibMovieDecoder*>(user);
     s32 buffered;
@@ -636,39 +617,8 @@ s32 func_004152B0(void* mpeg, void* data, void* user)
     return 0;
 }
 
-extern "C" {
-    /**
-     * @brief Tell whether libmpeg has reached the end of the stream.
-     * @param mpeg libmpeg decoder.
-     * @return Nonzero at the end.
-     */
-    s32 sceMpegIsEnd(void* mpeg);
-
-    /**
-     * @brief Decode the next picture.
-     * @param mpeg libmpeg decoder.
-     * @param image Destination image.
-     * @param macroblocks Size of the destination in macroblocks.
-     * @return Nonzero on success.
-     */
-    s32 sceMpegGetPicture(void* mpeg, void* image, s32 macroblocks);
-
-    /**
-     * @brief Take a free frame to decode into.
-     * @param state Movie state.
-     * @return The frame, or null when none is free.
-     */
-    u8* func_004190C0(LibMovieState* state);
-
-    /**
-     * @brief Mark the frame being decoded as ready.
-     * @param state Movie state.
-     */
-    void func_004191A0(LibMovieState* state);
-
     extern ResidentDmaQueue* D_001B6604;
     extern ResidentDmaQueue* D_001B6608;
-}
 
 /**
  * @brief Wait until the ring is not being changed, by taking and releasing its semaphore.
@@ -700,38 +650,37 @@ static inline s32 lib_movie_ring_sectors(LibMovieDecoder* decoder)
  * @brief Decode the next picture into a free frame once enough data is buffered (before the first picture, 512 KB
  *        while the disc is still reading), with channels 8 and 9 stopped; a paced movie then waits out the rest of
  *        the frame time on timer 0.
- * @param decoder Movie decoder.
  * @return 0 after a picture or when there is nothing to do yet, -1 once the stream has ended.
  */
-extern "C" s32 func_004152C0(LibMovieDecoder* decoder)
+s32 LibMovieDecoder::func_004152C0()
 {
-    if (sceMpegIsEnd(decoder->mpeg))
+    if (sceMpegIsEnd(this->mpeg))
     {
-        if (decoder->state->ready_count >= 2)
+        if (this->state->ready_count >= 2)
         {
             return -1;
         }
 
-        decoder->stopped = 3;
+        this->stopped = 3;
         return -1;
     }
 
-    if (decoder->stopped == 1)
+    if (this->stopped == 1)
     {
-        if (decoder->state->ready_count >= 2)
+        if (this->state->ready_count >= 2)
         {
             return -1;
         }
 
-        decoder->stopped = 3;
+        this->stopped = 3;
         return -1;
     }
 
     s32 buffered;
 
     {
-        LibSemaphoreLock lock(&decoder->semaphore);
-        buffered = (decoder->unkC999C & ~0x7FF) + decoder->unkC9998 * 0x800;
+        LibSemaphoreLock lock(&semaphore);
+        buffered = (unkC999C & ~0x7FF) + unkC9998 * 0x800;
     }
 
     if (buffered == 0)
@@ -739,20 +688,20 @@ extern "C" s32 func_004152C0(LibMovieDecoder* decoder)
         return 0;
     }
 
-    if (decoder->stopped != 2 && g_resource_archive->read_busy)
+    if (this->stopped != 2 && g_resource_archive->read_busy)
     {
-        if ((!decoder->unk15E654 && lib_movie_ring_sectors(decoder) < 0x80000) ||
-            lib_movie_ring_sectors(decoder) < 0x2800)
+        if ((!unk15E654 && lib_movie_ring_sectors(this) < 0x80000) ||
+            lib_movie_ring_sectors(this) < 0x2800)
         {
             return 0;
         }
     }
 
-    decoder->unk15E654 = 1;
-    lib_movie_decoder_sync(decoder);
+    unk15E654 = 1;
+    lib_movie_decoder_sync(this);
 
-    decoder->unk15E650 = lib_movie_ring_sectors(decoder);
-    u8* frame = func_004190C0(decoder->state);
+    unk15E650 = lib_movie_ring_sectors(this);
+    u8* frame = this->state->func_004190C0();
 
     if (!frame)
     {
@@ -765,8 +714,8 @@ extern "C" s32 func_004152C0(LibMovieDecoder* decoder)
     D_001B6608->wait_idle();
     D_001B6604->stop();
     D_001B6608->stop();
-    sceMpegGetPicture(decoder->mpeg, image, 0x460);
-    decoder->picture_count++;
+    sceMpegGetPicture(this->mpeg, image, 0x460);
+    picture_count++;
     EnableDmac(D_001B6604->channel);
     EnableDmac(D_001B6608->channel);
     s32 limit = 0x106;
@@ -776,7 +725,7 @@ extern "C" s32 func_004152C0(LibMovieDecoder* decoder)
         limit = 0x20C;
     }
 
-    if (decoder->unk15E645)
+    if (unk15E645)
     {
         // TODO: the wait keeps the elapsed time in memory, which only volatile gives me so far.
         volatile s32 elapsed;
@@ -792,68 +741,60 @@ extern "C" s32 func_004152C0(LibMovieDecoder* decoder)
         } while (elapsed < limit);
     }
 
-    if (decoder->stopped == 1)
+    if (this->stopped == 1)
     {
-        if (decoder->state->ready_count >= 2)
+        if (this->state->ready_count >= 2)
         {
             return -1;
         }
 
-        decoder->stopped = 3;
+        this->stopped = 3;
         return -1;
     }
 
     // TODO: The game tests libmpeg's frame count here and never uses the result, so the comparison is a guess.
     bool first_picture = false;
 
-    if (*reinterpret_cast<s32*>(decoder->mpeg + 8) == 0)
+    if (*reinterpret_cast<s32*>(this->mpeg + 8) == 0)
     {
         first_picture = true;
     }
 
-    func_004191A0(decoder->state);
+    this->state->func_004191A0();
     return 0;
 }
 
-extern "C" s32 sceMpegReset(void* mpeg);
-
-extern "C" void func_00418020(LibMovieRing* ring);
-
-extern "C" void func_00419110(LibMovieState* state);
+void func_00418020(LibMovieRing* ring);
 
 /**
  * @brief Reset libmpeg, the ring, the decoder state and the stream buffer for a new movie.
- * @param decoder Decoder to reset.
  * @return Always 0.
  */
-extern "C" s32 func_004159E0(LibMovieDecoder* decoder)
+s32 LibMovieDecoder::func_004159E0()
 {
-    sceMpegReset(decoder->mpeg);
-    decoder->picture_count = 0;
-    func_00418020(decoder);
-    func_00419110(decoder->state);
-    decoder->input.position = 0;
-    decoder->input.fill = 0;
-    decoder->unk15E64C = 0;
-    decoder->unk15E654 = 0;
+    sceMpegReset(mpeg);
+    picture_count = 0;
+    func_00418020(this);
+    state->func_00419110();
+    input.position = 0;
+    input.fill = 0;
+    unk15E64C = 0;
+    unk15E654 = 0;
     return 0;
 }
-
-extern "C" void func_00113EA0(void);
 
 /**
  * @brief Decode pictures until libmpeg reaches the end of the stream or the decoder is stopped: wait for buffered data
  * and a free frame, then decode into the frame with channels 8 and 9 stopped.
- * @param decoder Decoder.
  * @return 1 at the end of the stream, -1 when the decoder was stopped.
  */
-extern "C" s32 func_00415A70(LibMovieDecoder* decoder)
+s32 LibMovieDecoder::func_00415A70()
 {
     s32 result = 1;
 
-    while (!sceMpegIsEnd(decoder->mpeg))
+    while (!sceMpegIsEnd(this->mpeg))
     {
-        if (decoder->stopped == 1)
+        if (stopped == 1)
         {
             result = -1;
             break;
@@ -862,8 +803,8 @@ extern "C" s32 func_00415A70(LibMovieDecoder* decoder)
         s32 buffered;
 
         {
-            LibSemaphoreLock lock(&decoder->semaphore);
-            buffered = (decoder->unkC999C & ~0x7FF) + decoder->unkC9998 * 0x800;
+            LibSemaphoreLock lock(&semaphore);
+            buffered = (unkC999C & ~0x7FF) + unkC9998 * 0x800;
         }
 
         if (buffered == 0)
@@ -875,21 +816,21 @@ extern "C" s32 func_00415A70(LibMovieDecoder* decoder)
 
         do
         {
-            frame = func_004190C0(decoder->state);
-        } while (frame == 0 || decoder->state->unk80BC <= 1);
+            frame = this->state->func_004190C0();
+        } while (frame == 0 || this->state->unk80BC <= 1);
 
         (void)TIMER0_COUNT;
         u8* image = reinterpret_cast<u8*>(reinterpret_cast<u32>(frame) | UNCACHED_SEGMENT);
-        func_00113EA0();
+        resident_heap_do_nothing();
         D_001B6604->wait_idle();
         D_001B6608->wait_idle();
         D_001B6604->stop();
         D_001B6608->stop();
-        sceMpegGetPicture(decoder->mpeg, image, decoder->width / 16 * decoder->height / 16);
+        sceMpegGetPicture(this->mpeg, image, width / 16 * height / 16);
         EnableDmac(D_001B6604->channel);
         EnableDmac(D_001B6608->channel);
 
-        if (decoder->stopped == 1)
+        if (stopped == 1)
         {
             result = -1;
             break;
@@ -898,15 +839,15 @@ extern "C" s32 func_00415A70(LibMovieDecoder* decoder)
         // TODO: The game tests libmpeg's frame count here and never uses the result, so the comparison is a guess.
         bool first_picture = false;
 
-        if (*reinterpret_cast<s32*>(decoder->mpeg + 8) == 0)
+        if (*reinterpret_cast<s32*>(this->mpeg + 8) == 0)
         {
             first_picture = true;
         }
 
-        func_004191A0(decoder->state);
+        this->state->func_004191A0();
     }
 
-    sceMpegReset(decoder->mpeg);
+    sceMpegReset(this->mpeg);
     return result;
 }
 
@@ -922,7 +863,7 @@ extern "C" s32 func_00415A70(LibMovieDecoder* decoder)
  * @param body_size Body size.
  * @return Bytes written, or 0 when they don't fit.
  */
-extern "C" inline s32 func_00415D30(u8* first, s32 first_size, u8* second, s32 second_size, const u8* head, s32 head_size, const u8* body,
+inline s32 func_00415D30(u8* first, s32 first_size, u8* second, s32 second_size, const u8* head, s32 head_size, const u8* body,
                                     s32 body_size)
 {
     if (first_size + second_size < head_size + body_size)
@@ -932,20 +873,20 @@ extern "C" inline s32 func_00415D30(u8* first, s32 first_size, u8* second, s32 s
 
     if (head_size >= first_size)
     {
-        memcpy_guess(first, head, first_size);
-        memcpy_guess(second, head + first_size, head_size - first_size);
-        memcpy_guess(second + head_size - first_size, body, body_size);
+        memcpy(first, head, first_size);
+        memcpy(second, head + first_size, head_size - first_size);
+        memcpy(second + head_size - first_size, body, body_size);
     }
     else if (body_size >= first_size - head_size)
     {
-        memcpy_guess(first, head, head_size);
-        memcpy_guess(first + head_size, body, first_size - head_size);
-        memcpy_guess(second, body + first_size - head_size, body_size - (first_size - head_size));
+        memcpy(first, head, head_size);
+        memcpy(first + head_size, body, first_size - head_size);
+        memcpy(second, body + first_size - head_size, body_size - (first_size - head_size));
     }
     else
     {
-        memcpy_guess(first, head, head_size);
-        memcpy_guess(first + head_size, body, body_size);
+        memcpy(first, head, head_size);
+        memcpy(first + head_size, body, body_size);
     }
 
     return head_size + body_size;
@@ -954,25 +895,24 @@ extern "C" inline s32 func_00415D30(u8* first, s32 first_size, u8* second, s32 s
 /**
  * @brief Restart decoding from the stream buffer, wait until a decoded frame has been taken, then mark the decoder
  * stopped.
- * @param decoder Decoder to restart.
  */
-extern "C" void func_00415E70(LibMovieDecoder* decoder)
+void LibMovieDecoder::func_00415E70()
 {
-    func_00418020(decoder);
-    func_00419110(decoder->state);
-    decoder->input.position = 0;
-    decoder->input.fill = 0;
-    decoder->unk15E64C = 0;
-    func_00415A70(decoder);
+    func_00418020(this);
+    state->func_00419110();
+    input.position = 0;
+    input.fill = 0;
+    unk15E64C = 0;
+    func_00415A70();
 
     s32 ready;
 
     do
     {
-        ready = decoder->state->ready_count;
+        ready = state->ready_count;
     } while (ready >= LIB_MOVIE_FRAME_COUNT);
 
-    decoder->stopped = 3;
+    stopped = 3;
 }
 
 /** Four bytes of MPEG start code, copied as one value. */
@@ -982,7 +922,7 @@ struct LibMpegCode
 };
 
 /** MPEG sequence end code (00 00 01 B7). */
-extern "C" LibMpegCode D_001B61A0;
+extern LibMpegCode D_001B61A0;
 
 /**
  * @brief Round unkC999C up to a whole 0x800-byte sector while holding its semaphore.
@@ -1013,7 +953,7 @@ s32 LibMovieDecoder::end_stream()
         return 0;
     }
 
-    func_00417E50(this, &first, &first_size, &second, &second_size);
+    func_00417E50(&first, &first_size, &second, &second_size);
 
     if (first_size + second_size < 4)
     {
@@ -1022,7 +962,7 @@ s32 LibMovieDecoder::end_stream()
 
     u8* first_uncached = (u8*)((u32)first | UNCACHED_SEGMENT);
     u8* second_uncached = (u8*)((u32)second | UNCACHED_SEGMENT);
-    func_00417D30(this, func_00415D30(first_uncached, first_size, second_uncached, second_size, end_code.bytes, 4, 0, 0));
+    func_00417D30(func_00415D30(first_uncached, first_size, second_uncached, second_size, end_code.bytes, 4, 0, 0));
     lib_movie_align_fill(this);
 
     if (stopped == 0)
@@ -1051,24 +991,17 @@ s32 LibMovieDecoder::add_timestamp(s64 pts, s64 dts, u8* data, s32 length)
     return LibMovieRing::push_timestamp(&stamp);
 }
 
-extern "C" s32 sceMpegAddStrCallback(void* mpeg, s32 type, s32 channel, s32 (*callback)(void*, void*, void*),
-                                     void* data);
-
 /**
  * @brief Register a libmpeg stream callback on the decoder's libmpeg state.
- * @param decoder Decoder to register on.
  * @param type libmpeg stream type.
  * @param channel Stream channel.
  * @param callback Callback to run.
  * @param data Value passed to the callback.
  */
-extern "C" void func_00416200(LibMovieDecoder* decoder, s32 type, s32 channel, s32 (*callback)(void*, void*, void*),
-                              void* data)
+void LibMovieDecoder::func_00416200(s32 type, s32 channel, LibMpegStreamCallback callback, void* data)
 {
-    sceMpegAddStrCallback(decoder->mpeg, type, channel, callback, data);
+    sceMpegAddStrCallback(mpeg, type, channel, callback, data);
 }
-
-extern "C" s32 sceMpegDelete(void* mpeg);
 
 /** @brief Delete libmpeg's state, its work area and the decoder state. */
 LibMovieDecoder::~LibMovieDecoder()
@@ -1092,52 +1025,43 @@ enum
     LIB_MPEG_CB_TIMESTAMP = 5
 };
 
-extern "C" {
-    s32 sceMpegCreate(void* mpeg, u8* work, s32 size);
-
-    LibMpegCallback sceMpegAddCallback(void* mpeg, s32 type, LibMpegCallback callback, void* user);
-}
-
 /**
  * @brief Create libmpeg's state for a frame size, with a work area to match, and register the decoder's callbacks.
- * @param decoder Decoder to set up.
  * @param width Frame width in pixels.
  * @param height Frame height in pixels.
  */
-extern "C" void func_004162F0(LibMovieDecoder* decoder, s32 width, s32 height)
+void LibMovieDecoder::func_004162F0(s32 width, s32 height)
 {
     s32 work_size = width * height * 9 / 2 + 0x176C;
-    decoder->width = width;
-    decoder->height = height;
-    decoder->mpeg_work = new (0) u8[work_size];
-    sceMpegCreate(decoder->mpeg, decoder->mpeg_work, work_size);
-    sceMpegAddCallback(decoder->mpeg, LIB_MPEG_CB_ERROR, func_004152B0, decoder);
-    sceMpegAddCallback(decoder->mpeg, LIB_MPEG_CB_NODATA, func_00415040, decoder);
-    sceMpegAddCallback(decoder->mpeg, LIB_MPEG_CB_STOP_DMA, func_00415010, decoder);
-    sceMpegAddCallback(decoder->mpeg, LIB_MPEG_CB_RESTART_DMA, func_00414FF0, decoder);
-    sceMpegAddCallback(decoder->mpeg, LIB_MPEG_CB_TIMESTAMP, func_00414FB0, decoder);
-    sceMpegAddCallback(decoder->mpeg, LIB_MPEG_CB_BACKGROUND, func_00415030, decoder);
+    this->width = width;
+    this->height = height;
+    mpeg_work = new (0) u8[work_size];
+    sceMpegCreate(mpeg, mpeg_work, work_size);
+    sceMpegAddCallback(mpeg, LIB_MPEG_CB_ERROR, func_004152B0, this);
+    sceMpegAddCallback(mpeg, LIB_MPEG_CB_NODATA, func_00415040, this);
+    sceMpegAddCallback(mpeg, LIB_MPEG_CB_STOP_DMA, func_00415010, this);
+    sceMpegAddCallback(mpeg, LIB_MPEG_CB_RESTART_DMA, func_00414FF0, this);
+    sceMpegAddCallback(mpeg, LIB_MPEG_CB_TIMESTAMP, func_00414FB0, this);
+    sceMpegAddCallback(mpeg, LIB_MPEG_CB_BACKGROUND, func_00415030, this);
 }
 
 /**
  * @brief Replace the decoder's state, deleting the old one.
- * @param decoder Decoder to update.
  * @param state New state.
  */
-extern "C" void func_00416450(LibMovieDecoder* decoder, LibMovieState* state)
+void LibMovieDecoder::replace_state(LibMovieState* state)
 {
-    delete decoder->state;
-    decoder->state = state;
+    delete this->state;
+    this->state = state;
 }
 
 /**
  * @brief Delete the decoder's state.
- * @param decoder Decoder to update.
  */
-extern "C" void func_004164B0(LibMovieDecoder* decoder)
+void LibMovieDecoder::delete_state()
 {
-    delete decoder->state;
-    decoder->state = 0;
+    delete state;
+    state = 0;
 }
 
 /** @brief Initialize the decoder. */
@@ -1167,44 +1091,41 @@ s32 LibMovieRing::end_stream()
 
 /**
  * @brief Find the timestamps of the data the IPU is decoding and mark them used, while holding the semaphore.
- * @param ring Ring whose queue is searched.
  * @param stamp Receives the timestamps, or -1 for both when no queued data covers the IPU's position.
  */
-extern "C" void func_004166F0(LibMovieRing* ring, LibMovieTimeStamp* stamp)
+void LibMovieRing::func_004166F0(LibMovieTimeStamp* stamp)
 {
     u32 madr = *D4_MADR;
     u32 bp = *IPU_BP;
-    s32 bit = ring->saved_ipu_bp & 0x7F;
+    s32 bit = saved_ipu_bp & 0x7F;
     u32 address = madr - (((bp >> 16) & 3) + ((bp >> 8) & 0xF)) * 16;
-    s32 ring_bytes = ring->ring_sectors * 0x800;
+    s32 ring_bytes = ring_sectors * 0x800;
     s32 found = 0;
-    LibSemaphoreLock lock(&ring->semaphore);
+    LibSemaphoreLock lock(&semaphore);
     u32 position = address + (bit >> 3);
     stamp->pts = -1;
     stamp->dts = -1;
-    s32 offset = (ring_bytes + position - (u32)ring->sectors) % ring_bytes;
-    s32 count = ring->timestamp_count;
-    s32 write = ring->timestamp_write;
+    s32 offset = (ring_bytes + position - (u32)sectors) % ring_bytes;
+    s32 count = timestamp_count;
+    s32 write = timestamp_write;
 
     for (s32 i = 0; i < count && !found; i++)
     {
-        s32 index = (i + (ring->timestamp_capacity + (write - count))) % ring->timestamp_capacity;
-        s32 length = ring->timestamps[index].length;
-        s32 covered = (offset + ring_bytes - ring->timestamps[index].position) % ring_bytes < length;
+        s32 index = (i + (timestamp_capacity + (write - count))) % timestamp_capacity;
+        s32 length = timestamps[index].length;
+        s32 covered = (offset + ring_bytes - timestamps[index].position) % ring_bytes < length;
 
         if (covered)
         {
-            stamp->pts = ring->timestamps[index].pts;
-            stamp->dts = ring->timestamps[index].dts;
-            ring->timestamps[index].pts = -1;
-            ring->timestamps[index].dts = -1;
+            stamp->pts = timestamps[index].pts;
+            stamp->dts = timestamps[index].dts;
+            timestamps[index].pts = -1;
+            timestamps[index].dts = -1;
             found = 1;
-            ring->timestamp_count = ring->timestamp_count > 1 ? 1 : ring->timestamp_count;
+            timestamp_count = timestamp_count > 1 ? 1 : timestamp_count;
         }
     }
 }
-
-extern "C" void func_00416BC0(LibMovieRing* ring, LibMovieTimeStamp* stamp);
 
 /**
  * @brief Add timestamps to the queue while holding the semaphore.
@@ -1218,7 +1139,7 @@ s32 LibMovieRing::push_timestamp(LibMovieTimeStamp* stamp)
 
     if (timestamp_count < timestamp_capacity)
     {
-        func_00416BC0(this, stamp);
+        func_00416BC0(stamp);
 
         if (stamp->pts >= 0 || stamp->dts >= 0)
         {
@@ -1238,20 +1159,19 @@ s32 LibMovieRing::push_timestamp(LibMovieTimeStamp* stamp)
 
 /**
  * @brief Shorten the oldest queued timestamps whose data new stream data has overwritten in the ring buffer.
- * @param ring Ring whose queue is trimmed.
  * @param stamp Timestamps of the new data.
  */
-extern "C" void func_00416BC0(LibMovieRing* ring, LibMovieTimeStamp* stamp)
+void LibMovieRing::func_00416BC0(LibMovieTimeStamp* stamp)
 {
-    s32 index = (ring->timestamp_capacity + (ring->timestamp_write - ring->timestamp_count)) % ring->timestamp_capacity;
-    s32 ring_bytes = ring->ring_sectors * 0x800;
+    s32 index = (timestamp_capacity + (timestamp_write - timestamp_count)) % timestamp_capacity;
+    s32 ring_bytes = ring_sectors * 0x800;
     s32 more = 1;
 
-    if (ring->timestamp_count > 0)
+    if (timestamp_count > 0)
     {
         do
         {
-            LibMovieTimeStamp* entry = &ring->timestamps[index];
+            LibMovieTimeStamp* entry = &timestamps[index];
 
             if (entry->length == 0 || stamp->length == 0)
             {
@@ -1277,8 +1197,8 @@ extern "C" void func_00416BC0(LibMovieRing* ring, LibMovieTimeStamp* stamp)
                         entry->length = 0;
                     }
 
-                    s32 remaining = ring->timestamp_count - 1;
-                    ring->timestamp_count = remaining > 0 ? remaining : 0;
+                    s32 remaining = timestamp_count - 1;
+                    timestamp_count = remaining > 0 ? remaining : 0;
                 }
             }
             else
@@ -1286,7 +1206,7 @@ extern "C" void func_00416BC0(LibMovieRing* ring, LibMovieTimeStamp* stamp)
                 more = 0;
             }
 
-            index = (index + 1) % ring->timestamp_capacity;
+            index = (index + 1) % timestamp_capacity;
         } while (more);
     }
 }
@@ -1295,45 +1215,44 @@ extern "C" void func_00416BC0(LibMovieRing* ring, LibMovieTimeStamp* stamp)
  * @brief Restart the IPU's DMA from the state func_00417460 saved, while holding the semaphore. Channel 4 is wound
  * back by what was left in the IPU's input FIFO; before the first sector it wraps to the end of the ring and restarts
  * the tag chain, otherwise the chain is re-anchored when the sector changed. Channel 3 is restarted when it had work.
- * @param ring Ring that keeps the saved registers.
  */
-extern "C" void func_00416D60(LibMovieRing* ring)
+void LibMovieRing::func_00416D60()
 {
     u32 fp;
     u32 bp;
     u32 bit;
     u32 saved_madr;
 
-    bp = ring->saved_ipu_bp;
+    bp = saved_ipu_bp;
     bit = bp & 0x7F;
-    saved_madr = ring->saved_d4_madr;
+    saved_madr = saved_d4_madr;
     fp = (bp >> 16) & 3;
     s32 fifo = fp + ((bp >> 8) & 0xF);
     u32 madr = saved_madr - fifo * 16;
-    u32 qwc = ring->saved_d4_qwc + fifo;
-    u32 tadr = ring->saved_d4_tadr;
-    u32 chcr = ring->saved_d4_chcr | DMA_CHCR_START;
-    LibSemaphoreLock lock(&ring->semaphore);
+    u32 qwc = saved_d4_qwc + fifo;
+    u32 tadr = saved_d4_tadr;
+    u32 chcr = saved_d4_chcr | DMA_CHCR_START;
+    LibSemaphoreLock lock(&semaphore);
 
-    if (madr < reinterpret_cast<u32>(ring->sectors))
+    if (madr < reinterpret_cast<u32>(sectors))
     {
-        qwc = (reinterpret_cast<u32>(ring->sectors) - madr) / 16;
-        madr += ring->ring_sectors * LIB_MOVIE_SECTOR_SIZE;
-        tadr = reinterpret_cast<u32>(ring->tags);
+        qwc = (reinterpret_cast<u32>(sectors) - madr) / 16;
+        madr += ring_sectors * LIB_MOVIE_SECTOR_SIZE;
+        tadr = reinterpret_cast<u32>(tags);
         bool edge = true;
 
-        if (ring->saved_d4_madr != reinterpret_cast<u32>(ring->sectors) && ring->saved_d4_madr != reinterpret_cast<u32>(ring->sectors) + ring->ring_sectors * LIB_MOVIE_SECTOR_SIZE)
+        if (saved_d4_madr != reinterpret_cast<u32>(sectors) && saved_d4_madr != reinterpret_cast<u32>(sectors) + ring_sectors * LIB_MOVIE_SECTOR_SIZE)
         {
             edge = false;
         }
 
-        chcr = (ring->saved_d4_chcr & 0x0FFFFFFF) | ((edge ? 0 : 3) << 28) | DMA_CHCR_START;
+        chcr = (saved_d4_chcr & 0x0FFFFFFF) | ((edge ? 0 : 3) << 28) | DMA_CHCR_START;
 
-        if (0 > (ring->ring_sectors - ring->unkC9994) % ring->ring_sectors ||
-            !((ring->ring_sectors - ring->unkC9994) % ring->ring_sectors < ring->unkC9998))
+        if (0 > (ring_sectors - unkC9994) % ring_sectors ||
+            !((ring_sectors - unkC9994) % ring_sectors < this->unkC9998))
         {
-            ring->unkC9994 = ring->ring_sectors - 1;
-            ring->unkC9998++;
+            unkC9994 = ring_sectors - 1;
+            this->unkC9998++;
         }
     }
     else
@@ -1341,57 +1260,57 @@ extern "C" void func_00416D60(LibMovieRing* ring)
         s32 saved;
         s32 current;
 
-        if (ring->saved_d4_madr == reinterpret_cast<u32>(ring->tags[ring->ring_sectors + 1]))
+        if (saved_d4_madr == reinterpret_cast<u32>(tags[ring_sectors + 1]))
         {
             saved = 0;
         }
         else
         {
-            saved = (ring->saved_d4_madr - reinterpret_cast<u32>(ring->sectors)) / LIB_MOVIE_SECTOR_SIZE;
+            saved = (saved_d4_madr - reinterpret_cast<u32>(sectors)) / LIB_MOVIE_SECTOR_SIZE;
         }
 
-        if (madr == reinterpret_cast<u32>(ring->tags[ring->ring_sectors + 1]))
+        if (madr == reinterpret_cast<u32>(tags[ring_sectors + 1]))
         {
             current = 0;
         }
         else
         {
-            current = (madr - reinterpret_cast<u32>(ring->sectors)) / LIB_MOVIE_SECTOR_SIZE;
+            current = (madr - reinterpret_cast<u32>(sectors)) / LIB_MOVIE_SECTOR_SIZE;
         }
 
         if (saved != current)
         {
-            tadr = reinterpret_cast<u32>(ring->tags[saved]);
-            u32 base = reinterpret_cast<u32>(ring->sectors);
+            tadr = reinterpret_cast<u32>(tags[saved]);
+            u32 base = reinterpret_cast<u32>(sectors);
             qwc = (base + saved * LIB_MOVIE_SECTOR_SIZE - madr) / 16;
-            u32 position = base + (ring->saved_d4_madr - base) % (u32)(ring->ring_sectors * LIB_MOVIE_SECTOR_SIZE);
-            u32 end = base + (ring->unkC9994 + ring->unkC9998) % ring->ring_sectors * LIB_MOVIE_SECTOR_SIZE;
-            chcr = (ring->saved_d4_chcr & 0x0FFFFFFF) | ((position == end ? 0 : 3) << 28) | DMA_CHCR_START;
+            u32 position = base + (saved_d4_madr - base) % (u32)(ring_sectors * LIB_MOVIE_SECTOR_SIZE);
+            u32 end = base + (unkC9994 + this->unkC9998) % ring_sectors * LIB_MOVIE_SECTOR_SIZE;
+            chcr = (saved_d4_chcr & 0x0FFFFFFF) | ((position == end ? 0 : 3) << 28) | DMA_CHCR_START;
 
-            if (0 > (current + ring->ring_sectors - ring->unkC9994) % ring->ring_sectors ||
-                !((current + ring->ring_sectors - ring->unkC9994) % ring->ring_sectors < ring->unkC9998))
+            if (0 > (current + ring_sectors - unkC9994) % ring_sectors ||
+                !((current + ring_sectors - unkC9994) % ring_sectors < this->unkC9998))
             {
-                ring->unkC9994 = current;
-                ring->unkC9998++;
+                unkC9994 = current;
+                this->unkC9998++;
             }
         }
     }
 
     // TODO: Only a const view for this test makes the stores below reload the two fields like the game does.
-    const LibMovieRing* state = ring;
+    const LibMovieRing* state = this;
 
     if (state->saved_d3_madr && state->saved_d3_qwc)
     {
-        *D3_MADR = ring->saved_d3_madr;
-        *D3_QWC = ring->saved_d3_qwc;
-        u32 d3 = ring->saved_d3_chcr | DMA_CHCR_START;
+        *D3_MADR = this->saved_d3_madr;
+        *D3_QWC = this->saved_d3_qwc;
+        u32 d3 = this->saved_d3_chcr | DMA_CHCR_START;
         LibInterruptLock interrupts;
         *D_ENABLEW = *D_ENABLER | D_ENABLE_SUSPEND;
         *D3_CHCR = d3;
         *D_ENABLEW = *D_ENABLER & ~D_ENABLE_SUSPEND;
     }
 
-    if (ring->unkC9998)
+    if (this->unkC9998)
     {
         while ((s32)*IPU_CTRL < 0)
         {
@@ -1408,7 +1327,7 @@ extern "C" void func_00416D60(LibMovieRing* ring)
     *D4_TADR = tadr;
     *D4_QWC = qwc;
 
-    if (ring->unkC9998)
+    if (this->unkC9998)
     {
         LibInterruptLock interrupts;
         *D_ENABLEW = *D_ENABLER | D_ENABLE_SUSPEND;
@@ -1416,19 +1335,18 @@ extern "C" void func_00416D60(LibMovieRing* ring)
         *D_ENABLEW = *D_ENABLER & ~D_ENABLE_SUSPEND;
     }
 
-    *IPU_CTRL = ring->saved_ipu_ctrl;
-    ring->unkC99D0 = 1;
+    *IPU_CTRL = this->saved_ipu_ctrl;
+    this->unkC99D0 = 1;
 }
 
 /**
  * @brief Stop the IPU's DMA channels and save their registers and the IPU's state while holding the semaphore.
  * Channel 3 is stopped once the IPU's input FIFO has drained.
- * @param ring Ring that keeps the saved registers.
  */
-extern "C" void func_00417460(LibMovieRing* ring)
+void LibMovieRing::func_00417460()
 {
-    LibSemaphoreLock lock(&ring->semaphore);
-    ring->unkC99D0 = 0;
+    LibSemaphoreLock lock(&semaphore);
+    unkC99D0 = 0;
 
     {
         LibInterruptLock interrupts;
@@ -1437,10 +1355,10 @@ extern "C" void func_00417460(LibMovieRing* ring)
         *D_ENABLEW = *D_ENABLER & ~D_ENABLE_SUSPEND;
     }
 
-    ring->saved_d4_madr = *D4_MADR;
-    ring->saved_d4_tadr = *D4_TADR;
-    ring->saved_d4_qwc = *D4_QWC;
-    ring->saved_d4_chcr = *D4_CHCR;
+    saved_d4_madr = *D4_MADR;
+    saved_d4_tadr = *D4_TADR;
+    saved_d4_qwc = *D4_QWC;
+    saved_d4_chcr = *D4_CHCR;
 
     while (*IPU_CTRL & IPU_CTRL_IFC)
     {
@@ -1453,11 +1371,11 @@ extern "C" void func_00417460(LibMovieRing* ring)
         *D_ENABLEW = *D_ENABLER & ~D_ENABLE_SUSPEND;
     }
 
-    ring->saved_d3_madr = *D3_MADR;
-    ring->saved_d3_qwc = *D3_QWC;
-    ring->saved_d3_chcr = *D3_CHCR;
-    ring->saved_ipu_bp = *IPU_BP;
-    ring->saved_ipu_ctrl = *IPU_CTRL;
+    saved_d3_madr = *D3_MADR;
+    saved_d3_qwc = *D3_QWC;
+    saved_d3_chcr = *D3_CHCR;
+    saved_ipu_bp = *IPU_BP;
+    saved_ipu_ctrl = *IPU_CTRL;
 }
 
 /**
@@ -1467,7 +1385,7 @@ extern "C" void func_00417460(LibMovieRing* ring)
  * @param decoder Decoder whose ring is fed.
  * @return True while sectors are queued.
  */
-extern "C" bool func_00417740(LibMovieDecoder* decoder)
+bool func_00417740(LibMovieDecoder* decoder)
 {
     LibSemaphoreLock lock(&decoder->semaphore);
 
@@ -1553,46 +1471,44 @@ extern "C" bool func_00417740(LibMovieDecoder* decoder)
 
 /**
  * @brief Add to unkC999C and unkC99D8 while holding its semaphore.
- * @param ring Ring to update.
  * @param amount Amount added to both.
  */
-extern "C" void func_00417D30(LibMovieRing* ring, s32 amount)
+void LibMovieRing::func_00417D30(s32 amount)
 {
-    LibSemaphoreLock lock(&ring->semaphore);
-    ring->unkC999C += amount;
-    ring->unkC99D8 += amount;
+    LibSemaphoreLock lock(&semaphore);
+    unkC999C += amount;
+    unkC99D8 += amount;
 }
 
 /**
  * @brief Find the free space in the ring buffer while holding its semaphore.
- * @param ring Ring to query.
  * @param first Receives the start of the free space.
  * @param first_size Receives the size of the part before the end of the ring.
  * @param second Receives the ring's start when the free space wraps, or null.
  * @param second_size Receives the size of the wrapped part, or 0.
  */
-extern "C" void func_00417E50(LibMovieRing* ring, u8** first, s32* first_size, u8** second, s32* second_size)
+void LibMovieRing::func_00417E50(u8** first, s32* first_size, u8** second, s32* second_size)
 {
-    LibSemaphoreLock lock(&ring->semaphore);
-    s32 start = (ring->unkC9994 + ring->unkC9998) * 0x800;
-    s32 free = (ring->ring_sectors - 2 - ring->unkC9998) * 0x800;
-    s32 offset = (start + ring->unkC999C) % ring->ring_size;
-    s32 size = free - ring->unkC999C;
-    bool wraps = ring->ring_size - offset < size;
+    LibSemaphoreLock lock(&semaphore);
+    s32 start = (unkC9994 + unkC9998) * 0x800;
+    s32 free = (ring_sectors - 2 - unkC9998) * 0x800;
+    s32 offset = (start + unkC999C) % ring_size;
+    s32 size = free - unkC999C;
+    bool wraps = ring_size - offset < size;
 
     if (!wraps)
     {
-        *first = (u8*)ring->sectors + offset;
+        *first = (u8*)sectors + offset;
         *first_size = size;
         *second = 0;
         *second_size = 0;
     }
     else
     {
-        *first = (u8*)ring->sectors + offset;
-        *first_size = ring->ring_size - offset;
-        *second = ring->sectors[0];
-        *second_size = size - (ring->ring_size - offset);
+        *first = (u8*)sectors + offset;
+        *first_size = ring_size - offset;
+        *second = sectors[0];
+        *second_size = size - (ring_size - offset);
     }
 }
 
@@ -1601,7 +1517,7 @@ extern "C" void func_00417E50(LibMovieRing* ring, u8** first, s32* first_size, u
  * point DMA channel 4 at the chain, stopped.
  * @param ring Ring to reset.
  */
-extern "C" void func_00418020(LibMovieRing* ring)
+void func_00418020(LibMovieRing* ring)
 {
     ring->unkC9994 = 0;
     ring->unkC9998 = 0;
@@ -1662,19 +1578,18 @@ LibMovieRing::LibMovieRing()
 
 /**
  * @brief Free the frames that have been shown.
- * @param state Decoder state.
  */
-extern "C" void func_004184D0(LibMovieState* state)
+void LibMovieState::func_004184D0()
 {
     for (s32 i = 0; i < LIB_MOVIE_FRAME_COUNT; i++)
     {
-        if (state->frame_states[i] == LIB_MOVIE_FRAME_SHOWN)
+        if (frame_states[i] == LIB_MOVIE_FRAME_SHOWN)
         {
-            state->frame_states[i] = LIB_MOVIE_FRAME_FREE;
+            frame_states[i] = LIB_MOVIE_FRAME_FREE;
 
-            if (state->ready_count > 0)
+            if (ready_count > 0)
             {
-                state->ready_count--;
+                ready_count--;
             }
         }
     }
@@ -1686,14 +1601,14 @@ struct LibMovieStripWeights
     float values[40];
 };
 
-extern "C" const LibMovieStripWeights D_004EC530;
+extern const LibMovieStripWeights D_004EC530;
 
 /**
  * @brief Upload the shown movie frame in 16-pixel strips and draw each strip as a sprite, when a frame is ready.
  * @param state Movie state.
  * @return The packet's address, or zero when nothing was written.
  */
-extern "C" s32 func_00418540(LibMovieState* state)
+s32 func_00418540(LibMovieState* state)
 {
     if (!state->ready_count)
     {
@@ -1739,10 +1654,10 @@ extern "C" s32 func_00418540(LibMovieState* state)
 
     s32 strips = state->width / 16;
     u64* packet = reinterpret_cast<u64*>(reinterpret_cast<u32>(state->unk50) | 0x20000000);
-    LibTextureRequest request;
+    LibImageInfo request;
     request.width = 0x40;
     request.height = state->height;
-    request.size = ((state->height + 63) & ~63) << 8;
+    request.data_size = ((state->height + 63) & ~63) << 8;
     request.width_log2 = 6;
     request.height_log2 = 10;
     request.psm = 0;
@@ -1931,51 +1846,48 @@ extern "C" s32 func_00418540(LibMovieState* state)
 
 /**
  * @brief Find the frame buffer to decode into next.
- * @param state Decoder state.
  * @return The current frame buffer, or null when every frame is waiting to be shown.
  */
-extern "C" u8* func_004190C0(LibMovieState* state)
+u8* LibMovieState::func_004190C0()
 {
-    bool full = state->ready_count == state->frame_count;
+    bool full = ready_count == frame_count;
 
     if (full)
     {
         return 0;
     }
 
-    return state->frames[state->current];
+    return frames[current];
 }
 
 /**
  * @brief Free both frames and restart the frame count for a new movie.
- * @param state Decoder state.
  */
-extern "C" void func_00419110(LibMovieState* state)
+void LibMovieState::func_00419110()
 {
     for (s32 i = 0; i < LIB_MOVIE_FRAME_COUNT; i++)
     {
-        state->frame_states[i] = LIB_MOVIE_FRAME_FREE;
+        frame_states[i] = LIB_MOVIE_FRAME_FREE;
     }
 
-    state->unk80B8 = 2;
-    state->unk80BC = state->unk80B8;
-    state->ready_count = 0;
-    state->current = 0;
-    state->unk80A8 = 0;
-    state->current_frame = 0;
-    state->unk80D0 = state->unk80D4;
+    unk80B8 = 2;
+    unk80BC = unk80B8;
+    ready_count = 0;
+    current = 0;
+    unk80A8 = 0;
+    current_frame = 0;
+    unk80D0 = unk80D4;
 }
 
 /**
  * @brief Mark the current frame decoded and move on to the other one, with interrupts disabled.
- * @param state Decoder state.
  */
-extern "C" void func_004191A0(LibMovieState* state)
+void LibMovieState::func_004191A0()
 {
     LibInterruptLock interrupts;
-    state->frame_states[state->current] = LIB_MOVIE_FRAME_READY;
-    state->ready_count++;
-    state->current = (state->current + 1) % LIB_MOVIE_FRAME_COUNT;
+    frame_states[current] = LIB_MOVIE_FRAME_READY;
+    ready_count++;
+    current = (current + 1) % LIB_MOVIE_FRAME_COUNT;
 }
 
 /** @brief Free the frame buffers. */
@@ -1989,20 +1901,19 @@ LibMovieState::~LibMovieState()
 
 /**
  * @brief Allocate both frame buffers for a frame size, aligned to 64 bytes.
- * @param state Decoder state.
  * @param width Frame width in pixels.
  * @param height Frame height in pixels.
  */
-extern "C" void func_00419330(LibMovieState* state, s32 width, s32 height)
+void LibMovieState::allocate_frames(s32 width, s32 height)
 {
     for (s32 i = 0; i < LIB_MOVIE_FRAME_COUNT; i++)
     {
-        state->allocations[i] = new (0) u8[width * height * 4 + 0x40];
-        state->frames[i] = (u8*)(((u32)state->allocations[i] + 0x3F) & ~0x3F);
+        allocations[i] = new (0) u8[width * height * 4 + 0x40];
+        frames[i] = (u8*)(((u32)allocations[i] + 0x3F) & ~0x3F);
     }
 
-    state->width = width;
-    state->height = height;
+    this->width = width;
+    this->height = height;
 }
 
 /** @brief Start with no frame buffers, both frames free, and the default words and scale. */
@@ -2032,26 +1943,6 @@ LibMovieState::LibMovieState()
 s32 func_004194F0(void* object)
 {
     return 12;
-}
-
-extern "C" {
-    /**
-     * @brief Demultiplex a PSS stream chunk into libmpeg's ring.
-     * @param mpeg libmpeg decoder.
-     * @param data Stream data.
-     * @param size Bytes of stream data.
-     * @param ring Ring buffer.
-     * @param ring_size Ring buffer size.
-     * @return Bytes consumed.
-     */
-    s32 sceMpegDemuxPssRing(void* mpeg, u8* data, s32 size, u8* ring, s32 ring_size);
-
-    /**
-     * @brief Keep the movie's sound stream fed.
-     * @param stream Movie stream.
-     * @return Bytes handed to the sound stream.
-     */
-    s32 func_004144F0(LibMovieStream* stream);
 }
 
 /**
@@ -2086,7 +1977,7 @@ void LibMovieThread::run()
                 u8* data;
                 s32 size = resident_archive_get_ring_positions(g_resource_archive, reinterpret_cast<u32*>(&data));
 
-                func_00414D30(&decoder->input, size);
+                decoder->input.func_00414D30(size);
 
                 if (player->unk15E796)
                 {
@@ -2133,7 +2024,7 @@ void LibMovieThread::run()
                         LibMovieDecoder* target = decoder;
                         size = sceMpegDemuxPssRing(target->mpeg, data, size, decoder->input.aligned_data(),
                                                    LIB_MOVIE_STREAM_BUFFER_SIZE);
-                        func_00414CE0(&decoder->input, size);
+                        decoder->input.func_00414CE0(size);
                         resident_archive_consume_ring(g_resource_archive, size);
                     }
                 }
@@ -2142,7 +2033,7 @@ void LibMovieThread::run()
                     resident_archive_consume_ring(g_resource_archive, 0);
                 }
 
-                func_004144F0(stream);
+                stream->func_004144F0();
             }
             else if (decoder->stopped != 2)
             {
@@ -2152,22 +2043,6 @@ void LibMovieThread::run()
 
         resident_thread_sleep();
     }
-}
-
-extern "C" {
-    /**
-     * @brief Ask libmpeg whether its reference buffers are empty.
-     * @param mpeg libmpeg decoder.
-     * @return Nonzero when they are.
-     */
-    s32 sceMpegIsRefBuffEmpty(void* mpeg);
-
-    /**
-     * @brief Decode the next picture into a free frame once enough data is buffered.
-     * @param decoder Movie decoder.
-     * @return 0 after a picture or when there is nothing to do yet, -1 once the stream has ended.
-     */
-    s32 func_004152C0(LibMovieDecoder* decoder);
 }
 
 /**
@@ -2225,17 +2100,17 @@ void LibMoviePlayer::update()
         return;
     }
 
-    if (unk63)
+    if (packet_built)
     {
         // TODO: the wait reloads the flag every pass, which only volatile gives me so far.
-        while (!*(volatile u8*)&unk62)
+        while (!*(volatile u8*)&packet_done)
         {
         }
     }
 
-    func_004152C0(&decoder);
+    decoder.func_004152C0();
 }
 
 // TODO: the compiler emits its out-of-line copies of inline destructors with whatever inline depth is set here at
-// the end of the file. The list aggregate's copies (LibClass172320, LibClass1723F0) only match at depth one.
+// the end of the file. The list aggregate's copies (LibAggregateContainer, LibWidgetAggregate) only match at depth one.
 #pragma inline_depth(1)

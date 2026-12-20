@@ -24,29 +24,29 @@
 #include "overlays/lib/indicators_inlines.h"
 #include "overlays/lib/marker_inlines.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
-extern "C" s32 lib_allocate_drawing_storage(LibStorageBlock0C* storage, s32 word_count);
+s32 lib_allocate_drawing_storage(LibStorageBlock0C* storage, s32 word_count);
 
 /** @brief Release the widget storage and destroy its base. */
-ItemCreationClass175110::~ItemCreationClass175110()
+LibImageWidget::~LibImageWidget()
 {
 }
 
 /** @brief Draw the animation's current frame into the widget's packet. */
-void ItemCreationClass175110::draw()
+void LibImageWidget::draw()
 {
-    if (unkc0 < 0 && !unkb4)
+    if (display_chunk < 0 && !source)
     {
-        unk3b = 0;
+        packet_ready = 0;
         return;
     }
 
-    if (unk3b)
+    if (packet_ready)
     {
         return;
     }
 
-    unk50.set_position(unk18.unk00, unk18.unk04);
-    unk50.unk50 = draw_alpha;
+    animation.set_position(rect.x, rect.y);
+    animation.alpha = draw_alpha;
     u64* start = reinterpret_cast<u64*>(unk40.dma_address);
     u64* cursor = start;
     packet_tag = start;
@@ -55,34 +55,34 @@ void ItemCreationClass175110::draw()
     LibContainer* owner = container;
     LibCallbackTransform& transform = *owner;
 
-    func_004535B0(&unk50, &cursor, &transform.translation, transform.unka4 + unk34, owner->unkE0, 0);
+    lib_write_animation_quad(&animation, &cursor, &transform.translation, transform.depth + depth_offset, owner->alpha, 0);
     *packet_tag = DMA_TAG((reinterpret_cast<u32>(cursor) - reinterpret_cast<u32>(packet_tag) - LIB_DRAW_QWORD_SIZE) / LIB_DRAW_QWORD_SIZE, DMA_TAG_ID_END, 0);
-    unk3b = 1;
+    packet_ready = 1;
 }
 
 /** @brief Restart the animation when its resource changed, otherwise step it and redraw on a frame change. */
-void ItemCreationClass175110::func_00413D20()
+void LibImageWidget::update_widget()
 {
-    if (unkc0 < 0 && !unkb4)
+    if (display_chunk < 0 && !source)
     {
         return;
     }
 
-    if (unkc9)
+    if (reload_pending)
     {
-        if (!unkb4)
+        if (!source)
         {
-            unk50.set_display_chunk(unkc0);
+            animation.set_display_chunk(display_chunk);
         }
         else
         {
-            unk50.set_resource(unkb4, &unkb8);
+            animation.set_resource(source, &format);
         }
 
-        unk50.start(unkc4);
-        unkc9 = 0;
+        animation.start(start_frame);
+        reload_pending = 0;
     }
-    else if (!unkc8 && unk50.step())
+    else if (!paused && animation.step())
     {
         needs_redraw = 1;
     }
@@ -94,35 +94,36 @@ void ItemCreationClass175110::func_00413D20()
  * @param resource Resource identifier, or negative for none.
  * @param source Image source, or null.
  * @param format Image format to copy, or null to keep the widget's.
- * @param first Value stored at unkc4.
- * @param second Value stored at unkc8.
+ * @param start_frame Frame the animation starts from.
+ * @param paused Nonzero to hold the animation on its first frame.
  * @param x Horizontal position.
  * @param y Vertical position.
  * @return One on success, or zero when the drawing storage can't be allocated.
  */
-extern "C" s32 func_00467800(ItemCreationClass175110* object, s32 resource, void* source, const LibImageFormat* format, u32 first, u8 second, float x, float y)
+s32 lib_image_widget_init(LibImageWidget* object, s32 resource, void* source, const LibImageFormat* format, u32 start_frame, u8 paused,
+                          float x, float y)
 {
-    object->unk18.unk00 = x;
-    object->unk18.unk04 = y;
+    object->rect.x = x;
+    object->rect.y = y;
 
     if (!lib_allocate_drawing_storage(&object->unk40, 16))
     {
         return 0;
     }
 
-    object->unkc0 = resource;
-    object->unkb4 = source;
+    object->display_chunk = resource;
+    object->source = source;
 
     if (format)
     {
-        object->unkb8 = *format;
+        object->format = *format;
     }
 
-    object->unkc4 = first;
-    object->unkc8 = second;
-    object->unkc9 = 1;
-    object->unk34 = 6;
-    object->unk39 = 1;
+    object->start_frame = start_frame;
+    object->paused = paused;
+    object->reload_pending = 1;
+    object->depth_offset = 6;
+    object->active = 1;
     return 1;
 }
 
@@ -154,7 +155,7 @@ LibTextExtent* func_00467950(LibStringLabel* object)
 s32 func_004679B0(LibStringLabel* object)
 {
     u16 codes[0x80];
-    return func_00464040(object, codes, object->text);
+    return object->func_00464040(codes, object->text);
 }
 
 /** @brief Lay the text out in the scratchpad and draw it, once. */
@@ -162,11 +163,11 @@ void LibStringLabel::draw()
 {
     if (text == 0)
     {
-        unk3b = 0;
+        packet_ready = 0;
         return;
     }
 
-    if (!unk3b)
+    if (!packet_ready)
     {
         lib_restore_texture_cache(static_cast<LibRenderer*>(g_renderer));
         LibDrawRecord* records = reinterpret_cast<LibDrawRecord*>(0x70000000);
@@ -175,7 +176,7 @@ void LibStringLabel::draw()
         func_004637A0(records, record_count);
         align_records_vertically(records, record_count);
         draw_records(records, record_count);
-        unk3b = 1;
+        packet_ready = 1;
     }
 }
 
@@ -201,20 +202,20 @@ s32 LibStringLabel::init_text_rectangle(float x, float y, float width, float hei
     }
 
     text = value;
-    unk39 = 1;
+    active = 1;
     return 1;
 }
 
 /** @brief Lay the twenty cells out on two arcs around the centre cell and draw them, the back arc first. */
-void LibClass175170::draw()
+void LibPageWaitIcon::draw()
 {
-    if (!unk894)
+    if (!shown)
     {
-        unk3b = 0;
+        packet_ready = 0;
         return;
     }
 
-    if (unk3b)
+    if (packet_ready)
     {
         return;
     }
@@ -222,7 +223,7 @@ void LibClass175170::draw()
     LibImageAnimation* cell = &cells[0][0];
     float tilt_cos = lib_cosine_degree9(-0.7853982f);
     float tilt_sin = lib_sine_degree9(-0.7853982f);
-    float angle = -unk884;
+    float angle = -orbit_angle;
     float limit = -180.0f;
     float step = 12.5f;
 
@@ -233,19 +234,19 @@ void LibClass175170::draw()
             float radians = (3.1415927f * angle) / 180.0f;
             float x = 18.0f * lib_cosine_degree9(radians);
             float y = 8.0f * lib_sine_degree9(radians);
-            cell->unk18 = x * tilt_cos - y * tilt_sin;
-            cell->unk1c = x * tilt_sin + y * tilt_cos;
-            float scale = unk888 - 0.06f * (float)i;
+            cell->position_x = x * tilt_cos - y * tilt_sin;
+            cell->position_y = x * tilt_sin + y * tilt_cos;
+            float scale = trail_scale - 0.06f * (float)i;
 
             if (scale < 0.0f)
             {
                 scale = 0.0f;
             }
 
-            cell->unk34 = scale;
-            cell->unk30 = scale;
-            cell->unk60 = (float)((s32)angle % 360) >= limit;
-            cell->unk50 = draw_alpha;
+            cell->scale_y = scale;
+            cell->scale_x = scale;
+            cell->in_front = (float)((s32)angle % 360) >= limit;
+            cell->alpha = draw_alpha;
             angle += step;
             cell++;
         }
@@ -253,10 +254,10 @@ void LibClass175170::draw()
         tilt_sin = -tilt_sin;
         limit = -limit;
         step = -step;
-        angle = 180.0f + unk884;
+        angle = 180.0f + orbit_angle;
     }
 
-    unk50.unk50 = draw_alpha;
+    centre.alpha = draw_alpha;
     u64* start = reinterpret_cast<u64*>(unk40.dma_address);
     u64* cursor = start;
     packet_tag = start;
@@ -264,11 +265,11 @@ void LibClass175170::draw()
     cursor += 2;
     LibContainer* owner = container;
     LibVector4 origin;
-    origin.x = owner->translation.x + unk18.unk00;
-    origin.y = owner->translation.y + unk18.unk04;
+    origin.x = owner->translation.x + rect.x;
+    origin.y = owner->translation.y + rect.y;
     owner = container;
-    u32 depth = owner->unka4 + unk34;
-    float scale = owner->unkE0;
+    u32 depth = owner->depth + depth_offset;
+    float scale = owner->alpha;
     *cursor++ = GIF_TAG_NREG(1) | GIF_TAG_EOP | 1;
     *cursor++ = GIF_REGISTER_AD;
     *cursor++ = 0x48;
@@ -277,9 +278,9 @@ void LibClass175170::draw()
 
     for (s32 i = 0; i < 20; i++, front_cell++)
     {
-        if (front_cell->unk60)
+        if (front_cell->in_front)
         {
-            func_004535B0(front_cell, &cursor, &origin, depth, scale, 0);
+            lib_write_animation_quad(front_cell, &cursor, &origin, depth, scale, 0);
         }
     }
 
@@ -287,7 +288,7 @@ void LibClass175170::draw()
     *cursor++ = GIF_REGISTER_AD;
     *cursor++ = GS_ALPHA_NORMAL;
     *cursor++ = GS_REGISTER_ALPHA_2;
-    func_004535B0(&unk50, &cursor, &origin, depth, scale, 0);
+    lib_write_animation_quad(&centre, &cursor, &origin, depth, scale, 0);
     *cursor++ = GIF_TAG_NREG(1) | GIF_TAG_EOP | 1;
     *cursor++ = GIF_REGISTER_AD;
     *cursor++ = 0x48;
@@ -296,9 +297,9 @@ void LibClass175170::draw()
 
     for (s32 i = 0; i < 20; i++, back_cell++)
     {
-        if (!back_cell->unk60)
+        if (!back_cell->in_front)
         {
-            func_004535B0(back_cell, &cursor, &origin, depth, scale, 0);
+            lib_write_animation_quad(back_cell, &cursor, &origin, depth, scale, 0);
         }
     }
 
@@ -307,56 +308,56 @@ void LibClass175170::draw()
     *cursor++ = GS_ALPHA_NORMAL;
     *cursor++ = GS_REGISTER_ALPHA_2;
     *packet_tag = DMA_TAG((reinterpret_cast<u32>(cursor) - reinterpret_cast<u32>(packet_tag) - LIB_DRAW_QWORD_SIZE) / LIB_DRAW_QWORD_SIZE, DMA_TAG_ID_END, 0);
-    unk3b = 1;
+    packet_ready = 1;
 }
 
 /** @brief Fade the widget in or out while it opens or closes, and turn the rings while it shows. */
-void LibClass175170::func_00413D20()
+void LibPageWaitIcon::update_widget()
 {
-    if (unk890)
+    if (fade_state)
     {
-        if (unk88c == 0)
+        if (fading_out == 0)
         {
-            if (unk890 == 1)
+            if (fade_state == 1)
             {
-                unk888 = 0.0f;
+                trail_scale = 0.0f;
                 draw_alpha = 0.0f;
-                unk894 = 1;
-                unk890++;
+                shown = 1;
+                fade_state++;
             }
 
-            unk888 += 0.12f * field_rate(g_field_runtime);
+            trail_scale += 0.12f * field_rate(g_field_runtime);
             draw_alpha += 17.066668f * field_rate(g_field_runtime);
 
             if (!(draw_alpha < 128.0f))
             {
                 draw_alpha = 128.0f;
-                unk890 = 0;
+                fade_state = 0;
             }
         }
         else
         {
-            unk888 -= 0.12f * field_rate(g_field_runtime);
+            trail_scale -= 0.12f * field_rate(g_field_runtime);
             draw_alpha -= 17.066668f * field_rate(g_field_runtime);
 
             if (draw_alpha <= 0.0f)
             {
-                unk894 = 0;
-                unk890 = 0;
+                shown = 0;
+                fade_state = 0;
             }
         }
     }
 
-    if (unk894)
+    if (shown)
     {
-        unk884 += 5.0f * field_rate(g_field_runtime);
+        orbit_angle += 5.0f * field_rate(g_field_runtime);
 
-        if (!(unk884 <= 360.0f))
+        if (!(orbit_angle <= 360.0f))
         {
-            unk884 -= 360.0f;
+            orbit_angle -= 360.0f;
         }
 
-        unk50.step();
+        centre.step();
         needs_redraw = 1;
     }
 }
@@ -364,27 +365,26 @@ void LibClass175170::func_00413D20()
 /**
  * @brief Place the widget and set up its animations: the main one from display chunk 0x43, then two rows of ten
  *        cells from chunk 0x44 in the two row colors.
- * @param object Widget to set up.
  * @param x Horizontal position.
  * @param y Vertical position.
  * @return 1 on success, 0 when the drawing storage can't be allocated.
  */
-extern "C" s32 func_00468230(LibClass175170* object, float x, float y)
+s32 LibPageWaitIcon::init(float x, float y)
 {
-    object->unk18.unk00 = x;
-    object->unk18.unk04 = y;
+    rect.x = x;
+    rect.y = y;
 
-    if (!lib_allocate_drawing_storage(&object->unk40, 0x138))
+    if (!lib_allocate_drawing_storage(&unk40, 0x138))
     {
         return 0;
     }
 
-    object->unk50.set_display_chunk(0x43);
-    object->unk50.start(0);
-    object->unk50.unk20 = 12.0f;
-    object->unk50.unk24 = 12.0f;
+    centre.set_display_chunk(0x43);
+    centre.start(0);
+    centre.pivot_x = 12.0f;
+    centre.pivot_y = 12.0f;
 
-    LibImageAnimation* cell = object->cells[0];
+    LibImageAnimation* cell = cells[0];
 
     for (s32 row = 0; row < 2; row++)
     {
@@ -392,28 +392,28 @@ extern "C" s32 func_00468230(LibClass175170* object, float x, float y)
         {
             cell->set_display_chunk(0x44);
             cell->start(0);
-            cell->unk20 = 4.0f;
-            cell->unk24 = 4.0f;
+            cell->pivot_x = 4.0f;
+            cell->pivot_y = 4.0f;
 
             if (row == 0)
             {
-                cell->unk44 = 128.0f;
-                cell->unk48 = 28.0f;
-                cell->unk4c = 28.0f;
+                cell->red = 128.0f;
+                cell->green = 28.0f;
+                cell->blue = 28.0f;
             }
             else
             {
-                cell->unk44 = 40.0f;
-                cell->unk48 = 40.0f;
-                cell->unk4c = 128.0f;
+                cell->red = 40.0f;
+                cell->green = 40.0f;
+                cell->blue = 128.0f;
             }
         }
     }
 
-    object->unk884 = 0;
-    object->unk890 = 0;
-    object->unk894 = 0;
-    object->unk34 = 7;
-    object->unk39 = 1;
+    orbit_angle = 0;
+    fade_state = 0;
+    shown = 0;
+    depth_offset = 7;
+    active = 1;
     return 1;
 }

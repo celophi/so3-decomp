@@ -2,6 +2,44 @@
 #define SO3_OVERLAYS_1070_00_TEXT_002D55D0_H
 
 #include "types.h"
+#include "overlays/lib/animation.h"
+#include "overlays/1067-00/curve_tracks.h"
+
+/** Partial receiver containing sequence state at offset 0x10. */
+typedef struct FieldSequenceState10
+{
+    u8 unk00[4];
+    void* keys;
+    u8 unk08[0x8];
+    LibTrackState state;
+} FieldSequenceState10;
+
+/** Partial receiver containing sequence state at offset 0x20. */
+typedef struct FieldSequenceState20
+{
+    u8 unk00[4];
+    void* keys;
+    u8 unk08[0x18];
+    LibTrackState state;
+} FieldSequenceState20;
+
+/** Partial receiver containing sequence state at offset 0x40. */
+typedef struct FieldSequenceState40
+{
+    u8 unk00[4];
+    void* keys;
+    u8 unk08[0x38];
+    LibTrackState state;
+} FieldSequenceState40;
+
+/** Partial receiver containing sequence state at offset 0x30. */
+typedef struct FieldSequenceState30
+{
+    u8 unk00[4];
+    void* keys;
+    u8 unk08[0x28];
+    LibTrackState state;
+} FieldSequenceState30;
 
 /** Common reset prefix containing two halfwords and two words at offset 0x10. */
 typedef struct FieldResetState10
@@ -22,47 +60,6 @@ typedef struct FieldResetState04
     u32 unk08;
     u32 unk0c;
 } FieldResetState04;
-
-/** Shared sequence fields with signed counters, halfword indices, and packed modes. */
-typedef struct FieldSequenceTail
-{
-    s32 unk00;
-    u8 unk04[4];
-    s16 unk08;
-    s16 unk0a;
-    s16 unk0c;
-    s16 unk0e;
-    s16 unk10;
-    u8 unk12_0_3 : 4;
-    u8 unk12_4_7 : 4;
-    u8 unk13_0 : 1;
-    u8 unk13_1 : 1;
-    u8 unk13_2_7 : 6;
-} FieldSequenceTail;
-/** Partial receiver containing sequence state at offset 0x20. */
-typedef struct FieldSequenceState20
-{
-    u8 unk00[4];
-    void* unk04;
-    u8 unk08[0x18];
-    FieldSequenceTail state;
-} FieldSequenceState20;
-/** Partial receiver containing sequence state at offset 0x10. */
-typedef struct FieldSequenceState10
-{
-    u8 unk00[4];
-    void* unk04;
-    u8 unk08[0x8];
-    FieldSequenceTail state;
-} FieldSequenceState10;
-/** Partial receiver containing sequence state at offset 0x40. */
-typedef struct FieldSequenceState40
-{
-    u8 unk00[4];
-    void* unk04;
-    u8 unk08[0x38];
-    FieldSequenceTail state;
-} FieldSequenceState40;
 
 /** Four leading words observed in the receiver for func_002D69A0. */
 typedef struct FieldWords002D69A0
@@ -367,8 +364,6 @@ typedef struct FieldFloatSequenceState44
     u8 flags43_2_7 : 6;
 } FieldFloatSequenceState44;
 
-#ifdef __cplusplus
-extern "C" {
 void* func_002DC2B0(void* receiver);
 
 /**
@@ -384,7 +379,6 @@ void func_002DBD00(void* object, const void* source);
  * @param source Source of the words to copy.
  */
 void func_002E3C70(void* object, const void* source);
-#endif
 
 /**
  * @brief Invoke the receiver's callback at vtable offset 0x70.
@@ -561,13 +555,11 @@ void func_002DAA90(void* object);
  */
 void func_002D7430(void* object, float* output);
 
-
 /**
  * @brief Initialize the receiver, then pass it to the shared owner.
  * @param object Receiver to initialize and process.
  */
 void func_002DCB80(void* object);
-
 
 /**
  * @brief Copy the vector at offset 0xC0 to the supplied destination.
@@ -601,7 +593,6 @@ u8* func_002E3C00(const FieldIndexedStorageAt20* object, s32 row, s32 column);
  */
 float func_002D6F40(const FieldFloatValueSequence28* object);
 
-
 /**
  * @brief Initialize a sequence state's pointer, mirrored counts, mode, and range.
  * @param object State to update.
@@ -625,8 +616,6 @@ void func_002D89D0(FieldFloatSequenceState44* object, s32 count, FieldFloatValue
  * @param entries Float entries with a 32-byte stride.
  */
 void func_002DAF20(FieldFloatSequenceState44* object, s32 count, FieldFloatValueEntry32* entries);
-
-
 
 /**
  * @brief Return the range between entry values when at least two entries exist.
@@ -669,8 +658,6 @@ float func_002D9F60(const FieldFloatFirstSequence48* object);
  * @return Last signed value minus the first, or zero for fewer than two entries.
  */
 float func_002DAB40(const FieldSignedValueSequence18* object);
-
-
 
 /**
  * @brief Return the word at receiver offset 0x30.
@@ -891,13 +878,11 @@ float func_002E43B0(void* object);
  */
 FieldEntryA0* func_002DBC70(const FieldEntryArray14* object, s32 index);
 
-
 /**
  * @brief Clear two halfwords and two words beginning at offset 0x10.
  * @param object Receiver to reset.
  */
 void func_002D6630(FieldResetState10* object);
-
 
 /**
  * @brief Clear two halfwords and two words beginning at offset 0x10.
@@ -1209,8 +1194,6 @@ void func_002D9B80(void* object);
  * @param object Receiver containing the value.
  */
 void func_002E2DB0(FieldFloatState4C* object);
-
-
 
 /**
  * @brief Perform no work.
@@ -1839,7 +1822,6 @@ void func_002E3950(FieldPointerValueState2C* object, const u8* source, u32 value
  */
 s32 func_002E5260(FieldConditionalFloat14* object);
 
-#ifdef __cplusplus
 /** Set the low packed mode at its target field and record whether either mode equals four. */
 void func_002D68C0(void* object, u8 mode);
 
@@ -1852,7 +1834,6 @@ void func_002D99C0(void* object, u8 mode);
 /** Set the low packed mode at its target field and record whether either mode equals four. */
 void func_002D9A20(void* object, u8 mode);
 
-
 /** Set the high packed mode at its target field and record whether either mode equals four. */
 void func_002D6920(void* object, u8 mode);
 
@@ -1864,7 +1845,6 @@ void func_002DA4C0(void* object, u8 mode);
 
 /** Set the high packed mode at its target field and record whether either mode equals four. */
 void func_002DA940(void* object, u8 mode);
-
 
 /** Find a key in the receiver's fixed-size entry array. */
 s32 func_002D6ED0(void* object, float key);
@@ -1883,9 +1863,5 @@ s32 func_002D9EF0(void* object, float key);
 
 /** Find a key in the receiver's fixed-size entry array. */
 s32 func_002DAED0(void* object, float key);
-
-
-}
-#endif
 
 #endif

@@ -4,16 +4,14 @@
 #include "overlays/1067-00/map_object.h"
 #include "overlays/1067-00/shape_channel.h"
 
-#ifdef __cplusplus
 // TODO: Out of line in map_object, but the units including this header inline it.
-inline FieldClass151510::~FieldClass151510()
+inline FieldShapedObject::~FieldShapedObject()
 {
-    if (unkA8)
+    if (shape_channel)
     {
-        delete unkA8;
-        unkA8 = 0;
+        delete shape_channel;
+        shape_channel = 0;
     }
 }
-#endif
 
 #endif

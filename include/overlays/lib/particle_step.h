@@ -4,10 +4,6 @@
 #include "types.h"
 #include "overlays/lib/particle_grid.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** Return the mapped entry after the indexed 0x140-byte record. */
 void* func_004A08C0(const void* object, s32 index);
 
@@ -49,21 +45,16 @@ void func_004A0C60(void* object);
 
 /** Clear the word at receiver offset 0x2C and copy four aligned values from the source. */
 void func_004A06B0(void* object, const void* source);
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
 
 /** Partial grid with vtable D_177750 in main data. */
-class LibClass177750 : public LibClass173A40
+class LibGrid140 : public LibClass173A40
 {
     public:
         /** @brief Start with no storage. */
-        LibClass177750();
+        LibGrid140();
 
         /** @brief Release the grid's storage. */
-        virtual ~LibClass177750();
+        virtual ~LibGrid140();
 
         /**
          * @brief Copy another grid's size and resize this grid to match.
@@ -82,39 +73,39 @@ class LibClass177750 : public LibClass173A40
 
         virtual void func_slot24();
 
-        virtual void func_slot30();
+        virtual LibGridBitset* get_live_cells();
 
-        virtual void func_slot34();
+        virtual s32 get_cell_count();
 
-        virtual void func_slot38();
+        virtual s32 get_columns();
 
         virtual void func_slotC0();
 
-        LibClass1741F8* unk14;
-        LibClass1741F8* unk18;
-        LibGridBitset* unk1c;
-        LibClass173F38* unk20;
-        LibClass173F38* unk24;
+        LibGridCell140* cells;
+        LibGridCell140* cell_storage;
+        LibGridBitset* active;
+        LibGridRowElement* rows;
+        LibGridRowElement* row_storage;
 };
 
 /** Partial grid that drives linked emitters, with vtable D_176FC0 in main data. */
-class LibClass176FC0 : public LibClass177750
+class LibClass176FC0 : public LibGrid140
 {
     public:
         /** @brief Start with default emission settings. */
         LibClass176FC0()
         {
-            unk38 = 1.0f;
-            unk44 = 0;
-            unk48 = 0;
-            unk4c = 0;
-            unk4d = 0;
-            unk4f = 1;
-            unk50 = 0;
-            unk55 = 1;
-            unk56 = 0;
-            unk57 = 0;
-            unk04 = 1;
+            trail_spacing = 1.0f;
+            trail_scale = 0;
+            primary_emitter = 0;
+            emission_kind = 0;
+            trail_color_mode = 0;
+            primary_emission_count = 1;
+            secondary_emitter = 0;
+            secondary_emission_count = 1;
+            trail_mode = 0;
+            skip_frame_playback = 0;
+            track_bounds = 1;
         }
 
         virtual ~LibClass176FC0()
@@ -131,21 +122,21 @@ class LibClass176FC0 : public LibClass177750
 
         virtual void func_slot20();
 
-        virtual void func_slot28();
+        virtual void after_rebuild();
 
-        virtual void func_slot2C();
+        virtual s32 rebuilds_every_frame();
 
         virtual void func_slot40();
 
         virtual void func_slot44();
 
-        virtual void func_slot48();
+        virtual float get_particle_size();
 
-        virtual void func_slot4C(float value);
+        virtual void set_particle_size(float value);
 
-        virtual void func_slot50();
+        virtual void bind_grid_frame_resource(void* header, void* records);
 
-        virtual void func_slot54();
+        virtual void clear_grid_frame_resource(s32 skip_playback);
 
         virtual void func_slot5C(u8 mode);
 
@@ -195,28 +186,28 @@ class LibClass176FC0 : public LibClass177750
 
         virtual void func_slotBC();
 
-        float unk28;
-        u32 unk2c;
-        float unk30;
-        float unk34;
-        float unk38;
-        float unk3c;
-        u8 unk40[4];
-        u32 unk44;
-        LibClass173990* unk48;
-        u8 unk4c;
-        u8 unk4d;
-        u8 unk4e;
-        u8 unk4f;
-        u32 unk50;
-        u8 unk54;
-        u8 unk55;
-        u8 unk56;
-        u8 unk57;
+        float particle_size;
+        u32 index;
+        float emission_value;
+        float trail_alpha_step;
+        float trail_spacing;
+        float secondary_emission_interval;
+        float secondary_emission_scale;
+        u32 trail_scale;
+        LibParticleEmitter* primary_emitter;
+        u8 emission_kind;
+        u8 trail_color_mode;
+        u8 primary_emission_flags;
+        u8 primary_emission_count;
+        u32 secondary_emitter;
+        u8 secondary_emission_flags;
+        u8 secondary_emission_count;
+        u8 trail_mode;
+        u8 skip_frame_playback;
         u8 unk58[8];
-        LibVector4 unk60[4];
-        u32 unka0;
-        u32 unka4;
+        LibVector4 transform_rows[4];
+        u32 frame_header;
+        u32 frame_records;
         u8 unka8[8];
 
         /**
@@ -226,20 +217,23 @@ class LibClass176FC0 : public LibClass177750
          */
         void set_emission(u8 kind, float value)
         {
-            unk4c = kind;
-            unk30 = value;
+            emission_kind = kind;
+            emission_value = value;
         }
 };
 
+class LibTransform;
+struct LibGridParticleOutput20;
+
 /** Partial LibClass176FC0 with vtable D_177090 in main data. */
-class LibClass177090 : public LibClass176FC0
+class LibScriptedParticles140 : public LibClass176FC0
 {
     public:
         /** @brief Start with no storage. */
-        LibClass177090();
+        LibScriptedParticles140();
 
         /** @brief Free the storage unless it's borrowed, then destroy the grid. */
-        virtual ~LibClass177090();
+        virtual ~LibScriptedParticles140();
 
         /**
          * @brief Copy another grid's size, emission settings and storage settings.
@@ -247,16 +241,32 @@ class LibClass177090 : public LibClass176FC0
          */
         virtual void copy_settings(const LibClass173A40* source);
 
-        virtual void func_slot18();
+        virtual void fill_batch();
 
-        u8* unkb0;
-        LibClass173490Entry* unkb4;
-        void* unkb8;
-        void* unkbc;
-        u32 unkc0;
-        u32 unkc4;
-        u8 unkc8;
-        u8 unkc9;
+    /**
+     * @brief Run each live particle's script and step it (force field, colliders, swirl, color jitter, trails) into
+     *        draw records.
+     * @param capacity Draw records available.
+     * @param output Draw records; each live particle fills one row of the grid's columns.
+     * @return Draw records used.
+     */
+    s32 func_0049ED80(s32 capacity, LibGridParticleOutput20* output);
+
+    /**
+     * @brief Start the grid's emission pass: reset its cursor, copy the source's transposed transform, update its
+     *        colliders and force, and load the force, frame time and color limit into VU0.
+     * @param source Transform the grid emits from.
+     */
+    void func_004A02D0(LibTransform* source);
+
+        u8* script_opcodes;
+        LibVectorEntry* script_operands;
+        LibLightPointerList* lights;
+        LibColliderList* colliders;
+        u32 script_capacity;
+        u32 script_length;
+        u8 swirl;
+        u8 borrowed_script;
         u8 unkca[6];
 };
 
@@ -392,6 +402,5 @@ static inline LibGridVector4* lib_grid_cell_color(LibGridCell120View* cell)
 {
     return &cell->color;
 }
-#endif
 
 #endif

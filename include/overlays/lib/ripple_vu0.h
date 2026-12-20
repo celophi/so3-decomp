@@ -5,7 +5,7 @@
  * @brief Set vf31's x, y and z to one (vf0's w).
  *
  * Microprogram 0x9B0 reads it when it normalizes the ripple grid's normals.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibClass174C20::func_slot1C (0x452750) in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibWaterGrid::func_slot1C (0x452750) in Lib.
  */
 static inline void vu0_set_vf31_one(void)
 {
@@ -15,7 +15,7 @@ static inline void vu0_set_vf31_one(void)
 /**
  * @brief Load a vector into vf1 and start the microprogram at 0x9B0, which leaves its normal in vf3.
  * @param vector 16-byte aligned vector.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6); LibClass174C20::func_slot1C in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6); LibWaterGrid::func_slot1C in Lib.
  */
 static inline void vu0_start_microprogram_9b0_vf1(const void* vector)
 {
@@ -31,7 +31,7 @@ static inline void vu0_start_microprogram_9b0_vf1(const void* vector)
  * The game always writes vi0 first and reads into t1 here, so both are hard-coded.
  * @param vector 16-byte aligned next vector.
  * @param result 16-byte aligned destination of the previous normal.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6); LibClass174C20::func_slot1C in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6); LibWaterGrid::func_slot1C in Lib.
  */
 static inline void vu0_restart_microprogram_9b0_vf1(const void* vector, void* result)
 {
@@ -46,7 +46,7 @@ static inline void vu0_restart_microprogram_9b0_vf1(const void* vector, void* re
 /**
  * @brief Wait for the running microprogram and store vf3.
  * @param result 16-byte aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibClass174C20::func_slot1C in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibWaterGrid::func_slot1C in Lib.
  */
 static inline void vu0_wait_store_vf3(void* result)
 {

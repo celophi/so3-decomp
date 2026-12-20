@@ -25,33 +25,12 @@
 #include "overlays/lib/light_glare_inlines.h"
 #include "overlays/lib/counted_list_inlines.h"
 
-/** Partial marker rectangle, drawing storage, flags, and packed colors. */
-struct LibMarkerState
-{
-    u8 unk00[0x18];
-    float x;
-    float y;
-    float width;
-    float height;
-    u8 unk28[0x11];
-    u8 active;
-    u8 unk3a[2];
-    u8 redraw;
-    u8 unk3d[3];
-    LibStorageBlock0C storage;
-    u8 unk4c[4];
-    u32 color;
-    u32 dark_color;
-};
-
 /**
  * @brief Set the marker color to a packed RGB color brightened by 1.8, and mark the marker for redraw.
- * @param object Marker widget.
  * @param color Packed RGB color; each channel is clamped to 255 after brightening.
  */
-void func_00420D20(ItemCreationClass172870* object, u32 color)
+void LibMarker::set_bright_color(u32 color)
 {
-    LibMarkerState* state = reinterpret_cast<LibMarkerState*>(object);
     float red = (color & 0xFF) * 1.8f;
     float green;
     float blue;
@@ -75,8 +54,8 @@ void func_00420D20(ItemCreationClass172870* object, u32 color)
         blue = 255.0f;
     }
 
-    state->color = ((u32)blue << 16) | ((u32)green << 8) | (u32)red;
-    state->redraw = 1;
+    fill_color = ((u32)blue << 16) | ((u32)green << 8) | (u32)red;
+    needs_redraw = 1;
 }
 
 /**
@@ -90,16 +69,16 @@ static inline LibCallbackTransform& lib_container_transform(LibContainer& contai
 }
 
 /** @brief Draw the marker: a rectangle in its color over a shadow rectangle offset by the runtime's shift. */
-void ItemCreationClass172870::draw()
+void LibMarker::draw()
 {
-    if (unk3b)
+    if (packet_ready)
     {
         return;
     }
 
     LibContainer* owner = container;
-    float left = owner->translation.x + unk18.unk00;
-    float top = owner->translation.y + unk18.unk04;
+    float left = owner->translation.x + rect.x;
+    float top = owner->translation.y + rect.y;
     float alpha = (draw_alpha * lib_widget_container_alpha(owner)) / 128.0f;
     // TODO: The registers only come out right with these declared before a const runtime; with a plain
     // FieldRuntime* declared first the runtime and the transform swap registers.
@@ -112,11 +91,11 @@ void ItemCreationClass172870::draw()
     const FieldRuntime* runtime = g_field_runtime;
     x0 = (s32)(runtime->screen_offset_x + left * runtime->screen_scale_x);
     y0 = (s32)(runtime->screen_offset_y + top * runtime->screen_scale_y);
-    x1 = (s32)(runtime->screen_offset_x + runtime->screen_scale_x * (left + unk18.unk08));
-    y1 = (s32)(runtime->screen_offset_y + runtime->screen_scale_y * (top + unk18.unk0c));
+    x1 = (s32)(runtime->screen_offset_x + runtime->screen_scale_x * (left + rect.width));
+    y1 = (s32)(runtime->screen_offset_y + runtime->screen_scale_y * (top + rect.height));
     LibCallbackTransform& transform = lib_container_transform(*owner);
     shade = (u32)alpha << 24;
-    color = unk50;
+    color = fill_color;
     u32 shadow;
 
     if (0 == color)
@@ -125,10 +104,10 @@ void ItemCreationClass172870::draw()
     }
     else
     {
-        shadow = shade | unk54;
+        shadow = shade | shadow_color;
     }
 
-    s32 depth = transform.unka4;
+    s32 depth = transform.depth;
     s32 shift = runtime->unk544;
     u64* cursor = reinterpret_cast<u64*>(unk40.dma_address);
     packet = packet_tag = cursor;
@@ -144,7 +123,7 @@ void ItemCreationClass172870::draw()
     cursor[11] = 0;
     cursor += 12;
     *packet_tag = DMA_TAG((reinterpret_cast<u32>(cursor) - reinterpret_cast<u32>(packet_tag) - 16) / 16, DMA_TAG_ID_END, 0);
-    unk3b = 1;
+    packet_ready = 1;
 }
 
 /**
@@ -156,26 +135,25 @@ void ItemCreationClass172870::draw()
  * @param height Rectangle height.
  * @return One on success, or zero if storage cannot be allocated.
  */
-s32 lib_marker_init_rectangle(ItemCreationClass172870* object, float x, float y, float width, float height)
+s32 lib_marker_init_rectangle(LibMarker* object, float x, float y, float width, float height)
 {
-    LibMarkerState* state = reinterpret_cast<LibMarkerState*>(object);
     u32 shade;
     float intensity;
-    state->x = x;
-    state->y = y;
-    state->width = width;
-    state->height = height;
+    object->rect.x = x;
+    object->rect.y = y;
+    object->rect.width = width;
+    object->rect.height = height;
 
-    if (!lib_allocate_drawing_storage(&state->storage, 12))
+    if (!lib_allocate_drawing_storage(&object->unk40, 12))
     {
         return 0;
     }
 
     intensity = 0.9f;
     shade = (u32)(256.0f * intensity);
-    state->color = (shade << 16) | (shade << 8) | shade;
-    state->redraw = 1;
-    state->dark_color = 0x020202;
-    state->active = 1;
+    object->fill_color = (shade << 16) | (shade << 8) | shade;
+    object->needs_redraw = 1;
+    object->shadow_color = 0x020202;
+    object->active = 1;
     return 1;
 }

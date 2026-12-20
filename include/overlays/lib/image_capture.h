@@ -8,17 +8,11 @@
 #include "overlays/lib/clip_region.h"
 #include "overlays/lib/semaphore.h"
 
-#ifdef __cplusplus
-class LibClass173580;
+class LibVramStoreThread;
 class LibImageCapture;
-#else
-typedef struct LibClass173580 LibClass173580;
-typedef struct LibImageCapture LibImageCapture;
-#endif
 
-extern LibClass173580 D_005081D0;
+extern LibVramStoreThread D_005081D0;
 
-extern "C" {
     /**
      * @brief Queue a copy of a VRAM rectangle into memory, in the next of the capture's two store packets.
      * @param capture Capture object.
@@ -34,14 +28,6 @@ extern "C" {
     void lib_image_capture_store(LibImageCapture* capture, void* destination, s16 base_pointer, s16 buffer_width,
                                  s16 pixel_format, s16 x, s16 y, s16 width, s16 height);
 
-    /**
-     * @brief Packet-queue handler for a capture that render handed over: let queued packets start, then queue the
-     *        capture's DMA.
-     * @param capture Capture object.
-     */
-    void func_004332F0(LibImageCapture* capture);
-}
-
 /**
  * Partial 0x210-byte object that copies a rectangle of VRAM back to main memory, with vtable D_1735A0 in main data.
  * It keeps two store packets and alternates between them. Lib's store thread does the copy once a packet has run.
@@ -54,7 +40,7 @@ public:
 
     virtual ~LibImageCapture();
 
-    /** @brief Queue the capture's DMA, or hand it to the packet queue when unk65 is set. */
+    /** @brief Queue the capture's DMA, or hand it to the packet queue when it builds in the second pass. */
     virtual void render();
 
     /** @brief Use the capture's own draw bucket. */
@@ -82,6 +68,12 @@ public:
      */
     virtual void complete_dma(u32 channel);
 
+    /**
+     * @brief Packet-queue handler for a capture that render handed over: let queued packets start, then queue the
+     *        capture's DMA.
+     */
+    void func_004332F0();
+
     u8 default_draw_bucket;
     u8 current;
     u8 storing;
@@ -98,11 +90,11 @@ public:
  * Lib's VRAM store thread, with vtable D_173580 in main data; one is shared by every capture. A capture's DMA
  * callbacks hand it the packet and wake it, and it reads the rectangle back through VIF1.
  */
-class LibClass173580 : public ResidentThread
+class LibVramStoreThread : public ResidentThread
 {
 public:
     /** @brief Create the semaphore the DMA callbacks signal, then create and start the thread. */
-    LibClass173580()
+    LibVramStoreThread()
     {
         semaphore.create(0, 1);
         wake_failed = 0;
@@ -110,7 +102,7 @@ public:
         start();
     }
 
-    virtual ~LibClass173580();
+    virtual ~LibVramStoreThread();
 
     /** @brief Thread body: store each packet a capture hands over, then finish the capture. */
     virtual void run();

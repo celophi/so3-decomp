@@ -1,11 +1,13 @@
 #include "include_asm.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/1067-00/target_shapes.h"
+#include "overlays/1067-00/rigid_body.h"
 #include "overlays/1067-00/event_actor.h"
 #include "overlays/1067-00/field_transition.h"
 #include "overlays/1067-00/idle_command_list.h"
 #include "overlays/1067-00/transform_list.h"
 #include "main/resident_data.h"
+#include "main/decode.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/lib/panel.h"
@@ -15,10 +17,12 @@
 #include "main/sound.h"
 #include "vu0.h"
 #include "overlays/lib/quaternion.h"
+#include "overlays/lib/label_widgets.h"
+#include "overlays/1067-00/item_panel.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/script_object.h"
 
-extern "C" void* D_001B64F8;
-
-extern "C" void func_44B210(LibCallbackTransform* object);
+extern void* g_game_state;
 
 /**
  * @brief Subtract the center's xyz components from the point, preserving the point's w.
@@ -85,22 +89,22 @@ static inline bool field_within_radius(float distance, float radius)
  * @param owner Owner containing a shape-record index.
  * @param data Shape-record arrays.
  */
-static inline void field_append_indexed_shapes(FieldClass1504C0* manager, FieldShapeOwner18* owner, FieldShapeData10* data)
+static inline void field_append_indexed_shapes(FieldWireframeSet* manager, FieldShapeDescriptor* owner, FieldShapeHeader* data)
 {
-    FieldShapeRecord20* records = data->unk0c;
+    FieldShapeRecord* records = data->records;
 
-    if (owner->unk0e == -1)
+    if (owner->record_index == -1)
     {
         return;
     }
 
-    FieldShapeRecord20* record = &records[owner->unk0e];
+    FieldShapeRecord* record = &records[owner->record_index];
 
     for (;;)
     {
         manager->append_shape(owner, record);
 
-        if (record->unk0c.unk00_5)
+        if (record->info.is_last)
         {
             break;
         }
@@ -109,23 +113,31 @@ static inline void field_append_indexed_shapes(FieldClass1504C0* manager, FieldS
     }
 }
 
-void FieldClass150330::func_001DD7B0()
+/** @brief Detach the object and queue it on the resident object queue. */
+void FieldWireframeShape::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-s32 func_001E95B0(s32 flag)
+/**
+ * @brief Create the action prompt and add it to the update list, unless one already exists.
+ *
+ * With the flag set, the prompt is only created while the field context's action_prompt_active is set.
+ * @param flag Nonzero to require action_prompt_active; stored as the new prompt's sound_played.
+ * @return 1 when a prompt was created, otherwise 0.
+ */
+s32 create_action_prompt(s32 flag)
 {
-    if (!flag || g_field_context_ref->context->unkde_3)
+    if (!flag || g_field_context_ref->context->action_prompt_active)
     {
-        if (!D_001B6428)
+        if (!g_action_prompt)
         {
-            FieldClass1504F0* object = new(0) FieldClass1504F0;
+            FieldActionPrompt* object = new(0) FieldActionPrompt;
 
             if (object)
             {
-                object->unk4d_2 = flag;
+                object->sound_played = flag;
                 g_update_list->append_node(object, -1);
                 return 1;
             }
@@ -133,7 +145,7 @@ s32 func_001E95B0(s32 flag)
     }
     else
     {
-        g_field_context_ref->context->unkde_3 = 0;
+        g_field_context_ref->context->action_prompt_active = 0;
     }
 
     return 0;
@@ -149,7 +161,7 @@ s32 func_001E95B0(s32 flag)
  * @param to Second vertex.
  * @param color Packed colour, alpha in the top byte.
  */
-void FieldClass150330::func_001E9690(ResidentPacket* packet, const FieldVec4B* from, const FieldVec4B* to, u32 color)
+void FieldWireframeShape::append_segment(ResidentPacket* packet, const FieldVec4B* from, const FieldVec4B* to, u32 color)
 {
     LibVector4 start;
     LibVector4 end;
@@ -165,7 +177,7 @@ void FieldClass150330::func_001E9690(ResidentPacket* packet, const FieldVec4B* f
     vu0_wait_microprogram();
     vu0_read_vf6(&start);
     vu0_start_microprogram_vf5(to);
-    LibCameraContext* display = g_display;
+    LibDisplay* display = g_display;
     bounds[0] = GS_COORDINATE_CENTRE - display->display_area.width / 2;
     bounds[1] = GS_COORDINATE_CENTRE - display->display_area.height / 2;
     bounds[2] = GS_COORDINATE_CENTRE + display->display_area.width / 2;
@@ -229,101 +241,114 @@ void FieldClass150330::func_001E9690(ResidentPacket* packet, const FieldVec4B* f
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
 }
 
-void FieldClass150330::func_001E9A50()
+/** @brief Move the vertices into world space with the owner's transform and mark them ready; group 0 needs an owner. */
+void FieldWireframeShape::transform_vertices()
 {
-    if (!unk24 || !unk28 || !unk20)
+    if (!vertices || !world_vertices || !transform)
     {
         return;
     }
 
-    if (!unk3c_3_5 && !unk18)
+    if (!group && !shape_owner)
     {
         return;
     }
 
-    unk3c_0 = 1;
+    vertices_ready = 1;
 
-    if (!unk20->matrix_ready)
+    if (!transform->matrix_ready)
     {
-        unk20->update_transform_matrix();
+        transform->update_transform_matrix();
     }
 
-    const void* matrix = unk20->get_transform_matrix();
+    const void* matrix = transform->get_transform_matrix();
 
-    for (s32 index = 0; index < unk38; index++)
+    for (s32 index = 0; index < vertex_count; index++)
     {
-        func_00433730(matrix, &unk24[index], &unk28[index]);
+        lib_transform_vector(matrix, &vertices[index], &world_vertices[index]);
     }
+}
+
+// TODO: This is this overlay's own copy of LibTransform's default slot, used only by the vtables in main data.
+// Defining it as a member here would make this unit emit LibTransform's vtables.
+
+/**
+ * @brief Read a transform's matrix as it stands, without updating it.
+ * @param transform Transform to read.
+ * @return The transform's matrix.
+ */
+const LibMatrix44Value* transform_get_transform_matrix(const LibTransform* transform)
+{
+    return &transform->transform;
 }
 
 /**
- * @brief Read the receiver's embedded transformation matrix.
- * @param object Matrix-owning receiver.
- * @return Pointer to the stored matrix; no update is performed.
+ * @brief Allocate and build the eight vertices and twelve edges of the box between two corners.
+ * @param low Lower corner.
+ * @param high Upper corner.
  */
-extern "C" const FieldMatrix44* field_get_transform_matrix(const FieldModelMatrix90* object)
+void FieldWireframeShape::build_box(const FieldVec4B* low, const FieldVec4B* high)
 {
-    return &object->transform;
-}
-
-void FieldClass150330::func_001E9B80(const FieldVec4B* low, const FieldVec4B* high)
-{
-    unk38 = 8;
-    unk3a = 12;
-    unk24 = new(0) FieldVec4B[unk38];
-    unk28 = new(0) FieldVec4B[unk38];
-    unk2c = new(0) FieldIndexPair[unk3a];
-    unk24[0] = FieldVec4A(high->x, low->y, high->z, 1.0f);
-    unk24[1] = FieldVec4A(low->x, low->y, high->z, 1.0f);
-    unk24[2] = FieldVec4A(low->x, low->y, low->z, 1.0f);
-    unk24[3] = FieldVec4A(high->x, low->y, low->z, 1.0f);
-    unk24[4] = FieldVec4A(high->x, high->y, high->z, 1.0f);
-    unk24[5] = FieldVec4A(low->x, high->y, high->z, 1.0f);
-    unk24[6] = FieldVec4A(low->x, high->y, low->z, 1.0f);
-    unk24[7] = FieldVec4A(high->x, high->y, low->z, 1.0f);
-    unk2c[0] = FieldIndexPair(0, 1);
-    unk2c[1] = FieldIndexPair(1, 2);
-    unk2c[2] = FieldIndexPair(2, 3);
-    unk2c[3] = FieldIndexPair(3, 0);
-    unk2c[4] = FieldIndexPair(4, 5);
-    unk2c[5] = FieldIndexPair(5, 6);
-    unk2c[6] = FieldIndexPair(6, 7);
-    unk2c[7] = FieldIndexPair(7, 4);
-    unk2c[8] = FieldIndexPair(0, 4);
-    unk2c[9] = FieldIndexPair(1, 5);
-    unk2c[10] = FieldIndexPair(2, 6);
-    unk2c[11] = FieldIndexPair(3, 7);
+    vertex_count = 8;
+    edge_count = 12;
+    vertices = new(0) FieldVec4B[vertex_count];
+    world_vertices = new(0) FieldVec4B[vertex_count];
+    edges = new(0) FieldIndexPair[edge_count];
+    vertices[0] = FieldVec4A(high->x, low->y, high->z, 1.0f);
+    vertices[1] = FieldVec4A(low->x, low->y, high->z, 1.0f);
+    vertices[2] = FieldVec4A(low->x, low->y, low->z, 1.0f);
+    vertices[3] = FieldVec4A(high->x, low->y, low->z, 1.0f);
+    vertices[4] = FieldVec4A(high->x, high->y, high->z, 1.0f);
+    vertices[5] = FieldVec4A(low->x, high->y, high->z, 1.0f);
+    vertices[6] = FieldVec4A(low->x, high->y, low->z, 1.0f);
+    vertices[7] = FieldVec4A(high->x, high->y, low->z, 1.0f);
+    edges[0] = FieldIndexPair(0, 1);
+    edges[1] = FieldIndexPair(1, 2);
+    edges[2] = FieldIndexPair(2, 3);
+    edges[3] = FieldIndexPair(3, 0);
+    edges[4] = FieldIndexPair(4, 5);
+    edges[5] = FieldIndexPair(5, 6);
+    edges[6] = FieldIndexPair(6, 7);
+    edges[7] = FieldIndexPair(7, 4);
+    edges[8] = FieldIndexPair(0, 4);
+    edges[9] = FieldIndexPair(1, 5);
+    edges[10] = FieldIndexPair(2, 6);
+    edges[11] = FieldIndexPair(3, 7);
 }
 
 FieldIndexPair::FieldIndexPair()
 {
 }
 
-void FieldClass150330::func_001E9EA0(float radius)
+/**
+ * @brief Build the vertices and segments of a round shape.
+ * @param radius Shape radius.
+ */
+void FieldWireframeShape::build_round_shape(float radius)
 {
     s32 vertex = 0;
     s32 edge = 0;
     s32 ring_start;
-    unk38 = 14;
-    unk3a = 30;
-    unk24 = new(0) FieldVec4B[unk38];
-    unk28 = new(0) FieldVec4B[unk38];
-    unk2c = new(0) FieldIndexPair[unk3a];
+    vertex_count = 14;
+    edge_count = 30;
+    vertices = new(0) FieldVec4B[vertex_count];
+    world_vertices = new(0) FieldVec4B[vertex_count];
+    edges = new(0) FieldIndexPair[edge_count];
 
     for (s32 band = 0; band < 4; band++)
     {
         if (band == 0)
         {
-            unk24[vertex].set(FieldVec4A(0.0f, radius, 0.0f, 1.0f));
+            vertices[vertex].set(FieldVec4A(0.0f, radius, 0.0f, 1.0f));
             vertex++;
         }
         else if (band == 3)
         {
-            unk24[vertex].set(FieldVec4A(0.0f, -radius, 0.0f, 1.0f));
+            vertices[vertex].set(FieldVec4A(0.0f, -radius, 0.0f, 1.0f));
 
             for (s32 i = 0; i < 6; i++)
             {
-                unk2c[edge + i] = FieldIndexPair(ring_start + i, vertex);
+                edges[edge + i] = FieldIndexPair(ring_start + i, vertex);
             }
 
             return;
@@ -338,7 +363,7 @@ void FieldClass150330::func_001E9EA0(float radius)
             for (s32 i = 0; i < 6; i++)
             {
                 float yaw = 1.0471976f * i;
-                unk24[vertex].set(FieldVec4A(ring * lib_cosine(yaw), height, ring * lib_sine_degree9(yaw), 1.0f));
+                vertices[vertex].set(FieldVec4A(ring * lib_cosine(yaw), height, ring * lib_sine_degree9(yaw), 1.0f));
                 vertex++;
             }
 
@@ -347,16 +372,16 @@ void FieldClass150330::func_001E9EA0(float radius)
             case 1:
                 for (s32 i = 0; i < 6; i++)
                 {
-                    unk2c[edge++] = FieldIndexPair(0, i + ring_start);
-                    unk2c[edge++] = FieldIndexPair(i + ring_start, ring_start + (i == 5 ? 0 : i + 1));
+                    edges[edge++] = FieldIndexPair(0, i + ring_start);
+                    edges[edge++] = FieldIndexPair(i + ring_start, ring_start + (i == 5 ? 0 : i + 1));
                 }
 
                 break;
             default:
                 for (s32 i = 0; i < 6; i++)
                 {
-                    unk2c[edge++] = FieldIndexPair(i + ring_start - 6, i + ring_start);
-                    unk2c[edge++] = FieldIndexPair(i + ring_start, ring_start + (i == 5 ? 0 : i + 1));
+                    edges[edge++] = FieldIndexPair(i + ring_start - 6, i + ring_start);
+                    edges[edge++] = FieldIndexPair(i + ring_start, ring_start + (i == 5 ? 0 : i + 1));
                 }
 
                 break;
@@ -365,148 +390,158 @@ void FieldClass150330::func_001E9EA0(float radius)
     }
 }
 
-void FieldClass150330::func_001EA2E0(FieldShapeOwner18* owner, FieldShapeRecord20* record, u32 color, s32 flag)
+/**
+ * @brief Set up the shape from its owner and record, build its vertices, and move them to the record's centre.
+ * @param owner Owner whose transform places the shape.
+ * @param shape_record Shape record; its type selects a box or a sphere and its centre offsets the vertices.
+ * @param line_color Packed line colour; the alpha byte is replaced while the shape fades in.
+ * @param flag Nonzero to enlarge the shape by 5% and draw a sphere as a box.
+ */
+void FieldWireframeShape::setup_shape(FieldShapeDescriptor* owner, FieldShapeRecord* shape_record, u32 line_color, s32 flag)
 {
-    unk3c_2 = flag;
-    unk18 = owner;
-    unk1c = record;
-    unk14 = color;
-    unk20 = unk18->unk04;
-    FieldVec4B size = *(const FieldVec4B*)record;
+    enlarged = flag;
+    shape_owner = owner;
+    record = shape_record;
+    color = line_color;
+    transform = shape_owner->transform;
+    FieldVec4B size = *(const FieldVec4B*)shape_record;
 
-    if (unk3c_2)
+    if (enlarged)
     {
         size *= 1.05f;
     }
 
-    switch (record->unk0c.unk00_0_3)
+    switch (shape_record->info.shape_type)
     {
     case 0:
     {
         FieldVec4B low(size);
         FieldVec4B high(size);
         low *= -1.0f;
-        func_001E9B80(&low, &high);
+        build_box(&low, &high);
         break;
     }
     case 1:
-        if (unk3c_2)
+        if (enlarged)
         {
             FieldVec4B low(FieldVec4A(size.x, size.x, size.x, 1.0f));
             FieldVec4B high(low);
             low *= -1.0f;
-            func_001E9B80(&low, &high);
+            build_box(&low, &high);
         }
         else
         {
-            func_001E9EA0(size.x);
+            build_round_shape(size.x);
         }
 
         break;
     }
 
-    for (s32 i = 0; i < unk38; i++)
+    for (s32 i = 0; i < vertex_count; i++)
     {
-        unk24[i] += unk1c->unk10;
+        vertices[i] += record->centre;
     }
 }
 
-FieldClass150330::~FieldClass150330()
+/** @brief Delete the vertex and edge arrays. */
+FieldWireframeShape::~FieldWireframeShape()
 {
-    if (unk28)
+    if (world_vertices)
     {
-        delete[] unk28;
-        unk28 = 0;
+        delete[] world_vertices;
+        world_vertices = 0;
     }
 
-    if (unk2c)
+    if (edges)
     {
-        delete[] unk2c;
-        unk2c = 0;
+        delete[] edges;
+        edges = 0;
     }
 
-    if (unk24)
+    if (vertices)
     {
-        delete[] unk24;
-        unk24 = 0;
+        delete[] vertices;
+        vertices = 0;
     }
 }
 
-FieldClass150330::FieldClass150330()
+/** @brief Start with no owner, record or vertices, and the shape visible. */
+FieldWireframeShape::FieldWireframeShape()
 {
-    unk3c_0 = 0;
-    unk3c_1 = 1;
-    unk3c_2 = 0;
-    unk24 = 0;
-    unk28 = 0;
-    unk2c = 0;
-    unk38 = 0;
-    unk3a = 0;
-    unk18 = 0;
-    unk1c = 0;
-    unk20 = 0;
-    unk3c_3_5 = 0;
-    unk30 = 0;
+    vertices_ready = 0;
+    visible = 1;
+    enlarged = 0;
+    vertices = 0;
+    world_vertices = 0;
+    edges = 0;
+    vertex_count = 0;
+    edge_count = 0;
+    shape_owner = 0;
+    record = 0;
+    transform = 0;
+    group = 0;
+    opacity = 0;
 }
 
-void FieldClass1504C0::func_001EA730()
+/** @brief Cull the shown shapes against the cull sphere and transform the visible ones. */
+void FieldWireframeSet::transform_shapes()
 {
-    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&unk38.sentinel);
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&shapes.sentinel);
 
     for (;;)
     {
-        node = node->unk08;
+        node = node->next;
 
-        if (!node || field_is_list_head(&unk38.sentinel, node))
+        if (!node || field_is_list_head(&shapes.sentinel, node))
         {
             break;
         }
 
-        FieldClass150330* item = static_cast<FieldClass150330*>(node);
+        FieldWireframeShape* item = static_cast<FieldWireframeShape*>(node);
 
-        switch (item->unk3c_3_5)
+        switch (item->group)
         {
         case 0:
         {
-            if (!unkc4_2)
+            if (!show_group0)
             {
                 continue;
             }
 
-            if (item->unk1c->unk0c.unk00_4 && unkc0 % 3 != 0)
+            if (item->record->info.every_third_frame && frame_count % 3 != 0)
             {
                 continue;
             }
 
-            if (unkc4_0)
+            if (cull_enabled)
             {
-                FieldShapeOwner18* owner = item->unk18;
-                const void* matrix = owner->unk04->get_transform_matrix();
-                FieldVec4A point(owner->unk10);
+                FieldShapeDescriptor* owner = item->shape_owner;
+                const void* matrix = owner->transform->get_transform_matrix();
+                FieldVec4A point(owner->bounding_sphere);
                 float radius = point.w;
                 point.w = 1.0f;
-                func_00433730(matrix, &point, &point);
+                lib_transform_vector(matrix, &point, &point);
 
-                if (!field_within_radius(field_length(field_difference(point, unkb0)), unkb0.w + radius))
+                if (!field_within_radius(field_length(field_difference(point, cull_sphere)), cull_sphere.w + radius))
                 {
-                    item->unk3c_1 = 0;
+                    item->visible = 0;
                     continue;
                 }
 
-                item->unk3c_1 = 1;
+                item->visible = 1;
             }
 
             break;
         }
         case 1:
-            if (!unkc4_3)
+            if (!show_group1)
             {
                 continue;
             }
 
             break;
         case 2:
-            if (!unkc4_4)
+            if (!show_group2)
             {
                 continue;
             }
@@ -514,69 +549,73 @@ void FieldClass1504C0::func_001EA730()
             break;
         }
 
-        if (item->unk3c_1)
+        if (item->visible)
         {
-            item->func_001E9A50();
+            item->transform_vertices();
         }
     }
 }
 
-/** @brief Advance the counter at offset 0xC0, then call func_001EA730 when the pointer at offset 0x30 and flag bit 1 at offset 0xC4 are set. */
-void FieldClass1504C0::update()
+/** @brief Count a frame, then transform the shapes while bound to an owner and visible. */
+void FieldWireframeSet::update()
 {
-    unkc0++;
+    frame_count++;
 
-    if (unk30 == 0 || !unkc4_1)
+    if (root_shape == 0 || !visible)
     {
         return;
     }
 
-    func_001EA730();
+    transform_shapes();
 }
 
-void FieldClass1504C0::func_001EAA10(ResidentPacket* packet)
+/**
+ * @brief Fade in each visible, transformed shape of a shown group and append its line segments.
+ * @param packet Packet to append to.
+ */
+void FieldWireframeSet::draw_shapes(ResidentPacket* packet)
 {
-    FieldClass150060* node = reinterpret_cast<FieldClass150060*>(&unk38.sentinel);
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&shapes.sentinel);
 
     for (;;)
     {
-        node = node->unk08;
+        node = node->next;
 
-        if (!node || reinterpret_cast<FieldClass150060*>(&unk38.sentinel) == node)
+        if (!node || reinterpret_cast<FieldListLinks*>(&shapes.sentinel) == node)
         {
             break;
         }
 
-        FieldClass150330* item = static_cast<FieldClass150330*>(node);
+        FieldWireframeShape* item = static_cast<FieldWireframeShape*>(node);
 
-        if (!item->unk3c_1)
+        if (!item->visible)
         {
             continue;
         }
 
-        switch (item->unk3c_3_5)
+        switch (item->group)
         {
         case 0:
-            if (!unkc4_2)
+            if (!show_group0)
             {
                 continue;
             }
 
-            if (item->unk1c->unk0c.unk00_4 && unkc0 % 3 != 0)
+            if (item->record->info.every_third_frame && frame_count % 3 != 0)
             {
                 continue;
             }
 
             break;
         case 1:
-            if (!unkc4_3)
+            if (!show_group1)
             {
                 continue;
             }
 
             break;
         case 2:
-            if (!unkc4_4)
+            if (!show_group2)
             {
                 continue;
             }
@@ -584,61 +623,67 @@ void FieldClass1504C0::func_001EAA10(ResidentPacket* packet)
             break;
         }
 
-        if (!item->unk3c_0 || g_field_context_ref->context->unkdd.unk7)
+        if (!item->vertices_ready || g_field_context_ref->context->state_flags.menu_active)
         {
             continue;
         }
 
-        if (item->unk30 < 1.0f)
+        if (item->opacity < 1.0f)
         {
-            item->unk30 += g_frame_ticks / 15.0f;
+            item->opacity += g_frame_ticks / 15.0f;
         }
 
-        u32 color = (item->unk14 & 0xFFFFFF) | ((u32)(128.0f * item->unk30) << 24);
+        u32 color = (item->color & 0xFFFFFF) | ((u32)(128.0f * item->opacity) << 24);
 
-        for (s32 i = 0; i < item->unk3a; i++)
+        for (s32 i = 0; i < item->edge_count; i++)
         {
-            item->func_001E9690(packet, &item->unk28[item->unk2c[i].unk00], &item->unk28[item->unk2c[i].unk02], color);
+            item->append_segment(packet, &item->world_vertices[item->edges[i].from], &item->world_vertices[item->edges[i].to], color);
         }
     }
 }
 
-inline FieldClass150490::~FieldClass150490()
+inline FieldGsRegisterTransform::~FieldGsRegisterTransform()
 {
 }
 
-void FieldClass1504C0::func_001EAC90(ResidentPacket* packet)
+/**
+ * @brief While bound and visible, append the shapes' line segments wrapped in alpha and primitive register
+ *        writes.
+ * @param packet Packet to append to.
+ */
+void FieldWireframeSet::add_gs_registers(ResidentPacket* packet)
 {
-    if (unk30 == 0 || !unkc4_1)
+    if (root_shape == 0 || !visible)
     {
         return;
     }
 
     packet->unk15 = 1;
-    resident_packet_set_alpha_2(packet, D_4ED330[0]);
+    resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
     resident_packet_add_register(packet, 0x48, 0x3000D);
     resident_packet_set_prim(packet, 0x2C1);
-    func_001EAA10(packet);
+    draw_shapes(packet);
     resident_packet_add_register(packet, 0x48, 0x5000D);
 }
 
-FieldClass1504C0::~FieldClass1504C0()
+/** @brief Detach and release every shape. */
+FieldWireframeSet::~FieldWireframeSet()
 {
-    FieldClass150060* current;
-    FieldClass150060* node = (reinterpret_cast<FieldClass150060*>(&unk38.sentinel))->unk08;
+    FieldListLinks* current;
+    FieldListLinks* node = (reinterpret_cast<FieldListLinks*>(&shapes.sentinel))->next;
 
     for (;;)
     {
         current = node;
 
-        if (!node || reinterpret_cast<FieldClass150060*>(&unk38.sentinel) == node)
+        if (!node || reinterpret_cast<FieldListLinks*>(&shapes.sentinel) == node)
         {
             break;
         }
 
-        node = node->unk08;
+        node = node->next;
         lib_object_detach_owner(current);
-        static_cast<FieldListObject*>(current)->func_001DD7B0();
+        static_cast<FieldListObject*>(current)->release();
     }
 }
 
@@ -647,13 +692,13 @@ FieldClass1504C0::~FieldClass1504C0()
  * @param owner Shape owner.
  * @param record First shape record.
  */
-void FieldClass1504C0::func_001EAE60(FieldShapeOwner18* owner, FieldShapeRecord20* record)
+void FieldWireframeSet::create_shapes_until_terminal(FieldShapeDescriptor* owner, FieldShapeRecord* record)
 {
     for (s32 i = 0;; i++)
     {
         append_shape(owner, &record[i]);
 
-        if (record[i].unk0c.unk00_5)
+        if (record[i].info.is_last)
         {
             break;
         }
@@ -665,10 +710,10 @@ void FieldClass1504C0::func_001EAE60(FieldShapeOwner18* owner, FieldShapeRecord2
  * @param owner Shape owner.
  * @param data Shape state and record arrays.
  */
-void FieldClass1504C0::func_001EAF60(FieldShapeOwner18* owner, FieldShapeData10* data)
+void FieldWireframeSet::create_indexed_shapes(FieldShapeDescriptor* owner, FieldShapeHeader* data)
 {
-    FieldShapeRecord20* records = data->unk0c;
-    s16 start = owner->unk0e;
+    FieldShapeRecord* records = data->records;
+    s16 start = owner->record_index;
 
     if (start == -1)
     {
@@ -679,7 +724,7 @@ void FieldClass1504C0::func_001EAF60(FieldShapeOwner18* owner, FieldShapeData10*
     {
         append_shape(owner, &(records + start)[i]);
 
-        if ((records + start)[i].unk0c.unk00_5)
+        if ((records + start)[i].info.is_last)
         {
             break;
         }
@@ -691,58 +736,58 @@ void FieldClass1504C0::func_001EAF60(FieldShapeOwner18* owner, FieldShapeData10*
  * @param owner First owner record.
  * @param data Shape state and record arrays.
  */
-void FieldClass1504C0::func_001EB070(FieldShapeOwner18* owner, FieldShapeData10* data)
+void FieldWireframeSet::create_nested_shapes(FieldShapeDescriptor* owner, FieldShapeHeader* data)
 {
     for (;;)
     {
-        if (owner->unk0e != -1)
+        if (owner->record_index != -1)
         {
             field_append_indexed_shapes(this, owner, data);
         }
 
-        FieldShapeOwner18* child = owner->unk00;
+        FieldShapeDescriptor* child = owner->children;
 
         if (child)
         {
             for (;;)
             {
-                if (child->unk0e != -1)
+                if (child->record_index != -1)
                 {
-                    FieldShapeRecord20* records = data->unk0c;
-                    s16 index = func_001EB2E0(child);
+                    FieldShapeRecord* records = data->records;
+                    s16 index = shape_owner_record_index(child);
 
                     if (index != -1)
                     {
-                        func_001EAE60(child, &records[index]);
+                        create_shapes_until_terminal(child, &records[index]);
                     }
                 }
 
-                if (child->unk00)
+                if (child->children)
                 {
-                    FieldShapeOwner18* nested = func_001EB2D0(child);
+                    FieldShapeDescriptor* nested = shape_owner_children(child);
 
                     for (;;)
                     {
-                        if (func_001EB2E0(nested) != -1)
+                        if (shape_owner_record_index(nested) != -1)
                         {
-                            func_001EAF60(nested, data);
+                            create_indexed_shapes(nested, data);
                         }
 
-                        if (func_001EB2D0(nested))
+                        if (shape_owner_children(nested))
                         {
-                            func_001EB070(func_001EB2D0(nested), data);
+                            create_nested_shapes(shape_owner_children(nested), data);
                         }
 
-                        if (func_001EB2C0(nested))
+                        if (shape_owner_is_last(nested))
                         {
                             break;
                         }
 
-                        nested = func_001EB2B0(nested);
+                        nested = shape_owner_next(nested);
                     }
                 }
 
-                if (field_owner_is_last(child))
+                if (child->is_last())
                 {
                     break;
                 }
@@ -751,7 +796,7 @@ void FieldClass1504C0::func_001EB070(FieldShapeOwner18* owner, FieldShapeData10*
             }
         }
 
-        if (field_owner_is_last(owner))
+        if (owner->is_last())
         {
             break;
         }
@@ -760,24 +805,44 @@ void FieldClass1504C0::func_001EB070(FieldShapeOwner18* owner, FieldShapeData10*
     }
 }
 
-extern "C" FieldShapeOwner18* func_001EB2B0(FieldShapeOwner18* owner)
+/**
+ * @brief Step to a shape's next sibling.
+ * @param owner Current shape.
+ * @return The next shape in the array.
+ */
+FieldShapeDescriptor* shape_owner_next(FieldShapeDescriptor* owner)
 {
     return owner + 1;
 }
 
-s32 func_001EB2C0(const FieldShapeOwner18* record)
+/**
+ * @brief Test whether a shape is the last of its sibling run.
+ * @param record Shape to test.
+ * @return 1 for the last sibling, otherwise 0.
+ */
+s32 shape_owner_is_last(const FieldShapeDescriptor* record)
 {
-    return (record->unk0a & 0x20) != 0;
+    return record->is_last();
 }
 
-FieldShapeOwner18* func_001EB2D0(const FieldShapeOwner18* record)
+/**
+ * @brief Read a shape's first child.
+ * @param record Shape to read.
+ * @return The first child, or null.
+ */
+FieldShapeDescriptor* shape_owner_children(const FieldShapeDescriptor* record)
 {
-    return record->unk00;
+    return record->children;
 }
 
-s16 func_001EB2E0(const FieldShapeOwner18* record)
+/**
+ * @brief Read the index of a shape's first record.
+ * @param record Shape to read.
+ * @return The record index, or -1 when the shape has no records.
+ */
+s16 shape_owner_record_index(const FieldShapeDescriptor* record)
 {
-    return record->unk0e;
+    return record->record_index;
 }
 
 /**
@@ -785,55 +850,77 @@ s16 func_001EB2E0(const FieldShapeOwner18* record)
  * @param owner Owner descriptor.
  * @param data Shape data and state entries.
  */
-void FieldClass1504C0::func_001EB2F0(FieldShapeOwner18* owner, FieldShapeData10* data)
+void FieldWireframeSet::bind_shape_data(FieldShapeDescriptor* owner, FieldShapeHeader* data)
 {
-    unk30 = owner;
-    unk34 = data;
-    unkc4_0 = 0;
-    unkc4_2 = 1;
+    root_shape = owner;
+    shape_data = data;
+    cull_enabled = 0;
+    show_group0 = 1;
 
-    if (owner->unk0e != -1)
+    if (owner->record_index != -1)
     {
-        field_append_indexed_shapes(this, owner, unk34);
+        field_append_indexed_shapes(this, owner, shape_data);
     }
 
-    if (owner->unk00)
+    if (owner->children)
     {
-        func_001EB070(owner->unk00, unk34);
+        create_nested_shapes(owner->children, shape_data);
     }
 }
 
-void FieldClass1504F0::func_001EB590()
+/**
+ * @brief Reset the target's color and marks unless there is none, and forget it.
+ * @param action Action holding the target.
+ */
+static inline void drop_target(FieldActionPrompt* action)
 {
-    if (unk14)
+    if (action->target)
     {
         FieldVec4A scale(1.0f, 1.0f, 1.0f, 1.0f);
-        func_00249880(reinterpret_cast<FieldObject24B6B0*>(unk14), &scale);
-        unk14->unk590_2 = 0;
-        unk14->unk590_3 = 0;
-        unk14 = 0;
+        action->target->set_models_color_factor(&scale);
+        action->target->fading = 0;
+        action->target->blinking = 0;
+        action->target = 0;
     }
-
-    lib_object_detach_owner(this);
-    func_001DD7B0();
-    FieldObject220150* state = (FieldObject220150*)g_field_context_ref->context->unk18;
-    state->unk6D3_1 = 1;
 }
 
-void FieldClass1504C0::func_001DD7B0()
+/**
+ * @brief Drop the target, release the action and block the player's action button once.
+ * @param action Action to finish.
+ */
+static inline void finish_action(FieldActionPrompt* action)
+{
+    drop_target(action);
+    lib_object_detach_owner(action);
+    action->release();
+    g_field_context_ref->context->player->skip_next_action = 1;
+}
+
+/** @brief Drop the target, release the prompt and make the player skip its next action. */
+void FieldActionPrompt::reset_target()
+{
+    finish_action(this);
+}
+
+/** @brief Detach the object and queue it on the resident object queue. */
+void FieldWireframeSet::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-void func_001EB690(FieldCountOwner34* object, s32 count)
+/**
+ * @brief Show a count in the first item count widget, when there is one.
+ * @param count Count to show.
+ */
+void FieldActionPrompt::show_counter(s32 count)
 {
-    FieldCountTarget* target = object->unk34;
+    LibNumberWidget* target = item_counts[0];
 
     if (target)
     {
-        target->unkfc = count;
-        target->unk3c = 1;
+        target->numeric_value = count;
+        target->needs_redraw = 1;
     }
 }
 
@@ -842,69 +929,39 @@ void func_001EB690(FieldCountOwner34* object, s32 count)
  * @param actor Actor to test.
  * @return Nonzero once either state bit is set.
  */
-static inline u8 is_disappearing(const FieldClass153400* actor)
+static inline u8 is_disappearing(const FieldNamedActor* actor)
 {
-    return actor->unk590_0 | actor->unk590_1;
+    return actor->breaking | actor->broken;
 }
 
 /**
  * @brief Stop marking an actor, resetting its color unless it has started to disappear.
  * @param actor Marked actor.
  */
-static inline void unmark_actor(FieldClass153400* actor)
+static inline void unmark_actor(FieldNamedActor* actor)
 {
-    u8 flags = actor->unk590_0 | actor->unk590_1;
-
-    if (!flags)
+    if (!is_disappearing(actor))
     {
-        func_00249880(reinterpret_cast<FieldObject24B6B0*>(actor), &FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f));
-        actor->unk590_2 = 0;
+        actor->set_models_color_factor(&FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f));
+        actor->fading = 0;
     }
 
-    actor->unk590_3 = 0;
+    actor->blinking = 0;
 }
 
 /**
  * @brief Stop marking the target unless there is none, and forget it.
  * @param action Action holding the target.
  */
-static inline void clear_target(FieldClass1504F0* action)
+static inline void clear_target(FieldActionPrompt* action)
 {
-    FieldClass153400* target = action->unk14;
+    FieldNamedActor* target = action->target;
 
     if (target)
     {
         unmark_actor(target);
-        action->unk14 = 0;
+        action->target = 0;
     }
-}
-
-/**
- * @brief Reset the target's color and marks unless there is none, and forget it.
- * @param action Action holding the target.
- */
-static inline void drop_target(FieldClass1504F0* action)
-{
-    if (action->unk14)
-    {
-        FieldVec4A scale(1.0f, 1.0f, 1.0f, 1.0f);
-        func_00249880(reinterpret_cast<FieldObject24B6B0*>(action->unk14), &scale);
-        action->unk14->unk590_2 = 0;
-        action->unk14->unk590_3 = 0;
-        action->unk14 = 0;
-    }
-}
-
-/**
- * @brief Drop the target, release the action and block the player's action button once.
- * @param action Action to finish.
- */
-static inline void finish_action(FieldClass1504F0* action)
-{
-    drop_target(action);
-    lib_object_detach_owner(action);
-    action->func_001DD7B0();
-    static_cast<FieldClass152350*>(g_field_context_ref->context->unk18)->unk6d3_1 = 1;
 }
 
 /**
@@ -914,7 +971,7 @@ static inline void finish_action(FieldClass1504F0* action)
  */
 static inline void set_visible(LibContainer* container, u8 visible)
 {
-    container->unkab = visible;
+    container->visible = visible;
 }
 
 /**
@@ -922,9 +979,9 @@ static inline void set_visible(LibContainer* container, u8 visible)
  * @param actor Actor to change.
  * @param scale New scale.
  */
-static inline void set_scale(FieldClass153400* actor, const FieldVec4A& scale)
+static inline void set_scale(FieldNamedActor* actor, const FieldVec4A& scale)
 {
-    reinterpret_cast<FieldVec4B&>(actor->unk50) = scale;
+    reinterpret_cast<FieldVec4B&>(actor->color) = scale;
 }
 
 /**
@@ -932,9 +989,9 @@ static inline void set_scale(FieldClass153400* actor, const FieldVec4A& scale)
  * @param actor Actor to read.
  * @return First shape owner.
  */
-static inline FieldShapeOwner18* actor_shapes(const FieldClass153400* actor)
+static inline FieldShapeDescriptor* actor_shapes(const FieldNamedActor* actor)
 {
-    return static_cast<FieldShapeOwner18*>(actor->unk448);
+    return actor->shape_root;
 }
 
 /**
@@ -942,9 +999,9 @@ static inline FieldShapeOwner18* actor_shapes(const FieldClass153400* actor)
  * @param actor Actor to test.
  * @return Whether flag 8 is clear.
  */
-static inline bool can_pick(const FieldClass153400* actor)
+static inline bool can_pick(const FieldNamedActor* actor)
 {
-    if (actor->unk4c0 & 8)
+    if (actor->settings & 8)
     {
         return false;
     }
@@ -952,14 +1009,17 @@ static inline bool can_pick(const FieldClass153400* actor)
     return true;
 }
 
+/** How far the player can reach an object the action prompt marks. */
+static const float PROMPT_REACH = 150.0f;
+
 /**
- * @brief Test whether item 499 works on the actor.
+ * @brief Test whether the Disintegration Hammer works on the actor.
  * @param actor Actor to test.
- * @return Whether flag 0x800 is set.
+ * @return Whether NAMED_ACTOR_TAKES_HAMMER is set.
  */
-static inline bool takes_item_499(const FieldClass153400* actor)
+static inline bool takes_hammer(const FieldNamedActor* actor)
 {
-    if (actor->unk4c0 & 0x800)
+    if (actor->settings & NAMED_ACTOR_TAKES_HAMMER)
     {
         return true;
     }
@@ -968,13 +1028,13 @@ static inline bool takes_item_499(const FieldClass153400* actor)
 }
 
 /**
- * @brief Test whether item 498 works on the actor.
+ * @brief Test whether the Disintegration Bomb works on the actor.
  * @param actor Actor to test.
- * @return Whether flag 0x20 is set.
+ * @return Whether NAMED_ACTOR_TAKES_BOMB is set.
  */
-static inline bool takes_item_498(const FieldClass153400* actor)
+static inline bool takes_bomb(const FieldNamedActor* actor)
 {
-    if (actor->unk4c0 & 0x20)
+    if (actor->settings & NAMED_ACTOR_TAKES_BOMB)
     {
         return true;
     }
@@ -983,176 +1043,176 @@ static inline bool takes_item_498(const FieldClass153400* actor)
 }
 
 /**
- * @brief Test bits of the actor's word at offset 0x204.
+ * @brief Test some of the actor's flags.
  * @param actor Actor to test.
  * @param mask Bits to test.
  * @return One when any of the bits is set, otherwise zero.
  */
-static inline u8 has_unk204_bits(const FieldClass152430* actor, u32 mask)
+static inline u8 has_actor_flags(const FieldActor* actor, u32 mask)
 {
-    return (actor->unk204 & mask) ? 1 : 0;
+    return (actor->actor_flags & mask) ? 1 : 0;
 }
 
 // TODO: The command and transition constructors are all inlined here, deeper than the default inline depth goes.
 #pragma push
 #pragma inline_depth(6)
 /** @brief Pick the object the player can act on, mark it, and run the action the player starts on it. */
-void FieldClass1504F0::update()
+void FieldActionPrompt::update()
 {
-    if (func_002B0BC0(reinterpret_cast<FieldFlagOwner2B0BC0*>(g_field_context_ref->context)))
+    if (g_field_context_ref->context->is_disc_notice_shown())
     {
         return;
     }
 
-    if (!unk4d_2)
+    if (!sound_played)
     {
-        resident_sound_play(g_sound, 5, 0, 0, 127, 64, 0);
-        unk4d_2 = 1;
+        resident_sound_play(g_sound, 5, 0, 0, RESIDENT_SOUND_VOLUME_FULL, RESIDENT_SOUND_PAN_CENTRE, 0);
+        sound_played = 1;
     }
 
-    if (!func_00220630(static_cast<FieldClass152350*>(g_field_context_ref->context->unk18), 1) || g_field_context_ref->context->unkde_4)
+    if (!g_field_context_ref->context->player->can_act(1) || g_field_context_ref->context->action_prompt_disabled)
     {
-        g_field_context_ref->context->unkde_3 = 0;
+        g_field_context_ref->context->action_prompt_active = 0;
         finish_action(this);
         return;
     }
 
-    if (g_field_context_ref->context->unkdd.unk6 && unk4d_0)
+    if (g_field_context_ref->context->state_flags.menu_open && widgets_shown)
     {
-        unk4d_0 = 0;
-        func_44B210(&static_cast<LibCallbackTransform&>(*unk18));
+        widgets_shown = 0;
+        lib_callback_transform_detach(&static_cast<LibCallbackTransform&>(*container));
         clear_target(this);
 
-        if (unk40)
+        if (target_outline)
         {
-            unk40->func_001DD7B0();
-            unk40 = 0;
+            target_outline->release();
+            target_outline = 0;
         }
 
-        if (unk20)
+        if (title_text)
         {
-            unk20->destroy();
-            unk20 = 0;
+            title_text->destroy();
+            title_text = 0;
         }
 
         for (s32 i = 0; i < 2; i++)
         {
-            if (unk2c[i])
+            if (item_labels[i])
             {
-                unk2c[i]->destroy();
-                unk2c[i] = 0;
+                item_labels[i]->destroy();
+                item_labels[i] = 0;
             }
 
-            if (unk34[i])
+            if (item_counts[i])
             {
-                unk34[i]->destroy();
-                unk34[i] = 0;
+                item_counts[i]->destroy();
+                item_counts[i] = 0;
             }
         }
     }
 
-    if (!g_field_context_ref->context->unkdd.unk6 && !unk4d_0)
+    if (!g_field_context_ref->context->state_flags.menu_open && !widgets_shown)
     {
-        unk4d_0 = 1;
-        lib_queue_display_object(g_field_runtime, unk18);
-        void* data = func_00201EA0(g_field_context_ref->context->unk2c, 0x535953, 0, 0);
+        widgets_shown = 1;
+        lib_queue_display_object(g_field_runtime, container);
+        void* data = g_field_context_ref->context->archives->find_entry_data('SYS', 0, 0);
 
         if (data)
         {
-            unk3c = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 127) & ~127));
-            unk20 = new (0) LibTextWidget;
+            text_slot = lib_load_resource_slot(g_field_runtime, (void*)RESIDENT_ALIGN_RESOURCE(data));
+            title_text = new (0) LibTextWidget;
 
-            if (unk20 && unk20->init_resource_rectangle(16.0f, 56.0f, 352.0f, 48.0f, unk3c, 1, 0))
+            if (title_text && title_text->init_resource_rectangle(16.0f, 56.0f, 352.0f, 48.0f, text_slot, 1, 0))
             {
-                lib_container_attach_widget(unk18, unk20);
-                func_001ED160();
+                lib_container_attach_widget(container, title_text);
+                create_widgets();
             }
         }
     }
 
-    if (g_field_context_ref->context->unkdd.unk6)
+    if (g_field_context_ref->context->state_flags.menu_open)
     {
         return;
     }
 
-    if ((pressed_buttons(g_field_context_ref->unk04->unk06)) && !g_field_context_ref->context->unk38->unk4c8_0)
+    if ((pressed_buttons(g_field_context_ref->settings_record->extra_buttons)) && !g_field_context_ref->context->script->event_active)
     {
-        resident_sound_play(g_sound, 2, 0, 0, 127, 64, 0);
-        g_field_context_ref->context->unkde_3 = 0;
+        resident_sound_play(g_sound, 2, 0, 0, RESIDENT_SOUND_VOLUME_FULL, RESIDENT_SOUND_PAN_CENTRE, 0);
+        g_field_context_ref->context->action_prompt_active = 0;
         finish_action(this);
         return;
     }
 
-    if (g_field_context_ref->context->unkdd.unk4 || g_field_context_ref->context->unkde_2 ||
-        (g_field_context_ref->context->unkde_1 && !g_field_context_ref->context->unkdd.unk1))
+    if (g_field_context_ref->context->state_flags.battle_starting || g_field_context_ref->context->transition_active ||
+        (g_field_context_ref->context->is_suspended && !g_field_context_ref->context->state_flags.restore_active))
     {
         finish_action(this);
         return;
     }
 
-    FieldClass152350* player = static_cast<FieldClass152350*>(g_field_context_ref->context->unk18);
+    FieldPlayerActor* player = g_field_context_ref->context->player;
 
-    if (unk4c)
+    if (step)
     {
-        switch (unk4c)
+        switch (step)
         {
         case 1:
-            if ((unk44 -= field_frame_ticks()) <= 0.0f)
+            if ((step_timer -= field_frame_ticks()) <= 0.0f)
             {
-                if (unk40)
+                if (target_outline)
                 {
-                    unk40->func_001DD7B0();
-                    unk40 = 0;
+                    target_outline->release();
+                    target_outline = 0;
                 }
 
-                func_0024A8C0(unk14);
+                this->target->start_breaking();
                 const FieldVec4A* white = &FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f);
-                set_scale(unk14, *white);
-                unk14->func_00204EC0(0);
-                unk14 = 0;
-                unk4c = 2;
-                unk44 = 40.0f;
+                set_scale(this->target, *white);
+                this->target->apply_blend_mode(0);
+                this->target = 0;
+                step = 2;
+                step_timer = 40.0f;
 
-                if (!unk4d_3)
+                if (!skip_effect)
                 {
-                    FieldClass155D20* effect = new (0) FieldClass155D20;
-                    static_cast<FieldClass154E90*>(g_field_context_ref->context->unk54)->append_node(effect, -1);
+                    FieldPlayerTrailEffect* effect = new (0) FieldPlayerTrailEffect;
+                    g_field_context_ref->context->effects->append_node(effect, -1);
                 }
             }
 
             break;
 
         case 2:
-            if (unk4d_3)
+            if (skip_effect)
             {
-                unk44 = 0.0f;
+                step_timer = 0.0f;
             }
             else
             {
-                unk44 -= field_frame_ticks();
+                step_timer -= field_frame_ticks();
             }
 
-            if (unk44 <= 0.0f)
+            if (step_timer <= 0.0f)
             {
-                FieldClass150D30* command = new FieldClass150D30(player->unk3ac | 0x310000, 1, 3.0f, 0.0f, -1.0f, 0.0f, 0);
-                player->unk384->append_node(command, -1);
-                func_002004E0(static_cast<FieldClass150D50*>(player->unk384), 0);
-                unk4c = 3;
-                unk44 = 15.0f;
+                FieldStartAnimationCommand* command = new FieldStartAnimationCommand(player->motion_set | 0x310000, 1, 3.0f, 0.0f, -1.0f, 0.0f, 0);
+                player->idle_commands->append_node(command, -1);
+                start_queued_commands(player->idle_commands, 0);
+                step = 3;
+                step_timer = 15.0f;
             }
 
             break;
 
         case 3:
-            if ((unk44 -= field_frame_ticks()) <= 0.0f)
+            if ((step_timer -= field_frame_ticks()) <= 0.0f)
             {
-                if (!unk4d_3)
+                if (!skip_effect)
                 {
-                    g_field_context_ref->context->unk38->unk4c8_0 = 0;
+                    g_field_context_ref->context->script->event_active = 0;
                 }
 
-                unk4c = 0;
-                unk4d_3 = 0;
+                step = 0;
+                skip_effect = 0;
             }
 
             break;
@@ -1161,44 +1221,44 @@ void FieldClass1504F0::update()
         return;
     }
 
-    if (g_field_context_ref->context->unk38->unk4c8_0)
+    if (g_field_context_ref->context->script->event_active)
     {
-        if (!unk4d_7)
+        if (!hidden_for_event)
         {
-            unk18->unkab = 0;
+            set_visible(container, 0);
 
             drop_target(this);
 
-            if (unk40)
+            if (target_outline)
             {
-                unk40->func_001DD7B0();
-                unk40 = 0;
+                target_outline->release();
+                target_outline = 0;
             }
 
-            unk4d_7 = 1;
+            hidden_for_event = 1;
         }
 
         return;
     }
 
-    if (unk4d_7)
+    if (hidden_for_event)
     {
-        set_visible(unk18, 1);
-        unk4d_3 = 0;
-        unk4d_7 = 0;
+        set_visible(container, 1);
+        skip_effect = 0;
+        hidden_for_event = 0;
     }
 
-    if (unk48 > 0.0f)
+    if (start_delay > 0.0f)
     {
-        unk48 -= g_frame_ticks;
+        start_delay -= g_frame_ticks;
         return;
     }
 
-    if (reinterpret_cast<FieldInputState*>(g_field_context_ref->context->input)->button_masks[4] & 1)
+    if (g_field_context_ref->context->input->pressed[0] & 1)
     {
-        FieldClass155540* transition = new (0) FieldClass155540;
+        FieldReturnTransition* transition = new (0) FieldReturnTransition;
 
-        if (func_00278760(transition, 0, 0, 0, 50.0f))
+        if (start_timed_transition(transition, 0, 0, 0, 50.0f))
         {
             g_update_list->append_node(transition, -1);
         }
@@ -1206,20 +1266,20 @@ void FieldClass1504F0::update()
         return;
     }
 
-    if (has_unk204_bits(player, 0x200))
+    if (has_actor_flags(player, ACTOR_FLAG_ON_EDGE))
     {
         return;
     }
 
-    ItemCreationCategoryRecord* item_499 = &static_cast<ResidentObject1B64F8*>(D_001B64F8)->item_types[499];
-    ItemCreationCategoryRecord* item_498 = &static_cast<ResidentObject1B64F8*>(D_001B64F8)->item_types[498];
-    FieldFlaggedListObject* head = static_cast<FieldFlaggedListObject*>(g_field_context_ref->context->unk04);
-    ResidentContextObject38* state = g_field_context_ref->context->unk38;
-    FieldVec4A position = player->unk20;
-    float height = player->unkA4;
-    FieldClass153400* actor = reinterpret_cast<FieldClass153400*>(head);
-    FieldClass153400* best;
-    LibTransform* transform = static_cast<LibTransform*>(player->unk80);
+    ItemCreationCategoryRecord* hammer = &static_cast<LibGameState*>(g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_HAMMER - 1];
+    ItemCreationCategoryRecord* bomb = &static_cast<LibGameState*>(g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_BOMB - 1];
+    FieldObjectManager* objects = g_field_context_ref->context->object_manager;
+    FieldDisplayScript* script = g_field_context_ref->context->script;
+    FieldVec4A position = player->position;
+    float height = player->height;
+    FieldNamedActor* actor = reinterpret_cast<FieldNamedActor*>(objects);
+    FieldNamedActor* best;
+    LibTransform* transform = player->transform;
 
     if (!transform->matrix_ready)
     {
@@ -1236,16 +1296,16 @@ void FieldClass1504F0::update()
 
     for (;;)
     {
-        actor = reinterpret_cast<FieldClass153400*>(actor->unk08);
+        actor = reinterpret_cast<FieldNamedActor*>(actor->next);
 
-        if (field_is_list_head(head, actor))
+        if (field_is_list_head(objects, actor))
         {
             break;
         }
 
-        u32 flags = actor->unk78;
+        u32 flags = actor->type_flags;
 
-        if (!(flags & 0x800))
+        if (!(flags & FIELD_TYPE_NAMED_ACTOR))
         {
             continue;
         }
@@ -1255,7 +1315,7 @@ void FieldClass1504F0::update()
             continue;
         }
 
-        if (!actor->func_00204420())
+        if (!actor->is_active())
         {
             continue;
         }
@@ -1270,16 +1330,16 @@ void FieldClass1504F0::update()
             continue;
         }
 
-        if (!unk4d_6)
+        if (!counter_mode)
         {
             bool usable = false;
 
-            if (func_00217600(state, 0x810) && item_499->inventory_count > 0 && takes_item_499(actor))
+            if (test_script_flag(script, FIELD_FLAG_PROMPT_HAMMER) && hammer->inventory_count > 0 && takes_hammer(actor))
             {
                 usable = true;
             }
 
-            if (func_00217600(state, 0x80F) && item_498->inventory_count > 0 && takes_item_498(actor))
+            if (test_script_flag(script, FIELD_FLAG_PROMPT_BOMB) && bomb->inventory_count > 0 && takes_bomb(actor))
             {
                 usable = true;
             }
@@ -1292,7 +1352,7 @@ void FieldClass1504F0::update()
 
         FieldVec4B low;
         FieldVec4B high;
-        func_0023DB10(actor, reinterpret_cast<FieldVec4A*>(&low), reinterpret_cast<FieldVec4A*>(&high));
+        actor->compute_bounds(reinterpret_cast<FieldVec4A*>(&low), reinterpret_cast<FieldVec4A*>(&high));
 
         if (position.y < low.y)
         {
@@ -1304,8 +1364,8 @@ void FieldClass1504F0::update()
             continue;
         }
 
-        low -= FieldVec4B(150.0f, 150.0f, 150.0f, 150.0f);
-        high += FieldVec4B(150.0f, 150.0f, 150.0f, 150.0f);
+        low -= FieldVec4B(PROMPT_REACH, PROMPT_REACH, PROMPT_REACH, PROMPT_REACH);
+        high += FieldVec4B(PROMPT_REACH, PROMPT_REACH, PROMPT_REACH, PROMPT_REACH);
 
         if (position.x < low.x)
         {
@@ -1327,19 +1387,19 @@ void FieldClass1504F0::update()
             continue;
         }
 
-        FieldVec4B sphere = func_0024BFE0(actor);
+        FieldVec4B sphere = actor->world_bounding_sphere();
         FieldVec4B offset = reinterpret_cast<const FieldVec4B&>(center) - sphere;
         float distance = field_length(offset) - sphere.w;
 
-        if (!(distance <= 150.0f))
+        if (!(distance <= PROMPT_REACH))
         {
             continue;
         }
 
         sphere.set(*actor->get_position());
         sphere.w = 1.0f;
-        func_00433730(&matrix, &sphere, &sphere);
-        float angle = func_00142148(sphere.x, sphere.z);
+        lib_transform_vector(&matrix, &sphere, &sphere);
+        float angle = atan2f(sphere.x, sphere.z);
 
         if (!(angle <= 0.7853982f))
         {
@@ -1364,15 +1424,15 @@ void FieldClass1504F0::update()
     {
         clear_target(this);
 
-        if (unk40)
+        if (target_outline)
         {
-            unk40->func_001DD7B0();
-            unk40 = 0;
+            target_outline->release();
+            target_outline = 0;
         }
     }
     else
     {
-        FieldClass153400* target = unk14;
+        FieldNamedActor* target = this->target;
 
         if (target != best)
         {
@@ -1381,71 +1441,75 @@ void FieldClass1504F0::update()
                 unmark_actor(target);
             }
 
-            best->unk590_2 = 0;
+            best->fading = 0;
 
-            u8 flags = best->unk590_0 | best->unk590_1;
+            u8 flags = best->breaking | best->broken;
 
             if (!flags)
             {
-                best->unk590_3 = 1;
+                best->blinking = 1;
             }
 
-            if (unk40)
+            if (target_outline)
             {
-                unk40->func_001DD7B0();
-                unk40 = 0;
+                target_outline->release();
+                target_outline = 0;
             }
 
-            unk40 = new (0) FieldClass1504C0;
-            unk40->unkc4_5 = 1;
-            unk40->unkc4_1 = 1;
-            unk40->func_001EB2F0(actor_shapes(best), *reinterpret_cast<FieldShapeData10**>(
-                                                         static_cast<FieldClass151510*>(g_field_context_ref->context->unk08->current_object)->unkA8));
-            static_cast<LibUpdateList&>(*static_cast<FieldClass1534B0*>(g_field_context_ref->context->unk48)).append_node(unk40, -1);
+            target_outline = new (0) FieldWireframeSet;
+            target_outline->enlarge_shapes = 1;
+            target_outline->visible = 1;
+            target_outline->bind_shape_data(actor_shapes(best), *reinterpret_cast<FieldShapeHeader**>(
+                                                         static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object)->shape_channel));
+            static_cast<LibUpdateList&>(*static_cast<FieldTransformList*>(g_field_context_ref->context->transform_list)).append_node(target_outline, -1);
         }
 
-        unk14 = best;
+        this->target = best;
     }
 
     bool usable = false;
 
-    if (unk4d_6 || (!unk4d_6 && func_00217600(state, 0x80F) && item_498->inventory_count > 0) || (func_00217600(state, 0x810) && item_499->inventory_count > 0))
+    if (counter_mode || (!counter_mode && test_script_flag(script, FIELD_FLAG_PROMPT_BOMB) && bomb->inventory_count > 0) || (test_script_flag(script, FIELD_FLAG_PROMPT_HAMMER) && hammer->inventory_count > 0))
     {
         usable = true;
     }
 
-    if ((pressed_buttons(g_field_context_ref->unk04->unk00)) && unk14 && usable)
+    if ((pressed_buttons(g_field_context_ref->settings_record->confirm_buttons)) && this->target && usable)
     {
-        unk4c = 1;
-        unk44 = 20.0f;
-        g_field_context_ref->context->unk38->unk4c8_0 = 1;
-        FieldClass152350* user = static_cast<FieldClass152350*>(g_field_context_ref->context->unk18);
-        FieldClass150D30* command = new FieldClass150D30(user->unk3ac | 0x2F0000, 1, 2.0f, 0.0f, -1.0f, 10.0f, 0);
-        user->unk384->append_node(command, -1);
-        command = new FieldClass150D30(user->unk3ac | 0x300000, 0x100, 1.5f, 0.0f, -1.0f, 0.0f, 0);
-        user->unk384->append_node(command, -1);
-        func_002004E0(static_cast<FieldClass150D50*>(user->unk384), 0);
-        ResidentContextObject38* items = g_field_context_ref->context->unk38;
+        step = 1;
+        step_timer = 20.0f;
+        g_field_context_ref->context->script->event_active = 1;
+        FieldPlayerActor* user = g_field_context_ref->context->player;
+        FieldStartAnimationCommand* command = new FieldStartAnimationCommand(user->motion_set | 0x2F0000, 1, 2.0f, 0.0f, -1.0f, 10.0f, 0);
+        user->idle_commands->append_node(command, -1);
+        command = new FieldStartAnimationCommand(user->motion_set | 0x300000, 0x100, 1.5f, 0.0f, -1.0f, 0.0f, 0);
+        user->idle_commands->append_node(command, -1);
+        start_queued_commands(user->idle_commands, 0);
+        FieldDisplayScript* inventory = g_field_context_ref->context->script;
 
-        if (!func_00217600(items, 0x4E9))
+        if (!test_script_flag(inventory, FIELD_FLAG_PROMPT_COUNTER))
         {
-            if (item_499->inventory_count > 0 && takes_item_499(unk14))
+            if (hammer->inventory_count > 0 && takes_hammer(this->target))
             {
-                show_number(unk34[0], func_00217320(reinterpret_cast<FieldScriptObject151D40*>(items), 500, -1));
+                show_number(item_counts[0], inventory->game_flag_command(FIELD_ITEM_DISINTEGRATION_HAMMER, -1));
             }
 
-            if (item_498->inventory_count > 0 && takes_item_498(unk14))
+            if (bomb->inventory_count > 0 && takes_bomb(this->target))
             {
-                show_number(unk34[1], func_00217320(reinterpret_cast<FieldScriptObject151D40*>(items), 499, -1));
+                show_number(item_counts[1], inventory->game_flag_command(FIELD_ITEM_DISINTEGRATION_BOMB, -1));
             }
         }
     }
 }
 #pragma pop
 
-s32 func_001ECF10(const FieldGatedObject448* object)
+/**
+ * @brief Report whether the body has a transform and shapes and isn't hidden.
+ * @return True when active.
+ */
+bool FieldRigidBody::is_active()
 {
-    if (!object->unk80 || !object->unk448 || object->unk8c_5)
+    if (!transform || !shape_root || is_hidden)
     {
         return 0;
     }
@@ -1456,323 +1520,315 @@ s32 func_001ECF10(const FieldGatedObject448* object)
 /**
  * @brief Detach and queue the object once, request detachment of its container, and clear the current instance.
  */
-void FieldClass1504F0::func_001DD7B0()
+void FieldActionPrompt::release()
 {
-    if (!unk4d_1)
+    if (!released)
     {
         lib_object_detach_owner(this);
         resident_enqueue_object(g_resident_release_queues, this);
 
-        if (unk18)
+        if (container)
         {
-            static_cast<LibCallbackTransform&>(*unk18).destroy();
-            unk18 = 0;
+            static_cast<LibCallbackTransform&>(*container).destroy();
+            container = 0;
         }
 
-        unk4d_1 = 1;
-        D_001B6428 = 0;
+        released = 1;
+        g_action_prompt = 0;
     }
 }
 
-FieldClass1504F0::~FieldClass1504F0()
+/** @brief Release the text resource slot and the target outline, and unmark the target. */
+FieldActionPrompt::~FieldActionPrompt()
 {
-    if (unk3c != -1)
+    if (text_slot != -1)
     {
-        lib_release_resource_slot(g_field_runtime, unk3c);
+        lib_release_resource_slot(g_field_runtime, text_slot);
     }
 
-    if (unk40)
+    if (target_outline)
     {
-        unk40->func_001DD7B0();
-        unk40 = 0;
+        target_outline->release();
+        target_outline = 0;
     }
 
-    FieldClass153400* target = unk14;
+    FieldNamedActor* target = this->target;
 
     if (target)
     {
-        u8 flags = target->unk590_0 | target->unk590_1;
-
-        if (!flags)
-        {
-            FieldVec4A scale(1.0f, 1.0f, 1.0f, 1.0f);
-            func_00249880(reinterpret_cast<FieldObject24B6B0*>(target), &scale);
-            target->unk590_2 = 0;
-        }
-
-        target->unk590_3 = 0;
+        unmark_actor(target);
     }
 
-    g_field_context_ref->context->unk64->unk48 = 0;
+    g_field_context_ref->context->item_panel->action_prompt = 0;
 }
 
 /**
  * @brief Configure the active HUD widgets from the resident flags and resources.
  */
-void FieldClass1504F0::func_001ED160()
+void FieldActionPrompt::create_widgets()
 {
-    unk4d_6 = 0;
-    unk4d_4 = 0;
-    unk4d_5 = 0;
-    ResidentContextObject38* state = g_field_context_ref->context->unk38;
-    ResidentHudSection1B4* section = (ResidentHudSection1B4*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    counter_mode = 0;
+    hammer_enabled = 0;
+    bomb_enabled = 0;
+    FieldDisplayScript* script = g_field_context_ref->context->script;
+    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
-    if (func_00217600(state, 0x4E9))
+    if (test_script_flag(script, FIELD_FLAG_PROMPT_COUNTER))
     {
-        unk4d_6 = 1;
+        counter_mode = 1;
     }
     else
     {
-        if (func_00217600(state, 0x810))
+        if (test_script_flag(script, FIELD_FLAG_PROMPT_HAMMER))
         {
-            unk4d_4 = 1;
+            hammer_enabled = 1;
         }
 
-        if (func_00217600(state, 0x80F))
+        if (test_script_flag(script, FIELD_FLAG_PROMPT_BOMB))
         {
-            unk4d_5 = 1;
+            bomb_enabled = 1;
         }
     }
 
     for (s32 index = 0; index < 2; index++)
     {
-        if (unk24[index])
+        if (item_panels[index])
         {
-            unk24[index]->unk3d = 0;
+            item_panels[index]->enabled = 0;
         }
 
-        if (unk2c[index])
+        if (item_labels[index])
         {
-            unk2c[index]->unk3d = 0;
+            item_labels[index]->enabled = 0;
         }
 
-        if (unk34[index])
+        if (item_counts[index])
         {
-            unk34[index]->unk3d = 0;
+            item_counts[index]->enabled = 0;
         }
     }
 
-    LibWidget* first_panel = unk24[0];
-    first_panel->unk18.unk00 = 0.0f;
+    LibWidget* first_panel = item_panels[0];
+    first_panel->rect.x = 0.0f;
     first_panel->needs_redraw = 1;
-    unk24[0]->unk3d = 1;
+    item_panels[0]->enabled = 1;
 
-    if (!unk2c[0])
+    if (!item_labels[0])
     {
-        unk2c[0] = new(0) LibTextWidget;
+        item_labels[0] = new(0) LibTextWidget;
     }
 
-    if (!unk34[0])
+    if (!item_counts[0])
     {
-        unk34[0] = new(0) LibObject174F20;
+        item_counts[0] = new(0) LibNumberWidget;
     }
 
-    if (!func_00217600(state, 0x4E9))
+    if (!test_script_flag(script, FIELD_FLAG_PROMPT_COUNTER))
     {
-        ItemCreationCategoryRecord* resource = &((ResidentObject1B64F8*)D_001B64F8)->item_types[499];
-        float offset = 0.0f;
+        ItemCreationCategoryRecord* hammer = &((LibGameState*)g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_HAMMER - 1];
+        float bomb_panel_x = 0.0f;
 
-        if (func_00217600(state, 0x810))
+        if (test_script_flag(script, FIELD_FLAG_PROMPT_HAMMER))
         {
-            LibUiRect16* position = &unk24[0]->unk18;
+            LibUiRect* position = &item_panels[0]->rect;
 
-            if (unk2c[0])
+            if (item_labels[0])
             {
-                if (lib_text_init_resource_rectangle(unk2c[0], unk3c, 0x20, 0, 16.0f + position->unk00, 8.0f + position->unk04, 352.0f, 48.0f))
+                if (lib_text_init_resource_rectangle(item_labels[0], text_slot, 0x20, 0, 16.0f + position->x, 8.0f + position->y, 352.0f, 48.0f))
                 {
-                    LibDrawWidget* widget = unk2c[0];
+                    LibDrawWidget* widget = item_labels[0];
                     widget->draw_scale = 0.8f;
                     widget->needs_redraw = 1;
-                    unk2c[0]->unk3d = 1;
+                    item_labels[0]->enabled = 1;
                 }
 
-                lib_container_attach_widget(unk18, unk2c[0]);
+                lib_container_attach_widget(container, item_labels[0]);
             }
 
-            if (unk34[0])
+            if (item_counts[0])
             {
-                lib_numeric_widget_init_rectangle(unk34[0], resource->inventory_count, 0, 0, 92.0f + position->unk00, 8.0f + position->unk04, 0.0f, 0.0f);
-                LibDrawWidget* widget = unk34[0];
+                lib_numeric_widget_init_rectangle(item_counts[0], hammer->inventory_count, 0, 0, 92.0f + position->x, 8.0f + position->y, 0.0f, 0.0f);
+                LibDrawWidget* widget = item_counts[0];
                 widget->horizontal_align = 0;
                 widget->needs_redraw = 1;
-                unk34[0]->unk3d = 1;
-                lib_container_attach_widget(unk18, unk34[0]);
+                item_counts[0]->enabled = 1;
+                lib_container_attach_widget(container, item_counts[0]);
             }
 
-            offset += 124.0f;
+            bomb_panel_x += 124.0f;
         }
         else
         {
-            unk24[0]->unk3d = 0;
+            item_panels[0]->enabled = 0;
         }
 
-        ItemCreationCategoryRecord* second_resource = &((ResidentObject1B64F8*)D_001B64F8)->item_types[498];
+        ItemCreationCategoryRecord* bomb = &((LibGameState*)g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_BOMB - 1];
 
-        if (func_00217600(state, 0x80F))
+        if (test_script_flag(script, FIELD_FLAG_PROMPT_BOMB))
         {
-            LibWidget* second_panel = unk24[1];
-            second_panel->unk18.unk00 = offset;
+            LibWidget* second_panel = item_panels[1];
+            second_panel->rect.x = bomb_panel_x;
             second_panel->needs_redraw = 1;
-            unk24[1]->unk3d = 1;
-            LibUiRect16* position = &unk24[1]->unk18;
+            item_panels[1]->enabled = 1;
+            LibUiRect* position = &item_panels[1]->rect;
 
-            if (!unk2c[1])
+            if (!item_labels[1])
             {
-                unk2c[1] = new(0) LibTextWidget;
+                item_labels[1] = new(0) LibTextWidget;
             }
 
-            if (unk2c[1])
+            if (item_labels[1])
             {
-                if (lib_text_init_resource_rectangle(unk2c[1], unk3c, 0x21, 0, 16.0f + position->unk00, 8.0f + position->unk04, 352.0f, 48.0f))
+                if (lib_text_init_resource_rectangle(item_labels[1], text_slot, 0x21, 0, 16.0f + position->x, 8.0f + position->y, 352.0f, 48.0f))
                 {
-                    LibDrawWidget* widget = unk2c[1];
+                    LibDrawWidget* widget = item_labels[1];
                     widget->draw_scale = 0.9f;
                     widget->needs_redraw = 1;
-                    unk2c[1]->unk3d = 1;
+                    item_labels[1]->enabled = 1;
                 }
 
-                lib_container_attach_widget(unk18, unk2c[1]);
+                lib_container_attach_widget(container, item_labels[1]);
             }
 
-            if (!unk34[1])
+            if (!item_counts[1])
             {
-                unk34[1] = new(0) LibObject174F20;
+                item_counts[1] = new(0) LibNumberWidget;
             }
 
-            if (unk34[1])
+            if (item_counts[1])
             {
-                lib_numeric_widget_init_rectangle(unk34[1], second_resource->inventory_count, 0, 0, 80.0f + position->unk00, 8.0f + position->unk04, 0.0f, 0.0f);
-                LibDrawWidget* widget = unk34[1];
+                lib_numeric_widget_init_rectangle(item_counts[1], bomb->inventory_count, 0, 0, 80.0f + position->x, 8.0f + position->y, 0.0f, 0.0f);
+                LibDrawWidget* widget = item_counts[1];
                 widget->horizontal_align = 0;
                 widget->needs_redraw = 1;
-                unk34[1]->unk3d = 1;
-                lib_container_attach_widget(unk18, unk34[1]);
+                item_counts[1]->enabled = 1;
+                lib_container_attach_widget(container, item_counts[1]);
             }
         }
         else
         {
-            unk24[1]->unk3d = 0;
+            item_panels[1]->enabled = 0;
         }
     }
     else
     {
-        LibWidget* special_panel = unk24[0];
-        special_panel->unk18.unk08 = 264.0f;
+        LibWidget* special_panel = item_panels[0];
+        special_panel->rect.width = 264.0f;
         special_panel->needs_redraw = 1;
-        LibUiRect16* position = &unk24[0]->unk18;
+        LibUiRect* position = &item_panels[0]->rect;
 
-        if (unk2c[0])
+        if (item_labels[0])
         {
-            if (lib_text_init_resource_rectangle(unk2c[0], unk3c, 0x22, 0, 16.0f + position->unk00, 8.0f + position->unk04, 352.0f, 48.0f))
+            if (lib_text_init_resource_rectangle(item_labels[0], text_slot, 0x22, 0, 16.0f + position->x, 8.0f + position->y, 352.0f, 48.0f))
             {
-                LibDrawWidget* widget = unk2c[0];
+                LibDrawWidget* widget = item_labels[0];
                 widget->draw_scale = 0.8f;
                 widget->needs_redraw = 1;
-                unk2c[0]->unk3d = 1;
+                item_labels[0]->enabled = 1;
             }
 
-            lib_container_attach_widget(unk18, unk2c[0]);
+            lib_container_attach_widget(container, item_labels[0]);
         }
 
-        if (unk34[0])
+        if (item_counts[0])
         {
-            lib_numeric_widget_init_rectangle(unk34[0], section->unk1b0, 0, 0, 208.0f + position->unk00, 8.0f + position->unk04, 0.0f, 0.0f);
-            LibDrawWidget* widget = unk34[0];
+            lib_numeric_widget_init_rectangle(item_counts[0], section->fixed.item_drops_left, 0, 0, 208.0f + position->x, 8.0f + position->y, 0.0f, 0.0f);
+            LibDrawWidget* widget = item_counts[0];
             widget->horizontal_align = 0;
             widget->needs_redraw = 1;
-            unk34[0]->unk3d = 1;
-            lib_container_attach_widget(unk18, unk34[0]);
+            item_counts[0]->enabled = 1;
+            lib_container_attach_widget(container, item_counts[0]);
         }
     }
 }
 
-extern "C" u8 g_default_bounding_sphere[];
+extern u8 g_default_bounding_sphere[];
 
-// FieldClass1504F0 constructor; needs recovered classes and global state.
+// FieldActionPrompt constructor; needs recovered classes and global script.
 /** @brief Initialize the field interface and attach its container and widgets. */
-FieldClass1504F0::FieldClass1504F0()
+FieldActionPrompt::FieldActionPrompt()
 {
-    unk14 = 0;
-    unk40 = 0;
-    unk4c = 0;
-    unk3c = -1;
-    unk4d_0 = 1;
-    unk4d_1 = 0;
-    unk4d_2 = 0;
-    unk4d_3 = 0;
-    unk4d_4 = 0;
-    unk4d_5 = 0;
-    unk4d_6 = 0;
-    unk4d_7 = 0;
-    unk48 = 1.0f;
+    target = 0;
+    target_outline = 0;
+    step = 0;
+    text_slot = -1;
+    widgets_shown = 1;
+    released = 0;
+    sound_played = 0;
+    skip_effect = 0;
+    hammer_enabled = 0;
+    bomb_enabled = 0;
+    counter_mode = 0;
+    hidden_for_event = 0;
+    start_delay = 1.0f;
 
     for (s32 i = 0; i < 2; i++)
     {
-        unk24[i] = 0;
-        unk2c[i] = 0;
-        unk34[i] = 0;
+        item_panels[i] = 0;
+        item_labels[i] = 0;
+        item_counts[i] = 0;
     }
 
-    g_field_context_ref->context->unk64->unk48 = this;
-    g_field_context_ref->context->unkde_3 = 1;
-    unk18 = new (0) LibContainer(24.0f, 368.0f, 0.0f);
+    g_field_context_ref->context->item_panel->action_prompt = this;
+    g_field_context_ref->context->action_prompt_active = 1;
+    container = new (0) LibContainer(24.0f, 368.0f, 0.0f);
 
-    if (!unk18)
+    if (!container)
     {
         return;
     }
 
-    lib_queue_display_object(g_field_runtime, unk18);
-    unk1c = new(0) LibPanel;
+    lib_queue_display_object(g_field_runtime, container);
+    background_panel = new(0) LibPanel;
 
-    if (!unk1c)
+    if (!background_panel)
     {
         return;
     }
 
-    if (!lib_panel_init_rectangle(unk1c, 0, 0.0f, 52.0f, 528.0f, 48.0f, 88.0f))
+    if (!lib_panel_init_rectangle(background_panel, 0, 0.0f, 52.0f, 528.0f, 48.0f, 88.0f))
     {
         return;
     }
 
-    unk1c->unk3d = 1;
-    lib_container_attach_widget(unk18, unk1c);
+    background_panel->enabled = 1;
+    lib_container_attach_widget(container, background_panel);
 
     for (s32 i = 0; i < 2; i++)
     {
-        unk24[i] = new(0) LibPanel;
+        item_panels[i] = new(0) LibPanel;
 
-        if (unk24[i])
+        if (item_panels[i])
         {
-            if (lib_panel_init_rectangle(unk24[i], 0, 0.0f, 20.0f, i == 0 ? 132.0f : 120.0f, 40.0f, 88.0f))
+            if (lib_panel_init_rectangle(item_panels[i], 0, 0.0f, 20.0f, i == 0 ? 132.0f : 120.0f, 40.0f, 88.0f))
             {
-                unk24[i]->unk3d = 0;
+                item_panels[i]->enabled = 0;
             }
 
-            lib_container_attach_widget(unk18, unk24[i]);
+            lib_container_attach_widget(container, item_panels[i]);
         }
     }
 
-    void* data = func_00201EA0(g_field_context_ref->context->unk2c, 0x535953, 0, 0);
+    void* data = g_field_context_ref->context->archives->find_entry_data('SYS', 0, 0);
 
     if (data)
     {
-        unk3c = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 127) & ~127));
-        unk20 = new(0) LibTextWidget;
+        text_slot = lib_load_resource_slot(g_field_runtime, (void*)RESIDENT_ALIGN_RESOURCE(data));
+        title_text = new(0) LibTextWidget;
 
-        if (unk20 && lib_text_init_resource_rectangle(unk20, unk3c, 1, 0, 16.0f, 56.0f, 352.0f, 48.0f))
+        if (title_text && lib_text_init_resource_rectangle(title_text, text_slot, 1, 0, 16.0f, 56.0f, 352.0f, 48.0f))
         {
-            lib_container_attach_widget(unk18, unk20);
-            func_001ED160();
+            lib_container_attach_widget(container, title_text);
+            create_widgets();
         }
     }
 
-    if (D_001B6428)
+    if (g_action_prompt)
     {
-        D_001B6428->func_001DD7B0();
+        g_action_prompt->release();
     }
 
-    D_001B6428 = this;
+    g_action_prompt = this;
 }
 
 // TODO: This copy inlines its whole base chain down to LibLink, one level more than the unit's inline level.
@@ -1789,133 +1845,236 @@ LibListReceiver::~LibListReceiver()
 {
 }
 
-void func_001EDE60(FieldVectorState50* state, const FieldQword* input)
+/**
+ * @brief Copy the position and mark the transform dirty.
+ * @param value New position.
+ */
+void FieldOrientedTransform::copy_translation(const FieldQword* value)
 {
-    state->transform_dirty = 1;
-    state->unk20.packed = *input;
+    transform_dirty = 1;
+    translation.packed = *value;
 }
 
-void func_001EDE80(FieldVectorState50* state, float x, float y, float z)
+/**
+ * @brief Set the position with a w of one and mark the transform dirty.
+ * @param x Position x.
+ * @param y Position y.
+ * @param z Position z.
+ */
+void FieldOrientedTransform::set_translation(float x, float y, float z)
 {
-    state->transform_dirty = 1;
-    state->unk20.floats[0] = x;
-    state->unk20.floats[1] = y;
-    state->unk20.floats[2] = z;
-    state->unk20.floats[3] = 1.0f;
+    transform_dirty = 1;
+    translation.floats[0] = x;
+    translation.floats[1] = y;
+    translation.floats[2] = z;
+    translation.floats[3] = 1.0f;
 }
 
-void func_001EDEA0(FieldVectorState50* state, float x, float y, float z, float w)
+/**
+ * @brief Set all four rotation components and mark the transform dirty.
+ * @param x Rotation x.
+ * @param y Rotation y.
+ * @param z Rotation z.
+ * @param w Rotation w.
+ */
+void FieldOrientedTransform::set_orientation_components(float x, float y, float z, float w)
 {
-    state->transform_dirty = 1;
-    state->unk30.floats[0] = x;
-    state->unk30.floats[1] = y;
-    state->unk30.floats[2] = z;
-    state->unk30.floats[3] = w;
+    transform_dirty = 1;
+    orientation.floats[0] = x;
+    orientation.floats[1] = y;
+    orientation.floats[2] = z;
+    orientation.floats[3] = w;
 }
 
-void func_001EDEC0(FieldVectorState50* state, const FieldQword* input)
+/**
+ * @brief Copy the rotation and mark the transform dirty.
+ * @param value New rotation.
+ */
+void FieldOrientedTransform::copy_orientation(const FieldQword* value)
 {
-    state->transform_dirty = 1;
-    state->unk30.packed = *input;
+    transform_dirty = 1;
+    orientation.packed = *value;
 }
 
-void func_001EDEE0(FieldVectorState50* state, const float* input)
+/**
+ * @brief Convert Euler angles into the rotation and mark the transform dirty.
+ * @param angles Angles about x, y and z.
+ */
+void FieldOrientedTransform::convert_rotation(const float* angles)
 {
-    state->transform_dirty = 1;
-    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(state->unk30.floats), input);
+    transform_dirty = 1;
+    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(orientation.floats), angles);
 }
 
-void func_001EDF10(FieldVectorState50* state, const float* input)
+/**
+ * @brief Convert Euler angles into the rotation and mark the transform dirty.
+ * @param angles Angles about x, y and z.
+ */
+void FieldOrientedTransform::set_rotation_vector(const float* angles)
 {
-    state->transform_dirty = 1;
-    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(state->unk30.floats), input);
+    transform_dirty = 1;
+    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(orientation.floats), angles);
 }
 
-void func_001EDF40(FieldVectorState50* state, float x, float y, float z)
+/**
+ * @brief Convert three Euler angles into the rotation and mark the transform dirty.
+ * @param x Angle about x.
+ * @param y Angle about y.
+ * @param z Angle about z.
+ */
+void FieldOrientedTransform::set_rotation(float x, float y, float z)
 {
     float value[4];
-    state->transform_dirty = 1;
+    transform_dirty = 1;
     value[0] = x;
     value[1] = y;
     value[2] = z;
     value[3] = 1.0f;
-    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(state->unk30.floats), value);
+    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(orientation.floats), value);
 }
 
-void func_001EDF80(FieldVectorState50* state, const FieldQword* input)
+/**
+ * @brief Copy the scale and mark the transform dirty.
+ * @param value New scale.
+ */
+void FieldOrientedTransform::copy_scale(const FieldQword* value)
 {
-    state->transform_dirty = 1;
-    state->unk40.packed = *input;
+    transform_dirty = 1;
+    scale.packed = *value;
 }
 
-void func_001EDFA0(FieldVectorState50* state, float x, float y, float z)
+/**
+ * @brief Set the scale's x, y and z and mark the transform dirty.
+ * @param x Scale along x.
+ * @param y Scale along y.
+ * @param z Scale along z.
+ */
+void FieldOrientedTransform::set_scale(float x, float y, float z)
 {
-    state->transform_dirty = 1;
-    state->unk40.floats[0] = x;
-    state->unk40.floats[1] = y;
-    state->unk40.floats[2] = z;
+    transform_dirty = 1;
+    scale.floats[0] = x;
+    scale.floats[1] = y;
+    scale.floats[2] = z;
 }
 
 /** @brief Clear the inherited transform mask and detach the object. */
-FieldClass1503A0::~FieldClass1503A0()
+FieldSecondPassTransform::~FieldSecondPassTransform()
 {
 }
 
-void func_001EE150(FieldByteState60* state)
+// TODO: These are this overlay's own copies of LibTransformOwner's default slots, used only by the vtables in main
+// data. Defining them as members here would make this unit emit LibTransformOwner's vtables.
+
+/**
+ * @brief Draw in the main list (bucket zero).
+ * @param owner Owner to update.
+ */
+void transform_owner_set_default_draw_bucket(LibTransformOwner* owner)
 {
-    state->unk60 = 0;
+    owner->draw_bucket = 0;
 }
 
-void func_001EE160(void* object)
+/**
+ * @brief Draw the owner; the base draws nothing.
+ * @param owner Owner; unused.
+ */
+void transform_owner_render(LibTransformOwner* owner)
 {
 }
 
-s32 func_001EE170(void* object)
+/**
+ * @brief Give the centre for Lib's oriented-box visibility test; the base has none.
+ * @param owner Owner; unused.
+ * @param output Receives the centre; unused.
+ * @return Zero, so the test is skipped.
+ */
+s32 transform_owner_get_box_cull_center(LibTransformOwner* owner, void* output)
 {
     return 0;
 }
 
-bool func_001EE180(void* object, float value)
+/**
+ * @brief Fade the owner as it nears the camera; the base doesn't fade.
+ * @param owner Owner; unused.
+ * @param value Camera-space depth.
+ * @return Whether the depth is negative.
+ */
+bool transform_owner_set_fade_alpha(LibTransformOwner* owner, float value)
 {
     return value < 0.0f;
 }
 
-void* func_001EE1A0()
+/**
+ * @brief Return the bounding sphere Lib culls against; the base has Lib's shared default.
+ * @return Bounding sphere.
+ */
+const LibVector4* transform_owner_get_bounding_sphere()
 {
-    return g_default_bounding_sphere;
+    return reinterpret_cast<const LibVector4*>(g_default_bounding_sphere);
 }
 
-void func_001EE1B0(void* object)
+/**
+ * @brief Default matrix handler; does nothing.
+ * @param owner Owner; unused.
+ */
+void transform_owner_build_packet(LibTransformOwner* owner)
 {
 }
 
-s32 func_001EE1C0(void* object)
+/**
+ * @brief Make a linked copy of the owner; the base can't be copied.
+ * @param owner Owner; unused.
+ * @return Null.
+ */
+LibTransformOwner* transform_owner_clone(LibTransformOwner* owner)
 {
     return 0;
 }
 
-void func_001EE1D0(void* object)
+/**
+ * @brief Unlink a copy and queue it for release; the base never has copies.
+ * @param owner Owner; unused.
+ */
+void transform_owner_release_clone(LibTransformOwner* owner)
 {
 }
 
-void func_001EE210(FieldVectorState50* state, const FieldQword* input)
+/**
+ * @brief Copy the position.
+ * @param value New position.
+ */
+void FieldPositionTransform::copy_translation(const FieldQword* value)
 {
-    state->unk20.packed = *input;
+    translation.packed = *value;
 }
 
-void func_001EE220(FieldVectorState50* state, const FieldQword* input)
+/**
+ * @brief Copy the position.
+ * @param value New position.
+ */
+void FieldPositionTransform::set_translation_vector(const FieldQword* value)
 {
-    state->unk20.packed = *input;
+    translation.packed = *value;
 }
 
-void func_001EE230(FieldFloat4At20* state, float x, float y, float z)
+/**
+ * @brief Set the position with a w of one.
+ * @param x Position x.
+ * @param y Position y.
+ * @param z Position z.
+ */
+void FieldPositionTransform::set_translation(float x, float y, float z)
 {
-    state->unk20[0] = x;
-    state->unk20[1] = y;
-    state->unk20[2] = z;
-    state->unk20[3] = 1.0f;
+    translation.floats[0] = x;
+    translation.floats[1] = y;
+    translation.floats[2] = z;
+    translation.floats[3] = 1.0f;
 }
 
-void FieldClass150490::func_001EAC90(ResidentPacket* packet)
+/**
+ * @brief Add the object's GS register writes to a packet; this class adds none.
+ * @param packet Packet to append to.
+ */
+void FieldGsRegisterTransform::add_gs_registers(ResidentPacket* packet)
 {
 }

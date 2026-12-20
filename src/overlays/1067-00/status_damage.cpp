@@ -18,13 +18,16 @@
 #include "overlays/lib/renderer.h"
 #include "overlays/1067-00/status_damage.h"
 
-extern "C" u8 D_30EC50[];
+extern u8 D_30EC50[];
+
+static const float NOTICE_PANEL_WIDTH = 200.0f;
+static const float NOTICE_TICKS = 480.0f;
 
 /**
  * @brief Report this object's default list kind.
  * @return Always 4.
  */
-s32 FieldClass15B800::get_default_list_kind()
+s32 FieldStatusPanel::get_default_list_kind()
 {
     return 4;
 }
@@ -36,18 +39,18 @@ s32 FieldClass15B800::get_default_list_kind()
  * @param format Drawing format to copy.
  * @param frame Animation frame.
  */
-static inline void set_widget_image(ItemCreationClass175110* widget, void* source, const FieldPackedValues2D79D0* format,
+static inline void set_widget_image(LibImageWidget* widget, void* source, const LibImageFormat* format,
                                     u32 frame)
 {
-    widget->unkb4 = source;
-    widget->unkb8.unk00 = format->unk00;
-    widget->unkb8.unk02 = format->unk02;
-    widget->unkb8.unk04 = format->unk04;
-    widget->unkb8.unk05 = format->unk05;
-    widget->unkb8.unk06 = format->unk06;
-    widget->unkb8.unk07 = format->unk07;
-    widget->unkc4 = frame;
-    widget->unkc9 = 1;
+    widget->source = source;
+    widget->format.texture_base = format->texture_base;
+    widget->format.clut_base = format->clut_base;
+    widget->format.buffer_width = format->buffer_width;
+    widget->format.pixel_format = format->pixel_format;
+    widget->format.width_log2 = format->width_log2;
+    widget->format.height_log2 = format->height_log2;
+    widget->start_frame = frame;
+    widget->reload_pending = 1;
     widget->needs_redraw = 1;
 }
 
@@ -55,23 +58,23 @@ static inline void set_widget_image(ItemCreationClass175110* widget, void* sourc
  * @brief Point every widget that wants it at the table entry's image.
  * @param arg Packed image table; nothing changes while the object is inactive or the table has no data.
  */
-void FieldClass15B800::func_001DDB30(void* arg)
+void FieldStatusPanel::on_notify(void* arg)
 {
-    FieldPackedValues2D79D0 format;
+    LibImageFormat format;
 
     if (!active)
     {
         return;
     }
 
-    if (!static_cast<FieldClass15B770*>(arg)->func_002D79D0(entry_index, &format))
+    if (!static_cast<FieldImageUploadBatch*>(arg)->unpack_entry(entry_index, &format))
     {
         return;
     }
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
     {
-        if (widgets[i]->unk3d)
+        if (widgets[i]->enabled)
         {
             set_widget_image(widgets[i], D_30EC50, &format, i);
         }
@@ -82,14 +85,14 @@ void FieldClass15B800::func_001DDB30(void* arg)
  * @brief Release the texture of the entry's image and empty the entry.
  * @param index Entry index; negative values are ignored.
  */
-inline void FieldClass15B770::release_entry(s32 index)
+inline void FieldImageUploadBatch::release_entry(s32 index)
 {
     if (index < 0)
     {
         return;
     }
 
-    FieldPackedEntry2D79D0* table = entries;
+    FieldImageBatchEntry* table = entries;
     void*& buffer = table[index].image_buffer;
 
     if (buffer == 0)
@@ -99,23 +102,23 @@ inline void FieldClass15B770::release_entry(s32 index)
 
     if (buffer != 0)
     {
-        FieldImageFile15B770* file =
-            reinterpret_cast<FieldImageFile15B770*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
+        FieldImageFile* file =
+            reinterpret_cast<FieldImageFile*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
         const u32* key = reinterpret_cast<const u32*>(file->header.name);
         g_texture_cache->release_texture(key[0], key[1]);
     }
 
     buffer = 0;
-    entries[index].unk14 = 0;
+    entries[index].hook = 0;
 }
 
 /** @brief Deactivate the object and release its batch entry. */
-inline void FieldClass15B800::release_batch_entry()
+inline void FieldStatusPanel::release_batch_entry()
 {
-    unk70_1 = 1;
+    needs_image_entry = 1;
     active = 0;
 
-    FieldClass15B770* batch = unk1c;
+    FieldImageUploadBatch* batch = upload_batch;
 
     if (batch != 0 && entry_index != -1)
     {
@@ -128,12 +131,12 @@ inline void FieldClass15B800::release_batch_entry()
  * @brief Deactivate the object and release its batch entry.
  * @param object Object to deactivate.
  */
-void func_002D84F0(FieldClass15B800* object)
+void deactivate_and_release(FieldStatusPanel* object)
 {
     object->release_batch_entry();
 }
 
-/** Image rectangle of one of the notices, as listed at D_30EC64. */
+/** Image rectangle of one of the notices, as listed at g_notice_images. */
 struct FieldNoticeImage
 {
     u16 unk00;
@@ -145,21 +148,21 @@ struct FieldNoticeImage
     u8 unk0c[4];
 };
 
-extern "C" const FieldNoticeImage D_30EC64[4];
-extern "C" const s16 D_30ECB0[28];
-extern "C" LibGameState* D_001B64F8;
+extern const FieldNoticeImage g_notice_images[STATUS_NOTICE_COUNT];
+extern const s16 g_inventor_notice_flags[LIB_FIRST_PARTY_INVENTOR - 1];
+extern LibGameState* g_game_state;
 
 // TODO: game_state.h returns this as a byte, but here the result is never masked, so I declare it as a word.
-extern "C" s32 func_40B840(LibGameState* state);
+s32 game_state_advance_time(LibGameState* state);
 
 /**
- * @brief Test whether the actor's vector at offset 0x1C0 is nonzero.
+ * @brief Test whether the actor is moving.
  * @param actor Actor to test.
- * @return True when x, y or z is nonzero.
+ * @return True when any component of its velocity is nonzero.
  */
-static inline bool has_velocity(FieldClass152430* actor)
+static inline bool has_velocity(FieldActor* actor)
 {
-    return actor->unk1c0.x != 0.0f || actor->unk1c0.y != 0.0f || actor->unk1c0.z != 0.0f;
+    return actor->velocity.x != 0.0f || actor->velocity.y != 0.0f || actor->velocity.z != 0.0f;
 }
 
 /**
@@ -195,25 +198,25 @@ static inline bool game_state_running()
 
     if (g_frame_ticks > 0.0f)
     {
-        ResidentContext08* loader = g_field_context_ref->context->unk08;
+        FieldLoader* loader = g_field_context_ref->context->loader;
 
         if (!loader)
         {
             running = false;
         }
-        else if (loader->unkb8)
+        else if (loader->map_index)
         {
             if (!loader->current_object)
             {
                 running = false;
             }
-            else if (!(static_cast<FieldClass154C10*>(loader->current_object)->unk1e0 & 0x1000))
+            else if (!(static_cast<FieldMapObject*>(loader->current_object)->map_flags & 0x1000))
             {
-                if (!loader->unke0)
+                if (!loader->map_window)
                 {
                     running = false;
                 }
-                else if (!func_0024E830(reinterpret_cast<FieldOwner24E860*>(loader->unke0)))
+                else if (!loader->map_window->shows_explored_cells())
                 {
                     running = false;
                 }
@@ -229,16 +232,16 @@ static inline bool game_state_running()
  * @param record Checked record.
  * @return The amount, or zero when the checksum is wrong.
  */
-static inline u32 checked_fol(ResidentCheckedRecord* record)
+static inline u32 checked_fol(LibSystemSettings* record)
 {
     u16 checksum = record->checksum;
 
-    if (checksum != lib_compute_checksum(record->checksum_seed, record->unk26, (u8*)&record->checksum - record->unk26))
+    if (checksum != lib_compute_checksum(record->key, &record->checksum_start, (u8*)&record->checksum - &record->checksum_start))
     {
         return 0;
     }
 
-    return record->encoded_fol ^ 0x7CE3C7F7;
+    return record->encoded_fol ^ LIB_RECORD_XOR_WORD;
 }
 
 /**
@@ -247,33 +250,33 @@ static inline u32 checked_fol(ResidentCheckedRecord* record)
  * @param inventor_id One-based inventor ID.
  * @return The record, or null for an invalid ID.
  */
-static inline LibGameStateRecord0C* inventor_record(LibGameState* state, u8 inventor_id)
+static inline LibInventorRecord* inventor_record(LibGameState* state, u8 inventor_id)
 {
     bool valid = false;
 
-    if (inventor_id > 0 && inventor_id < 39)
+    if (inventor_id > 0 && inventor_id < LIB_INVENTOR_COUNT + 1)
     {
         valid = true;
     }
 
-    return valid ? &state->unk10d88[inventor_id - 1] : 0;
+    return valid ? &state->inventors[inventor_id - 1] : 0;
 }
 
 /**
- * @brief Set an inventor's state byte and re-rank the inventors.
+ * @brief Set an inventor's contract status and re-rank the inventors.
  * @param state Game state.
  * @param inventor_id One-based inventor ID.
- * @param value New state byte.
+ * @param status LibInventorContract value.
  */
-static inline void set_inventor_state(LibGameState* state, u8 inventor_id, u8 value)
+static inline void set_inventor_contract(LibGameState* state, u8 inventor_id, u8 status)
 {
-    u8 valid = inventor_id >= 1 && inventor_id < 39;
+    u8 valid = inventor_id >= 1 && inventor_id < LIB_INVENTOR_COUNT + 1;
 
     if (valid)
     {
-        LibGameStateRecord0C* record = &state->unk10d88[inventor_id - 1];
-        record->unk08 = value;
-        func_0040C690(state);
+        LibInventorRecord* record = &state->inventors[inventor_id - 1];
+        record->contract_status = status;
+        lib_rank_inventors(state);
     }
 }
 
@@ -289,7 +292,7 @@ static inline u32 character_flags(const LibCharacterRecord* record)
         return 5;
     }
 
-    return record->encoded_flags ^ 0x7DE3F7E3;
+    return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -297,9 +300,9 @@ static inline u32 character_flags(const LibCharacterRecord* record)
  * @param widget Widget to move.
  * @param x New left edge.
  */
-static inline void set_widget_x(ItemCreationClass175110* widget, float x)
+static inline void set_widget_x(LibImageWidget* widget, float x)
 {
-    widget->unk18.unk00 = x;
+    widget->rect.x = x;
     widget->needs_redraw = 1;
 }
 
@@ -308,9 +311,9 @@ static inline void set_widget_x(ItemCreationClass175110* widget, float x)
  * @param widget Widget to move.
  * @param y New top edge.
  */
-static inline void set_widget_y(ItemCreationClass175110* widget, float y)
+static inline void set_widget_y(LibImageWidget* widget, float y)
 {
-    widget->unk18.unk04 = y;
+    widget->rect.y = y;
     widget->needs_redraw = 1;
 }
 
@@ -335,32 +338,32 @@ static inline bool advance_game_state(bool running)
 
     if (running)
     {
-        changed = func_40B840(D_001B64F8) != 0;
+        changed = game_state_advance_time(g_game_state) != 0;
     }
 
     return changed;
 }
 
 /** @brief Run the timed party effects, then show, sort and slide the notices. */
-
-void FieldClass15B800::update()
+void FieldStatusPanel::update()
 {
-    if (g_field_context_ref->context->unk38->unk4c8_0 || g_field_context_ref->context->unkdd.unk6 || g_field_context_ref->context->unkdd.unk4 ||
-        func_00291080(g_field_context_ref) || func_002B0BC0(reinterpret_cast<FieldFlagOwner2B0BC0*>(g_field_context_ref->context)) ||
-        g_field_context_ref->context->unkdd.unk5 || g_field_context_ref->context->unkde_1)
+    if (g_field_context_ref->context->script->event_active || g_field_context_ref->context->state_flags.menu_open ||
+        g_field_context_ref->context->state_flags.battle_starting || field_movie_active(g_field_context_ref) ||
+        g_field_context_ref->context->is_disc_notice_shown() ||
+        g_field_context_ref->context->state_flags.exit_pending || g_field_context_ref->context->is_suspended)
     {
-        func_002D9730(this);
-        unk70_2 = true;
+        release_status_widgets();
+        rebuild_widgets = true;
 
-        if (g_field_context_ref->context->unk38->unk4c8_0)
+        if (g_field_context_ref->context->script->event_active)
         {
-            unk5c = 60.0f;
+            resume_delay = 60.0f;
         }
 
         return;
     }
 
-    FieldNameSection* section = reinterpret_cast<FieldNameSection*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    FieldRuntimeValues* section = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
 
     if (g_frame_ticks > 0.0f)
     {
@@ -385,20 +388,21 @@ void FieldClass15B800::update()
         }
 
         LibCharacterRecord* records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 2));
-        FieldClass152430* player = static_cast<FieldClass152430*>(g_field_context_ref->context->unk18);
+        FieldActor* player = g_field_context_ref->context->player;
         bool hurt = false;
 
         if (has_velocity(player))
         {
-            unk60 -= g_frame_ticks;
+            poison_timer -= g_frame_ticks;
 
-            if (unk60 <= 0.0f)
+            if (poison_timer <= 0.0f)
             {
-                unk60 = 120.0f;
+                poison_timer = 120.0f;
 
                 for (s32 i = 0; i < 8; i++)
                 {
-                    if (!records[i].stat_limit_type && records[i].character_id && (character_flags(&records[i]) & 8) && !(character_flags(&records[i]) & 7))
+                    if (!records[i].stat_limit_type && records[i].character_id && (character_flags(&records[i]) & CHARACTER_STATUS_POISON) &&
+                        !(character_flags(&records[i]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_02 | CHARACTER_STATUS_04)))
                     {
                         hurt = true;
                         LibCharacterRecord* record = &records[i];
@@ -408,7 +412,7 @@ void FieldClass15B800::update()
 
                 if (hurt)
                 {
-                    func_0020F230(reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38), 7, 0x2000FF00, 0, 0, 0, 0, 5.0f, 0.0f, 0.0f);
+                    start_screen_transition(g_field_context_ref->context->script, 7, 0x2000FF00, 0, 0, 0, 0, 5.0f, 0.0f, 0.0f);
                 }
             }
         }
@@ -418,53 +422,53 @@ void FieldClass15B800::update()
 
         if (lib_factor_counted(factors, 0x133) && has_velocity(player))
         {
-            unk64 -= g_frame_ticks;
+            factor_133_timer -= g_frame_ticks;
 
-            if (unk64 <= 0.0f)
+            if (factor_133_timer <= 0.0f)
             {
-                unk64 = 120.0f;
-                func_00218D80(reinterpret_cast<FieldScriptObject151D40*>(g_field_context_ref->context->unk38), 0x400, -1.0f);
+                factor_133_timer = 120.0f;
+                recover_party(g_field_context_ref->context->script, 0x400, -1.0f);
             }
         }
 
         if (lib_factor_counted(factors, 0x142) && has_velocity(player))
         {
-            unk68 -= g_frame_ticks;
+            factor_142_timer -= g_frame_ticks;
 
-            if (unk68 <= 0.0f)
+            if (factor_142_timer <= 0.0f)
             {
-                unk68 = 600.0f;
-                func_00217320(reinterpret_cast<FieldScriptObject151D40*>(g_field_context_ref->context->unk38), 0x1E2, 1);
+                factor_142_timer = 600.0f;
+                g_field_context_ref->context->script->game_flag_command(0x1E2, 1);
             }
         }
     }
 
-    if (unk70_2)
+    if (rebuild_widgets)
     {
-        func_002D9990(this);
+        create_widgets();
         return;
     }
 
-    if (!unk1c || !unk20)
+    if (!upload_batch || !container)
     {
         return;
     }
 
-    if (unk5c > 0.0f)
+    if (resume_delay > 0.0f)
     {
-        unk5c -= g_frame_ticks;
+        resume_delay -= g_frame_ticks;
         return;
     }
 
-    if (unk20 && !container_transform(unk20).unkab && g_field_runtime)
+    if (container && !container_transform(container).visible && g_field_runtime)
     {
-        container_transform(unk20).unkab = 1;
-        lib_queue_display_object(g_field_runtime, unk20);
+        container_transform(container).visible = 1;
+        lib_queue_display_object(g_field_runtime, container);
     }
 
-    ResidentContextObject38* script = g_field_context_ref->context->unk38;
+    FieldDisplayScript* script = g_field_context_ref->context->script;
 
-    if (!func_00217600(script, 0x66A))
+    if (!test_script_flag(script, 0x66A))
     {
         return;
     }
@@ -473,57 +477,57 @@ void FieldClass15B800::update()
     bool sound = false;
     bool changed = advance_game_state(running);
 
-    if (!func_00217600(script, 0x3C) && changed && D_001B64F8->unk1172a && !widgets[0]->unk3d)
+    if (!test_script_flag(script, 0x3C) && changed && g_game_state->unsigned_inventions && !widgets[STATUS_NOTICE_INVENTION]->enabled)
     {
-        set_widget_x(widgets[0], 200.0f);
-        widgets[0]->unk3d = 1;
+        set_widget_x(widgets[STATUS_NOTICE_INVENTION], NOTICE_PANEL_WIDTH);
+        widgets[STATUS_NOTICE_INVENTION]->enabled = 1;
         sound = true;
-        unk4c[0] = 480.0f;
+        notice_timers[STATUS_NOTICE_INVENTION] = NOTICE_TICKS;
     }
 
-    if (!func_00217600(script, 0x3D) && changed && D_001B64F8->unk1172e && !widgets[1]->unk3d)
+    if (!test_script_flag(script, 0x3D) && changed && g_game_state->delivered_items && !widgets[STATUS_NOTICE_SHOP_DELIVERY]->enabled)
     {
-        set_widget_x(widgets[1], 200.0f);
-        widgets[1]->unk3d = 1;
+        set_widget_x(widgets[STATUS_NOTICE_SHOP_DELIVERY], NOTICE_PANEL_WIDTH);
+        widgets[STATUS_NOTICE_SHOP_DELIVERY]->enabled = 1;
         sound = true;
-        unk4c[1] = 480.0f;
+        notice_timers[STATUS_NOTICE_SHOP_DELIVERY] = NOTICE_TICKS;
     }
 
-    if (!func_00217600(script, 0x3E) && changed && D_001B64F8->unk11726 && !widgets[2]->unk3d)
+    if (!test_script_flag(script, 0x3E) && changed && g_game_state->signed_inventions && !widgets[STATUS_NOTICE_SIGNED_INVENTION]->enabled)
     {
-        set_widget_x(widgets[2], 200.0f);
-        widgets[2]->unk3d = 1;
-        texts[0]->unk3d = 1;
-        texts[1]->unk3d = 1;
-        number->unk3d = 1;
-        show_number(number, checked_fol(g_field_context_ref->unk04));
+        set_widget_x(widgets[STATUS_NOTICE_SIGNED_INVENTION], NOTICE_PANEL_WIDTH);
+        widgets[STATUS_NOTICE_SIGNED_INVENTION]->enabled = 1;
+        texts[0]->enabled = 1;
+        texts[1]->enabled = 1;
+        number->enabled = 1;
+        show_number(number, checked_fol(g_field_context_ref->settings_record));
         sound = true;
-        unk4c[2] = 480.0f;
+        notice_timers[STATUS_NOTICE_SIGNED_INVENTION] = NOTICE_TICKS;
     }
 
     bool unlocked = false;
 
-    for (s32 i = 0; i < 28; i++)
+    for (s32 i = 0; i < LIB_FIRST_PARTY_INVENTOR - 1; i++)
     {
-        if (!((1 << i) & section->variables[124]) && func_00217600(script, D_30ECB0[i]))
+        if (!((1 << i) & section->variables[124]) && test_script_flag(script, g_inventor_notice_flags[i]))
         {
             unlocked = true;
             section->variables[124] |= 1 << i;
-            LibGameState* state = D_001B64F8;
+            LibGameState* state = g_game_state;
 
-            if (!inventor_record(state, i + 1)->unk08)
+            if (!inventor_record(state, i + 1)->contract_status)
             {
-                set_inventor_state(state, i + 1, 1);
+                set_inventor_contract(state, i + 1, LIB_INVENTOR_UNSIGNED);
             }
         }
     }
 
-    if (!func_00217600(script, 0x3F) && unlocked && !widgets[3]->unk3d)
+    if (!test_script_flag(script, 0x3F) && unlocked && !widgets[STATUS_NOTICE_INVENTOR_MET]->enabled)
     {
-        set_widget_x(widgets[3], 200.0f);
-        widgets[3]->unk3d = 1;
+        set_widget_x(widgets[STATUS_NOTICE_INVENTOR_MET], NOTICE_PANEL_WIDTH);
+        widgets[STATUS_NOTICE_INVENTOR_MET]->enabled = 1;
         sound = true;
-        unk4c[3] = 480.0f;
+        notice_timers[STATUS_NOTICE_INVENTOR_MET] = NOTICE_TICKS;
     }
 
     if (sound)
@@ -533,9 +537,9 @@ void FieldClass15B800::update()
 
     bool shown = false;
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
     {
-        if (widgets[i]->unk3d)
+        if (widgets[i]->enabled)
         {
             shown = true;
         }
@@ -551,14 +555,14 @@ void FieldClass15B800::update()
         return;
     }
 
-    if (unk70_1 && unk1c && shown)
+    if (needs_image_entry && upload_batch && shown)
     {
-        void* data = func_00201EA0(g_field_context_ref->context->unk2c, 0x50534946, 13, 0);
+        void* data = g_field_context_ref->context->archives->find_entry_data(0x50534946, 13, 0);
 
         if (data)
         {
-            entry_index = unk1c->func_002D7A50(data, static_cast<FieldClass1DD400*>(this));
-            unk70_1 = false;
+            entry_index = upload_batch->store_in_empty_slot(data, static_cast<FieldCallback*>(this));
+            needs_image_entry = false;
             active = true;
         }
 
@@ -568,16 +572,16 @@ void FieldClass15B800::update()
     s8 order[4];
     s8 used = 0;
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
     {
         float longest = -1.0f;
         s8 best = -1;
 
-        for (s32 j = 0; j < 4; j++)
+        for (s32 j = 0; j < STATUS_NOTICE_COUNT; j++)
         {
-            if (unk4c[j] > longest && !(used & (1 << j)) && widgets[j]->unk3d)
+            if (notice_timers[j] > longest && !(used & (1 << j)) && widgets[j]->enabled)
             {
-                longest = unk4c[j];
+                longest = notice_timers[j];
                 best = j;
             }
         }
@@ -593,46 +597,46 @@ void FieldClass15B800::update()
         }
     }
 
-    const FieldNoticeImage* images = D_30EC64;
+    const FieldNoticeImage* images = g_notice_images;
     float y = 0.0f;
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
     {
         s32 index = order[i];
 
         if (index != -1)
         {
-            ItemCreationClass175110* widget = widgets[index];
+            LibImageWidget* widget = widgets[index];
 
-            if (widget->unk3d)
+            if (widget->enabled)
             {
                 set_widget_y(widget, y);
-                const LibUiRect16* rect = &widget->unk18;
-                unk4c[index] -= g_frame_ticks;
+                const LibUiRect* rect = &widget->rect;
+                notice_timers[index] -= g_frame_ticks;
 
-                if (unk4c[index] <= 0.0f)
+                if (notice_timers[index] <= 0.0f)
                 {
-                    unk4c[index] = 0.0f;
-                    set_widget_x(widget, rect->unk00 + 12.0f * g_frame_ticks);
+                    notice_timers[index] = 0.0f;
+                    set_widget_x(widget, rect->x + 12.0f * g_frame_ticks);
 
-                    if (rect->unk00 >= 200.0f)
+                    if (rect->x >= NOTICE_PANEL_WIDTH)
                     {
-                        widget->unk3d = 0;
+                        widget->enabled = 0;
                     }
                 }
-                else if (rect->unk00 > 200.0f - images[index].width)
+                else if (rect->x > NOTICE_PANEL_WIDTH - images[index].width)
                 {
-                    set_widget_x(widget, rect->unk00 - 12.0f * g_frame_ticks);
+                    set_widget_x(widget, rect->x - 12.0f * g_frame_ticks);
 
                     float edge = 200.0f - images[index].width;
 
-                    if (rect->unk00 < edge)
+                    if (rect->x < edge)
                     {
                         set_widget_x(widget, edge);
                     }
                 }
 
-                if (index == 2)
+                if (index == STATUS_NOTICE_SIGNED_INVENTION)
                 {
                     y += 57.0f;
                 }
@@ -644,22 +648,22 @@ void FieldClass15B800::update()
         }
     }
 
-    if (widgets[2]->unk3d)
+    if (widgets[STATUS_NOTICE_SIGNED_INVENTION]->enabled)
     {
-        const LibUiRect16* rect = &widgets[2]->unk18;
+        const LibUiRect* rect = &widgets[STATUS_NOTICE_SIGNED_INVENTION]->rect;
         LibTextExtent* first = lib_text_measure_bounds(texts[0]);
         LibTextExtent* second = lib_text_measure_bounds(texts[1]);
-        LibTextExtent* amount = func_00464C20(number);
-        float x = rect->unk00;
+        LibTextExtent* amount = lib_measure_number_widget(number);
+        float x = rect->x;
         float width = 4.0f + first->width + amount->width + second->width;
-        float limit = images[2].width - 16.0f;
+        float limit = images[STATUS_NOTICE_SIGNED_INVENTION].width - 16.0f;
 
         if (width > limit)
         {
             x -= width - limit;
         }
 
-        float text_y = rect->unk04 + 28.0f;
+        float text_y = rect->y + 28.0f;
         texts[0]->set_position(x, text_y);
         x += 4.0f + first->width;
         number->set_position(x, text_y - 1.0f);
@@ -667,249 +671,237 @@ void FieldClass15B800::update()
     }
     else
     {
-        LibObject174F20* widget = number;
+        LibNumberWidget* widget = number;
 
-        if (widget->unk3d)
+        if (widget->enabled)
         {
-            widget->unk3d = 0;
+            widget->enabled = 0;
         }
 
         for (s32 i = 0; i < 2; i++)
         {
-            if (texts[i]->unk3d)
+            if (texts[i]->enabled)
             {
-                texts[i]->unk3d = 0;
+                texts[i]->enabled = 0;
             }
         }
     }
 }
 
-/**
- * @brief Clear this object's active state and attached resources.
- * @param object Receiver to clear.
- */
-void func_002D9730(FieldListObject* object)
+/** @brief Clear the panel's active state and release its batch, container, widgets and system slot. */
+void FieldStatusPanel::release_status_widgets()
 {
-    FieldClass15B800* self = static_cast<FieldClass15B800*>(object);
+    release_batch_entry();
 
-    self->release_batch_entry();
-
-    if (self->unk1c != 0)
+    if (upload_batch != 0)
     {
-        self->unk1c->destroy();
-        self->unk1c = 0;
+        upload_batch->destroy();
+        upload_batch = 0;
     }
 
-    if (self->unk20 != 0)
+    if (container != 0)
     {
-        self->unk20->destroy();
-        self->unk20 = 0;
+        container->destroy();
+        container = 0;
     }
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
     {
-        self->widgets[i] = 0;
+        widgets[i] = 0;
     }
 
-    self->clips[0] = 0;
-    self->clips[1] = 0;
-    self->texts[0] = 0;
-    self->texts[1] = 0;
-    self->number = 0;
+    clips[0] = 0;
+    clips[1] = 0;
+    texts[0] = 0;
+    texts[1] = 0;
+    number = 0;
 
-    if (self->unk48 != 0)
+    if (system_slot != 0)
     {
-        lib_release_resource_slot(g_field_runtime, self->unk48);
-        self->unk48 = 0;
+        lib_release_resource_slot(g_field_runtime, system_slot);
+        system_slot = 0;
     }
 }
 
 /** @brief Clear the attached resources, detach the object and delete it. */
-void FieldClass15B800::func_001DD7B0()
+void FieldStatusPanel::release()
 {
-    func_002D9730(this);
+    release_status_widgets();
     lib_object_detach_owner(this);
     delete this;
 }
 
 /** @brief Destroy the object. */
-FieldClass15B800::~FieldClass15B800()
+FieldStatusPanel::~FieldStatusPanel()
 {
 }
 
 /** @brief Start with an empty table at the screen depth, stamping the textures it loads. */
-inline FieldClass15B770::FieldClass15B770()
+inline FieldImageUploadBatch::FieldImageUploadBatch()
 {
     type_id = 0x4027;
     LibVector4 origin;
     origin.x = 0.0f;
     origin.y = 0.0f;
     origin.z = 0.0f;
-    origin.w = D_001B6694;
+    origin.w = g_screen_overlay_depth;
     set_translation_vector(&origin);
-    unk65 = 1;
+    build_pass = 1;
     draw_flags = 0x400;
     packet_count = 0;
     packet_cursor = 0;
     drawn = false;
-    unk14ac_1 = 1;
-    unk14ac_2 = false;
+    stamp_textures_1 = 1;
+    stamp_textures_2 = false;
 }
-
-extern "C" s32 func_00467800(ItemCreationClass175110* object, s32 resource, void* source, const LibImageFormat* format,
-                             u32 first, u8 second, float x, float y);
 
 /**
  * @brief Load the system resource, then create whichever of the batch, container and widgets don't exist yet.
- * @param object Object to set up.
  */
-void func_002D9990(FieldClass15B800* object)
+void FieldStatusPanel::create_widgets()
 {
-    if (!object->unk48)
+    if (!system_slot)
     {
-        u32 resource = func_00201E20(g_field_context_ref->context->unk2c, 0x535953, 0);
+        u32 resource = g_field_context_ref->context->archives->find_entry_size(0x535953, 0);
 
         if (!resource)
         {
             return;
         }
 
-        object->unk48 = lib_load_resource_slot(g_field_runtime, reinterpret_cast<void*>((resource + 0x7F) & ~0x7F));
+        system_slot = lib_load_resource_slot(g_field_runtime, reinterpret_cast<void*>((resource + 0x7F) & ~0x7F));
 
-        if (!object->unk48)
+        if (!system_slot)
         {
             return;
         }
     }
 
-    if (!object->unk1c)
+    if (!upload_batch)
     {
-        object->unk1c = new (0) FieldClass15B770;
+        upload_batch = new (0) FieldImageUploadBatch;
 
-        if (object->unk1c)
+        if (upload_batch)
         {
-            object->unk1c->unk14ac_1 = false;
-            static_cast<LibRenderer*>(g_renderer)->append_node(object->unk1c, -1);
+            upload_batch->stamp_textures_1 = false;
+            static_cast<LibRenderer*>(g_renderer)->append_node(upload_batch, -1);
         }
     }
 
-    if (!object->unk20)
+    if (!container)
     {
-        object->unk20 = new (0) LibContainer;
+        container = new (0) LibContainer;
 
-        if (!object->unk20)
+        if (!container)
         {
             return;
         }
 
-        lib_container_init(object->unk20, 200, 440.0f, 32.0f, 0x100, object->unk48, 20);
-        object->unk20->set_codes_and_z(0, 9, D_001B6694, D_001B6694, 0);
-        object->unk20->unkab = 0;
+        lib_container_init(container, 200, 440.0f, 32.0f, 0x100, system_slot, 20);
+        container->set_codes_and_z(0, 9, g_screen_overlay_depth, g_screen_overlay_depth, 0);
+        container->visible = 0;
     }
 
     for (s32 i = 0; i < 2; i++)
     {
-        if (!object->clips[i])
+        if (!clips[i])
         {
-            object->clips[i] = new (0) ItemCreationClass1746A0;
+            clips[i] = new (0) LibScissorWidget;
         }
     }
 
-    if (object->clips[0])
+    if (clips[0])
     {
-        lib_scissor_init_rectangle(object->clips[0], 0.0f, 0.0f, 200.0f, 256.0f);
-        lib_container_attach_widget(object->unk20, object->clips[0]);
+        lib_scissor_init_rectangle(clips[0], 0.0f, 0.0f, NOTICE_PANEL_WIDTH, 256.0f);
+        lib_container_attach_widget(container, clips[0]);
     }
 
     for (s32 i = 0; i < 2; i++)
     {
-        if (!object->texts[i])
+        if (!texts[i])
         {
-            object->texts[i] = new (0) LibTextWidget;
-            object->texts[i]->init_resource_rectangle(0.0f, 0.0f, 0.0f, 0.0f, object->unk48, i + 0x1E, 1);
-            object->texts[i]->set_scale(0.7f);
-            object->texts[i]->set_scale_y(0.9f);
-            object->texts[i]->unk3d = 0;
-            lib_container_attach_widget(object->unk20, object->texts[i]);
+            texts[i] = new (0) LibTextWidget;
+            texts[i]->init_resource_rectangle(0.0f, 0.0f, 0.0f, 0.0f, system_slot, i + 0x1E, 1);
+            texts[i]->set_scale(0.7f);
+            texts[i]->set_scale_y(0.9f);
+            texts[i]->enabled = 0;
+            lib_container_attach_widget(container, texts[i]);
         }
     }
 
-    if (!object->number)
+    if (!number)
     {
-        object->number = new (0) LibObject174F20;
-        lib_numeric_widget_init_rectangle(object->number, 0, object->unk48, 1, 0.0f, 0.0f, 200.0f, 128.0f);
-        object->number->set_scale(0.9f);
-        object->number->set_scale_y(1.0f);
-        object->number->horizontal_align = 0;
-        object->number->set_tint(0x208080);
-        object->number->unk3d = 0;
-        lib_container_attach_widget(object->unk20, object->number);
+        number = new (0) LibNumberWidget;
+        lib_numeric_widget_init_rectangle(number, 0, system_slot, 1, 0.0f, 0.0f, NOTICE_PANEL_WIDTH, 128.0f);
+        number->set_scale(0.9f);
+        number->set_scale_y(1.0f);
+        number->horizontal_align = 0;
+        number->set_tint(0x208080);
+        number->enabled = 0;
+        lib_container_attach_widget(container, number);
     }
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
     {
-        if (!object->widgets[i])
+        if (!widgets[i])
         {
-            object->widgets[i] = new (0) ItemCreationClass175110;
-            func_00467800(object->widgets[i], -1, 0, 0, 0, 0, 0.0f, 0.0f);
-            object->widgets[i]->unk3d = 0;
-            object->widgets[i]->unk34 = 3;
-            lib_container_attach_widget(object->unk20, object->widgets[i]);
+            widgets[i] = new (0) LibImageWidget;
+            lib_image_widget_init(widgets[i], -1, 0, 0, 0, 0, 0.0f, 0.0f);
+            widgets[i]->enabled = 0;
+            widgets[i]->depth_offset = 3;
+            lib_container_attach_widget(container, widgets[i]);
         }
     }
 
-    if (object->clips[1])
+    if (clips[1])
     {
-        lib_scissor_init_reset(object->clips[1], 1);
-        lib_container_attach_widget(object->unk20, object->clips[1]);
+        lib_scissor_init_reset(clips[1], 1);
+        lib_container_attach_widget(container, clips[1]);
     }
 
-    object->active = false;
-    object->unk70_1 = 1;
-    object->entry_index = -1;
+    active = false;
+    needs_image_entry = 1;
+    entry_index = -1;
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
     {
-        object->unk4c[i] = 0.0f;
+        notice_timers[i] = 0.0f;
     }
 
-    object->unk70_2 = false;
+    rebuild_widgets = false;
 }
 
-/**
- * @brief Set state flag 2 on the object.
- * @param object Receiver whose flags are updated.
- */
-void func_002D9F80(FieldState2D9F80* object)
+/** @brief Ask the panel to rebuild its widgets on the next update. */
+void FieldStatusPanel::request_rebuild()
 {
-    object->unk70_2 = 1;
+    rebuild_widgets = 1;
 }
 
 /** @brief Start inactive with no batch entry, container or widgets. */
-FieldClass15B800::FieldClass15B800()
+FieldStatusPanel::FieldStatusPanel()
 {
     active = 0;
-    unk70_1 = 0;
-    unk70_2 = 0;
+    needs_image_entry = 0;
+    rebuild_widgets = 0;
     entry_index = -1;
-    unk48 = 0;
+    system_slot = 0;
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
     {
-        unk4c[i] = 0.0f;
+        notice_timers[i] = 0.0f;
         widgets[i] = 0;
     }
 
-    unk1c = 0;
-    unk20 = 0;
-    unk5c = 0.0f;
-    unk60 = 0.0f;
-    unk64 = 0.0f;
-    unk68 = 0.0f;
+    upload_batch = 0;
+    container = 0;
+    resume_delay = 0.0f;
+    poison_timer = 0.0f;
+    factor_133_timer = 0.0f;
+    factor_142_timer = 0.0f;
     clips[0] = 0;
     clips[1] = 0;
     texts[0] = 0;
     texts[1] = 0;
     number = 0;
-    unk70_2 = 1;
+    rebuild_widgets = 1;
 }

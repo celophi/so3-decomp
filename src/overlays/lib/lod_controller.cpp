@@ -52,7 +52,7 @@ static inline void lib_lod_set_position(LibLodController* object, const FieldVec
 }
 
 /** @brief Destroy the object. */
-LibClass177940::~LibClass177940()
+LibFrameDrawer::~LibFrameDrawer()
 {
 }
 
@@ -60,16 +60,16 @@ LibClass177940::~LibClass177940()
  * @brief Report the list kind used when registration requests the default.
  * @return Thirteen.
  */
-s32 LibClass177940::get_default_list_kind()
+s32 LibFrameDrawer::get_default_list_kind()
 {
     return 13;
 }
 
 /** @brief Draw the renderer's frame and wait for its packets, between two calls on the resident sound. */
-void LibClass177940::update()
+void LibFrameDrawer::update()
 {
     renderer->func_004D2C70();
-    frame_start_time = TIMER0_COUNT;
+    frame_start_line = TIMER0_COUNT;
     resident_sound_update(resident_system_get_sound(resident_get_system()), 1);
     renderer->func_004D44D0(0);
     resident_sync_gs_path(g_input_system, 0, 0);
@@ -190,14 +190,13 @@ void LibLodController::update()
 
 /**
  * @brief Append a handle when the collection has fewer than sixty-four entries.
- * @param collection Destination collection.
  * @param object Handle to append.
  */
-void lib_append_entry_handle(LibEntryHandleCollection* collection, void* object)
+void LibLodController::lib_append_entry_handle(void* object)
 {
-    if (collection->object_count < LIB_LOD_OBJECT_CAPACITY)
+    if (object_count < LIB_LOD_OBJECT_CAPACITY)
     {
-        collection->objects[collection->object_count++] = object;
+        objects[object_count++] = object;
     }
 }
 

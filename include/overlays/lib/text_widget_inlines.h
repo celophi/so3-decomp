@@ -3,7 +3,6 @@
 
 #include "overlays/lib/text_widget.h"
 
-#ifdef __cplusplus
 /** @brief Delete the attached list object, then destroy the drawing widget. */
 inline LibTextWidget::~LibTextWidget()
 {
@@ -13,6 +12,5 @@ inline LibTextWidget::~LibTextWidget()
         unkfc = 0;
     }
 }
-#endif
 
 #endif

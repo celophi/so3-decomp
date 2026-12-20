@@ -8,13 +8,8 @@
 #include "overlays/lib/clip_region.h"
 #include "overlays/lib/semaphore.h"
 
-#ifdef __cplusplus
 class LibMoviePlayer;
 class LibMovieThread;
-#else
-typedef struct LibMoviePlayer LibMoviePlayer;
-typedef struct LibMovieThread LibMovieThread;
-#endif
 
 #define LIB_MOVIE_THREAD_PRIORITY 44
 #define LIB_MOVIE_THREAD_STACK_SIZE 0x4000
@@ -41,7 +36,6 @@ enum
 /** The movie player being played, set by its constructor. */
 extern LibMoviePlayer* g_movie_player;
 
-extern "C" {
     /**
      * @brief Start playing a movie: select its resource and start streaming it, unless a movie is already playing.
      * @param player Movie player.
@@ -56,20 +50,12 @@ extern "C" {
      * @param player Movie player.
      */
     void lib_movie_stop(LibMoviePlayer* player);
-}
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /**
  * @brief Perform no work.
  * @param object Receiver or first argument; unused.
  */
 void func_0041A530(void* object);
-#ifdef __cplusplus
-}
-#endif
 
 /**
  * Partial movie decoder state reached through the player, with two 64-byte-aligned frame buffers it decodes into in
@@ -136,6 +122,30 @@ struct LibMovieState
     /** @brief Free the frame buffers. */
     virtual ~LibMovieState();
 
+    /**
+     * @brief Clear the state's two shown-frame flags, counting down its pending frames for each one set.
+     */
+    void func_004184D0();
+
+    /**
+     * @brief Take a free frame to decode into.
+     * @return The frame, or null when none is free.
+     */
+    u8* func_004190C0();
+
+    /**
+     * @brief Free both frames and restart the frame count for a new movie.
+     */
+    void func_00419110();
+
+    /**
+     * @brief Mark the frame being decoded as ready.
+     */
+    void func_004191A0();
+
+    /** @brief Set the playback state up for a frame size. */
+    void allocate_frames(s32 width, s32 height);
+
     u8 unk80E0[0x20];
 };
 
@@ -151,6 +161,20 @@ struct LibMovieTimeStamp
 /** Byte ring the archive streams the movie file into, ahead of demultiplexing. */
 struct LibMovieStreamBuffer
 {
+    /**
+     * @brief Take up to a size from the buffer's fill.
+     * @param size Bytes wanted.
+     * @return Bytes taken.
+     */
+    s32 func_00414CE0(s32 size);
+
+    /**
+     * @brief Add up to a size to the buffer's fill and advance its position, wrapping at its size.
+     * @param size Bytes that arrived.
+     * @return Bytes added.
+     */
+    s32 func_00414D30(s32 size);
+
     /**
      * @brief Return the data, aligned to 64 bytes.
      * @return Aligned start of the data.
@@ -219,9 +243,52 @@ public:
      * @return Always 0.
      */
     virtual s32 end_stream();
+
+    /**
+     * @brief Find the timestamps of the data the IPU is decoding and mark them used, while holding the semaphore.
+     * @param stamp Receives the timestamps, or -1 for both when no queued data covers the IPU's position.
+     */
+    void func_004166F0(LibMovieTimeStamp* stamp);
+
+    /**
+     * @brief Shorten the oldest queued timestamps whose data new stream data has overwritten in the ring buffer.
+     * @param stamp Timestamps of the new data.
+     */
+    void func_00416BC0(LibMovieTimeStamp* stamp);
+
+    /**
+     * @brief Restart the IPU's DMA from the state func_00417460 saved, while holding the semaphore. Channel 4 is wound
+     * back by what was left in the IPU's input FIFO; before the first sector it wraps to the end of the ring and restarts
+     * the tag chain, otherwise the chain is re-anchored when the sector changed. Channel 3 is restarted when it had work.
+     */
+    void func_00416D60();
+
+    /**
+     * @brief Stop the IPU's DMA channels and save their registers and the IPU's state while holding the semaphore.
+     * Channel 3 is stopped once the IPU's input FIFO has drained.
+     */
+    void func_00417460();
+
+    /**
+     * @brief Add to unkC999C and unkC99D8 while holding its semaphore.
+     * @param amount Amount added to both.
+     */
+    void func_00417D30(s32 amount);
+
+    /**
+     * @brief Find the free space in the ring buffer while holding its semaphore.
+     * @param first Receives the start of the free space.
+     * @param first_size Receives the size of the part before the end of the ring.
+     * @param second Receives the ring's start when the free space wraps, or null.
+     * @param second_size Receives the size of the wrapped part, or 0.
+     */
+    void func_00417E50(u8** first, s32* first_size, u8** second, s32* second_size);
 };
 
 /** MPEG decoder at offset 0xC0 of the player, with the stream buffer the archive reads into. */
+/** A libmpeg callback, as sceMpegAddStrCallback takes it. */
+typedef s32 (*LibMpegStreamCallback)(void*, void*, void*);
+
 class LibMovieDecoder : public LibMovieRing
 {
 public:
@@ -246,6 +313,48 @@ public:
      * @return 0 when the queue is full, otherwise 1.
      */
     virtual s32 add_timestamp(s64 pts, s64 dts, u8* data, s32 length);
+
+    /**
+     * @brief Decode the next picture into a free frame once enough data is buffered.
+     * @return 0 after a picture or when there is nothing to do yet, -1 once the stream has ended.
+     */
+    s32 func_004152C0();
+
+    /**
+     * @brief Reset libmpeg, the ring, the decoder state and the stream buffer for a new movie.
+     * @return Always 0.
+     */
+    s32 func_004159E0();
+
+    /**
+     * @brief Decode pictures until libmpeg reaches the end of the stream or the decoder is stopped: wait for buffered data
+     * and a free frame, then decode into the frame with channels 8 and 9 stopped.
+     * @return 1 at the end of the stream, -1 when the decoder was stopped.
+     */
+    s32 func_00415A70();
+
+    /**
+     * @brief Restart decoding from the stream buffer, wait until a decoded frame has been taken, then mark the decoder
+     * stopped.
+     */
+    void func_00415E70();
+
+    /** @brief Register a decoder callback of a sceMpegCbType at an index. */
+    void func_00416200(s32 type, s32 channel, LibMpegStreamCallback callback, void* data);
+
+    /** @brief Set the decoder up for a frame size. */
+    void func_004162F0(s32 width, s32 height);
+
+    /**
+     * @brief Replace the decoder's state, deleting the old one.
+     * @param state New state.
+     */
+    void replace_state(LibMovieState* state);
+
+    /**
+     * @brief Delete the decoder's state.
+     */
+    void delete_state();
 
     /**
      * @brief Read how many pictures the decoder has produced since it was reset.
@@ -307,6 +416,12 @@ public:
 
     /** @brief Stop the sound stream, or restore the volume, if the stream started either. */
     void stop_sound();
+
+    /**
+     * @brief Keep the movie's sound stream fed.
+     * @return Bytes handed to the sound stream.
+     */
+    s32 func_004144F0();
 };
 
 /** Lib callback interface with one handler, vtable D_172590 in main data. */
@@ -442,5 +557,34 @@ public:
     s32 unk15E7A4;
     u8 unk15E7A8[0x18];
 };
+
+struct LibMpegStreamData;
+
+/**
+ * @brief Stream callback for the second kind of sound stream: mark the stream's kind and take the payload.
+ * @param mpeg libmpeg decoder; unused.
+ * @param packet Stream data.
+ * @param stream Stream the callback was registered for.
+ * @return One when the payload was copied, or zero when it didn't fit.
+ */
+s32 func_004149B0(void* mpeg, LibMpegStreamData* packet, LibMovieStream* stream);
+
+/**
+ * @brief Stream callback for the first kind of sound stream: mark the stream's kind and take the payload.
+ * @param mpeg libmpeg decoder; unused.
+ * @param packet Stream data.
+ * @param stream Stream the callback was registered for.
+ * @return One when the payload was copied, or zero when it didn't fit.
+ */
+s32 func_00414AC0(void* mpeg, LibMpegStreamData* packet, LibMovieStream* stream);
+
+/**
+ * @brief Stream callback that copies a packet's payload into the decoder's input ring.
+ * @param mpeg libmpeg decoder; unused.
+ * @param packet Packet from libmpeg.
+ * @param decoder Decoder receiving the payload.
+ * @return One when the payload was copied, or zero when it didn't fit.
+ */
+s32 func_00414DB0(void* mpeg, LibMpegStreamData* packet, LibMovieDecoder* decoder);
 
 #endif

@@ -4,21 +4,21 @@
 #include "overlays/1067-00/field_random.h"
 
 /**
- * @brief Store the cell the face state's mode, row, expression and blink stage select into its target.
- * @param face Face state to update; does nothing without a target.
+ * @brief Pick the face's cell from its row and expression and store it into the target: mode 5 flaps between two
+ * cells while the expression is set, mode 6 steps toward the expression a few frames at a time and back.
  */
-void func_002900A0(FieldState5A0* face)
+void FieldFaceCells::apply_face_cell()
 {
-    if (face->target == 0)
+    if (target == 0)
     {
         return;
     }
 
     u8 cell;
 
-    if (face->mode == 5)
+    if (mode == 5)
     {
-        if (face->unk0a > 0)
+        if (expression > 0)
         {
             cell = (g_field_context_ref->context->update_count & 0x1F) / 16;
         }
@@ -32,10 +32,10 @@ void func_002900A0(FieldState5A0* face)
         s8 columns;
         u8 column;
 
-        switch (face->mode)
+        switch (mode)
         {
         case 3:
-            column = face->unk0a;
+            column = expression;
 
             if (column >= 4)
             {
@@ -46,86 +46,86 @@ void func_002900A0(FieldState5A0* face)
             break;
 
         case 7:
-            column = face->unk0a;
+            column = expression;
             columns = 5;
             break;
 
         case 6:
-            if ((face->unk0a == 0 && face->stage == 0) || face->unk0c != face->unk0a)
+            if ((expression == 0 && stage == 0) || shown_expression != expression)
             {
-                face->unk0d_0 = 0;
-                face->timer = 0.0f;
+                holding = 0;
+                timer = 0.0f;
             }
 
-            if (face->timer > 0.0f)
+            if (timer > 0.0f)
             {
-                face->timer -= g_frame_ticks;
-                column = face->stage;
+                timer -= g_frame_ticks;
+                column = stage;
             }
             else
             {
-                face->timer = 0.0f;
+                timer = 0.0f;
 
-                if (face->unk0a == 0)
+                if (expression == 0)
                 {
-                    face->unk0d_0 = 0;
+                    holding = 0;
 
-                    if (face->stage > 0)
+                    if (stage > 0)
                     {
-                        face->stage--;
+                        stage--;
                     }
 
-                    face->timer = 4.0f;
-                    face->unk0c = 0;
+                    timer = 4.0f;
+                    shown_expression = 0;
                 }
-                else if (face->unk0d_0 && face->unk0c == face->unk0a)
+                else if (holding && shown_expression == expression)
                 {
-                    face->stage--;
+                    stage--;
                     s8 last = 1;
 
-                    if (face->unk0d_1)
+                    if (close_fully)
                     {
                         last = 0;
                     }
 
-                    if (face->stage <= last)
+                    if (stage <= last)
                     {
-                        face->unk0d_0 = 0;
-                        face->unk0d_1 = (field_random() & 1) != 0;
+                        holding = 0;
+                        close_fully = (field_random() & 1) != 0;
                     }
 
-                    face->timer = 4.0f;
+                    timer = 4.0f;
                 }
                 else
                 {
-                    face->unk0c = face->unk0a;
-                    face->stage++;
+                    shown_expression = expression;
+                    stage++;
                     s8 limit = 3;
 
-                    if (face->unk0a == 1 || face->unk0a == 2)
+                    if (expression == 1 || expression == 2)
                     {
                         limit = 2;
                     }
 
-                    if (face->stage >= limit)
+                    if (stage >= limit)
                     {
-                        face->stage = limit;
-                        face->timer = 6.0f;
-                        face->unk0d_0 = 1;
+                        stage = limit;
+                        timer = 6.0f;
+                        holding = 1;
                     }
                 }
 
-                column = face->stage;
+                column = stage;
             }
 
             columns = 4;
             break;
         }
 
-        cell = column + columns * face->unk09;
+        cell = column + columns * row;
     }
 
-    face->target->cell = cell;
+    target->frame = cell;
 }
 
 /** @brief Step the fade, then release the latch once the target's weight is zero or less. */

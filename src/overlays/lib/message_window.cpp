@@ -23,75 +23,75 @@
 #include "overlays/lib/marker_inlines.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 
-void func_0045F600(void* object);
+void notify_restart(void* object);
 
-void func_0045F610(void* object);
+void notify_end(void* object);
 
-void func_0045F620(void* object);
+void notify_voice_code(void* object);
 
-void func_0045F630(void* object);
+void notify_event_code(void* object);
 
-void func_0045F640(void* object);
+void notify_event_wait_code(void* object);
 
-void func_0045F650(void* object);
+void notify_page_wait(void* object);
 
-extern "C" void lib_multiline_text_set_resource(LibObject174D90* object, u32 source, s32 key, u32 mode, u32 flag);
+void lib_multiline_text_set_resource(LibMultilineText* object, u32 source, s32 key, u32 mode, u32 flag);
 
-extern "C" s32 lib_multiline_text_init_resource_rectangle(LibObject174D90* object, float x, float y, float width, float height, s32 slot, s32 key, u32 mode, bool flag);
+s32 lib_multiline_text_init_resource_rectangle(LibMultilineText* object, float x, float y, float width, float height, s32 slot, s32 key, u32 mode, bool flag);
 
 /** @brief Hook run when the text restarts; the base window does nothing. */
-void LibMessageWindow::func_00461960()
+void LibMessageWindow::on_text_restart()
 {
 }
 
 /** @brief Hook run at the end of the text; the base window does nothing. */
-void LibMessageWindow::func_00461970()
+void LibMessageWindow::on_text_end()
 {
 }
 
 /**
- * @brief Hook for a text control code with three values; the base window does nothing.
+ * @brief Hook for the voice code (0x401E) in the text; the base window does nothing.
  * @param first First value.
  * @param second Second value.
  * @param third Third value.
  */
-void LibMessageWindow::func_00461980(s16 first, s16 second, u32 third)
+void LibMessageWindow::on_voice_code(s16 first, s16 second, u32 third)
 {
 }
 
-/** @brief Hook for the event flagged at 0x105F; the base window does nothing. */
-void LibMessageWindow::func_00461990()
+/** @brief Hook run when the text has finished and mode bit 0x80000 holds the window open; does nothing here. */
+void LibMessageWindow::on_text_held()
 {
 }
 
-/** @brief Hook for the event flagged at 0x1060; the base window does nothing. */
-void LibMessageWindow::func_004619A0()
+/** @brief Hook run when mode bit 0x100000 holds the window before it closes; the base window does nothing. */
+void LibMessageWindow::on_close_held()
 {
 }
 
-/** @brief Window hook at slot 0xC8; the base window does nothing. */
-void LibMessageWindow::func_004619B0()
-{
-}
-
-/**
- * @brief Hook for a text control code with one value; the base window does nothing.
- * @param value Control value.
- */
-void LibMessageWindow::func_004619C0(u32 value)
+/** @brief Hook run once the window has finished closing; the base window does nothing. */
+void LibMessageWindow::on_closed()
 {
 }
 
 /**
- * @brief Hook for a second text control code with one value; the base window does nothing.
+ * @brief Hook for the event code (0x4014) in the text; the base window does nothing.
  * @param value Control value.
  */
-void LibMessageWindow::func_004619D0(u32 value)
+void LibMessageWindow::on_event_code(u32 value)
 {
 }
 
-/** @brief Hook for a text control code; the base window does nothing. */
-void LibMessageWindow::func_004619E0()
+/**
+ * @brief Hook for the event code that also waits for the page (0x4015); the base window does nothing.
+ * @param value Control value.
+ */
+void LibMessageWindow::on_event_wait_code(u32 value)
+{
+}
+
+/** @brief Hook run when the text stops to wait for the page to be turned; the base window does nothing. */
+void LibMessageWindow::on_page_wait()
 {
 }
 
@@ -128,7 +128,7 @@ s32 LibMessageWindow::func_00461B60()
  * @param flag Resource state flag.
  * @return One when the text was loaded, otherwise zero.
  */
-s32 LibMessageWindow::func_00461BA0(u32 source, s32 key, u32 mode, u32 flag)
+s32 LibMessageWindow::reload_text(u32 source, s32 key, u32 mode, u32 flag)
 {
     if (state != LIB_MESSAGE_WINDOW_STATE_WAIT && state != LIB_MESSAGE_WINDOW_STATE_WAIT_END)
     {
@@ -147,14 +147,14 @@ s32 LibMessageWindow::func_00461BA0(u32 source, s32 key, u32 mode, u32 flag)
  * @brief Step the window's open/close sequence: open the frame, show the panel and text, wait for the text to finish,
  *        hide the text, close the frame and finish.
  */
-void LibMessageWindow::func_00412C40()
+void LibMessageWindow::update_state()
 {
     switch (state)
     {
     case 0:
         if (!(mode & 0x10000))
         {
-            frame.unk3d = 1;
+            frame.enabled = 1;
             frame.transition_state = 1;
             state++;
         }
@@ -172,8 +172,8 @@ void LibMessageWindow::func_00412C40()
 
         break;
     case 2:
-        unk180.unk3d = 1;
-        text.unk3d = 1;
+        wait_icon.enabled = 1;
+        text.enabled = 1;
         state++;
         break;
     case 3:
@@ -196,7 +196,7 @@ void LibMessageWindow::func_00412C40()
 
         state++;
     case 5:
-        text.unk3d = 0;
+        text.enabled = 0;
 
         if (mode & 0x100000)
         {
@@ -226,16 +226,16 @@ void LibMessageWindow::func_00412C40()
     case 8:
         if (frame.in_transition_state(0))
         {
-            frame.unk3d = 0;
-            unk180.unk3d = 0;
+            frame.enabled = 0;
+            wait_icon.enabled = 0;
             state++;
         }
 
         break;
     case 9:
         state = -1;
-        unkab = 0;
-        func_004619B0();
+        visible = 0;
+        on_closed();
 
         if (mode & 0x80000000)
         {
@@ -252,55 +252,55 @@ void LibMessageWindow::func_00412C40()
  * @param second Nonzero to update the widgets.
  * @param third Nonzero to draw the widgets.
  */
-void LibMessageWindow::func_0044B100(bool first, bool second, bool third)
+void LibMessageWindow::update_and_draw(bool first, bool second, bool third)
 {
-    LibContainer::func_0044B100(first, second, third);
+    LibContainer::update_and_draw(first, second, third);
 
     if (unk105c)
     {
-        func_00461960();
+        on_text_restart();
         unk105c = 0;
     }
 
     if (unk105d)
     {
-        func_00461970();
+        on_text_end();
         unk105d = 0;
     }
 
-    if (unk105e)
+    if (voice_pending)
     {
-        func_00461980(unk1054, unk1056, unk1058);
-        unk105e = 0;
+        on_voice_code(unk1054, unk1056, unk1058);
+        voice_pending = 0;
     }
 
-    if (unk1061)
+    if (event_pending)
     {
-        func_004619C0(unk1050);
-        unk1061 = 0;
+        on_event_code(event_value);
+        event_pending = 0;
     }
 
-    if (unk1062)
+    if (event_wait_pending)
     {
-        func_004619D0(unk1050);
-        unk1062 = 0;
+        on_event_wait_code(event_value);
+        event_wait_pending = 0;
     }
 
-    if (unk1063)
+    if (page_wait_pending)
     {
-        func_004619E0();
-        unk1063 = 0;
+        on_page_wait();
+        page_wait_pending = 0;
     }
 
     if (unk105f)
     {
-        func_00461990();
+        on_text_held();
         unk105f = 0;
     }
 
     if (unk1060)
     {
-        func_004619A0();
+        on_close_held();
         unk1060 = 0;
     }
 }
@@ -308,7 +308,6 @@ void LibMessageWindow::func_0044B100(bool first, bool second, bool third)
 /**
  * @brief Set the message window up at a position and size: its frame, cursor, two clipping widgets and its text,
  *        loaded from a keyed text.
- * @param window Window to set up.
  * @param source Resource source word.
  * @param key Text resource key.
  * @param mode Drawing mode; bit 17 hides the text, bit 18 keeps the cursor detached from it.
@@ -319,123 +318,122 @@ void LibMessageWindow::func_0044B100(bool first, bool second, bool third)
  * @param flag Resource state flag.
  * @return One on success, or zero when a widget can't be set up.
  */
-extern "C" s32 func_00461FA0(LibMessageWindow* window, u32 source, s32 key, u32 mode, float x, float y, float width,
-                             float height, bool flag)
+s32 LibMessageWindow::setup(u32 source, s32 key, u32 mode, float x, float y, float width, float height, bool flag)
 {
-    window->source = source;
-    window->key = key;
-    window->mode = mode;
-    lib_container_init(window, 4, x, y, 0, 0.0f, 0);
+    this->source = source;
+    this->key = key;
+    this->mode = mode;
+    lib_container_init(this, 4, x, y, 0, 0.0f, 0);
 
-    if (!window->frame.init_frame(width, height))
+    if (!frame.init_frame(width, height))
     {
         return 0;
     }
 
-    if (!func_00468230(&window->unk180, width - 28.0f, height - 8.0f))
+    if (!wait_icon.init(width - 28.0f, height - 8.0f))
     {
         return 0;
     }
 
-    if (!lib_scissor_init_rectangle(&window->unka18, 0.0f, 16.0f, width, height - 32.0f))
+    if (!lib_scissor_init_rectangle(&unka18, 0.0f, 16.0f, width, height - 32.0f))
     {
         return 0;
     }
 
-    if (!lib_scissor_init_reset(&window->unka6c, 1))
+    if (!lib_scissor_init_reset(&unka6c, 1))
     {
         return 0;
     }
 
-    if (!lib_multiline_text_init_resource_rectangle(&window->text, 16.0f, 16.0f, width - 32.0f, height - 32.0f,
-                                                     window->source, window->key, window->mode, flag))
+    if (!lib_multiline_text_init_resource_rectangle(&text, 16.0f, 16.0f, width - 32.0f, height - 32.0f,
+                                                     this->source, this->key, this->mode, flag))
     {
         return 0;
     }
 
-    window->text.owner = window;
-    window->frame.unk3d = 0;
-    window->unk180.unk3d = 0;
-    window->text.unk3d = 0;
+    text.owner = this;
+    frame.enabled = 0;
+    wait_icon.enabled = 0;
+    text.enabled = 0;
 
-    if (window->mode & 0x20000)
+    if (this->mode & 0x20000)
     {
-        window->text.visible = 0;
+        text.visible = 0;
     }
 
-    if (!(window->mode & 0x40000))
+    if (!(this->mode & 0x40000))
     {
-        window->text.unk114 = &window->unk180;
+        text.wait_icon = &wait_icon;
     }
 
-    lib_container_attach_widget(window, &window->frame);
-    lib_container_attach_widget(window, &window->unka18);
-    lib_container_attach_widget(window, &window->text);
-    lib_container_attach_widget(window, &window->unka6c);
-    lib_container_attach_widget(window, &window->unk180);
-    window->state = 0;
-    window->unk1064 = 0;
-    window->unk1063 = 0;
-    window->unk1062 = 0;
-    window->unk1061 = 0;
-    window->unk1060 = 0;
-    window->unk105f = 0;
-    window->unk105e = 0;
-    window->unk105d = 0;
-    window->unk105c = 0;
+    lib_container_attach_widget(this, &frame);
+    lib_container_attach_widget(this, &unka18);
+    lib_container_attach_widget(this, &text);
+    lib_container_attach_widget(this, &unka6c);
+    lib_container_attach_widget(this, &wait_icon);
+    state = 0;
+    waiting = 0;
+    page_wait_pending = 0;
+    event_wait_pending = 0;
+    event_pending = 0;
+    unk1060 = 0;
+    unk105f = 0;
+    voice_pending = 0;
+    unk105d = 0;
+    unk105c = 0;
     return 1;
 }
 
-/** @brief Flag a control code for the window and set its flag byte at 0x1064. */
-void LibMessageWindowText::func_0045F650()
+/** @brief Flag a page wait for the window's on_page_wait hook and set its flag byte at 0x1064. */
+void LibMessageWindowText::notify_page_wait()
 {
-    owner->unk1063 = 1;
-    owner->unk1064 = 1;
+    owner->page_wait_pending = 1;
+    owner->waiting = 1;
 }
 
 /**
- * @brief Pass a one-value control code to the window and set its flag byte at 0x1064.
+ * @brief Pass the waiting event code's value to the window's on_event_wait_code hook and set its flag byte at 0x1064.
  * @param value Control value.
  */
-void LibMessageWindowText::func_0045F640(u32 value)
+void LibMessageWindowText::notify_event_wait_code(u32 value)
 {
-    owner->unk1062 = 1;
-    owner->unk1050 = value;
-    owner->unk1064 = 1;
+    owner->event_wait_pending = 1;
+    owner->event_value = value;
+    owner->waiting = 1;
 }
 
 /**
- * @brief Pass a one-value control code to the window.
+ * @brief Pass the event code's value to the window's on_event_code hook.
  * @param value Control value.
  */
-void LibMessageWindowText::func_0045F630(u32 value)
+void LibMessageWindowText::notify_event_code(u32 value)
 {
-    owner->unk1061 = 1;
-    owner->unk1050 = value;
+    owner->event_pending = 1;
+    owner->event_value = value;
 }
 
 /**
- * @brief Pass a three-value control code to the window.
+ * @brief Pass the voice code's values to the window's on_voice_code hook.
  * @param first First value.
  * @param second Second value.
  * @param third Third value.
  */
-void LibMessageWindowText::func_0045F620(s16 first, s16 second, u32 third)
+void LibMessageWindowText::notify_voice_code(s16 first, s16 second, u32 third)
 {
     owner->unk1054 = first;
     owner->unk1056 = second;
     owner->unk1058 = third;
-    owner->unk105e = 1;
+    owner->voice_pending = 1;
 }
 
-/** @brief Flag the end of the text for the window. */
-void LibMessageWindowText::func_0045F610()
+/** @brief Flag the end of the text for the window's on_text_end hook. */
+void LibMessageWindowText::notify_end()
 {
     owner->unk105d = 1;
 }
 
-/** @brief Flag the restart for the window. */
-void LibMessageWindowText::func_0045F600()
+/** @brief Flag the text restart for the window's on_text_restart hook. */
+void LibMessageWindowText::notify_restart()
 {
     owner->unk105c = 1;
 }

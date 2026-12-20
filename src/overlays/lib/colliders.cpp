@@ -18,10 +18,6 @@
 #include "overlays/lib/particle_grid_inlines.h"
 #include "main/utility.h"
 
-extern "C" void func_0042D9B0(LibClass173490* entry, const LibVector4* position, const LibVector4* amount);
-
-extern "C" {
-
 /** @brief Destroy the transform. */
 LibClass173B10::~LibClass173B10()
 {
@@ -204,7 +200,7 @@ bool LibClass173C40::collide(const LibVector4* previous, const LibVector4* posit
 
         if (splash)
         {
-            func_00452270(splash, &point, velocity->y * radius);
+            lib_water_grid_disturb(splash, &point, velocity->y * radius);
         }
 
         if (ripple)
@@ -217,7 +213,7 @@ bool LibClass173C40::collide(const LibVector4* previous, const LibVector4* posit
             amount.z = z;
             amount.w = 1.0f;
             LibVector4* spread = &amount;
-            func_0042D9B0(ripple, &point, spread);
+            ripple->func_0042D9B0(&point, spread);
         }
     }
 
@@ -369,11 +365,11 @@ void LibClass173C40::func_slot84(const LibMatrix44Value* matrix, const LibMatrix
 
         for (LibListSentinel* node = end->next; !at_list_end(end, node); node = node->next)
         {
-            u8 kind = static_cast<LibClass1779F0*>(node)->unk0f;
+            u8 kind = static_cast<LibModelEntry*>(node)->kind;
 
             if (kind == 7)
             {
-                splash = static_cast<LibClass174C20*>(node);
+                splash = static_cast<LibWaterGrid*>(node);
                 return;
             }
 
@@ -396,7 +392,7 @@ void LibClass173C40::func_slot84(const LibMatrix44Value* matrix, const LibMatrix
  * @param out_position Receives the corrected position.
  * @return Whether any collider was hit.
  */
-bool func_0043CBF0(LibColliderList* list, const LibVector4* previous, const LibVector4* position,
+bool lib_collide_moving_point(LibColliderList* list, const LibVector4* previous, const LibVector4* position,
                    const LibVector4* velocity, LibVector4* out_velocity, LibVector4* out_position)
 {
     bool hit = false;
@@ -418,10 +414,9 @@ bool func_0043CBF0(LibColliderList* list, const LibVector4* previous, const LibV
 /**
  * @brief Bring a transform's matrices up to date and run every collider in a list against it, passing a copy of its
  *        inverse with the rotation rows normalised.
- * @param list Colliders to run.
  * @param source Transform the colliders follow.
  */
-extern "C" void func_0043CCE0(LibColliderList* list, LibTransform* source)
+void LibColliderList::run_against(LibTransform* source)
 {
     if (!source->matrix_ready)
     {
@@ -429,36 +424,35 @@ extern "C" void func_0043CCE0(LibColliderList* list, LibTransform* source)
         source->unk20e_0 = true;
         source->unk20e_1 = 0;
         ee_transpose_matrix(&source->transposed_transform, &source->transform);
-        func_004D9E70(source);
+        source->update_inverse();
     }
     else if (!source->unk20e_0)
     {
         source->unk20e_0 = 1;
         source->unk20e_1 = 0;
         ee_transpose_matrix(&source->transposed_transform, &source->transform);
-        func_004D9E70(source);
+        source->update_inverse();
     }
-    else if (!source->unk20e_2)
+    else if (!source->inverse_current)
     {
-        func_004D9E70(source);
+        source->update_inverse();
     }
 
     const LibMatrix44Value* inverse = &source->inverse_transform;
     LibMatrix44Value normalized = *inverse;
     vu0_normalize_rows_xyz(&normalized);
-    list->hit = 0;
-    s32 count = list->count;
+    hit = 0;
+    s32 count = this->count;
 
     for (s32 i = 0; i < count; i++)
     {
         const LibMatrix44Value* matrix = &source->transform;
-        list->colliders[i]->func_slot84(inverse, &normalized, matrix);
-        list->hit = 1;
+        colliders[i]->func_slot84(inverse, &normalized, matrix);
+        hit = 1;
     }
 }
 
 /** @brief Destroy the transform. */
 LibClass173C40::~LibClass173C40()
 {
-}
 }

@@ -8,7 +8,7 @@
  * @param second Aligned second point.
  * @param third Aligned third point.
  * @param output Aligned destination.
- * @see vmini and vmax in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00243AB0 in 1067-00.
+ * @see vmini and vmax in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); project_triangle in 1067-00.
  */
 static inline void vu0_project_triangle(const void* axis, const void* first, const void* second, const void* third,
                                         void* output)

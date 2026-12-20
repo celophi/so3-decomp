@@ -1,35 +1,44 @@
 #include "overlays/1067-00/button_wait.h"
+#include "overlays/1067-00/retained_field.h"
 #include "overlays/1067-00/named_actor.h"
 #include "overlays/1067-00/field_restore.h"
+#include "overlays/1067-00/input_state.h"
 #include "overlays/1067-00/menu_camera.h"
 #include "overlays/1067-00/script_object.h"
 #include "main/resident_data.h"
+#include "overlays/lib/save_data.h"
 #include "main/sound.h"
 #include "overlays/lib/color_fade.h"
+#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/field_runtime.h"
 
-/** Partial resident entry 4 with the field's busy and menu flags. */
-struct FieldResidentFlags4
+/** Steps of FieldInventionInfoWait::update. */
+enum
 {
-    u8 unk00[7];
-    u8 unk07;
-    u8 unk08[0xA4];
-    u8 unkac;
+    INVENTION_WAIT_BUTTON = 0,
+    INVENTION_WAIT_CLEAR_OBJECTS = 1,
+    INVENTION_WAIT_HAND_OVER = 2,
+    INVENTION_WAIT_RETURN = 3,
+    INVENTION_WAIT_FINISH = 4
 };
 
-extern "C" void func_00258980(ResidentContext08* object, s32 resource_index, s32 mode);
-
-static inline FieldResidentFlags4* field_resident_flags()
+/** Partial resident entry 4 with the field's busy and menu flags. */
+static inline FieldRuntimeValues* field_resident_flags()
 {
-    return (FieldResidentFlags4*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    return (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 }
 
-static inline FieldClass1516A0* field_display()
+/**
+ * @brief Get the field's display script.
+ * @return The script.
+ */
+static inline FieldDisplayScript* field_display()
 {
-    return reinterpret_cast<FieldClass1516A0*>(g_field_context_ref->context->unk38);
+    return g_field_context_ref->context->script;
 }
 
 /** @brief Delete the object through its virtual destructor. */
-void FieldObject1573A0::func_001DD7B0()
+void FieldInventionInfoWait::release()
 {
     delete this;
 }
@@ -38,92 +47,95 @@ void FieldObject1573A0::func_001DD7B0()
  * @brief Report the list kind this object goes in.
  * @return Always 4.
  */
-s32 FieldObject1573A0::get_default_list_kind()
+s32 FieldInventionInfoWait::get_default_list_kind()
 {
     return 4;
 }
 
-FieldObject1573A0::~FieldObject1573A0()
+FieldInventionInfoWait::~FieldInventionInfoWait()
 {
 }
 
 /**
- * @brief Open the menu object on the camera controller and mark the hand-over as done.
+ * @brief Reopen the main menu once the field is back, and mark the return as done.
  * @param arg Unused.
  */
-void FieldObject1573A0::func_001DDB30(void* arg)
+void FieldInventionInfoWait::on_notify(void* arg)
 {
-    handed_over = 1;
+    return_done = 1;
     ResidentContext* context = g_field_context_ref->context;
-    FieldClass1537C0* camera = reinterpret_cast<FieldClass1537C0*>(context->unk44);
-    context->unkdd.unk6 = 1;
-    FieldClass153E00* menu = new (0) FieldClass153E00(1, func_00254BD0(camera) | 0x800);
+    FieldMenuCamera* camera = context->menu_camera;
+    context->state_flags.menu_open = 1;
+    FieldMenuOwner* menu = new (0) FieldMenuOwner(FIELD_MENU_MAIN, get_menu_flags(camera) | 0x800);
 
     if (menu)
     {
         camera->menu = menu;
-        func_00261810((FieldObject261810*)camera->menu, static_cast<FieldClass1DD400*>(camera), 0);
-        camera->unk24 = 0;
+        camera->menu->set_result_callback(static_cast<FieldCallback*>(camera), 0);
+        camera->fade_timer = 0;
         g_update_list->append_node(menu, -1);
     }
 }
 
-/** @brief Run the delay, then the press, clear, hand-over and finish states. */
-void FieldObject1573A0::update()
+/**
+ * @brief Start loading the field to go back to once the delay ends; on a button press fade out, clear the scene's
+ * objects and hand over to a FieldInventionInfoReturn, then finish once the field is back.
+ */
+void FieldInventionInfoWait::update()
 {
-    if (!delay_done)
+    if (!load_started)
     {
-        if (delay > 0.0f)
+        if (load_delay > 0.0f)
         {
-            delay -= g_frame_ticks;
+            load_delay -= g_frame_ticks;
         }
         else
         {
-            func_00258980(g_field_context_ref->context->unk08, source->unk874, 2);
-            delay_done = 1;
+            g_field_context_ref->context->loader->acquire_context_loader(saved_state->resource_index, 2);
+            load_started = 1;
         }
     }
 
-    FieldClass1516A0* script = field_display();
+    FieldDisplayScript* script = field_display();
 
     switch (state)
     {
-    case 0:
-        if (func_00217600((ResidentContextObject38*)script, 0x1A) && !script->effects.transition
-            && (((FieldInputWord*)g_field_context_ref->context->input)->held & g_field_context_ref->unk04->unk02))
+    case INVENTION_WAIT_BUTTON:
+        if (test_script_flag(script, 0x1A) && !script->effects.transition
+            && (g_field_context_ref->context->input->pressed[0] & g_field_context_ref->settings_record->cancel_buttons))
         {
             timer = 25.0f;
-            state = 1;
-            delay = 5.0f;
-            delay_done = 0;
-            script->clear_field_requests(-1, 1);
-            script->unk59d_2 = 0;
-            func_00217D20(script);
-            func_0020F230(script, 0, 0, 0x80000000, 0, 0, 0, 20.0f, 0.0f, 0.0f);
-            FieldScreenTransition* transition;
-            (transition = field_display()->effects.transition)->depth = D_001B6694;
-            transition->unkf0 = 10;
-            FieldResidentFlags4* entry = field_resident_flags();
-            entry->unk07 = (entry->unk07 & ~8) | 8;
-            s32 flags = entry->unk07;
+            state = INVENTION_WAIT_CLEAR_OBJECTS;
+            load_delay = 5.0f;
+            load_started = 0;
+            script->stop_voices(-1, 1);
+            script->invention_info_open = 0;
+            script->destroy_attachments();
+            start_screen_transition(script, 0, 0, 0x80000000, 0, 0, 0, 20.0f, 0.0f, 0.0f);
+            FieldColorTransition* transition;
+            (transition = field_display()->effects.transition)->depth = g_screen_overlay_depth;
+            transition->draw_bucket_default = 10;
+            FieldRuntimeValues* entry = field_resident_flags();
+            entry->flags[3] = (entry->flags[3] & ~8) | 8;
+            s32 flags = entry->flags[3];
             flags &= ~4;
-            entry->unk07 = flags;
-            flags = entry->unkac;
+            entry->flags[3] = flags;
+            flags = entry->flags[0xA8];
             flags &= ~0x20;
-            entry->unkac = flags;
+            entry->flags[0xA8] = flags;
             resident_sound_play(g_sound, 2, 0, 0, 0x7F, 0x40, 0);
-            g_field_context_ref->context->unkdd.unk5 = 1;
+            g_field_context_ref->context->state_flags.exit_pending = 1;
         }
 
         break;
-    case 1:
+    case INVENTION_WAIT_CLEAR_OBJECTS:
         timer -= g_frame_ticks;
 
         if (timer <= 0.0f)
         {
-            FieldClass150060* head = (FieldClass150060*)g_field_context_ref->context->unk04;
-            FieldClass150F90* object;
-            FieldClass150060* current = head->unk08;
+            FieldListLinks* head = g_field_context_ref->context->object_manager->list_head();
+            FieldObject* object;
+            FieldListLinks* current = head->next;
 
             while (true)
             {
@@ -132,58 +144,58 @@ void FieldObject1573A0::update()
                     break;
                 }
 
-                object = static_cast<FieldClass150F90*>(current);
+                object = static_cast<FieldObject*>(current);
 
                 if (head == current)
                 {
                     break;
                 }
 
-                current = current->unk08;
+                current = current->next;
 
-                if (!object->test_unk70(0x80000000) && object->unk70)
+                if (!object->has_id_flags(FIELD_OBJECT_ID_SUSPENDED) && object->object_id)
                 {
                     lib_object_detach_owner(object);
-                    object->func_001DD7B0();
+                    object->release();
                 }
             }
 
             timer = 2.0f;
-            state = 2;
+            state = INVENTION_WAIT_HAND_OVER;
         }
 
         break;
-    case 2:
+    case INVENTION_WAIT_HAND_OVER:
         timer -= g_frame_ticks;
 
         if (timer <= 0.0f)
         {
-            g_field_context_ref->context->unk4c->func_001DD730();
-            func_0027CB50(reinterpret_cast<FieldClass1557B0*>(g_field_context_ref->context->unk58), unk24, 0, 0x78);
+            g_field_context_ref->context->controllers->release_nodes();
+            switch_music_track(g_field_context_ref->context->sounds, music_track, 0, 0x78);
             resident_sound_stop_all(g_sound, 0);
-            FieldClass15B860* next = new (0) FieldClass15B860(source->unk874);
-            next->unk54 = this;
-            g_update_list->append_node(next, -1);
-            g_field_context_ref->context->unkdd.unk5 = 0;
-            state = 3;
+            FieldInventionInfoReturn* restore = new (0) FieldInventionInfoReturn(saved_state->resource_index);
+            restore->done_callback = this;
+            g_update_list->append_node(restore, -1);
+            g_field_context_ref->context->state_flags.exit_pending = 0;
+            state = INVENTION_WAIT_RETURN;
         }
 
         break;
-    case 3:
-        if (delay_done && handed_over)
+    case INVENTION_WAIT_RETURN:
+        if (load_started && return_done)
         {
             timer = 2.0f;
-            state = 4;
+            state = INVENTION_WAIT_FINISH;
         }
 
         break;
-    case 4:
+    case INVENTION_WAIT_FINISH:
         timer -= g_frame_ticks;
 
         if (timer <= 0.0f)
         {
             lib_object_detach_owner(this);
-            func_001DD7B0();
+            release();
         }
 
         break;
@@ -191,25 +203,25 @@ void FieldObject1573A0::update()
 }
 
 /**
- * @brief Set the source and mark the field context as busy.
- * @param source Source object.
+ * @brief Set the kept field state to go back to, and mark the exit as requested by a button.
+ * @param saved_state Field state FieldInventionInfoEnter kept.
  */
-void FieldObject1573A0::set_source(FieldObject1573A0Source* source)
+void FieldInventionInfoWait::set_saved_state(FieldSavedState* saved_state)
 {
-    this->source = source;
-    g_field_context_ref->context->unkde_7 = 1;
+    this->saved_state = saved_state;
+    g_field_context_ref->context->exit_requested_by_button = 1;
 }
 
-/** @brief Start in state 0 with a five-tick delay, and mark the script as busy. */
-FieldObject1573A0::FieldObject1573A0()
+/** @brief Start in state 0 with a five-tick delay before the field's load, and mark the script as busy. */
+FieldInventionInfoWait::FieldInventionInfoWait()
 {
-    state = 0;
-    delay = 5.0f;
-    handed_over = 0;
-    delay_done = 1;
-    FieldResidentFlags4* entry = field_resident_flags();
-    s32 flags = entry->unk07;
+    state = INVENTION_WAIT_BUTTON;
+    load_delay = 5.0f;
+    return_done = 0;
+    load_started = 1;
+    FieldRuntimeValues* entry = field_resident_flags();
+    s32 flags = entry->flags[3];
     flags &= ~4;
-    entry->unk07 = flags;
-    reinterpret_cast<FieldClass151D40*>(g_field_context_ref->context->unk38)->unk59d_2 = 1;
+    entry->flags[3] = flags;
+    g_field_context_ref->context->script->invention_info_open = 1;
 }

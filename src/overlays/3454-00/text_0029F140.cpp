@@ -1,8 +1,6 @@
 #include "include_asm.h"
 #include "overlays/3454-00/text_0029F140.h"
 
-extern "C" {
-
 extern void func_002AF060(void* object, float value, void* first, void* second);
 
 struct ObjAAAA0
@@ -340,4 +338,3 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0029F140", func_002AF0
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0029F140", func_002AF060);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0029F140", func_002AF0F0);
-}

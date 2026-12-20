@@ -11,6 +11,11 @@
 #include "overlays/lib/sound_effects.h"
 #include "overlays/lib/item_allocation.h"
 
+enum
+{
+    ITEM_REUSE_ENCOUNTERS = 10
+};
+
 /**
  * @brief Decode a character's flags after validating the flags/experience checksum.
  * @param record Character record.
@@ -23,7 +28,7 @@ static inline u32 character_flags(const LibCharacterRecord* record)
         return 5;
     }
 
-    return record->encoded_flags ^ 0x7DE3F7E3;
+    return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -35,11 +40,11 @@ static inline s32 checked_hp(LibCharacterRecord* record)
 {
     if (record->hp_checksum != (record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp))))
     {
-        lib_character_add_flags(record, 1);
+        lib_character_add_flags(record, CHARACTER_STATUS_DOWN);
         return 0;
     }
 
-    return record->encoded_hp ^ 0x7DE3F7E3;
+    return record->encoded_hp ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -51,11 +56,11 @@ static inline s32 checked_max_hp(LibCharacterRecord* record)
 {
     if (record->hp_checksum != (record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp))))
     {
-        lib_character_add_flags(record, 1);
+        lib_character_add_flags(record, CHARACTER_STATUS_DOWN);
         return 0;
     }
 
-    return record->encoded_max_hp ^ 0x7DE3F7E3;
+    return record->encoded_max_hp ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -67,11 +72,11 @@ static inline s32 checked_mp(LibCharacterRecord* record)
 {
     if (record->mp_checksum != (record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp))))
     {
-        lib_character_add_flags(record, 1);
+        lib_character_add_flags(record, CHARACTER_STATUS_DOWN);
         return 0;
     }
 
-    return record->encoded_mp ^ 0x7DE3F7E3;
+    return record->encoded_mp ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -83,17 +88,17 @@ static inline s32 checked_max_mp(LibCharacterRecord* record)
 {
     if (record->mp_checksum != (record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp))))
     {
-        lib_character_add_flags(record, 1);
+        lib_character_add_flags(record, CHARACTER_STATUS_DOWN);
         return 0;
     }
 
-    return record->encoded_max_mp ^ 0x7DE3F7E3;
+    return record->encoded_max_mp ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
- * @brief Read the protected Fol amount from the system settings.
+ * @brief Read the protected encounter count from the system settings.
  * @param settings System settings.
- * @return Decoded Fol, or zero when the checksum is invalid.
+ * @return Decoded encounter count, or zero when the checksum is invalid.
  */
 static inline s32 checked_counter(LibSystemSettings* settings)
 {
@@ -102,7 +107,7 @@ static inline s32 checked_counter(LibSystemSettings* settings)
         return 0;
     }
 
-    return settings->unk30 ^ LIB_RECORD_XOR_WORD;
+    return settings->encoded_encounters ^ LIB_RECORD_XOR_WORD;
 }
 
 /**
@@ -113,7 +118,7 @@ static inline s32 checked_counter(LibSystemSettings* settings)
  */
 static inline s32 equipment_tactical_state(LibCharacterEquipment* equipment, s32 index)
 {
-    if (equipment->tactical_skill_states_checksum != func_002E18E0(equipment, equipment->encoded_tactical_skill_states, 7))
+    if (equipment->tactical_skill_states_checksum != checksum_bytes(equipment, equipment->encoded_tactical_skill_states, 7))
     {
         return 0;
     }
@@ -128,7 +133,7 @@ static inline s32 equipment_tactical_state(LibCharacterEquipment* equipment, s32
  */
 static inline u16 item_character_mask(ItemCreationAllocationRecord* allocation)
 {
-    return D_001B64F0[func_002E1870(allocation)].equipment_mask;
+    return g_item_catalog[catalog_index(allocation)].equipment_mask;
 }
 
 /**
@@ -149,7 +154,7 @@ static inline bool item_fits_character(s32 id, ItemCreationAllocationRecord* all
  * @param index Party position to use it on, or negative for none.
  * @return Whether any of its effects applies.
  */
-bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
+bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
@@ -164,7 +169,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
     for (s32 slot = 0; slot < 8; slot++)
     {
-        u16 effect = func_0040D930(allocation, slot);
+        u16 effect = lib_allocation_factor(allocation, slot);
 
         if (effect != 0)
         {
@@ -202,7 +207,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x296:
             case 0x297:
             case 0x12F:
-                if (!(character_flags(&records[index]) & 5) && checked_hp(&records[index]) != checked_max_hp(&records[index]))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)) && checked_hp(&records[index]) != checked_max_hp(&records[index]))
                 {
                     usable = true;
                 }
@@ -213,7 +218,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x2B3:
                 for (s32 i = 0; i < 8; i++)
                 {
-                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[i]) & 5) &&
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[i]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)) &&
                         checked_hp(&records[i]) != checked_max_hp(&records[i]))
                     {
                         usable = true;
@@ -242,7 +247,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x222:
             case 0x223:
             case 0x224:
-                if (!(character_flags(&records[index]) & 5) && checked_mp(&records[index]) != checked_max_mp(&records[index]))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)) && checked_mp(&records[index]) != checked_max_mp(&records[index]))
                 {
                     usable = true;
                 }
@@ -269,12 +274,12 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x22A:
             case 0x22B:
             case 0x22C:
-                if (!(character_flags(&records[index]) & 5) && checked_hp(&records[index]) != checked_max_hp(&records[index]))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)) && checked_hp(&records[index]) != checked_max_hp(&records[index]))
                 {
                     usable = true;
                 }
 
-                if (!(character_flags(&records[index]) & 5) && checked_mp(&records[index]) != checked_max_mp(&records[index]))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)) && checked_mp(&records[index]) != checked_max_mp(&records[index]))
                 {
                     usable = true;
                 }
@@ -282,7 +287,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x10:
             case 0x30:
-                if (!(character_flags(&records[index]) & 1) && (character_flags(&records[index]) & 0x8))
+                if (!(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) && (character_flags(&records[index]) & CHARACTER_STATUS_POISON))
                 {
                     usable = true;
                 }
@@ -292,8 +297,8 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x31:
                 for (s32 i = 0; i < 8; i++)
                 {
-                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & 1) &&
-                        (character_flags(&records[i]) & 0x8))
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) &&
+                        (character_flags(&records[i]) & CHARACTER_STATUS_POISON))
                     {
                         usable = true;
                     }
@@ -302,7 +307,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x12:
             case 0x32:
-                if (!(character_flags(&records[index]) & 1) && (character_flags(&records[index]) & 0x2))
+                if (!(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) && (character_flags(&records[index]) & CHARACTER_STATUS_02))
                 {
                     usable = true;
                 }
@@ -312,8 +317,8 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x33:
                 for (s32 i = 0; i < 8; i++)
                 {
-                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & 1) &&
-                        (character_flags(&records[i]) & 0x2))
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) &&
+                        (character_flags(&records[i]) & CHARACTER_STATUS_02))
                     {
                         usable = true;
                     }
@@ -322,7 +327,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x14:
             case 0x34:
-                if (!(character_flags(&records[index]) & 1) && (character_flags(&records[index]) & 0x4))
+                if (!(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) && (character_flags(&records[index]) & CHARACTER_STATUS_04))
                 {
                     usable = true;
                 }
@@ -332,8 +337,8 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x35:
                 for (s32 i = 0; i < 8; i++)
                 {
-                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & 1) &&
-                        (character_flags(&records[i]) & 0x4))
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) &&
+                        (character_flags(&records[i]) & CHARACTER_STATUS_04))
                     {
                         usable = true;
                     }
@@ -342,7 +347,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x16:
             case 0x36:
-                if (!(character_flags(&records[index]) & 1) && (character_flags(&records[index]) & 0x20))
+                if (!(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) && (character_flags(&records[index]) & CHARACTER_STATUS_20))
                 {
                     usable = true;
                 }
@@ -352,8 +357,8 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x37:
                 for (s32 i = 0; i < 8; i++)
                 {
-                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & 1) &&
-                        (character_flags(&records[i]) & 0x20))
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) &&
+                        (character_flags(&records[i]) & CHARACTER_STATUS_20))
                     {
                         usable = true;
                     }
@@ -362,7 +367,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x18:
             case 0x38:
-                if (!(character_flags(&records[index]) & 1) && (character_flags(&records[index]) & 0x40))
+                if (!(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) && (character_flags(&records[index]) & CHARACTER_STATUS_40))
                 {
                     usable = true;
                 }
@@ -372,8 +377,8 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x39:
                 for (s32 i = 0; i < 8; i++)
                 {
-                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & 1) &&
-                        (character_flags(&records[i]) & 0x40))
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) &&
+                        (character_flags(&records[i]) & CHARACTER_STATUS_40))
                     {
                         usable = true;
                     }
@@ -388,7 +393,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x3C:
             case 0x1D:
             case 0x3D:
-                if (character_flags(&records[index]) & 1)
+                if (character_flags(&records[index]) & CHARACTER_STATUS_DOWN)
                 {
                     usable = true;
                 }
@@ -402,7 +407,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x40:
                 for (s32 i = 0; i < 8; i++)
                 {
-                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && (character_flags(&records[index]) & 1))
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && (character_flags(&records[index]) & CHARACTER_STATUS_DOWN))
                     {
                         usable = true;
                     }
@@ -414,7 +419,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x118:
                 for (s32 i = 0; i < 8; i++)
                 {
-                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[i]) & 5) &&
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[i]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)) &&
                         checked_hp(&records[i]) != checked_max_hp(&records[i]))
                     {
                         usable = true;
@@ -425,10 +430,10 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 {
                     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
                     FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
-                    s32 last = values->unk188[effect - 137];
+                    s32 last = values->variables[effect - 137];
                     s32 current = checked_counter(settings);
 
-                    usable = last != 0 ? current - last >= 10 : true;
+                    usable = last != 0 ? current - last >= ITEM_REUSE_ENCOUNTERS : true;
                 }
 
                 break;
@@ -437,7 +442,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x11B:
                 for (s32 i = 0; i < 8; i++)
                 {
-                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[i]) & 5) &&
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[i]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)) &&
                         checked_mp(&records[i]) != checked_max_mp(&records[i]))
                     {
                         usable = true;
@@ -448,10 +453,10 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 {
                     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
                     FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
-                    s32 last = values->unk188[effect - 137];
+                    s32 last = values->variables[effect - 137];
                     s32 current = checked_counter(settings);
 
-                    usable = last != 0 ? current - last >= 10 : true;
+                    usable = last != 0 ? current - last >= ITEM_REUSE_ENCOUNTERS : true;
                 }
 
                 break;
@@ -460,7 +465,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x11E:
                 for (s32 i = 0; i < 8; i++)
                 {
-                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && (character_flags(&records[index]) & 1))
+                    if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && (character_flags(&records[index]) & CHARACTER_STATUS_DOWN))
                     {
                         usable = true;
                     }
@@ -470,10 +475,10 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 {
                     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
                     FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
-                    s32 last = values->unk188[effect - 137];
+                    s32 last = values->variables[effect - 137];
                     s32 current = checked_counter(settings);
 
-                    usable = last != 0 ? current - last >= 10 : true;
+                    usable = last != 0 ? current - last >= ITEM_REUSE_ENCOUNTERS : true;
                 }
 
                 break;
@@ -500,7 +505,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x1CC:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -514,7 +519,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x88)
                             {
@@ -533,7 +538,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1CD:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -547,7 +552,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x89)
                             {
@@ -566,7 +571,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1CE:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -580,7 +585,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x8D)
                             {
@@ -599,7 +604,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1CF:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -613,7 +618,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x8E)
                             {
@@ -632,7 +637,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1D0:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -646,7 +651,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x90)
                             {
@@ -665,7 +670,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1D1:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -679,7 +684,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x91)
                             {
@@ -698,7 +703,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1D2:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -712,7 +717,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x94)
                             {
@@ -731,7 +736,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1D3:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -745,7 +750,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x95)
                             {
@@ -764,7 +769,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1D4:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -778,7 +783,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x98)
                             {
@@ -797,7 +802,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1D5:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -811,7 +816,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x9A)
                             {
@@ -830,7 +835,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1D9:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -844,7 +849,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x25)
                             {
@@ -863,7 +868,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1DA:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -877,7 +882,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x27)
                             {
@@ -896,7 +901,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1DB:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -910,7 +915,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x63)
                             {
@@ -929,7 +934,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1DC:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -943,7 +948,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x69)
                             {
@@ -962,7 +967,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1DD:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -976,7 +981,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x52)
                             {
@@ -995,7 +1000,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1DE:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1009,7 +1014,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x53)
                             {
@@ -1028,7 +1033,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1E0:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1042,7 +1047,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x3D)
                             {
@@ -1061,7 +1066,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1E1:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1075,7 +1080,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x47)
                             {
@@ -1094,7 +1099,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1E2:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1108,7 +1113,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x48)
                             {
@@ -1127,7 +1132,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1E3:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1141,7 +1146,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x31)
                             {
@@ -1160,7 +1165,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1E4:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1174,7 +1179,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x32)
                             {
@@ -1193,7 +1198,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1E5:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1207,7 +1212,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x5C)
                             {
@@ -1226,7 +1231,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1E6:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1240,7 +1245,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x5E)
                             {
@@ -1259,7 +1264,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x2A1:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1273,7 +1278,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 32; i++)
                         {
-                            found = func_408EA0(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0, 0);
+                            found = equipment[index].get_skill_mastery(records[index].character_id, i, &skill, 0, 0, 0, 0);
 
                             if (skill == 0x7)
                             {
@@ -1292,7 +1297,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x2A2:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1306,7 +1311,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 32; i++)
                         {
-                            found = func_408EA0(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0, 0);
+                            found = equipment[index].get_skill_mastery(records[index].character_id, i, &skill, 0, 0, 0, 0);
 
                             if (skill == 0xF)
                             {
@@ -1325,7 +1330,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x2A3:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1339,7 +1344,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 32; i++)
                         {
-                            found = func_408EA0(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0, 0);
+                            found = equipment[index].get_skill_mastery(records[index].character_id, i, &skill, 0, 0, 0, 0);
 
                             if (skill == 0x10)
                             {
@@ -1358,7 +1363,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x17E:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1372,7 +1377,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 32; i++)
                         {
-                            found = func_408EA0(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0, 0);
+                            found = equipment[index].get_skill_mastery(records[index].character_id, i, &skill, 0, 0, 0, 0);
 
                             if (skill == 0x11)
                             {
@@ -1390,28 +1395,28 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             }
             case 0x160:
-                if (!(character_flags(&records[index]) & 9))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_POISON)))
                 {
                     usable = true;
                 }
 
                 break;
             case 0x161:
-                if (!(character_flags(&records[index]) & 3))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_02)))
                 {
                     usable = true;
                 }
 
                 break;
             case 0x162:
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     usable = true;
                 }
 
                 break;
             case 0x164:
-                if (!(character_flags(&records[index]) & 1))
+                if (!(character_flags(&records[index]) & CHARACTER_STATUS_DOWN))
                 {
                     usable = true;
                 }
@@ -1419,7 +1424,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x14A:
             case 0x151:
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     usable = true;
                 }
@@ -1432,7 +1437,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x14B:
             case 0x152:
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     usable = true;
                 }
@@ -1445,7 +1450,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x14C:
             case 0x153:
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     usable = true;
                 }
@@ -1458,7 +1463,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x14D:
             case 0x154:
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     usable = true;
                 }
@@ -1471,7 +1476,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x14E:
             case 0x155:
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     usable = true;
                 }
@@ -1484,7 +1489,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x14F:
             case 0x156:
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     usable = true;
                 }
@@ -1497,7 +1502,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x150:
             case 0x157:
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     usable = true;
                 }
@@ -1523,7 +1528,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x107:
             case 0x108:
             case 0x109:
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     usable = true;
                 }
@@ -1531,7 +1536,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x1DF:
             {
-                if (lib_character_id(&records[index]) == 4 && !(character_flags(&records[index]) & 5))
+                if (lib_character_id(&records[index]) == 4 && !(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1545,7 +1550,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x3C)
                             {
@@ -1560,7 +1565,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
                     }
                 }
 
-                if (lib_character_id(&records[index]) == 10 && !(character_flags(&records[index]) & 5))
+                if (lib_character_id(&records[index]) == 10 && !(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1574,7 +1579,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x7D)
                             {
@@ -1593,7 +1598,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1B9:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1607,7 +1612,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x7B)
                             {
@@ -1626,7 +1631,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1BA:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1640,7 +1645,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x6F)
                             {
@@ -1659,7 +1664,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1BB:
             {
-                if (!(character_flags(&records[index]) & 5))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                 {
                     if (item_fits_character(lib_character_id(&records[index]), allocation))
                     {
@@ -1673,7 +1678,7 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x6B)
                             {
@@ -1697,14 +1702,12 @@ bool func_002DDB50(ItemCreationAllocationRecord* allocation, s32 index)
     return usable;
 }
 
-extern "C" {
-
 /**
  * @brief Read the catalog definition index from a valid allocation.
  * @param record Allocation record to read.
  * @return Definition index, or zero when the checksum differs.
  */
-u16 func_002E1870(ItemCreationAllocationRecord* record)
+u16 catalog_index(ItemCreationAllocationRecord* record)
 {
     return record->definition_index();
 }
@@ -1717,7 +1720,7 @@ u16 func_002E1870(ItemCreationAllocationRecord* record)
  * @param count Number of bytes.
  * @return Checksum.
  */
-extern "C" u32 func_002E18E0(void* object, const u8* data, s32 count)
+u32 checksum_bytes(void* object, const u8* data, s32 count)
 {
     u32 checksum = 0x8D3C43F9;
     s32 i;
@@ -1731,31 +1734,31 @@ extern "C" u32 func_002E18E0(void* object, const u8* data, s32 count)
     return checksum;
 }
 
-extern "C" u32 func_002E88F0(LibCharacterRecord* record);
+u32 decode_base_mp(LibCharacterRecord* record);
 
-extern "C" u32 func_002E8BC0(LibCharacterRecord* record);
+u32 decode_max_mp(LibCharacterRecord* record);
 
-extern "C" u32 func_002E8D00(LibCharacterRecord* record);
+u32 decode_base_hp(LibCharacterRecord* record);
 
-extern "C" u32 func_002E8DA0(LibCharacterRecord* record);
+u32 decode_max_hp(LibCharacterRecord* record);
 
-extern "C" void func_002E8EE0(LibCharacterRecord* records, s32 index, s32 item);
+void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item);
 
-extern "C" s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit);
+s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit);
 
-extern "C" s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit);
+s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit);
 
-extern "C" s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense);
+s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense);
 
-extern "C" s32 lib_character_limit_defense(const LibCharacterRecord* record, s32 defense);
+s32 lib_character_limit_defense(const LibCharacterRecord* record, s32 defense);
 
-extern "C" s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 intelligence);
+s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 intelligence);
 
-extern "C" s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence);
+s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence);
 
-extern "C" s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack);
+s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack);
 
-extern "C" s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 attack);
+s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 attack);
 
 /**
  * @brief Give back a percentage of the maximum HP.
@@ -1764,7 +1767,7 @@ extern "C" s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 
  */
 static inline void restore_hp(LibCharacterRecord* record, s32 percent)
 {
-    lower_hp(record, lib_character_get_hp(record) + (s32)func_002E8DA0(record) * percent / 100);
+    lower_hp(record, lib_character_get_hp(record) + (s32)decode_max_hp(record) * percent / 100);
 }
 
 /**
@@ -1774,7 +1777,7 @@ static inline void restore_hp(LibCharacterRecord* record, s32 percent)
  */
 static inline void restore_mp(LibCharacterRecord* record, s32 percent)
 {
-    lower_mp(record, lib_character_get_mp(record) + (s32)func_002E8BC0(record) * percent / 100);
+    lower_mp(record, lib_character_get_mp(record) + (s32)decode_max_mp(record) * percent / 100);
 }
 
 /**
@@ -1787,10 +1790,10 @@ static inline void change_effective_attack(LibCharacterRecord* record, s32 value
     if (record->attack_checksum == (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack))))
     {
         value = lib_character_limit_attack(record, value);
-        record->encoded_effective_attack = value ^ 0x7DE3F7E3;
+        record->encoded_effective_attack = value ^ LIB_CHARACTER_XOR_WORD;
         record->attack_checksum = record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack));
 
-        if (value < func_002E8600(record))
+        if (value < decode_attack(record))
         {
             lib_character_set_attack(record, value);
         }
@@ -1807,7 +1810,7 @@ static inline void change_base_attack(LibCharacterRecord* record, s32 value)
     if (record->attack_checksum == (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack))))
     {
         value = lib_character_limit_attack(record, value);
-        record->encoded_base_attack = value ^ 0x7DE3F7E3;
+        record->encoded_base_attack = value ^ LIB_CHARACTER_XOR_WORD;
         record->attack_checksum = record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack));
     }
 }
@@ -1823,12 +1826,12 @@ static inline void change_attack(LibCharacterRecord* record, s32 value)
     {
         value = lib_character_limit_attack(record, value);
 
-        if (value > (record->encoded_effective_attack ^ 0x7DE3F7E3))
+        if (value > (record->encoded_effective_attack ^ LIB_CHARACTER_XOR_WORD))
         {
-            value = record->encoded_effective_attack ^ 0x7DE3F7E3;
+            value = record->encoded_effective_attack ^ LIB_CHARACTER_XOR_WORD;
         }
 
-        record->encoded_attack = value ^ 0x7DE3F7E3;
+        record->encoded_attack = value ^ LIB_CHARACTER_XOR_WORD;
         record->attack_checksum = record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack));
     }
 }
@@ -1843,10 +1846,10 @@ static inline void change_effective_intelligence(LibCharacterRecord* record, s32
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
         value = lib_character_limit_intelligence(record, value);
-        record->encoded_effective_intelligence = value ^ 0x7DE3F7E3;
+        record->encoded_effective_intelligence = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
 
-        if (value < func_002E8440(record))
+        if (value < decode_intelligence(record))
         {
             lib_character_set_intelligence(record, value);
         }
@@ -1863,7 +1866,7 @@ static inline void change_base_intelligence(LibCharacterRecord* record, s32 valu
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
         value = lib_character_limit_intelligence(record, value);
-        record->encoded_base_intelligence = value ^ 0x7DE3F7E3;
+        record->encoded_base_intelligence = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
     }
 }
@@ -1879,12 +1882,12 @@ static inline void change_intelligence(LibCharacterRecord* record, s32 value)
     {
         value = lib_character_limit_intelligence(record, value);
 
-        if (value > (record->encoded_effective_intelligence ^ 0x7DE3F7E3))
+        if (value > (record->encoded_effective_intelligence ^ LIB_CHARACTER_XOR_WORD))
         {
-            value = record->encoded_effective_intelligence ^ 0x7DE3F7E3;
+            value = record->encoded_effective_intelligence ^ LIB_CHARACTER_XOR_WORD;
         }
 
-        record->encoded_intelligence = value ^ 0x7DE3F7E3;
+        record->encoded_intelligence = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
     }
 }
@@ -1899,10 +1902,10 @@ static inline void change_effective_defense(LibCharacterRecord* record, s32 valu
     if (record->defense_checksum == (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense))))
     {
         value = lib_character_limit_defense(record, value);
-        record->encoded_effective_defense = value ^ 0x7DE3F7E3;
+        record->encoded_effective_defense = value ^ LIB_CHARACTER_XOR_WORD;
         record->defense_checksum = record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense));
 
-        if (value < func_002E8270(record))
+        if (value < decode_defense(record))
         {
             lib_character_set_defense(record, value);
         }
@@ -1919,7 +1922,7 @@ static inline void change_base_defense(LibCharacterRecord* record, s32 value)
     if (record->defense_checksum == (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense))))
     {
         value = lib_character_limit_defense(record, value);
-        record->encoded_base_defense = value ^ 0x7DE3F7E3;
+        record->encoded_base_defense = value ^ LIB_CHARACTER_XOR_WORD;
         record->defense_checksum = record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense));
     }
 }
@@ -1935,12 +1938,12 @@ static inline void change_defense(LibCharacterRecord* record, s32 value)
     {
         value = lib_character_limit_defense(record, value);
 
-        if (value > (record->encoded_effective_defense ^ 0x7DE3F7E3))
+        if (value > (record->encoded_effective_defense ^ LIB_CHARACTER_XOR_WORD))
         {
-            value = record->encoded_effective_defense ^ 0x7DE3F7E3;
+            value = record->encoded_effective_defense ^ LIB_CHARACTER_XOR_WORD;
         }
 
-        record->encoded_defense = value ^ 0x7DE3F7E3;
+        record->encoded_defense = value ^ LIB_CHARACTER_XOR_WORD;
         record->defense_checksum = record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense));
     }
 }
@@ -1955,10 +1958,10 @@ static inline void change_effective_hit(LibCharacterRecord* record, s32 value)
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
         value = lib_character_limit_hit(record, value);
-        record->encoded_effective_hit = value ^ 0x7DE3F7E3;
+        record->encoded_effective_hit = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
 
-        if (value < func_002E80A0(record))
+        if (value < decode_hit(record))
         {
             lib_character_set_hit(record, value);
         }
@@ -1975,7 +1978,7 @@ static inline void change_base_hit(LibCharacterRecord* record, s32 value)
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
         value = lib_character_limit_hit(record, value);
-        record->encoded_base_hit = value ^ 0x7DE3F7E3;
+        record->encoded_base_hit = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
     }
 }
@@ -1991,12 +1994,12 @@ static inline void change_hit(LibCharacterRecord* record, s32 value)
     {
         value = lib_character_limit_hit(record, value);
 
-        if (value > (record->encoded_effective_hit ^ 0x7DE3F7E3))
+        if (value > (record->encoded_effective_hit ^ LIB_CHARACTER_XOR_WORD))
         {
-            value = record->encoded_effective_hit ^ 0x7DE3F7E3;
+            value = record->encoded_effective_hit ^ LIB_CHARACTER_XOR_WORD;
         }
 
-        record->encoded_hit = value ^ 0x7DE3F7E3;
+        record->encoded_hit = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
     }
 }
@@ -2011,7 +2014,7 @@ static inline void change_effective_agility(LibCharacterRecord* record, s32 valu
     if (record->agility_checksum == (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility))))
     {
         value = lib_character_limit_agility(record, value);
-        record->encoded_effective_agility = value ^ 0x7DE3F7E3;
+        record->encoded_effective_agility = value ^ LIB_CHARACTER_XOR_WORD;
         record->agility_checksum = record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility));
 
         if (value < lib_character_get_effective_agility(record))
@@ -2031,7 +2034,7 @@ static inline void change_base_agility(LibCharacterRecord* record, s32 value)
     if (record->agility_checksum == (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility))))
     {
         value = lib_character_limit_agility(record, value);
-        record->encoded_base_agility = value ^ 0x7DE3F7E3;
+        record->encoded_base_agility = value ^ LIB_CHARACTER_XOR_WORD;
         record->agility_checksum = record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility));
     }
 }
@@ -2048,7 +2051,7 @@ static inline s32 character_agility(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_agility ^ 0x7DE3F7E3;
+    return record->encoded_agility ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -2062,12 +2065,12 @@ static inline void change_agility(LibCharacterRecord* record, s32 value)
     {
         value = lib_character_limit_agility(record, value);
 
-        if (value > (record->encoded_effective_agility ^ 0x7DE3F7E3))
+        if (value > (record->encoded_effective_agility ^ LIB_CHARACTER_XOR_WORD))
         {
-            value = record->encoded_effective_agility ^ 0x7DE3F7E3;
+            value = record->encoded_effective_agility ^ LIB_CHARACTER_XOR_WORD;
         }
 
-        record->encoded_agility = value ^ 0x7DE3F7E3;
+        record->encoded_agility = value ^ LIB_CHARACTER_XOR_WORD;
         record->agility_checksum = record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility));
     }
 }
@@ -2098,7 +2101,7 @@ static inline FieldRuntimeValues* find_values()
 static inline void set_event_flag(s32 index, bool value)
 {
     FieldRuntimeValues* values = find_values();
-    values->unk04[index / 8] = (values->unk04[index / 8] & ~(1 << (index % 8))) | ((value != 0) << (index % 8));
+    values->flags[index / 8] = (values->flags[index / 8] & ~(1 << (index % 8))) | ((value != 0) << (index % 8));
 }
 
 /**
@@ -2109,10 +2112,10 @@ static inline void set_event_flag(s32 index, bool value)
  */
 static inline void store_tactical_state(LibCharacterEquipment* equipment, s32 index, s32 state)
 {
-    if (equipment->tactical_skill_states_checksum == func_002E18E0(equipment, equipment->encoded_tactical_skill_states, 7))
+    if (equipment->tactical_skill_states_checksum == checksum_bytes(equipment, equipment->encoded_tactical_skill_states, 7))
     {
         *(s8*)&equipment->encoded_tactical_skill_states[index] = state ^ 0x77;
-        equipment->tactical_skill_states_checksum = func_002E18E0(equipment, equipment->encoded_tactical_skill_states, 7);
+        equipment->tactical_skill_states_checksum = checksum_bytes(equipment, equipment->encoded_tactical_skill_states, 7);
     }
 }
 
@@ -2122,14 +2125,14 @@ static inline void store_tactical_state(LibCharacterEquipment* equipment, s32 in
  * @param character Party position.
  * @return -1 or 0 when it can't be used, 1 when it was used up, 2 when it was used and kept.
  */
-s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
+s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
 {
     if (record == 0)
     {
         return -1;
     }
 
-    if (func_002DDB50(record, character) == 0)
+    if (can_use_item(record, character) == 0)
     {
         return 0;
     }
@@ -2147,11 +2150,11 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
 
     for (s32 slot = 0; slot < 8; slot++)
     {
-        s32 effect = func_0040D930(record, slot);
+        s32 effect = lib_allocation_factor(record, slot);
 
         if (effect != 0)
         {
-            func_002E8EE0(records, character, effect);
+            use_recovery_item(records, character, effect);
 
             switch (effect)
             {
@@ -2160,7 +2163,7 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
 
                 if (resident_next_random_word() % 10 == 0)
                 {
-                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 1);
+                    raise_base_hp(&records[character], decode_base_hp(&records[character]) - 1);
                 }
 
                 break;
@@ -2169,7 +2172,7 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
 
                 if (resident_next_random_word() % 20 == 0)
                 {
-                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 1);
+                    raise_base_hp(&records[character], decode_base_hp(&records[character]) - 1);
                 }
 
                 break;
@@ -2178,7 +2181,7 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
 
                 if (resident_next_random_word() % 50 == 0)
                 {
-                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 1);
+                    raise_base_hp(&records[character], decode_base_hp(&records[character]) - 1);
                 }
 
                 break;
@@ -2188,7 +2191,7 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
 
                 if (resident_next_random_word() % 10 == 0)
                 {
-                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 5);
+                    raise_base_hp(&records[character], decode_base_hp(&records[character]) - 5);
                 }
 
                 break;
@@ -2198,7 +2201,7 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
 
                 if (resident_next_random_word() % 20 == 0)
                 {
-                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 5);
+                    raise_base_hp(&records[character], decode_base_hp(&records[character]) - 5);
                 }
 
                 break;
@@ -2208,7 +2211,7 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
 
                 if (resident_next_random_word() % 50 == 0)
                 {
-                    raise_base_hp(&records[character], func_002E8D00(&records[character]) - 5);
+                    raise_base_hp(&records[character], decode_base_hp(&records[character]) - 5);
                 }
 
                 break;
@@ -2219,21 +2222,21 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
                 }
                 else
                 {
-                    add_character_flags(&records[character], 1);
+                    add_character_flags(&records[character], CHARACTER_STATUS_DOWN);
                     lower_hp(&records[character], 0);
                 }
 
                 break;
             case 0x143:
-                lower_mp(&records[character], lib_character_get_mp(&records[character]) - (s32)func_002E8BC0(&records[character]) * 90 / 100);
+                lower_mp(&records[character], lib_character_get_mp(&records[character]) - (s32)decode_max_mp(&records[character]) * 90 / 100);
                 break;
             case 0x14A:
-                raise_max_hp(&records[character], func_002E8DA0(&records[character]) + (s32)func_002E8D00(&records[character]) * 10 / 100);
-                raise_base_hp(&records[character], (s32)func_002E8D00(&records[character]) * 110 / 100);
+                raise_max_hp(&records[character], decode_max_hp(&records[character]) + (s32)decode_base_hp(&records[character]) * 10 / 100);
+                raise_base_hp(&records[character], (s32)decode_base_hp(&records[character]) * 110 / 100);
                 break;
             case 0x14B:
-                raise_max_mp(&records[character], func_002E8BC0(&records[character]) + (s32)func_002E88F0(&records[character]) * 10 / 100);
-                raise_base_mp(&records[character], (s32)func_002E88F0(&records[character]) * 110 / 100);
+                raise_max_mp(&records[character], decode_max_mp(&records[character]) + (s32)decode_base_mp(&records[character]) * 10 / 100);
+                raise_base_mp(&records[character], (s32)decode_base_mp(&records[character]) * 110 / 100);
                 break;
             case 0x14C:
                 change_effective_attack(&records[character], character_effective_attack(&records[character]) + 2);
@@ -2261,12 +2264,12 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
                 change_agility(&records[character], character_agility(&records[character]) + 2);
                 break;
             case 0x151:
-                raise_max_hp(&records[character], func_002E8DA0(&records[character]) + (s32)func_002E8D00(&records[character]) * 15 / 100);
-                raise_base_hp(&records[character], func_002E8D00(&records[character]) + (s32)func_002E8D00(&records[character]) * 15 / 100);
+                raise_max_hp(&records[character], decode_max_hp(&records[character]) + (s32)decode_base_hp(&records[character]) * 15 / 100);
+                raise_base_hp(&records[character], decode_base_hp(&records[character]) + (s32)decode_base_hp(&records[character]) * 15 / 100);
                 break;
             case 0x152:
-                raise_max_mp(&records[character], func_002E8BC0(&records[character]) + (s32)func_002E88F0(&records[character]) * 15 / 100);
-                raise_base_mp(&records[character], func_002E88F0(&records[character]) + (s32)func_002E88F0(&records[character]) * 15 / 100);
+                raise_max_mp(&records[character], decode_max_mp(&records[character]) + (s32)decode_base_mp(&records[character]) * 15 / 100);
+                raise_base_mp(&records[character], decode_base_mp(&records[character]) + (s32)decode_base_mp(&records[character]) * 15 / 100);
                 break;
             case 0x153:
                 change_effective_attack(&records[character], character_effective_attack(&records[character]) + 4);
@@ -2294,16 +2297,16 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
                 change_agility(&records[character], character_agility(&records[character]) + 4);
                 break;
             case 0x160:
-                add_character_flags(&records[character], 8);
+                add_character_flags(&records[character], CHARACTER_STATUS_POISON);
                 break;
             case 0x161:
-                add_character_flags(&records[character], 2);
+                add_character_flags(&records[character], CHARACTER_STATUS_02);
                 break;
             case 0x162:
-                add_character_flags(&records[character], 4);
+                add_character_flags(&records[character], CHARACTER_STATUS_04);
                 break;
             case 0x164:
-                add_character_flags(&records[character], 1);
+                add_character_flags(&records[character], CHARACTER_STATUS_DOWN);
                 lower_hp(&records[character], 0);
                 break;
             case 0x166:
@@ -2333,25 +2336,25 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
                 lower_hp(&records[character], lib_character_get_hp(&records[character]) + 500);
                 break;
             case 0xE7:
-                find_values()->unk188[11] = 1800;
+                find_values()->variables[11] = 1800;
                 break;
             case 0xE8:
-                find_values()->unk188[12] = 1800;
+                find_values()->variables[12] = 1800;
                 break;
             case 0xE9:
-                find_values()->unk188[13] = 1800;
+                find_values()->variables[13] = 1800;
                 break;
             case 0x107:
-                find_values()->unk188[14] = 180;
-                static_cast<FieldClass152350*>(g_field_context_ref->context->unk18)->unk638 = 1800.0f;
+                find_values()->variables[14] = 180;
+                g_field_context_ref->context->player->repel_time = 1800.0f;
                 break;
             case 0x108:
-                find_values()->unk188[14] = 360;
-                static_cast<FieldClass152350*>(g_field_context_ref->context->unk18)->unk638 = 3600.0f;
+                find_values()->variables[14] = 360;
+                g_field_context_ref->context->player->repel_time = 3600.0f;
                 break;
             case 0x109:
-                find_values()->unk188[14] = 720;
-                static_cast<FieldClass152350*>(g_field_context_ref->context->unk18)->unk638 = 7200.0f;
+                find_values()->variables[14] = 720;
+                g_field_context_ref->context->player->repel_time = 7200.0f;
                 break;
             case 0x16C:
                 chance += 1;
@@ -2374,11 +2377,11 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
             case 0x116:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->unk188[141] = current;
+                find_values()->variables[141] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
-                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                     {
                         restore_hp(records, 30);
                     }
@@ -2389,11 +2392,11 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
             case 0x117:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->unk188[142] = current;
+                find_values()->variables[142] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
-                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                     {
                         restore_hp(records, 50);
                     }
@@ -2404,11 +2407,11 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
             case 0x118:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->unk188[143] = current;
+                find_values()->variables[143] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
-                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                     {
                         restore_hp(records, 70);
                     }
@@ -2419,11 +2422,11 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
             case 0x119:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->unk188[144] = current;
+                find_values()->variables[144] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
-                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                     {
                         restore_mp(records, 30);
                     }
@@ -2434,11 +2437,11 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
             case 0x11A:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->unk188[145] = current;
+                find_values()->variables[145] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
-                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                     {
                         restore_mp(records, 50);
                     }
@@ -2449,11 +2452,11 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
             case 0x11B:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->unk188[146] = current;
+                find_values()->variables[146] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
-                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                     {
                         restore_mp(records, 70);
                     }
@@ -2464,13 +2467,13 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
             case 0x11C:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->unk188[147] = current;
+                find_values()->variables[147] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
-                    if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 1))
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_DOWN))
                     {
-                        remove_character_flags(records, 1);
+                        remove_character_flags(records, CHARACTER_STATUS_DOWN);
                         restore_hp(records, 10);
                         restore_mp(records, 10);
                     }
@@ -2481,13 +2484,13 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
             case 0x11D:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->unk188[148] = current;
+                find_values()->variables[148] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
-                    if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 1))
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_DOWN))
                     {
-                        remove_character_flags(records, 1);
+                        remove_character_flags(records, CHARACTER_STATUS_DOWN);
                         restore_hp(records, 30);
                         restore_mp(records, 30);
                     }
@@ -2498,13 +2501,13 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
             case 0x11E:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->unk188[149] = current;
+                find_values()->variables[149] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
-                    if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 1))
+                    if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_DOWN))
                     {
-                        remove_character_flags(records, 1);
+                        remove_character_flags(records, CHARACTER_STATUS_DOWN);
                         restore_hp(records, 60);
                         restore_mp(records, 60);
                     }
@@ -2531,85 +2534,85 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
                 store_tactical_state(&equipment[character], 6, -1);
                 break;
             case 0x1CC:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x88, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x88, 1);
                 break;
             case 0x1CD:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x89, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x89, 1);
                 break;
             case 0x1CE:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x8D, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x8D, 1);
                 break;
             case 0x1CF:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x8E, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x8E, 1);
                 break;
             case 0x1D0:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x90, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x90, 1);
                 break;
             case 0x1D1:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x91, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x91, 1);
                 break;
             case 0x1D2:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x94, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x94, 1);
                 break;
             case 0x1D3:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x95, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x95, 1);
                 break;
             case 0x1D4:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x98, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x98, 1);
                 break;
             case 0x1D5:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x9A, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x9A, 1);
                 break;
             case 0x1D9:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x25, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x25, 1);
                 break;
             case 0x1DA:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x27, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x27, 1);
                 break;
             case 0x1DB:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x63, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x63, 1);
                 break;
             case 0x1DC:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x69, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x69, 1);
                 break;
             case 0x1DD:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x52, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x52, 1);
                 break;
             case 0x1DE:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x53, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x53, 1);
                 break;
             case 0x1E0:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x3D, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x3D, 1);
                 break;
             case 0x1E1:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x47, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x47, 1);
                 break;
             case 0x1E2:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x48, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x48, 1);
                 break;
             case 0x1E3:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x31, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x31, 1);
                 break;
             case 0x1E4:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x32, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x32, 1);
                 break;
             case 0x1E5:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x5C, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x5C, 1);
                 break;
             case 0x1E6:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x5E, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x5E, 1);
                 break;
             case 0x2A1:
-                func_0040A370(&equipment[character], records[character].character_id, 0x7, 1);
+                lib_learn_new_symbology(&equipment[character], records[character].character_id, 0x7, 1);
                 break;
             case 0x2A2:
-                func_0040A370(&equipment[character], records[character].character_id, 0xF, 1);
+                lib_learn_new_symbology(&equipment[character], records[character].character_id, 0xF, 1);
                 break;
             case 0x2A3:
-                func_0040A370(&equipment[character], records[character].character_id, 0x10, 1);
+                lib_learn_new_symbology(&equipment[character], records[character].character_id, 0x10, 1);
                 break;
             case 0x17E:
-                func_0040A370(&equipment[character], records[character].character_id, 0x11, 1);
+                lib_learn_new_symbology(&equipment[character], records[character].character_id, 0x11, 1);
                 break;
             case 0x135:
             {
@@ -2620,7 +2623,7 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
                 {
                     if (i + 1 != id)
                     {
-                        func_004577A0(settings, id, i + 1, func_00457980(settings, id, i + 1) - 1);
+                        lib_set_relationship(settings, id, i + 1, lib_get_relationship(settings, id, i + 1) - 1);
                     }
                 }
 
@@ -2629,23 +2632,23 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
             case 0x1DF:
                 if (records[character].character_id == 4)
                 {
-                    func_0040A5C0(&equipment[character], records[character].character_id, 0x3C, 1);
+                    lib_learn_symbology(&equipment[character], records[character].character_id, 0x3C, 1);
                 }
 
                 if (records[character].character_id == 10)
                 {
-                    func_0040A5C0(&equipment[character], records[character].character_id, 0x7D, 1);
+                    lib_learn_symbology(&equipment[character], records[character].character_id, 0x7D, 1);
                 }
 
                 break;
             case 0x1B9:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x7B, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x7B, 1);
                 break;
             case 0x1BA:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x6F, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x6F, 1);
                 break;
             case 0x1BB:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x6B, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x6B, 1);
                 break;
             }
         }
@@ -2668,7 +2671,7 @@ s32 func_002E19D0(ItemCreationAllocationRecord* record, s32 character)
  * @param agility Effective agility.
  * @return Stored effective agility, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_effective_agility(LibCharacterRecord* record, s32 agility)
+s32 lib_character_set_effective_agility(LibCharacterRecord* record, s32 agility)
 {
     if (record->agility_checksum != (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility))))
     {
@@ -2676,7 +2679,7 @@ extern "C" s32 lib_character_set_effective_agility(LibCharacterRecord* record, s
     }
 
     agility = limit_by_type(record, agility, 9999, 9999);
-    record->encoded_effective_agility = agility ^ 0x7DE3F7E3;
+    record->encoded_effective_agility = agility ^ LIB_CHARACTER_XOR_WORD;
     record->agility_checksum = agility_checksum(record);
 
     if (agility < character_effective_agility(record))
@@ -2701,7 +2704,7 @@ s32 lib_character_get_effective_agility(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_effective_agility ^ 0x7DE3F7E3;
+    return record->encoded_effective_agility ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -2710,7 +2713,7 @@ s32 lib_character_get_effective_agility(const LibCharacterRecord* record)
  * @param agility Agility to limit.
  * @return Limited agility.
  */
-extern "C" s32 lib_character_limit_agility(const LibCharacterRecord* record, s32 agility)
+s32 lib_character_limit_agility(const LibCharacterRecord* record, s32 agility)
 {
     return limit_by_type(record, agility, 9999, 9999);
 }
@@ -2721,7 +2724,7 @@ extern "C" s32 lib_character_limit_agility(const LibCharacterRecord* record, s32
  * @param hit HIT to store.
  * @return Stored HIT, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit)
+s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit)
 {
     if (record->hit_checksum != (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
@@ -2730,12 +2733,12 @@ extern "C" s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit)
 
     hit = limit_by_type(record, hit, 9999, 9999);
 
-    if (hit > (record->encoded_effective_hit ^ 0x7DE3F7E3))
+    if (hit > (record->encoded_effective_hit ^ LIB_CHARACTER_XOR_WORD))
     {
-        hit = record->encoded_effective_hit ^ 0x7DE3F7E3;
+        hit = record->encoded_effective_hit ^ LIB_CHARACTER_XOR_WORD;
     }
 
-    record->encoded_hit = hit ^ 0x7DE3F7E3;
+    record->encoded_hit = hit ^ LIB_CHARACTER_XOR_WORD;
     record->hit_checksum = hit_checksum(record);
     return hit;
 }
@@ -2745,7 +2748,7 @@ extern "C" s32 lib_character_set_hit(LibCharacterRecord* record, s32 hit)
  * @param record Character record.
  * @return HIT, or zero for an invalid checksum.
  */
-s32 func_002E80A0(const LibCharacterRecord* record)
+s32 decode_hit(const LibCharacterRecord* record)
 {
     u32 check = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
 
@@ -2754,7 +2757,7 @@ s32 func_002E80A0(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_hit ^ 0x7DE3F7E3;
+    return record->encoded_hit ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -2763,7 +2766,7 @@ s32 func_002E80A0(const LibCharacterRecord* record)
  * @param hit HIT to limit.
  * @return Limited HIT.
  */
-extern "C" s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit)
+s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit)
 {
     return limit_by_type(record, hit, 9999, 9999);
 }
@@ -2774,7 +2777,7 @@ extern "C" s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 hit
  * @param defense Defense to store.
  * @return Stored defense, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense)
+s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense)
 {
     if (record->defense_checksum != (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense))))
     {
@@ -2783,12 +2786,12 @@ extern "C" s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense
 
     defense = limit_by_type_above(record, defense, 9999, 9999, 99999, 99999);
 
-    if (defense > (record->encoded_effective_defense ^ 0x7DE3F7E3))
+    if (defense > (record->encoded_effective_defense ^ LIB_CHARACTER_XOR_WORD))
     {
-        defense = record->encoded_effective_defense ^ 0x7DE3F7E3;
+        defense = record->encoded_effective_defense ^ LIB_CHARACTER_XOR_WORD;
     }
 
-    record->encoded_defense = defense ^ 0x7DE3F7E3;
+    record->encoded_defense = defense ^ LIB_CHARACTER_XOR_WORD;
     record->defense_checksum = defense_checksum(record);
     return defense;
 }
@@ -2798,7 +2801,7 @@ extern "C" s32 lib_character_set_defense(LibCharacterRecord* record, s32 defense
  * @param record Character record.
  * @return Defense, or zero for an invalid checksum.
  */
-s32 func_002E8270(const LibCharacterRecord* record)
+s32 decode_defense(const LibCharacterRecord* record)
 {
     u32 check = record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense));
 
@@ -2807,7 +2810,7 @@ s32 func_002E8270(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_defense ^ 0x7DE3F7E3;
+    return record->encoded_defense ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -2816,7 +2819,7 @@ s32 func_002E8270(const LibCharacterRecord* record)
  * @param defense Defense to limit.
  * @return Limited defense.
  */
-extern "C" s32 lib_character_limit_defense(const LibCharacterRecord* record, s32 defense)
+s32 lib_character_limit_defense(const LibCharacterRecord* record, s32 defense)
 {
     return limit_by_type_above(record, defense, 9999, 9999, 99999, 99999);
 }
@@ -2827,7 +2830,7 @@ extern "C" s32 lib_character_limit_defense(const LibCharacterRecord* record, s32
  * @param intelligence Intelligence to store.
  * @return Stored intelligence, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 intelligence)
+s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 intelligence)
 {
     if (record->hit_checksum != (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
@@ -2836,12 +2839,12 @@ extern "C" s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 in
 
     intelligence = limit_by_type(record, intelligence, 9999, 9999);
 
-    if (intelligence > (record->encoded_effective_intelligence ^ 0x7DE3F7E3))
+    if (intelligence > (record->encoded_effective_intelligence ^ LIB_CHARACTER_XOR_WORD))
     {
-        intelligence = record->encoded_effective_intelligence ^ 0x7DE3F7E3;
+        intelligence = record->encoded_effective_intelligence ^ LIB_CHARACTER_XOR_WORD;
     }
 
-    record->encoded_intelligence = intelligence ^ 0x7DE3F7E3;
+    record->encoded_intelligence = intelligence ^ LIB_CHARACTER_XOR_WORD;
     record->hit_checksum = hit_checksum(record);
     return intelligence;
 }
@@ -2851,7 +2854,7 @@ extern "C" s32 lib_character_set_intelligence(LibCharacterRecord* record, s32 in
  * @param record Character record.
  * @return Intelligence, or zero for an invalid checksum.
  */
-s32 func_002E8440(const LibCharacterRecord* record)
+s32 decode_intelligence(const LibCharacterRecord* record)
 {
     u32 check = record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit));
 
@@ -2860,7 +2863,7 @@ s32 func_002E8440(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_intelligence ^ 0x7DE3F7E3;
+    return record->encoded_intelligence ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -2869,7 +2872,7 @@ s32 func_002E8440(const LibCharacterRecord* record)
  * @param intelligence Intelligence to limit.
  * @return Limited intelligence.
  */
-extern "C" s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence)
+s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 intelligence)
 {
     return limit_by_type(record, intelligence, 9999, 9999);
 }
@@ -2880,7 +2883,7 @@ extern "C" s32 lib_character_limit_intelligence(const LibCharacterRecord* record
  * @param attack Attack to store.
  * @return Stored attack, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
+s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
 {
     if (record->attack_checksum != (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack))))
     {
@@ -2889,12 +2892,12 @@ extern "C" s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
 
     attack = limit_by_type(record, attack, 9999, 99999);
 
-    if (attack > (record->encoded_effective_attack ^ 0x7DE3F7E3))
+    if (attack > (record->encoded_effective_attack ^ LIB_CHARACTER_XOR_WORD))
     {
-        attack = record->encoded_effective_attack ^ 0x7DE3F7E3;
+        attack = record->encoded_effective_attack ^ LIB_CHARACTER_XOR_WORD;
     }
 
-    record->encoded_attack = attack ^ 0x7DE3F7E3;
+    record->encoded_attack = attack ^ LIB_CHARACTER_XOR_WORD;
     record->attack_checksum = attack_checksum(record);
     return attack;
 }
@@ -2904,7 +2907,7 @@ extern "C" s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
  * @param record Character record.
  * @return Attack, or zero for an invalid checksum.
  */
-s32 func_002E8600(const LibCharacterRecord* record)
+s32 decode_attack(const LibCharacterRecord* record)
 {
     u32 check = record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack));
 
@@ -2913,7 +2916,7 @@ s32 func_002E8600(const LibCharacterRecord* record)
         return 0;
     }
 
-    return record->encoded_attack ^ 0x7DE3F7E3;
+    return record->encoded_attack ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -2922,7 +2925,7 @@ s32 func_002E8600(const LibCharacterRecord* record)
  * @param attack Attack to limit.
  * @return Limited attack.
  */
-extern "C" s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 attack)
+s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 attack)
 {
     return limit_by_type(record, attack, 9999, 99999);
 }
@@ -2935,11 +2938,11 @@ extern "C" s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 
  * @param mp MP to store.
  * @return Stored MP, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp)
+s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp)
 {
     if (record->mp_checksum != (record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp))))
     {
-        add_character_flags(record, 1);
+        add_character_flags(record, CHARACTER_STATUS_DOWN);
         return 0;
     }
 
@@ -2952,15 +2955,15 @@ extern "C" s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp)
 
     if (mp == 0)
     {
-        add_character_flags(record, 1);
+        add_character_flags(record, CHARACTER_STATUS_DOWN);
     }
 
-    if (mp != 0 && (record->encoded_hp ^ 0x7DE3F7E3) != 0)
+    if (mp != 0 && (record->encoded_hp ^ LIB_CHARACTER_XOR_WORD) != 0)
     {
-        remove_character_flags(record, 1);
+        remove_character_flags(record, CHARACTER_STATUS_DOWN);
     }
 
-    record->encoded_mp = mp ^ 0x7DE3F7E3;
+    record->encoded_mp = mp ^ LIB_CHARACTER_XOR_WORD;
     record->mp_checksum = record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp));
     return mp;
 }
@@ -2971,7 +2974,7 @@ extern "C" s32 lib_character_set_mp(LibCharacterRecord* record, s32 mp)
  * @param record Character record.
  * @return Base MP, or zero for an invalid checksum.
  */
-extern "C" u32 func_002E88F0(LibCharacterRecord* record)
+u32 decode_base_mp(LibCharacterRecord* record)
 {
     u32 first = record->encoded_base_mp;
     u32 salt = record->encoded_max_mp;
@@ -2986,7 +2989,7 @@ extern "C" u32 func_002E88F0(LibCharacterRecord* record)
 
         if (record->flags_experience_checksum == ((flags + key) ^ flag_salt ^ key))
         {
-            record->encoded_flags = ((flags ^ 0x7DE3F7E3) | 1) ^ 0x7DE3F7E3;
+            record->encoded_flags = ((flags ^ LIB_CHARACTER_XOR_WORD) | 1) ^ LIB_CHARACTER_XOR_WORD;
             s32 current_salt = record->encoded_experience;
             record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ current_salt) ^ record->checksum_salt;
         }
@@ -2994,7 +2997,7 @@ extern "C" u32 func_002E88F0(LibCharacterRecord* record)
         return 0;
     }
 
-    return first ^ 0x7DE3F7E3;
+    return first ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -3005,11 +3008,11 @@ extern "C" u32 func_002E88F0(LibCharacterRecord* record)
  * @param hp HP to store.
  * @return Stored HP, or zero for an invalid checksum.
  */
-extern "C" s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp)
+s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp)
 {
     if (record->hp_checksum != (record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp))))
     {
-        add_character_flags(record, 1);
+        add_character_flags(record, CHARACTER_STATUS_DOWN);
         return 0;
     }
 
@@ -3022,15 +3025,15 @@ extern "C" s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp)
 
     if (hp == 0)
     {
-        add_character_flags(record, 1);
+        add_character_flags(record, CHARACTER_STATUS_DOWN);
     }
 
-    if (hp != 0 && (record->encoded_mp ^ 0x7DE3F7E3) != 0)
+    if (hp != 0 && (record->encoded_mp ^ LIB_CHARACTER_XOR_WORD) != 0)
     {
-        remove_character_flags(record, 1);
+        remove_character_flags(record, CHARACTER_STATUS_DOWN);
     }
 
-    record->encoded_hp = hp ^ 0x7DE3F7E3;
+    record->encoded_hp = hp ^ LIB_CHARACTER_XOR_WORD;
     record->hp_checksum = record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp));
     return hp;
 }
@@ -3040,7 +3043,7 @@ extern "C" s32 lib_character_set_hp(LibCharacterRecord* record, s32 hp)
  * @param record Character record.
  * @return Maximum MP, or zero for an invalid checksum.
  */
-extern "C" u32 func_002E8BC0(LibCharacterRecord* record)
+u32 decode_max_mp(LibCharacterRecord* record)
 {
     u32 first = record->encoded_base_mp;
     u32 salt = record->encoded_max_mp;
@@ -3055,7 +3058,7 @@ extern "C" u32 func_002E8BC0(LibCharacterRecord* record)
 
         if (record->flags_experience_checksum == ((flags + key) ^ flag_salt ^ key))
         {
-            record->encoded_flags = ((flags ^ 0x7DE3F7E3) | 1) ^ 0x7DE3F7E3;
+            record->encoded_flags = ((flags ^ LIB_CHARACTER_XOR_WORD) | 1) ^ LIB_CHARACTER_XOR_WORD;
             s32 current_salt = record->encoded_experience;
             record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ current_salt) ^ record->checksum_salt;
         }
@@ -3063,7 +3066,7 @@ extern "C" u32 func_002E8BC0(LibCharacterRecord* record)
         return 0;
     }
 
-    return salt ^ 0x7DE3F7E3;
+    return salt ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -3071,7 +3074,7 @@ extern "C" u32 func_002E8BC0(LibCharacterRecord* record)
  * @param record Character record.
  * @return Current MP, or zero for an invalid checksum.
  */
-extern "C" u32 lib_character_get_mp(LibCharacterRecord* record)
+u32 lib_character_get_mp(LibCharacterRecord* record)
 {
     u32 first = record->encoded_base_mp;
     u32 salt = record->encoded_max_mp;
@@ -3086,7 +3089,7 @@ extern "C" u32 lib_character_get_mp(LibCharacterRecord* record)
 
         if (record->flags_experience_checksum == ((flags + key) ^ flag_salt ^ key))
         {
-            record->encoded_flags = ((flags ^ 0x7DE3F7E3) | 1) ^ 0x7DE3F7E3;
+            record->encoded_flags = ((flags ^ LIB_CHARACTER_XOR_WORD) | 1) ^ LIB_CHARACTER_XOR_WORD;
             s32 current_salt = record->encoded_experience;
             record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ current_salt) ^ record->checksum_salt;
         }
@@ -3094,7 +3097,7 @@ extern "C" u32 lib_character_get_mp(LibCharacterRecord* record)
         return 0;
     }
 
-    return encoded ^ 0x7DE3F7E3;
+    return encoded ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -3102,7 +3105,7 @@ extern "C" u32 lib_character_get_mp(LibCharacterRecord* record)
  * @param record Character record.
  * @return Base HP, or zero for an invalid checksum.
  */
-extern "C" u32 func_002E8D00(LibCharacterRecord* record)
+u32 decode_base_hp(LibCharacterRecord* record)
 {
     u32 first = record->encoded_base_hp;
     u32 salt = record->encoded_max_hp;
@@ -3117,7 +3120,7 @@ extern "C" u32 func_002E8D00(LibCharacterRecord* record)
 
         if (record->flags_experience_checksum == ((flags + key) ^ flag_salt ^ key))
         {
-            record->encoded_flags = ((flags ^ 0x7DE3F7E3) | 1) ^ 0x7DE3F7E3;
+            record->encoded_flags = ((flags ^ LIB_CHARACTER_XOR_WORD) | 1) ^ LIB_CHARACTER_XOR_WORD;
             s32 current_salt = record->encoded_experience;
             record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ current_salt) ^ record->checksum_salt;
         }
@@ -3125,7 +3128,7 @@ extern "C" u32 func_002E8D00(LibCharacterRecord* record)
         return 0;
     }
 
-    return first ^ 0x7DE3F7E3;
+    return first ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -3133,7 +3136,7 @@ extern "C" u32 func_002E8D00(LibCharacterRecord* record)
  * @param record Character record.
  * @return Maximum HP, or zero for an invalid checksum.
  */
-extern "C" u32 func_002E8DA0(LibCharacterRecord* record)
+u32 decode_max_hp(LibCharacterRecord* record)
 {
     u32 first = record->encoded_base_hp;
     u32 salt = record->encoded_max_hp;
@@ -3148,7 +3151,7 @@ extern "C" u32 func_002E8DA0(LibCharacterRecord* record)
 
         if (record->flags_experience_checksum == ((flags + key) ^ flag_salt ^ key))
         {
-            record->encoded_flags = ((flags ^ 0x7DE3F7E3) | 1) ^ 0x7DE3F7E3;
+            record->encoded_flags = ((flags ^ LIB_CHARACTER_XOR_WORD) | 1) ^ LIB_CHARACTER_XOR_WORD;
             s32 current_salt = record->encoded_experience;
             record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ current_salt) ^ record->checksum_salt;
         }
@@ -3156,7 +3159,7 @@ extern "C" u32 func_002E8DA0(LibCharacterRecord* record)
         return 0;
     }
 
-    return salt ^ 0x7DE3F7E3;
+    return salt ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -3164,7 +3167,7 @@ extern "C" u32 func_002E8DA0(LibCharacterRecord* record)
  * @param record Character record.
  * @return Current HP, or zero for an invalid checksum.
  */
-extern "C" u32 lib_character_get_hp(LibCharacterRecord* record)
+u32 lib_character_get_hp(LibCharacterRecord* record)
 {
     u32 first = record->encoded_base_hp;
     u32 salt = record->encoded_max_hp;
@@ -3179,7 +3182,7 @@ extern "C" u32 lib_character_get_hp(LibCharacterRecord* record)
 
         if (record->flags_experience_checksum == ((flags + key) ^ flag_salt ^ key))
         {
-            record->encoded_flags = ((flags ^ 0x7DE3F7E3) | 1) ^ 0x7DE3F7E3;
+            record->encoded_flags = ((flags ^ LIB_CHARACTER_XOR_WORD) | 1) ^ LIB_CHARACTER_XOR_WORD;
             s32 current_salt = record->encoded_experience;
             record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ current_salt) ^ record->checksum_salt;
         }
@@ -3187,7 +3190,7 @@ extern "C" u32 lib_character_get_hp(LibCharacterRecord* record)
         return 0;
     }
 
-    return encoded ^ 0x7DE3F7E3;
+    return encoded ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**
@@ -3196,7 +3199,7 @@ extern "C" u32 lib_character_get_hp(LibCharacterRecord* record)
  * @param index Character the single-target items apply to.
  * @param item Item type.
  */
-extern "C" void func_002E8EE0(LibCharacterRecord* records, s32 index, s32 item)
+void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
 {
     switch (item)
     {
@@ -3236,7 +3239,7 @@ extern "C" void func_002E8EE0(LibCharacterRecord* records, s32 index, s32 item)
     case 689:
         for (s32 i = 0; i < 8; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+            if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
             {
                 restore_hp(records, 30);
             }
@@ -3246,7 +3249,7 @@ extern "C" void func_002E8EE0(LibCharacterRecord* records, s32 index, s32 item)
     case 690:
         for (s32 i = 0; i < 8; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+            if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
             {
                 restore_hp(records, 60);
             }
@@ -3256,7 +3259,7 @@ extern "C" void func_002E8EE0(LibCharacterRecord* records, s32 index, s32 item)
     case 691:
         for (s32 i = 0; i < 8; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & 5))
+            if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
             {
                 restore_hp(records, 90);
             }
@@ -3331,100 +3334,100 @@ extern "C" void func_002E8EE0(LibCharacterRecord* records, s32 index, s32 item)
         break;
     case 16:
     case 48:
-        remove_character_flags(&records[index], 8);
+        remove_character_flags(&records[index], CHARACTER_STATUS_POISON);
         break;
     case 17:
     case 49:
         for (s32 i = 0; i < 8; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 8))
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_POISON))
             {
-                remove_character_flags(records, 8);
+                remove_character_flags(records, CHARACTER_STATUS_POISON);
             }
         }
 
         break;
     case 18:
     case 50:
-        remove_character_flags(&records[index], 2);
+        remove_character_flags(&records[index], CHARACTER_STATUS_02);
         break;
     case 19:
     case 51:
         for (s32 i = 0; i < 8; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 2))
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_02))
             {
-                remove_character_flags(records, 2);
+                remove_character_flags(records, CHARACTER_STATUS_02);
             }
         }
 
         break;
     case 20:
     case 52:
-        remove_character_flags(&records[index], 4);
+        remove_character_flags(&records[index], CHARACTER_STATUS_04);
         break;
     case 21:
     case 53:
         for (s32 i = 0; i < 8; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 4))
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_04))
             {
-                remove_character_flags(records, 4);
+                remove_character_flags(records, CHARACTER_STATUS_04);
             }
         }
 
         break;
     case 22:
     case 54:
-        remove_character_flags(&records[index], 0x20);
+        remove_character_flags(&records[index], CHARACTER_STATUS_20);
         break;
     case 23:
     case 55:
         for (s32 i = 0; i < 8; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 0x20))
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_20))
             {
-                remove_character_flags(records, 0x20);
+                remove_character_flags(records, CHARACTER_STATUS_20);
             }
         }
 
         break;
     case 24:
     case 56:
-        remove_character_flags(&records[index], 0x40);
+        remove_character_flags(&records[index], CHARACTER_STATUS_40);
         break;
     case 25:
     case 57:
         for (s32 i = 0; i < 8; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 0x40))
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_40))
             {
-                remove_character_flags(records, 0x40);
+                remove_character_flags(records, CHARACTER_STATUS_40);
             }
         }
 
         break;
     case 26:
     case 58:
-        remove_character_flags(&records[index], 1);
+        remove_character_flags(&records[index], CHARACTER_STATUS_DOWN);
         restore_hp(&records[index], 30);
         restore_mp(&records[index], 30);
         break;
     case 27:
     case 59:
-        remove_character_flags(&records[index], 1);
+        remove_character_flags(&records[index], CHARACTER_STATUS_DOWN);
         restore_hp(&records[index], 60);
         restore_mp(&records[index], 60);
         break;
     case 28:
     case 60:
-        remove_character_flags(&records[index], 1);
+        remove_character_flags(&records[index], CHARACTER_STATUS_DOWN);
         restore_hp(&records[index], 90);
         restore_mp(&records[index], 90);
         break;
     case 29:
     case 61:
-        remove_character_flags(&records[index], 1);
+        remove_character_flags(&records[index], CHARACTER_STATUS_DOWN);
         restore_hp(&records[index], 100);
         restore_mp(&records[index], 100);
         break;
@@ -3432,9 +3435,9 @@ extern "C" void func_002E8EE0(LibCharacterRecord* records, s32 index, s32 item)
     case 62:
         for (s32 i = 0; i < 8; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 1))
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_DOWN))
             {
-                remove_character_flags(records, 1);
+                remove_character_flags(records, CHARACTER_STATUS_DOWN);
                 restore_hp(records, 30);
                 restore_mp(records, 30);
             }
@@ -3445,9 +3448,9 @@ extern "C" void func_002E8EE0(LibCharacterRecord* records, s32 index, s32 item)
     case 63:
         for (s32 i = 0; i < 8; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 1))
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_DOWN))
             {
-                remove_character_flags(records, 1);
+                remove_character_flags(records, CHARACTER_STATUS_DOWN);
                 restore_hp(records, 50);
                 restore_mp(records, 50);
             }
@@ -3458,9 +3461,9 @@ extern "C" void func_002E8EE0(LibCharacterRecord* records, s32 index, s32 item)
     case 64:
         for (s32 i = 0; i < 8; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & 1))
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_DOWN))
             {
-                remove_character_flags(records, 1);
+                remove_character_flags(records, CHARACTER_STATUS_DOWN);
                 restore_hp(records, 70);
                 restore_mp(records, 70);
             }
@@ -3468,5 +3471,4 @@ extern "C" void func_002E8EE0(LibCharacterRecord* records, s32 index, s32 item)
 
         break;
     }
-}
 }

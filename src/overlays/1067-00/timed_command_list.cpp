@@ -5,44 +5,44 @@
 
 /**
  * @brief Remove every command with a code from a command list and release it.
- * @param sentinel Command list sentinel.
  * @param code Command code to remove.
  */
-extern "C" void func_00239720(FieldClass150060* sentinel, u32 code)
+void FieldListLinks::remove_commands_with_code(u32 code)
 {
-    FieldClass150060* current;
-    FieldClass150060* node = sentinel->unk08;
+    FieldListLinks* current;
+    FieldListLinks* node = next;
 
     for (;;)
     {
         current = node;
 
-        if (null_node(node) || sentinel == node)
+        if (null_node(node) || this == node)
         {
             break;
         }
 
-        node = node->unk08;
+        node = node->next;
 
-        if (code == static_cast<FieldClass150440*>(current)->unk18)
+        if (code == static_cast<FieldCommandNode*>(current)->code)
         {
             lib_object_detach_owner(current);
-            static_cast<FieldClass150440*>(current)->func_001DD7B0();
+            static_cast<FieldCommandNode*>(current)->release();
         }
     }
 }
 
-void FieldClass152FA0::update_nodes()
+/** @brief Wait out the delay, then run the queued commands in order, removing each one that finishes. */
+void FieldCommandList::update_nodes()
 {
-    FieldClass150060* list = reinterpret_cast<FieldClass150060*>(&sentinel);
-    FieldClass150060* current;
-    FieldClass150060* node = list->unk08;
+    FieldListLinks* list = list_head();
+    FieldListLinks* current;
+    FieldListLinks* node = list->next;
 
     for (;;)
     {
-        if (unk78 > 0.0f)
+        if (delay > 0.0f)
         {
-            unk78 -= g_frame_ticks;
+            delay -= g_frame_ticks;
             break;
         }
 
@@ -53,19 +53,23 @@ void FieldClass152FA0::update_nodes()
             break;
         }
 
-        node = node->unk08;
+        node = node->next;
 
-        if (static_cast<FieldClass150440*>(current)->execute())
+        if (static_cast<FieldCommandNode*>(current)->execute())
         {
             lib_object_detach_owner(current);
-            static_cast<FieldClass150440*>(current)->func_001DD7B0();
+            static_cast<FieldCommandNode*>(current)->release();
         }
     }
 }
 
-s32 FieldClass152FA0::func_00239880()
+/**
+ * @brief Test the timer and remaining node count.
+ * @return One when the timer is active or nodes remain.
+ */
+s32 FieldCommandList::is_finished()
 {
-    if (unk78 > 0.0f)
+    if (delay > 0.0f)
     {
         return 1;
     }
@@ -73,7 +77,8 @@ s32 FieldClass152FA0::func_00239880()
     return node_count != 0;
 }
 
-FieldClass152FA0::~FieldClass152FA0()
+/** @brief Destroy the command list. */
+FieldCommandList::~FieldCommandList()
 {
-    func_001DD730();
+    release_nodes();
 }

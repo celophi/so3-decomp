@@ -5,13 +5,7 @@
 #include "main/resident_data.h"
 #include "overlays/lib/animation_channels.h"
 
-#ifdef __cplusplus
 struct LibMorphTarget;
-#else
-typedef struct LibMorphTarget LibMorphTarget;
-#endif
-
-#ifdef __cplusplus
 
 /** Fade of a morph target's weight toward a goal over a number of frames, with vtable D_1570C0; the vtable follows the data. */
 class FieldMorphFade
@@ -115,6 +109,5 @@ public:
     u8 latched : 1;
     u8 unk18_1_7 : 7;
 };
-#endif
 
 #endif

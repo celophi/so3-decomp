@@ -10,7 +10,7 @@
 #pragma push
 #pragma inline_depth(5)
 /** @brief Destroy the command node. */
-FieldClass150D30::~FieldClass150D30()
+FieldStartAnimationCommand::~FieldStartAnimationCommand()
 {
 }
 #pragma pop
@@ -20,217 +20,222 @@ FieldClass150D30::~FieldClass150D30()
  * @param player Animation player.
  * @return The callback, or null when nothing is playing.
  */
-static inline FieldClass1DD400* field_current_callback(FieldClass1502E0* player)
+static inline FieldCallback* field_current_callback(FieldMotionList* player)
 {
-    if (player->unk7c)
+    if (player->current)
     {
-        return player->unk7c->unk50;
+        return player->current->callback;
     }
 
     return 0;
 }
 
 /**
- * @brief Start the animation once the actor's current one has no callback.
+ * @brief Start the animation once the actor's current one has no callback; an animation that can't be found ends the
+ * list's commands instead.
  * @return Zero while the actor is busy, otherwise one.
  */
-s32 FieldClass150D30::execute()
+s32 FieldStartAnimationCommand::execute()
 {
-    FieldClass150D50* list = reinterpret_cast<FieldClass150D50*>(owner);
-    u32 key;
-    FieldClass150EB0* actor = list->unk84;
-    FieldClass1502E0* player = actor->unk3a0;
+    FieldIdleCommandList* list = reinterpret_cast<FieldIdleCommandList*>(owner);
+    u32 motion_key;
+    FieldAnimatedActor* actor = list->actor;
+    FieldMotionList* player = actor->motion_list;
 
-    if (!player || field_current_callback(player) || player->unk88)
+    if (!player || field_current_callback(player) || player->callback)
     {
-        list->unk78 = 1.0f;
+        list->delay = 1.0f;
         return 0;
     }
 
-    key = unk1c;
-    key = (key & 0xFFFF) == 0xFFFF ? (key & 0xFFFF0000) | actor->unk3ac : key;
+    motion_key = key;
+    motion_key = (motion_key & 0xFFFF) == 0xFFFF ? (motion_key & 0xFFFF0000) | actor->motion_set : motion_key;
 
-    list->unk88 = key;
-    list->unk04 = unk20;
+    list->current_key = motion_key;
+    list->move_flags = move_flags;
 
-    if (!func_001E8490(reinterpret_cast<FieldKeyedListNode54*>(player), key)
-        && !func_00201EA0(g_field_context_ref->context->unk2c, 'ANIM', key, 0))
+    if (!player->find_by_key(motion_key)
+        && !g_field_context_ref->context->archives->find_entry_data('ANIM', motion_key, 0))
     {
-        func_00200300(list);
+        refresh_command_list_state(list);
         return 1;
     }
 
     float start;
-    float end;
+    float blend;
 
-    if (!(unk2c < 0.0f))
+    if (!(start_frame < 0.0f))
     {
-        start = unk2c;
-        end = unk34;
+        start = start_frame;
+        blend = blend_time;
     }
     else
     {
         start = 0.0f;
-        end = -unk2c;
+        blend = -start_frame;
     }
 
-    u16 flags = 8;
+    u16 flags = MOTION_FLAG_8;
 
-    if (unk24 != -2)
+    if (loop_count != -2)
     {
-        flags |= 4;
+        flags |= MOTION_REPEAT;
     }
 
-    player->func_001E8E00(key, flags, start, start, end, unk28, unk30);
+    player->set_parameters(motion_key, flags, start, start, blend, speed, end_frame);
 
-    if (reinterpret_cast<FieldClass150060*>(owner) == unk08)
+    if (reinterpret_cast<FieldListLinks*>(owner) == next)
     {
-        field_set_finish(player, list, unk24);
+        field_set_finish(player, list, loop_count);
     }
-    else if (unk24)
+    else if (loop_count)
     {
-        field_set_finish(player, list, unk24);
+        field_set_finish(player, list, loop_count);
     }
 
-    FieldClass150280* node = player->unk7c;
+    FieldMotionNode* node = player->current;
 
-    if (node && node->unk5c < 0)
+    if (node && node->loop_count < 0)
     {
-        node->unk5c = 0;
+        node->loop_count = 0;
     }
 
-    reinterpret_cast<FieldClass150D50*>(owner)->unk78 = 1.0f;
+    reinterpret_cast<FieldIdleCommandList*>(owner)->delay = 1.0f;
     return 1;
 }
 
-/** @brief Count down the delay, apply pending state, then run the queued commands until the actor's motion ends. */
-void FieldClass150D50::update_nodes()
+/**
+ * @brief After the wait frames, take over the finished animation's root rotation or translation when asked, then run
+ * the queued commands until the last one's animation ends.
+ */
+void FieldIdleCommandList::update_nodes()
 {
-    if (unk8c != 0)
+    if (wait_frames != 0)
     {
-        unk8c--;
+        wait_frames--;
     }
     else
     {
-        if (unk8e_4)
+        if (root_rotation_pending)
         {
-            unk8e_4 = 0;
-            func_00200120(this);
+            root_rotation_pending = 0;
+            apply_root_rotation();
         }
 
-        if (unk8e_5)
+        if (root_translation_pending)
         {
-            FieldVec4A position = *reinterpret_cast<const FieldVec4A*>(&unk84->unk3a0->unk7c->unk18->translation);
+            FieldVec4A position = *reinterpret_cast<const FieldVec4A*>(&actor->motion_list->current->animation_target->translation);
             position.y = 0.0f;
-            func_00433730(static_cast<LibTransformOwner*>(unk84->unk80)->get_transform_matrix(), &position, &position);
-            unk84->func_00205710(&position);
-            unk8e_5 = 0;
+            lib_transform_vector(static_cast<LibTransformOwner*>(actor->transform)->get_transform_matrix(), &position, &position);
+            actor->set_position(&position);
+            root_translation_pending = 0;
         }
     }
 
-    if (unk8e_3)
+    if (running)
     {
-        FieldClass152FA0::update_nodes();
-        FieldClass1502E0* animation = unk84->unk3a0;
+        FieldCommandList::update_nodes();
+        FieldMotionList* animation = actor->motion_list;
 
-        if (animation && animation->unk7c && animation->unk7c->unk5c < 0 && animation->unk7c->flags.bit5)
+        if (animation && animation->current && animation->current->loop_count < 0 && animation->current->flags.completed)
         {
-            if (unk8e_1)
+            if (use_root_rotation)
             {
-                unk8e_4 = 1;
+                root_rotation_pending = 1;
             }
 
             if (node_count == 0)
             {
-                unk8e_3 = 0;
+                running = 0;
             }
         }
     }
 }
 
 /**
- * @brief Clear the actor's word at 0x3B4, pick its idle table and restart its idle animation with no callback.
+ * @brief Put the actor back in its walking state: pick its idle key table and loop its idle animation with no
+ * callback.
  * @param list Command list whose actor to reset.
  */
-static inline void field_restart_idle(FieldClass150D50* list)
+static inline void field_restart_idle(FieldIdleCommandList* list)
 {
-    list->unk84->func_00200110(0);
-    FieldClass150EB0* actor = list->unk84;
-    actor->unk388 = actor->unk3bb_2 ? D_3014A0 : D_3013A0;
-    actor = list->unk84;
-    FieldClass1502E0* restart = actor->unk3a0;
-    restart->func_001E8E00(actor->unk3ac | ((actor->unk3bb_2 ? 0x20 : 0) << 16), 0xC, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
-    restart->unk94 = -1;
-    restart->unk88 = 0;
+    list->actor->set_move_state(0);
+    FieldAnimatedActor* actor = list->actor;
+    actor->key_table = actor->uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
+    actor = list->actor;
+    FieldMotionList* restart = actor->motion_list;
+    restart->set_parameters(actor->motion_set | ((actor->uses_alternate_idle ? MOTION_ALTERNATE_IDLE : 0) << 16), MOTION_FLAG_8 | MOTION_REPEAT, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+    restart->loop_count = -1;
+    restart->callback = 0;
 }
 
 /**
  * @brief Restart the actor's idle animation.
- * @param list Command list whose actor to reset.
  */
-extern "C" void func_00200050(FieldClass150D50* list)
+void FieldIdleCommandList::restart_idle_animation()
 {
-    field_restart_idle(list);
+    field_restart_idle(this);
 }
 
 /**
- * @brief Store the word at offset 0x3B4.
- * @param value Word to store.
+ * @brief Set the movement state.
+ * @param value Movement state (MOVE_STATE_SCRIPTED hands the actor to its current animation).
  */
-void FieldClass150EB0::func_00200110(u32 value)
+void FieldAnimatedActor::set_move_state(u32 value)
 {
-    unk3b4 = value;
+    move_state = value;
 }
 
 /**
- * @brief Turn the actor's current animation rotation a quarter turn about y, then apply the actor's orientation.
- * @param list Command list whose actor to turn.
+ * @brief Take over the current animation's root rotation: combine it, turned a quarter turn about y, with the actor's
+ * rotation and face that way.
  */
-void func_00200120(FieldClass150D50* list)
+void FieldIdleCommandList::apply_root_rotation()
 {
-    FieldVec4B rotation = reinterpret_cast<const FieldVec4B&>(list->unk84->unk3a0->unk7c->unk18->orientation);
+    FieldVec4B rotation = reinterpret_cast<const FieldVec4B&>(actor->motion_list->current->animation_target->orientation);
     rotation = multiply_rotations(
         multiply_rotations(rotation, FieldVec4B(0.0f, -lib_sine(0.7853982f), 0.0f, lib_cosine(0.7853982f))),
-        reinterpret_cast<const FieldVec4B&>(list->unk84->unk30));
-    func_002274F0(list->unk84, reinterpret_cast<const FieldVec4A*>(&rotation), 0.0f);
-    list->unk84->unk1a0 = FieldVec4A(0.0f);
+        reinterpret_cast<const FieldVec4B&>(actor->rotation));
+    set_rotation_and_facing(actor, reinterpret_cast<const FieldVec4A*>(&rotation), 0.0f);
+    actor->facing = FieldVec4A(0.0f);
 }
 
 /**
- * @brief Restart the actor's animation for the queued commands once the list is empty.
+ * @brief Once the list is empty, finish its commands: restart the actor's idle animation (or let the current one run
+ * out), flag the root motion to take over and wait a frame.
  * @param list Command list to refresh.
  */
-void func_00200300(FieldClass150D50* list)
+void refresh_command_list_state(FieldIdleCommandList* list)
 {
     if (list->node_count == 0)
     {
-        FieldClass1502E0* animation = list->unk84->unk3a0;
+        FieldMotionList* animation = list->actor->motion_list;
 
-        if (list->unk8e_0)
+        if (list->restart_idle)
         {
             field_restart_idle(list);
         }
         else
         {
-            animation->unk94 = 1;
-            animation->unk88 = 0;
+            animation->loop_count = 1;
+            animation->callback = 0;
         }
 
-        if (list->unk8e_1)
+        if (list->use_root_rotation)
         {
-            list->unk8e_4 = 1;
+            list->root_rotation_pending = 1;
         }
 
-        if (list->unk8e_2)
+        if (list->use_root_translation)
         {
-            list->unk8e_5 = 1;
+            list->root_translation_pending = 1;
         }
 
-        list->unk8c = 1;
+        list->wait_frames = 1;
         animation->restart_current(0);
 
-        animation->unkb4 |= 0x100;
-        list->unk8e_3 = 0;
+        animation->flags |= MOTION_FLAG_100;
+        list->running = 0;
         return;
     }
 }
@@ -239,39 +244,38 @@ void func_00200300(FieldClass150D50* list)
  * @brief Refresh the state, then run the queued commands.
  * @param arg Unused.
  */
-void FieldClass150D50::func_001DDB30(void* arg)
+void FieldIdleCommandList::on_notify(void* arg)
 {
-    func_00200300(this);
+    refresh_command_list_state(this);
     update_nodes();
 }
 
 /**
  * @brief Start running the queued commands with the given options.
  * @param list Command list to start.
- * @param flags Options: bit 0 keeps the actor's animation, bit 1 sets animation flag 0x100, bit 2 hands the
- *        animation to the list, bits 3 and 4 select pending state.
+ * @param flags FieldIdleCommandStartFlags.
  */
-void func_002004E0(FieldClass150D50* list, u32 flags)
+void start_queued_commands(FieldIdleCommandList* list, u32 flags)
 {
     if (list->node_count != 0)
     {
-        list->unk8e_3 = 1;
-        list->unk8e_0 = !(flags & 0x1);
-        list->unk8e_1 = (flags & 0x8) != 0;
-        list->unk8e_2 = (flags & 0x10) != 0;
-        list->unk84->func_00200110(0xFF);
-        FieldClass1502E0* animation = list->unk84->unk3a0;
+        list->running = 1;
+        list->restart_idle = !(flags & IDLE_START_KEEP_MOTION);
+        list->use_root_rotation = (flags & IDLE_START_ROOT_ROTATION) != 0;
+        list->use_root_translation = (flags & IDLE_START_ROOT_TRANSLATION) != 0;
+        list->actor->set_move_state(MOVE_STATE_SCRIPTED);
+        FieldMotionList* animation = list->actor->motion_list;
 
-        if (flags & 0x2)
+        if (flags & IDLE_START_MOTION_FLAG_100)
         {
-            animation->unkb4 |= 0x100;
+            animation->flags |= MOTION_FLAG_100;
         }
         else
         {
-            animation->unkb4 &= ~0x100;
+            animation->flags &= ~MOTION_FLAG_100;
         }
 
-        if (flags & 0x4)
+        if (flags & IDLE_START_NOTIFY_LIST)
         {
             animation->restart_current(list);
         }
@@ -279,37 +283,37 @@ void func_002004E0(FieldClass150D50* list, u32 flags)
         {
             animation->restart_current(0);
 
-            animation->unk94 = 1;
-            animation->unk88 = 0;
+            animation->loop_count = 1;
+            animation->callback = 0;
 
-            if (animation->unk7c)
+            if (animation->current)
             {
-                animation->unk7c->flags.bit0 = 0;
+                animation->current->flags.repeat = 0;
             }
         }
     }
 }
 
 /** @brief Delete the listed objects and destroy the command list. */
-FieldClass150D50::~FieldClass150D50()
+FieldIdleCommandList::~FieldIdleCommandList()
 {
-    func_001DD730();
+    release_nodes();
 }
 
 /**
  * @brief Test whether nodes remain.
  * @return One when the list holds nodes.
  */
-s32 FieldClass150D50::func_00239880()
+s32 FieldIdleCommandList::is_finished()
 {
     return node_count != 0;
 }
 
 /**
- * @brief Read the word at offset 0x88.
- * @return The stored word.
+ * @brief Report the key of the animation the last start-animation command played.
+ * @return Animation key.
  */
-u32 FieldClass150D50::func_002006E0()
+u32 FieldIdleCommandList::animation_key()
 {
-    return unk88;
+    return current_key;
 }

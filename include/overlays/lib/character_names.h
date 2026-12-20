@@ -3,7 +3,6 @@
 
 #include "types.h"
 
-#ifdef __cplusplus
 /** Character-name provider for field message and display code. */
 class FieldCharacterNames
 {
@@ -15,6 +14,5 @@ public:
      */
     virtual char* get_character_name(s32 index) = 0;
 };
-#endif
 
 #endif

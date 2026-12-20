@@ -35,38 +35,21 @@
 #include "overlays/lib/label_widgets_inlines.h"
 #include "overlays/lib/text_widget_inlines.h"
 #include "overlays/lib/look_at_transform_inlines.h"
-
-/** Partial widget view with its retained container owner. */
-struct LibWidgetContainerLink
-{
-    u8 unk00[0x14];
-    LibContainer* container;
-};
-
-typedef struct LibPanelAssociation
-{
-    u8 pad00[0x9C];
-    LibPanel* panel;
-} LibPanelAssociation;
-
-typedef struct LibPanelAssociationState
-{
-    u8 pad00[0x60];
-    LibPanelAssociation* association;
-} LibPanelAssociationState;
+#include "overlays/lib/model_entries.h"
+#include "overlays/lib/save_data.h"
 
 /** @brief Queue a widget outside any container for release, once, and stop it being active. */
 void LibWidget::destroy()
 {
-    if (!unk3a)
+    if (!released)
     {
         if (!container)
         {
             resident_enqueue_object(g_resident_release_queues, this);
         }
 
-        unk39 = 0;
-        unk3a = 1;
+        active = 0;
+        released = 1;
     }
 }
 
@@ -75,29 +58,29 @@ LibWidget::~LibWidget()
 {
     if (container)
     {
-        func_004C6120(container, this);
+        container->detach_widget(this);
     }
 }
 
 /** @brief Initialize the widget rectangle, container reference, and state bytes. */
 LibWidget::LibWidget()
 {
-    unk18.unk0c = 0.0f;
-    unk18.unk08 = 0.0f;
-    unk18.unk04 = 0.0f;
-    unk18.unk00 = 0.0f;
-    unk38 = 0;
+    rect.height = 0.0f;
+    rect.width = 0.0f;
+    rect.y = 0.0f;
+    rect.x = 0.0f;
+    kind = 0;
     container = 0;
     draw_alpha = 128.0f;
     packet_tag = 0;
     packet = 0;
-    unk34 = 0;
-    unk39 = 0;
-    unk3a = 0;
-    unk3d = 1;
-    unk3e = 1;
+    depth_offset = 0;
+    active = 0;
+    released = 0;
+    enabled = 1;
+    update_enabled = 1;
     visible = 1;
-    unk3b = 0;
+    packet_ready = 0;
     needs_redraw = 0;
 }
 
@@ -105,61 +88,50 @@ LibWidget::LibWidget()
 // it was an inline candidate there; scoped auto_inline is the only way I've found to get that.
 #pragma push
 #pragma auto_inline on
-extern "C" void lib_panel_detach(LibPanel* object)
+/**
+ * @brief Let go of the panel's transform, which then destroys itself.
+ * @param object Panel.
+ */
+void lib_panel_detach(LibPanel* object)
 {
-    LibPanelAssociationState* state = (LibPanelAssociationState*)object;
-
-    if (state->association != 0)
+    if (object->transform != 0)
     {
-        state->association->panel = 0;
-        state->association = 0;
+        object->transform->panel = 0;
+        object->transform = 0;
     }
 }
 #pragma pop
 
-/** Panel transform with its callback interface at 0x90. */
-class FieldClass15BA90 : public LibTransformOwner, public LibDmaCallbacks
+/**
+ * @brief Give the panel a FieldPanelTransform at depth z and add it to the renderer's update list; a shown panel hands
+ *        its drawing over to the transform.
+ * @param object Panel.
+ * @param z Transform depth.
+ * @return One on success, otherwise zero.
+ */
+s32 lib_panel_init_transform(LibPanel* object, float z)
 {
-public:
-    /** @brief Initialize the panel transform and its callback interface. */
-    FieldClass15BA90();
+    object->transform = new (0) FieldPanelTransform;
 
-    /** @brief Release the association and destroy the transform. */
-    virtual ~FieldClass15BA90();
-
-    /**
-     * @brief Set the transform translation.
-     * @param x Horizontal component.
-     * @param y Vertical component.
-     * @param z Third component.
-     */
-    virtual void set_translation(float x, float y, float z);
-
-    void* unk94;
-    u8 unk98[4];
-    LibPanel* panel;
-    u8 pending;
-    u8 unka1[0xF];
-};
-
-extern "C" s32 func_002F99F0(FieldClass15BA90*, LibPanel*);
-
-extern "C" s32 lib_panel_init_transform(LibPanel* object, float z)
-{
-    object->unk60 = new (0) FieldClass15BA90;
-    if (object->unk60 == 0)
-        return 0;
-    if (func_002F99F0((FieldClass15BA90*)object->unk60, object) == 0)
-        return 0;
-    ((FieldClass15BA90*)object->unk60)->set_translation(0.0f, 0.0f, z);
-
-    if (object->unk8c != 0)
+    if (object->transform == 0)
     {
-        ((FieldClass15BA90*)object->unk60)->pending = 1;
-        object->unk8c = 0;
+        return 0;
     }
 
-    ((LibUpdateList*)g_renderer)->append_node(object->unk60, -1);
+    if (attach_panel(object->transform, object) == 0)
+    {
+        return 0;
+    }
+
+    object->transform->set_translation(0.0f, 0.0f, z);
+
+    if (object->draws_itself != 0)
+    {
+        object->transform->draws_panel = 1;
+        object->draws_itself = 0;
+    }
+
+    ((LibUpdateList*)g_renderer)->append_node(object->transform, -1);
     return 1;
 }
 
@@ -176,7 +148,7 @@ struct LibPanelSprite
     s16 y1;
 };
 
-extern "C" LibPanelSprite D_00507110[8];
+extern LibPanelSprite D_00507110[8];
 
 struct LibScreenPoint32
 {
@@ -197,7 +169,7 @@ struct LibScreenPoint32
  * @param args What to draw.
  * @return The end of the packet.
  */
-extern "C" u8* func_004C4B90(LibPanel* panel, u8* packet, const LibPanelDrawArgs* args)
+u8* lib_panel_write_packet(LibPanel* panel, u8* packet, const LibPanelDrawArgs* args)
 {
     LibScreenPoint32 points[6];
     u64* cursor = reinterpret_cast<u64*>(packet);
@@ -207,12 +179,12 @@ extern "C" u8* func_004C4B90(LibPanel* panel, u8* packet, const LibPanelDrawArgs
     float width;
 
     const LibVector4* position = args->position;
-    float x = position->x + args->rect->unk00;
-    float y = position->y + args->rect->unk04;
+    float x = position->x + args->rect->x;
+    float y = position->y + args->rect->y;
     float scale_x = g_field_runtime->screen_scale_x;
     float offset_x = g_field_runtime->screen_offset_x;
-    width = args->rect->unk08;
-    float height = args->rect->unk0c;
+    width = args->rect->width;
+    float height = args->rect->height;
     points[0].x = offset_x + x * scale_x;
     points[1].x = offset_x + (4.0f + x) * scale_x;
     points[2].x = offset_x + (24.0f + x) * scale_x;
@@ -229,18 +201,18 @@ extern "C" u8* func_004C4B90(LibPanel* panel, u8* packet, const LibPanelDrawArgs
     points[5].y = offset_y + y * scale_y;
     points[4].y = offset_y + (y - 4.0f) * scale_y;
     points[3].y = offset_y + (y - 24.0f) * scale_y;
-    u64 zbuf = args->unk8b ? 1ULL << 32 : 0;
+    u64 zbuf = args->depth_masked ? 1ULL << 32 : 0;
     zbuf |= *reinterpret_cast<const u32*>(&g_display->buffers[0].environment.context1.depth_buffer) & 0xFFFFFFFFULL;
     cursor[0] = GIF_TAG_NREG(1) | 1;
     cursor[1] = GIF_REGISTER_AD;
     cursor[2] = zbuf;
     cursor[3] = GS_REGISTER_ZBUF_2;
 
-    s32 address = (s32)args->address;
+    s32 depth = (s32)args->depth;
 
-    if (!args->unk8a)
+    if (!args->dim_fill)
     {
-        u32 alpha = (u32)((args->alpha * args->unk84) / 128.0f) << 24;
+        u32 alpha = (u32)((args->alpha * args->fill_level) / 128.0f) << 24;
         const u32* source = args->colors;
         u32* out = colors;
 
@@ -252,7 +224,7 @@ extern "C" u8* func_004C4B90(LibPanel* panel, u8* packet, const LibPanelDrawArgs
     }
     else
     {
-        float scale = args->unk84 / 128.0f;
+        float scale = args->fill_level / 128.0f;
         u32 alpha = args->alpha;
         const u32* source = args->colors;
         u32* out = colors;
@@ -265,7 +237,7 @@ extern "C" u8* func_004C4B90(LibPanel* panel, u8* packet, const LibPanelDrawArgs
         }
     }
 
-    u64 z = (u64)address << 32;
+    u64 z = (u64)depth << 32;
     cursor[4] = 0xA400000000000001ULL;
     cursor[5] = 0x15151510 | 0xF5ULL << 32;
     cursor[6] = 0x24C;
@@ -314,58 +286,55 @@ extern "C" u8* func_004C4B90(LibPanel* panel, u8* packet, const LibPanelDrawArgs
     return reinterpret_cast<u8*>(cursor + 4);
 }
 
-typedef struct LibPanelColorState
-{
-    u8 pad00[0x3C];
-    u8 redraw;
-    u8 pad3d[0x27];
-    u32 colors[4];
-} LibPanelColorState;
-
 /**
  * @brief Set the four panel colors and mark the panel for redraw.
  * @param object Panel widget.
  * @param colors Packed colors whose low 24 bits are stored.
  */
-extern "C" void lib_panel_set_colors(LibPanel* object, const LibWidgetColors4C5590* colors)
+void lib_panel_set_colors(LibPanel* object, const LibPanelColors* colors)
 {
-    LibPanelColorState* state = (LibPanelColorState*)object;
-    state->colors[0] = colors->values[0] & 0xFFFFFF;
-    state->colors[1] = colors->values[1] & 0xFFFFFF;
-    state->colors[2] = colors->values[2] & 0xFFFFFF;
-    state->colors[3] = colors->values[3] & 0xFFFFFF;
-    state->redraw = 1;
+    object->colors[0] = colors->values[0] & 0xFFFFFF;
+    object->colors[1] = colors->values[1] & 0xFFFFFF;
+    object->colors[2] = colors->values[2] & 0xFFFFFF;
+    object->colors[3] = colors->values[3] & 0xFFFFFF;
+    object->needs_redraw = 1;
 }
 
 /** @brief Build the panel's packet once until it is marked for redrawing; a hidden panel just clears the flag. */
 void LibPanel::draw()
 {
-    if (!unk8c)
+    if (!draws_itself)
     {
-        unk3b = 0;
+        packet_ready = 0;
     }
-    else if (!unk3b)
+    else if (!packet_ready)
     {
         LibPanelDrawArgs args;
-        u64* buffer = reinterpret_cast<u64*>(unk40.dma_address);
+        u64* buffer = reinterpret_cast<u64*>(storage.dma_address);
 
         packet = packet_tag = buffer;
         args.position = &container->translation;
-        args.rect = transition_state == 0 ? &unk18 : &unk50;
-        args.address = container->unka4 + unk34;
+        args.rect = transition_state == LIB_PANEL_IDLE ? &rect : &transition_rect;
+        args.depth = container->depth + depth_offset;
         args.colors = colors;
         args.alpha = draw_alpha * container_alpha(container) / 128.0f;
-        args.unk84 = unk84;
-        args.unk8b = unk8b;
-        args.unk8a = unk8a;
-        u8* end = func_004C4B90(this, reinterpret_cast<u8*>(buffer) + 0x10, &args);
+        args.fill_level = fill_level;
+        args.depth_masked = depth_masked;
+        args.dim_fill = dim_fill;
+        u8* end = lib_panel_write_packet(this, reinterpret_cast<u8*>(buffer) + 0x10, &args);
         *packet_tag = DMA_TAG((u32)(end - reinterpret_cast<u8*>(packet_tag) - 0x10) >> 4, DMA_TAG_ID_END, 0);
-        unk3b = 1;
+        packet_ready = 1;
     }
 }
 
+/** Smallest width and height of an opening or closing panel. */
+static const float LIB_PANEL_MIN_SIZE = 48.0f;
+
+/** Steps (at the field rate) a panel takes to grow or shrink each side. */
+static const float LIB_PANEL_RESIZE_STEPS = 4.7999997f;
+
 /** @brief Run the open/close transition: grow or shrink the frame about its centre and fade it in or out. */
-void LibPanel::func_00413D20()
+void LibPanel::update_widget()
 {
     s32 state = transition_state;
 
@@ -376,92 +345,92 @@ void LibPanel::func_00413D20()
 
     switch (state)
     {
-    case 1:
-        centre_x = unk18.unk08 / 2.0f + unk18.unk00;
-        centre_y = unk18.unk0c / 2.0f + unk18.unk04;
-        unk50.unk08 = 48.0f;
-        unk50.unk0c = 48.0f;
-        step_width = (unk18.unk08 - 48.0f) / 4.7999997f;
-        step_height = (unk18.unk0c - 48.0f) / 4.7999997f;
+    case LIB_PANEL_OPEN:
+        centre_x = rect.width / 2.0f + rect.x;
+        centre_y = rect.height / 2.0f + rect.y;
+        transition_rect.width = LIB_PANEL_MIN_SIZE;
+        transition_rect.height = LIB_PANEL_MIN_SIZE;
+        step_width = (rect.width - LIB_PANEL_MIN_SIZE) / LIB_PANEL_RESIZE_STEPS;
+        step_height = (rect.height - LIB_PANEL_MIN_SIZE) / LIB_PANEL_RESIZE_STEPS;
         draw_alpha = 0.0f;
-        unk89 = 1;
-        unk8c = 1;
+        fade = LIB_PANEL_FADE_IN;
+        draws_itself = 1;
         transition_state++;
         break;
-    case 2:
-        unk50.unk08 += step_width * field_rate(g_field_runtime);
+    case LIB_PANEL_GROW_WIDTH:
+        transition_rect.width += step_width * field_rate(g_field_runtime);
 
-        if (!(unk50.unk08 < unk18.unk08))
+        if (!(transition_rect.width < rect.width))
         {
-            unk50.unk08 = unk18.unk08;
+            transition_rect.width = rect.width;
             transition_state++;
         }
 
         break;
-    case 3:
-        unk50.unk0c += step_height * field_rate(g_field_runtime);
+    case LIB_PANEL_GROW_HEIGHT:
+        transition_rect.height += step_height * field_rate(g_field_runtime);
 
-        if (!(unk50.unk0c < unk18.unk0c))
+        if (!(transition_rect.height < rect.height))
         {
-            unk50.unk0c = unk18.unk0c;
+            transition_rect.height = rect.height;
             transition_state++;
         }
 
         break;
-    case 4:
+    case LIB_PANEL_FINISH_FADE_IN:
         if (draw_alpha == 128.0f)
         {
-            unk89 = 0;
-            transition_state = 0;
+            fade = LIB_PANEL_FADE_NONE;
+            transition_state = LIB_PANEL_IDLE;
 
-            if (unk60)
+            if (transform)
             {
-                static_cast<FieldClass15BA90*>(unk60)->pending = 1;
+                transform->draws_panel = 1;
             }
         }
 
         break;
-    case 5:
-        if (unk60)
+    case LIB_PANEL_CLOSE:
+        if (transform)
         {
-            static_cast<FieldClass15BA90*>(unk60)->pending = 0;
+            transform->draws_panel = 0;
         }
 
-        centre_x = unk18.unk08 / 2.0f + unk18.unk00;
-        centre_y = unk18.unk0c / 2.0f + unk18.unk04;
-        unk50.unk08 = unk18.unk08;
-        unk50.unk0c = unk18.unk0c;
-        step_width = (unk50.unk08 - 48.0f) / 4.7999997f;
-        step_height = (unk50.unk0c - 48.0f) / 4.7999997f;
-        unk89 = 2;
+        centre_x = rect.width / 2.0f + rect.x;
+        centre_y = rect.height / 2.0f + rect.y;
+        transition_rect.width = rect.width;
+        transition_rect.height = rect.height;
+        step_width = (transition_rect.width - LIB_PANEL_MIN_SIZE) / LIB_PANEL_RESIZE_STEPS;
+        step_height = (transition_rect.height - LIB_PANEL_MIN_SIZE) / LIB_PANEL_RESIZE_STEPS;
+        fade = LIB_PANEL_FADE_OUT;
         transition_state++;
         break;
-    case 6:
-        unk50.unk0c -= step_height * field_rate(g_field_runtime);
+    case LIB_PANEL_SHRINK_HEIGHT:
+        transition_rect.height -= step_height * field_rate(g_field_runtime);
 
-        if (unk50.unk0c <= 48.0f)
+        if (transition_rect.height <= LIB_PANEL_MIN_SIZE)
         {
-            unk50.unk0c = 48.0f;
+            transition_rect.height = LIB_PANEL_MIN_SIZE;
             transition_state++;
         }
 
         break;
-    case 7:
-        unk50.unk08 -= step_width * field_rate(g_field_runtime);
+    case LIB_PANEL_SHRINK_WIDTH:
+        transition_rect.width -= step_width * field_rate(g_field_runtime);
 
-        if (unk50.unk08 <= 48.0f)
+        if (transition_rect.width <= LIB_PANEL_MIN_SIZE)
         {
-            unk50.unk08 = 48.0f;
+            transition_rect.width = LIB_PANEL_MIN_SIZE;
             transition_state++;
         }
 
         break;
-    case 8:
+    case LIB_PANEL_FINISH_FADE_OUT:
         if (draw_alpha == 0.0f)
         {
-            unk8c = 0;
-            unk89 = 0;
-            transition_state = 0;
+            draws_itself = 0;
+            fade = LIB_PANEL_FADE_NONE;
+            transition_state = LIB_PANEL_IDLE;
         }
 
         break;
@@ -470,7 +439,7 @@ void LibPanel::func_00413D20()
     float alpha = draw_alpha;
     float rate = g_field_runtime->rate;
 
-    if (unk89 == 1)
+    if (fade == LIB_PANEL_FADE_IN)
     {
         alpha += 13.333334f * rate;
 
@@ -479,7 +448,7 @@ void LibPanel::func_00413D20()
             alpha = 128.0f;
         }
     }
-    else if (unk89 == 2)
+    else if (fade == LIB_PANEL_FADE_OUT)
     {
         alpha -= 13.333334f * rate;
 
@@ -490,73 +459,50 @@ void LibPanel::func_00413D20()
     }
 
     draw_alpha = alpha;
-    unk50.unk00 = centre_x - unk50.unk08 / 2.0f;
-    unk50.unk04 = centre_y - unk50.unk0c / 2.0f;
+    transition_rect.x = centre_x - transition_rect.width / 2.0f;
+    transition_rect.y = centre_y - transition_rect.height / 2.0f;
     needs_redraw = 1;
 }
 
-/** Partial resident panel defaults containing the four packed colors. */
-struct LibPanelDefaults
-{
-    u8 pad00[0x10];
-    u32 colors[4];
-};
-struct LibPanelContext
-{
-    u8 pad00[0x554];
-    LibPanelDefaults* defaults;
-};
-struct LibPanelInitState
-{
-    u8 pad00[0x64];
-    u32 colors[4];
-    u8 pad74[0x10];
-    float extra;
-    u8 unk88;
-    u8 unk89;
-    u8 mode;
-    u8 unk8b;
-    u8 pending;
-};
-
 /**
- * @brief Allocate panel drawing storage and initialize its rectangle and colors.
- * @param object Panel widget.
- * @param mode Drawing mode, stored as a byte.
+ * @brief Allocate the panel's drawing storage and set its rectangle, fill and the window colors from the settings.
+ * @param object Panel.
+ * @param dim_fill Nonzero to dim the fill by the fill level instead of making it translucent.
  * @param x Horizontal position.
  * @param y Vertical position.
- * @param width Rectangle width.
- * @param height Rectangle height.
- * @param extra Additional drawing coordinate.
- * @return One on successful setup, or zero if storage cannot be allocated.
+ * @param width Panel width.
+ * @param height Panel height.
+ * @param fill_level Fill level out of 128.
+ * @return One on success, or zero if the storage cannot be allocated.
  */
-extern "C" s32 lib_panel_init_rectangle(LibPanel* object, s32 mode, float x, float y, float width, float height, float extra)
+s32 lib_panel_init_rectangle(LibPanel* object, s32 dim_fill, float x, float y, float width, float height,
+                             float fill_level)
 {
-    object->unk18.unk00 = x;
-    object->unk18.unk04 = y;
-    object->unk18.unk08 = width;
-    object->unk18.unk0c = height;
+    object->rect.x = x;
+    object->rect.y = y;
+    object->rect.width = width;
+    object->rect.height = height;
 
-    if (!lib_allocate_drawing_storage(&object->unk40, 0x44))
+    if (!lib_allocate_drawing_storage(&object->storage, 0x44))
     {
         return 0;
     }
 
-    LibPanelDefaults* defaults = ((LibPanelContext*)g_field_runtime)->defaults;
-    LibPanelInitState* state = (LibPanelInitState*)object;
-    state->colors[0] = defaults->colors[0] & 0xFFFFFF;
-    state->colors[1] = defaults->colors[1] & 0xFFFFFF;
-    state->colors[2] = defaults->colors[2] & 0xFFFFFF;
-    state->colors[3] = defaults->colors[3] & 0xFFFFFF;
+    // TODO: The runtime keeps the system settings (resident entry 1) typed as its button map.
+    const LibSystemSettings* settings = reinterpret_cast<const LibSystemSettings*>(g_field_runtime->button_map);
+    object->colors[0] = settings->window_colors[0] & 0xFFFFFF;
+    object->colors[1] = settings->window_colors[1] & 0xFFFFFF;
+    object->colors[2] = settings->window_colors[2] & 0xFFFFFF;
+    object->colors[3] = settings->window_colors[3] & 0xFFFFFF;
     object->needs_redraw = 1;
-    object->unk34 = 0;
-    state->extra = extra;
-    state->mode = mode;
-    state->unk88 = 0;
-    state->unk8b = 0;
-    state->pending = 1;
-    object->unk60 = 0;
-    object->unk39 = 1;
+    object->depth_offset = 0;
+    object->fill_level = fill_level;
+    object->dim_fill = dim_fill;
+    object->transition_state = LIB_PANEL_IDLE;
+    object->depth_masked = 0;
+    object->draws_itself = 1;
+    object->transform = 0;
+    object->active = 1;
     return 1;
 }
 
@@ -583,15 +529,6 @@ enum
     LIB_FONT_CHUNK1_PALETTE_BLOCK = 0x3FF8,
     LIB_FONT_CHUNK1_IMAGE_BLOCK = 0x400
 };
-
-/**
- * @brief Upload a font resource's glyph pages to VRAM.
- * @param source Decoded font resource.
- * @param start First VRAM page.
- * @param count Number of glyph pages to upload.
- * @return First byte after the uploaded pages.
- */
-extern "C" u8* func_00451C00(void* source, s32 start, s32 count);
 
 /** Stored image transfer packet: tags and transfer registers, with the pixels after them. */
 struct LibImagePacket
@@ -673,7 +610,7 @@ static inline void upload_font_texture(void* block, u16 palette_block, u16 image
                              (palette->trxreg.data >> GS_TRXREG_RRH_SHIFT) & GS_TRXREG_SIZE_MASK);
         upload.pixels = palette->pixels;
         FlushCache(0);
-        func_004DC4F0(g_packet_queue, LIB_PACKET_LOAD_IMAGE, 0, &upload, 0, 0);
+        g_packet_queue->enqueue(LIB_PACKET_LOAD_IMAGE, 0, &upload, 0, 0);
     }
 
     LibFontImage* image = (LibFontImage*)((u8*)header + header->image_offset);
@@ -684,8 +621,8 @@ static inline void upload_font_texture(void* block, u16 palette_block, u16 image
                          0, 0, image->width, image->height);
     upload.pixels = packet->pixels;
     FlushCache(0);
-    func_004DC4F0(g_packet_queue, LIB_PACKET_LOAD_IMAGE, 0, &upload, 0, 0);
-    func_004DBEE0(g_packet_queue, 0);
+    g_packet_queue->enqueue(LIB_PACKET_LOAD_IMAGE, 0, &upload, 0, 0);
+    lib_packet_queue_sync(g_packet_queue, 0);
 }
 
 /**
@@ -694,7 +631,7 @@ static inline void upload_font_texture(void* block, u16 palette_block, u16 image
  * @param source Loaded texture block; read from the archive when data_chunks is null.
  * @return One when the font is loaded, or zero when an allocation or decode fails.
  */
-extern "C" s32 lib_load_shared_font(LibFontChunk* data_chunks, ResidentResourceHeader* source)
+s32 lib_load_shared_font(LibFontChunk* data_chunks, ResidentResourceHeader* source)
 {
     LibSharedFont* font = (LibSharedFont*)memalign(LIB_SHARED_FONT_ALIGNMENT, sizeof(LibSharedFont));
 
@@ -758,7 +695,7 @@ extern "C" s32 lib_load_shared_font(LibFontChunk* data_chunks, ResidentResourceH
     }
 
     upload_font_texture(block, LIB_SHARED_FONT_PALETTE_BLOCK, LIB_SHARED_FONT_IMAGE_BLOCK);
-    free_guess(block);
+    free(block);
     FlushCache(0);
 
     for (s32 index = 0;; index++)
@@ -801,19 +738,19 @@ extern "C" s32 lib_load_shared_font(LibFontChunk* data_chunks, ResidentResourceH
             upload_font_texture(chunk_block, palette_block, image_block);
             break;
         case 2:
-            func_00451C00(chunk_block, 0, ((LibFontGlyphHeader*)chunk_block)->glyph_count);
+            lib_upload_image_blocks(static_cast<LibResourceHeader*>(chunk_block), 0, ((LibFontGlyphHeader*)chunk_block)->glyph_count);
             data = font->glyph_data;
-            memcpy_guess(data, chunk_block, ((LibFontGlyphHeader*)chunk_block)->table_size);
+            memcpy(data, chunk_block, ((LibFontGlyphHeader*)chunk_block)->table_size);
             font->glyphs = data;
             break;
         case 3:
             data = font->metric_data;
-            memcpy_guess(data, chunk_block, source->decoded_size);
+            memcpy(data, chunk_block, source->decoded_size);
             font->metrics = data;
             break;
         }
 
-        free_guess(chunk_block);
+        free(chunk_block);
         FlushCache(0);
         chunks = chunks->next_offset == 0 ? 0 : (LibFontChunk*)((u8*)chunks + chunks->next_offset);
 
@@ -825,7 +762,7 @@ extern "C" s32 lib_load_shared_font(LibFontChunk* data_chunks, ResidentResourceH
 
     if (archive_data)
     {
-        free_guess(archive_data);
+        free(archive_data);
         FlushCache(0);
     }
 
@@ -834,25 +771,23 @@ extern "C" s32 lib_load_shared_font(LibFontChunk* data_chunks, ResidentResourceH
 
 /**
  * @brief Unlink a widget from the container and clear its owner.
- * @param object Container receiver.
  * @param child Widget to detach.
  */
-extern "C" void func_004C6120(LibContainer* object, LibWidget* child)
+void LibContainer::detach_widget(LibWidget* child)
 {
-    object->LibListReceiver::unlink(child);
+    this->LibListReceiver::unlink(child);
     child->container = 0;
 }
 
 /**
  * @brief Link a widget into the container after a position and record its owner.
- * @param object Container receiver.
  * @param position Node the widget follows.
  * @param child Widget to insert.
  */
-extern "C" void func_004C6150(LibContainer* object, void* position, LibWidget* child)
+void LibContainer::insert_widget_after(void* position, LibWidget* child)
 {
-    object->LibListReceiver::insert_after(position, child);
-    child->container = object;
+    this->LibListReceiver::insert_after(position, child);
+    child->container = this;
 }
 
 /**
@@ -860,13 +795,13 @@ extern "C" void func_004C6150(LibContainer* object, void* position, LibWidget* c
  * @param object Container receiver.
  * @param child Widget to attach.
  */
-extern "C" void lib_container_attach_widget(LibContainer* object, LibWidget* child)
+void lib_container_attach_widget(LibContainer* object, LibWidget* child)
 {
     object->LibListReceiver::append(child);
-    reinterpret_cast<LibWidgetContainerLink*>(child)->container = object;
+    child->container = object;
 }
 
-extern "C" void func_004C61D0(void* object)
+void func_004C61D0(void* object)
 {
     lib_finish_packet(reinterpret_cast<LibTransformOwner*>((u8*)object + 0x20));
 }
@@ -893,11 +828,11 @@ void func_004C61F0(N54Owner84_004BD360* object)
  * @param second Nonzero to update the widgets.
  * @param third Nonzero to draw the widgets.
  */
-void LibContainer::func_0044B100(bool first, bool second, bool third)
+void LibContainer::update_and_draw(bool first, bool second, bool third)
 {
     if (first && second)
     {
-        func_00412C40();
+        update_state();
 
         if (unkaf)
         {
@@ -916,7 +851,7 @@ void LibContainer::func_0044B100(bool first, bool second, bool third)
             break;
         }
 
-        if (child->unk3a)
+        if (child->released)
         {
             LibListReceiver::unlink(child);
             child->container = 0;
@@ -928,7 +863,7 @@ void LibContainer::func_0044B100(bool first, bool second, bool third)
         }
     }
 
-    if (first && unkab)
+    if (first && visible)
     {
         u32 head = 0;
         u64* tail;
@@ -943,17 +878,17 @@ void LibContainer::func_0044B100(bool first, bool second, bool third)
                 break;
             }
 
-            if (!child->unk39 || !child->unk3d)
+            if (!child->active || !child->enabled)
             {
                 continue;
             }
 
-            if (second && unkac && child->unk3e)
+            if (second && updates_enabled && child->update_enabled)
             {
-                child->func_00413D20();
+                child->update_widget();
             }
 
-            if (!third || !unkad || !child->unk39 || !child->unk3d || !child->visible)
+            if (!third || !draws_enabled || !child->active || !child->enabled || !child->visible)
             {
                 continue;
             }
@@ -965,13 +900,13 @@ void LibContainer::func_0044B100(bool first, bool second, bool third)
 
             if (child->needs_redraw)
             {
-                child->unk3b = 0;
+                child->packet_ready = 0;
                 child->needs_redraw = 0;
             }
 
             child->draw();
 
-            if (!child->unk3b)
+            if (!child->packet_ready)
             {
                 continue;
             }
@@ -990,10 +925,10 @@ void LibContainer::func_0044B100(bool first, bool second, bool third)
             tail = reinterpret_cast<u64*>(((u32)child->packet_tag & 0x0FFFFFFF) | 0x20000000);
         }
 
-        if (third && unkad && head)
+        if (third && draws_enabled && head)
         {
             *tail = DMA_TAG(*(u16*)tail, DMA_TAG_ID_END, 0);
-            u64* packet = reinterpret_cast<u64*>(unkD0.dma_address);
+            u64* packet = reinterpret_cast<u64*>(setup_storage.dma_address);
             packet[0] = DMA_TAG(5, DMA_TAG_ID_NEXT, head);
             packet[2] = GIF_TAG_NREG(1) | GIF_TAG_EOP | 4;
             packet[3] = 0xE;
@@ -1006,7 +941,7 @@ void LibContainer::func_0044B100(bool first, bool second, bool third)
             packet[9] = GS_REGISTER_TEX1_2;
             packet[10] = GS_ALPHA_NORMAL;
             packet[11] = GS_REGISTER_ALPHA_2;
-            unk63 = 1;
+            packet_built = 1;
         }
 
         geometry_dirty = 0;
@@ -1024,9 +959,9 @@ void LibContainer::func_0044B100(bool first, bool second, bool third)
  * @param z Third coordinate.
  * @return One on success, or zero if storage cannot be allocated.
  */
-extern "C" s32 lib_container_init(LibContainer* object, s32 code, float x, float y, s32 first, float z, s32 second)
+s32 lib_container_init(LibContainer* object, s32 code, float x, float y, s32 first, float z, s32 second)
 {
-    if (!lib_allocate_drawing_storage(&object->unkD0, 12))
+    if (!lib_allocate_drawing_storage(&object->setup_storage, 12))
     {
         return 0;
     }
@@ -1036,7 +971,7 @@ extern "C" s32 lib_container_init(LibContainer* object, s32 code, float x, float
     object->LibCallbackTransform::translation.z = 0.0f;
     object->LibCallbackTransform::translation.w = 1.0f;
     object->set_codes_and_z(code, first, z, second, 0);
-    object->unkE0 = 128.0f;
+    object->alpha = 128.0f;
     return 1;
 }
 

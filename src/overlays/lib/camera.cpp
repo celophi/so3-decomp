@@ -59,7 +59,7 @@ void LibCamera::destroy()
  * @brief Initialize viewport bounds and default projection settings.
  * @param context Resident viewport context.
  */
-void LibCamera::initialize_projection(const LibCameraContext* context)
+void LibCamera::initialize_projection(const LibDisplay* context)
 {
     horizontal_fov = 0.7853982f;
     s32 half_height = context->display_area.height / 2;
@@ -72,14 +72,14 @@ void LibCamera::initialize_projection(const LibCameraContext* context)
     screen_max.y = GS_COORDINATE_CENTRE + half_height;
     screen_max.z = 16770000.0f;
     screen_max.w = 1.0f;
-    unk3c8 = 10;
-    unk3cc = 16770000;
-    unk3d2 = 1;
+    far_plane_z = 10;
+    near_plane_z = 16770000;
+    near_from_projection = 1;
     centre_x = 2048.0f;
     centre_y = 2048.0f;
     pixel_aspect = (1.3333334f * (1.0714285f * context->display_area.height)) / context->display_area.width;
     width_scale = 1.0f;
-    unk270 = 1.0f;
+    centre_depth_scale = 1.0f;
 }
 
 /** @brief Upload the camera's clip geometry into VU0 data memory. */
@@ -90,50 +90,49 @@ void LibCamera::upload_clip_geometry() const
 
 /**
  * @brief Load the camera's transform into VU0 (microprogram 0x1F0) and build its screen clip data.
- * @param camera Camera to upload.
  */
-extern "C" void func_004E1670(LibCamera* camera)
+void LibCamera::build_clip_geometry()
 {
-    vu0_start_microprogram_1f0_vf5_vf8(&camera->transform);
+    vu0_start_microprogram_1f0_vf5_vf8(&transform);
     FieldVec4B points[10];
-    float inverse_aspect = 1.0f / camera->pixel_aspect;
-    float half_width = 0.5f * (camera->screen_max.x - camera->screen_min.x);
-    float half_height = inverse_aspect * (0.5f * (camera->screen_max.y - camera->screen_min.y));
+    float inverse_aspect = 1.0f / pixel_aspect;
+    float half_width = 0.5f * (screen_max.x - screen_min.x);
+    float half_height = inverse_aspect * (0.5f * (screen_max.y - screen_min.y));
     float edge = 2040.0f * inverse_aspect;
 
     points[0].x = -half_width;
     points[0].y = -half_height;
-    points[0].z = camera->projection_distance;
+    points[0].z = projection_distance;
     points[1].x = half_width;
     points[1].y = -half_height;
-    points[1].z = camera->projection_distance;
+    points[1].z = projection_distance;
     points[2].x = half_width;
     points[2].y = half_height;
-    points[2].z = camera->projection_distance;
+    points[2].z = projection_distance;
     points[3].x = -half_width;
     points[3].y = half_height;
-    points[3].z = camera->projection_distance;
+    points[3].z = projection_distance;
     points[4].set(points[0]);
-    points[4].z = camera->screen_min.z;
+    points[4].z = screen_min.z;
     points[5].x = 0.0f;
     points[5].y = 0.0f;
-    points[5].z = camera->screen_max.z;
+    points[5].z = screen_max.z;
     points[6].x = -2040.0f;
     points[6].y = -edge;
-    points[6].z = camera->projection_distance;
+    points[6].z = projection_distance;
     points[7].x = 2040.0f;
     points[7].y = -edge;
-    points[7].z = camera->projection_distance;
+    points[7].z = projection_distance;
     points[8].x = 2040.0f;
     points[8].y = edge;
-    points[8].z = camera->projection_distance;
+    points[8].z = projection_distance;
     points[9].x = -2040.0f;
     points[9].y = edge;
-    points[9].z = camera->projection_distance;
+    points[9].z = projection_distance;
     vu0_transform_clip_points(points);
-    vu0_store_clip_points(camera->clip_points);
-    vu0_build_side_clip_normals(camera->clip_normals);
-    vu0_build_end_clip_normals(camera->clip_normals);
+    vu0_store_clip_points(clip_points);
+    vu0_build_side_clip_normals(clip_normals);
+    vu0_build_end_clip_normals(clip_normals);
 }
 
 /**
@@ -190,7 +189,7 @@ void LibCamera::update_transform_matrix()
 /** @brief Update camera state and its attached-transform distance. */
 void LibCamera::update()
 {
-    unk63 = 0;
+    packet_built = 0;
     LibTransform::update();
     transform_dirty = 1;
 
@@ -199,14 +198,14 @@ void LibCamera::update()
         update_projection();
     }
 
-    if (look_at_target != 0 && unk3d3 != 0)
+    if (look_at_target != 0 && track_focus_distance != 0)
     {
         FieldVec4B attached_position;
         FieldVec4B difference;
         lib_get_transform_translation(attached_position, *look_at_target);
         lib_get_transform_translation(difference, *this);
         difference -= attached_position;
-        unk244 = lib_vector_length(difference);
+        focus_distance = lib_vector_length(difference);
     }
 }
 
@@ -270,12 +269,12 @@ void LibCamera::set_fog(u32 color, float far_factor, float near_factor, float ne
     update_fog_coefficients(far_factor, near_factor);
 }
 
-/** @brief Store unk530 in the packet at unk558 and queue the packet at unk860 for VIF1 DMA. */
-void LibCamera::func_004E1E70()
+/** @brief Write the fog colour into the state packet's FOGCOL entry and queue the packet on VIF1. */
+void LibCamera::send_state_packet()
 {
-    *reinterpret_cast<u64*>(unk558 + 0x90) = fog_color;
+    *reinterpret_cast<u64*>(state_tag + 0x90) = fog_color;
     ee_sync();
-    resident_dma_queue_push(g_vif1_dma_queue, unk860);
+    resident_dma_queue_push(g_vif1_dma_queue, state_packet);
 }
 
 /**
@@ -295,27 +294,27 @@ void LibCamera::copy_camera(const LibCamera* source)
  */
 void LibCamera::copy_view_and_fog(const LibCamera* source)
 {
-    unk3c8 = source->unk3c8;
-    unk3cc = source->unk3cc;
+    far_plane_z = source->far_plane_z;
+    near_plane_z = source->near_plane_z;
     pixel_aspect = source->pixel_aspect;
     screen_min = source->screen_min;
     screen_max = source->screen_max;
     centre_x = source->centre_x;
     centre_y = source->centre_y;
-    unk3d2 = source->unk3d2;
+    near_from_projection = source->near_from_projection;
     width_scale = source->width_scale;
     unk254 = source->unk254;
-    unk270 = source->unk270;
-    unk3d1 = source->unk3d1;
+    centre_depth_scale = source->centre_depth_scale;
+    skip_state_packet = source->skip_state_packet;
     horizontal_fov = source->horizontal_fov;
-    unk3d3 = source->unk3d3;
-    unk244 = source->unk244;
-    unk24c = source->unk24c;
+    track_focus_distance = source->track_focus_distance;
+    focus_distance = source->focus_distance;
+    aperture = source->aperture;
     mode = source->mode;
     anchor = source->anchor;
-    unk260 = source->unk260;
-    unk264 = source->unk264;
-    unk268 = source->unk268;
+    light_tint_red = source->light_tint_red;
+    light_tint_green = source->light_tint_green;
+    light_tint_blue = source->light_tint_blue;
     unk26c = source->unk26c;
     fog_color = source->fog_color;
     float near_factor = source->near_fog_factor;
@@ -359,11 +358,14 @@ s32 LibCamera::enqueue_submission()
     return resident_dma_queue_push(g_vif1_dma_queue, this);
 }
 
-/** @brief Write the camera's matrices into its uncached packet. */
-void LibCamera::func_004E2120()
+/**
+ * @brief Write the camera's matrices, roll and fog terms into its uncached VU packet, then send the state packet
+ * with the fog colour unless skip_state_packet is set.
+ */
+void LibCamera::write_vu_packet()
 {
     LibVector4 angles;
-    LibCameraPacket5C0* packet = (LibCameraPacket5C0*)((u32)&unk5c0 | UNCACHED_SEGMENT);
+    LibCameraVuPacket* packet = (LibCameraVuPacket*)((u32)&vu_packet | UNCACHED_SEGMENT);
 
     ((unsigned __int128*)&packet->view)[0] = ((const unsigned __int128*)&view_matrix)[0];
     ((unsigned __int128*)&packet->view)[1] = ((const unsigned __int128*)&view_matrix)[1];
@@ -374,52 +376,52 @@ void LibCamera::func_004E2120()
     packet->distance = projection_distance;
     packet->scaled_distance = 1.4142135f * projection_distance;
     packet->centre_depth = centre_depth;
-    ((unsigned __int128*)&packet->unk0e0)[0] = ((const unsigned __int128*)&unk380)[0];
-    ((unsigned __int128*)&packet->unk0e0)[1] = ((const unsigned __int128*)&unk380)[1];
-    ((unsigned __int128*)&packet->unk0e0)[2] = ((const unsigned __int128*)&unk380)[2];
-    ((unsigned __int128*)&packet->unk0e0)[3] = ((const unsigned __int128*)&unk380)[3];
+    ((unsigned __int128*)&packet->clip)[0] = ((const unsigned __int128*)&clip_matrix)[0];
+    ((unsigned __int128*)&packet->clip)[1] = ((const unsigned __int128*)&clip_matrix)[1];
+    ((unsigned __int128*)&packet->clip)[2] = ((const unsigned __int128*)&clip_matrix)[2];
+    ((unsigned __int128*)&packet->clip)[3] = ((const unsigned __int128*)&clip_matrix)[3];
     const LibVector4* rotation = &orientation;
-    func_004CDA40(&angles, rotation);
+    angles.func_004CDA40(rotation);
     float z = -angles.z;
     packet->roll = z;
     roll = z;
     packet->fog_offset = fog_offset;
     packet->fog_scale = fog_reciprocal_scale;
 
-    if (!unk3d1)
+    if (!skip_state_packet)
     {
-        *reinterpret_cast<u64*>(unk558 + 0x90) = fog_color;
+        *reinterpret_cast<u64*>(state_tag + 0x90) = fog_color;
         ee_sync();
-        resident_dma_queue_push(g_vif1_dma_queue, unk860);
+        resident_dma_queue_push(g_vif1_dma_queue, state_packet);
     }
 }
 
 /**
- * @brief Build the projection and clip matrices for a screen grown by a step, keeping its aspect, and write the
- * camera's projection and clip matrices into its uncached step packet.
- * @param camera Camera.
- * @param step Pixels added to the screen width.
- * @param projection Receives the stepped projection matrix, converted by func_004CECD0.
- * @param clip Receives the stepped clip matrix, converted by func_004CECD0.
+ * @brief Build projection and clip matrices whose depth range is stretched by a step (the far-plane value grows by
+ * the step and the near-plane value in proportion), and write the camera's own projection and clip matrices into
+ * its uncached step packet.
+ * @param step Z-buffer units added to the far-plane value.
+ * @param projection Receives the stepped projection matrix, converted by lib_transpose_matrix.
+ * @param clip Receives the stepped clip matrix, converted by lib_transpose_matrix.
  */
-extern "C" void func_004E22B0(LibCamera* camera, s32 step, LibMatrix44Value* projection, LibMatrix44Value* clip)
+void LibCamera::build_stepped_matrices(s32 step, LibMatrix44Value* projection, LibMatrix44Value* clip)
 {
-    s32 width = camera->unk3c8 + step;
-    s32 height = (s64)camera->unk3cc * width / camera->unk3c8;
+    s32 stepped_far_z = far_plane_z + step;
+    s32 stepped_near_z = (s64)near_plane_z * stepped_far_z / far_plane_z;
     LibMatrix44Value matrix;
-    func_004CFD80(&matrix, camera->projection_distance, camera->pixel_aspect, camera->centre_x - camera->unk3e0,
-                  camera->centre_y - camera->unk3e4, width, height, camera->screen_min.z, camera->screen_max.z);
-    *projection = func_004CECD0(matrix);
-    func_004CFA30(&matrix, reinterpret_cast<const FieldVec4A*>(&camera->screen_min),
-                  reinterpret_cast<const FieldVec4A*>(&camera->screen_max), camera->projection_distance,
-                  camera->pixel_aspect, camera->centre_x - camera->unk3e0, camera->centre_y - camera->unk3e4, width, height);
-    *clip = func_004CECD0(matrix);
-    LibCameraStepPacket* packet = (LibCameraStepPacket*)((u32)&camera->unk5c0.step | EE_UNCACHED_ACCELERATED);
-    ee_transpose_matrix(&packet->projection, &camera->projection_matrix);
-    ((unsigned __int128*)&packet->clip)[0] = ((const unsigned __int128*)&camera->unk380)[0];
-    ((unsigned __int128*)&packet->clip)[1] = ((const unsigned __int128*)&camera->unk380)[1];
-    ((unsigned __int128*)&packet->clip)[2] = ((const unsigned __int128*)&camera->unk380)[2];
-    ((unsigned __int128*)&packet->clip)[3] = ((const unsigned __int128*)&camera->unk380)[3];
+    matrix.func_004CFD80(projection_distance, pixel_aspect, centre_x - screen_shift_x,
+                  centre_y - screen_shift_y, stepped_far_z, stepped_near_z, screen_min.z, screen_max.z);
+    *projection = lib_transpose_matrix(matrix);
+    matrix.func_004CFA30(reinterpret_cast<const FieldVec4A*>(&screen_min),
+                  reinterpret_cast<const FieldVec4A*>(&screen_max), projection_distance,
+                  pixel_aspect, centre_x - screen_shift_x, centre_y - screen_shift_y, stepped_far_z, stepped_near_z);
+    *clip = lib_transpose_matrix(matrix);
+    LibCameraStepPacket* packet = (LibCameraStepPacket*)((u32)&vu_packet.step | EE_UNCACHED_ACCELERATED);
+    ee_transpose_matrix(&packet->projection, &projection_matrix);
+    ((unsigned __int128*)&packet->clip)[0] = ((const unsigned __int128*)&clip_matrix)[0];
+    ((unsigned __int128*)&packet->clip)[1] = ((const unsigned __int128*)&clip_matrix)[1];
+    ((unsigned __int128*)&packet->clip)[2] = ((const unsigned __int128*)&clip_matrix)[2];
+    ((unsigned __int128*)&packet->clip)[3] = ((const unsigned __int128*)&clip_matrix)[3];
 }
 
 #define LIB_FACE_CAMERA_FOV 1.5707964f
@@ -461,28 +463,28 @@ void LibCamera::update_projection()
     update_transform_matrix();
     view_matrix = func_004CF0B0(*get_transform_matrix());
     float half_width = (unk254 * width_scale) * (screen_max.x - screen_min.x) / 2.0f;
-    projection_distance = half_width / func_00141EC0(horizontal_fov / 2.0f);
+    projection_distance = half_width / tanf(horizontal_fov / 2.0f);
 
-    if (unk3d2)
+    if (near_from_projection)
     {
         screen_min.z = projection_distance / 16.0f;
     }
 
-    func_004CFD80(&projection_matrix, projection_distance, pixel_aspect, centre_x - unk3e0, centre_y - unk3e4, unk3c8, unk3cc, screen_min.z,
+    projection_matrix.func_004CFD80(projection_distance, pixel_aspect, centre_x - screen_shift_x, centre_y - screen_shift_y, far_plane_z, near_plane_z, screen_min.z,
                   screen_max.z);
     vu0_start_microprogram_1f0_vf5_vf8(&projection_matrix);
-    FieldVec4A centre(0.0f, 0.0f, projection_distance * unk270, 1.0f);
+    FieldVec4A centre(0.0f, 0.0f, projection_distance * centre_depth_scale, 1.0f);
     vu0_start_microprogram_vf5(&centre);
     FieldVec4A low(screen_min.x, screen_min.y, screen_min.z, 1.0f);
     FieldVec4A high(screen_max.x, screen_max.y, screen_max.z, 1.0f);
-    func_004CF930(&unk340, &low, &high, projection_distance, pixel_aspect);
+    unk340.func_004CF930(&low, &high, projection_distance, pixel_aspect);
     vu0_wait_microprogram();
     vu0_read_vf6(&centre);
     centre_depth = centre.z;
     LibMatrix44Value clip;
-    func_004CFA30(&clip, &low, &high, projection_distance, pixel_aspect, centre_x - unk3e0, centre_y - unk3e4, unk3c8, unk3cc);
-    unk380 = func_004CECD0(clip);
-    func_004E1670(this);
+    clip.func_004CFA30(&low, &high, projection_distance, pixel_aspect, centre_x - screen_shift_x, centre_y - screen_shift_y, far_plane_z, near_plane_z);
+    clip_matrix = lib_transpose_matrix(clip);
+    build_clip_geometry();
 }
 
 /**
@@ -492,13 +494,13 @@ void LibCamera::update_projection()
 float LibCamera::compute_projection_distance() const
 {
     float half_width = (unk254 * width_scale) * (screen_max.x - screen_min.x) / 2.0f;
-    return half_width / func_00141EC0(horizontal_fov / 2.0f);
+    return half_width / tanf(horizontal_fov / 2.0f);
 }
 
 /** @brief Delete the camera's VIF1 packet, then destroy the transform base. */
 LibCamera::~LibCamera()
 {
-    delete unk860;
+    delete state_packet;
 }
 
 /** Camera packet that resets the context-1 drawing state, sent on VIF1. */
@@ -520,22 +522,22 @@ struct LibCameraSetupPacket
  */
 LibCamera::LibCamera(void* context)
 {
-    const LibCameraContext* display = static_cast<const LibCameraContext*>(context);
+    const LibDisplay* display = static_cast<const LibDisplay*>(context);
     LibCameraSetupPacket* packet;
 
     centre_y = 0.0f;
     centre_x = 0.0f;
     set_type_id(4);
     unk248 = 1.0f;
-    unk24c = 11.0f;
+    aperture = 11.0f;
     unk240 = 64.0f;
-    unk244 = 1000.0f;
-    unk270 = 1.0f;
-    unk3d3 = 1;
-    unk3d2 = 0;
-    unk260 = 1.0f;
-    unk264 = 1.0f;
-    unk268 = 1.0f;
+    focus_distance = 1000.0f;
+    centre_depth_scale = 1.0f;
+    track_focus_distance = 1;
+    near_from_projection = 0;
+    light_tint_red = 1.0f;
+    light_tint_green = 1.0f;
+    light_tint_blue = 1.0f;
     unk26c = 1.0f;
     far_fog_fraction = 1.0f;
     near_fog_fraction = 0.0f;
@@ -544,44 +546,44 @@ LibCamera::LibCamera(void* context)
     near_fog_factor = 255.0f;
     near_fog_distance = 255.0f;
     roll = 0.0f;
-    unk3d1 = 0;
+    skip_state_packet = 0;
     width_scale = 1.0f;
     unk254 = 1.0f;
-    unk270 = 1.0f;
+    centre_depth_scale = 1.0f;
     set_centre(2048.0f, 2048.0f);
-    unk5c0.unk090.set_identity();
-    unk5c0.unk120 = *reinterpret_cast<const u32*>(&display->buffers[0].environment.context1.depth_buffer);
-    unk5c0.unk124 = 0;
-    unk5c0.unk128 = GS_REGISTER_ZBUF_1;
-    unk5c0.unk12c = 0;
-    unk5c0.unk130 = *reinterpret_cast<const u32*>(&display->buffers[0].environment.context1.depth_buffer);
-    unk5c0.unk134 = 1;
-    unk5c0.unk138 = GS_REGISTER_ZBUF_1;
-    unk5c0.unk13c = 0;
-    unk5c0.vif[0] = VIF_FLUSH;
-    unk5c0.vif[1] = 0;
-    unk5c0.vif[2] = 0;
-    unk5c0.vif[3] = VIF_UNPACK(VIF_UNPACK_V4_32, 0x1B, 0x30);
-    unk5c0.unk140.tag = GIF_TAG_NREG(1) | GIF_TAG_EOP | 1;
-    unk5c0.unk140.registers = GIF_REGISTER_AD;
-    unk5c0.unk160.tag = GIF_TAG_NREG(1) | GIF_TAG_EOP | 2;
-    unk5c0.unk160.registers = GIF_REGISTER_AD;
-    unk5c0.unk170.data = 0xFFFFFFF0ULL;
-    unk5c0.unk170.address = GS_REGISTER_CLAMP_1;
-    unk5c0.unk180.data = 0xFFFFFFFF5ULL;
-    unk5c0.unk180.address = GS_REGISTER_CLAMP_1;
-    dma_chain.control = (u64)(u32)&unk5c0 << 32 | 0x1C;
-    unk5c0.step.projection_vif[0] = VIF_FLUSH;
-    unk5c0.step.projection_vif[1] = 0;
-    unk5c0.step.projection_vif[2] = 0;
-    unk5c0.step.projection_vif[3] = VIF_UNPACK(VIF_UNPACK_V4_32, 4, 0x34);
-    unk5c0.step.clip_vif[0] = VIF_FLUSH;
-    unk5c0.step.clip_vif[1] = 0;
-    unk5c0.step.clip_vif[2] = 0;
-    unk5c0.step.clip_vif[3] = VIF_UNPACK(VIF_UNPACK_V4_32, 4, 0x3D);
+    vu_packet.unk090.set_identity();
+    vu_packet.zbuf = *reinterpret_cast<const u32*>(&display->buffers[0].environment.context1.depth_buffer);
+    vu_packet.zbuf_mask = 0;
+    vu_packet.zbuf_register = GS_REGISTER_ZBUF_1;
+    vu_packet.zbuf_register_high = 0;
+    vu_packet.masked_zbuf = *reinterpret_cast<const u32*>(&display->buffers[0].environment.context1.depth_buffer);
+    vu_packet.masked_zbuf_mask = 1;
+    vu_packet.masked_zbuf_register = GS_REGISTER_ZBUF_1;
+    vu_packet.masked_zbuf_register_high = 0;
+    vu_packet.vif[0] = VIF_FLUSH;
+    vu_packet.vif[1] = 0;
+    vu_packet.vif[2] = 0;
+    vu_packet.vif[3] = VIF_UNPACK(VIF_UNPACK_V4_32, 0x1B, 0x30);
+    vu_packet.unk140.tag = GIF_TAG_NREG(1) | GIF_TAG_EOP | 1;
+    vu_packet.unk140.registers = GIF_REGISTER_AD;
+    vu_packet.unk160.tag = GIF_TAG_NREG(1) | GIF_TAG_EOP | 2;
+    vu_packet.unk160.registers = GIF_REGISTER_AD;
+    vu_packet.unk170.data = 0xFFFFFFF0ULL;
+    vu_packet.unk170.address = GS_REGISTER_CLAMP_1;
+    vu_packet.unk180.data = 0xFFFFFFFF5ULL;
+    vu_packet.unk180.address = GS_REGISTER_CLAMP_1;
+    dma_chain.control = (u64)(u32)&vu_packet << 32 | 0x1C;
+    vu_packet.step.projection_vif[0] = VIF_FLUSH;
+    vu_packet.step.projection_vif[1] = 0;
+    vu_packet.step.projection_vif[2] = 0;
+    vu_packet.step.projection_vif[3] = VIF_UNPACK(VIF_UNPACK_V4_32, 4, 0x34);
+    vu_packet.step.clip_vif[0] = VIF_FLUSH;
+    vu_packet.step.clip_vif[1] = 0;
+    vu_packet.step.clip_vif[2] = 0;
+    vu_packet.step.clip_vif[3] = VIF_UNPACK(VIF_UNPACK_V4_32, 4, 0x3D);
     test = 0x5000D;
-    unk3e0 = 0.0f;
-    unk3e4 = 0.0f;
+    screen_shift_x = 0.0f;
+    screen_shift_y = 0.0f;
     *reinterpret_cast<u32*>(&unk3e8[0]) = 0;
     *reinterpret_cast<u32*>(&unk3e8[4]) = 0;
     fog_color = 0;
@@ -589,12 +591,12 @@ LibCamera::LibCamera(void* context)
     mode = 0;
     anchor = 0;
 
-    unk860 = new (0) LibClass179130;
-    resident_packet_rewind(unk860->packet);
-    packet = reinterpret_cast<LibCameraSetupPacket*>(resident_packet_reserve(unk860->packet, 0));
+    state_packet = new (0) LibVif1Packet;
+    resident_packet_rewind(state_packet->packet);
+    packet = reinterpret_cast<LibCameraSetupPacket*>(resident_packet_reserve(state_packet->packet, 0));
     packet->dma_tag = 0;
     packet->vif = 0;
-    unk558 = reinterpret_cast<u8*>(&packet->tag);
+    state_tag = reinterpret_cast<u8*>(&packet->tag);
     packet->tag.tag = GIF_TAG_NREG(1) | GIF_TAG_EOP | 9;
     packet->tag.registers = 0;
     packet->tag.fields.register0 = GIF_REGISTER_AD;
@@ -615,16 +617,16 @@ LibCamera::LibCamera(void* context)
     packet->registers[7].data = 0xFFFFFFF0ULL;
     packet->registers[7].address = GS_REGISTER_CLAMP_1;
     packet->registers[8].address = GS_REGISTER_FOGCOL;
-    resident_packet_align_cursor(unk860->packet, reinterpret_cast<u8*>(packet + 1));
-    unk860->qwc = resident_packet_end(unk860->packet);
-    packet->vif_codes[1] = VIF_DIRECTHL(unk860->qwc - 1);
+    resident_packet_align_cursor(state_packet->packet, reinterpret_cast<u8*>(packet + 1));
+    state_packet->qwc = resident_packet_end(state_packet->packet);
+    packet->vif_codes[1] = VIF_DIRECTHL(state_packet->qwc - 1);
 }
 
 /**
  * @brief Send the packet on VIF1 in normal mode.
  * @param channel DMA channel; unused.
  */
-void LibClass179130::submit_dma(u32 channel)
+void LibVif1Packet::submit_dma(u32 channel)
 {
     *D1_QWC = qwc;
     *D1_MADR = resident_packet_get_address(packet);
@@ -636,12 +638,12 @@ void LibClass179130::submit_dma(u32 channel)
  * @brief Do nothing when the transfer ends.
  * @param channel DMA channel; unused.
  */
-void LibClass179130::complete_dma(u32 channel)
+void LibVif1Packet::complete_dma(u32 channel)
 {
 }
 
 /** @brief Delete the packet. */
-LibClass179130::~LibClass179130()
+LibVif1Packet::~LibVif1Packet()
 {
     delete packet;
 }
