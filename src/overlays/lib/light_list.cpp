@@ -29,7 +29,7 @@
  * @param position World position.
  * @return World height at the position, or the transform's height when the position is off the grid or on a hole.
  */
-float func_004E7250(LibClass175530* object, const LibVector4* position)
+float func_004E7250(LibHeightGridTransform* object, const LibVector4* position)
 {
     s32 column;
     s32 row;
@@ -270,7 +270,7 @@ void LibLightList::assign_spot_lights(LibRenderer* renderer)
  */
 static inline float lib_local_light_attenuation(LibLight* light, LibVector4* sphere, LibVector4* position)
 {
-    float range = light->unk268;
+    float range = light->range;
     float radius = sphere->w;
     LibVector4 squared;
     vu0_light_load_offset(sphere, position);
@@ -445,7 +445,7 @@ void LibLightList::func_004E7AA0(LibVector4* sphere, LibVector4* color, FieldVec
             level = intensity * attenuation;
             light->packed_intensity = level;
 
-            if (light->unk28d && !(light->unk280 < attenuation))
+            if (light->has_cutoff && !(light->cutoff_attenuation < attenuation))
             {
                 continue;
             }
@@ -478,7 +478,7 @@ void LibLightList::func_004E7AA0(LibVector4* sphere, LibVector4* color, FieldVec
             float attenuation = lib_local_light_attenuation(light, sphere, reinterpret_cast<LibVector4*>(&light->position));
             level = intensity * attenuation;
 
-            if (light->unk28d && !(light->unk280 < attenuation))
+            if (light->has_cutoff && !(light->cutoff_attenuation < attenuation))
             {
                 continue;
             }
@@ -531,7 +531,7 @@ void LibLightList::func_004E7AA0(LibVector4* sphere, LibVector4* color, FieldVec
 
         lib_light_list_track_brightest(this, light, where);
 
-        reinterpret_cast<float*>(&this->unk280)[slot] = light->unk268;
+        reinterpret_cast<float*>(&this->unk280)[slot] = light->range;
     }
 
     s32 i;
@@ -552,7 +552,7 @@ void LibLightList::func_004E7AA0(LibVector4* sphere, LibVector4* color, FieldVec
             reds[slot] = light->tinted_color.x * intensity;
             greens[slot] = light->tinted_color.y * intensity;
             blues[slot] = light->tinted_color.z * intensity;
-            reinterpret_cast<float*>(&this->unk280)[slot] = light->unk268;
+            reinterpret_cast<float*>(&this->unk280)[slot] = light->range;
 
             lib_light_list_track_brightest(this, light, where);
 
@@ -583,7 +583,7 @@ void LibLightList::func_004E7AA0(LibVector4* sphere, LibVector4* color, FieldVec
         float* range = reinterpret_cast<float*>(&this->unk2f0[slot]);
         range[0] = light->unk26c;
         range[1] = light->unk270;
-        range[2] = light->unk268;
+        range[2] = light->range;
 
         lib_light_list_track_brightest(this, light);
 
@@ -614,7 +614,7 @@ void LibLightList::func_004E7AA0(LibVector4* sphere, LibVector4* color, FieldVec
             float* range = reinterpret_cast<float*>(&this->unk2f0[slot]);
             range[0] = light->unk26c;
             range[1] = light->unk270;
-            range[2] = light->unk268;
+            range[2] = light->range;
 
             lib_light_list_track_brightest(this, light);
 
@@ -668,7 +668,7 @@ static inline float lib_light_distance_squared(const LibVector4* point, const Li
 static inline float lib_light_axis_attenuation(const LibLight* light, const LibVector4* point, const LibVector4* origin,
                                               const LibVector4* axis)
 {
-    float range = light->unk268;
+    float range = light->range;
     LibVector4 projected;
     vu0_light_load_axis(point, origin, axis);
     vu0_light_store_axis_distance(&projected);
@@ -686,7 +686,7 @@ static inline float lib_light_axis_attenuation(const LibLight* light, const LibV
 static inline float lib_light_axis_attenuation_squared(const LibLight* light, const LibVector4* point,
                                                       const LibVector4* origin, const LibVector4* axis)
 {
-    float range = light->unk268;
+    float range = light->range;
     LibVector4 projected;
     vu0_light_load_axis(point, origin, axis);
     range = range * range;
@@ -703,7 +703,7 @@ static inline float lib_light_axis_attenuation_squared(const LibLight* light, co
  */
 static inline float lib_light_point_attenuation(const LibLight* light, const LibVector4* point, const LibVector4* origin)
 {
-    float range = light->unk268;
+    float range = light->range;
     LibVector4 squared;
     vu0_light_load_offset(point, origin);
     vu0_light_store_offset_squared(&squared);
@@ -720,7 +720,7 @@ static inline float lib_light_point_attenuation(const LibLight* light, const Lib
 static inline float lib_light_point_attenuation_squared(const LibLight* light, const LibVector4* point,
                                                        const LibVector4* origin)
 {
-    float range = light->unk268;
+    float range = light->range;
     LibVector4 squared;
     vu0_light_subtract_offset(point, origin);
     range = range * range;
@@ -852,7 +852,7 @@ void LibLightList::func_004E8510(LibVector4* color, FieldVec4B* position, u32 ma
 
                 if (light->unk289)
                 {
-                    u8 kind = light->unk28b;
+                    u8 kind = light->falloff;
                     const LibVector4* origin = reinterpret_cast<const LibVector4*>(&light->position);
 
                     if ((light->kind & 3) == 0)
@@ -867,12 +867,12 @@ void LibLightList::func_004E8510(LibVector4* color, FieldVec4B* position, u32 ma
                         switch (kind)
                         {
                         case 0:
-                            if (light->unk28d)
+                            if (light->has_cutoff)
                             {
-                                float range = light->unk268;
+                                float range = light->range;
                                 float projected = lib_light_axis_distance(point, origin, &axis);
 
-                                if (!(light->unk280 < range / (projected + range)))
+                                if (!(light->cutoff_attenuation < range / (projected + range)))
                                 {
                                     continue;
                                 }
@@ -884,7 +884,7 @@ void LibLightList::func_004E8510(LibVector4* color, FieldVec4B* position, u32 ma
                         {
                             float attenuation = lib_light_axis_attenuation(light, point, origin, &axis);
 
-                            if (light->unk28d && !(light->unk280 < attenuation))
+                            if (light->has_cutoff && !(light->cutoff_attenuation < attenuation))
                             {
                                 continue;
                             }
@@ -896,7 +896,7 @@ void LibLightList::func_004E8510(LibVector4* color, FieldVec4B* position, u32 ma
                         {
                             float attenuation = lib_light_axis_attenuation_squared(light, point, origin, &axis);
 
-                            if (light->unk28d && !(light->unk280 < attenuation))
+                            if (light->has_cutoff && !(light->cutoff_attenuation < attenuation))
                             {
                                 continue;
                             }
@@ -914,11 +914,11 @@ void LibLightList::func_004E8510(LibVector4* color, FieldVec4B* position, u32 ma
                         switch (kind)
                         {
                         case 0:
-                            if (light->unk28d)
+                            if (light->has_cutoff)
                             {
-                                float range = light->unk268;
+                                float range = light->range;
                                 float distance = lib_light_distance_squared(point, origin);
-                                float threshold = light->unk280;
+                                float threshold = light->cutoff_attenuation;
 
                                 if (!(threshold < ee_rsqrt(range, range + distance)))
                                 {
@@ -932,7 +932,7 @@ void LibLightList::func_004E8510(LibVector4* color, FieldVec4B* position, u32 ma
                         {
                             float attenuation = lib_light_point_attenuation(light, point, origin);
 
-                            if (light->unk28d && !(light->unk280 < attenuation))
+                            if (light->has_cutoff && !(light->cutoff_attenuation < attenuation))
                             {
                                 continue;
                             }
@@ -944,7 +944,7 @@ void LibLightList::func_004E8510(LibVector4* color, FieldVec4B* position, u32 ma
                         {
                             float attenuation = lib_light_point_attenuation_squared(light, point, origin);
 
-                            if (light->unk28d && !(light->unk280 < attenuation))
+                            if (light->has_cutoff && !(light->cutoff_attenuation < attenuation))
                             {
                                 continue;
                             }
@@ -987,7 +987,7 @@ void LibLightList::func_004E8510(LibVector4* color, FieldVec4B* position, u32 ma
                 }
             }
 
-            u8 kind = light->unk28b;
+            u8 kind = light->falloff;
             const LibVector4* origin = reinterpret_cast<const LibVector4*>(&light->position);
 
             if ((light->kind & 3) == 0)
@@ -1013,7 +1013,7 @@ void LibLightList::func_004E8510(LibVector4* color, FieldVec4B* position, u32 ma
 
                     light->packed_intensity = falloff * intensity;
 
-                    if (light->unk28d && !(light->unk280 < attenuation))
+                    if (light->has_cutoff && !(light->cutoff_attenuation < attenuation))
                     {
                         continue;
                     }
@@ -1034,7 +1034,7 @@ void LibLightList::func_004E8510(LibVector4* color, FieldVec4B* position, u32 ma
                         light->packed_intensity = falloff * intensity;
                     }
 
-                    if (light->unk28d && !(light->unk280 < attenuation))
+                    if (light->has_cutoff && !(light->cutoff_attenuation < attenuation))
                     {
                         continue;
                     }
@@ -1055,7 +1055,7 @@ void LibLightList::func_004E8510(LibVector4* color, FieldVec4B* position, u32 ma
                         light->packed_intensity = falloff * intensity;
                     }
 
-                    if (light->unk28d && !(light->unk280 < attenuation))
+                    if (light->has_cutoff && !(light->cutoff_attenuation < attenuation))
                     {
                         continue;
                     }
@@ -1079,7 +1079,7 @@ void LibLightList::func_004E8510(LibVector4* color, FieldVec4B* position, u32 ma
 
                     light->packed_intensity = falloff * intensity;
 
-                    if (light->unk28d && !(light->unk280 < attenuation))
+                    if (light->has_cutoff && !(light->cutoff_attenuation < attenuation))
                     {
                         continue;
                     }
@@ -1100,7 +1100,7 @@ void LibLightList::func_004E8510(LibVector4* color, FieldVec4B* position, u32 ma
                         light->packed_intensity = falloff * intensity;
                     }
 
-                    if (light->unk28d && !(light->unk280 < attenuation))
+                    if (light->has_cutoff && !(light->cutoff_attenuation < attenuation))
                     {
                         continue;
                     }
@@ -1121,7 +1121,7 @@ void LibLightList::func_004E8510(LibVector4* color, FieldVec4B* position, u32 ma
                         light->packed_intensity = falloff * intensity;
                     }
 
-                    if (light->unk28d && !(light->unk280 < attenuation))
+                    if (light->has_cutoff && !(light->cutoff_attenuation < attenuation))
                     {
                         continue;
                     }
@@ -1311,7 +1311,7 @@ void LibLightList::func_004E9290()
             continue;
         }
 
-        if ((light->unk28b && light->unk289) || light->unk288)
+        if ((light->falloff && light->unk289) || light->unk288)
         {
             dirty = true;
         }
@@ -1382,13 +1382,13 @@ void LibLightList::func_004E9290()
         }
     }
 
-    vu0_multiply_xyzw(&unk340, &unk320, &unk330);
+    vu0_multiply_xyzw(&light_scale, &unk320, &unk330);
 }
 
 /** @brief Start with no lights, a (0, 0, 0, 1) ambient colour and white light scales. */
 LibLightList::LibLightList()
 {
-    unk310 = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    ambient = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
     unk320 = FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f);
     unk330 = FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f);
     unk382 = 1;

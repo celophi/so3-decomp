@@ -18,11 +18,16 @@
 #include "overlays/lib/render_buffer.h"
 
 class FieldVec4B;
-class LibClass173380;
-struct LibClass173490Entry;
-class LibClass174C20;
+class LibShadowModel;
+struct LibVectorEntry;
+class LibWaterGrid;
 class LibModel;
 struct LibShadowLightList;
+
+#define LIB_SHADOW_MODEL_COPY_TYPE 0x110
+#define LIB_SHADOW_COPY_LIGHT_MODEL_TYPE 0x111
+#define LIB_SHADOW_MODEL_TYPE 0x120
+#define LIB_SHADOW_LIGHT_MODEL_TYPE 0x121
 class LibTextureCache;
 struct LibTextureUser;
 
@@ -66,8 +71,13 @@ extern u8 D_6E0[];
 /** VU1 microprogram entry an image model's later cell calls start. */
 extern u8 D_818[];
 
-/** Initial unk59d_1 of a new color model. */
-extern u8 D_001B6550;
+#define LIB_TEXTURE_UPLOAD_PIXELS 1
+#define LIB_TEXTURE_UPLOAD_PIXELS_COPIED 2
+#define LIB_TEXTURE_UPLOAD_CLUT 4
+#define LIB_TEXTURE_UPLOAD_CLUT_COPIED 8
+
+/** Whether the renderer's extra pass is on; new color models start with sets_alpha_bit equal to it. */
+extern u8 g_renderer_extra_enabled;
 
 void func_004A4510(void* receiver);
 
@@ -88,12 +98,12 @@ s32 func_004A29D0(void* object);
 float func_004A22B0(void* object);
 
 /**
- * @brief Add an amount at a position, spread bilinearly over the four cells around it.
- * @param entry Grid entry.
- * @param position Position to add at.
+ * @brief Push the water at a position: add an amount to the velocities, spread bilinearly over the four cells around it.
+ * @param entry Water grid.
+ * @param position Position to push at.
  * @param amount Amount to add.
  */
-void func_00452270(LibClass174C20* entry, const LibVector4* position, float amount);
+void lib_water_grid_disturb(LibWaterGrid* entry, const LibVector4* position, float amount);
 
 /** VU1 microprogram that uploads a model's textures. */
 extern u8 D_678[];
@@ -140,31 +150,31 @@ struct LibModelPacket
 {
     u32 unk00[3];
     u32 unpack;
-    LibClass173490Entry unk10;
+    LibVectorEntry unk10;
     LibModelPacketMatrix unk20;
     LibModelPacketMatrix unk60;
     LibModelPacketMatrix unka0;
-    LibClass173490Entry unke0;
+    LibVectorEntry unke0;
     s32 unkf0;
     u8 unkf4[0x2C];
     u64 frame_alpha;
     u64 frame_alpha_address;
     u64 test;
     u64 test_address;
-    LibClass173490Entry unk140;
-    LibClass173490Entry unk150[3];
+    LibVectorEntry unk140;
+    LibVectorEntry unk150[3];
     LibModelPacketMatrix unk180;
-    LibClass173490Entry unk1c0;
-    LibClass173490Entry unk1d0[2];
-    LibClass173490Entry unk1f0[2];
-    LibClass173490Entry unk210[2];
-    LibClass173490Entry unk230[2];
+    LibVectorEntry unk1c0;
+    LibVectorEntry unk1d0[2];
+    LibVectorEntry unk1f0[2];
+    LibVectorEntry unk210[2];
+    LibVectorEntry unk230[2];
     u8 unk250[0x10];
-    LibClass173490Entry unk260;
-    LibClass173490Entry unk270;
-    LibClass173490Entry unk280;
+    LibVectorEntry unk260;
+    LibVectorEntry unk270;
+    LibVectorEntry unk280;
     u8 unk290[0x20];
-    LibClass173490Entry unk2b0;
+    LibVectorEntry unk2b0;
     LibModelPacketMatrix unk2c0;
     u32 mscal;
     u32 unk304[3];
@@ -279,9 +289,9 @@ public:
     u32 light_mask;
     LibColorModel* original;
     LibColorModel* next_clone;
-    u8 unk59c;
-    u8 unk59d_0 : 1;
-    u8 unk59d_1 : 1;
+    u8 dest_alpha_test;
+    u8 header_dirty : 1;
+    u8 sets_alpha_bit : 1;
     u8 fog_enabled : 1;
     u8 color_dirty : 1;
     u8 unk59d_4_7 : 4;
@@ -354,14 +364,14 @@ public:
 class LibUpdateList;
 
 /** Partial 0x90-byte list member of every LibModelBase, with vtable D_177A20 in main data. */
-class LibClass177A20 : public LibListReceiver, public LibListObject, public DmaSubmission
+class LibModelEntryList : public LibListReceiver, public LibListObject, public DmaSubmission
 {
 public:
     /** @brief Initialize the list. */
-    LibClass177A20();
+    LibModelEntryList();
 
     /** @brief Destroy the list. */
-    virtual ~LibClass177A20();
+    virtual ~LibModelEntryList();
 
     /** @brief Queue the list for deferred destruction. */
     virtual void destroy();
@@ -441,7 +451,7 @@ public:
      */
     bool has_payload() const
     {
-        if (unk8d_0)
+        if (single_payload)
         {
             return payload_buffers[0] != 0;
         }
@@ -474,7 +484,7 @@ public:
     u8 payload_set;
     u8 unk8b;
     u8 unk8c;
-    u8 unk8d_0 : 1;
+    u8 single_payload : 1;
     u8 unk8d_1 : 1;
     u8 unk8d_2 : 1;
     u8 unk8d_3 : 1;
@@ -490,22 +500,22 @@ struct LibEntryOutput
 {
     s32 count;
     LibVector4* vectors;
-    LibClass173490Entry* values;
+    LibVectorEntry* values;
     u32* uvs;
     u32* colors;
     u8 unk14[4];
     void* records[1];
 };
 
-/** Partial entry of a LibClass177A20 list, with vtable D_1779F0 in main data. */
-class LibClass1779F0 : public LibListSentinel
+/** Partial entry of a LibModelEntryList list, with vtable D_1779F0 in main data. */
+class LibModelEntry : public LibListSentinel
 {
 public:
     /** @brief Start unattached, with no data. */
-    LibClass1779F0();
+    LibModelEntry();
 
     /** @brief Leave the list, then free the data unless it's borrowed. */
-    virtual ~LibClass1779F0();
+    virtual ~LibModelEntry();
 
     /**
      * @brief Use data the entry doesn't own.
@@ -552,8 +562,8 @@ public:
     u8 data_is_borrowed;
     u8 listed;
     u8 unk0e;
-    u8 unk0f;
-    LibClass177A20* list;
+    u8 kind;
+    LibModelEntryList* list;
     void* data;
     u8 unk18;
     u8 unk19;
@@ -561,8 +571,8 @@ public:
     LibResourceBitset bits;
 };
 
-/** LibClass1779F0 entry of type 3, with vtable D_1734B0 in main data. */
-class LibClass1734B0 : public LibClass1779F0
+/** LibModelEntry entry of type 3, with vtable D_1734B0 in main data. */
+class LibClass1734B0 : public LibModelEntry
 {
 public:
     /** @brief Start unattached, with no data. */
@@ -649,8 +659,8 @@ public:
     u8 unk50;
 };
 
-/** Leading grid size of the data a LibClass174C20 borrows; the cell words follow at 0x20. */
-struct LibClass174C20Header
+/** Leading grid size of the data a LibWaterGrid borrows; the cell words follow at 0x20. */
+struct LibWaterGridHeader
 {
     s32 columns;
     s32 rows;
@@ -727,15 +737,18 @@ public:
 
 struct LibVector4;
 
-/** LibClass1734B0 entry of type 35 with per-cell word arrays, with vtable D_174C20 in main data. */
-class LibClass174C20 : public LibClass1734B0
+/**
+ * Water surface entry (type 35): a grid of heights and velocities that ripple out, with a mask and a normal per cell;
+ * vtable D_174C20 in main data.
+ */
+class LibWaterGrid : public LibClass1734B0
 {
 public:
     /** @brief Start with no arrays. */
-    LibClass174C20();
+    LibWaterGrid();
 
     /** @brief Free the cell arrays. */
-    virtual ~LibClass174C20();
+    virtual ~LibWaterGrid();
 
     /**
      * @brief Use borrowed data, allocate the cell arrays for its grid and clear them.
@@ -773,20 +786,20 @@ public:
      * @param y Receives the vertical fraction.
      * @return Nonzero when the position is on the grid.
      */
-    s32 func_00452390(const LibVector4* position, s32* cell, float* x, float* y);
+    s32 find_cell(const LibVector4* position, s32* cell, float* x, float* y);
 
-    LibClass174C20Header* header;
-    u32* unk34;
+    LibWaterGridHeader* header;
+    u32* records;
     u8* cursor;
     LibTransform* root;
-    float* unk40;
-    float* unk44;
-    u32* unk48;
-    LibClass173490Entry* unk4c;
+    float* heights;
+    float* velocities;
+    u32* mask;
+    LibVectorEntry* normals;
 };
 
-/** LibClass1779F0 entry with vtable D_00174C90 in main data that the textured entries 174C70/174CB0/174D10 extend. */
-class LibClass174C90 : public LibClass1779F0
+/** LibModelEntry entry with vtable D_00174C90 in main data that the textured entries 174C70/174CB0/174D10 extend. */
+class LibClass174C90 : public LibModelEntry
 {
 public:
     /** @brief Start unattached, with unk0e set. */
@@ -903,7 +916,7 @@ public:
     u8 owns_resource;
     u8 unk5a1;
     u8 unk5a2[2];
-    LibClass177A20 children;
+    LibModelEntryList children;
     LibResourceBuffer* resource;
     u32 unk638;
     u8 unk63c[4];
@@ -1197,7 +1210,7 @@ public:
      * @brief Test whether any part of the mesh blends with an ALPHA setting weighted by destination alpha.
      * @return Nonzero when one does.
      */
-    s32 func_004A2870();
+    s32 has_destination_alpha_blend();
 
     /**
      * @brief Virtual slot 0xF0: write the model's DMA chain: the microprogram, the texture and palette uploads its
@@ -1211,7 +1224,7 @@ public:
      * @brief Make the model's flagged parts draw textured triangle strips with three registers, blended and fogged as
      *        the model is.
      */
-    void func_0042AEC0();
+    void use_blended_strips();
 
     /**
      * @brief Find the model's render-data record for an index and report its image's two keys.
@@ -1224,7 +1237,7 @@ public:
     /**
      * @brief Make the model's flagged parts draw textured triangle strips with four registers.
      */
-    void func_0042B000();
+    void use_plain_strips();
 
     /**
      * @brief Bind a resident image object's texture to the model: claim a shared image slot or load the image and its
@@ -1267,7 +1280,7 @@ public:
      * @brief Refresh the model's packet header from its flags and the camera's TEST register.
      * @param camera Camera.
      */
-    void func_004A7AC0(const LibCamera* camera);
+    void refresh_packet_header(const LibCamera* camera);
 
     /**
      * @brief Fill the model's part table from its mesh.
@@ -1277,7 +1290,25 @@ public:
     /**
      * @brief Copy the mesh's parts into the model's part table.
      */
-    void func_004A7D50();
+    void reload_parts();
+
+    /** @brief Rebuild the packets over the next frames, recopy the texture upload headers and reload the parts. */
+    void invalidate()
+    {
+        if (rebuild_frames < 4)
+        {
+            rebuild_frames++;
+        }
+
+        override_rebuild = 1;
+
+        for (s32 i = 0; i < 0x20; i++)
+        {
+            texture_upload_state[i] = 0;
+        }
+
+        parts_dirty = 1;
+    }
 
     /**
      * @brief Extra quadwords to reserve in the model's draw packet; this model needs none.
@@ -1300,7 +1331,7 @@ public:
     LibTextureUpload* texture_uploads;
     void* unk720;
     void* parts;
-    u8 unk728[0x20];
+    u8 texture_upload_state[0x20];
     u8 unk748[0x20];
     void* unk768;
     void* unk76c;
@@ -1313,15 +1344,15 @@ public:
     u16 before_packet_size;
     u16 after_packet_size;
     u8* payload;
-    u8 unk790;
+    u8 shadow_count;
     u8 unk791;
     u8 draw_bucket_choice;
-    u8 unk793;
+    u8 rebuild_frames;
     u8 packet_set;
-    u8 unk795;
+    u8 override_rebuild;
     u8 unk796;
     u8 unk797_0 : 1;
-    u8 unk797_1 : 1;
+    u8 parts_dirty : 1;
     u8 unk797_2 : 1;
     u8 uses_payload_override : 1;
     u8 unk797_4 : 1;
@@ -1335,9 +1366,9 @@ public:
     u8 unk799[3];
     LibListReceiver render_channels;
     LibVector4 bounding_sphere;
-    float unk7c0;
-    float unk7c4;
-    u32 unk7c8[6];
+    float uv_scale_x;
+    float uv_scale_y;
+    float uv_offsets[6];
     LibShadowLightList shadow_lights;
     LibModel* source;
     u8 unk81c[4];
@@ -1359,17 +1390,17 @@ public:
 struct LibVector4;
 
 /**
- * LibModel of type 0x120 with three owned child objects and its own update list, with vtable D_173380 in main data.
- * What it draws isn't known yet.
+ * Shadow a model casts (type LIB_SHADOW_MODEL_TYPE): the caster's mesh flattened onto a shadow plane under each of its
+ * strongest lights, with three owned child objects and its own update list; vtable D_173380 in main data.
  */
-class LibClass173380 : public LibModel
+class LibShadowModel : public LibModel
 {
 public:
     /** @brief Construct the model with its default settings. */
-    LibClass173380();
+    LibShadowModel();
 
     /** @brief Destroy the child objects, then the model. */
-    virtual ~LibClass173380()
+    virtual ~LibShadowModel()
     {
         for (s32 i = 0; i < 3; i++)
         {
@@ -1389,7 +1420,7 @@ public:
 
     virtual void render();
 
-    /** @brief Use the draw bucket stored at unk83c. */
+    /** @brief Use the default draw bucket. */
     virtual void set_default_draw_bucket();
 
     /**
@@ -1400,7 +1431,7 @@ public:
     virtual s32 get_box_cull_center(void* output);
 
     /**
-     * @brief Return LibModel's bounding sphere with the radius scaled by unk848.
+     * @brief Return LibModel's bounding sphere with the radius scaled by sphere_radius_scale.
      * @return Bounding sphere (centre in xyz, radius in w).
      */
     virtual const LibVector4* get_bounding_sphere();
@@ -1428,16 +1459,16 @@ public:
      * @param source Model to copy.
      * @return Nonzero on success.
      */
-    virtual s32 build_from(LibUpdateList* links, LibClass173380* source);
+    virtual s32 build_from(LibUpdateList* links, LibShadowModel* source);
 
-    /** @brief Finish the packet, or mark the transfer done when unk838 is set. */
+    /** @brief Finish the packet, or for an LOD child just mark the transfer done. */
     virtual void func_slot4C();
 
     /**
-     * @brief Store unk820.
-     * @param value 16-byte aligned value to store.
+     * @brief Set the shadow plane.
+     * @param value 16-byte aligned plane (normal in xyz, offset in w).
      */
-    void func_0042ABE0(const LibVector4* value);
+    void set_shadow_plane(const LibVector4* value);
 
     /**
      * @brief Set the shadow model up for one of the caster's lights: the shadow plane (a plane under the caster when the
@@ -1447,7 +1478,7 @@ public:
      * @param context Packet building context.
      * @param weight Light weight.
      */
-    void func_0042C5C0(s32 index, const void* matrix, void* context, float weight);
+    void build_light_shadow(s32 index, const void* matrix, void* context, float weight);
 
     /**
      * @brief Build the shadow model's packet for one of the caster's lights: the light's shadow matrix times the model's
@@ -1456,30 +1487,30 @@ public:
      * @param matrix Camera.
      * @param context Packet building context; unused.
      */
-    void func_0042CC80(s32 index, const void* matrix, void* context);
+    void build_light_packet(s32 index, const void* matrix, void* context);
 
-    LibVector4 unk820;
-    LibModel* unk830;
-    u8 unk834;
-    u8 unk835;
-    u8 unk836;
-    u8 unk837;
-    u8 unk838;
+    LibVector4 shadow_plane;
+    LibModel* caster;
+    u8 plane_mode;
+    u8 max_lights;
+    u8 fades_with_weight;
+    u8 fades_with_distance;
+    u8 is_lod_child;
     u8 unk839;
     u8 unk83a;
-    s8 unk83b;
-    u8 unk83c;
-    u8 unk83d;
-    u8 unk83e;
+    s8 strongest_light;
+    u8 default_draw_bucket;
+    u8 shown_for_children;
+    u8 writes_shadow_alpha;
     u8 built_from_source;
-    float unk840;
-    float unk844;
-    float unk848;
-    float unk84c;
-    float unk850;
-    float unk854;
-    float unk858;
-    u32 unk85c;
+    float opacity;
+    float ground_offset;
+    float sphere_radius_scale;
+    float steep_light_limit;
+    float plane_distance;
+    float strength;
+    float distance_fade;
+    u32 color;
     u64* unk860[2];
     u64* unk868[2];
     u64* unk870[2];

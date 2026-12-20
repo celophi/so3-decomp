@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "types.h"
 #include "overlays/1067-00/menu_windows.h"
+#include "overlays/1067-00/menu_manager.h"
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/named_actor.h"
 #include "overlays/1067-00/field_save.h"
@@ -33,44 +34,7 @@
 #include "overlays/lib/character.h"
 #include "overlays/lib/marker.h"
 
-s32 setup_selection_grid(FieldSelectionWidget* selector, u8 columns, u8 rows, u8 snap, u16 value, u8 wrap, float x, float y,
-                             float x_step, float y_step);
-
-/** Menu manager prefix holding the running menu controller. */
-struct FieldMenuManager
-{
-    u8 unk00[0x14];
-    FieldMenuController* controller;
-    u8 unk18[2];
-    u16 argument;
-    u8 unk1c[0xE];
-    s16 selected_command;
-    u8 unk2c[0x34];
-    u8 ready;
-    u8 unk61;
-    u8 selected_character;
-    u8 unk63[0x25];
-    u8 can_save;
-};
-
-/** Field session state with the queued character refresh flag. */
-struct FieldWindowSession
-{
-    u8 unk00[0x6E];
-    u8 refresh_characters;
-};
-
-/** Field runtime prefix containing the menu manager. */
-struct FieldWindowRuntime
-{
-    u8 unk00[0xC];
-    FieldWindowSession* session;
-    FieldMenuManager* menu_manager;
-    u8 unk14[0xC];
-    FieldBufferSlots* buffers;
-};
-
-extern FieldWindowRuntime* D_001B643C;
+extern FieldMenuRuntime* g_menu_runtime;
 
 static const float MENU_ALPHA_FULL = 128.0f;
 static const float MENU_ALPHA_DIM = 64.0f;
@@ -264,309 +228,319 @@ static inline FieldAlignedResource* aligned_resource(void* buffer)
 }
 
 /**
- * @brief Store the window control byte.
- * @param value Value to store.
+ * @brief Lock or unlock the window's input.
+ * @param value Nonzero to lock.
  */
-void FieldMenuWindow::func_slot24(u8 value)
+void FieldMenuWindow::set_input_locked(u8 value)
 {
     input_locked = value;
 }
 
 /**
- * @brief Read the window control byte.
- * @return Stored value.
+ * @brief Return whether the window's input is locked.
+ * @return Nonzero while locked (a menu switch is pending).
  */
-u8 FieldMenuWindow::func_slot28()
+u8 FieldMenuWindow::is_input_locked()
 {
     return input_locked;
 }
 
 /**
- * @brief Store the byte state code.
- * @param value Value to store.
+ * @brief Store the menu to switch to.
+ * @param value FieldMenuId, or zero for none.
  */
-void FieldMenuWindow::func_slot2c(u8 value)
+void FieldMenuWindow::set_next_menu(u8 value)
 {
     next_menu = value;
 }
 
 /**
- * @brief Store the halfword state flags.
- * @param value Value to store.
+ * @brief Store the argument for the next menu.
+ * @param value Menu argument.
  */
-void FieldMenuWindow::func_slot34(u16 value)
+void FieldMenuWindow::set_menu_argument(u16 value)
 {
     menu_argument = value;
 }
 
 /**
- * @brief Store the alternate window pointer.
- * @param associated Value to store.
+ * @brief Store the next window.
+ * @param window Next window.
  */
-void FieldMenuWindow::func_slot48(void* associated)
+void FieldMenuWindow::set_next_window(void* window)
 {
-    next_window = associated;
+    next_window = window;
 }
 
 /**
- * @brief Return the alternate window pointer.
- * @return Stored value.
+ * @brief Return the next window.
+ * @return Next window, or null.
  */
-void* FieldMenuWindow::func_slot4c()
+void* FieldMenuWindow::get_next_window()
 {
     return next_window;
 }
 
 /**
- * @brief Store the resource source word.
- * @param value Value to store.
+ * @brief Store the resource slot the window's widgets are created from.
+ * @param value Resource slot.
  */
-void FieldMenuWindow::func_slot50(u32 value)
+void FieldMenuWindow::set_resource_slot(u32 value)
 {
     resource_slot = value;
 }
 
 /**
- * @brief Return the resource source word.
- * @return Stored value.
+ * @brief Return the resource slot the window's widgets are created from.
+ * @return Resource slot.
  */
-u32 FieldMenuWindow::func_slot54()
+u32 FieldMenuWindow::get_resource_slot()
 {
     return resource_slot;
 }
 
 /**
- * @brief Return the nested display container.
- * @return Stored value.
+ * @brief Return the window's container.
+ * @return Container holding the window's widgets.
  */
-LibContainer* FieldMenuWindow::func_slot58()
+LibContainer* FieldMenuWindow::get_container()
 {
     return window_container;
 }
 
 /**
- * @brief Perform the default message hook.
- * @param text_key Message key; unused by the base hook.
+ * @brief Show a help line; the base window does nothing.
+ * @param text_key Message key or relative index.
  */
-void FieldMenuWindow::func_slot60(s32 text_key)
+void FieldMenuWindow::show_help(s32 text_key)
 {
 }
 
-/** @brief Perform the default window hook at slot 0x64. */
-void FieldMenuWindow::func_slot64()
+/** @brief React to a child window handing the input back; the base window does nothing. */
+void FieldMenuWindow::on_focus_returned()
 {
 }
 
-/** @brief Perform the default window hook at slot 0x68. */
-void FieldMenuWindow::func_slot68()
+/** @brief Handle up on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_up_repeat()
 {
 }
 
-/** @brief Perform the default window hook at slot 0x6C. */
-void FieldMenuWindow::func_slot6c()
+/** @brief Handle down on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_down_repeat()
 {
 }
 
-/** @brief Perform the default window hook at slot 0x70. */
-void FieldMenuWindow::func_slot70()
+/** @brief Handle left on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_left_repeat()
 {
 }
 
-/** @brief Perform the default window hook at slot 0x74. */
-void FieldMenuWindow::func_slot74()
+/** @brief Handle right on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_right_repeat()
 {
 }
 
-/** @brief Perform the default no-op hook at vtable slot 0x78. */
-void FieldMenuWindow::func_slot78()
+/** @brief Handle the configured confirm button while it is held; the base window ignores it. */
+void FieldMenuWindow::on_confirm_held()
 {
 }
 
-/** @brief Perform the default no-op hook at vtable slot 0x7C. */
-void FieldMenuWindow::func_slot7c()
+/** @brief Handle the configured cancel button while it is held; the base window ignores it. */
+void FieldMenuWindow::on_cancel_held()
 {
 }
 
-/** @brief Perform the default no-op hook at vtable slot 0x80. */
-void FieldMenuWindow::func_slot80()
+/** @brief Handle the button bound to triangle by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_triangle_held()
 {
 }
 
-/** @brief Perform the default no-op hook at vtable slot 0x84. */
-void FieldMenuWindow::func_slot84()
+/** @brief Handle the button bound to square by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_square_held()
 {
 }
 
-/** @brief Perform the default no-op hook at vtable slot 0x88. */
-void FieldMenuWindow::func_slot88()
+/** @brief Handle the button bound to L1 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_l1_held()
 {
 }
 
-/** @brief Perform the default no-op hook at vtable slot 0x8C. */
-void FieldMenuWindow::func_slot8c()
+/** @brief Handle the button bound to R1 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_r1_held()
 {
 }
 
-/** @brief Perform the default no-op hook at vtable slot 0x90. */
-void FieldMenuWindow::func_slot90()
+/** @brief Handle the button bound to L2 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_l2_held()
 {
 }
 
-/** @brief Perform the default no-op hook at vtable slot 0x94. */
-void FieldMenuWindow::func_slot94()
+/** @brief Handle the button bound to R2 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_r2_held()
 {
 }
 
-/** @brief Perform the default no-op hook at vtable slot 0x98. */
-void FieldMenuWindow::func_slot98()
+/** @brief Handle Start while it is held; the base window ignores it. */
+void FieldMenuWindow::on_start_held()
 {
 }
 
-/** @brief Perform the default no-op hook at vtable slot 0x9C. */
-void FieldMenuWindow::func_slot9c()
+/** @brief Handle Select while it is held; the base window ignores it. */
+void FieldMenuWindow::on_select_held()
 {
 }
 
-/** @brief Perform the default window hook at slot 0xA0. */
-void FieldMenuWindow::func_slota0()
+/** @brief Handle a single up press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_up()
 {
 }
 
-/** @brief Perform the default window hook at slot 0xA4. */
-void FieldMenuWindow::func_slota4()
+/** @brief Handle a single down press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_down()
 {
 }
 
-/** @brief Perform the default window hook at slot 0xA8. */
-void FieldMenuWindow::func_slota8()
+/** @brief Handle a single left press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_left()
 {
 }
 
-/** @brief Perform the default window hook at slot 0xAC. */
-void FieldMenuWindow::func_slotac()
+/** @brief Handle a single right press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_right()
 {
 }
 
 /**
- * @brief Return the default result for the window hook at slot 0xB8.
- * @return Zero.
+ * @brief Handle a press of the button bound to triangle by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldMenuWindow::func_slotb8()
+u8 FieldMenuWindow::on_triangle()
 {
     return 0;
 }
 
 /**
- * @brief Return the default result for the window hook at slot 0xBC.
- * @return Zero.
+ * @brief Handle a press of the button bound to square by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldMenuWindow::func_slotbc()
+u8 FieldMenuWindow::on_square()
 {
     return 0;
 }
 
 /**
- * @brief Return the default result for the window hook at slot 0xC0.
- * @return Zero.
+ * @brief Handle a press of the button bound to L1 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldMenuWindow::func_slotc0()
+s32 FieldMenuWindow::on_l1()
 {
     return 0;
 }
 
 /**
- * @brief Return the default result for the window hook at slot 0xC4.
- * @return Zero.
+ * @brief Handle a press of the button bound to R1 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldMenuWindow::func_slotc4()
+s32 FieldMenuWindow::on_r1()
 {
     return 0;
 }
 
 /**
- * @brief Return the default result for the window hook at slot 0xC8.
- * @return Zero.
+ * @brief Handle a press of the button bound to L2 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldMenuWindow::func_slotc8()
+s32 FieldMenuWindow::on_l2()
 {
     return 0;
 }
 
 /**
- * @brief Return the default result for the window hook at slot 0xCC.
- * @return Zero.
+ * @brief Handle a press of the button bound to R2 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldMenuWindow::func_slotcc()
+s32 FieldMenuWindow::on_r2()
 {
     return 0;
 }
 
 /**
- * @brief Return the default result for the window hook at slot 0xD0.
- * @return Zero.
+ * @brief Handle the button bound to L1 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldMenuWindow::func_slotd0()
+s32 FieldMenuWindow::on_l1_repeat()
 {
     return 0;
 }
 
 /**
- * @brief Return the default result for the window hook at slot 0xD4.
- * @return Zero.
+ * @brief Handle the button bound to R1 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldMenuWindow::func_slotd4()
+s32 FieldMenuWindow::on_r1_repeat()
 {
     return 0;
 }
 
 /**
- * @brief Return the default result for the window hook at slot 0xD8.
- * @return Zero.
+ * @brief Handle the button bound to L2 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldMenuWindow::func_slotd8()
+s32 FieldMenuWindow::on_l2_repeat()
 {
     return 0;
 }
 
 /**
- * @brief Return the default result for the window hook at slot 0xDC.
- * @return Zero.
+ * @brief Handle the button bound to R2 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldMenuWindow::func_slotdc()
+s32 FieldMenuWindow::on_r2_repeat()
 {
     return 0;
 }
 
-/** @brief Perform the default window hook at slot 0xE0. */
-void FieldMenuWindow::func_slote0()
+/** @brief Handle a press of Start; the base window ignores it. */
+void FieldMenuWindow::on_start()
 {
 }
 
-/** @brief Perform the default window hook at slot 0xE4. */
-void FieldMenuWindow::func_slote4()
+/** @brief Handle a press of Select; the base window ignores it. */
+void FieldMenuWindow::on_select()
 {
 }
 
 /**
- * @brief Read the auxiliary control byte.
- * @return Stored value.
+ * @brief Report whether single direction presses go to the on_up to on_right handlers.
+ * @return Nonzero when they do.
  */
-u8 FieldMenuWindow::func_slote8()
+u8 FieldMenuWindow::uses_direction_presses()
 {
     return direction_presses;
 }
 
 /**
- * @brief Store the auxiliary control byte.
- * @param value Value to store.
+ * @brief Choose whether single direction presses go to the on_up to on_right handlers.
+ * @param value Nonzero to send them there.
  */
-void FieldMenuWindow::func_slotec(u8 value)
+void FieldMenuWindow::set_direction_presses(u8 value)
 {
     direction_presses = value;
 }
 
-/** @brief Perform the default window hook at slot 0xF0. */
-void FieldMenuWindow::func_slotf0()
+/** @brief Unused hook; no window overrides or calls it. */
+void FieldMenuWindow::reserved_slot()
 {
 }
 
@@ -589,37 +563,37 @@ public:
      * @brief Restore the parent window and hide this window.
      * @return One.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Restore the parent window and hide this window.
      * @return Two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the panel and its text.
      * @param slot Resource slot for the text.
      * @return One after creating the displays, or zero when the panel allocation fails.
      */
-    virtual s32 func_slotf4(u32 slot);
+    virtual s32 create_widgets(u32 slot);
 };
 
 /**
  * @brief Restore the parent window and hide this window.
  * @return Two.
  */
-u8 FieldCommunicatorNoticeWindow::func_slotb4()
+u8 FieldCommunicatorNoticeWindow::on_cancel()
 {
-    FieldMenuWindow* parent = static_cast<FieldMenuWindow*>(func_slot44());
+    FieldMenuWindow* parent = static_cast<FieldMenuWindow*>(get_parent_window());
 
     if (parent != 0)
     {
-        parent->func_slot64();
-        D_001B643C->menu_manager->controller->set_focus_window(parent);
+        parent->on_focus_returned();
+        g_menu_runtime->manager->controller->set_focus_window(parent);
     }
 
-    func_slot18(0, WINDOW_LIST_ALL);
+    set_lists_visible(0, WINDOW_LIST_ALL);
     return 2;
 }
 
@@ -627,17 +601,17 @@ u8 FieldCommunicatorNoticeWindow::func_slotb4()
  * @brief Restore the parent window and hide this window.
  * @return One.
  */
-u8 FieldCommunicatorNoticeWindow::func_slotb0()
+u8 FieldCommunicatorNoticeWindow::on_confirm()
 {
-    FieldMenuWindow* parent = static_cast<FieldMenuWindow*>(func_slot44());
+    FieldMenuWindow* parent = static_cast<FieldMenuWindow*>(get_parent_window());
 
     if (parent != 0)
     {
-        parent->func_slot64();
-        D_001B643C->menu_manager->controller->set_focus_window(parent);
+        parent->on_focus_returned();
+        g_menu_runtime->manager->controller->set_focus_window(parent);
     }
 
-    func_slot18(0, WINDOW_LIST_ALL);
+    set_lists_visible(0, WINDOW_LIST_ALL);
     return 1;
 }
 
@@ -646,9 +620,9 @@ u8 FieldCommunicatorNoticeWindow::func_slotb0()
  * @param slot Resource slot for the text.
  * @return One after creating the displays, or zero when the panel allocation fails.
  */
-s32 FieldCommunicatorNoticeWindow::func_slotf4(u32 slot)
+s32 FieldCommunicatorNoticeWindow::create_widgets(u32 slot)
 {
-    FieldMenuWindow::func_slot10(slot, 80.0f, 200.0f, 6);
+    FieldMenuWindow::create_container(slot, 80.0f, 200.0f, 6);
     LibPanel* panel = new (0) LibPanel;
 
     if (!panel)
@@ -679,12 +653,12 @@ void FieldAttachedMessageWindow::destroy()
 }
 
 /** @brief Play the menu sound and notify the attached window when the text ends. */
-void FieldAttachedMessageWindow::func_00461970()
+void FieldAttachedMessageWindow::on_text_end()
 {
     if (window != 0)
     {
-        field_play_menu_sound(D_001B643C->menu_manager, 1);
-        window->func_slotb4();
+        field_play_menu_sound(g_menu_runtime->manager, 1);
+        window->on_cancel();
     }
 }
 
@@ -728,32 +702,32 @@ public:
         marker = 0;
         count = 0;
         controller = owner;
-        entry = 0;
+        runtime_values = 0;
     }
 
     /** @brief Destroy the window. */
     virtual ~FieldDictionaryCategoryWindow();
 
     /** @brief Step the category selector back. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** @brief Step the category selector forward. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Close the window and hand focus back to its parent.
      * @return Always 2.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the category panel, its rows, the selector and the marker.
      * @param slot Resource slot for the text.
      * @return One when the resident entry is present, or zero otherwise.
      */
-    virtual s32 func_slotf4(u32 slot);
+    virtual s32 create_widgets(u32 slot);
 
     /**
      * @brief Step the category selector and refill the list window for the new category.
@@ -768,11 +742,11 @@ public:
      */
     u16 collect_terms(u16 category);
 
-    FieldSelectionIndexView* selector;
-    FieldTextUnderlineView* marker;
+    FieldSelectionWidget* selector;
+    FieldTextUnderline* marker;
     u16 count;
     u8 unkb2[2];
-    void* entry;
+    FieldRuntimeValues* runtime_values;
     FieldMainMenu* controller;
 };
 
@@ -792,7 +766,7 @@ static inline void highlight_category(FieldDictionaryCategoryWindow* window, u16
             if (i == selected)
             {
                 text->set_tint(MENU_TINT_HIGHLIGHT);
-                set_underline_target(window->marker, reinterpret_cast<FieldTextBoundsView*>(text));
+                window->marker->set_underline_target(text);
             }
             else
             {
@@ -808,10 +782,10 @@ static inline void highlight_category(FieldDictionaryCategoryWindow* window, u16
  */
 static inline void fill_list(FieldDictionaryCategoryWindow* window)
 {
-    u16 category = get_selection(window->selector);
+    u16 category = window->selector->get_selection();
     memset_guess(window->controller->term_codes, 0, sizeof(window->controller->term_codes));
     u16 count = window->collect_terms(category);
-    FieldDictionaryListWindow* list = static_cast<FieldDictionaryListWindow*>(window->func_slot4c());
+    FieldDictionaryListWindow* list = static_cast<FieldDictionaryListWindow*>(window->get_next_window());
 
     if (list != 0)
     {
@@ -850,27 +824,27 @@ public:
         y = 0.0f;
         message = 0;
         term_code = 0;
-        entry = 0;
+        runtime_values = 0;
     }
 
     /** @brief Destroy the window. */
     virtual ~FieldDictionaryTermWindow();
 
     /** @brief Check whether this window is the controller's current one; nothing else is done. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Close the details and give the input back to the list window.
      * @return Always 2.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the detail panels and the name and description text.
      * @param slot Resource slot for the text.
      * @return One after creating the displays, or zero when the resident entry is missing.
      */
-    virtual s32 func_slotf4(u32 slot);
+    virtual s32 create_widgets(u32 slot);
 
     /** @brief Unlock the terms linked to the one being shown and add them to New Terms, then clear the shown code. */
     void unlock_linked_terms();
@@ -891,7 +865,7 @@ public:
     float y;
     u16 term_code;
     u8 unkc6[2];
-    void* entry;
+    FieldRuntimeValues* runtime_values;
 };
 
 extern u16 g_linked_terms[];
@@ -901,7 +875,7 @@ extern u16 g_linked_terms[];
  * @param section Resident entry 4.
  * @param key Key to add.
  */
-static inline void add_new_term(FieldNameSection* section, s32 key)
+static inline void add_new_term(FieldRuntimeValues* section, s32 key)
 {
     for (s32 i = 0; i < NEW_TERM_SLOTS; i++)
     {
@@ -995,7 +969,7 @@ void FieldDictionaryTermWindow::unlock_linked_terms()
                     break;
                 }
 
-                FieldRuntimeValues* values = static_cast<FieldRuntimeValues*>(entry);
+                FieldRuntimeValues* values = runtime_values;
 
                 if (values)
                 {
@@ -1006,7 +980,7 @@ void FieldDictionaryTermWindow::unlock_linked_terms()
                     {
                         s32 mask = 1 << shift;
                         set_code_flags(code_flag_byte(values, linked), mask);
-                        add_new_term(static_cast<FieldNameSection*>(entry), (s16)linked);
+                        add_new_term(runtime_values, (s16)linked);
                     }
                 }
 
@@ -1032,9 +1006,9 @@ void FieldDictionaryTermWindow::unlock_linked_terms()
 }
 
 /** @brief Check whether this window is the controller's current one; nothing else is done. */
-void FieldDictionaryTermWindow::func_slot5c()
+void FieldDictionaryTermWindow::update()
 {
-    if (D_001B643C->menu_manager->controller->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
@@ -1046,15 +1020,15 @@ void FieldDictionaryTermWindow::func_slot5c()
  */
 void FieldDictionaryTermWindow::show_details(u32 visible)
 {
-    func_slot20(visible);
+    set_visible(visible);
 
     if (visible)
     {
         term_code = controller->term_codes[term_index];
-        lib_text_set_resource(name, func_slot54(), term_code + DICTIONARY_TEXT_TITLE, 0);
-        lib_text_set_resource(description, func_slot54(), term_code + DICTIONARY_TEXT_DESCRIPTION, 0);
+        lib_text_set_resource(name, get_resource_slot(), term_code + DICTIONARY_TEXT_TITLE, 0);
+        lib_text_set_resource(description, get_resource_slot(), term_code + DICTIONARY_TEXT_DESCRIPTION, 0);
         message = new (0) FieldAttachedMessageWindow(this);
-        func_461FA0(message, func_slot54(), 28.0f, 132.0f, 584.0f, 324.0f, term_code + DICTIONARY_TEXT_EXPLANATION, 0x10000, false);
+        func_461FA0(message, get_resource_slot(), 28.0f, 132.0f, 584.0f, 324.0f, term_code + DICTIONARY_TEXT_EXPLANATION, 0x10000, false);
         LibMessageWindowText& text = message->text;
         text.unk524 = text.unk52c = 0.0f;
         lib_queue_display_object(g_field_runtime, message);
@@ -1065,10 +1039,10 @@ void FieldDictionaryTermWindow::show_details(u32 visible)
         message->destroy();
         message = 0;
         unlock_linked_terms();
-        FieldDictionaryListWindow* list = static_cast<FieldDictionaryListWindow*>(func_slot44());
-        fill_list(static_cast<FieldDictionaryCategoryWindow*>(list->func_slot44()));
-        list->func_slot108(list->FieldMenuListNavigator::list_category);
-        list->func_slot10c(1, 1);
+        FieldDictionaryListWindow* list = static_cast<FieldDictionaryListWindow*>(get_parent_window());
+        fill_list(static_cast<FieldDictionaryCategoryWindow*>(list->get_parent_window()));
+        list->show_category(list->FieldMenuListNavigator::list_category);
+        list->set_list_visible(1, 1);
     }
 }
 
@@ -1076,26 +1050,26 @@ void FieldDictionaryTermWindow::show_details(u32 visible)
  * @brief Close the details and give the input back to the list window.
  * @return Always 2.
  */
-u8 FieldDictionaryTermWindow::func_slotb4()
+u8 FieldDictionaryTermWindow::on_cancel()
 {
     show_details(0);
-    FieldDictionaryListWindow* list = static_cast<FieldDictionaryListWindow*>(func_slot44());
-    list->func_slot10c(1, 1);
-    fill_list(static_cast<FieldDictionaryCategoryWindow*>(list->func_slot44()));
-    list->func_slot108(list->FieldMenuListNavigator::list_category);
-    list->func_slot110(1);
-    list->func_slot10c(1, 1);
-    D_001B643C->menu_manager->controller->set_focus_window(list);
+    FieldDictionaryListWindow* list = static_cast<FieldDictionaryListWindow*>(get_parent_window());
+    list->set_list_visible(1, 1);
+    fill_list(static_cast<FieldDictionaryCategoryWindow*>(list->get_parent_window()));
+    list->show_category(list->FieldMenuListNavigator::list_category);
+    list->set_input_active(1);
+    list->set_list_visible(1, 1);
+    g_menu_runtime->manager->controller->set_focus_window(list);
     return 2;
 }
 
 /**
- * @brief Store the byte at offset 0x12C.
- * @param value Byte to store.
+ * @brief Turn the list's input handling on or off.
+ * @param value Nonzero to take input.
  */
-void FieldObject15AD40::func_00265490(u8 value)
+void FieldMenuListWindow::set_input_active(u8 value)
 {
-    unk12C = value;
+    input_active = value;
 }
 
 /**
@@ -1103,18 +1077,18 @@ void FieldObject15AD40::func_00265490(u8 value)
  * @param slot Resource slot for the text.
  * @return One after creating the displays, or zero when the resident entry is missing.
  */
-s32 FieldDictionaryTermWindow::func_slotf4(u32 slot)
+s32 FieldDictionaryTermWindow::create_widgets(u32 slot)
 {
-    entry = reinterpret_cast<void*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    runtime_values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
 
-    if (entry == 0)
+    if (runtime_values == 0)
     {
         return 0;
     }
 
     x = 28.0f;
     y = 82.0f;
-    FieldMenuWindow::func_slot10(slot, x, y, 6);
+    FieldMenuWindow::create_container(slot, x, y, 6);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 584.0f, 374.0f, 128.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, panel);
@@ -1157,12 +1131,12 @@ void FieldDictionaryListWindow::set_scroll_position(float start)
     do
     {
         LibWidget* row_widget = row_texts[row];
-        row_widget->unk18.unk00 = name_x;
-        row_widget->unk18.unk04 = y;
+        row_widget->rect.x = name_x;
+        row_widget->rect.y = y;
         row_widget->needs_redraw = 1;
         row_widget = descriptions[row];
-        row_widget->unk18.unk00 = 32.0f;
-        row_widget->unk18.unk04 = y;
+        row_widget->rect.x = 32.0f;
+        row_widget->rect.y = y;
         row_widget->needs_redraw = 1;
         y += 28.0f;
         row++;
@@ -1191,8 +1165,8 @@ void FieldDictionaryListWindow::refresh_rows(s32 start)
             break;
         }
 
-        lib_text_set_resource(static_cast<LibTextWidget*>(row_texts[i]), func_slot54(), code + DICTIONARY_TEXT_NAME, 0);
-        lib_text_set_resource(descriptions[i], func_slot54(), code + DICTIONARY_TEXT_DESCRIPTION, 0);
+        lib_text_set_resource(static_cast<LibTextWidget*>(row_texts[i]), get_resource_slot(), code + DICTIONARY_TEXT_NAME, 0);
+        lib_text_set_resource(descriptions[i], get_resource_slot(), code + DICTIONARY_TEXT_DESCRIPTION, 0);
         static_cast<LibTextWidget*>(row_texts[i])->set_tint(MENU_TINT_NORMAL);
         descriptions[i]->set_tint(MENU_TINT_NORMAL);
         s32 bit = term_read_bit(static_cast<u16>(code));
@@ -1201,7 +1175,7 @@ void FieldDictionaryListWindow::refresh_rows(s32 start)
         {
             s32 word = bit / 32 + DICTIONARY_READ_FIRST_VARIABLE;
 
-            if (word >= DICTIONARY_READ_FIRST_VARIABLE && word < DICTIONARY_READ_END_VARIABLE && !(runtime_values->global_variables[word] & (1 << (bit % 32))))
+            if (word >= DICTIONARY_READ_FIRST_VARIABLE && word < DICTIONARY_READ_END_VARIABLE && !(runtime_values->variables[word] & (1 << (bit % 32))))
             {
                 static_cast<LibTextWidget*>(row_texts[i])->set_tint(MENU_TINT_GREEN);
                 descriptions[i]->set_tint(MENU_TINT_GREEN);
@@ -1218,7 +1192,7 @@ void FieldDictionaryListWindow::refresh_rows(s32 start)
  *        selected row back inside the list before applying them.
  * @param category Category to show.
  */
-void FieldDictionaryListWindow::func_slot108(u8 category)
+void FieldDictionaryListWindow::show_category(u8 category)
 {
     row_count = 0;
 
@@ -1275,16 +1249,16 @@ void FieldDictionaryListWindow::func_slot108(u8 category)
  * @brief Hide the list, remember the category's scroll and selection, and give the input back to the categories.
  * @return Always 2.
  */
-u8 FieldDictionaryListWindow::func_slotb4()
+u8 FieldDictionaryListWindow::on_cancel()
 {
-    func_slot10c(0, 0);
+    set_list_visible(0, 0);
     saved_start[FieldMenuListNavigator::list_category] = FieldMenuListNavigator::top_row;
     saved_selected[FieldMenuListNavigator::list_category] = FieldMenuListNavigator::cursor_cell;
-    FieldDictionaryCategoryWindow* parent = static_cast<FieldDictionaryCategoryWindow*>(func_slot44());
-    parent->func_slot20(1);
-    highlight_category(parent, get_selection(parent->selector));
+    FieldDictionaryCategoryWindow* parent = static_cast<FieldDictionaryCategoryWindow*>(get_parent_window());
+    parent->set_visible(1);
+    highlight_category(parent, parent->selector->get_selection());
 
-    D_001B643C->menu_manager->controller->set_focus_window(parent);
+    g_menu_runtime->manager->controller->set_focus_window(parent);
     return 2;
 }
 
@@ -1293,7 +1267,7 @@ u8 FieldDictionaryListWindow::func_slotb4()
  * @param section Resident entry 4.
  * @param key Key to remove.
  */
-static inline void remove_new_term(FieldNameSection* section, s16 key)
+static inline void remove_new_term(FieldRuntimeValues* section, s16 key)
 {
     for (s32 i = 0; i < NEW_TERM_SLOTS; i++)
     {
@@ -1326,24 +1300,24 @@ static inline u16 controller_code(FieldMainMenu* controller, u16 index)
  * @brief Open the selected term, drop it from New Terms and mark it read.
  * @return Three when the list is empty, otherwise one.
  */
-u8 FieldDictionaryListWindow::func_slotb0()
+u8 FieldDictionaryListWindow::on_confirm()
 {
     if (!FieldMenuListNavigator::list_entry_count)
     {
         return 3;
     }
 
-    func_slot110(0);
-    FieldDictionaryTermWindow* details = static_cast<FieldDictionaryTermWindow*>(func_slot4c());
+    set_input_active(0);
+    FieldDictionaryTermWindow* details = static_cast<FieldDictionaryTermWindow*>(get_next_window());
     u16 index = FieldMenuListNavigator::selected_index;
     details->term_index = index;
     details->show_details(1);
-    D_001B643C->menu_manager->controller->set_focus_window(details);
+    g_menu_runtime->manager->controller->set_focus_window(details);
     u16* keys = 0;
 
     if (runtime_values)
     {
-        keys = reinterpret_cast<u16*>(reinterpret_cast<FieldNameSection*>(runtime_values)->new_terms);
+        keys = reinterpret_cast<u16*>(reinterpret_cast<FieldRuntimeValues*>(runtime_values)->new_terms);
     }
 
     saved_start[FieldMenuListNavigator::list_category] = FieldMenuListNavigator::top_row;
@@ -1356,7 +1330,7 @@ u8 FieldDictionaryListWindow::func_slotb0()
     {
         if (runtime_values && keys && *key == code)
         {
-            remove_new_term(reinterpret_cast<FieldNameSection*>(runtime_values), code);
+            remove_new_term(reinterpret_cast<FieldRuntimeValues*>(runtime_values), code);
         }
     }
 
@@ -1369,9 +1343,9 @@ u8 FieldDictionaryListWindow::func_slotb0()
         if (word >= DICTIONARY_READ_FIRST_VARIABLE && word < DICTIONARY_READ_END_VARIABLE)
         {
             FieldRuntimeValues* values = runtime_values;
-            u32 value = values->global_variables[word];
+            u32 value = values->variables[word];
             value |= 1 << (bit % 32);
-            values->global_variables[word] = value;
+            values->variables[word] = value;
         }
     }
 
@@ -1379,14 +1353,14 @@ u8 FieldDictionaryListWindow::func_slotb0()
 }
 
 /** @brief While this is the focused window, run the list update and keep the selection marker on the selected row. */
-void FieldDictionaryListWindow::func_slot5c()
+void FieldDictionaryListWindow::update()
 {
-    if (D_001B643C->menu_manager->controller->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
 
-    FieldMenuListWindow::func_slot5c();
+    FieldMenuListWindow::update();
     LibWidget* row = row_texts[FieldMenuListNavigator::cursor_cell];
 
     if (row == 0)
@@ -1409,7 +1383,7 @@ void FieldDictionaryListWindow::func_slot5c()
  * @param value Nonzero to show them.
  * @param alternate Nonzero for a full-brightness cursor, zero for a dimmed one.
  */
-void FieldDictionaryListWindow::func_slot10c(u32 value, u32 alternate)
+void FieldDictionaryListWindow::set_list_visible(u32 value, u32 alternate)
 {
     if (panel != 0)
     {
@@ -1433,12 +1407,12 @@ void FieldDictionaryListWindow::func_slot10c(u32 value, u32 alternate)
     {
         if (selection_marker != 0)
         {
-            selection_marker->unk3d = 1;
+            selection_marker->enabled = 1;
         }
     }
     else if (selection_marker != 0)
     {
-        selection_marker->unk3d = 0;
+        selection_marker->enabled = 0;
     }
 
     if (FieldMenuListNavigator::list_cursor != 0)
@@ -1447,13 +1421,13 @@ void FieldDictionaryListWindow::func_slot10c(u32 value, u32 alternate)
 
         if (alternate != 0)
         {
-            LibClass175030* cursor = static_cast<LibClass175030*>(FieldMenuListNavigator::list_cursor);
+            LibMovingWidget* cursor = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
             cursor->LibMovementState::alpha = MENU_ALPHA_FULL;
             cursor->needs_redraw = 1;
         }
         else
         {
-            LibClass175030* cursor = static_cast<LibClass175030*>(FieldMenuListNavigator::list_cursor);
+            LibMovingWidget* cursor = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
             cursor->LibMovementState::alpha = MENU_ALPHA_DIM;
             cursor->needs_redraw = 1;
         }
@@ -1481,7 +1455,7 @@ static inline float shifted_position(float origin, float offset)
  * @param associated Resource slot for the text.
  * @return One after creating the widgets, or zero when the resident entry is missing.
  */
-s32 FieldDictionaryListWindow::func_slot104(u32 associated)
+s32 FieldDictionaryListWindow::create_list_widgets(u32 associated)
 {
     runtime_values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
 
@@ -1491,7 +1465,7 @@ s32 FieldDictionaryListWindow::func_slot104(u32 associated)
     }
 
     name_x = 16.0f;
-    FieldMenuWindow::func_slot10(associated, 184.0f, 72.0f, 7);
+    FieldMenuWindow::create_container(associated, 184.0f, 72.0f, 7);
     panel = new (0) LibPanel;
 
     if (panel)
@@ -1501,8 +1475,8 @@ s32 FieldDictionaryListWindow::func_slot104(u32 associated)
         lib_container_attach_widget(FieldMenuWindow::window_container, panel);
     }
 
-    ItemCreationClass1746A0* scissor = new (0) ItemCreationClass1746A0;
-    ItemCreationClass1746A0* frame = new (0) ItemCreationClass1746A0;
+    LibScissorWidget* scissor = new (0) LibScissorWidget;
+    LibScissorWidget* frame = new (0) LibScissorWidget;
     lib_scissor_init_rectangle(scissor, 14.0f, 10.0f, 410.0f, 368.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, scissor);
 
@@ -1534,8 +1508,8 @@ s32 FieldDictionaryListWindow::func_slot104(u32 associated)
     lib_container_attach_widget(FieldMenuWindow::window_container, frame);
     FieldMenuListState::cursor_origin_x = name_x;
     FieldMenuListState::cursor_origin_y = 28.0f;
-    FieldMenuListState::list_cursor = new (0) ItemCreationClass175030;
-    lib_moving_widget_init_position(static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor), name_x, 28.0f);
+    FieldMenuListState::list_cursor = new (0) LibMovingWidget;
+    lib_moving_widget_init_position(static_cast<LibMovingWidget*>(FieldMenuListState::list_cursor), name_x, 28.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListState::list_cursor);
     FieldMenuListState::list_cursor->visible = 0;
     FieldMenuListState::scroll_indicator = new (0) LibListIndicator;
@@ -1546,7 +1520,7 @@ s32 FieldDictionaryListWindow::func_slot104(u32 associated)
     enabled_directions = 3;
     input_active = 0;
     refresh_pending = 0;
-    func_slot10c(0, 0);
+    set_list_visible(0, 0);
     return 1;
 }
 
@@ -1596,14 +1570,14 @@ void FieldDictionaryCategoryWindow::step_category(u16 direction)
         return;
     }
 
-    if (reinterpret_cast<FieldSelectionWidget*>(selector)->move_selection(direction) == 1)
+    if (selector->move_selection(direction) == 1)
     {
         return;
     }
 
-    u16 selected = get_selection(selector);
+    u16 selected = selector->get_selection();
     highlight_category(this, selected);
-    FieldDictionaryListWindow* list = static_cast<FieldDictionaryListWindow*>(func_slot4c());
+    FieldDictionaryListWindow* list = static_cast<FieldDictionaryListWindow*>(get_next_window());
 
     if (list == 0)
     {
@@ -1611,17 +1585,17 @@ void FieldDictionaryCategoryWindow::step_category(u16 direction)
     }
 
     fill_list(this);
-    list->func_slot108(selected);
+    list->show_category(selected);
 }
 
 /** @brief Step the category selector forward. */
-void FieldDictionaryCategoryWindow::func_slot6c()
+void FieldDictionaryCategoryWindow::on_down_repeat()
 {
     step_category(1);
 }
 
 /** @brief Step the category selector back. */
-void FieldDictionaryCategoryWindow::func_slot68()
+void FieldDictionaryCategoryWindow::on_up_repeat()
 {
     step_category(0);
 }
@@ -1630,15 +1604,15 @@ void FieldDictionaryCategoryWindow::func_slot68()
  * @brief Close the window and hand focus back to its parent.
  * @return Always 2.
  */
-u8 FieldDictionaryCategoryWindow::func_slotb4()
+u8 FieldDictionaryCategoryWindow::on_cancel()
 {
-    func_slot20(0);
-    FieldMenuWindow* parent = static_cast<FieldMenuWindow*>(func_slot44());
+    set_visible(0);
+    FieldMenuWindow* parent = static_cast<FieldMenuWindow*>(get_parent_window());
 
     if (parent != 0)
     {
-        parent->func_slot64();
-        D_001B643C->menu_manager->controller->set_focus_window(parent);
+        parent->on_focus_returned();
+        g_menu_runtime->manager->controller->set_focus_window(parent);
     }
 
     return 2;
@@ -1648,21 +1622,21 @@ u8 FieldDictionaryCategoryWindow::func_slotb4()
  * @brief Fill and show the term list for the selected category and give it the input.
  * @return One, or zero without a controller.
  */
-u8 FieldDictionaryCategoryWindow::func_slotb0()
+u8 FieldDictionaryCategoryWindow::on_confirm()
 {
     if (controller == 0)
     {
         return 0;
     }
 
-    func_slot20(0);
-    u16 selected = get_selection(selector);
-    FieldDictionaryListWindow* list = static_cast<FieldDictionaryListWindow*>(func_slot4c());
+    set_visible(0);
+    u16 selected = selector->get_selection();
+    FieldDictionaryListWindow* list = static_cast<FieldDictionaryListWindow*>(get_next_window());
     fill_list(this);
-    list->func_slot108(selected);
-    list->func_slot10c(1, 1);
-    list->func_slot110(1);
-    D_001B643C->menu_manager->controller->set_focus_window(list);
+    list->show_category(selected);
+    list->set_list_visible(1, 1);
+    list->set_input_active(1);
+    g_menu_runtime->manager->controller->set_focus_window(list);
     return 1;
 }
 
@@ -1679,7 +1653,7 @@ extern u16 g_misc_terms[];
  */
 static inline bool term_unlocked(FieldDictionaryCategoryWindow* window, u16 code)
 {
-    return window->entry ? (static_cast<const FieldRuntimeValues*>(window->entry)->flags[code / 8] & (1 << (code % 8))) != 0 : false;
+    return window->runtime_values ? (window->runtime_values->flags[code / 8] & (1 << (code % 8))) != 0 : false;
 }
 
 /**
@@ -1718,7 +1692,7 @@ u16 FieldDictionaryCategoryWindow::collect_terms(u16 category)
     {
     case DICTIONARY_NEW_TERMS:
     {
-        FieldNameSection* section = static_cast<FieldNameSection*>(entry);
+        FieldRuntimeValues* section = runtime_values;
 
         if (section)
         {
@@ -1856,7 +1830,7 @@ struct FieldSelectorPoint
  */
 static inline void setup_column_selector(FieldSelectionWidget* selector, u8 rows, u16 value, const FieldSelectorPoint& origin, float x_step, float y_step)
 {
-    setup_selection_grid(selector, 1, rows, 1, value, 1, origin.x, origin.y, x_step, y_step);
+    selector->setup_selection_grid(1, rows, 1, value, 1, origin.x, origin.y, x_step, y_step);
 }
 
 /**
@@ -1877,9 +1851,9 @@ static inline void setup_column_selector(FieldSelectionWidget* selector, u8 rows
  * @param slot Resource slot for the text.
  * @return One when the resident entry is present, or zero otherwise.
  */
-s32 FieldDictionaryCategoryWindow::func_slotf4(u32 slot)
+s32 FieldDictionaryCategoryWindow::create_widgets(u32 slot)
 {
-    FieldMenuWindow::func_slot10(slot, 168.0f, 284.0f, 7);
+    FieldMenuWindow::create_container(slot, 168.0f, 284.0f, 7);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 272.0f, 188.0f, 88.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, panel);
@@ -1897,27 +1871,27 @@ s32 FieldDictionaryCategoryWindow::func_slotf4(u32 slot)
 
         if (display)
         {
-            display->image_buffer = field_get_aligned_allocation(D_001B643C->buffers, 0);
+            display->image_buffer = field_get_aligned_allocation(g_menu_runtime->buffers, 0);
             display->image_slot = 0;
-            display->init_image_display(12.0f, y, field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_DICTIONARY));
+            display->init_image_display(12.0f, y, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_DICTIONARY));
             lib_container_attach_widget(FieldMenuWindow::window_container, display);
         }
     }
 
-    selector = reinterpret_cast<FieldSelectionIndexView*>(new (0) FieldSelectionWidget);
-    setup_column_selector(reinterpret_cast<FieldSelectionWidget*>(selector), count, 0, FieldSelectorPoint(12.0f, 28.0f), 0.0f, 32.0f);
-    lib_container_attach_widget(FieldMenuWindow::window_container, reinterpret_cast<FieldSelectionWidget*>(selector));
+    selector = new (0) FieldSelectionWidget;
+    setup_column_selector(selector, count, 0, FieldSelectorPoint(12.0f, 28.0f), 0.0f, 32.0f);
+    lib_container_attach_widget(FieldMenuWindow::window_container, selector);
     LibTextWidget* first = static_cast<LibTextWidget*>(static_cast<FieldListNode*>(text_node_at(&texts, 0))->value);
-    marker = reinterpret_cast<FieldTextUnderlineView*>(new (0) FieldTextUnderline);
-    init_text_underline(reinterpret_cast<FieldUnderlineInitView*>(marker), reinterpret_cast<FieldTextBoundsView*>(first), MENU_TINT_HIGHLIGHT);
+    marker = new (0) FieldTextUnderline;
+    marker->init_text_underline(first, MENU_TINT_HIGHLIGHT);
     marker->tracking = 1;
-    lib_container_attach_widget(FieldMenuWindow::window_container, reinterpret_cast<FieldTextUnderline*>(marker));
+    lib_container_attach_widget(FieldMenuWindow::window_container, marker);
     highlight_category(this, 0);
-    entry = reinterpret_cast<void*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
-    return entry != 0;
+    runtime_values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    return runtime_values != 0;
 }
 
-ItemCreationClass175110::~ItemCreationClass175110()
+LibImageWidget::~LibImageWidget()
 {
 }
 
@@ -1954,32 +1928,32 @@ public:
     }
 
     /** @brief While this is the current window, park the cursor once it has arrived. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /** @brief Move the selection up and highlight the selected choice. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** @brief Move the selection down and highlight the selected choice. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /**
      * @brief Open the tactics menu at the selected page.
      * @return Always 1.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Close the window and hand focus back to its parent.
      * @return Always 2.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the option panel, its three labels, the grid, the cursor and the marker.
      * @param slot Resource slot for the text.
      * @return One after creating the displays, or zero when an allocation fails.
      */
-    virtual s32 func_slotf4(u32 slot);
+    virtual s32 create_widgets(u32 slot);
 
     /**
      * @brief Create the three resource displays down the window's left edge.
@@ -1988,22 +1962,22 @@ public:
     s32 create_resource_displays();
 
     FieldGridSelector* grid;
-    LibSelectionCursor* cursor;
+    FieldGridSelector* cursor;
     FieldGridUnderline* marker;
     LibPoint2 origin;
 };
 
 /** @brief While this is the focused window, park the cursor off screen once it has arrived. */
-void FieldTacticsChoiceWindow::func_slot5c()
+void FieldTacticsChoiceWindow::update()
 {
-    if (D_001B643C->menu_manager->controller->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
 
     if (cursor->is_moving() == false)
     {
-        cursor->unkad = 0;
+        cursor->draws_enabled = 0;
         LibSelectionCursor* current = cursor;
         current->position.x = CURSOR_PARK_POSITION;
         current->position.y = CURSOR_PARK_POSITION;
@@ -2013,7 +1987,7 @@ void FieldTacticsChoiceWindow::func_slot5c()
 }
 
 /** @brief Move the selection down and highlight the selected choice. */
-void FieldTacticsChoiceWindow::func_slot6c()
+void FieldTacticsChoiceWindow::on_down_repeat()
 {
     if (static_cast<s16>(grid->process_direction(1)) == 1)
     {
@@ -2030,7 +2004,7 @@ void FieldTacticsChoiceWindow::func_slot6c()
 
         if (index == selected)
         {
-            move_grid_underline(marker, index, lib_text_measure_bounds(text)->width);
+            marker->move_grid_underline(index, lib_text_measure_bounds(text)->width);
             text->set_tint(MENU_TINT_HIGHLIGHT);
         }
         else
@@ -2041,7 +2015,7 @@ void FieldTacticsChoiceWindow::func_slot6c()
 }
 
 /** @brief Move the selection up and highlight the selected choice. */
-void FieldTacticsChoiceWindow::func_slot68()
+void FieldTacticsChoiceWindow::on_up_repeat()
 {
     if (static_cast<s16>(grid->process_direction(0)) == 1)
     {
@@ -2058,7 +2032,7 @@ void FieldTacticsChoiceWindow::func_slot68()
 
         if (index == selected)
         {
-            move_grid_underline(marker, index, lib_text_measure_bounds(text)->width);
+            marker->move_grid_underline(index, lib_text_measure_bounds(text)->width);
             text->set_tint(MENU_TINT_HIGHLIGHT);
         }
         else
@@ -2072,13 +2046,13 @@ void FieldTacticsChoiceWindow::func_slot68()
  * @brief Hide this window, restore its parent and queue this window for removal.
  * @return Always 2.
  */
-u8 FieldTacticsChoiceWindow::func_slotb4()
+u8 FieldTacticsChoiceWindow::on_cancel()
 {
-    FieldMenuWindow::func_slot18(0, WINDOW_LIST_ALL);
-    static_cast<FieldMenuWindow*>(func_slot44())->func_slot64();
-    FieldMenuController* windows = D_001B643C->menu_manager->controller;
-    windows->set_focus_window(func_slot44());
-    field_queue_window_removal(reinterpret_cast<FieldWindowRemovalContext*>(D_001B643C->menu_manager), this);
+    FieldMenuWindow::set_lists_visible(0, WINDOW_LIST_ALL);
+    static_cast<FieldMenuWindow*>(get_parent_window())->on_focus_returned();
+    FieldMenuController* windows = g_menu_runtime->manager->controller;
+    windows->set_focus_window(get_parent_window());
+    field_queue_window_removal(g_menu_runtime->manager, this);
     return 2;
 }
 
@@ -2086,7 +2060,7 @@ u8 FieldTacticsChoiceWindow::func_slotb4()
  * @brief Open the tactics menu at the selected page: Tactics, Replace or Formation.
  * @return Always 1.
  */
-u8 FieldTacticsChoiceWindow::func_slotb0()
+u8 FieldTacticsChoiceWindow::on_confirm()
 {
     s16 flags = 0;
 
@@ -2122,20 +2096,20 @@ s32 FieldTacticsChoiceWindow::create_resource_displays()
             return 0;
         }
 
-        display->image_buffer = field_get_aligned_allocation(D_001B643C->buffers, 0);
+        display->image_buffer = field_get_aligned_allocation(g_menu_runtime->buffers, 0);
         display->image_slot = 0;
         float y = 16.0f + 32.0f * i;
 
         switch (i)
         {
         case 0:
-            display->init_image_display(16.0f, y, field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_TACTICS_CHOICE));
+            display->init_image_display(16.0f, y, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_TACTICS_CHOICE));
             break;
         case 1:
-            display->init_image_display(16.0f, y, field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_REPLACE));
+            display->init_image_display(16.0f, y, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_REPLACE));
             break;
         case 2:
-            display->init_image_display(16.0f, y, field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_FORMATION));
+            display->init_image_display(16.0f, y, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_FORMATION));
             break;
         }
 
@@ -2150,9 +2124,9 @@ s32 FieldTacticsChoiceWindow::create_resource_displays()
  * @param slot Resource slot for the text.
  * @return One after creating the displays, or zero when an allocation fails.
  */
-s32 FieldTacticsChoiceWindow::func_slotf4(u32 slot)
+s32 FieldTacticsChoiceWindow::create_widgets(u32 slot)
 {
-    FieldMenuWindow::func_slot10(slot, 168.0f, 282.0f, 7);
+    FieldMenuWindow::create_container(slot, 168.0f, 282.0f, 7);
     LibPanel* panel = new (0) LibPanel;
     LibTextWidget* first = new (0) LibTextWidget;
     LibTextWidget* second = new (0) LibTextWidget;
@@ -2181,15 +2155,15 @@ s32 FieldTacticsChoiceWindow::func_slotf4(u32 slot)
     texts.append_text(first);
     texts.append_text(second);
     texts.append_text(third);
-    set_grid_dimensions(reinterpret_cast<FieldGridSizeView*>(grid), 1, 3);
-    set_grid_spacing(reinterpret_cast<FieldGridSizeView*>(grid), 0.0f, 32.0f);
+    grid->set_grid_dimensions(1, 3);
+    grid->set_grid_spacing(0.0f, 32.0f);
     grid->layout = 0;
-    position_grid(reinterpret_cast<FieldGridSelectorView*>(grid), 0, 184.0f, 301.0f);
+    grid->position_grid(0, 184.0f, 301.0f);
     grids.append_grid(grid);
-    snap_grid_to(reinterpret_cast<FieldGridSelectorView*>(cursor), CURSOR_PARK_POSITION, CURSOR_PARK_POSITION);
+    cursor->snap_grid_to(CURSOR_PARK_POSITION, CURSOR_PARK_POSITION);
     grids.append_grid(cursor);
-    cursor->unkad = 0;
-    init_grid_underline(marker, reinterpret_cast<FieldGridSelectorView*>(grid), MENU_TINT_HIGHLIGHT, 58.0f, 19.0f, 48.0f, 1.0f);
+    cursor->draws_enabled = 0;
+    marker->init_grid_underline(grid, MENU_TINT_HIGHLIGHT, 58.0f, 19.0f, 48.0f, 1.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, marker);
     markers.append_marker(marker);
     create_resource_displays();
@@ -2203,7 +2177,7 @@ s32 FieldTacticsChoiceWindow::func_slotf4(u32 slot)
 
         if (index == selected)
         {
-            move_grid_underline(marker, index, lib_text_measure_bounds(text)->width);
+            marker->move_grid_underline(index, lib_text_measure_bounds(text)->width);
             text->set_tint(MENU_TINT_HIGHLIGHT);
         }
         else
@@ -2253,25 +2227,25 @@ public:
     }
 
     /** @brief While this is the current window, settle the cursor and follow the grid selection. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /** @brief Move the selection up, unless saving isn't allowed and Load is the only choice. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** @brief Move the selection down, unless saving isn't allowed and Load is the only choice. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /**
      * @brief Confirm the selected choice unless the system is marked as tampered.
      * @return One.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Hide this window, restore its parent and queue this window for removal.
      * @return Two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Tint every choice and remember the selected choice's width.
@@ -2290,10 +2264,10 @@ public:
      * @param slot Resource slot for the text.
      * @return One after creating the displays, or zero when an allocation fails.
      */
-    virtual s32 func_slotf4(u32 slot);
+    virtual s32 create_widgets(u32 slot);
 
     FieldGridSelector* grid;
-    LibSelectionCursor* cursor;
+    FieldGridSelector* cursor;
     s16 selected;
     u8 unkb2[2];
     LibPoint2 origin;
@@ -2313,7 +2287,7 @@ void FieldCardChoiceWindow::update_choices(s32 selected)
     {
         LibTextWidget* text = static_cast<LibTextWidget*>(node->value);
 
-        if (!D_001B643C->menu_manager->can_save)
+        if (!g_menu_runtime->manager->can_save)
         {
             if (index == 0)
             {
@@ -2337,9 +2311,9 @@ void FieldCardChoiceWindow::update_choices(s32 selected)
 }
 
 /** @brief While this is the current window, settle the cursor and follow the grid selection. */
-void FieldCardChoiceWindow::func_slot5c()
+void FieldCardChoiceWindow::update()
 {
-    if (D_001B643C->menu_manager->controller->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
@@ -2348,7 +2322,7 @@ void FieldCardChoiceWindow::func_slot5c()
 
     if (!moving)
     {
-        cursor->unkad = 0;
+        cursor->draws_enabled = 0;
         LibSelectionCursor* current = cursor;
         current->position.x = CURSOR_PARK_POSITION;
         current->position.y = CURSOR_PARK_POSITION;
@@ -2358,13 +2332,13 @@ void FieldCardChoiceWindow::func_slot5c()
 
     s32 index = grid->selected;
     update_choices(index);
-    move_grid_underline(marker, index, selected_width);
+    marker->move_grid_underline(index, selected_width);
 }
 
 /** @brief Move the selection down, unless saving isn't allowed and Load is the only choice. */
-void FieldCardChoiceWindow::func_slot6c()
+void FieldCardChoiceWindow::on_down_repeat()
 {
-    if (!D_001B643C->menu_manager->can_save)
+    if (!g_menu_runtime->manager->can_save)
     {
         return;
     }
@@ -2376,9 +2350,9 @@ void FieldCardChoiceWindow::func_slot6c()
 }
 
 /** @brief Move the selection up, unless saving isn't allowed and Load is the only choice. */
-void FieldCardChoiceWindow::func_slot68()
+void FieldCardChoiceWindow::on_up_repeat()
 {
-    if (!D_001B643C->menu_manager->can_save)
+    if (!g_menu_runtime->manager->can_save)
     {
         return;
     }
@@ -2393,13 +2367,13 @@ void FieldCardChoiceWindow::func_slot68()
  * @brief Hide this window, restore its parent and queue this window for removal.
  * @return Two.
  */
-u8 FieldCardChoiceWindow::func_slotb4()
+u8 FieldCardChoiceWindow::on_cancel()
 {
-    FieldMenuWindow::func_slot18(0, WINDOW_LIST_ALL);
-    static_cast<FieldMenuWindow*>(func_slot44())->func_slot64();
-    FieldMenuController* windows = D_001B643C->menu_manager->controller;
-    windows->set_focus_window(func_slot44());
-    field_queue_window_removal(reinterpret_cast<FieldWindowRemovalContext*>(D_001B643C->menu_manager), this);
+    FieldMenuWindow::set_lists_visible(0, WINDOW_LIST_ALL);
+    static_cast<FieldMenuWindow*>(get_parent_window())->on_focus_returned();
+    FieldMenuController* windows = g_menu_runtime->manager->controller;
+    windows->set_focus_window(get_parent_window());
+    field_queue_window_removal(g_menu_runtime->manager, this);
     return 2;
 }
 
@@ -2407,12 +2381,12 @@ u8 FieldCardChoiceWindow::func_slotb4()
  * @brief Confirm the selected choice unless the system is marked as tampered.
  * @return One.
  */
-u8 FieldCardChoiceWindow::func_slotb0()
+u8 FieldCardChoiceWindow::on_confirm()
 {
     if (*resident_get_system()->status != RESIDENT_STATUS_TAMPERED)
     {
         selected = grid->selected;
-        D_001B643C->menu_manager->argument = selected + 1;
+        g_menu_runtime->manager->argument = selected + 1;
         set_state(FIELD_MENU_CARD, selected + 1);
     }
 
@@ -2434,7 +2408,7 @@ s32 FieldCardChoiceWindow::create_resource_displays()
             return 0;
         }
 
-        display->image_buffer = field_get_aligned_allocation(D_001B643C->buffers, 0);
+        display->image_buffer = field_get_aligned_allocation(g_menu_runtime->buffers, 0);
         display->image_slot = 0;
 
         // TODO: The game tests the display a second time here; I don't know why.
@@ -2446,16 +2420,16 @@ s32 FieldCardChoiceWindow::create_resource_displays()
         switch (i)
         {
         case 0:
-            display->init_image_display(16.0f, 16.0f, field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_CARD));
+            display->init_image_display(16.0f, 16.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_CARD));
             break;
         case 1:
-            display->init_image_display(16.0f, 48.0f, field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_CARD));
+            display->init_image_display(16.0f, 48.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_CARD));
             break;
         case 2:
-            display->init_image_display(16.0f, 16.0f, field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_SAVE_BADGE));
+            display->init_image_display(16.0f, 16.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_SAVE_BADGE));
             break;
         case 3:
-            display->init_image_display(16.0f, 48.0f, field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_LOAD_BADGE));
+            display->init_image_display(16.0f, 48.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_LOAD_BADGE));
             break;
         }
 
@@ -2470,9 +2444,9 @@ s32 FieldCardChoiceWindow::create_resource_displays()
  * @param slot Resource slot for the text.
  * @return One after creating the displays, or zero when an allocation fails.
  */
-s32 FieldCardChoiceWindow::func_slotf4(u32 slot)
+s32 FieldCardChoiceWindow::create_widgets(u32 slot)
 {
-    FieldMenuWindow::func_slot10(slot, 168.0f, 348.0f, 7);
+    FieldMenuWindow::create_container(slot, 168.0f, 348.0f, 7);
     LibPanel* panel = new (0) LibPanel;
     LibTextWidget* first = new (0) LibTextWidget;
     LibTextWidget* second = new (0) LibTextWidget;
@@ -2490,7 +2464,7 @@ s32 FieldCardChoiceWindow::func_slotf4(u32 slot)
     first->init_resource_rectangle(58.0f, 16.0f, 0.0f, 0.0f, slot, MAIN_MENU_TEXT_SAVE, 0);
     second->init_resource_rectangle(58.0f, 48.0f, 0.0f, 0.0f, slot, MAIN_MENU_TEXT_LOAD, 0);
 
-    if (!D_001B643C->menu_manager->can_save)
+    if (!g_menu_runtime->manager->can_save)
     {
         first->set_tint(MENU_TINT_DISABLED);
     }
@@ -2503,26 +2477,26 @@ s32 FieldCardChoiceWindow::func_slotf4(u32 slot)
     texts.append_text(second);
     marker = new (0) FieldGridUnderline;
     selected_width = 43.2f;
-    init_grid_underline(marker, reinterpret_cast<FieldGridSelectorView*>(grid), MENU_TINT_HIGHLIGHT, 58.0f, 16.0f, selected_width, 1.0f);
+    marker->init_grid_underline(grid, MENU_TINT_HIGHLIGHT, 58.0f, 16.0f, selected_width, 1.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, marker);
     markers.append_marker(marker);
-    set_grid_dimensions(reinterpret_cast<FieldGridSizeView*>(grid), 1, 2);
-    set_grid_spacing(reinterpret_cast<FieldGridSizeView*>(grid), 0.0f, 32.0f);
+    grid->set_grid_dimensions(1, 2);
+    grid->set_grid_spacing(0.0f, 32.0f);
     grid->layout = 0;
 
-    if (!D_001B643C->menu_manager->can_save)
+    if (!g_menu_runtime->manager->can_save)
     {
-        position_grid(reinterpret_cast<FieldGridSelectorView*>(grid), 1, 184.0f, 364.0f);
-        move_grid_underline(marker, 1, 43.2f);
+        grid->position_grid(1, 184.0f, 364.0f);
+        marker->move_grid_underline(1, 43.2f);
     }
     else
     {
-        position_grid(reinterpret_cast<FieldGridSelectorView*>(grid), 0, 184.0f, 364.0f);
+        grid->position_grid(0, 184.0f, 364.0f);
     }
 
     grids.append_grid(grid);
-    snap_grid_to(reinterpret_cast<FieldGridSelectorView*>(cursor), CURSOR_PARK_POSITION, CURSOR_PARK_POSITION);
-    cursor->unkad = 0;
+    cursor->snap_grid_to(CURSOR_PARK_POSITION, CURSOR_PARK_POSITION);
+    cursor->draws_enabled = 0;
     grids.append_grid(cursor);
     return static_cast<u8>(create_resource_displays()) != 0;
 }
@@ -2545,20 +2519,20 @@ public:
     virtual ~FieldMainMenuHelpWindow();
 
     /** @brief Hold the text at its start position, then scroll it left and wrap it around. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Show a ticker message and restart scrolling.
      * @param text_key Message key; keys outside the main menu's help and command keys are ignored.
      */
-    virtual void func_slot60(s32 text_key);
+    virtual void show_help(s32 text_key);
 
     /**
      * @brief Create the title, the help line, the clipped scrolling text and the list indicator.
      * @param slot Resource slot for the text.
      * @return One after creating the displays, or zero when an allocation fails.
      */
-    virtual s32 func_slotf4(u32 slot);
+    virtual s32 create_widgets(u32 slot);
 
     /**
      * @brief Move the list indicator by one step, clamped to 0..100, and swap the labels at the ends.
@@ -2613,27 +2587,27 @@ void FieldMainMenuHelpWindow::scroll(float direction)
 
     if (position < 10.0f)
     {
-        lib_text_set_resource(upper_label, func_slot54(), MENU_TEXT_ARROW_UP_OFF, 0);
+        lib_text_set_resource(upper_label, get_resource_slot(), MENU_TEXT_ARROW_UP_OFF, 0);
     }
     else if (position > 40.0f)
     {
-        lib_text_set_resource(lower_label, func_slot54(), MENU_TEXT_ARROW_DOWN_OFF, 0);
+        lib_text_set_resource(lower_label, get_resource_slot(), MENU_TEXT_ARROW_DOWN_OFF, 0);
     }
     else
     {
-        lib_text_set_resource(upper_label, func_slot54(), MENU_TEXT_ARROW_UP, 0);
-        lib_text_set_resource(lower_label, func_slot54(), MENU_TEXT_ARROW_DOWN, 0);
+        lib_text_set_resource(upper_label, get_resource_slot(), MENU_TEXT_ARROW_UP, 0);
+        lib_text_set_resource(lower_label, get_resource_slot(), MENU_TEXT_ARROW_DOWN, 0);
     }
 }
 
 /** @brief Hold the help line at its start position for 120 frames, then scroll it left and wrap it around. */
-void FieldMainMenuHelpWindow::func_slot5c()
+void FieldMainMenuHelpWindow::update()
 {
     LibTextWidget* label = text;
-    float x = label->unk18.unk00;
-    float y = label->unk18.unk04;
-    float w = label->unk18.unk08;
-    float h = label->unk18.unk0c;
+    float x = label->rect.x;
+    float y = label->rect.y;
+    float w = label->rect.width;
+    float h = label->rect.height;
 
     if (!scrolling)
     {
@@ -2663,13 +2637,13 @@ void FieldMainMenuHelpWindow::func_slot5c()
  * @brief Show a help line and restart its scrolling.
  * @param text_key Message key; keys outside the main menu's help and command keys are ignored.
  */
-void FieldMainMenuHelpWindow::func_slot60(s32 text_key)
+void FieldMainMenuHelpWindow::show_help(s32 text_key)
 {
     if (text_key >= MAIN_MENU_TEXT_FIRST_HELP && text_key < MAIN_MENU_TEXT_FIRST_COMMAND + MAIN_MENU_ROW_COUNT)
     {
         scrolling = 0;
         timer = 0;
-        lib_text_set_resource(text, func_slot54(), text_key, 0);
+        lib_text_set_resource(text, get_resource_slot(), text_key, 0);
         width = static_cast<s32>(lib_text_measure_bounds(text)->width) + 6;
     }
 }
@@ -2679,9 +2653,9 @@ void FieldMainMenuHelpWindow::func_slot60(s32 text_key)
  * @param slot Resource slot for the text.
  * @return One after creating the displays, or zero when an allocation fails.
  */
-s32 FieldMainMenuHelpWindow::func_slotf4(u32 slot)
+s32 FieldMainMenuHelpWindow::create_widgets(u32 slot)
 {
-    FieldMenuWindow::func_slot10(slot, 16.0f, 16.0f, 19);
+    FieldMenuWindow::create_container(slot, 16.0f, 16.0f, 19);
     LibTextWidget* title = new (0) LibTextWidget;
     LibTextWidget* help = new (0) LibTextWidget;
     title->init_resource_rectangle(16.0f, 6.0f, 0.0f, 0.0f, slot, MAIN_MENU_TEXT_TITLE, 0);
@@ -2697,8 +2671,8 @@ s32 FieldMainMenuHelpWindow::func_slotf4(u32 slot)
     span = 640.0f - (16.0f + (left + margin));
     start_x = 24.0f + title_width;
     text = new (0) LibTextWidget;
-    ItemCreationClass1746A0* clip = new (0) ItemCreationClass1746A0;
-    ItemCreationClass1746A0* reset = new (0) ItemCreationClass1746A0;
+    LibScissorWidget* clip = new (0) LibScissorWidget;
+    LibScissorWidget* reset = new (0) LibScissorWidget;
 
     if (!text || !clip || !reset)
     {
@@ -2714,7 +2688,7 @@ s32 FieldMainMenuHelpWindow::func_slotf4(u32 slot)
     lib_scissor_init_reset(reset, 1);
     lib_container_attach_widget(FieldMenuWindow::window_container, reset);
     scissors.append_scissor(reset);
-    func_slot60(MAIN_MENU_TEXT_FIRST_HELP);
+    show_help(MAIN_MENU_TEXT_FIRST_HELP);
     scroll_bar = new (0) LibListIndicator;
     upper_label = new (0) LibTextWidget;
     lower_label = new (0) LibTextWidget;
@@ -2791,14 +2765,14 @@ public:
     virtual ~FieldMainMenuInfoWindow();
 
     /** @brief Refresh the numbers and blink the clock separators once a second. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Create the panel, the labels and icons, the play time digits, the fol and the encounter count.
      * @param slot Resource slot for the text.
      * @return One after creating the displays, or zero when an allocation fails.
      */
-    virtual s32 func_slotf4(u32 slot);
+    virtual s32 create_widgets(u32 slot);
 
     /**
      * @brief Read the encounter count, from the sealed record when the settings flag and difficulty select it.
@@ -2914,9 +2888,9 @@ static inline u32 checked_fol(LibSystemSettings* settings)
 }
 
 /** @brief Refresh the numbers and blink the clock separators once a second. */
-void FieldMainMenuInfoWindow::func_slot5c()
+void FieldMainMenuInfoWindow::update()
 {
-    if (static_cast<FieldMenuWindow*>(D_001B643C->menu_manager->controller->get_focus_window())->func_slot28() == 1)
+    if (static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_focus_window())->is_input_locked() == 1)
     {
         return;
     }
@@ -2924,31 +2898,31 @@ void FieldMainMenuInfoWindow::func_slot5c()
     duration->set_unk00(checked_play_time(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->settings_record)));
     duration->set_seconds(duration->get_play_seconds());
     u32 hours = duration->hour_digit(0);
-    LibObject174F20* number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(number_node_at(&numbers, 0))->value);
+    LibNumberWidget* number = static_cast<LibNumberWidget*>(static_cast<FieldListNode*>(number_node_at(&numbers, 0))->value);
     number->numeric_value = hours;
     number->needs_redraw = 1;
     u32 minutes_tens = duration->minute_digit(2);
-    number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(number_node_at(&numbers, 1))->value);
+    number = static_cast<LibNumberWidget*>(static_cast<FieldListNode*>(number_node_at(&numbers, 1))->value);
     number->numeric_value = minutes_tens;
     number->needs_redraw = 1;
     u32 minutes_units = duration->minute_digit(1);
-    number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(number_node_at(&numbers, 2))->value);
+    number = static_cast<LibNumberWidget*>(static_cast<FieldListNode*>(number_node_at(&numbers, 2))->value);
     number->numeric_value = minutes_units;
     number->needs_redraw = 1;
     u32 seconds_tens = duration->second_digit(2);
-    number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(number_node_at(&numbers, 3))->value);
+    number = static_cast<LibNumberWidget*>(static_cast<FieldListNode*>(number_node_at(&numbers, 3))->value);
     number->numeric_value = seconds_tens;
     number->needs_redraw = 1;
     u32 seconds_units = duration->second_digit(1);
-    number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(number_node_at(&numbers, 4))->value);
+    number = static_cast<LibNumberWidget*>(static_cast<FieldListNode*>(number_node_at(&numbers, 4))->value);
     number->numeric_value = seconds_units;
     number->needs_redraw = 1;
     u32 fol = checked_fol(reinterpret_cast<LibSystemSettings*>(g_field_context_ref->settings_record));
-    number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(number_node_at(&numbers, 5))->value);
+    number = static_cast<LibNumberWidget*>(static_cast<FieldListNode*>(number_node_at(&numbers, 5))->value);
     number->numeric_value = fol;
     number->needs_redraw = 1;
     u32 counter = encounter_count();
-    number = static_cast<LibObject174F20*>(static_cast<FieldListNode*>(number_node_at(&numbers, 6))->value);
+    number = static_cast<LibNumberWidget*>(static_cast<FieldListNode*>(number_node_at(&numbers, 6))->value);
     number->numeric_value = counter;
     number->needs_redraw = 1;
     s32 second = duration->second_digit(0);
@@ -2990,9 +2964,9 @@ void FieldMainMenuInfoWindow::func_slot5c()
  * @param slot Resource slot for the text.
  * @return One after creating the displays, or zero when an allocation fails.
  */
-s32 FieldMainMenuInfoWindow::func_slotf4(u32 slot)
+s32 FieldMainMenuInfoWindow::create_widgets(u32 slot)
 {
-    FieldMenuWindow::func_slot10(slot, 16.0f, 416.0f, 8);
+    FieldMenuWindow::create_container(slot, 16.0f, 416.0f, 8);
     LibPanel* panel = new (0) LibPanel;
     duration = new (0) FieldDuration;
 
@@ -3027,19 +3001,19 @@ s32 FieldMainMenuInfoWindow::func_slotf4(u32 slot)
             return 0;
         }
 
-        display->image_buffer = field_get_aligned_allocation(D_001B643C->buffers, 0);
+        display->image_buffer = field_get_aligned_allocation(g_menu_runtime->buffers, 0);
         display->image_slot = 0;
 
         switch (i)
         {
         case 0:
-            display->init_image_display(12.0f + x, 12.0f, field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_TIME));
+            display->init_image_display(12.0f + x, 12.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_TIME));
             break;
         case 1:
-            display->init_image_display(12.0f + x, 12.0f, field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_FOL));
+            display->init_image_display(12.0f + x, 12.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_FOL));
             break;
         case 2:
-            display->init_image_display(12.0f + x, 12.0f, field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_ENCOUNTERS));
+            display->init_image_display(12.0f + x, 12.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_ENCOUNTERS));
             break;
         }
 
@@ -3074,7 +3048,7 @@ s32 FieldMainMenuInfoWindow::func_slotf4(u32 slot)
 
     for (s32 i = 0; i < 5; i++)
     {
-        LibObject174F20* digit = new (0) LibObject174F20;
+        LibNumberWidget* digit = new (0) LibNumberWidget;
 
         if (!digit)
         {
@@ -3105,7 +3079,7 @@ s32 FieldMainMenuInfoWindow::func_slotf4(u32 slot)
         digit->set_scale(0.95f, 0.95f);
     }
 
-    LibObject174F20* fol = new (0) LibObject174F20;
+    LibNumberWidget* fol = new (0) LibNumberWidget;
 
     if (!fol)
     {
@@ -3117,7 +3091,7 @@ s32 FieldMainMenuInfoWindow::func_slotf4(u32 slot)
     lib_container_attach_widget(FieldMenuWindow::window_container, fol);
     numbers.append_number(fol);
     fol->set_scale(0.95f, 0.95f);
-    LibObject174F20* counter = new (0) LibObject174F20;
+    LibNumberWidget* counter = new (0) LibNumberWidget;
 
     if (!counter)
     {
@@ -3144,7 +3118,7 @@ FieldMainMenuInfoWindow::~FieldMainMenuInfoWindow()
  * @brief Cancel the window, remembering the selection, and give the input back to the command window.
  * @return Zero while stepping, otherwise two.
  */
-u8 FieldMainMenuPartyWindow::func_slotb4()
+u8 FieldMainMenuPartyWindow::on_cancel()
 {
     if (stepping)
     {
@@ -3153,12 +3127,12 @@ u8 FieldMainMenuPartyWindow::func_slotb4()
 
     selected = stepper->value;
     selected_index = stepper->index;
-    static_cast<FieldMenuWindow*>(func_slot44())->func_slot64();
-    func_slot18(0, WINDOW_LIST_GRIDS);
-    FieldMenuController* windows = D_001B643C->menu_manager->controller;
-    windows->set_focus_window(func_slot44());
-    static_cast<FieldMenuWindow*>(func_slot44())->func_slot58()->set_codes_and_z(9, 0, 0.0f, 0, 0);
-    static_cast<FieldMenuWindow*>(static_cast<FieldMenuWindow*>(func_slot44())->func_slot44())->func_slot58()->set_codes_and_z(9, 0, 0.0f, 0, 0);
+    static_cast<FieldMenuWindow*>(get_parent_window())->on_focus_returned();
+    set_lists_visible(0, WINDOW_LIST_GRIDS);
+    FieldMenuController* windows = g_menu_runtime->manager->controller;
+    windows->set_focus_window(get_parent_window());
+    static_cast<FieldMenuWindow*>(get_parent_window())->get_container()->set_codes_and_z(9, 0, 0.0f, 0, 0);
+    static_cast<FieldMenuWindow*>(static_cast<FieldMenuWindow*>(get_parent_window())->get_parent_window())->get_container()->set_codes_and_z(9, 0, 0.0f, 0, 0);
     return 2;
 }
 
@@ -3166,7 +3140,7 @@ u8 FieldMainMenuPartyWindow::func_slotb4()
  * @brief Confirm the selected character and open the skill, equipment or status menu for them.
  * @return Zero while stepping, three for an empty slot, otherwise one.
  */
-u8 FieldMainMenuPartyWindow::func_slotb0()
+u8 FieldMainMenuPartyWindow::on_confirm()
 {
     if (stepping)
     {
@@ -3180,7 +3154,7 @@ u8 FieldMainMenuPartyWindow::func_slotb0()
         return 3;
     }
 
-    D_001B643C->menu_manager->selected_character = selected;
+    g_menu_runtime->manager->selected_character = selected;
 
     switch (command_row)
     {
@@ -3199,7 +3173,7 @@ u8 FieldMainMenuPartyWindow::func_slotb0()
 }
 
 /** @brief Step the selection down unless a step is already running, scrolling the panels at the bottom edge. */
-void FieldMainMenuPartyWindow::func_slot6c()
+void FieldMainMenuPartyWindow::on_down_repeat()
 {
     if (stepping)
     {
@@ -3231,7 +3205,7 @@ void FieldMainMenuPartyWindow::func_slot6c()
 }
 
 /** @brief Step the selection up unless a step is already running, scrolling the panels at the top edge. */
-void FieldMainMenuPartyWindow::func_slot68()
+void FieldMainMenuPartyWindow::on_up_repeat()
 {
     if (stepping)
     {
@@ -3270,12 +3244,12 @@ void FieldMainMenuPartyWindow::func_slot68()
  * @param width Clip width.
  * @param height Clip height.
  */
-static inline void set_clip_rect(ItemCreationClass1746A0* clip, float x, float y, float width, float height)
+static inline void set_clip_rect(LibScissorWidget* clip, float x, float y, float width, float height)
 {
-    clip->unk18.unk00 = x;
-    clip->unk18.unk04 = y;
-    clip->unk18.unk08 = width;
-    clip->unk18.unk0c = height;
+    clip->rect.x = x;
+    clip->rect.y = y;
+    clip->rect.width = width;
+    clip->rect.height = height;
     clip->unk50 = 0;
     clip->needs_redraw = 1;
 }
@@ -3287,18 +3261,18 @@ static inline void set_clip_rect(ItemCreationClass1746A0* clip, float x, float y
  * @param width Clip width.
  * @param step Row step.
  */
-static inline void set_clip_rows(ItemCreationClass1746A0* clip, float y, float width, float step)
+static inline void set_clip_rows(LibScissorWidget* clip, float y, float width, float step)
 {
-    clip->unk18.unk00 = 0.0f;
-    clip->unk18.unk04 = y;
-    clip->unk18.unk08 = width;
-    clip->unk18.unk0c = 3.0f * step;
+    clip->rect.x = 0.0f;
+    clip->rect.y = y;
+    clip->rect.width = width;
+    clip->rect.height = 3.0f * step;
     clip->unk50 = 0;
     clip->needs_redraw = 1;
 }
 
 /** @brief Pulse the character markers, show the ticker labels while focused, and run the list step. */
-void FieldMainMenuPartyWindow::func_slot5c()
+void FieldMainMenuPartyWindow::update()
 {
     for (s32 i = 0; i < PARTY_STATUS_ICON_COUNT; i++)
     {
@@ -3307,9 +3281,9 @@ void FieldMainMenuPartyWindow::func_slot5c()
         if (marker)
         {
             float brightness = icon_brightness;
-            marker->unk50.unk44 = brightness;
-            marker->unk50.unk48 = brightness;
-            marker->unk50.unk4c = brightness;
+            marker->animation.red = brightness;
+            marker->animation.green = brightness;
+            marker->animation.blue = brightness;
             marker->needs_redraw = 1;
 
             if (brightening)
@@ -3342,7 +3316,7 @@ void FieldMainMenuPartyWindow::func_slot5c()
         ticker->lower_label->visible = 0;
     }
 
-    if (D_001B643C->menu_manager->controller->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
@@ -3356,7 +3330,7 @@ void FieldMainMenuPartyWindow::func_slot5c()
         ticker->lower_label->visible = 0;
     }
 
-    func_slot18(1, WINDOW_LIST_GRIDS);
+    set_lists_visible(1, WINDOW_LIST_GRIDS);
 
     if (!stepping)
     {
@@ -3415,8 +3389,8 @@ void FieldMainMenuPartyWindow::func_slot5c()
  */
 static inline void set_display_scale(ItemCreationOptionResourceDisplay* display, float scale)
 {
-    display->unk50.unk34 = scale;
-    display->unk50.unk30 = scale;
+    display->animation.scale_y = scale;
+    display->animation.scale_x = scale;
     display->needs_redraw = 1;
 }
 
@@ -3428,8 +3402,8 @@ static inline void set_display_scale(ItemCreationOptionResourceDisplay* display,
  */
 static inline void set_display_scale(ItemCreationOptionResourceDisplay* display, float x, float y)
 {
-    display->unk50.unk30 = x;
-    display->unk50.unk34 = y;
+    display->animation.scale_x = x;
+    display->animation.scale_y = y;
     display->needs_redraw = 1;
 }
 
@@ -3441,8 +3415,8 @@ static inline void set_display_scale(ItemCreationOptionResourceDisplay* display,
  */
 static inline void set_display_origin(ItemCreationOptionResourceDisplay* display, float x, float y)
 {
-    display->unk50.unk20 = x;
-    display->unk50.unk24 = y;
+    display->animation.pivot_x = x;
+    display->animation.pivot_y = y;
     display->needs_redraw = 1;
 }
 
@@ -3476,8 +3450,8 @@ static inline bool create_stepper(FieldMainMenuPartyWindow* window)
         return false;
     }
 
-    set_grid_dimensions(reinterpret_cast<FieldGridSizeView*>(window->stepper), 1, 3);
-    set_grid_spacing(reinterpret_cast<FieldGridSizeView*>(window->stepper), 0.0f, window->step);
+    window->stepper->set_grid_dimensions(1, 3);
+    window->stepper->set_grid_spacing(0.0f, window->step);
     window->stepper->layout = 0;
     window->stepper->wrap = 0;
     window->stepper->configure_stepper(0, PARTY_RECORD_COUNT, 204.0f, y);
@@ -3495,7 +3469,7 @@ static inline bool create_stepper(FieldMainMenuPartyWindow* window)
  * @param slot Resource slot for the text.
  * @return One after creating the displays, or zero when an allocation fails.
  */
-s32 FieldMainMenuPartyWindow::func_slotf4(u32 slot)
+s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
 {
     if (load_characters() == 0)
     {
@@ -3504,9 +3478,9 @@ s32 FieldMainMenuPartyWindow::func_slotf4(u32 slot)
 
     row_width = 436.0f;
     step = 112.0f;
-    FieldMenuWindow::func_slot10(slot, 172.0f, 78.0f, 10);
-    clip = new (0) ItemCreationClass1746A0;
-    ItemCreationClass1746A0* reset = new (0) ItemCreationClass1746A0;
+    FieldMenuWindow::create_container(slot, 172.0f, 78.0f, 10);
+    clip = new (0) LibScissorWidget;
+    LibScissorWidget* reset = new (0) LibScissorWidget;
 
     if (!clip || !reset)
     {
@@ -3537,14 +3511,14 @@ s32 FieldMainMenuPartyWindow::func_slotf4(u32 slot)
 
             if (character_flags(&records[row]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04))
             {
-                allocation = field_get_aligned_allocation(D_001B643C->buffers, (u8)(id + MENU_SLOT_DOWN_PORTRAITS));
+                allocation = field_get_aligned_allocation(g_menu_runtime->buffers, (u8)(id + MENU_SLOT_DOWN_PORTRAITS));
             }
             else
             {
-                allocation = field_get_aligned_allocation(D_001B643C->buffers, (u8)id);
+                allocation = field_get_aligned_allocation(g_menu_runtime->buffers, (u8)id);
             }
 
-            FieldResourceRecord* record = field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_PORTRAIT);
+            FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_PORTRAIT);
             portrait->image_buffer = allocation;
             portrait->image_slot = id;
             portrait->init_image_display(18.0f, 16.0f + step * row, record);
@@ -3602,12 +3576,12 @@ s32 FieldMainMenuPartyWindow::func_slotf4(u32 slot)
 
             lib_character_recalculate_stats(&records[row], &record_inputs[row], 0, -1);
             s32 level = lib_character_level(&records[row]);
-            LibObject174F20* level_number = new (0) LibObject174F20;
-            LibObject174F20* hp_number = new (0) LibObject174F20;
-            LibObject174F20* max_hp_number = new (0) LibObject174F20;
-            LibObject174F20* mp_number = new (0) LibObject174F20;
-            LibObject174F20* max_mp_number = new (0) LibObject174F20;
-            LibObject174F20* next_number = 0;
+            LibNumberWidget* level_number = new (0) LibNumberWidget;
+            LibNumberWidget* hp_number = new (0) LibNumberWidget;
+            LibNumberWidget* max_hp_number = new (0) LibNumberWidget;
+            LibNumberWidget* mp_number = new (0) LibNumberWidget;
+            LibNumberWidget* max_mp_number = new (0) LibNumberWidget;
+            LibNumberWidget* next_number = 0;
             LibTextWidget* next_text = 0;
 
             if (level == 255)
@@ -3616,7 +3590,7 @@ s32 FieldMainMenuPartyWindow::func_slotf4(u32 slot)
             }
             else
             {
-                next_number = new (0) LibObject174F20;
+                next_number = new (0) LibNumberWidget;
             }
 
             if (!name || !level_number || !hp_number || !max_hp_number || !mp_number || !max_mp_number || (!next_number && !next_text))
@@ -3644,7 +3618,7 @@ s32 FieldMainMenuPartyWindow::func_slotf4(u32 slot)
             lib_container_attach_widget(FieldMenuWindow::window_container, level_number);
             s32 total = 0;
             LibExperienceTable* table = new (0) LibExperienceTable;
-            s32 needed = func_004028C0(table, level + 1, &records[row], &total);
+            s32 needed = lib_experience_needed(table, level + 1, &records[row], &total);
 
             if (level < 255)
             {
@@ -3713,7 +3687,7 @@ s32 FieldMainMenuPartyWindow::func_slotf4(u32 slot)
             gauge->set_scissor(172, 78, (s32)row_width, (s32)(3.0f * step));
             lib_queue_display_object(g_field_runtime, gauge);
             objects.append_gauge(gauge);
-            void* icons = field_get_aligned_allocation(D_001B643C->buffers, 0);
+            void* icons = field_get_aligned_allocation(g_menu_runtime->buffers, 0);
             s32 count = 0;
 
             for (s32 i = 0; i < 3; i++)
@@ -3727,7 +3701,7 @@ s32 FieldMainMenuPartyWindow::func_slotf4(u32 slot)
                 case 0:
                     if (character_flags(&records[row]) & CHARACTER_STATUS_02)
                     {
-                        record = field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_STATUS_02);
+                        record = field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_STATUS_02);
                         set_display_scale(icon, 0.9f);
                         icon->init_image_display(332.0f + 32.0f * i, 16.0f + step * row, record);
                         status_icons[count++] = icon;
@@ -3737,7 +3711,7 @@ s32 FieldMainMenuPartyWindow::func_slotf4(u32 slot)
                 case 1:
                     if (character_flags(&records[row]) & CHARACTER_STATUS_POISON)
                     {
-                        record = field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_POISON);
+                        record = field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_POISON);
                         set_display_scale(icon, 0.9f);
                         icon->init_image_display(332.0f + 32.0f * i, 16.0f + step * row, record);
                         status_icons[count++] = icon;
@@ -3747,7 +3721,7 @@ s32 FieldMainMenuPartyWindow::func_slotf4(u32 slot)
                 case 2:
                     if (character_flags(&records[row]) & CHARACTER_STATUS_04)
                     {
-                        record = field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_STATUS_04);
+                        record = field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_STATUS_04);
                         set_display_scale(icon, 0.9f);
                         icon->init_image_display(332.0f + 32.0f * i, 16.0f + step * row, record);
                         status_icons[count++] = icon;
@@ -3757,7 +3731,7 @@ s32 FieldMainMenuPartyWindow::func_slotf4(u32 slot)
                 case 3:
                     if (character_flags(&records[row]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04))
                     {
-                        record = field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_DOWN);
+                        record = field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_DOWN);
                         icon->init_image_display(94.0f, 16.0f + step * row, record);
                         set_display_scale(icon, 2.0f);
                         icon->draw_alpha = 96.0f;
@@ -3792,7 +3766,7 @@ s32 FieldMainMenuPartyWindow::func_slotf4(u32 slot)
         return 0;
     }
 
-    func_slot18(0, WINDOW_LIST_GRIDS);
+    set_lists_visible(0, WINDOW_LIST_GRIDS);
     lib_scissor_init_reset(reset, 1);
     lib_container_attach_widget(FieldMenuWindow::window_container, reset);
     scissors.append_scissor(reset);
@@ -3830,7 +3804,7 @@ u8 FieldMainMenuPartyWindow::load_characters()
 }
 
 /** @brief Release the listed gauges, reset the list, then run the base handler. */
-void FieldMainMenuPartyWindow::func_slot0c()
+void FieldMainMenuPartyWindow::destroy_window()
 {
     FieldListObject* item = 0;
 
@@ -3840,7 +3814,7 @@ void FieldMainMenuPartyWindow::func_slot0c()
     }
 
     clear_gauges(&objects);
-    FieldMenuWindow::func_slot0c();
+    FieldMenuWindow::destroy_window();
 }
 
 FieldMainMenuPartyWindow::~FieldMainMenuPartyWindow() {}
@@ -3878,9 +3852,9 @@ FieldMainMenuPartyWindow::FieldMainMenuPartyWindow()
 }
 
 /** @brief Light the selector again when a child window hands the input back. */
-void FieldMainMenuCommandWindow::func_slot64()
+void FieldMainMenuCommandWindow::on_focus_returned()
 {
-    FieldWindowMarker* marker = selector;
+    FieldSelectionWidget* marker = selector;
 
     if (marker != 0)
     {
@@ -3900,7 +3874,7 @@ void FieldMainMenuCommandWindow::highlight_row(s32 selected)
 
     if (underline)
     {
-        reinterpret_cast<ItemCreationClass172870*>(underline)->set_bright_color(MENU_TINT_HIGHLIGHT);
+        reinterpret_cast<LibMarker*>(underline)->set_bright_color(MENU_TINT_HIGHLIGHT);
     }
 
     for (; node; node = node->next, index++)
@@ -3914,15 +3888,15 @@ void FieldMainMenuCommandWindow::highlight_row(s32 selected)
             {
                 if (underline)
                 {
-                    set_underline_target(underline, reinterpret_cast<FieldTextBoundsView*>(row));
-                    reinterpret_cast<ItemCreationClass172870*>(underline)->set_bright_color(MENU_TINT_DISABLED);
+                    underline->set_underline_target(static_cast<LibTextWidget*>(row));
+                    underline->set_bright_color(MENU_TINT_DISABLED);
                 }
             }
             else
             {
                 if (underline)
                 {
-                    set_underline_target(underline, reinterpret_cast<FieldTextBoundsView*>(row));
+                    underline->set_underline_target(static_cast<LibTextWidget*>(row));
                 }
 
                 row->tint = MENU_TINT_HIGHLIGHT;
@@ -3942,7 +3916,7 @@ void FieldMainMenuCommandWindow::highlight_row(s32 selected)
  * @brief Close the menu.
  * @return Always 2.
  */
-u8 FieldMainMenuCommandWindow::func_slotb4()
+u8 FieldMainMenuCommandWindow::on_cancel()
 {
     set_state(FIELD_MENU_CLOSE, FIELD_MENU_KEEP_ARGUMENT);
     return 2;
@@ -3953,7 +3927,7 @@ u8 FieldMainMenuCommandWindow::func_slotb4()
  * @param marker Marker to update.
  * @param value Brightness.
  */
-static inline void set_marker_brightness(FieldWindowMarker* marker, float value)
+static inline void set_marker_brightness(FieldSelectionWidget* marker, float value)
 {
     marker->alpha = value;
     marker->needs_redraw = 1;
@@ -3977,7 +3951,7 @@ static inline void snap_cursor(LibSelectionCursor* grid, float x, float y)
  * @brief Confirm the selected row: open the party window in the row's mode, the category list, or the system window.
  * @return Zero while the marker isn't ready, three for an unavailable row, otherwise one.
  */
-u8 FieldMainMenuCommandWindow::func_slotb0()
+u8 FieldMainMenuCommandWindow::on_confirm()
 {
     // TODO: guessed shape; only a bool local gives the game's materialised sltu/xori test.
     bool not_ready = !selector->arrived;
@@ -3987,7 +3961,7 @@ u8 FieldMainMenuCommandWindow::func_slotb0()
         return 0;
     }
 
-    u8 selection = get_selection(reinterpret_cast<FieldSelectionIndexView*>(selector));
+    u8 selection = selector->get_selection();
 
     switch (selection)
     {
@@ -3996,7 +3970,7 @@ u8 FieldMainMenuCommandWindow::func_slotb0()
     case MAIN_MENU_EQUIPMENT:
     case MAIN_MENU_STATUS:
     {
-        FieldMainMenuPartyWindow* party = static_cast<FieldMainMenuPartyWindow*>(static_cast<FieldMenuWindow*>(func_slot44())->func_slot44());
+        FieldMainMenuPartyWindow* party = static_cast<FieldMainMenuPartyWindow*>(static_cast<FieldMenuWindow*>(get_parent_window())->get_parent_window());
 
         if (selection == MAIN_MENU_SYMBOLOGY || selection == MAIN_MENU_SKILLS)
         {
@@ -4010,14 +3984,14 @@ u8 FieldMainMenuCommandWindow::func_slotb0()
 
         set_marker_brightness(selector, MENU_ALPHA_DIM);
         const LibPoint2& point = selector->position;
-        FieldGridSelector* grid = static_cast<FieldGridSelector*>(D_001B643C->menu_manager->controller->cursor_grid);
+        FieldGridSelector* grid = g_menu_runtime->manager->controller->cursor_grid;
         snap_cursor(grid, point.x, point.y);
         snap_cursor(grid, 204.0f, 64.0f + (78.0f + 128.0f * party->selected_index));
-        D_001B643C->menu_manager->controller->park_cursor = 1;
+        g_menu_runtime->manager->controller->park_cursor = 1;
         FieldMenuWindow::window_container->set_codes_and_z(0xB, 0, 0.0f, 0, 0);
-        static_cast<FieldMenuWindow*>(func_slot44())->func_slot58()->set_codes_and_z(0xB, 0, 0.0f, 0, 0);
-        D_001B643C->menu_manager->controller->set_focus_window(party);
-        D_001B643C->menu_manager->selected_command = selection;
+        static_cast<FieldMenuWindow*>(get_parent_window())->get_container()->set_codes_and_z(0xB, 0, 0.0f, 0, 0);
+        g_menu_runtime->manager->controller->set_focus_window(party);
+        g_menu_runtime->manager->selected_command = selection;
         break;
     }
     case MAIN_MENU_INVENTION_INFO:
@@ -4040,8 +4014,8 @@ u8 FieldMainMenuCommandWindow::func_slotb0()
                 if (notice_window)
                 {
                     set_marker_brightness(selector, MENU_ALPHA_DIM);
-                    D_001B643C->menu_manager->controller->set_focus_window(notice_window);
-                    notice_window->func_slot18(1, WINDOW_LIST_ALL);
+                    g_menu_runtime->manager->controller->set_focus_window(notice_window);
+                    notice_window->set_lists_visible(1, WINDOW_LIST_ALL);
                     resident_sound_play(g_sound, 8, 0, 0, 0x7F, 0x40, 0);
                 }
 
@@ -4050,7 +4024,7 @@ u8 FieldMainMenuCommandWindow::func_slotb0()
         }
         else
         {
-            D_001B643C->menu_manager->ready = 0;
+            g_menu_runtime->manager->ready = 0;
             set_state(FIELD_MENU_CLOSE, FIELD_MENU_KEEP_ARGUMENT);
             FieldInventionInfoEnter* loader = new FieldInventionInfoEnter;
 
@@ -4070,15 +4044,15 @@ u8 FieldMainMenuCommandWindow::func_slotb0()
             {
                 set_marker_brightness(selector, MENU_ALPHA_DIM);
                 FieldDictionaryCategoryWindow* window = category_window;
-                window->func_slot20(1);
-                highlight_category(window, get_selection(window->selector));
-                D_001B643C->menu_manager->controller->set_focus_window(category_window);
+                window->set_visible(1);
+                highlight_category(window, window->selector->get_selection());
+                g_menu_runtime->manager->controller->set_focus_window(category_window);
             }
         }
 
         break;
     default:
-        func_slot24(1);
+        set_input_locked(1);
         break;
     }
 
@@ -4095,7 +4069,7 @@ static inline void open_cursor(LibSelectionCursor* cursor, FieldGridSelector* gr
 {
     snap_cursor(cursor, from.x, from.y);
     snap_cursor(cursor, grid->position.x, grid->position.y);
-    cursor->unkad = 1;
+    cursor->draws_enabled = 1;
 }
 
 /**
@@ -4108,12 +4082,12 @@ template <class T>
 static inline void open_choice_window(FieldMainMenuCommandWindow* owner, T* window, const LibPoint2& point)
 {
     window->set_origin(point.x, point.y);
-    window->func_slotf4(owner->func_slot54());
-    window->func_slot40(owner);
-    D_001B643C->menu_manager->controller->add_child(window);
-    D_001B643C->menu_manager->controller->set_focus_window(window);
+    window->create_widgets(owner->get_resource_slot());
+    window->set_parent_window(owner);
+    g_menu_runtime->manager->controller->add_child(window);
+    g_menu_runtime->manager->controller->set_focus_window(window);
     open_cursor(window->cursor, window->grid, point);
-    owner->func_slot24(0);
+    owner->set_input_locked(0);
 }
 
 /**
@@ -4131,12 +4105,12 @@ static inline void open_new_choice_window(FieldMainMenuCommandWindow* owner, T* 
     }
 
     window->set_origin(point.x, point.y);
-    window->func_slotf4(owner->func_slot54());
-    window->func_slot40(owner);
-    D_001B643C->menu_manager->controller->add_child(window);
-    D_001B643C->menu_manager->controller->set_focus_window(window);
+    window->create_widgets(owner->get_resource_slot());
+    window->set_parent_window(owner);
+    g_menu_runtime->manager->controller->add_child(window);
+    g_menu_runtime->manager->controller->set_focus_window(window);
     open_cursor(window->cursor, window->grid, point);
-    owner->func_slot24(0);
+    owner->set_input_locked(0);
 }
 
 /**
@@ -4154,9 +4128,9 @@ static inline const LibPoint2& light_marker(FieldMainMenuCommandWindow* owner)
  * @brief While this is the focused window, follow the marker's row and open the row's choice window once it's
  * confirmed.
  */
-void FieldMainMenuCommandWindow::func_slot5c()
+void FieldMainMenuCommandWindow::update()
 {
-    if (D_001B643C->menu_manager->controller->get_focus_window() != this)
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
     {
         return;
     }
@@ -4169,17 +4143,17 @@ void FieldMainMenuCommandWindow::func_slot5c()
         return;
     }
 
-    selected_row = get_selection(reinterpret_cast<FieldSelectionIndexView*>(selector));
+    selected_row = selector->get_selection();
 
     if (selected_row != shown_row)
     {
         shown_row = selected_row;
         highlight_row(selected_row);
-        FieldMenuWindow* help = static_cast<FieldMenuWindow*>(D_001B643C->menu_manager->controller->get_help_window());
+        FieldMenuWindow* help = static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_help_window());
 
         if (help)
         {
-            help->func_slot60(selected_row + MAIN_MENU_TEXT_FIRST_HELP);
+            help->show_help(selected_row + MAIN_MENU_TEXT_FIRST_HELP);
         }
 
         s32 selected = selected_row;
@@ -4200,14 +4174,14 @@ void FieldMainMenuCommandWindow::func_slot5c()
         selected_width = width;
     }
 
-    s16 selection = get_selection(reinterpret_cast<FieldSelectionIndexView*>(selector));
+    s16 selection = selector->get_selection();
 
-    if (!func_slot28())
+    if (!is_input_locked())
     {
         return;
     }
 
-    D_001B643C->menu_manager->selected_command = selection;
+    g_menu_runtime->manager->selected_command = selection;
 
     if (!selector->arrived)
     {
@@ -4224,7 +4198,7 @@ void FieldMainMenuCommandWindow::func_slot5c()
         break;
     case MAIN_MENU_CARD:
     {
-        if (D_001B643C->menu_manager->controller->get_focus_window() != this)
+        if (g_menu_runtime->manager->controller->get_focus_window() != this)
         {
             return;
         }
@@ -4241,7 +4215,7 @@ void FieldMainMenuCommandWindow::func_slot5c()
         break;
     }
     case MAIN_MENU_TACTICS:
-        if (D_001B643C->menu_manager->controller->get_focus_window() != this)
+        if (g_menu_runtime->manager->controller->get_focus_window() != this)
         {
             return;
         }
@@ -4260,17 +4234,17 @@ void FieldMainMenuCommandWindow::func_slot5c()
  */
 void FieldMainMenuCommandWindow::func_slotf8(u32 flag)
 {
-    FieldMenuWindow::func_slot18(flag, WINDOW_LIST_ALL);
+    FieldMenuWindow::set_lists_visible(flag, WINDOW_LIST_ALL);
 }
 
 /** @brief Move the selection down. */
-void FieldMainMenuCommandWindow::func_slot6c()
+void FieldMainMenuCommandWindow::on_down_repeat()
 {
     move_selection(1);
 }
 
 /** @brief Move the selection up. */
-void FieldMainMenuCommandWindow::func_slot68()
+void FieldMainMenuCommandWindow::on_up_repeat()
 {
     move_selection(0);
 }
@@ -4281,7 +4255,7 @@ void FieldMainMenuCommandWindow::func_slot68()
  */
 void FieldMainMenuCommandWindow::move_selection(u16 direction)
 {
-    if (func_slot28())
+    if (is_input_locked())
     {
         return;
     }
@@ -4299,23 +4273,23 @@ void FieldMainMenuCommandWindow::move_selection(u16 direction)
         return;
     }
 
-    selected_row = get_selection(reinterpret_cast<FieldSelectionIndexView*>(selector));
+    selected_row = selector->get_selection();
 
     if (selected_row == MAIN_MENU_DICTIONARY && direction == 1 && !invention_info_mode)
     {
-        field_play_menu_sound(D_001B643C->menu_manager, 0);
-        set_selection(reinterpret_cast<FieldSelectionWidgetView*>(selector), MAIN_MENU_CARD);
+        field_play_menu_sound(g_menu_runtime->manager, 0);
+        selector->set_selection(MAIN_MENU_CARD);
         return;
     }
 
     if (selected_row == MAIN_MENU_CARD && direction == 0 && !invention_info_mode)
     {
-        field_play_menu_sound(D_001B643C->menu_manager, 0);
-        set_selection(reinterpret_cast<FieldSelectionWidgetView*>(selector), MAIN_MENU_DICTIONARY);
+        field_play_menu_sound(g_menu_runtime->manager, 0);
+        selector->set_selection(MAIN_MENU_DICTIONARY);
         return;
     }
 
-    if (reinterpret_cast<FieldSelectionWidget*>(reinterpret_cast<FieldSelectionIndexView*>(selector))->move_selection(direction) == 1)
+    if (selector->move_selection(direction) == 1)
     {
         return;
     }
@@ -4343,7 +4317,7 @@ static inline void attach_row_extra(FieldMainMenuCommandWindow* window, FieldBuf
  */
 static inline FieldBufferSlots* window_buffers()
 {
-    return D_001B643C->buffers;
+    return g_menu_runtime->buffers;
 }
 
 /**
@@ -4413,42 +4387,29 @@ s32 FieldMainMenuCommandWindow::create_row_display(s16 row, float x, float y)
     return 1;
 }
 
-/** Resident entry 4 as the command window reads it. Partial. */
-struct FieldItemWindowFlags
+/**
+ * @brief Test bits of one runtime flag byte.
+ * @param values Runtime values.
+ * @param index Byte index.
+ * @param mask Bits to test.
+ * @return True when any is set.
+ */
+static inline bool runtime_flags_set(const FieldRuntimeValues* values, s32 index, u8 mask)
 {
-    u8 unk00[0x16];
-    u8 unk16;
-
-    /**
-     * @brief Test bit 2 of unk16.
-     * @return True when the bit is set.
-     */
-    bool unk16_bit2() const
-    {
-        return (unk16 & 4) != 0;
-    }
-
-    /**
-     * @brief Test bit 3 of unk16.
-     * @return True when the bit is set.
-     */
-    bool unk16_bit3() const
-    {
-        return (unk16 & 8) != 0;
-    }
-};
+    return (values->flags[index] & mask) != 0;
+}
 
 /**
  * @brief Create the panel, the ten rows with their displays, the selector and the row marker.
  * @param slot Resource slot for the text.
  * @return One after creating the displays, or zero when a row allocation fails.
  */
-s32 FieldMainMenuCommandWindow::func_slotf4(u32 slot)
+s32 FieldMainMenuCommandWindow::create_widgets(u32 slot)
 {
-    FieldItemWindowFlags* flags = reinterpret_cast<FieldItemWindowFlags*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    FieldRuntimeValues* values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
 
-    bool first = flags->unk16_bit2();
-    bool shown = flags->unk16_bit3();
+    bool first = runtime_flags_set(values, 0x12, 4);
+    bool shown = runtime_flags_set(values, 0x12, 8);
 
     if (first == true && shown == false)
     {
@@ -4459,7 +4420,7 @@ s32 FieldMainMenuCommandWindow::func_slotf4(u32 slot)
         unkdc = 1;
     }
 
-    FieldMenuWindow::func_slot10(slot, 16.0f, 72.0f, 9);
+    FieldMenuWindow::create_container(slot, 16.0f, 72.0f, 9);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 168.0f, 340.0f, 88.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, panel);
@@ -4483,7 +4444,7 @@ s32 FieldMainMenuCommandWindow::func_slotf4(u32 slot)
         if (i == MAIN_MENU_INVENTION_INFO && this->invention_info_mode == INVENTION_INFO_HIDDEN)
         {
             text->visible = 0;
-            text->unk3d = 0;
+            text->enabled = 0;
             continue;
         }
 
@@ -4500,22 +4461,22 @@ s32 FieldMainMenuCommandWindow::func_slotf4(u32 slot)
         create_row_display(i, 12.0f, y);
     }
 
-    selected_row = D_001B643C->menu_manager->selected_command;
-    selector = reinterpret_cast<FieldWindowMarker*>(new (0) FieldSelectionWidget);
-    setup_column_selector(reinterpret_cast<FieldSelectionWidget*>(selector), MAIN_MENU_ROW_COUNT, selected_row, FieldSelectorPoint(16.0f, 28.0f),
+    selected_row = g_menu_runtime->manager->selected_command;
+    selector = new (0) FieldSelectionWidget;
+    setup_column_selector(selector, MAIN_MENU_ROW_COUNT, selected_row, FieldSelectorPoint(16.0f, 28.0f),
                           FieldSelectorPoint(0.0f, 32.0f));
-    lib_container_attach_widget(FieldMenuWindow::window_container, reinterpret_cast<FieldSelectionWidget*>(selector));
-    underline = reinterpret_cast<FieldTextUnderlineView*>(new (0) FieldTextUnderline);
+    lib_container_attach_widget(FieldMenuWindow::window_container, selector);
+    underline = new (0) FieldTextUnderline;
     LibTextWidget* row = static_cast<LibTextWidget*>(static_cast<FieldListNode*>(text_node_at(&texts, selected_row))->value);
-    init_text_underline(reinterpret_cast<FieldUnderlineInitView*>(underline), reinterpret_cast<FieldTextBoundsView*>(row), MENU_TINT_HIGHLIGHT);
-    lib_container_attach_widget(FieldMenuWindow::window_container, reinterpret_cast<FieldTextUnderline*>(underline));
+    underline->init_text_underline(row, MENU_TINT_HIGHLIGHT);
+    lib_container_attach_widget(FieldMenuWindow::window_container, underline);
     return 1;
 }
 
 /** @brief Run the base handler, then release the listed objects. */
-void FieldMainMenuCommandWindow::func_slot0c()
+void FieldMainMenuCommandWindow::destroy_window()
 {
-    FieldMenuWindow::func_slot0c();
+    FieldMenuWindow::destroy_window();
     FieldListObject* item = 0;
 
     while (take_owned_object(&objects, &item))
@@ -4581,7 +4542,7 @@ public:
      * @param slot Resource slot for the window.
      * @return Always one.
      */
-    virtual s32 func_slotf4(u32 slot);
+    virtual s32 create_widgets(u32 slot);
 
     ItemCreationOptionResourceDisplay* displays[3];
     ItemCreationOptionResourceDisplay* banner;
@@ -4593,13 +4554,13 @@ public:
  * @param slot Resource slot for the window.
  * @return Always one.
  */
-s32 FieldMainMenuBackdropWindow::func_slotf4(u32 slot)
+s32 FieldMainMenuBackdropWindow::create_widgets(u32 slot)
 {
-    FieldMenuWindow::func_slot10(slot, 16.0f, 16.0f, 20);
+    FieldMenuWindow::create_container(slot, 16.0f, 16.0f, 20);
     banner = new (0) ItemCreationOptionResourceDisplay;
-    banner->image_buffer = field_get_aligned_allocation(D_001B643C->buffers, MENU_SLOT_BANNER);
+    banner->image_buffer = field_get_aligned_allocation(g_menu_runtime->buffers, MENU_SLOT_BANNER);
     banner->image_slot = MENU_SLOT_BANNER;
-    banner->init_image_display(120.0f, 104.0f, field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_BANNER));
+    banner->init_image_display(120.0f, 104.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_BANNER));
     set_display_scale(banner, 1.4f);
     u8 widescreen = 0;
     void* table = resident_get_entry_table(resident_get_system());
@@ -4633,16 +4594,16 @@ s32 FieldMainMenuBackdropWindow::func_slotf4(u32 slot)
     displays[0] = new (0) ItemCreationOptionResourceDisplay;
     displays[1] = new (0) ItemCreationOptionResourceDisplay;
     displays[2] = new (0) ItemCreationOptionResourceDisplay;
-    void* allocation = field_get_aligned_allocation(D_001B643C->buffers, MENU_SLOT_STRIP);
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->buffers, MENU_SLOT_STRIP);
     displays[0]->image_buffer = allocation;
     displays[1]->image_buffer = allocation;
     displays[2]->image_buffer = allocation;
     displays[0]->image_slot = MENU_SLOT_STRIP;
     displays[1]->image_slot = MENU_SLOT_STRIP;
     displays[2]->image_slot = MENU_SLOT_STRIP;
-    displays[0]->init_image_display(0.0f, 0.0f, field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_STRIP_LEFT));
-    displays[1]->init_image_display(256.0f, 0.0f, field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_STRIP_MIDDLE));
-    displays[2]->init_image_display(512.0f, 0.0f, field_find_resource_record(D_001B643C->buffers, MENU_IMAGE_STRIP_RIGHT));
+    displays[0]->init_image_display(0.0f, 0.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_STRIP_LEFT));
+    displays[1]->init_image_display(256.0f, 0.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_STRIP_MIDDLE));
+    displays[2]->init_image_display(512.0f, 0.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_STRIP_RIGHT));
     lib_container_attach_widget(FieldMenuWindow::window_container, displays[0]);
     lib_container_attach_widget(FieldMenuWindow::window_container, displays[1]);
     lib_container_attach_widget(FieldMenuWindow::window_container, displays[2]);
@@ -4674,44 +4635,44 @@ s32 FieldMainMenu::init_windows()
         return 0;
     }
 
-    backdrop->func_slotf4(resource_slot);
+    backdrop->create_widgets(resource_slot);
     FieldMenuController::add_child(backdrop);
-    info_window->func_slotf4(resource_slot);
+    info_window->create_widgets(resource_slot);
     FieldMenuController::add_child(info_window);
-    party_window->func_slotf4(resource_slot);
+    party_window->create_widgets(resource_slot);
     FieldMenuController::add_child(party_window);
     party_window->help_window = header;
-    header->func_slotf4(resource_slot);
+    header->create_widgets(resource_slot);
     FieldMenuController::add_child(header);
     FieldMenuController::help = header;
-    command_window->func_slotf4(resource_slot);
+    command_window->create_widgets(resource_slot);
     FieldMenuController::add_child(command_window);
-    notice_window->func_slot40(command_window);
-    notice_window->func_slotf4(resource_slot);
+    notice_window->set_parent_window(command_window);
+    notice_window->create_widgets(resource_slot);
     FieldMenuController::add_child(notice_window);
-    category_window->func_slot40(command_window);
-    category_window->func_slot48(list_window);
-    category_window->func_slotf4(resource_slot);
+    category_window->set_parent_window(command_window);
+    category_window->set_next_window(list_window);
+    category_window->create_widgets(resource_slot);
     FieldMenuController::add_child(category_window);
-    list_window->func_slot40(category_window);
-    list_window->func_slot48(term_window);
-    list_window->func_slot104(resource_slot);
+    list_window->set_parent_window(category_window);
+    list_window->set_next_window(term_window);
+    list_window->create_list_widgets(resource_slot);
     FieldMenuController::add_child(list_window);
-    term_window->func_slot40(list_window);
-    term_window->func_slotf4(resource_slot);
+    term_window->set_parent_window(list_window);
+    term_window->create_widgets(resource_slot);
     FieldMenuController::add_child(term_window);
-    category_window->func_slot20(0);
+    category_window->set_visible(0);
     term_window->show_details(0);
-    backdrop->func_slot40(0);
-    header->func_slot40(command_window);
-    command_window->func_slot40(info_window);
-    info_window->func_slot40(party_window);
-    party_window->func_slot40(command_window);
+    backdrop->set_parent_window(0);
+    header->set_parent_window(command_window);
+    command_window->set_parent_window(info_window);
+    info_window->set_parent_window(party_window);
+    party_window->set_parent_window(command_window);
     FieldMenuController::focus = command_window;
     unk1fc = 1;
     unk1fe = 2;
     windows_ready_flag = 1;
-    notice_window->func_slot18(0, WINDOW_LIST_ALL);
+    notice_window->set_lists_visible(0, WINDOW_LIST_ALL);
     return 1;
 }
 
@@ -4748,31 +4709,31 @@ s32 FieldMainMenu::on_resource_loaded(void* buffer)
  * @brief Apply a queued command selection and a queued character refresh, then create the shared cursor.
  * @return One on success, or zero when an allocation or the cursor fails.
  */
-u8 FieldMainMenu::func_00264110()
+u8 FieldMainMenu::setup()
 {
-    FieldMenuManager* manager = D_001B643C->menu_manager;
+    FieldMenuManager* manager = g_menu_runtime->manager;
     u16 queued = manager->argument;
     s32 selection = (queued >> 8) & 0xFF;
 
     if (selection)
     {
         manager->selected_command = selection;
-        D_001B643C->menu_manager->argument = queued & 0xFF;
+        g_menu_runtime->manager->argument = queued & 0xFF;
     }
 
-    if (D_001B643C->session->refresh_characters)
+    if (g_menu_runtime->owner->refresh_characters)
     {
-        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->refresh_field_character_state();
-        D_001B643C->session->refresh_characters = 0;
+        g_field_context_ref->context->script->refresh_field_character_state();
+        g_menu_runtime->owner->refresh_characters = 0;
     }
 
-    return FieldMenuController::func_00264110();
+    return FieldMenuController::setup();
 }
 
 /**
  * @brief Release the extra object and the resource slot, detach and release the controller, then run the base handler.
  */
-void FieldMainMenu::func_slot5c()
+void FieldMainMenu::destroy_menu()
 {
     if (unk1f8 != 0)
     {
@@ -4787,7 +4748,7 @@ void FieldMainMenu::func_slot5c()
     FieldMenuController& receiver = *this;
     lib_object_detach_owner(&receiver);
     release();
-    FieldMenuController::func_slot5c();
+    FieldMenuController::destroy_menu();
 }
 
 /** @brief Submit the receiver to the resident object queue. */
@@ -4864,24 +4825,27 @@ s32 term_read_bit(s32 code)
     return -1;
 }
 
-void func_0026E390(void* object)
+/** @brief Hook run once the window has finished closing; does nothing here. */
+void FieldAttachedMessageWindow::on_closed()
 {
 }
 
 /**
- * @brief Return the default result for the window hook at slot 0xB0.
- * @return Zero.
+ * @brief Handle a press of the configured confirm button.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldMenuWindow::func_slotb0()
+u8 FieldMenuWindow::on_confirm()
 {
     return 0;
 }
 
 /**
- * @brief Return the default result for the window hook at slot 0xB4.
- * @return Zero.
+ * @brief Handle a press of the configured cancel button.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldMenuWindow::func_slotb4()
+u8 FieldMenuWindow::on_cancel()
 {
     return 0;
 }

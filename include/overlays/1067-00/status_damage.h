@@ -6,13 +6,14 @@
 #include "overlays/1067-00/script_actor_commands.h"
 #include "overlays/1067-00/row_containers.h"
 
+class FieldScript;
 class FieldStatusPanel;
-class ItemCreationClass1746A0;
+class LibScissorWidget;
 class LibContainer;
-struct LibObject174F20;
+struct LibNumberWidget;
 struct LibTextWidget;
 
-void recover_party(FieldScriptCommandState* object, u32 word, float value);
+void recover_party(FieldScript* object, u32 word, float value);
 
 /**
  * Field status panel: runs the party's timed field effects such as poison damage while walking, and slides in up to
@@ -58,13 +59,19 @@ public:
      */
     void create_widgets();
 
+    /** @brief Ask the panel to rebuild its widgets on the next update. */
+    void request_rebuild();
+
+    /** @brief Clear the panel's active state and release its batch, container, widgets and system slot. */
+    void release_status_widgets();
+
     u32 unk18;
     FieldImageUploadBatch* upload_batch;
     LibContainer* container;
-    ItemCreationClass175110* widgets[4];
+    LibImageWidget* widgets[4];
     LibTextWidget* texts[2];
-    LibObject174F20* number;
-    ItemCreationClass1746A0* clips[2];
+    LibNumberWidget* number;
+    LibScissorWidget* clips[2];
     s32 system_slot;
     float notice_timers[4];
     float resume_delay;

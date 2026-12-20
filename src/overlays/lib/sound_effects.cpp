@@ -39,7 +39,7 @@
 #include "main/resource_queue.h"
 
 /** @brief Leave the element uninitialized. */
-inline LibClass173490Entry::LibClass173490Entry()
+inline LibVectorEntry::LibVectorEntry()
 {
 }
 
@@ -128,7 +128,7 @@ s32 func_0042EBE0(ResidentSoundEmitter* emitter, s32 table, s32 entry)
 
     LibSystemSettings* settings =
         reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
-    s32 value = func_00457980(settings, entry, table);
+    s32 value = lib_get_relationship(settings, entry, table);
 
     if (value < 10)
     {
@@ -204,7 +204,7 @@ s32 func_0042EF30(ResidentSoundEmitter* emitter, s32 table, s32 entry)
 
     LibSystemSettings* settings =
         reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
-    s32 value = func_00457980(settings, entry, table);
+    s32 value = lib_get_relationship(settings, entry, table);
 
     if (value < 10)
     {
@@ -1009,7 +1009,7 @@ extern float D_001B6538;
  * @param matrix Depth-scaled view matrix.
  * @return Number of occluders uploaded.
  */
-s32 LibClass178B30::func_00430E00(LibCamera* camera, const LibMatrix44Value* matrix)
+s32 LibOccluderList::func_00430E00(LibCamera* camera, const LibMatrix44Value* matrix)
 {
     s32 count = 0;
     LibOccluder** nodes = this->nodes;
@@ -1064,7 +1064,7 @@ s32 LibClass178B30::func_00430E00(LibCamera* camera, const LibMatrix44Value* mat
     {
         LibOccluder* occluder = nodes[i];
 
-        if (occluder->func_00431090(&position, slot) && !(occluder->depth < camera->screen_min.z))
+        if (occluder->upload_if_visible(&position, slot) && !(occluder->depth < camera->screen_min.z))
         {
             slot += 9;
             nodes[count++] = occluder;
@@ -1094,7 +1094,7 @@ s32 LibClass178B30::func_00430E00(LibCamera* camera, const LibMatrix44Value* mat
  * @brief Work out the four corners of the rectangle from its half extents, in the xz plane at y zero.
  * @param object Rectangle; the corners' w is left alone.
  */
-void func_00431020(LibOccluder* object)
+void lib_occluder_update_corners(LibOccluder* object)
 {
     object->corners[0].x = -object->half_width;
     object->corners[0].y = 0.0f;
@@ -1152,7 +1152,7 @@ static inline void occluder_outcode(const LibVector4* point, s32& code)
  * @param slot VU0 data slot (quadword) the corners and normals go to.
  * @return Zero when the occluder faces away (one-sided) or all four corners are off the same side of the view, else one.
  */
-s32 LibClass1734D0::func_00431090(const LibVector4* position, s32 slot)
+s32 LibOccluder::upload_if_visible(const LibVector4* position, s32 slot)
 {
     LibVector4 points[5];
     vu0_occluder_load_matrix(reinterpret_cast<u8*>(this) + 0x90, slot);
@@ -1172,7 +1172,7 @@ s32 LibClass1734D0::func_00431090(const LibVector4* position, s32 slot)
     {
         vu0_occluder_flip_normals();
 
-        if (unk21c)
+        if (one_sided)
         {
             return 0;
         }

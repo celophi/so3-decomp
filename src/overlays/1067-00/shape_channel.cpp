@@ -48,8 +48,8 @@ void FieldBoundShapeChannel::copy_channel(FieldShapeChannel* other)
     body_data.max = source->body_data.max;
     body_descriptor.children = source->body_descriptor.children;
     body_descriptor.transform = source->body_descriptor.transform;
-    body_descriptor.unk08[0] = source->body_descriptor.unk08[0];
-    body_descriptor.unk08[1] = source->body_descriptor.unk08[1];
+    body_descriptor.shape_masks[0] = source->body_descriptor.shape_masks[0];
+    body_descriptor.shape_masks[1] = source->body_descriptor.shape_masks[1];
     body_descriptor.flags = source->body_descriptor.flags;
     body_descriptor.kind = source->body_descriptor.kind;
     body_descriptor.entry_index = source->body_descriptor.entry_index;
@@ -141,7 +141,7 @@ static inline void field_reset_spheres(FieldVec4B* spheres, float radius)
  */
 void fit_channel_spheres(FieldBoundShapeChannel* channel)
 {
-    FieldShapeData30* shape = channel->data;
+    FieldShapeAttributes* shape = channel->data;
     channel->volume.bounds.set_box(reinterpret_cast<const FieldVec4A*>(&shape->min),
                   reinterpret_cast<const FieldVec4A*>(&shape->max));
 
@@ -160,20 +160,20 @@ void fit_channel_spheres(FieldBoundShapeChannel* channel)
     {
         FieldVec4B* sphere = field_sphere_at(channel->volume.spheres, i);
         centre += *sphere;
-        FieldShapeRecord20* record = &channel->body_records[i];
+        FieldShapeRecord* record = &channel->body_records[i];
         FieldShapeRecordInfo* info = &channel->body_records[i].info;
         record->centre = reinterpret_cast<const FieldVec4A&>(*sphere);
         FieldVec4A size;
         size.x = size.y = size.z = sphere->w;
-        record->unk00 = size.x;
-        record->unk04 = size.y;
-        record->unk08 = size.z;
+        record->half_x = size.x;
+        record->half_y = size.y;
+        record->half_z = size.z;
         info->shape_type = 1;
         info->every_third_frame = 0;
         info->is_last = i == 2 ? 1 : 0;
         info->unk00_6 = 0;
         info->unk00_7_15 = 0;
-        info->unk02 = i;
+        info->id = i;
     }
 
     centre *= 1.0f / 3.0f;
@@ -230,7 +230,7 @@ void FieldBoxBounds::set_box(const FieldVec4A* min, const FieldVec4A* max)
 /** @brief Point the built-in shape at its data: one descriptor with three sphere records. */
 FieldBoundShapeChannel::FieldBoundShapeChannel()
 {
-    body_descriptor.unk08[0] = 3;
+    body_descriptor.shape_masks[0] = 3;
     body_descriptor.kind = 0;
     body_descriptor.entry_index = 0;
     body_descriptor.record_index = -1;
@@ -243,7 +243,7 @@ FieldBoundShapeChannel::FieldBoundShapeChannel()
     body_data.prefix.records = body_records;
     body_descriptor.children = 0;
     body_descriptor.transform = 0;
-    body_descriptor.unk08[1] = body_descriptor.unk08[0];
+    body_descriptor.shape_masks[1] = body_descriptor.shape_masks[0];
     body_descriptor.flags = 0x20;
     body_descriptor.record_index = 0;
 }

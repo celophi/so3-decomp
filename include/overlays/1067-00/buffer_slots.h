@@ -22,11 +22,11 @@ typedef struct FieldResourceRecord
 } FieldResourceRecord;
 
 /**
- * @brief Test whether a script list window is open.
+ * @brief Test whether the event-skip prompt is open.
  * @param object Unused.
- * @return One when the field script has a list opener, otherwise zero.
+ * @return One while the field script shows the prompt, otherwise zero.
  */
-s32 field_list_window_open(void* object);
+s32 field_event_skip_prompt_open(void* object);
 
 /**
  * @brief Return the built-in DTT resource data.
@@ -61,15 +61,16 @@ void* field_get_aligned_allocation(const FieldBufferSlots* object, u32 raw_index
 u8 field_queue_allocation_release(FieldBufferSlots* object, u8 index);
 
 /**
- * @brief Actor whose metal00, metal01 and DummyPitching models react to the player coming within 90 units.
+ * @brief Save point: its metal00, metal01 and DummyPitching models react to the player coming within 90 units, and
+ *        while the player is that close the main menu offers saving.
  *
- * Vtable D_15B130 in main data; add_proximity_actor builds it from resource 0xF80C.
+ * Vtable D_15B130 in main data; add_save_point builds it from resource 0xF80C.
  */
-class FieldProximityActor : public FieldAnimatedActor
+class FieldSavePoint : public FieldAnimatedActor
 {
 public:
     /** @brief Set type bit 0x40000 and start with no models found and the metal models half transparent. */
-    FieldProximityActor()
+    FieldSavePoint()
     {
         type_flags |= FIELD_TYPE_PROXIMITY_ACTOR;
         pitching_model = 0;
@@ -96,7 +97,7 @@ public:
      */
     static void operator delete(void* object);
 
-    virtual ~FieldProximityActor();
+    virtual ~FieldSavePoint();
 
     /**
      * @brief Run the base handler, then forget the three models looked up in the scene.
@@ -106,7 +107,8 @@ public:
 
     /**
      * @brief Animate the actor near the player: fade its two named models in while the player is close and out
-     *        otherwise, spread them apart, bob the third model and play the approach sound once.
+     *        otherwise, spread them apart, bob the third model, play the approach sound once and record whether the
+     *        player is near a save point.
      */
     virtual void update();
 
@@ -150,14 +152,14 @@ public:
      * @param index Slot index from zero to two; the caller supplies a valid index.
      * @return The stored signed size.
      */
-    s32 field_get_buffer_slot_size(s32 index) const;
+    s32 get_buffer_slot_size(s32 index) const;
 
     /**
      * @brief Read the aligned pointer for a buffer slot.
      * @param index Slot index from zero to two; the caller supplies a valid index.
      * @return The stored aligned pointer.
      */
-    void* field_get_aligned_buffer_slot(s32 index) const;
+    void* get_aligned_buffer_slot(s32 index) const;
 
     /**
      * @brief Attach an allocation to an empty buffer slot and store its aligned address.
@@ -166,7 +168,7 @@ public:
      * @param index Slot index from zero to two.
      * @return One when attached, or zero when rejected.
      */
-    u8 field_attach_buffer_slot(void* allocation, s32 size, s32 index);
+    u8 attach_buffer_slot(void* allocation, s32 size, s32 index);
 
     /**
      * @brief Store the chain size, then attach its allocation if the slot is empty.
@@ -175,7 +177,7 @@ public:
      * @param size Allocation size to store.
      * @return One when attached, or zero when rejected.
      */
-    u8 field_attach_resource_chain(void* allocation, s32 size);
+    u8 attach_resource_chain(void* allocation, s32 size);
 
     /**
      * @brief Attach a non-null allocation to an empty allocation slot.
@@ -183,7 +185,7 @@ public:
      * @param index Allocation slot index.
      * @return One when attached, or zero when rejected.
      */
-    u8 field_attach_allocation(void* allocation, u8 index);
+    u8 attach_allocation(void* allocation, u8 index);
 
     void* allocations[FIELD_BUFFER_ALLOCATION_COUNT];
     void* block_chain_allocation;

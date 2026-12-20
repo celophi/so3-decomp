@@ -54,7 +54,7 @@ s32 FieldStartAnimationCommand::execute()
     list->current_key = motion_key;
     list->move_flags = move_flags;
 
-    if (!reinterpret_cast<FieldKeyedListNode54*>(player)->find_by_key(motion_key)
+    if (!player->find_by_key(motion_key)
         && !g_field_context_ref->context->archives->find_entry_data('ANIM', motion_key, 0))
     {
         refresh_command_list_state(list);
@@ -126,7 +126,7 @@ void FieldIdleCommandList::update_nodes()
         {
             FieldVec4A position = *reinterpret_cast<const FieldVec4A*>(&actor->motion_list->current->animation_target->translation);
             position.y = 0.0f;
-            func_00433730(static_cast<LibTransformOwner*>(actor->transform)->get_transform_matrix(), &position, &position);
+            lib_transform_vector(static_cast<LibTransformOwner*>(actor->transform)->get_transform_matrix(), &position, &position);
             actor->set_position(&position);
             root_translation_pending = 0;
         }

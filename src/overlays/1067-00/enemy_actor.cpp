@@ -7,6 +7,8 @@
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/1067-00/field_frame.h"
 #include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/script_object.h"
 
 /**
  * @brief Test bits of the actor flags.
@@ -23,7 +25,7 @@ static inline u8 test_actor_flags(FieldCharacterActor* actor, u32 mask)
  * @brief Mark the enemy's script record for writing back, then unload through the base.
  * @param mode Release mode; the release ring passes zero.
  */
-void FieldEnemyActor::func_00239940(s32 mode)
+void FieldEnemyActor::unload(s32 mode)
 {
     record_write_pending = 1;
     FieldCharacterActor::unload(mode);
@@ -113,14 +115,13 @@ void set_chase_home(FieldEnemyActor* actor, float sight_range, float chase_inter
 }
 
 /**
- * @brief Load the object's alternative models.
- * @param object Object to load for.
+ * @brief Load the enemy's alternative models.
  * @param key Resource key.
  * @return 1 when they load; otherwise 0.
  */
-s32 func_00239B80(void* object, s32 key)
+s32 FieldEnemyActor::load_resource(s32 key)
 {
-    return load_alternative_models(object, key) != 0;
+    return FieldCharacterActor::load_resource(key) != 0;
 }
 
 /** One of the two nearest patrol points away from the player, kept while searching. */
@@ -179,7 +180,7 @@ static inline float offset_length(const FieldVec4A& offset)
 /**
  * @brief Chase or flee the player while it is within range, otherwise run FieldCharacterActor's movement.
  */
-void FieldEnemyActor::chase_or_flee()
+void FieldEnemyActor::step_motion()
 {
     FieldVec4B move;
 
@@ -188,7 +189,7 @@ void FieldEnemyActor::chase_or_flee()
         return;
     }
 
-    if (((ResidentHudSection1B4*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4))->unk1bc > 0)
+    if (((FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4))->fixed.enemies_halted > 0)
     {
         const FieldVec4A* still = &FieldVec4A(0.0f);
         move.set(*still);
@@ -201,11 +202,11 @@ void FieldEnemyActor::chase_or_flee()
 
     if (context->script->event_active)
     {
-        FieldCharacterActor::update_movement();
+        FieldCharacterActor::step_motion();
         return;
     }
 
-    FieldPlayerActor* player = static_cast<FieldPlayerActor*>(context->player);
+    FieldPlayerActor* player = context->player;
     u8 active = 0;
 
     if (behavior && player->repel_time <= 0.0f)
@@ -254,7 +255,7 @@ void FieldEnemyActor::chase_or_flee()
 
     if (move_mode != MOVE_MODE_CHASE)
     {
-        FieldCharacterActor::update_movement();
+        FieldCharacterActor::step_motion();
         return;
     }
 
@@ -277,7 +278,7 @@ void FieldEnemyActor::chase_or_flee()
         else
         {
             move.w = 1.0f;
-            func_004CF640(&move.x);
+            lib_normalize4(&move.x);
             move *= chase_speed;
         }
 
@@ -371,7 +372,7 @@ void FieldEnemyActor::chase_or_flee()
 
                 move.set(nearest[pick].offset);
                 move.w = 1.0f;
-                func_004CF640(&move.x);
+                lib_normalize4(&move.x);
                 move *= chase_speed;
             }
         }
@@ -380,7 +381,7 @@ void FieldEnemyActor::chase_or_flee()
         {
             move = reinterpret_cast<const FieldVec4B&>(position) - last_player_position;
             move.w = 1.0f;
-            func_004CF640(&move.x);
+            lib_normalize4(&move.x);
             move *= chase_speed;
         }
 
@@ -410,7 +411,7 @@ void FieldEnemyActor::update()
         {
             record_write_pending = 0;
 
-            u32* record = const_cast<u32*>(reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)->find_next_record(touch_script, 0x38));
+            u32* record = const_cast<u32*>(g_field_context_ref->context->script->find_next_record(touch_script, 0x38));
 
             if (record != 0)
             {

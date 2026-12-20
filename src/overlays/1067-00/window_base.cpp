@@ -5,32 +5,20 @@
 #include "overlays/lib/panel.h"
 #include "overlays/1067-00/menu_runtime.h"
 
-struct FieldByteCB
-{
-    u8 pad[0xCB];
-    u8 value;
-};
-
-struct FieldBytePtr10
-{
-    u8 pad[0x10];
-    FieldByteCB* target;
-};
-
 /**
  * @brief Follow the parent-window chain to its root.
  * @return Outermost parent, or this window when it has no parent.
  */
-void* FieldMenuWindow::func_slot3c()
+void* FieldMenuWindow::get_root_window()
 {
     FieldMenuWindow* window = this;
 
-    if (window->func_slot44())
+    if (window->get_parent_window())
     {
         do
         {
-            window = (FieldMenuWindow*)window->func_slot44();
-        } while (window->func_slot44());
+            window = (FieldMenuWindow*)window->get_parent_window();
+        } while (window->get_parent_window());
     }
 
     return window;
@@ -43,21 +31,20 @@ void* FieldMenuWindow::func_slot3c()
  */
 void FieldMenuWindow::set_state(u8 code, u16 flags)
 {
-    func_slot24(1);
+    set_input_locked(1);
     next_menu = code;
     menu_argument = flags;
 }
 
 /**
  * @brief Show or hide the window's container.
- * @param object Window whose container is updated.
- * @param value Visibility flag; its low byte is stored.
+ * @param flag Visibility flag.
  */
-void func_002CE510(FieldBytePtr10* object, u32 value)
+void FieldMenuWindow::set_visible(u32 flag)
 {
-    if (object->target)
+    if (window_container)
     {
-        object->target->value = value;
+        window_container->visible = flag;
     }
 }
 
@@ -66,7 +53,7 @@ void func_002CE510(FieldBytePtr10* object, u32 value)
  * @param flag Visibility flag; grids get the full word, the other widgets its low byte.
  * @param list_mask WINDOW_LIST_* bits selecting the lists.
  */
-void FieldMenuWindow::func_slot18(u32 flag, u32 list_mask)
+void FieldMenuWindow::set_lists_visible(u32 flag, u32 list_mask)
 {
     if (list_mask & WINDOW_LIST_PANELS)
     {
@@ -102,7 +89,7 @@ void FieldMenuWindow::func_slot18(u32 flag, u32 list_mask)
 
         for (; node; node = node->next)
         {
-            static_cast<FieldGridSelector*>(node->value)->unkad = value;
+            static_cast<FieldGridSelector*>(node->value)->draws_enabled = value;
         }
     }
 
@@ -168,7 +155,7 @@ static inline u8 queue_container(LibContainer* container)
 }
 
 /**
- * @brief Create the window's container with the given draw settings and remember the resource slot.
+ * @brief Create the window's container with the given settings and remember the resource slot.
  * @param associated Resource slot the window's widgets are created from.
  * @param first Container transform code.
  * @param second Container byte setting.
@@ -178,7 +165,7 @@ static inline u8 queue_container(LibContainer* container)
  * @param z Depth.
  * @return One when the container exists and the slot is nonzero, otherwise zero.
  */
-s32 FieldMenuWindow::func_slot14(u32 associated, s32 first, s32 second, s32 third, float x, float y, float z)
+s32 FieldMenuWindow::create_placed_container(u32 associated, s32 first, s32 second, s32 third, float x, float y, float z)
 {
     window_container = new (0) LibContainer;
 
@@ -188,21 +175,21 @@ s32 FieldMenuWindow::func_slot14(u32 associated, s32 first, s32 second, s32 thir
     }
 
     lib_container_init(window_container, first, x, y, second, z, third);
-    func_slot50(associated);
+    set_resource_slot(associated);
     container_x = x;
     container_y = y;
     return 1;
 }
 
 /**
- * @brief Create the window's container with default modes and zero depth and remember the resource slot.
+ * @brief Create the window's container with default settings and remember the resource slot.
  * @param associated Resource slot the window's widgets are created from.
  * @param x Horizontal position.
  * @param y Vertical position.
  * @param code Container transform code.
  * @return One when the container exists and the slot is nonzero, otherwise zero.
  */
-s32 FieldMenuWindow::func_slot10(u32 associated, float x, float y, s32 code)
+s32 FieldMenuWindow::create_container(u32 associated, float x, float y, s32 code)
 {
     window_container = new (0) LibContainer;
 
@@ -212,14 +199,14 @@ s32 FieldMenuWindow::func_slot10(u32 associated, float x, float y, s32 code)
     }
 
     lib_container_init(window_container, code, x, y, 0, 0.0f, 0);
-    func_slot50(associated);
+    set_resource_slot(associated);
     container_x = x;
     container_y = y;
     return 1;
 }
 
 /** @brief Destroy the window's grids, steppers and container, then queue the window for release. */
-void FieldMenuWindow::func_slot0c()
+void FieldMenuWindow::destroy_window()
 {
     void* grid = 0;
 

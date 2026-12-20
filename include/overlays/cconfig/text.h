@@ -79,50 +79,50 @@ struct ConfigOptions : public FieldMenuWindow
     virtual ~ConfigOptions();
 
     /** @brief Refresh the bindings while this window is active. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /** @brief Refresh the moving selection marker and update the window message. */
-    virtual void func_slot64();
+    virtual void on_focus_returned();
 
     /** @brief Forward to the previous-option hook. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** @brief Forward to the next-option hook. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /** @brief Move the selection to the previous available option. */
-    virtual void func_slota0();
+    virtual void on_up();
 
     /** @brief Move the selection to the next available option. */
-    virtual void func_slota4();
+    virtual void on_down();
 
     /** @brief Apply option control mask 0x80. */
-    virtual void func_slota8();
+    virtual void on_left();
 
     /** @brief Apply option control mask 0x20. */
-    virtual void func_slotac();
+    virtual void on_right();
 
     /**
      * @brief Confirm the button or window-color row: open its editor, or restore the defaults when the row offers that.
      * @return One after opening an editor or restoring defaults, otherwise zero.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Leave the options: close at once when the menu runtime asks for it, otherwise open the end-configuration prompt.
      * @return Zero without a menu runtime, otherwise two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the option displays.
      * @param associated Full resource source word.
      * @return Creation result.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     ConfigController* controller;
-    LibClass175030* scroll;
+    LibMovingWidget* scroll;
     bool unkb0;
     u8 selected;
     u8 unkb2;

@@ -169,7 +169,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
     for (s32 slot = 0; slot < 8; slot++)
     {
-        u16 effect = func_0040D930(allocation, slot);
+        u16 effect = lib_allocation_factor(allocation, slot);
 
         if (effect != 0)
         {
@@ -430,7 +430,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
                 {
                     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
                     FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
-                    s32 last = values->global_variables[effect - 137];
+                    s32 last = values->variables[effect - 137];
                     s32 current = checked_counter(settings);
 
                     usable = last != 0 ? current - last >= ITEM_REUSE_ENCOUNTERS : true;
@@ -453,7 +453,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
                 {
                     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
                     FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
-                    s32 last = values->global_variables[effect - 137];
+                    s32 last = values->variables[effect - 137];
                     s32 current = checked_counter(settings);
 
                     usable = last != 0 ? current - last >= ITEM_REUSE_ENCOUNTERS : true;
@@ -475,7 +475,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
                 {
                     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
                     FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
-                    s32 last = values->global_variables[effect - 137];
+                    s32 last = values->variables[effect - 137];
                     s32 current = checked_counter(settings);
 
                     usable = last != 0 ? current - last >= ITEM_REUSE_ENCOUNTERS : true;
@@ -519,7 +519,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x88)
                             {
@@ -552,7 +552,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x89)
                             {
@@ -585,7 +585,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x8D)
                             {
@@ -618,7 +618,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x8E)
                             {
@@ -651,7 +651,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x90)
                             {
@@ -684,7 +684,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x91)
                             {
@@ -717,7 +717,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x94)
                             {
@@ -750,7 +750,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x95)
                             {
@@ -783,7 +783,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x98)
                             {
@@ -816,7 +816,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x9A)
                             {
@@ -849,7 +849,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x25)
                             {
@@ -882,7 +882,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x27)
                             {
@@ -915,7 +915,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x63)
                             {
@@ -948,7 +948,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x69)
                             {
@@ -981,7 +981,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x52)
                             {
@@ -1014,7 +1014,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x53)
                             {
@@ -1047,7 +1047,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x3D)
                             {
@@ -1080,7 +1080,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x47)
                             {
@@ -1113,7 +1113,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x48)
                             {
@@ -1146,7 +1146,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x31)
                             {
@@ -1179,7 +1179,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x32)
                             {
@@ -1212,7 +1212,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x5C)
                             {
@@ -1245,7 +1245,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x5E)
                             {
@@ -1278,7 +1278,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 32; i++)
                         {
-                            found = func_408EA0(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0, 0);
+                            found = equipment[index].get_skill_mastery(records[index].character_id, i, &skill, 0, 0, 0, 0);
 
                             if (skill == 0x7)
                             {
@@ -1311,7 +1311,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 32; i++)
                         {
-                            found = func_408EA0(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0, 0);
+                            found = equipment[index].get_skill_mastery(records[index].character_id, i, &skill, 0, 0, 0, 0);
 
                             if (skill == 0xF)
                             {
@@ -1344,7 +1344,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 32; i++)
                         {
-                            found = func_408EA0(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0, 0);
+                            found = equipment[index].get_skill_mastery(records[index].character_id, i, &skill, 0, 0, 0, 0);
 
                             if (skill == 0x10)
                             {
@@ -1377,7 +1377,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 32; i++)
                         {
-                            found = func_408EA0(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0, 0);
+                            found = equipment[index].get_skill_mastery(records[index].character_id, i, &skill, 0, 0, 0, 0);
 
                             if (skill == 0x11)
                             {
@@ -1550,7 +1550,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x3C)
                             {
@@ -1579,7 +1579,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x7D)
                             {
@@ -1612,7 +1612,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x7B)
                             {
@@ -1645,7 +1645,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x6F)
                             {
@@ -1678,7 +1678,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                         for (s32 i = 0; i < 42; i++)
                         {
-                            found = func_00408850(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
+                            found = lib_resolve_detail_entry(&equipment[index], records[index].character_id, i, &skill, 0, 0, 0);
 
                             if (skill == 0x6B)
                             {
@@ -2150,7 +2150,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
 
     for (s32 slot = 0; slot < 8; slot++)
     {
-        s32 effect = func_0040D930(record, slot);
+        s32 effect = lib_allocation_factor(record, slot);
 
         if (effect != 0)
         {
@@ -2336,25 +2336,25 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
                 lower_hp(&records[character], lib_character_get_hp(&records[character]) + 500);
                 break;
             case 0xE7:
-                find_values()->global_variables[11] = 1800;
+                find_values()->variables[11] = 1800;
                 break;
             case 0xE8:
-                find_values()->global_variables[12] = 1800;
+                find_values()->variables[12] = 1800;
                 break;
             case 0xE9:
-                find_values()->global_variables[13] = 1800;
+                find_values()->variables[13] = 1800;
                 break;
             case 0x107:
-                find_values()->global_variables[14] = 180;
-                static_cast<FieldPlayerActor*>(g_field_context_ref->context->player)->repel_time = 1800.0f;
+                find_values()->variables[14] = 180;
+                g_field_context_ref->context->player->repel_time = 1800.0f;
                 break;
             case 0x108:
-                find_values()->global_variables[14] = 360;
-                static_cast<FieldPlayerActor*>(g_field_context_ref->context->player)->repel_time = 3600.0f;
+                find_values()->variables[14] = 360;
+                g_field_context_ref->context->player->repel_time = 3600.0f;
                 break;
             case 0x109:
-                find_values()->global_variables[14] = 720;
-                static_cast<FieldPlayerActor*>(g_field_context_ref->context->player)->repel_time = 7200.0f;
+                find_values()->variables[14] = 720;
+                g_field_context_ref->context->player->repel_time = 7200.0f;
                 break;
             case 0x16C:
                 chance += 1;
@@ -2377,7 +2377,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
             case 0x116:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->global_variables[141] = current;
+                find_values()->variables[141] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
@@ -2392,7 +2392,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
             case 0x117:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->global_variables[142] = current;
+                find_values()->variables[142] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
@@ -2407,7 +2407,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
             case 0x118:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->global_variables[143] = current;
+                find_values()->variables[143] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
@@ -2422,7 +2422,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
             case 0x119:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->global_variables[144] = current;
+                find_values()->variables[144] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
@@ -2437,7 +2437,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
             case 0x11A:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->global_variables[145] = current;
+                find_values()->variables[145] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
@@ -2452,7 +2452,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
             case 0x11B:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->global_variables[146] = current;
+                find_values()->variables[146] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
@@ -2467,7 +2467,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
             case 0x11C:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->global_variables[147] = current;
+                find_values()->variables[147] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
@@ -2484,7 +2484,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
             case 0x11D:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->global_variables[148] = current;
+                find_values()->variables[148] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
@@ -2501,7 +2501,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
             case 0x11E:
             {
                 s32 current = checked_counter(find_settings());
-                find_values()->global_variables[149] = current;
+                find_values()->variables[149] = current;
 
                 for (s32 i = 0; i < 8; i++, records++)
                 {
@@ -2534,85 +2534,85 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
                 store_tactical_state(&equipment[character], 6, -1);
                 break;
             case 0x1CC:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x88, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x88, 1);
                 break;
             case 0x1CD:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x89, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x89, 1);
                 break;
             case 0x1CE:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x8D, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x8D, 1);
                 break;
             case 0x1CF:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x8E, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x8E, 1);
                 break;
             case 0x1D0:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x90, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x90, 1);
                 break;
             case 0x1D1:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x91, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x91, 1);
                 break;
             case 0x1D2:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x94, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x94, 1);
                 break;
             case 0x1D3:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x95, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x95, 1);
                 break;
             case 0x1D4:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x98, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x98, 1);
                 break;
             case 0x1D5:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x9A, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x9A, 1);
                 break;
             case 0x1D9:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x25, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x25, 1);
                 break;
             case 0x1DA:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x27, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x27, 1);
                 break;
             case 0x1DB:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x63, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x63, 1);
                 break;
             case 0x1DC:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x69, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x69, 1);
                 break;
             case 0x1DD:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x52, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x52, 1);
                 break;
             case 0x1DE:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x53, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x53, 1);
                 break;
             case 0x1E0:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x3D, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x3D, 1);
                 break;
             case 0x1E1:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x47, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x47, 1);
                 break;
             case 0x1E2:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x48, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x48, 1);
                 break;
             case 0x1E3:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x31, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x31, 1);
                 break;
             case 0x1E4:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x32, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x32, 1);
                 break;
             case 0x1E5:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x5C, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x5C, 1);
                 break;
             case 0x1E6:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x5E, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x5E, 1);
                 break;
             case 0x2A1:
-                func_0040A370(&equipment[character], records[character].character_id, 0x7, 1);
+                lib_learn_new_symbology(&equipment[character], records[character].character_id, 0x7, 1);
                 break;
             case 0x2A2:
-                func_0040A370(&equipment[character], records[character].character_id, 0xF, 1);
+                lib_learn_new_symbology(&equipment[character], records[character].character_id, 0xF, 1);
                 break;
             case 0x2A3:
-                func_0040A370(&equipment[character], records[character].character_id, 0x10, 1);
+                lib_learn_new_symbology(&equipment[character], records[character].character_id, 0x10, 1);
                 break;
             case 0x17E:
-                func_0040A370(&equipment[character], records[character].character_id, 0x11, 1);
+                lib_learn_new_symbology(&equipment[character], records[character].character_id, 0x11, 1);
                 break;
             case 0x135:
             {
@@ -2623,7 +2623,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
                 {
                     if (i + 1 != id)
                     {
-                        func_004577A0(settings, id, i + 1, func_00457980(settings, id, i + 1) - 1);
+                        lib_set_relationship(settings, id, i + 1, lib_get_relationship(settings, id, i + 1) - 1);
                     }
                 }
 
@@ -2632,23 +2632,23 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
             case 0x1DF:
                 if (records[character].character_id == 4)
                 {
-                    func_0040A5C0(&equipment[character], records[character].character_id, 0x3C, 1);
+                    lib_learn_symbology(&equipment[character], records[character].character_id, 0x3C, 1);
                 }
 
                 if (records[character].character_id == 10)
                 {
-                    func_0040A5C0(&equipment[character], records[character].character_id, 0x7D, 1);
+                    lib_learn_symbology(&equipment[character], records[character].character_id, 0x7D, 1);
                 }
 
                 break;
             case 0x1B9:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x7B, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x7B, 1);
                 break;
             case 0x1BA:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x6F, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x6F, 1);
                 break;
             case 0x1BB:
-                func_0040A5C0(&equipment[character], records[character].character_id, 0x6B, 1);
+                lib_learn_symbology(&equipment[character], records[character].character_id, 0x6B, 1);
                 break;
             }
         }

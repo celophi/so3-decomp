@@ -17,10 +17,9 @@ class LibCamera;
 class LibCameraContext;
 class LibClass1728E0;
 class LibDisplayManager;
-struct LibEntryMetadata;
 class LibGridBase;
 class LibLightList;
-class LibObject1751A0;
+class LibImageModel;
 class LibRenderer;
 class LibScene;
 class LibUpdateList;
@@ -36,6 +35,61 @@ enum
     LIB_ENTRY_KIND_LIGHT = 2,
     LIB_ENTRY_KIND_CAMERA = 3,
     LIB_ENTRY_NAME_COMPARE_LENGTH = 16
+};
+
+/** Scene entry metadata: what the entry is, where its data and parent are, its transform and shadow settings. */
+struct LibEntryMetadata
+{
+    u16 unk00;
+    u16 data_offset;
+    s32 link;
+    s32 data_position;
+    s16 child_count;
+    u8 state;
+    u8 kind;
+    s32 unk10;
+    s32 unk14;
+    s32 unk18;
+    u32 flags;
+    float unk20;
+    float orientation[4];
+    float translation[3];
+    float unk40;
+    float scale[3];
+    u8 unk50[4];
+    float offset_rotation[4];
+    float offset_translation[3];
+    u8 unk70[4];
+    float offset_scale[3];
+    u8 unk80[4];
+    s32 name_checksum;
+    u32 layer_mask;
+    u8 shadow_dest_alpha_masked;
+    u8 shadow_fades_with_weight;
+    u8 shadow_max_lights;
+    u8 shadow_plane_mode;
+    u8 shadow_fades_with_distance;
+    u8 shadow_red;
+    u8 shadow_green;
+    u8 shadow_blue;
+    float shadow_sphere_scale;
+    float shadow_plane[4];
+    float shadow_ground_probe[3];
+    float shadow_strength;
+    float shadow_distance_fade;
+};
+
+/** Scene entry kinds (an entry metadata's kind) of the link physics objects. */
+enum LibSceneEntryKind
+{
+    LIB_SCENE_ENTRY_LINK_LIST = 23,
+    LIB_SCENE_ENTRY_CAPSULE = 24,
+    LIB_SCENE_ENTRY_SPHERE = 25,
+    LIB_SCENE_ENTRY_PLANE = 26,
+    LIB_SCENE_ENTRY_CYLINDER_FIELD = 27,
+    LIB_SCENE_ENTRY_RADIAL_FIELD = 28,
+    LIB_SCENE_ENTRY_DIRECTIONAL_FIELD = 29,
+    LIB_SCENE_ENTRY_BOX = 30
 };
 
 /** Runtime handle and source metadata for one resource entry. */
@@ -152,18 +206,18 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                         LibDisplayManager* manager, LibRenderer* renderer, u8 flag);
 
 /**
- * @brief Add an object to the first retained set, reusing a free slot first.
+ * @brief Add an object to the retained link shapes, reusing a free slot first.
  * @param object Object to retain.
  * @param kind Kind byte stored with it.
  */
-void func_00428D20(LibListObject* object, u8 kind);
+void retain_link_shape(LibListObject* object, u8 kind);
 
 /**
- * @brief Add an object to the second retained set, reusing a free slot first.
+ * @brief Add an object to the retained link colliders, reusing a free slot first.
  * @param object Object to retain.
  * @param kind Kind byte stored with it.
  */
-void func_00428A50(LibListObject* object, u8 kind);
+void retain_link_collider(LibListObject* object, u8 kind);
 
 extern LibClass173080 D_507C40;
 
@@ -273,7 +327,7 @@ void func_004724A0(LibEntryManager* manager);
  * @param enabled Nonzero for fog.
  * @param check Nonzero to skip entries with metadata flag 0x4.
  */
-void func_004728A0(LibEntryManager* manager, u8 enabled, s32 check);
+void lib_scene_set_fog(LibEntryManager* manager, u8 enabled, s32 check);
 
 /**
  * @brief Find the next renderable entry after the entry that owns a handle.
@@ -312,26 +366,30 @@ void* lib_find_transform_entry(LibEntryManager* manager, const char* name);
  * @param scene Scene whose entries change.
  * @param hidden Nonzero to hide, zero to show.
  */
-void func_00472A00(LibEntryManager* scene, bool hidden);
+void lib_scene_set_hidden(LibEntryManager* scene, bool hidden);
 
 /** Return the word at receiver offset 0x8. */
 u32 func_00478F70(const void* object);
 
-/** Store a byte at 0x59C and set bit 0 of the byte at 0x59D. */
-void func_00479160(void* object, u8 value);
+/**
+ * @brief Set a model's destination alpha test and have its packet header rebuilt.
+ * @param object Model.
+ * @param value Test mode: 0 off, 1 on, 2 on with DATM set.
+ */
+void lib_model_set_dest_alpha_test(void* object, u8 value);
 
 /**
- * @brief Increment the byte at receiver offset 0x790.
- * @param object Receiver containing the counter byte.
+ * @brief Count one more shadow cast by a model.
+ * @param object Model casting the shadow.
  */
-void func_00479180(void* object);
+void lib_model_add_shadow(void* object);
 
 /**
  * @brief Copy a vector into the receiver's field at offset 0x850.
  * @param object Receiver to update.
  * @param value Source vector.
  */
-void func_004C94D0(void* object, const unsigned __int128* value);
+void lib_shadow_copy_set_plane(void* object, const unsigned __int128* value);
 
 /**
  * @brief Clear the populated entries bound to a target, when the animation has entries.
@@ -340,9 +398,9 @@ void func_004C94D0(void* object, const unsigned __int128* value);
  */
 void func_004B3D80(LibAnimation* object, const void* target);
 
-    void func_0046B480(LibObject1751A0* holder, LibGridBase* reference);
+    void func_0046B480(LibImageModel* holder, LibGridBase* reference);
 
-class LibClass173050;
+class LibLinkNodeArray;
 class LibTransform;
 struct LibLinkSystemRecord;
 struct LibSceneTransformRecord;
@@ -365,20 +423,20 @@ public:
      * @param kind Object kind.
      * @return The new object, or null.
      */
-    virtual void* func_00471480(u8 kind);
+    virtual void* create_object(u8 kind);
 
     /**
      * @brief Create a camera.
      * @param context Resident context the camera starts from.
      * @return The new camera, or null when allocation fails.
      */
-    virtual LibCamera* func_00471440(void* context);
+    virtual LibCamera* create_camera(void* context);
 
     /** @brief Virtual slot 0x24. */
-    virtual void* func_0046DE90(void* unk1, void* unk2, void* record);
+    virtual void* create_emitter_entry(void* unk1, void* unk2, void* record);
 
     /** @brief Virtual slot 0x28. */
-    virtual void* func_0046C540(void* record);
+    virtual void* create_particle_grid(void* record);
 
     /**
      * @brief Create an object of kind 0x11; the base scene ignores the shape and data.
@@ -386,17 +444,17 @@ public:
      * @param data Shape data.
      * @return The new object, or null.
      */
-    virtual void* func_0046BA00(u8 shape, void* data);
+    virtual void* create_emitter(u8 shape, void* data);
 
     /** @brief Virtual slot 0x30. */
-    virtual void* func_0046C180(void* unk1, void* unk2, void* record);
+    virtual void* create_emission_grid(void* unk1, void* unk2, void* record);
 
     /**
      * @brief Build a link system's nodes, links and collision shapes from its resource record, then set the links up.
      * @param owner Link system.
      * @param record Resource record.
      */
-    void func_0046BAC0(LibClass173050* owner, LibLinkSystemRecord* record);
+    void func_0046BAC0(LibLinkNodeArray* owner, LibLinkSystemRecord* record);
 
     /**
      * @brief Detach a handle from its kind-10 entry and pass it to each enabled slot object.
@@ -492,14 +550,14 @@ public:
 };
 
 /** Partial packet builder base with vtable D_1728C0 in main data; its two builder slots are pure. */
-class LibClass1728C0 : public LibListSentinel
+class LibPacketBuilder : public LibListSentinel
 {
 public:
-    LibClass1728C0()
+    LibPacketBuilder()
     {
     }
 
-    virtual ~LibClass1728C0()
+    virtual ~LibPacketBuilder()
     {
     }
 
@@ -528,8 +586,8 @@ public:
     float axis_offset;
 };
 
-/** 0x40-byte link from one LibClass173070 node to another. */
-struct LibClass173070Link
+/** 0x40-byte link from one LibLinkNode node to another. */
+struct LibNodeLink
 {
     LibVector4 unk00;
     LibVector4 unk10;
@@ -541,10 +599,10 @@ struct LibClass173070Link
     float stiffness;
     float unk30;
     float unk34;
-    LibClass173070* target;
+    LibLinkNode* target;
     u8 unk3c[4];
 
-    LibClass173070Link() {}
+    LibNodeLink() {}
 };
 /** Partial Lib class with vtable D_175320 in main data; its destructor is func_004792A0. */
 class LibClass175320
@@ -578,9 +636,9 @@ static inline void lib_light_list_set_ambient(LibLightList* lights, float red, f
         blue = 0.0f;
     }
 
-    lights->unk310.x = red;
-    lights->unk310.y = green;
-    lights->unk310.z = blue;
+    lights->ambient.x = red;
+    lights->ambient.y = green;
+    lights->ambient.z = blue;
 }
 
 /**

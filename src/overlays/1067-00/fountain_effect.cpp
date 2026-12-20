@@ -12,46 +12,40 @@
 #include "ee.h"
 #include "overlays/1067-00/field_random.h"
 
-struct FieldAnimatedFountainBatchView
-{
-    u8 pad[0x2C];
-    u8* frame_header;
-    u32 frame_records;
-    u8 skip_frame_playback;
-};
-
-struct FieldFountainArrayView
-{
-    u8 pad00[0xC];
-    s32 cell_count;
-    s32 columns;
-    char* cells;
-    u8 pad18[4];
-    s32 live_cells;
-    char* sub_elements;
-};
-
 /** @brief Destroy the object. */
 FieldFountainParticles::~FieldFountainParticles()
 {
 }
 
-int fountain_feature_mask(void* object)
+/**
+ * @brief Report the cell features the emitters may fill in.
+ * @return The mask 3.
+ */
+u32 FieldFountainParticleBatch::feature_mask()
 {
     return 3;
 }
 
-void FieldWord28::reset_fountain_cursor()
+/** @brief Start the next batch at the first row. */
+void FieldFountainParticleBatch::reset_cursor()
 {
     cursor = 0;
 }
 
-float fountain_bounds_padding(void* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return The padding.
+ */
+float FieldFountainParticleBatch::bounds_padding()
 {
     return FIELD_PARTICLE_BOUNDS_PADDING;
 }
 
-int fountain_cells_changed(void* object)
+/**
+ * @brief Report whether the cells changed since the last pass.
+ * @return Always one.
+ */
+s32 FieldFountainParticleBatch::cells_changed()
 {
     return 1;
 }
@@ -111,7 +105,7 @@ static inline bool fade_cell(FieldFountainCell* cell)
  * @param output FieldParticleOutput records.
  * @return Entries used.
  */
-s32 FieldFountainParticles::func_slot18(s32 capacity, void* output)
+s32 FieldFountainParticles::fill_batch(s32 capacity, void* output)
 {
     FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
     s32 processed = 0;
@@ -154,7 +148,10 @@ s32 FieldFountainParticles::func_slot18(s32 capacity, void* output)
     return processed;
 }
 
-void fountain_skip_second_stream(void* object)
+/**
+ * @brief Do nothing in place of writing the batch's second stream.
+ */
+void FieldFountainParticleBatch::skip_second_stream()
 {
 }
 
@@ -212,7 +209,7 @@ void FieldFountainEffect::update()
 
         while (emit_timer > 0.0f)
         {
-            LibClass174228* claimed;
+            LibCommonGridCell* claimed;
             s32 index = 0;
 
             if (image_model->claim_cell(reinterpret_cast<const LibVector4*>(&position), &claimed, &index) != -1)
@@ -225,8 +222,8 @@ void FieldFountainEffect::update()
                 direction.x = lib_cosine_degree9(angle);
                 direction.y = 0.01f * (field_random_spread(20) + 90);
                 direction.z = lib_sine_degree9(angle);
-                func_00433730(&rotation_row0, &direction, &direction);
-                func_004CF640(&direction.x);
+                lib_transform_vector(&rotation_row0, &direction, &direction);
+                lib_normalize4(&direction.x);
                 FieldVec4A velocity;
                 velocity.x = direction.x * settings.speed;
                 velocity.y = direction.y * settings.rise_speed;
@@ -248,14 +245,14 @@ void FieldFountainEffect::update()
  * @brief Set up the image model: primitive, fog off, flags, and the FISP image the settings select.
  * @param target The image model.
  */
-void FieldFountainEffect::setup_model(LibObject1751A0* target)
+void FieldFountainEffect::setup_model(LibImageModel* target)
 {
     target->set_primitive(3, 1, 1, 0.5f);
     target->set_fog_enabled(0);
-    target->unkadf = 0;
-    target->unkabc = 0.0f;
-    target->unkae0 = 1;
-    target->unkaa4 = 1.0f;
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
 
     void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
 
@@ -304,156 +301,302 @@ void FieldFountainEffect::create_grid()
     }
 }
 
-void bind_fountain_frames(FieldAnimatedFountainBatchView* batch, u8* header, u32 records)
+/**
+ * @brief Bind the frame header and records, playing the frames unless the header holds a single frame.
+ * @param header Frame header to bind.
+ * @param records Frame records to bind.
+ */
+void FieldAnimatedFountainParticleBatch::bind_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
-    batch->frame_header = header;
-    batch->frame_records = records;
+    frame_header = header;
+    frame_records = records;
 
-    if (batch->frame_header[0] == 1)
+    if (frame_header->frame_count == 1)
     {
-        batch->skip_frame_playback = 1;
+        skip_frame_playback = 1;
     }
     else
     {
-        batch->skip_frame_playback = 0;
+        skip_frame_playback = 0;
     }
 }
 
-int fountain_cell_value(void* object)
+/**
+ * @brief Report the value handed back with a claimed cell.
+ * @return Always zero.
+ */
+s32 FieldFountainParticleBatch::cell_value()
 {
     return 0;
 }
 
-void fountain_finish_pass(void* object)
+/**
+ * @brief Do nothing when an image model finishes a draw pass.
+ */
+void FieldFountainParticleBatch::finish_pass()
 {
 }
 
-float fountain_batch_bounds_padding(void* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 100.
+ */
+float FieldFountainParticleBatch::batch_bounds_padding()
 {
     return FIELD_PARTICLE_BATCH_BOUNDS_PADDING;
 }
 
-void func_002C2A40(void* object)
+/**
+ * @brief Ignore a particle size; the bounds padding is fixed.
+ * @param value Particle size; unused.
+ */
+void FieldFountainParticleBatch::set_particle_size(float value)
 {
 }
 
-void fountain_ignore_frames(void* object)
+/**
+ * @brief Take a frame header and records without keeping them.
+ * @param header Frame header supplied by the caller.
+ * @param records Frame records supplied by the caller.
+ */
+void FieldFountainParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 }
 
-void func_002C2A60(void* object)
+/**
+ * @brief Ignore a trail colour mode; these cells draw no trails.
+ * @param value Trail colour mode; unused.
+ */
+void FieldFountainParticleBatch::set_trail_color_mode(u8 value)
 {
 }
 
-void func_002C2A70(void* object)
+/**
+ * @brief Ignore a trail alpha step; these cells draw no trails.
+ * @param value Alpha step; unused.
+ */
+void FieldFountainParticleBatch::set_trail_alpha_step(float value)
 {
 }
 
-void func_002C2A80(void* object)
+/**
+ * @brief Ignore a trail spacing; these cells draw no trails.
+ * @param value Trail spacing; unused.
+ */
+void FieldFountainParticleBatch::set_trail_spacing(float value)
 {
 }
 
-void func_002C2A90(void* object)
+/**
+ * @brief Ignore a primary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldFountainParticleBatch::set_primary_emitter(LibParticleEmitter* value)
 {
 }
 
-int func_002C2AA0(void* object)
-{
-    return 0;
-}
-
-void func_002C2AB0(void* object)
-{
-}
-
-void func_002C2AC0(void* object)
-{
-}
-
-void func_002C2AD0(void* object)
-{
-}
-
-int func_002C2AE0(void* object)
-{
-    return 0;
-}
-
-void func_002C2AF0(void* object)
-{
-}
-
-void func_002C2B00(void* object)
-{
-}
-
-void func_002C2B10(void* object)
-{
-}
-
-void func_002C2B20(void* object)
-{
-}
-
-void func_002C2B30(void* object)
-{
-}
-
-int func_002C2B40(void* object)
+/**
+ * @brief Report that the grid keeps no primary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldFountainParticleBatch::get_primary_emitter() const
 {
     return 0;
 }
 
-void func_002C2B50(void* object)
+/**
+ * @brief Ignore a primary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldFountainParticleBatch::set_primary_emission_count(u8 value)
 {
 }
 
-int func_002C2B60(void* object)
+/**
+ * @brief Ignore primary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldFountainParticleBatch::set_primary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldFountainParticleBatch::set_secondary_emitter(LibParticleEmitter* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no secondary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldFountainParticleBatch::get_secondary_emitter() const
 {
     return 0;
 }
 
-void func_002C2B70(void* object)
+/**
+ * @brief Ignore a secondary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldFountainParticleBatch::set_secondary_emission_count(u8 value)
 {
 }
 
-float func_002C2B80(void* object)
+/**
+ * @brief Ignore a secondary emission interval; this grid emits nothing.
+ * @param value Interval in seconds; unused.
+ */
+void FieldFountainParticleBatch::set_secondary_emission_interval(float value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emission offset scale; this grid emits nothing.
+ * @param value Offset scale; unused.
+ */
+void FieldFountainParticleBatch::set_secondary_emission_scale(float value)
+{
+}
+
+/**
+ * @brief Ignore secondary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldFountainParticleBatch::set_secondary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldFountainParticleBatch::set_lights(FieldGridLightList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldFountainParticleBatch::get_lights()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
+ */
+void FieldFountainParticleBatch::set_colliders(FieldGridColliderList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
+ */
+FieldGridColliderList* FieldFountainParticleBatch::get_colliders()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore an emission value; this grid emits nothing.
+ * @param value Emission value; unused.
+ */
+void FieldFountainParticleBatch::set_emission_value(float value)
+{
+}
+
+/**
+ * @brief Report the emission value of a grid that emits nothing.
+ * @return Always zero.
+ */
+float FieldFountainParticleBatch::get_emission_value()
 {
     return 0.0f;
 }
 
-void func_002C2B90(void* object)
+/**
+ * @brief Ignore a request to step a secondary row out from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Size flag; unused.
+ * @param position_step Position step; unused.
+ * @param angle_pair Starting angles; unused.
+ * @param axis_radii Axis radii; unused.
+ * @param angle_step Angle step; unused.
+ * @param radius_step Radius step; unused.
+ */
+void FieldFountainParticleBatch::position_secondary_row(void* cell, FieldGridSubElement* row, s32 index,
+                                                        const FieldVector4* position_step,
+                                                        const FieldVector4* angle_pair, const FieldVector4* axis_radii,
+                                                        const FieldVector4* angle_step,
+                                                        const FieldVector4* radius_step)
 {
 }
 
-void func_002C2BA0(void* object)
+/**
+ * @brief Ignore a request to fill a secondary row from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Unused.
+ * @param source Vector to copy; unused.
+ */
+void FieldFountainParticleBatch::fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
 }
 
-int func_002C2BB0(void* object)
+/**
+ * @brief Report the trail colour mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldFountainParticleBatch::get_trail_color_mode()
 {
     return 0;
 }
 
-void func_002C2BC0(void* object)
+/**
+ * @brief Ignore a trail mode; these cells draw no trails.
+ * @param value Trail mode; unused.
+ */
+void FieldFountainParticleBatch::set_trail_mode(u8 value)
 {
 }
 
-int func_002C2BD0(void* object)
+/**
+ * @brief Report the trail mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldFountainParticleBatch::get_trail_mode()
 {
     return 0;
 }
 
-void func_002C2BE0(void* object)
+/**
+ * @brief Ignore a trail scale; these cells draw no trails.
+ * @param value Trail scale; unused.
+ */
+void FieldFountainParticleBatch::set_trail_scale(float value)
 {
 }
 
-float func_002C2BF0(void* object)
+/**
+ * @brief Report the trail scale of a grid without trails.
+ * @return Always zero.
+ */
+float FieldFountainParticleBatch::get_trail_scale()
 {
     return 0.0f;
 }
 
-void fountain_on_image_cleared(void* object)
+/**
+ * @brief Do nothing when the image model clears its image.
+ */
+void FieldFountainParticleBatch::on_image_cleared()
 {
 }
 
@@ -468,39 +611,70 @@ FieldFountainParticleArray::FieldFountainParticleArray()
     sub_element_storage = 0;
 }
 
-char* get_cell(FieldFountainArrayView* object, s32 index)
+/**
+ * @brief Address a cell.
+ * @param index Cell index.
+ * @return The cell.
+ */
+void* FieldFountainParticleArray::row_at(s32 index)
 {
-    return object->cells + index * sizeof(FieldFountainCell);
+    return cells + index * sizeof(FieldFountainParticle);
 }
 
-char* get_row_element(FieldFountainArrayView* object, s32 row, s32 column)
+/**
+ * @brief Address a cell's secondary element.
+ * @param row Cell index.
+ * @param column Element index, counted from the cell.
+ * @return The element.
+ */
+void* FieldFountainParticleArray::cell_at(s32 row, s32 column)
 {
-    return object->sub_elements + (column + row * (object->columns - 1)) * sizeof(FieldGridSubElement);
+    return sub_elements + (row * (columns - 1) + column) * sizeof(FieldGridSubElement);
 }
 
-s32 get_live_cells(FieldFountainArrayView* object)
+/**
+ * @brief Get the live-cell bit set.
+ * @return The bit set.
+ */
+FieldGridBitset* FieldFountainParticleArray::get_live_cells()
 {
-    return object->live_cells;
+    return live_cells;
 }
 
-s32 get_cell_count(FieldFountainArrayView* object)
+/**
+ * @brief Get the row count.
+ * @return Rows allocated.
+ */
+s32 FieldFountainParticleArray::get_cell_count()
 {
-    return object->cell_count;
+    return cell_count;
 }
 
-s32 get_columns(FieldFountainArrayView* object)
+/**
+ * @brief Get the column count.
+ * @return Secondary elements per cell plus one.
+ */
+s32 FieldFountainParticleArray::get_columns()
 {
-    return object->columns;
+    return columns;
 }
 
-int fountain_array_feature_mask(void* object)
+/**
+ * @brief Report the cell features the emitters may fill in.
+ * @return The mask 32.
+ */
+u32 FieldFountainParticleArray::feature_mask()
 {
     return 32;
 }
 
-bool has_storage(FieldFountainArrayView* object)
+/**
+ * @brief Report whether the cells are allocated.
+ * @return Nonzero once the cells exist.
+ */
+s32 FieldFountainParticleArray::has_storage()
 {
-    return object->cells != 0;
+    return cells != 0;
 }
 
 /**
@@ -553,7 +727,11 @@ void FieldAnimatedFountainParticleBatch::advance_into_batch(s32 capacity, void* 
     advance_frame_batch<FieldFountainParticle>(this, capacity, output, preserve_row_vector);
 }
 
-float fountain_array_bounds_padding(void* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always one.
+ */
+float FieldFountainParticleArray::bounds_padding()
 {
     return 1.0f;
 }

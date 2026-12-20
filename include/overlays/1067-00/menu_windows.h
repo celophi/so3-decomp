@@ -14,17 +14,9 @@ class FieldMainMenuInfoWindow;
 class FieldMainMenuPartyWindow;
 class FieldMainMenuCommandWindow;
 class FieldMainMenu;
-class ItemCreationClass1746A0;
+class LibScissorWidget;
+class FieldSelectionWidget;
 struct LibTextWidget;
-
-/** Partial field object using the D_15AD40 vtable. */
-typedef struct FieldObject15AD40
-{
-    void func_00265490(u8 value);
-
-    u8 unk00[0x12C];
-    u8 unk12C;
-} FieldObject15AD40;
 
 /**
  * @brief Find a list's node by position.
@@ -71,12 +63,6 @@ void clear_owned_objects(void* list);
 s32 take_owned_object(void* list, struct FieldListObject** item);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_0026E390(void* object);
-
-/**
  * Dictionary term list: the chosen category's terms with their descriptions, unread ones in green; vtable D_1541B0 in
  * main data. Partial.
  */
@@ -91,17 +77,17 @@ public:
 
     virtual ~FieldDictionaryListWindow();
 
-    virtual void func_slot5c();
+    virtual void update();
 
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
-    virtual s32 func_slot104(u32 associated);
+    virtual s32 create_list_widgets(u32 associated);
 
-    virtual void func_slot108(u8 category);
+    virtual void show_category(u8 category);
 
-    virtual void func_slot10c(u32 value, u32 alternate);
+    virtual void set_list_visible(u32 value, u32 alternate);
 
     /**
      * @brief Fill the visible rows from the controller's term codes, tinting unread terms green.
@@ -139,7 +125,10 @@ public:
     virtual ~FieldAttachedMessageWindow();
 
     /** @brief Play the menu sound and notify the attached window when the text ends. */
-    virtual void func_00461970();
+    virtual void on_text_end();
+
+    /** @brief Hook run once the window has finished closing; does nothing here. */
+    virtual void on_closed();
 
     /** @brief Queue the window for release through its callback-transform base. */
     virtual void destroy();
@@ -174,7 +163,7 @@ class FieldMainMenu : public FieldCallback, public FieldMenuController
          * @brief Apply a queued command selection and a queued character refresh, then create the shared cursor.
          * @return One on success, or zero when an allocation or the cursor fails.
          */
-        virtual u8 func_00264110();
+        virtual u8 setup();
 
         /**
          * @brief Report whether window setup finished.
@@ -202,7 +191,7 @@ class FieldMainMenu : public FieldCallback, public FieldMenuController
         virtual u32 get_resource_slot();
 
         /** @brief Release the controller's resources and dispatch its release handler. */
-        virtual void func_slot5c();
+        virtual void destroy_menu();
 
         /** @brief Submit the controller to the resident object queue. */
         virtual void release();
@@ -252,27 +241,27 @@ public:
     virtual ~FieldMainMenuPartyWindow();
 
     /** @brief Release the listed gauges, reset the list, then run the base handler. */
-    virtual void func_slot0c();
+    virtual void destroy_window();
 
-    virtual void func_slot5c();
+    virtual void update();
 
     /** @brief Step the selection up unless a step is already running, scrolling the panels at the top edge. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** @brief Step the selection down unless a step is already running, scrolling the panels at the bottom edge. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /**
      * @brief Confirm the selected character and open the skill, equipment or status menu for them.
      * @return Zero while stepping, three for an empty slot, otherwise one.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Cancel the window, remembering the selection.
      * @return Zero while stepping, otherwise two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Find the character records and collect the ids of the filled party slots.
@@ -280,7 +269,7 @@ public:
      */
     u8 load_characters();
 
-    virtual s32 func_slotf4(u32 slot);
+    virtual s32 create_widgets(u32 slot);
 
     LibCharacterRecord* records;
     LibCharacterEquipment* record_inputs;
@@ -298,7 +287,7 @@ public:
     u8 stepping;
     u8 unked;
     u16 step_frames;
-    ItemCreationClass1746A0* clip;
+    LibScissorWidget* clip;
     FieldMainMenuHelpWindow* help_window;
     s8 scroll_row;
     u8 unkf9[3];
@@ -310,19 +299,6 @@ public:
     float icon_brightness;
     u8 brightening;
     u8 unk179[7];
-};
-
-/** Partial view of the command window's FieldSelectionWidget. */
-struct FieldWindowMarker
-{
-    u8 unk00[0x3C];
-    u8 needs_redraw;
-    u8 unk3d[0x13];
-    LibPoint2 position;
-    u8 unk58[0x18];
-    float alpha;
-    u8 speed_ready;
-    u8 arrived;
 };
 
 /**
@@ -341,33 +317,33 @@ public:
     virtual ~FieldMainMenuCommandWindow();
 
     /** @brief Run the base handler, then release the listed objects. */
-    virtual void func_slot0c();
+    virtual void destroy_window();
 
-    virtual void func_slot5c();
+    virtual void update();
 
     /** @brief Light the selector again when a child window hands the input back. */
-    virtual void func_slot64();
+    virtual void on_focus_returned();
 
     /** @brief Move the selection up. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** @brief Move the selection down. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Close the menu.
      * @return Always 2.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the panel, the ten rows with their displays, the selector and the row marker.
      * @param slot Resource slot for the text.
      * @return One after creating the displays, or zero when a row allocation fails.
      */
-    virtual s32 func_slotf4(u32 slot);
+    virtual s32 create_widgets(u32 slot);
 
     /**
      * @brief Show or hide every widget list.
@@ -409,8 +385,8 @@ public:
     FieldMainMenu* controller;
     FieldDictionaryCategoryWindow* category_window;
     FieldCommunicatorNoticeWindow* notice_window;
-    FieldWindowMarker* selector;
-    FieldTextUnderlineView* underline;
+    FieldSelectionWidget* selector;
+    FieldTextUnderline* underline;
     u8 unkdc;
 };
 

@@ -5,7 +5,7 @@
 #include "overlays/1067-00/character_actor.h"
 
 struct FieldVec4B;
-class LibClass173180;
+class LibTrackRoot;
 class LibTransform;
 
 /** Partial 0xB0-byte foot placement helper: an actor's foot, toe and step-marker transforms. */
@@ -47,7 +47,7 @@ public:
     LibTransform* foot;
     LibTransform* toe;
     LibTransform* step;
-    LibClass173180* channel;
+    LibTrackRoot* channel;
     s32 channel_key;
     u8 unk58[8];
     FieldVec4B foot_position;

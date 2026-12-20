@@ -11,13 +11,7 @@
 #include "overlays/1067-00/field_frame.h"
 #include "overlays/1067-00/buffer_slots.h"
 #include "overlays/1067-00/animated_actor.h"
-
-/** Partial receiver with an attached Field object at offset 0x40. */
-typedef struct FieldAttachedObjectOwner
-{
-    u8 unk00[0x40];
-    FieldListObject* attached;
-} FieldAttachedObjectOwner;
+#include "overlays/1067-00/player_actor.h"
 
 extern u8 g_builtin_dtt_data[];
 
@@ -70,7 +64,7 @@ void FieldBufferSlots::update()
  * @param index Slot index from zero to two; the caller supplies a valid index.
  * @return The stored signed size.
  */
-s32 FieldBufferSlots::field_get_buffer_slot_size(s32 index) const
+s32 FieldBufferSlots::get_buffer_slot_size(s32 index) const
 {
     return buffer_sizes[index];
 }
@@ -80,7 +74,7 @@ s32 FieldBufferSlots::field_get_buffer_slot_size(s32 index) const
  * @param index Slot index from zero to two; the caller supplies a valid index.
  * @return The stored aligned pointer.
  */
-void* FieldBufferSlots::field_get_aligned_buffer_slot(s32 index) const
+void* FieldBufferSlots::get_aligned_buffer_slot(s32 index) const
 {
     return aligned_buffers[index];
 }
@@ -92,7 +86,7 @@ void* FieldBufferSlots::field_get_aligned_buffer_slot(s32 index) const
  * @param index Slot index from zero to two.
  * @return One when attached, or zero when rejected.
  */
-u8 FieldBufferSlots::field_attach_buffer_slot(void* allocation, s32 size, s32 index)
+u8 FieldBufferSlots::attach_buffer_slot(void* allocation, s32 size, s32 index)
 {
     if (index < 0)
     {
@@ -166,7 +160,7 @@ FieldResourceRecord* field_find_resource_record(const FieldBufferSlots* object, 
  * @param size Allocation size to store.
  * @return One when attached, or zero when rejected.
  */
-u8 FieldBufferSlots::field_attach_resource_chain(void* allocation, s32 size)
+u8 FieldBufferSlots::attach_resource_chain(void* allocation, s32 size)
 {
     block_chain_size = size;
 
@@ -238,7 +232,7 @@ u8 field_queue_allocation_release(FieldBufferSlots* object, u8 index)
  * @param index Allocation slot index.
  * @return One when attached, or zero when rejected.
  */
-u8 FieldBufferSlots::field_attach_allocation(void* allocation, u8 index)
+u8 FieldBufferSlots::attach_allocation(void* allocation, u8 index)
 {
     if (allocation == 0)
     {
@@ -337,7 +331,7 @@ FieldBufferSlots::FieldBufferSlots()
 }
 
 /** @brief Destroy the object. */
-FieldProximityActor::~FieldProximityActor()
+FieldSavePoint::~FieldSavePoint()
 {
 }
 
@@ -345,7 +339,7 @@ FieldProximityActor::~FieldProximityActor()
  * @brief Run the base handler, then forget the three models looked up in the scene.
  * @param value Release mode; the release ring passes zero.
  */
-void FieldProximityActor::unload(s32 value)
+void FieldSavePoint::unload(s32 value)
 {
     FieldAnimatedActor::unload(value);
     pitching_model = 0;
@@ -370,11 +364,12 @@ static inline u8 actor_test_flags(FieldAnimatedActor* actor, u32 mask)
 
 /**
  * @brief Animate the actor near the player: fade its two named models in while the player is close and out
- *        otherwise, spread them apart, bob the third model and play the approach sound once.
+ *        otherwise, spread them apart, bob the third model, play the approach sound once and record whether the
+ *        player is near a save point.
  */
-void FieldProximityActor::update()
+void FieldSavePoint::update()
 {
-    if (g_field_context_ref->context->state_flags.menu_open || field_list_window_open(g_field_context_ref))
+    if (g_field_context_ref->context->state_flags.menu_open || field_event_skip_prompt_open(g_field_context_ref))
     {
         return;
     }
@@ -415,7 +410,7 @@ void FieldProximityActor::update()
     }
 
     bool near = false;
-    FieldObject* player = static_cast<FieldObject*>(g_field_context_ref->context->player);
+    FieldObject* player = g_field_context_ref->context->player;
 
     FieldDelta delta = field_delta(player->position, position);
 
@@ -526,22 +521,17 @@ void FieldProximityActor::update()
         approach_sound_played = false;
     }
 
-    g_field_context_ref->context->unkdf_1 = near;
+    g_field_context_ref->context->near_save_point = near;
 }
 
-/**
- * @brief Detach and dispose of the attached object, then clear the pointer.
- * @param receiver Owner of the attached object.
- */
-void field_release_attached_object(void* receiver)
+/** @brief Detach and destroy the renderer occluder, if there is one. */
+void FieldOccluder::release_renderer_occluder()
 {
-    FieldAttachedObjectOwner* object = (FieldAttachedObjectOwner*)receiver;
-
-    if (object->attached != 0)
+    if (occluder != 0)
     {
-        lib_object_detach_owner(object->attached);
-        object->attached->release();
-        object->attached = 0;
+        lib_object_detach_owner(occluder);
+        occluder->destroy();
+        occluder = 0;
     }
 }
 
@@ -552,12 +542,12 @@ void field_release_attached_object(void* receiver)
  * @param orientation Occluder rotation quaternion.
  * @param half_width Half the occluder's width.
  * @param half_depth Half the occluder's depth.
- * @param flag Value for the occluder's flag byte.
+ * @param one_sided Whether the occluder hides only what is behind its front face.
  */
 static inline void create_occluder(FieldOccluder* node, const LibVector4* translation,
-                                   const LibVector4* orientation, float half_width, float half_depth, u8 flag)
+                                   const LibVector4* orientation, float half_width, float half_depth, u8 one_sided)
 {
-    node->occluder = new (0) LibClass1734D0;
+    node->occluder = new (0) LibOccluder;
 
     if (node->occluder != 0)
     {
@@ -565,8 +555,8 @@ static inline void create_occluder(FieldOccluder* node, const LibVector4* transl
         node->occluder->set_orientation(orientation);
         node->occluder->half_width = half_width;
         node->occluder->half_depth = half_depth;
-        node->occluder->unk21c = flag;
-        func_00431020(node->occluder);
+        node->occluder->one_sided = one_sided;
+        lib_occluder_update_corners(node->occluder);
         static_cast<LibRenderer*>(g_renderer)->unk40d8.append_node(node->occluder, -1);
     }
 }
@@ -578,55 +568,54 @@ static inline void create_occluder(FieldOccluder* node, const LibVector4* transl
  * @param orientation Occluder rotation quaternion.
  * @param half_width Half the occluder's width.
  * @param half_depth Half the occluder's depth.
- * @param flag Value for the occluder's flag byte.
+ * @param one_sided Whether the occluder hides only what is behind its front face.
  */
-void FieldOccluder::build_occluder(s32 id, const LibVector4* translation, const LibVector4* orientation, float half_width, float half_depth, u8 flag)
+void FieldOccluder::build_occluder(s32 id, const LibVector4* translation, const LibVector4* orientation, float half_width, float half_depth, u8 one_sided)
 {
-    create_occluder(this, translation, orientation, half_width, half_depth, flag);
+    create_occluder(this, translation, orientation, half_width, half_depth, one_sided);
     this->id = id;
     copy_vector(&this->translation, translation);
     copy_vector(&this->orientation, orientation);
     this->half_width = half_width;
     this->half_depth = half_depth;
-    occluder_flag = flag;
+    this->one_sided = one_sided;
 }
 
-/**
- * @brief Rebuild every node's occluder from its remembered placement.
- */
-void FieldOccluder::rebuild_occluders()
+/** @brief Rebuild every listed occluder's renderer occluder from its remembered placement. */
+void FieldOccluderList::rebuild_occluders()
 {
-    FieldOccluder* current = this;
+    FieldListLinks* link = list_head();
 
     for (;;)
     {
-        current = current->get_next();
+        link = link->next;
 
-        if (this == current)
+        if (list_head() == link)
         {
             break;
         }
 
+        FieldOccluder* current = static_cast<FieldOccluder*>(link);
         create_occluder(current, &current->translation, &current->orientation, current->half_width,
-                        current->half_depth, current->occluder_flag);
+                        current->half_depth, current->one_sided);
     }
 }
 
-/**
- * @brief Detach and dispose of every node's occluder.
- */
-void FieldOccluder::release_occluders()
+/** @brief Drop every listed occluder's renderer occluder, keeping the nodes so it can be rebuilt. */
+void FieldOccluderList::release_occluders()
 {
-    FieldOccluder* current = this;
+    FieldListLinks* link = list_head();
 
     for (;;)
     {
-        current = current->get_next();
+        link = link->next;
 
-        if (this == current)
+        if (list_head() == link)
         {
             break;
         }
+
+        FieldOccluder* current = static_cast<FieldOccluder*>(link);
 
         if (current->occluder == 0)
         {
@@ -640,19 +629,19 @@ void FieldOccluder::release_occluders()
 }
 
 /**
- * @brief Detach and release every node with the given id.
+ * @brief Detach and release every listed occluder with the given id.
  * @param id Id to remove.
  */
-void FieldOccluder::release_by_id(s32 id)
+void FieldOccluderList::release_by_id(s32 id)
 {
     FieldOccluder* node;
-    FieldOccluder* current = get_next();
+    FieldOccluder* current = static_cast<FieldOccluder*>(list_head()->next);
 
     for (;;)
     {
         node = current;
 
-        if (current == 0 || this == current)
+        if (current == 0 || list_head() == current)
         {
             break;
         }

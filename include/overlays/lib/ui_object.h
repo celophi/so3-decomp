@@ -7,14 +7,14 @@
 class LibContainer;
 struct LibWidget;
 
-/** Four ordinary scalar components of a widget rectangle. */
-typedef struct LibUiRect16
+/** Widget rectangle: top-left corner and size. */
+typedef struct LibUiRect
 {
-    float unk00;
-    float unk04;
-    float unk08;
-    float unk0c;
-} LibUiRect16;
+    float x;
+    float y;
+    float width;
+    float height;
+} LibUiRect;
 /** Partial 0x40-byte widget base, with MAIN vtable D_178600. */
 struct LibWidget : public LibListObject
 {
@@ -28,7 +28,7 @@ struct LibWidget : public LibListObject
     virtual void destroy();
 
     /** @brief Virtual widget slot at 0x1C; its base implementation does no work. */
-    virtual void func_00413D20();
+    virtual void update_widget();
 
     /** @brief Draw the widget; the base implementation does no work. */
     virtual void draw();
@@ -42,10 +42,10 @@ struct LibWidget : public LibListObject
      */
     void set_rect(float x, float y, float width, float height)
     {
-        unk18.unk00 = x;
-        unk18.unk04 = y;
-        unk18.unk08 = width;
-        unk18.unk0c = height;
+        rect.x = x;
+        rect.y = y;
+        rect.width = width;
+        rect.height = height;
         needs_redraw = 1;
     }
 
@@ -56,8 +56,8 @@ struct LibWidget : public LibListObject
      */
     void set_position(float x, float y)
     {
-        unk18.unk00 = x;
-        unk18.unk04 = y;
+        rect.x = x;
+        rect.y = y;
         needs_redraw = 1;
     }
 
@@ -67,23 +67,23 @@ struct LibWidget : public LibListObject
      */
     void set_width(float width)
     {
-        unk18.unk08 = width;
+        rect.width = width;
         needs_redraw = 1;
     }
 
     LibContainer* container;
-    LibUiRect16 unk18;
+    LibUiRect rect;
     float draw_alpha;
     u64* packet;
     u64* packet_tag;
-    u32 unk34;
-    u8 unk38;
-    u8 unk39;
-    u8 unk3a;
-    u8 unk3b;
+    u32 depth_offset;
+    u8 kind;
+    u8 active;
+    u8 released;
+    u8 packet_ready;
     u8 needs_redraw;
-    u8 unk3d;
-    u8 unk3e;
+    u8 enabled;
+    u8 update_enabled;
     u8 visible;
 };
 

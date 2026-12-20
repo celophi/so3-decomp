@@ -1,10 +1,12 @@
 #include "include_asm.h"
 #include "overlays/1067-00/resource_buffer_loader.h"
 #include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/field_camera.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/script_object.h"
 #include "overlays/1067-00/shutdown_sequence.h"
 #include "main/resident_data.h"
+#include "overlays/lib/depth_of_field.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/lib/model.h"
 #include "main/sound_set.h"
@@ -32,32 +34,25 @@ void FieldProgramExit::release()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-/** Partial field context member at offset 0x14 with an attached object at 0x300. */
-struct FieldContextOwner2D4D80
-{
-    u8 unk00[0x300];
-    FieldListObject* unk300;
-};
-
 /** @brief Run the field shutdown once the load has finished and a stop was requested. */
 void FieldProgramExit::update()
 {
     resident_get_entry_table(resident_get_system());
     ResidentContext* context = g_field_context_ref->context;
-    FieldLoaderManager* manager = static_cast<FieldLoaderManager*>(context->loader_manager);
+    FieldLoaderManager* manager = context->loader_manager;
 
     switch (stage)
     {
     case 0:
-        reinterpret_cast<FieldListLinks*>(context->object_manager)->field_release_objects(0);
-        reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->stop_or_suspend_sounds();
-        static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->release_character_shadows();
+        context->object_manager->list_head()->release_objects(0);
+        g_field_context_ref->context->sounds->stop_or_suspend_sounds();
+        g_field_context_ref->context->object_manager->release_character_shadows();
         stage++;
         break;
 
     case 2:
     {
-        if (reinterpret_cast<FieldSoundList*>(context->sounds)->any_sound_playing())
+        if (context->sounds->any_sound_playing())
         {
             return;
         }
@@ -67,31 +62,31 @@ void FieldProgramExit::update()
             return;
         }
 
-        reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->release_nodes();
-        static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->release_nodes();
-        static_cast<FieldEventShapeList*>(g_field_context_ref->context->event_shapes)->release_nodes();
+        g_field_context_ref->context->sounds->release_nodes();
+        g_field_context_ref->context->effects->release_nodes();
+        g_field_context_ref->context->event_shapes->release_nodes();
         g_field_context_ref->context->controllers->release_nodes();
         g_field_context_ref->context->occluders->release_nodes();
-        g_field_context_ref->context->object_slots->field_clear_object_slots();
+        g_field_context_ref->context->object_slots->clear_object_slots();
         manager->release_all_requests();
-        reinterpret_cast<FieldOccluder*>(g_field_context_ref->context->occluders)->release_occluders();
+        g_field_context_ref->context->occluders->release_occluders();
 
-        FieldContextOwner2D4D80* owner = static_cast<FieldContextOwner2D4D80*>(g_field_context_ref->context->camera);
+        FieldCamera* camera = g_field_context_ref->context->camera;
 
-        if (owner->unk300 != 0)
+        if (camera->depth_of_field != 0)
         {
-            lib_object_detach_owner(owner->unk300);
-            owner->unk300->release();
-            owner->unk300 = 0;
+            lib_object_detach_owner(camera->depth_of_field);
+            camera->depth_of_field->destroy();
+            camera->depth_of_field = 0;
         }
 
-        release_resource_buffers(reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader), 0, 0);
-        static_cast<LibRenderer*>(g_renderer)->unk4464->unkaf = 0;
-        static_cast<LibRenderer*>(g_renderer)->unk4468->unkaf = 0;
+        release_resource_buffers(g_field_context_ref->context->loader, 0, 0);
+        static_cast<LibRenderer*>(g_renderer)->blur_pass->enabled = 0;
+        static_cast<LibRenderer*>(g_renderer)->glow_pass->enabled = 0;
         LibRendererExtra* extra = static_cast<LibRenderer*>(g_renderer)->extra;
         extra->enabled = 0;
         extra->display = 0;
-        D_001B6550 = 0;
+        g_renderer_extra_enabled = 0;
         stage++;
         break;
     }
@@ -134,7 +129,7 @@ FieldProgramExit::FieldProgramExit()
     g_update_list->append_node(fade, -1);
 
     move_level(g_field_context_ref->context->sounds, 100.0f, 0.0f);
-    switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), FIELD_MUSIC_NONE, 0, 0);
+    switch_music_track(g_field_context_ref->context->sounds, FIELD_MUSIC_NONE, 0, 0);
     g_field_context_ref->context->state_flags.exit_pending = 1;
     field_released = 0;
     stage = 0;

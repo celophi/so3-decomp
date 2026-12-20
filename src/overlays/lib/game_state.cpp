@@ -252,7 +252,7 @@ static inline void lower_factor_counts(const ItemCreationAllocationRecord* recor
 
     for (s32 i = 0; i < 8; i++)
     {
-        s32 factor = func_0040D930(record, i);
+        s32 factor = lib_allocation_factor(record, i);
 
         if (factor)
         {
@@ -272,7 +272,7 @@ static inline void raise_factor_counts(const ItemCreationAllocationRecord* recor
 
     for (s32 i = 0; i < 8; i++)
     {
-        s32 factor = func_0040D930(record, i);
+        s32 factor = lib_allocation_factor(record, i);
 
         if (factor)
         {
@@ -777,7 +777,7 @@ u8 LibGameState::func_0040BB00()
             paid = record->unk08 == 2;
             s32 skill = entry->skill;
             s32 bonus = entry->cost_bonus;
-            u32 price = func_00414130(&this->item_types[item_type - 1]) / 10;
+            u32 price = lib_item_catalog_price(&this->item_types[item_type - 1]) / 10;
             s32 percent = bonus + (resident_random_below(11) + 0x5F);
             s32 cost = 0.5f + price * (float)percent / 100.0f;
             cost = cost > 0 ? cost : 1;
@@ -1170,7 +1170,7 @@ s32 lib_allocation_set_equipped_owner(ResidentObject1B64F8* inventory, s16 ident
     }
 
     reinterpret_cast<LibAllocationEquipmentView*>(record)->equipped_owner = owner;
-    state->func_0040D050(record->definition_index() + 1);
+    state->recount_item_type(record->definition_index() + 1);
     return 1;
 }
 
@@ -1179,7 +1179,7 @@ s32 lib_allocation_set_equipped_owner(ResidentObject1B64F8* inventory, s16 ident
  * @param item_type One-based item type ID.
  * @return func_0040C9F0's result, or zero when the item type has no unequipped allocation.
  */
-s32 LibGameState::func_0040C8F0(u16 item_type)
+s32 LibGameState::remove_unequipped_item(u16 item_type)
 {
     ItemCreationAllocationRecord* records[100];
 
@@ -1263,7 +1263,7 @@ s32 func_0040C9F0(void* object, s16 identifier)
         next_link->previous = previous;
     }
 
-    state->func_0040D050(item_type);
+    state->recount_item_type(item_type);
     return 1;
 }
 
@@ -1276,7 +1276,7 @@ s32 func_0040C9F0(void* object, s16 identifier)
  * @param new_item Mark the item as new in inventory lists.
  * @return One-based allocation ID, or zero for an invalid item type, a full pool or twenty items of the type.
  */
-s16 LibGameState::func_0040CC70(u16 item_type, u8 modification_number, u8 creator_id, const u16* factors, bool new_item)
+s16 LibGameState::create_item(u16 item_type, u8 modification_number, u8 creator_id, const u16* factors, bool new_item)
 {
     bool valid = false;
 
@@ -1401,7 +1401,7 @@ s32 lib_collect_unequipped_allocations(const void* state, ItemCreationAllocation
  * @brief Recount an item type's inventory, equipped and battle-usable items and update its flags.
  * @param item_type One-based item type ID.
  */
-void LibGameState::func_0040D050(u16 item_type)
+void LibGameState::recount_item_type(u16 item_type)
 {
     s32 inventory_count = 0;
     s32 equipped_count = 0;
@@ -1479,7 +1479,7 @@ void LibGameState::func_0040D050(u16 item_type)
  * @param object Unused.
  * @param record Allocation record whose factors are counted.
  */
-void func_0040D1E0(void* object, const ItemCreationAllocationRecord* record)
+void lib_uncount_allocation_factors(void* object, const ItemCreationAllocationRecord* record)
 {
     lower_factor_counts(record);
 }
@@ -1489,7 +1489,7 @@ void func_0040D1E0(void* object, const ItemCreationAllocationRecord* record)
  * @param object Unused.
  * @param record Allocation record whose factors are counted.
  */
-void func_0040D260(void* object, const ItemCreationAllocationRecord* record)
+void lib_count_allocation_factors(void* object, const ItemCreationAllocationRecord* record)
 {
     raise_factor_counts(record);
 }
@@ -1626,7 +1626,7 @@ s32 func_0040D680(const ItemCreationAllocationRecord* record)
 
     for (s32 i = 0; i < 8; i++)
     {
-        u16 factor = func_0040D930(record, i);
+        u16 factor = lib_allocation_factor(record, i);
         const LibFactorValue* entry = D_005055A0;
         u16 key = entry->factor;
 
@@ -1666,13 +1666,13 @@ s32 func_0040D680(const ItemCreationAllocationRecord* record)
  * @param record Allocation record.
  * @return The price, at most 99999999.
  */
-u32 func_0040D760(ItemCreationAllocationRecord* record)
+u32 lib_allocation_price(ItemCreationAllocationRecord* record)
 {
     u32 price = D_001B64F0[record->definition_index()].base_price;
 
     for (s32 i = 0; i < 8; i++)
     {
-        u16 factor = func_0040D930(record, i);
+        u16 factor = lib_allocation_factor(record, i);
 
         if (factor)
         {
@@ -1737,7 +1737,7 @@ typedef struct LibAllocationFactorWord
  * @param index Factor slot, 0 to 7.
  * @return Factor code, or zero when the checksum differs or the slot is out of range.
  */
-u16 func_0040D930(const ItemCreationAllocationRecord* record, u32 index)
+u16 lib_allocation_factor(const ItemCreationAllocationRecord* record, u32 index)
 {
     const LibAllocationFactorWord* words = reinterpret_cast<const LibAllocationFactorWord*>(record);
 
@@ -1843,8 +1843,8 @@ void ItemCreationAllocationRecord::func_0040DD20(u32 slot, s32 factor)
     }
 }
 
-u32 func_00414130(const ItemCreationCategoryRecord* record);
+u32 lib_item_catalog_price(const ItemCreationCategoryRecord* record);
 
 // TODO: the compiler emits its out-of-line copies of inline destructors with whatever inline depth is set here at
-// the end of the file. The list aggregate's copies (LibClass172320, LibClass1723F0) only match at depth one.
+// the end of the file. The list aggregate's copies (LibAggregateContainer, LibWidgetAggregate) only match at depth one.
 #pragma inline_depth(1)

@@ -13,7 +13,7 @@ void FieldMotionBlend::restore_saved_entries()
     {
         for (s32 i = 0; i < saved_count; i++, entry++)
         {
-            LibClass173180* channel = lib_animation_channel_at(animation, entry->index, 0);
+            LibTrackRoot* channel = lib_animation_channel_at(animation, entry->index, 0);
 
             if (channel)
             {
@@ -57,8 +57,8 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, void* owner, float d
 
     for (s32 index = 0; index < total; index++)
     {
-        LibClass173180* original = lib_animation_channel_at(animation, index, 0);
-        LibClass173180* replacement;
+        LibTrackRoot* original = lib_animation_channel_at(animation, index, 0);
+        LibTrackRoot* replacement;
         LibAnimationEntry14* entry = animation->cached_entry;
 
         if (entry && entry->type == 6)
@@ -102,16 +102,16 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, void* owner, float d
     operator delete(temporary);
 }
 
-s16 FieldHalfword3A::field_quaternion_track_get_key_capacity() const
+s16 FieldQuaternionTrackBase::get_key_capacity()
 {
-    return unk3a;
+    return state.key_capacity;
 }
 
 /**
  * @brief Release the vector channel's owned entry array and clear its array pointer.
  * @param channel Vector channel whose entry array is released.
  */
-void free_channel_keys(LibClass173180* channel)
+void free_channel_keys(LibTrackRoot* channel)
 {
     LibSlerpQuaternionTrackBase* vector = static_cast<LibSlerpQuaternionTrackBase*>(channel);
 
@@ -138,17 +138,18 @@ LibPooledSlerpQuaternionTrack* allocate_pooled_channel(LibTrackPool<LibPooledSle
     return pool->allocate();
 }
 
-void field_quaternion_track_reset(LibSlerpQuaternionTrackBase* object)
+/** @brief Reset the sequence: no keys, both end modes cycling, the search indices cleared. */
+void FieldQuaternionTrackBase::reset()
 {
-    object->key_array = 0;
-    object->state.before_mode = LIB_TRACK_END_CYCLE;
-    object->state.after_mode = LIB_TRACK_END_CYCLE;
-    object->state.key_capacity = 0;
-    object->state.key_count = 0;
-    object->state.search_index = -1;
-    object->state.cycle_count = 0;
-    object->state.segment_lower = -1;
-    object->state.segment_upper = -1;
-    object->state.extends_segment = 0;
-    object->state.external_keys = 0;
+    keys = 0;
+    state.before_mode = LIB_TRACK_END_CYCLE;
+    state.after_mode = LIB_TRACK_END_CYCLE;
+    state.key_capacity = 0;
+    state.key_count = 0;
+    state.search_index = -1;
+    state.cycle_count = 0;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.extends_segment = 0;
+    state.external_keys = 0;
 }

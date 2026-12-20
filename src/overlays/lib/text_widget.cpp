@@ -72,17 +72,17 @@ void LibClass178720::draw()
 {
     if (unk100 == 0)
     {
-        unk3b = 0;
+        packet_ready = 0;
         return;
     }
 
-    if (!unk3b)
+    if (!packet_ready)
     {
         lib_restore_texture_cache(static_cast<LibRenderer*>(g_renderer));
         unk70 = reinterpret_cast<u8*>(0x70000000);
         func_004C74E0();
         draw_records(reinterpret_cast<LibDrawRecord*>(unk70), record_count);
-        unk3b = 1;
+        packet_ready = 1;
     }
 }
 
@@ -102,11 +102,11 @@ s32 LibTextWidget::func_004C6910(s32 capacity)
         return 0;
     }
 
-    unk18.unk0c = 1024.0f;
-    unk18.unk08 = 1024.0f;
+    rect.height = 1024.0f;
+    rect.width = 1024.0f;
     resource_slot = 0;
     unk100 = 0;
-    unk39 = 1;
+    active = 1;
     return 1;
 }
 
@@ -324,11 +324,11 @@ void LibTextWidget::draw()
 {
     if (unk100 == 0)
     {
-        unk3b = 0;
+        packet_ready = 0;
         return;
     }
 
-    if (!unk3b)
+    if (!packet_ready)
     {
         if ((u32)unkb4 > 0x200)
         {
@@ -354,7 +354,7 @@ void LibTextWidget::draw()
             delete[] unk70;
         }
 
-        unk3b = 1;
+        packet_ready = 1;
     }
 }
 
@@ -365,16 +365,16 @@ void LibTextWidget::draw()
  */
 static inline bool step_glyphs(LibTextWidget* object)
 {
-    LibClass178780* batch = static_cast<LibClass178780*>(object->unkfc);
+    LibGlyphBatch* batch = static_cast<LibGlyphBatch*>(object->unkfc);
     bool stepped = false;
 
     if (batch != 0 && batch->glyph_count > 0)
     {
         LibGlyphDraw6C* glyph = batch->glyphs;
 
-        for (s32 i = 0; i < static_cast<LibClass178780*>(object->unkfc)->glyph_capacity; i++, glyph++)
+        for (s32 i = 0; i < static_cast<LibGlyphBatch*>(object->unkfc)->glyph_capacity; i++, glyph++)
         {
-            if (glyph->unk60 && (u32)object->unk74 > glyph->unk64)
+            if (glyph->in_front && (u32)object->unk74 > glyph->unk64)
             {
                 glyph->step();
                 stepped = true;
@@ -386,7 +386,7 @@ static inline bool step_glyphs(LibTextWidget* object)
 }
 
 /** @brief Load the pending text resource, then step the glyph animations and redraw when one moved. */
-void LibTextWidget::func_00413D20()
+void LibTextWidget::update_widget()
 {
     if (pending && !func_004C7D40(source, key, flag))
     {
@@ -415,7 +415,7 @@ struct LibGlyphSource
  */
 void LibTextWidget::func_004C7010()
 {
-    LibClass178780* batch = static_cast<LibClass178780*>(unkfc);
+    LibGlyphBatch* batch = static_cast<LibGlyphBatch*>(unkfc);
 
     if (batch != 0 && batch->glyph_count > 0)
     {
@@ -425,21 +425,21 @@ void LibTextWidget::func_004C7010()
         cursor += 2;
         LibContainer* owner = container;
         LibVector4 origin;
-        origin.x = owner->translation.x + unk18.unk00 - unk78;
-        origin.y = owner->translation.y + unk18.unk04 - unk7c;
+        origin.x = owner->translation.x + rect.x - unk78;
+        origin.y = owner->translation.y + rect.y - unk7c;
         LibContainer* parent = container;
-        u32 depth = parent->unka4 + 5;
+        u32 depth = parent->depth + 5;
         float scale = draw_alpha * container_alpha(parent) / 128.0f;
-        LibGlyphDraw6C* glyph = static_cast<LibClass178780*>(unkfc)->glyphs;
+        LibGlyphDraw6C* glyph = static_cast<LibGlyphBatch*>(unkfc)->glyphs;
 
-        for (s32 i = 0; i < static_cast<LibClass178780*>(unkfc)->glyph_capacity; i++, glyph++)
+        for (s32 i = 0; i < static_cast<LibGlyphBatch*>(unkfc)->glyph_capacity; i++, glyph++)
         {
-            if (glyph->unk60 && glyph->unk64 < reinterpret_cast<u32>(unk74))
+            if (glyph->in_front && glyph->unk64 < reinterpret_cast<u32>(unk74))
             {
                 const LibGlyphSource* source = reinterpret_cast<const LibGlyphSource*>(glyph->unk64);
                 glyph->set_position(source->x, source->y);
-                glyph->unk30 = source->unk14;
-                glyph->unk34 = source->unk18;
+                glyph->scale_x = source->unk14;
+                glyph->scale_y = source->unk18;
                 func_004535B0(glyph, &cursor, &origin, depth, scale, 0);
                 drawn++;
             }
@@ -479,7 +479,7 @@ s32 func_00451B60(s32 code);
 void LibTextWidget::layout_button_glyph(const u8* text)
 {
     LibGlyphDraw6C* candidate;
-    LibClass178780* batch;
+    LibGlyphBatch* batch;
     LibDrawRecord* record = next_record;
     s32 glyph = g_field_runtime->func_00464EF0(*text);
 
@@ -507,7 +507,7 @@ void LibTextWidget::layout_button_glyph(const u8* text)
     pen_x = unk90 + (next_record->right + unk88);
     next_record++;
     record_count++;
-    batch = static_cast<LibClass178780*>(unkfc);
+    batch = static_cast<LibGlyphBatch*>(unkfc);
 
     if (batch == 0)
     {
@@ -519,7 +519,7 @@ void LibTextWidget::layout_button_glyph(const u8* text)
 
     for (s32 i = 0; i < batch->glyph_capacity; i++, candidate++)
     {
-        if (candidate->unk60)
+        if (candidate->in_front)
         {
             if (candidate->unk68 == reinterpret_cast<u32>(text))
             {
@@ -538,18 +538,18 @@ void LibTextWidget::layout_button_glyph(const u8* text)
         return;
     }
 
-    if (!slot->unk60)
+    if (!slot->in_front)
     {
         batch->glyph_count++;
-        slot->unk60 = 1;
+        slot->in_front = 1;
         slot->unk68 = reinterpret_cast<u32>(text);
         slot->set_display_chunk(glyph + 0x22);
         slot->start(0);
     }
 
     slot->set_position(record->left, record->top);
-    slot->unk30 = record->unk14.scale;
-    slot->unk34 = record->scale_y;
+    slot->scale_x = record->unk14.scale;
+    slot->scale_y = record->scale_y;
     slot->unk64 = reinterpret_cast<u32>(record);
 }
 
@@ -935,7 +935,7 @@ void LibTextWidget::func_004C7D00()
  * @param count Number of glyphs.
  * @return Whether both allocations succeeded.
  */
-static inline bool lib_glyph_batch_init(LibClass178780* batch, s32 count)
+static inline bool lib_glyph_batch_init(LibGlyphBatch* batch, s32 count)
 {
     batch->glyph_capacity = count;
     batch->glyph_count = 0;
@@ -963,7 +963,7 @@ static inline bool lib_glyph_batch_init(LibClass178780* batch, s32 count)
  * @param count Number of glyphs.
  * @return One on success, or zero when an allocation fails.
  */
-s32 LibClass178780::init(s32 count)
+s32 LibGlyphBatch::init(s32 count)
 {
     glyph_capacity = count;
     glyph_count = 0;
@@ -996,7 +996,7 @@ s32 LibClass178780::init(s32 count)
  */
 s32 LibTextWidget::func_004C7D40(s32 slot, u32 key, u8 flag)
 {
-    this->unk39 = 0;
+    this->active = 0;
     lib_text_release_glyphs(this);
 
     if (flag)
@@ -1023,7 +1023,7 @@ s32 LibTextWidget::func_004C7D40(s32 slot, u32 key, u8 flag)
 
         if (this->glyph_count > 0)
         {
-            this->unkfc = new (0) LibClass178780;
+            this->unkfc = new (0) LibGlyphBatch;
 
             if (this->unkfc == 0)
             {
@@ -1032,7 +1032,7 @@ s32 LibTextWidget::func_004C7D40(s32 slot, u32 key, u8 flag)
 
             s32 count = this->glyph_count;
 
-            if (!lib_glyph_batch_init(static_cast<LibClass178780*>(this->unkfc), count))
+            if (!lib_glyph_batch_init(static_cast<LibGlyphBatch*>(this->unkfc), count))
             {
                 return 0;
             }
@@ -1040,7 +1040,7 @@ s32 LibTextWidget::func_004C7D40(s32 slot, u32 key, u8 flag)
     }
 
     this->pending = 0;
-    this->unk39 = 1;
+    this->active = 1;
     return 1;
 }
 
@@ -1105,7 +1105,7 @@ LibClass178720::~LibClass178720()
 }
 
 /** @brief Free the glyphs and the drawing storage. */
-LibClass178780::~LibClass178780()
+LibGlyphBatch::~LibGlyphBatch()
 {
     if (glyphs != 0)
     {

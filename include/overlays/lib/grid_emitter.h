@@ -5,8 +5,8 @@
 #include "overlays/lib/scene.h"
 #include "overlays/lib/emission.h"
 
-class LibClass173990;
-class LibObject1751A0;
+class LibParticleEmitter;
+class LibImageModel;
 
 /** Clear the byte at receiver offset 0x480. */
 void func_0043AFC0(void* object);
@@ -193,7 +193,7 @@ void func_0043ADC0(void* object, const unsigned __int128* first, const unsigned 
  * @brief Release the grid reference held by the linked Lib object.
  * @param object Linked object holding the grid.
  */
-void func_0046B3F0(LibObject1751A0* object);
+void lib_image_model_release(LibImageModel* object);
 
 /** Partial grid base with vtable D_173A40 in main data. */
 class LibClass173A40 : public LibClass173A28
@@ -217,7 +217,7 @@ class LibClass173A40 : public LibClass173A28
         /** @brief Do nothing (shared by every grid). */
         virtual void func_slot14();
 
-        virtual void func_slot18() = 0;
+        virtual void fill_batch() = 0;
 
         virtual void func_slot1C() = 0;
 
@@ -225,33 +225,33 @@ class LibClass173A40 : public LibClass173A28
 
         virtual void func_slot24() = 0;
 
-        virtual void func_slot28() = 0;
+        virtual void after_rebuild() = 0;
 
-        virtual void func_slot2C() = 0;
+        virtual s32 rebuilds_every_frame() = 0;
 
-        virtual void func_slot30() = 0;
+        virtual LibGridBitset* get_live_cells() = 0;
 
-        virtual void func_slot34() = 0;
+        virtual s32 get_cell_count() = 0;
 
-        virtual void func_slot38() = 0;
+        virtual s32 get_columns() = 0;
 
         /**
-         * @brief Report no selected cell.
-         * @return -1.
+         * @brief Report the cell features the emitters may fill in: every one.
+         * @return The mask -1.
          */
-        virtual s32 func_slot3C();
+        virtual u32 feature_mask();
 
         virtual void func_slot40() = 0;
 
         virtual void func_slot44() = 0;
 
-        virtual void func_slot48() = 0;
+        virtual float get_particle_size() = 0;
 
-        virtual void func_slot4C(float value) = 0;
+        virtual void set_particle_size(float value) = 0;
 
-        virtual void func_slot50() = 0;
+        virtual void bind_grid_frame_resource(void* header, void* records) = 0;
 
-        virtual void func_slot54() = 0;
+        virtual void clear_grid_frame_resource(s32 skip_playback) = 0;
 
         /**
          * @brief Reallocate the grid's storage for a new size.

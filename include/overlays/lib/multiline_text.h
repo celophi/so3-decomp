@@ -6,7 +6,7 @@
 #include "overlays/lib/string_label.h"
 #include "overlays/lib/text_widget.h"
 
-struct LibObject174D90;
+struct LibMultilineText;
 
 /**
  * @brief Select the multiline text resource and drawing mode, then request a redraw.
@@ -16,7 +16,7 @@ struct LibObject174D90;
  * @param mode Drawing mode.
  * @param flag Resource state flag.
  */
-void lib_multiline_text_set_resource(LibObject174D90* object, u32 source, s32 key, u32 mode, u32 flag);
+void lib_multiline_text_set_resource(LibMultilineText* object, u32 source, s32 key, u32 mode, u32 flag);
 
 /**
  * @brief Initialize the multiline text rectangle and load its resource.
@@ -31,46 +31,46 @@ void lib_multiline_text_set_resource(LibObject174D90* object, u32 source, s32 ke
  * @param flag Slot state flag whose low byte is stored.
  * @return Resource initialization status.
  */
-s32 lib_multiline_text_init_resource_rectangle(LibObject174D90* object, float x, float y, float width, float height, s32 slot, s32 key, u32 mode, bool flag);
+s32 lib_multiline_text_init_resource_rectangle(LibMultilineText* object, float x, float y, float width, float height, s32 slot, s32 key, u32 mode, bool flag);
 
-void func_0045F600(void* object);
+void notify_restart(void* object);
 
-void func_0045F610(void* object);
+void notify_end(void* object);
 
-void func_0045F620(void* object);
+void notify_voice_code(void* object);
 
-void func_0045F630(void* object);
+void notify_event_code(void* object);
 
-void func_0045F640(void* object);
+void notify_event_wait_code(void* object);
 
-void func_0045F650(void* object);
+void notify_page_wait(void* object);
 
 struct LibDrawRecord;
 
 /** 0x57C-byte multiline text widget with trailing scroll state. */
-struct LibObject174D90 : public LibTextWidget
+struct LibMultilineText : public LibTextWidget
 {
     /** @brief Initialize the multiline text widget with an empty rectangle. */
-    LibObject174D90()
+    LibMultilineText()
     {
-        unk38 = 12;
+        kind = 12;
         lib_multiline_text_init_rectangle(0.0f, 0.0f, 0.0f, 0.0f);
     }
 
     /** @brief Release the multiline allocation and destroy the text widget. */
-    virtual ~LibObject174D90();
+    virtual ~LibMultilineText();
 
     /** @brief Advance and refresh the multiline text state. */
-    virtual void func_00413D20();
+    virtual void update_widget();
 
     /** @brief Draw the multiline text widget. */
     virtual void draw();
 
     /** @brief Hook run when the text restarts; the base implementation does nothing. */
-    virtual void func_0045F600();
+    virtual void notify_restart();
 
     /** @brief Hook run at the end of the text; the base implementation does nothing. */
-    virtual void func_0045F610();
+    virtual void notify_end();
 
     /**
      * @brief Hook for a text control code with three values; the base implementation does nothing.
@@ -78,22 +78,22 @@ struct LibObject174D90 : public LibTextWidget
      * @param second Second value.
      * @param third Third value.
      */
-    virtual void func_0045F620(s16 first, s16 second, u32 third);
+    virtual void notify_voice_code(s16 first, s16 second, u32 third);
 
     /**
      * @brief Hook for a text control code with one value; the base implementation does nothing.
      * @param value Control value.
      */
-    virtual void func_0045F630(u32 value);
+    virtual void notify_event_code(u32 value);
 
     /**
      * @brief Hook for a text control code with one value; the base implementation does nothing.
      * @param value Control value.
      */
-    virtual void func_0045F640(u32 value);
+    virtual void notify_event_wait_code(u32 value);
 
     /** @brief Hook for a text control code; the base implementation does nothing. */
-    virtual void func_0045F650();
+    virtual void notify_page_wait();
 
     /**
      * @brief Configure the multiline text resource, rectangle, and drawing mode.
@@ -109,7 +109,7 @@ struct LibObject174D90 : public LibTextWidget
      */
     s32 init_multiline_resource_rectangle(float x, float y, float width, float height, s32 slot, s32 key, u32 mode, u32 flag);
 
-    class LibClass175170* unk114;
+    class LibPageWaitIcon* wait_icon;
     void* unk118;
     const u8* text_cursor;
     LibDrawRecord* record_cursor;

@@ -29,12 +29,6 @@ extern LibBusyObject* D_001B65FC;
 extern u64 D_001B65C8;
 
 /**
- * @brief LibRenderer::begin_frame, for modules that only have an untyped view of the renderer.
- * @param object Renderer.
- */
-void func_4D4BE0(void* object);
-
-/**
  * @brief Pass a batch of table entry handles to the manager.
  * @param manager Manager object that receives the entries.
  * @param count Number of entries.
@@ -42,7 +36,10 @@ void func_4D4BE0(void* object);
  */
 void func_004D4010(void* manager, s32 count, void** entries);
 
-/** Partial renderer pass that draws to the display at 0x94. */
+/**
+ * Partial renderer pass that draws to the display at 0x94; the fields from 0xA0 on are the settings the blur and glow
+ * passes share.
+ */
 struct LibRendererPass : public LibTransformOwner
 {
     u8 unk90[4];
@@ -51,13 +48,13 @@ struct LibRendererPass : public LibTransformOwner
     u8 unk9c;
     u8 unk9d;
     u8 unk9e[2];
-    float unka0;
-    float unka4;
-    u32 unka8;
-    u8 unkac;
-    u8 unkad;
-    u8 unkae;
-    u8 unkaf;
+    float strength;
+    float level_gain;
+    u32 color;
+    u8 mode;
+    u8 low_precision;
+    u8 alpha_masked;
+    u8 enabled;
 };
 
 /** Partial renderer pass that lib_initialize can switch on, drawing to the display at 0x128. */
@@ -271,8 +268,8 @@ public:
 
         unk4458->display = target;
         unk4460->display = target;
-        unk4464->display = target;
-        unk4468->display = target;
+        blur_pass->display = target;
+        glow_pass->display = target;
         extra->display = target;
         D_001B6520 = target;
     }
@@ -402,7 +399,7 @@ public:
     u8 unk40d2;
     u8 unk40d3;
     LibTextureCache* unk40d4;
-    LibClass178B30 unk40d8;
+    LibOccluderList unk40d8;
     LibMatrix44Value unk4360;
     u8* sphere_buffer;
     LibTransformOwner** buckets[11];
@@ -412,10 +409,10 @@ public:
     LibRendererPass* unk4458;
     LibRendererPass* unk445c;
     LibRendererPass* unk4460;
-    LibRendererPass* unk4464;
-    LibRendererPass* unk4468;
+    LibRendererPass* blur_pass;
+    LibRendererPass* glow_pass;
     LibRendererExtra* extra;
-    LibClass178F30 unk4470[32];
+    LibUpdateListObject unk4470[32];
     LibClass178C00 unk5770[32];
     LibClass178B70 unk8770[32];
     LibRenderLayer layers[32];
@@ -436,19 +433,19 @@ inline void LibRenderer::update_lights()
 }
 
 /** List object with vtable D_178C90 in main data that runs the renderer's frame passes. */
-class LibClass178C90 : public LibListObject
+class LibFramePassList : public LibListObject
 {
 public:
     /**
      * @brief Run the given renderer's passes, on the scratchpad stack.
      * @param renderer Renderer.
      */
-    LibClass178C90(LibRenderer* renderer) : renderer(renderer)
+    LibFramePassList(LibRenderer* renderer) : renderer(renderer)
     {
         object_kind |= 4;
     }
 
-    virtual ~LibClass178C90();
+    virtual ~LibFramePassList();
 
     /**
      * @brief Return the list kind.
@@ -461,5 +458,11 @@ public:
 
     LibRenderer* renderer;
 };
+
+/**
+ * @brief Run the renderer's light steps and hand the spot lights to the light list.
+ * @param renderer Renderer.
+ */
+void lib_renderer_update_lights(LibRenderer* renderer);
 
 #endif

@@ -2,18 +2,7 @@
 #include "main/resident_data.h"
 #include "overlays/1067-00/animation_entries.h"
 #include "overlays/1067-00/height_map_object.h"
-
-/** FieldKeyedAnimationEntry viewed for restarting it. */
-struct FieldAnimationEntryView
-{
-    u8 pad[0x1C];
-    u32 frame;
-    u32 unk20;
-    float unk24;
-    u8 pad28[4];
-    u8 playing : 1;
-    u8 unk2c_rest : 7;
-};
+#include "overlays/1067-00/field_loader.h"
 
 /** @brief Destroy the animation. */
 FieldKeyedAnimationEntry::~FieldKeyedAnimationEntry()
@@ -56,7 +45,7 @@ void FieldKeyedAnimationEntry::update()
         frame += g_frame_ticks;
         lib_animation_apply_frame(animation, frame, 1);
 
-        if (!(frame < animation->unk64))
+        if (!(frame < animation->length))
         {
             playing = false;
         }
@@ -64,16 +53,15 @@ void FieldKeyedAnimationEntry::update()
 }
 
 /**
- * @brief Restart a keyed animation entry from frame zero.
- * @param object Animation entry.
+ * @brief Play the animation again from frame zero.
  * @param value Integer the entry stores as a float.
  */
-void restart_keyed_animation(FieldAnimationEntryView* object, int value)
+void FieldKeyedAnimationEntry::restart(s32 value)
 {
-    object->frame = 0;
-    object->unk20 = 0;
-    object->unk24 = (float)value;
-    object->playing = 1;
+    frame = 0;
+    unk20 = 0;
+    unk24 = (float)value;
+    playing = 1;
 }
 
 /**

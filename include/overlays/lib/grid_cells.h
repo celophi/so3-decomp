@@ -6,7 +6,7 @@
 #include "overlays/lib/grid_bitset.h"
 #include "overlays/lib/grid_emitter.h"
 
-class LibClass173F38;
+class LibGridRowElement;
 struct LibColliderList;
 class LibGridCell170;
 
@@ -284,7 +284,7 @@ public:
     union
     {
         float radius_squared;
-        LibClass174C20* splash;
+        LibWaterGrid* splash;
     };
     LibClass173490* ripple;
 };
@@ -298,7 +298,7 @@ struct LibColliderList
      * @brief Move a grid's colliders with the transform it emits from.
      * @param source Transform.
      */
-    void func_0043CCE0(LibTransform* source);
+    void run_against(LibTransform* source);
 
     u8 unk00[2];
     s16 count;
@@ -334,11 +334,11 @@ class LibClass174240 : public LibClass173A40
 
         virtual void func_slot24();
 
-        virtual void func_slot30();
+        virtual LibGridBitset* get_live_cells();
 
-        virtual void func_slot34();
+        virtual s32 get_cell_count();
 
-        virtual void func_slot38();
+        virtual s32 get_columns();
 
         virtual void func_slotC0();
 
@@ -352,8 +352,8 @@ class LibClass174240 : public LibClass173A40
         LibGridCell170* unk14;
         LibGridCell170* unk18;
         LibGridBitset* unk1c;
-        LibClass173F38* unk20;
-        LibClass173F38* unk24;
+        LibGridRowElement* unk20;
+        LibGridRowElement* unk24;
 };
 
 /** Partial grid that drives linked emitters, with vtable D_174050 in main data. */
@@ -390,21 +390,21 @@ class LibClass174050 : public LibClass174240
 
         virtual void func_slot20();
 
-        virtual void func_slot28();
+        virtual void after_rebuild();
 
-        virtual void func_slot2C();
+        virtual s32 rebuilds_every_frame();
 
         virtual void func_slot40();
 
         virtual void func_slot44();
 
-        virtual void func_slot48();
+        virtual float get_particle_size();
 
-        virtual void func_slot4C(float value);
+        virtual void set_particle_size(float value);
 
-        virtual void func_slot50();
+        virtual void bind_grid_frame_resource(void* header, void* records);
 
-        virtual void func_slot54();
+        virtual void clear_grid_frame_resource(s32 skip_playback);
 
         virtual void func_slot5C(u8 mode);
 
@@ -462,7 +462,7 @@ class LibClass174050 : public LibClass174240
         float unk3c;
         u8 unk40[4];
         u32 unk44;
-        LibClass173990* unk48;
+        LibParticleEmitter* unk48;
         u8 unk4c;
         u8 unk4d;
         u8 unk4e;
@@ -509,7 +509,7 @@ class LibClass174120 : public LibClass174050
          */
         virtual void copy_settings(const LibClass173A40* source);
 
-        virtual void func_slot18();
+        virtual void fill_batch();
 
     /**
      * @brief Run each live particle's script and step it (force field, colliders, swirl, color jitter, trails) into
@@ -529,7 +529,7 @@ class LibClass174120 : public LibClass174050
     void func_00446EA0(LibTransform* source);
 
         u8* unkb0;
-        LibClass173490Entry* unkb4;
+        LibVectorEntry* unkb4;
         void* unkb8;
         void* unkbc;
         u32 unkc0;

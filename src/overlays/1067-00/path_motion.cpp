@@ -378,7 +378,7 @@ void FieldActorMotionTrack::build_track(float* key)
 
     field_hermite_track_reset_cursor(reinterpret_cast<FieldHermiteTrackCursor*>(speed_track));
     speed_track->allocate_keys(node_count + 1);
-    FieldListLinks* list = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* list = list_head();
     FieldListLinks* current;
     FieldListLinks* node = list->next;
 
@@ -480,7 +480,7 @@ bool FieldActorMotionTrack::advance(FieldVec4B* output, s32 keep_height)
 
         float distance = vector_length(delta);
         float scale = speed > 1.0f ? speed : 1.0f;
-        float factor = reach_scale > 0.75f ? reach_scale : 0.75f;
+        float factor = move_speed > 0.75f ? move_speed : 0.75f;
 
         scale *= factor;
         float seconds = g_frame_seconds;
@@ -551,7 +551,7 @@ bool FieldActorMotionTrack::advance(FieldVec4B* output, s32 keep_height)
 /**
  * @brief Detach the object and queue it for release.
  */
-void FieldListObject::field_queue_object_release()
+void FieldListObject::queue_object_release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
@@ -800,7 +800,7 @@ bool FieldCameraMotionTrack::advance(FieldVec4B* output, s32 unused)
 
         FieldVec4B direction = start - *output;
         direction.w = 1.0f;
-        func_004CF640(&direction.x);
+        lib_normalize4(&direction.x);
         direction *= approach_step_length * approach_steps;
 
         *output = start - direction;
@@ -952,7 +952,7 @@ bool FieldMotionTrack::advance(FieldVec4B* output, s32 unused)
  */
 void FieldMotionTrack::build_track(float* key)
 {
-    FieldListLinks* list = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* list = list_head();
     FieldListLinks* current;
     FieldListLinks* node = list->next;
 
@@ -1020,7 +1020,7 @@ void FieldMotionTrack::rebuild(const float* first, s32 reuse)
  * @param third Third vector.
  * @param key Node key.
  */
-void FieldMotionTrack::field_motion_track_append(const FieldVec4A* first, const FieldVec4A* second, const FieldVec4A* third, float key)
+void FieldMotionTrack::append(const FieldVec4A* first, const FieldVec4A* second, const FieldVec4A* third, float key)
 {
     FieldMotionKeyNode* node = new (0) FieldMotionKeyNode;
     node->value = *first;

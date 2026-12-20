@@ -1066,21 +1066,21 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot28();
+    virtual void after_rebuild();
 
-    virtual void func_slot2C();
+    virtual s32 rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4C(float value);
+    virtual void set_particle_size(float value);
 
-    virtual void func_slot50();
+    virtual void bind_grid_frame_resource(void* header, void* records);
 
-    virtual void func_slot54();
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 
     virtual void func_slot5C(u8 mode);
 
@@ -1138,12 +1138,12 @@ public:
     float unk3c;
     float secondary_emission_scale;
     s32 unk44;
-    LibClass173990* primary_emitter;
+    LibParticleEmitter* primary_emitter;
     u8 emission_kind;
     u8 unk4d;
     u8 primary_emission_flags;
     u8 primary_emission_count;
-    LibClass173990* secondary_emitter;
+    LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
     u8 unk56;
@@ -1177,7 +1177,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 
     void* unkb0;
     void* unkb4;
@@ -1196,7 +1196,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid emitter with vtable D_176050 in main data; slot 0x18 is still pure here. */
@@ -1227,21 +1227,21 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot28();
+    virtual void after_rebuild();
 
-    virtual void func_slot2C();
+    virtual s32 rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4C(float value);
+    virtual void set_particle_size(float value);
 
-    virtual void func_slot50();
+    virtual void bind_grid_frame_resource(void* header, void* records);
 
-    virtual void func_slot54();
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 
     virtual void func_slot5C(u8 mode);
 
@@ -1299,12 +1299,12 @@ public:
     float unk3c;
     float secondary_emission_scale;
     s32 unk44;
-    LibClass173990* primary_emitter;
+    LibParticleEmitter* primary_emitter;
     u8 emission_kind;
     u8 unk4d;
     u8 primary_emission_flags;
     u8 primary_emission_count;
-    LibClass173990* secondary_emitter;
+    LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
     u8 unk56;
@@ -1338,7 +1338,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 
     void* unkb0;
     void* unkb4;
@@ -1357,7 +1357,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid emitter with vtable D_175B70 in main data; slot 0x18 is still pure here. */
@@ -1388,21 +1388,21 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot28();
+    virtual void after_rebuild();
 
-    virtual void func_slot2C();
+    virtual s32 rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4C(float value);
+    virtual void set_particle_size(float value);
 
-    virtual void func_slot50();
+    virtual void bind_grid_frame_resource(void* header, void* records);
 
-    virtual void func_slot54();
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 
     virtual void func_slot5C(u8 mode);
 
@@ -1460,12 +1460,12 @@ public:
     float unk3c;
     float secondary_emission_scale;
     s32 unk44;
-    LibClass173990* primary_emitter;
+    LibParticleEmitter* primary_emitter;
     u8 emission_kind;
     u8 unk4d;
     u8 primary_emission_flags;
     u8 primary_emission_count;
-    LibClass173990* secondary_emitter;
+    LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
     u8 unk56;
@@ -1496,7 +1496,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid emitter with vtable D_1762C0 in main data; slot 0x18 is still pure here. */
@@ -1527,21 +1527,21 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot28();
+    virtual void after_rebuild();
 
-    virtual void func_slot2C();
+    virtual s32 rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4C(float value);
+    virtual void set_particle_size(float value);
 
-    virtual void func_slot50();
+    virtual void bind_grid_frame_resource(void* header, void* records);
 
-    virtual void func_slot54();
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 
     virtual void func_slot5C(u8 mode);
 
@@ -1599,12 +1599,12 @@ public:
     float unk3c;
     float secondary_emission_scale;
     s32 unk44;
-    LibClass173990* primary_emitter;
+    LibParticleEmitter* primary_emitter;
     u8 emission_kind;
     u8 unk4d;
     u8 primary_emission_flags;
     u8 primary_emission_count;
-    LibClass173990* secondary_emitter;
+    LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
     u8 unk56;
@@ -1635,7 +1635,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid emitter with vtable D_176530 in main data; slot 0x18 is still pure here. */
@@ -1666,21 +1666,21 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot28();
+    virtual void after_rebuild();
 
-    virtual void func_slot2C();
+    virtual s32 rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4C(float value);
+    virtual void set_particle_size(float value);
 
-    virtual void func_slot50();
+    virtual void bind_grid_frame_resource(void* header, void* records);
 
-    virtual void func_slot54();
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 
     virtual void func_slot5C(u8 mode);
 
@@ -1738,12 +1738,12 @@ public:
     float unk3c;
     float secondary_emission_scale;
     s32 unk44;
-    LibClass173990* primary_emitter;
+    LibParticleEmitter* primary_emitter;
     u8 emission_kind;
     u8 unk4d;
     u8 primary_emission_flags;
     u8 primary_emission_count;
-    LibClass173990* secondary_emitter;
+    LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
     u8 unk56;
@@ -1774,7 +1774,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid emitter with vtable D_176940 in main data; slot 0x18 is still pure here. */
@@ -1805,21 +1805,21 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot28();
+    virtual void after_rebuild();
 
-    virtual void func_slot2C();
+    virtual s32 rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4C(float value);
+    virtual void set_particle_size(float value);
 
-    virtual void func_slot50();
+    virtual void bind_grid_frame_resource(void* header, void* records);
 
-    virtual void func_slot54();
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 
     virtual void func_slot5C(u8 mode);
 
@@ -1877,12 +1877,12 @@ public:
     float unk3c;
     float secondary_emission_scale;
     s32 unk44;
-    LibClass173990* primary_emitter;
+    LibParticleEmitter* primary_emitter;
     u8 emission_kind;
     u8 unk4d;
     u8 primary_emission_flags;
     u8 primary_emission_count;
-    LibClass173990* secondary_emitter;
+    LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
     u8 unk56;
@@ -1913,7 +1913,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid with vtable D_176870 in main data. */
@@ -1928,7 +1928,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid with vtable D_176AE0 in main data. */
@@ -1943,7 +1943,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid with vtable D_176C80 in main data. */
@@ -1958,7 +1958,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid emitter with vtable D_176EF0 in main data; slot 0x18 is still pure here. */
@@ -1989,21 +1989,21 @@ public:
 
     virtual void func_slot20();
 
-    virtual void func_slot28();
+    virtual void after_rebuild();
 
-    virtual void func_slot2C();
+    virtual s32 rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4C(float value);
+    virtual void set_particle_size(float value);
 
-    virtual void func_slot50();
+    virtual void bind_grid_frame_resource(void* header, void* records);
 
-    virtual void func_slot54();
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 
     virtual void func_slot5C(u8 mode);
 
@@ -2061,12 +2061,12 @@ public:
     float unk3c;
     float secondary_emission_scale;
     s32 unk44;
-    LibClass173990* primary_emitter;
+    LibParticleEmitter* primary_emitter;
     u8 emission_kind;
     u8 unk4d;
     u8 primary_emission_flags;
     u8 primary_emission_count;
-    LibClass173990* secondary_emitter;
+    LibParticleEmitter* secondary_emitter;
     u8 secondary_emission_flags;
     u8 secondary_emission_count;
     u8 unk56;
@@ -2097,7 +2097,7 @@ public:
     {
     }
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 };
 
 /** Partial grid with vtable D_1755C0 in main data. */

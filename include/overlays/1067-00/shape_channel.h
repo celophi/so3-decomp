@@ -88,9 +88,9 @@ public:
 
     FieldChannelVolume volume;
     FieldShapeResource body_shape;
-    FieldShapeData30 body_data;
-    FieldShapeOwner18 body_descriptor;
-    FieldShapeRecord20 body_records[3];
+    FieldShapeAttributes body_data;
+    FieldShapeDescriptor body_descriptor;
+    FieldShapeRecord body_records[3];
 };
 
 #endif

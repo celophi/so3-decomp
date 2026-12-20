@@ -13,6 +13,7 @@
 #include "sdk/main/libgraph_0012EAC8.h"
 #include "ee.h"
 #include "overlays/lib/field_runtime.h"
+#include "overlays/1067-00/script_sound_commands.h"
 
 /** @brief Destroy the shutdown sequence. */
 FieldShutdownSequence::~FieldShutdownSequence()
@@ -45,45 +46,33 @@ void FieldShutdownSequence::update()
 
 /**
  * @brief Test whether the disc notice is showing either of its notices.
- * @return True when either notice bit is set; false when both are clear or there is no disc notice.
+ * @return True when either notice is shown; false when both are hidden or there is no disc notice.
  */
-bool FieldDiscNoticeContext::field_is_disc_notice_shown()
+bool ResidentContext::is_disc_notice_shown()
 {
-    FieldDiscNoticeFlags* target = this->disc_notice;
+    FieldDiscNotice* notice = disc_notice;
 
-    if (target == 0)
+    if (notice == 0)
     {
         return false;
     }
 
-    return target->first || target->second;
+    return notice->read_notice_shown || notice->flag_notice_shown;
 }
-
-/** Object whose display context sizes the VRAM fill. */
-struct FieldVramClearOwner
-{
-    /**
-     * @brief Fill the used VRAM with one byte value, one 256x256 32-bit block per 0x40 pages, waiting for each upload.
-     * @param value Byte to fill with.
-     */
-    void fill_vram(u8 value);
-
-    u8 unk00[0xC];
-    ResidentDisplayContext* display;
-};
 
 extern GsLoadImage g_vram_fill_image;
 
 /**
  * @brief Fill the used VRAM with one byte value, one 256x256 32-bit block per 0x40 pages, waiting for each upload.
+ * @param context Field context whose display area sizes the fill.
  * @param value Byte to fill with.
  */
-void FieldVramClearOwner::fill_vram(u8 value)
+void fill_vram(ResidentContext* context, u8 value)
 {
     sceGsSyncPath(0, 0);
-    ResidentDisplayContext* display = this->display;
-    s32 half_height = display->viewport_height / 2;
-    s32 half_width = display->viewport_width / 2;
+    LibCameraContext* display = context->display;
+    s32 half_height = display->display_area.height / 2;
+    s32 half_width = display->display_area.width / 2;
     s32 size = (half_width + half_width) * (half_height + half_height) * 8 + 0x118000;
     u8* pixels = static_cast<u8*>(memalign(0x80, 0x40000));
 
@@ -105,7 +94,7 @@ void FieldVramClearOwner::fill_vram(u8 value)
     }
 }
 
-void func_004DD310(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
+void lib_set_screen_clear_color(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
 
 extern LibCamera* g_scene_camera;
 extern LibDebugListener* g_display_callbacks;
@@ -130,7 +119,7 @@ void rebuild_field_display(ResidentContext* context, s32 full_scale, u32 clear_c
     g_texture_cache = 0;
     delete g_screen_text;
     g_screen_text = 0;
-    func_00433AA0();
+    lib_settle_c_heap();
     context->display = new (0) LibCameraContext;
     context->display->initialize(2);
     context->display->vram_base_page = 0;
@@ -154,13 +143,13 @@ void rebuild_field_display(ResidentContext* context, s32 full_scale, u32 clear_c
         u32 blue = (clear_color >> 16) & 0xFF;
         u32 green = (clear_color >> 8) & 0xFF;
         u32 red = clear_color & 0xFF;
-        func_004DD310(context->display, 0, red, green, blue, 0x7F);
-        func_004DD310(context->display, 1, red, green, blue, 0x7F);
+        lib_set_screen_clear_color(context->display, 0, red, green, blue, 0x7F);
+        lib_set_screen_clear_color(context->display, 1, red, green, blue, 0x7F);
     }
     else
     {
-        func_004DD310(context->display, 0, 0, 0, 0, 0x7F);
-        func_004DD310(context->display, 1, 0, 0, 0, 0x7F);
+        lib_set_screen_clear_color(context->display, 0, 0, 0, 0, 0x7F);
+        lib_set_screen_clear_color(context->display, 1, 0, 0, 0, 0x7F);
     }
 
     context->display->configure_buffers(GS_PSMCT32, 640, 224, GS_DEPTH_TEST_GEQUAL, GS_PSMZ24);
@@ -189,7 +178,7 @@ void rebuild_field_display(ResidentContext* context, s32 full_scale, u32 clear_c
     resident_input_attach_display(g_input_system, context->display, 1);
     lib_vram_reset(g_vram_allocator, context->display->vram_free_page);
     g_texture_cache = new (0) LibTextureCache(size, 0x20);
-    FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(context->script);
+    FieldDisplayScript* script = context->script;
 
     if (script && static_cast<s32>(script->resource_slot) > 0)
     {
@@ -201,7 +190,7 @@ void rebuild_field_display(ResidentContext* context, s32 full_scale, u32 clear_c
     g_field_runtime = 0;
     g_field_runtime = new (0) FieldRuntime(640.0f, 480.0f, 0, 0, 1.8f);
     g_field_runtime->rate = g_frame_ticks;
-    script = reinterpret_cast<FieldDisplayScript*>(context->script);
+    script = context->script;
 
     if (script)
     {
@@ -219,15 +208,14 @@ void rebuild_field_display(ResidentContext* context, s32 full_scale, u32 clear_c
             }
         }
 
-        g_field_runtime->character_names =
-            static_cast<FieldCharacterNames*>(reinterpret_cast<FieldDisplayScript*>(context->script));
+        g_field_runtime->character_names = context->script;
     }
 
     g_display_manager->set_display_effect(context->display, false, true, false, 2, 0xFFFFFF);
 
     if (context->camera)
     {
-        queue_named_camera_switch(context->camera, static_cast<u8*>(context->camera) + 0x35D, 0);
+        queue_named_camera_switch(context->camera, context->camera->camera_name, 0);
     }
 
     s32 half_height = context->display->display_area.height / 2;
@@ -245,15 +233,14 @@ void rebuild_field_display(ResidentContext* context, s32 full_scale, u32 clear_c
                                    (float)context->display->display_area.width;
     g_scene_camera->set_depth_range(0xFFFF96, 0xFFFFFA);
     lib_set_color_fade_area(LibScreenRect(0, 0, 640, 224), 0xFFFFFA);
-    FieldVramClearOwner* owner = reinterpret_cast<FieldVramClearOwner*>(context);
 
     if (!full_scale)
     {
-        owner->fill_vram(0);
+        fill_vram(context, 0);
     }
     else
     {
-        owner->fill_vram(clear_color);
+        fill_vram(context, clear_color);
     }
 
     for (; resident_input_wait_vblank(g_input_system, 0) == 0;)

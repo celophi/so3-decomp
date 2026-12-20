@@ -9,28 +9,6 @@
 #include "overlays/lib/movie_player.h"
 #include "overlays/lib/field_runtime.h"
 
-/** Window as func_00217CE0 sees it: a byte at 0xCD. */
-typedef struct FieldAttached217CE0
-{
-    u8 unk00[0xCD];
-    u8 flag;
-} FieldAttached217CE0;
-
-/** FieldScript as func_00217CE0 sees it: its message windows and its choice window. */
-struct FieldObject217CE0
-{
-    /**
-     * @brief Set the byte at 0xCD of every message window and of the choice window.
-     * @param value Byte to store.
-     */
-    void func_00217CE0(u8 value);
-
-    u8 unk00[0x554];
-    FieldAttached217CE0* windows[16];
-    FieldAttached217CE0* choice_window;
-};
-
-extern u32 D_001B65B4;
 
 enum
 {
@@ -44,17 +22,17 @@ enum
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::event_camera_command(u32 count)
+s32 FieldScript::event_camera_command(u32 count)
 {
     s32 word = *current;
 
     if ((word & 0xF) < 2)
     {
-        reinterpret_cast<FieldScript*>(this)->set_event_camera(word);
+        set_event_camera(word);
     }
     else
     {
-        result = event_mode;
+        result = event_active;
     }
 
     return 1;
@@ -64,9 +42,9 @@ s32 FieldScriptCommandState::event_camera_command(u32 count)
  * @brief The base script's event camera switch: only record the event mode.
  * @param flags Bit 0 turns the event mode on.
  */
-void FieldScriptCommandState::set_event_mode(u32 flags)
+void FieldScript::set_event_camera(u32 flags)
 {
-    event_mode = (flags & 1) != 0;
+    event_active = (flags & 1) != 0;
 }
 
 /**
@@ -76,7 +54,7 @@ void FieldScriptCommandState::set_event_mode(u32 flags)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::start_movie_slot(u32 count)
+s32 FieldDisplayScript::start_movie_slot(u32 count)
 {
     FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(this);
     FieldVec4A translation;
@@ -116,7 +94,7 @@ s32 FieldScriptCommandState::start_movie_slot(u32 count)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::ignore_display_opcode_d9(u32 count)
+s32 FieldDisplayScript::ignore_opcode_d9(u32 count)
 {
     return 1;
 }
@@ -126,21 +104,10 @@ s32 FieldScriptCommandState::ignore_display_opcode_d9(u32 count)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::ignore_display_opcode_d8(u32 count)
+s32 FieldDisplayScript::ignore_opcode_d8(u32 count)
 {
     return 1;
 }
-
-/** Partial view of the script's FieldMovieSlot movie slot. */
-struct FieldMovieSlot157020
-{
-    u8 unk00[0x18];
-    LibMoviePlayer* movie;
-    u8 unk1c[8];
-    u8 unk24_0 : 1;
-    u8 started : 1;
-    u8 unk24_2_7 : 6;
-};
 
 /**
  * @brief Read a movie's current frame.
@@ -158,9 +125,9 @@ static inline s32 movie_frame(const LibMoviePlayer* movie)
  * @param movie Slot's movie.
  * @return Zero before the slot starts, otherwise the frame, at least one.
  */
-static inline s32 slot_frame(const FieldMovieSlot157020* slot, const LibMoviePlayer* movie)
+static inline s32 slot_frame(const FieldMovieSlot* slot, const LibMoviePlayer* movie)
 {
-    if (!slot->started)
+    if (!slot->playing)
     {
         return 0;
     }
@@ -202,7 +169,7 @@ static inline s32 player_frame(const FieldChangeMovie* player, const LibMoviePla
  * @param count Number of command operand words.
  * @return Zero to run the command again, otherwise one.
  */
-s32 FieldScriptCommandState::wait_for_movie(u32 count)
+s32 FieldDisplayScript::wait_for_movie(u32 count)
 {
     FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(this);
     s32 target = 0;
@@ -214,12 +181,12 @@ s32 FieldScriptCommandState::wait_for_movie(u32 count)
         target = *current;
     }
 
-    FieldMovieSlot157020* slot = reinterpret_cast<FieldMovieSlot157020*>(script->movie_slot);
+    FieldMovieSlot* slot = script->movie_slot;
     movie = 0;
 
     if (slot)
     {
-        movie = slot->movie;
+        movie = slot->player;
 
         if (!movie)
         {
@@ -230,7 +197,7 @@ s32 FieldScriptCommandState::wait_for_movie(u32 count)
         frame = slot_frame(slot, movie);
     }
 
-    FieldChangeMovie* other = reinterpret_cast<FieldChangeMovie*>(script->movie);
+    FieldChangeMovie* other = script->movie;
 
     if (other)
     {
@@ -280,7 +247,7 @@ s32 FieldScriptCommandState::wait_for_movie(u32 count)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::start_movie(u32 count)
+s32 FieldDisplayScript::start_movie(u32 count)
 {
     FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(this);
 
@@ -289,7 +256,7 @@ s32 FieldScriptCommandState::start_movie(u32 count)
         return 1;
     }
 
-    script->movie = (LibListObject*)new (0) FieldChangeMovie;
+    script->movie = new (0) FieldChangeMovie;
 
     if (!script->movie)
     {
@@ -299,1008 +266,1973 @@ s32 FieldScriptCommandState::start_movie(u32 count)
 
     g_update_list->append_node(script->movie, -1);
     s32 first = *current++;
-    ((FieldChangeMovie*)script->movie)->queue_movie(first, *current);
+    script->movie->queue_movie(first, *current);
     delay = 2.0f;
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_6c(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::run_subcommand(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_0c(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_event_skip_window(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_02(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::start_transition(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_03(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_transition(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_04(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::vibrate_pad(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_6d(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_save_point(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_6e(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_treasure_chest(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_fc(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::show_save_points(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_89(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::lock_menu(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_8a(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_time_scale(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_8b(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_blend_alpha(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_8c(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_menu(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_8d(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::func_001FE230(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_8e(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::run_timed_transition(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_bc(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_transition_packet(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_8f(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_player_move_scales(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_c5(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_menu_open_packet(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_c6(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_menu_close_packet(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_e2(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::enable_action_prompt(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_40(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_cylinder_script_shape(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_3f(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_conditional_cylinder_shape(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_3e(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_owner_shapes(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_3d(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_rect_script_shape(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_3c(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_conditional_rect_shape(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_11(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_delay(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_12(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_remove_actor(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_13(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_alpha_fade(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_14(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_alpha_fade(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_18(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_start_track(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_1a(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_append_track_keys(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_29(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_track_repeat_mode(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_1b(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_movement(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_1c(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_movement_mode(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_1d(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_select_event(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_1e(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_position(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_1f(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_move_speed(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_20(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_turn(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_21(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_face_object(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_22(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_scale(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_23(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_enemy_behavior(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_25(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_actor_features(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_2d(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_jump(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_36(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_landing(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_2e(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_talk_script(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_2f(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_touch_script(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_a1(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_look_at(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_a4(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_select_motion_set(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_a5(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_break_named_actor(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_a6(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_hold_body(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_a9(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_fade_light_intensity(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_aa(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_follow_object(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_ab(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_tint_flags(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_ac(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_face_morph(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_af(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_eye_blend_mode(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_2b(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_play_sound(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_2c(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_stop_sound(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_b1(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_change_sound(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_b2(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_then_react(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_b3(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_idle_animation_command(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_b5(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_left_foot(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_ba(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_right_foot(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_b6(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_attach_actor(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_b8(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_move_face_coordinates(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_b9(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_face_cell(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_bf(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_restore_transform(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_9e(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_break_flag(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_9f(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_packed_bytes(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_cc(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::load_alternative_models(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_cd(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::snap_to_object(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_ce(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_select_model_node(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_d5(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_draw_layers(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_e0(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_physics_delay(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_e1(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_set_light_mask(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_ec(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_enable_scene_entry(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_f4(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_link_fast_forward(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_24(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_start_animation(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_30(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_start_idle_commands(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_2a(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_idle_commands(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_31(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_idle_delay(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_32(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_restart_idle_commands(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_10(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_actor_after_previous(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_19(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_enemy_actor(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_87(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_actor_when_timer_allows(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_a2(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_actor_when_focused(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_a8(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_named_actor_when_timer_allows(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_bb(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_actor_at(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_ad(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_step_sound_kind(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_ae(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_step_sound(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_9b(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_light_actor(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_15(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_selected_object(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_16(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_actor(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_17(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::reset_actor_command_queue(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_b4(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::restart_idle_motion(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_a3(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_actor_commands(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_26(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_resource_loader(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_27(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_resource_loader(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_28(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_resource_entries(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_cf(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_actor_dangling_slots(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_df(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_linked_actors(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_e9(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_turn_duration_scale(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_f9(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_foot_height_offset(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_33(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_drive_nearest_door(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_34(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_door(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_35(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_close_nearby_door(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_d1(u32 count)
+/**
+ * @brief Set the screen step: the pixels the camera adds to the screen width when it builds its stepped projection.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_screen_step(u32 count)
 {
-    D_001B65B4 = *current;
+    g_screen_step = *current;
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_e3(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::schedule_player_shadow_switch(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_ed(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_enemies_visible(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_f6(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_enemy_models_visible(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_a7(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::store_selected_position(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_3b(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::switch_named_camera(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_49(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_position(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_4c(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_track(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_50(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_distance(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_7e(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_offset_length(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_7f(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_zoom(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_4f(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_height(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_4e(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_roll(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_4d(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_turn(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_78(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_start_camera_track(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_51(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_follow_target(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_52(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_camera_motion(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_76(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_camera_delay(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_77(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::clear_camera_commands(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_79(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::save_camera_view(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_7a(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::restore_camera_view(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_83(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_camera_commands(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_84(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::func_001F0B40(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_37(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_color_fade(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_a0(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_wait_color_fade(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_92(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_aperture(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_93(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_display_effect(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_94(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_range(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_95(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_lean(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_9a(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_sway(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_c1(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_near_fog(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_9c(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_zoom_curve(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_d0(u32 count)
+s32 FieldScript::ignore_opcode_d0(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_e5(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_camera_depth_range(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_3a(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::change_map(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_39(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::tint_map(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_5b(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_event_map_load(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_05(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::shake_camera(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_0a(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::stop_camera_shake(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_7b(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_map_shape(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_7c(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_map_shape(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_7d(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_map_shape_flag(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_85(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::play_map_animation(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_86(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_map_animation(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_88(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_map_caption(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_96(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::fade_light_scale(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_97(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_step_sounds(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_bd(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_map_flags(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_9d(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_scene_entry_visibility(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_c8(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_named_door(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_c9(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::close_named_door(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_ca(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_screen_pass_command(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_d6(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_force_field(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_e7(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_occluder(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_e8(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_occluders(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_ee(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_capsule_shape(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_ef(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::add_box_shape(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_f7(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::move_shapes_by_owner(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_f8(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::remove_shapes_by_owner(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_fb(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_physics_substeps(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_38(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::start_encounter(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_5f(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_battle_area(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_71(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::request_resource(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_72(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_battle_music(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_73(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_scripted_battle_music(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_74(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_battle_options(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_75(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::read_camera_setup(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_60(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::combine_temporary_flag_truth(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_61(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_temporary_flag(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_4a(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::clear_temporary_flags(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_45(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::show_script_label(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_47(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_shop_menu(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_da(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_item_creation_menu(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_cb(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_sound_object_with_vectors(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_98(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_named_sound_object(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_c2(u32 count)
+s32 FieldScript::ignore_opcode_c2(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_c3(u32 count)
+s32 FieldScript::ignore_opcode_c3(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_c4(u32 count)
+s32 FieldScript::ignore_opcode_c4(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_c7(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::move_music_level(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_d2(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_scene_loader(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_d3(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_loader(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_d4(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::release_scene_loader(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_d7(u32 count)
+s32 FieldScript::ignore_opcode_d7(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_dc(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::load_music_command(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_dd(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_music_load(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_de(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::stop_music_command(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_ea(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::set_reverb(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_eb(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_music_position(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_f5(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::request_music_command(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_5c(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::start_movie(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_5e(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_movie(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_d8(u32 count)
+s32 FieldScript::ignore_opcode_d8(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_d9(u32 count)
+s32 FieldScript::ignore_opcode_d9(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_e4(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::start_movie_slot(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_fa(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::wait_for_rising_message(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::ignore_opcode_db(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::open_tactics_menu(u32 count)
 {
     return 1;
 }
@@ -1631,7 +2563,7 @@ static inline u8 read_flag(FieldRuntimeValues* values, s32 bit)
  * @param second Signed change.
  * @return The flag's state, or the type's inventory count (-1 when an item can't be added).
  */
-s32 FieldScriptCommandState::game_flag_command(u32 first, u32 second)
+s32 FieldScript::game_flag_command(u32 first, u32 second)
 {
     FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
@@ -1660,7 +2592,7 @@ s32 FieldScriptCommandState::game_flag_command(u32 first, u32 second)
 
         for (s32 i = 0; i < count; i++)
         {
-            if (!(result = reinterpret_cast<LibGameState*>(g_game_state)->func_0040CC70(first, 0, 0, 0, true)))
+            if (!(result = reinterpret_cast<LibGameState*>(g_game_state)->create_item(first, 0, 0, 0, true)))
             {
                 break;
             }
@@ -1675,7 +2607,7 @@ s32 FieldScriptCommandState::game_flag_command(u32 first, u32 second)
     {
         for (s32 i = 0; i > count; i--)
         {
-            reinterpret_cast<LibGameState*>(g_game_state)->func_0040C8F0(first);
+            reinterpret_cast<LibGameState*>(g_game_state)->remove_unequipped_item(first);
         }
     }
 
@@ -1687,13 +2619,13 @@ s32 FieldScriptCommandState::game_flag_command(u32 first, u32 second)
  * @param key Record key to find, or -1 to return the first record.
  * @return Matching record, or null when the table is absent or the key is missing.
  */
-FieldScriptRecord* FieldScriptCommandState::find_resource_record(s32 key)
+FieldScriptRecord* FieldScript::find_resource_record(s32 key)
 {
     FieldScriptRecord* record;
     u32 offset;
     FieldScriptData* data;
 
-    data = script_data;
+    data = static_cast<FieldScriptData*>(script_data);
     offset = data->unk08;
 
     if (offset == 0)
@@ -1730,7 +2662,7 @@ FieldScriptRecord* FieldScriptCommandState::find_resource_record(s32 key)
  * @param key Storage kind in the top nibble and index in the low 12 bits, or 0xFFFF for the result.
  * @return Stored word or normalized flag value; zero for an unknown selector.
  */
-static inline u32 read_script_value(FieldScriptCommandState* object, s32 key)
+static inline u32 read_script_value(FieldScript* object, s32 key)
 {
     FieldRuntimeValues* values;
     s32 index;
@@ -1747,15 +2679,15 @@ static inline u32 read_script_value(FieldScriptCommandState* object, s32 key)
     case SCRIPT_KEY_LOCAL:
         return object->variables[key & SCRIPT_KEY_INDEX_MASK];
     case SCRIPT_KEY_GLOBAL:
-        return values->global_variables[key & SCRIPT_KEY_INDEX_MASK];
+        return values->variables[key & SCRIPT_KEY_INDEX_MASK];
     case SCRIPT_KEY_FLAG:
     case SCRIPT_KEY_FLAG_PAGE_2:
     case SCRIPT_KEY_FLAG_PAGE_3:
         index = (key & 0xFFFF) - SCRIPT_KEY_FLAG;
         return (values->flags[index / 8] & (1 << (index % 8))) != 0;
-    case SCRIPT_KEY_SECOND_FLAGS:
+    case SCRIPT_KEY_TEMPORARY_FLAGS:
         index = key & SCRIPT_KEY_INDEX_MASK;
-        return (values->flags_5000[index / 8] & (1 << (index % 8))) != 0;
+        return (values->temporary_flags[index / 8] & (1 << (index % 8))) != 0;
     default:
         return 0;
     }
@@ -1763,13 +2695,12 @@ static inline u32 read_script_value(FieldScriptCommandState* object, s32 key)
 
 /**
  * @brief Test one of the script's packed runtime flags.
- * @param object Field script.
+ * @param script Field script.
  * @param key Flag number; only its low halfword is used.
  * @return Nonzero when the flag is set.
  */
-s32 test_script_flag(ResidentContextScript* object, s32 key)
+s32 test_script_flag(FieldScript* script, s32 key)
 {
-    FieldScriptCommandState* script = (FieldScriptCommandState*)object;
     return read_script_value(script, (u16)key + SCRIPT_KEY_FLAG) != 0;
 }
 
@@ -1778,7 +2709,7 @@ s32 test_script_flag(ResidentContextScript* object, s32 key)
  * @param key Storage kind in the top nibble and index in the low 12 bits, or 0xFFFF for the result.
  * @param value Value to write; packed flags use its truth value.
  */
-void FieldScriptCommandState::write_script_variable(s32 key, u32 value)
+void FieldScript::write_script_variable(s32 key, u32 value)
 {
     FieldRuntimeValues* values;
     s32 index;
@@ -1798,7 +2729,7 @@ void FieldScriptCommandState::write_script_variable(s32 key, u32 value)
         variables[key & SCRIPT_KEY_INDEX_MASK] = value;
         break;
     case SCRIPT_KEY_GLOBAL:
-        values->global_variables[key & SCRIPT_KEY_INDEX_MASK] = value;
+        values->variables[key & SCRIPT_KEY_INDEX_MASK] = value;
         break;
     case SCRIPT_KEY_FLAG:
     case SCRIPT_KEY_FLAG_PAGE_2:
@@ -1806,9 +2737,9 @@ void FieldScriptCommandState::write_script_variable(s32 key, u32 value)
         index = (key & 0xFFFF) - SCRIPT_KEY_FLAG;
         values->flags[index / 8] = (values->flags[index / 8] & ~(1 << (index % 8))) | ((value != 0) << (index % 8));
         break;
-    case SCRIPT_KEY_SECOND_FLAGS:
+    case SCRIPT_KEY_TEMPORARY_FLAGS:
         flag = key & SCRIPT_KEY_INDEX_MASK;
-        values->flags_5000[flag / 8] = (values->flags_5000[flag / 8] & ~(1 << (flag % 8))) | ((value != 0) << (flag % 8));
+        values->temporary_flags[flag / 8] = (values->temporary_flags[flag / 8] & ~(1 << (flag % 8))) | ((value != 0) << (flag % 8));
         break;
     }
 }
@@ -1819,7 +2750,7 @@ void FieldScriptCommandState::write_script_variable(s32 key, u32 value)
  * @param key Storage kind in the top nibble and index in the low 12 bits, or 0xFFFF for the result.
  * @return Stored word or normalized flag value; zero for an unknown selector.
  */
-u32 read_script_variable(FieldScriptCommandState* object, s32 key)
+u32 read_script_variable(FieldScript* object, s32 key)
 {
     return read_script_value(object, key);
 }
@@ -1898,8 +2829,8 @@ void FieldScript::load_script(void* data, void* fallback_resources, s32 keep_sta
     script_data = 0;
     this->fallback_resources = 0;
     halted = false;
-    unk59d_1 = false;
-    unk59d_2 = false;
+    locked_messages = false;
+    invention_info_open = false;
 
     if (fallback_resources)
     {
@@ -1935,32 +2866,32 @@ void FieldScript::load_script(void* data, void* fallback_resources, s32 keep_sta
         delay = 0;
         stack_depth = 0;
         instruction_index = 0;
-        event_mode = false;
+        event_active = false;
         active_packet = 0;
     }
 }
 
 /**
- * @brief Set the byte at 0xCD of every message window and of the choice window.
- * @param value Byte to store.
+ * @brief Turn drawing of every message window and of the choice window on or off.
+ * @param value Nonzero to draw them.
  */
-void FieldObject217CE0::func_00217CE0(u8 value)
+void FieldScript::set_windows_drawn(u8 value)
 {
     s32 i;
 
     for (i = 0; i < 16; i++)
     {
-        FieldAttached217CE0* window = windows[i];
+        FieldScriptMessageWindow* window = windows[i];
 
         if (window != 0)
         {
-            window->flag = value;
+            window->draws_enabled = value;
         }
     }
 
     if (choice_window != 0)
     {
-        choice_window->flag = value;
+        choice_window->draws_enabled = value;
     }
 }
 

@@ -4,7 +4,7 @@
 #include "types.h"
 #include "overlays/lib/vector.h"
 
-class LibClass1736C0;
+class LibSceneLight;
 
 /** Partial pointer list of lights; its data comes before the vptr. */
 struct LibLightPointerList
@@ -26,7 +26,7 @@ struct LibLightPointerList
 
     s16 capacity;
     s16 count;
-    LibClass1736C0** lights;
+    LibSceneLight** lights;
     u8 unk08[8];
     LibVector4 ambient;
     u8 has_positional;

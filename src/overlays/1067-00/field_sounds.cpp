@@ -13,6 +13,8 @@
 #include "overlays/1067-00/field_settings.h"
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/1067-00/field_sounds.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/field_loader.h"
 
 /** Bank kind in the top byte of a sound number, and the number in the bank below it. */
 enum FieldSoundNumberBits
@@ -29,90 +31,7 @@ enum
     VOICE_TIMEOUT_FRAMES = 1800
 };
 
-/** Listed sound viewed for its id. */
-typedef struct FieldSoundIdNode
-{
-    u8 unk00[8];
-    struct FieldSoundIdNode* next;
-    u8 unk0c[8];
-    u32 id;
-} FieldSoundIdNode;
 
-/** Field sound list viewed for its sentinel. */
-typedef struct FieldSoundIdList
-{
-    u8 unk00[0x14];
-    FieldSoundIdNode head;
-} FieldSoundIdList;
-
-/** Field sound list viewed for its sound file upload. */
-typedef struct FieldSoundUploadView
-{
-    u8 unk00[0x1CC];
-    u32 upload_data;
-    u8 unk1d0[0x18];
-    u8 upload_state;
-} FieldSoundUploadView;
-
-/** Segment end point, copied as one quadword. */
-typedef struct FieldSegmentPoint
-{
-    unsigned __int128 value;
-} FieldSegmentPoint;
-
-/** Plain field sound viewed for its setup. */
-typedef struct FieldPlainSoundView
-{
-    u8 unk00[0x14];
-    u32 id;
-    u32 sound;
-    u8 unk1c[0x0C];
-    u32 volume;
-    u32 play_low;
-    u32 play_value;
-    u32 pan;
-} FieldPlainSoundView;
-
-/** Field object viewed for its id. */
-typedef struct FieldSoundSourceView
-{
-    u8 unk00[0x70];
-    u32 object_id;
-} FieldSoundSourceView;
-
-/** Object or scene-entry sound viewed for its setup. */
-typedef struct FieldEntrySoundView
-{
-    u8 unk00[0x14];
-    u32 id;
-    u32 sound;
-    u8 unk1c[0x0C];
-    u32 volume;
-    u32 play_low;
-    u32 play_value;
-    u8 unk34[0x1C];
-    u32 emitter;
-    u32 object_id;
-    u8 entry_name[0x10];
-    u8 entry_name_end;
-    u8 unk69_0 : 1;
-    u8 unk69_1_7 : 7;
-} FieldEntrySoundView;
-
-/** Segment sound viewed for its setup. */
-typedef struct FieldSegmentSoundView
-{
-    u8 unk00[0x14];
-    u32 id;
-    u32 sound;
-    u8 unk1c[0x0C];
-    u32 volume;
-    u32 play_low;
-    u32 play_value;
-    u8 unk34[0x24C];
-    FieldSegmentPoint segment_start;
-    FieldSegmentPoint segment_end;
-} FieldSegmentSoundView;
 
 /** @brief Resume the sound and attach to the object again. */
 void FieldSoundObject::resume()
@@ -128,7 +47,7 @@ void FieldSoundObject::update()
     if (!attached && !stopping)
     {
         FieldObject* actor = reinterpret_cast<FieldObject*>(
-            static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->find_object_by_id(object_id, -1));
+            g_field_context_ref->context->object_manager->find_object_by_id(object_id, -1));
 
         if (!actor)
         {
@@ -182,7 +101,7 @@ void FieldSoundObject::update()
  * @param low Value passed as the low half of the play request.
  * @param value Value passed with the play request.
  */
-void setup_object_sound(FieldEntrySoundView* object, u32 id, const FieldSoundSourceView* source, const void* name, u32 sound,
+void setup_object_sound(FieldSoundObject* object, u32 id, const FieldObject* source, const void* name, u32 sound,
                    u32 volume, u32 low, u32 value)
 {
     object->id = id;
@@ -260,7 +179,7 @@ void FieldSceneEntrySound::resume()
  * @param low Value passed as the low half of the play request.
  * @param value Value passed with the play request.
  */
-void setup_scene_entry_sound(FieldEntrySoundView* object, u32 id, u32 emitter, const void* name, u32 sound, u32 volume, u32 low,
+void setup_scene_entry_sound(FieldSceneEntrySound* object, u32 id, u32 emitter, const void* name, u32 sound, u32 volume, u32 low,
                    u32 value)
 {
     object->id = id;
@@ -279,7 +198,7 @@ void setup_scene_entry_sound(FieldEntrySoundView* object, u32 id, u32 emitter, c
     }
 
     object->entry_name_end = 0;
-    object->emitter = emitter;
+    object->emitter = reinterpret_cast<void*>(emitter);
     object->unk69_0 = 1;
 }
 
@@ -287,7 +206,7 @@ void setup_scene_entry_sound(FieldEntrySoundView* object, u32 id, u32 emitter, c
 void FieldSegmentSound::update()
 {
     const FieldVec4A* point;
-    FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+    FieldCamera* camera = g_field_context_ref->context->camera;
     FieldCameraMotion& eye = camera->motion;
     FieldTransformMotion& focus = camera->focus;
     point = &eye.current_position;
@@ -351,16 +270,16 @@ void FieldSegmentSound::update()
  * @param low Value passed as the low half of the play request.
  * @param value Value passed with the play request.
  */
-void setup_segment_sound(FieldSegmentSoundView* object, u32 id, const FieldSegmentPoint* start, const FieldSegmentPoint* end,
-                   u32 sound, u32 volume, u32 low, u32 value)
+void setup_segment_sound(FieldSegmentSound* object, u32 id, const FieldVec4A* start, const FieldVec4A* end, u32 sound,
+                         u32 volume, u32 low, u32 value)
 {
     object->volume = volume;
     object->play_low = low;
     object->play_value = value;
     object->id = id;
     object->sound = sound;
-    object->segment_start = *start;
-    object->segment_end = *end;
+    object->segment[0].set(*start);
+    object->segment[1].set(*end);
 }
 
 /**
@@ -410,7 +329,7 @@ bool FieldEmitterSound::start_playback()
 
         if (kind == SOUND_BANK_UPLOADED)
         {
-            if (reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->is_uploading())
+            if (g_field_context_ref->context->sounds->is_uploading())
             {
                 return 0;
             }
@@ -608,8 +527,8 @@ s32 FieldSound::find_sound_data(s32* kind, s32* number, u8** data)
         return 0;
     }
 
-    FieldArchiveListView* list = context->archives;
-    FieldResourceListNode* node = &list->sentinel;
+    FieldArchiveList* list = context->archives;
+    LibListSentinel* node = &list->sentinel;
 
     for (;;)
     {
@@ -620,7 +539,7 @@ s32 FieldSound::find_sound_data(s32* kind, s32* number, u8** data)
             break;
         }
 
-        FieldResourceListEntry* entry = reinterpret_cast<FieldResourceListEntry*>(node);
+        FieldArchiveLoader* entry = reinterpret_cast<FieldArchiveLoader*>(node);
 
         if (entry->kind != 'PSE')
         {
@@ -706,7 +625,7 @@ bool FieldSound::start_playback()
 
         if (kind == SOUND_BANK_UPLOADED)
         {
-            if (reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->is_uploading())
+            if (g_field_context_ref->context->sounds->is_uploading())
             {
                 return 0;
             }
@@ -736,7 +655,7 @@ bool FieldSound::start_playback()
  * @param low Value passed as the low half of the play request.
  * @param value Value passed with the play request.
  */
-void setup_sound(FieldPlainSoundView* object, u32 id, u32 sound, u32 volume, u32 pan, u32 low, u32 value)
+void setup_sound(FieldSound* object, u32 id, u32 sound, u32 volume, u32 pan, u32 low, u32 value)
 {
     object->id = id;
     object->sound = sound;
@@ -749,13 +668,13 @@ void setup_sound(FieldPlainSoundView* object, u32 id, u32 sound, u32 volume, u32
 /** @brief Resume every suspended sound. */
 void FieldSoundList::resume_sounds()
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (list_head() == node)
         {
             break;
         }
@@ -774,13 +693,13 @@ void FieldSound::resume()
 /** @brief Suspend every sound: each stops playing but stays listed. */
 void FieldSoundList::suspend_sounds()
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (list_head() == node)
         {
             break;
         }
@@ -795,7 +714,7 @@ void FieldSoundList::suspend_sounds()
  * @param mode Reverb mode.
  * @param force Nonzero to flag it even when unchanged.
  */
-void set_reverb_mode(ResidentContextSounds* object, u32 mode, s32 force)
+void set_reverb_mode(FieldSoundList* object, u32 mode, s32 force)
 {
     if (mode != object->reverb_mode || force != 0)
     {
@@ -865,7 +784,7 @@ void FieldSoundList::request_music(s32 music, s32 voice)
  */
 void FieldSoundList::apply_text_music_cues(s32 slot, u32 key)
 {
-    cue_count = func_465100(g_field_runtime, slot, key, reinterpret_cast<u8*>(cues));
+    cue_count = lib_count_sound_cues(g_field_runtime, slot, key, reinterpret_cast<u8*>(cues));
     s32 bank = -1;
 
     for (s32 i = 0; i < cue_count; i++)
@@ -914,51 +833,37 @@ s32 FieldSoundList::any_sound_playing() const
     return 0;
 }
 
-/** Listed sound viewed for the id of the object it belongs to: an object sound's, or an owned placed sound's. */
-struct FieldOwnedSoundView
-{
-    u8 unk00[8];
-    FieldOwnedSoundView* next;
-    u8 unk0c[0x10];
-    u32 kind_flags;
-    u8 unk20[0x2C];
-    u8 stopping : 1;
-    u8 unk4c_1_7 : 7;
-    u8 unk4d[7];
-    s32 object_id;
-    u8 unk58[0x218];
-    s32 owner_id;
-};
-
 /**
  * @brief Stop and release every sound attached to the object with a key.
  * @param key Key of the object the sounds belong to.
  */
 void FieldSoundList::stop_sounds_with_key(s32 key)
 {
-    FieldOwnedSoundView* node = reinterpret_cast<FieldOwnedSoundView*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (reinterpret_cast<FieldOwnedSoundView*>(&sentinel) == node)
+        if (list_head() == node)
         {
             break;
         }
 
-        if (node->kind_flags & SOUND_KIND_OBJECT)
+        FieldSound* sound = static_cast<FieldSound*>(node);
+
+        if (sound->kind_flags & SOUND_KIND_OBJECT)
         {
-            if (key == node->object_id)
+            if (key == static_cast<FieldEmitterSound*>(sound)->object_id)
             {
-                node->stopping = 1;
+                sound->stopping = 1;
             }
         }
-        else if (node->kind_flags & SOUND_KIND_OWNED)
+        else if (sound->kind_flags & SOUND_KIND_OWNED)
         {
-            if (key == node->owner_id)
+            if (key == static_cast<FieldScriptPlacedSound*>(sound)->owner_id)
             {
-                node->stopping = 1;
+                sound->stopping = 1;
             }
         }
     }
@@ -967,13 +872,13 @@ void FieldSoundList::stop_sounds_with_key(s32 key)
 /** @brief Stop and release every sound. */
 void FieldSoundList::stop_sounds()
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (list_head() == node)
         {
             break;
         }
@@ -987,16 +892,16 @@ void FieldSoundList::stop_sounds()
  * @param object Field sound list.
  * @return One when there is a music loader in FIELD_REQUEST_COMPLETE, otherwise zero.
  */
-s32 is_music_loaded(ResidentContextSounds* object)
+s32 is_music_loaded(FieldSoundList* object)
 {
-    ResidentContextAttachment* attachment = object->music_loader;
+    FieldResourceLoader* loader = object->music_loader;
 
-    if (attachment == 0)
+    if (loader == 0)
     {
         return 0;
     }
 
-    if (attachment->unk15 == FIELD_REQUEST_COMPLETE)
+    if (loader->request_state == FIELD_REQUEST_COMPLETE)
     {
         return 1;
     }
@@ -1019,7 +924,7 @@ struct FieldMusicFile
     u16 file_key;
 };
 
-extern FieldMusicFile D_143BFC[];
+extern FieldMusicFile g_music_files[];
 
 /**
  * @brief Start loading a music track unless it's the one already loaded, replacing the current music loader.
@@ -1029,7 +934,7 @@ void FieldSoundList::load_music(s32 index)
 {
     if (index < 90)
     {
-        s32 file_key = D_143BFC[index].file_key;
+        s32 file_key = g_music_files[index].file_key;
         FieldMusicLoader* loader = static_cast<FieldMusicLoader*>(music_loader);
 
         if (loader)
@@ -1076,8 +981,8 @@ void FieldSoundList::load_music(s32 index)
         }
 
         created->request_capacity = 1;
-        music_loader->field_append_resource_request(file_key, 4);
-        static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->insert(music_loader);
+        music_loader->append_resource_request(file_key, 4);
+        g_field_context_ref->context->loader_list->insert(music_loader);
     }
 }
 
@@ -1087,7 +992,7 @@ void FieldSoundList::load_music(s32 index)
  * @param data Sound file buffer.
  * @param unused Unused.
  */
-void upload_sound_file(FieldSoundUploadView* object, u32 data, s32 unused)
+void upload_sound_file(FieldSoundList* object, u8* data, s32 unused)
 {
     object->upload_data = data;
     object->upload_state = SOUND_UPLOAD_PENDING;
@@ -1234,14 +1139,14 @@ s32 FieldSoundList::queue_voice(s32 number, s32 voice_number, s32 text_length, s
 
 /**
  * @brief Find a sound by its id.
- * @param object Field sound list.
- * @param key Sound id.
+ * @param list Field sound list.
+ * @param id Sound id.
  * @return Matching sound, or null when the list ends.
  */
-FieldSoundIdNode* find_node_by_key(FieldSoundIdList* object, u32 key)
+FieldSound* find_sound_by_id(FieldSoundList* list, u32 id)
 {
-    FieldSoundIdNode* node = &object->head;
-    FieldSoundIdNode* head = node;
+    FieldListLinks* node = list->list_head();
+    FieldListLinks* head = node;
 
     while (1)
     {
@@ -1257,9 +1162,9 @@ FieldSoundIdNode* find_node_by_key(FieldSoundIdList* object, u32 key)
             break;
         }
 
-        if (key == node->id)
+        if (id == static_cast<FieldSound*>(node)->id)
         {
-            return node;
+            return static_cast<FieldSound*>(node);
         }
     }
 
@@ -1269,7 +1174,7 @@ FieldSoundIdNode* find_node_by_key(FieldSoundIdList* object, u32 key)
 /** @brief Resume every sound, reading each link before the call. */
 void FieldSoundList::restart_sounds()
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel)->next;
+    FieldListLinks* node = list_head()->next;
 
     for (;;)
     {
@@ -1280,7 +1185,7 @@ void FieldSoundList::restart_sounds()
             break;
         }
 
-        if (reinterpret_cast<FieldListLinks*>(&sentinel) == current)
+        if (list_head() == current)
         {
             break;
         }
@@ -1293,7 +1198,7 @@ void FieldSoundList::restart_sounds()
 /** @brief Stop every sound, or suspend the ones that ask to be kept, reading each link before the call. */
 void FieldSoundList::stop_or_suspend_sounds()
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel)->next;
+    FieldListLinks* node = list_head()->next;
 
     for (;;)
     {
@@ -1304,7 +1209,7 @@ void FieldSoundList::stop_or_suspend_sounds()
             break;
         }
 
-        if (reinterpret_cast<FieldListLinks*>(&sentinel) == current)
+        if (list_head() == current)
         {
             break;
         }
@@ -1329,23 +1234,22 @@ void FieldSound::stop_or_suspend()
 
 /**
  * @brief Change the volume and two other voice settings of the sound with an id, five updates from now.
- * @param context Field sound list.
+ * @param list Field sound list.
  * @param id Sound id.
  * @param volume New volume.
  * @param command1 Argument of voice command 1.
  * @param command5 Argument of voice command 5.
  * @param argument Second argument of all three commands.
  */
-void change_sound_by_id(void* context, s32 id, u32 volume, u32 command1, u32 command5, u32 argument)
+void change_sound_by_id(FieldSoundList* list, s32 id, u32 volume, u32 command1, u32 command5, u32 argument)
 {
-    FieldSoundList* list = static_cast<FieldSoundList*>(context);
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&list->sentinel);
+    FieldListLinks* node = list->list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (reinterpret_cast<FieldListLinks*>(&list->sentinel) == node)
+        if (list->list_head() == node)
         {
             break;
         }
@@ -1367,20 +1271,19 @@ void change_sound_by_id(void* context, s32 id, u32 volume, u32 command1, u32 com
 
 /**
  * @brief Stop the sound with an id.
- * @param context Field sound list.
+ * @param list Field sound list.
  * @param id Sound id.
  * @param mode Stop mode.
  */
-void stop_sound_by_id(void* context, s32 id, u32 mode)
+void stop_sound_by_id(FieldSoundList* list, s32 id, u32 mode)
 {
-    FieldSoundList* list = static_cast<FieldSoundList*>(context);
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&list->sentinel);
+    FieldListLinks* node = list->list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (reinterpret_cast<FieldListLinks*>(&list->sentinel) == node)
+        if (list->list_head() == node)
         {
             break;
         }
@@ -1401,7 +1304,7 @@ void stop_sound_by_id(void* context, s32 id, u32 mode)
  * @param target Level to reach.
  * @param duration Requested duration; raised to at least one, and lengthened when the rate would pass 2000.
  */
-void move_level(ResidentContextSounds* object, float target, float duration)
+void move_level(FieldSoundList* object, float target, float duration)
 {
     float rate = target - object->music_level;
 
@@ -1433,13 +1336,13 @@ void FieldSoundList::append_node(void* object, s32 kind)
 {
     FieldSound* added = static_cast<FieldSound*>(object);
     float last = -1.0f;
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (list_head() == node)
         {
             break;
         }
@@ -1568,11 +1471,11 @@ void FieldSoundList::update()
                         delay = 1e-6f;
                     }
 
-                    reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)->set_window_text_delay(request->window, delay);
+                    g_field_context_ref->context->script->set_window_text_delay(request->window, delay);
                 }
                 else
                 {
-                    reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)->set_window_text_delay(request->window, 1000000.0f);
+                    g_field_context_ref->context->script->set_window_text_delay(request->window, 1000000.0f);
                 }
             }
         }
@@ -1687,9 +1590,9 @@ void FieldSoundList::update()
  * @param object Field sound list.
  * @param value Value passed when starting the track.
  */
-void restore_previous_music(ResidentContextSounds* object, s32 value)
+void restore_previous_music(FieldSoundList* object, s32 value)
 {
-    switch_music_track(reinterpret_cast<FieldSoundList*>(object), object->default_track, 0, value);
+    switch_music_track(object, object->previous_music, 0, value);
 }
 
 /**
@@ -1714,7 +1617,7 @@ s32 switch_music_track(FieldSoundList* list, s32 track, s32 fade_out_frames, s32
 
     list->previous_music = list->music;
     list->music = track;
-    FieldNameSection* section = field_name_section();
+    FieldRuntimeValues* section = field_name_section();
 
     if (section->music_volume == 0)
     {

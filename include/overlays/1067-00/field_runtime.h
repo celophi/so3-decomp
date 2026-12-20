@@ -2,22 +2,78 @@
 #define SO3_OVERLAYS_1067_00_FIELD_RUNTIME_H
 
 #include "types.h"
-
+#include "overlays/lib/vector.h"
+#include "overlays/lib/character.h"
 struct FieldRuntimeSections;
+
 struct FieldRuntimeValues;
 
-/** Resource section containing packed flags and variable words. */
+/** Script variables the game code keeps its own values in. */
+struct FieldFixedVariables
+{
+    s32 unk00[10];
+    s32 item_drops_left;
+    s32 unk2c[2];
+    s32 enemies_halted;
+    s32 shops_free;
+    s32 drop_count;
+    float chain_timer;
+    u8 unk44[8];
+    s16 recent_maps[6];
+    u8 unk58[0x3A8];
+};
+
+/**
+ * Resident entry 4: the script flags and variables, the character names and the records of the characters out of
+ * the party, the sound volumes and the place a save puts the player back.
+ */
 typedef struct FieldRuntimeValues
 {
-    /**
-     * @brief Clear the 32 runtime flags addressed by script keys starting at 0x5000.
-     */
-    void field_clear_flags_5000();
+    static void* operator new(u32 size);
 
-    u8 unk00[4];
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /** @brief Clear runtime values and restore the default character names. */
+    FieldRuntimeValues();
+
+    /**
+     * @brief Clear the 32 temporary flags (script keys 0x5000 and up); every map load clears them too.
+     */
+    void clear_temporary_flags();
+
+    u32 unk00;
     u8 flags[0x180];
-    u8 flags_5000[4];
-    u32 global_variables[];
+    u8 temporary_flags[4];
+
+    union
+    {
+        s32 variables[256];
+        FieldFixedVariables fixed;
+    };
+
+    u8 bit_flags[0xC000];
+    u8 event_flags[0x100];
+    s16 new_terms[20];
+    char names[10][24];
+    u32 unkC7A0;
+    s32 map_flags;
+    float camera_angle;
+    float text_delay;
+    FieldVec4B saved_position;
+    FieldVec4B unkC7C0;
+    FieldVec4B unkC7D0;
+    s16 music_volume;
+    s16 sound_volume;
+    s16 voice_volume;
+    u8 map_layout;
+    u8 unkC7E7;
+    LibCharacterRecord reserve_records[10];
+    LibCharacterEquipment reserve_equipment[10];
+    u8 unkDA58[0x88];
 } FieldRuntimeValues;
 
 #endif

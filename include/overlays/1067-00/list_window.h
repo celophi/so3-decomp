@@ -4,7 +4,6 @@
 #include "types.h"
 #include "overlays/1067-00/window_base.h"
 
-struct FieldObjectCE8D0;
 struct LibDrawWidget;
 
 /** Scrolling grid list: layout, cursor cell, scroll state and the scroll indicator. */
@@ -52,13 +51,6 @@ void configure_list_layout(FieldMenuListState* object, u8 columns, u32 visible_r
  * @return 1 for confirm, 0xFFFF for cancel (the selected entry becomes -1), otherwise 0.
  */
 u16 poll_list_choice(FieldMenuListState* object);
-
-/**
- * @brief Default slot 0x104 implementation.
- * @param object Unused.
- * @return One.
- */
-int func_002CD9E0(void* object);
 
 class FieldMenuListNavigator : public FieldMenuListState
 {
@@ -114,7 +106,7 @@ public:
     virtual ~FieldMenuListWindow();
 
     /** @brief Count down the page delay, then move the selection and scroll the rows, or redraw the rows when asked. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Move the selection marker under a widget, creating the marker on first use.
@@ -123,26 +115,31 @@ public:
      */
     void set_selection_marker(LibDrawWidget* target, u32 color);
 
-    virtual s32 func_slot104(u32 associated);
+    /**
+     * @brief Create the list's panel, rows, cursor and scroll indicator.
+     * @param associated Resource slot for the text.
+     * @return One after creating them, or zero when an allocation fails.
+     */
+    virtual s32 create_list_widgets(u32 associated);
 
     /**
-     * @brief Refresh the list for a category.
-     * @param category Category byte supplied by the associated state.
+     * @brief Show a category's entries.
+     * @param category Category to show.
      */
-    virtual void func_slot108(u8 category);
+    virtual void show_category(u8 category);
 
     /**
-     * @brief Set the paired display flags and update auxiliary displays.
-     * @param value Low byte stored in each paired display flag.
-     * @param alternate Auxiliary flag value; its full value selects the height.
+     * @brief Show or hide the panel, the rows, the selection marker, the cursor and the scroll indicator.
+     * @param value Nonzero to show them.
+     * @param alternate Nonzero for a full-brightness cursor, zero for a dimmed one.
      */
-    virtual void func_slot10c(u32 value, u32 alternate);
+    virtual void set_list_visible(u32 value, u32 alternate);
 
     /**
-     * @brief Set the list flag.
-     * @param value Flag value to store.
+     * @brief Turn the list's input handling on or off.
+     * @param value Nonzero to take input.
      */
-    virtual void func_slot110(u8 value);
+    virtual void set_input_active(u8 value);
 };
 
 #endif

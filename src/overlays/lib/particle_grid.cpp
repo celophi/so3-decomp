@@ -69,7 +69,7 @@ s32 LibClass173CD0::func_0043D0D0(s32 capacity, LibHistoryOutput30* output)
             continue;
         }
 
-        LibClass173F48* cell = &unk14[unk2c];
+        LibGridElement* cell = &unk14[unk2c];
         output->position.raw = cell->unk10.packed;
         vu0_load_vf1(&output->position);
         const LibGridVector4& attributes = cell->unk20;
@@ -132,7 +132,7 @@ void* func_0043D240(const void* object, s32 index)
  * @brief Position a row using optional linear and angular steps.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
- * @param index Nonzero to initialize each stepped element's first auxiliary value.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
  * @param position_step Displacement subtracted per element, or null to copy the cell position.
  * @param angle_pair Initial two angles in radians, or null for linear stepping only.
  * @param axis_radii Initial per-axis radii used with the two angles.
@@ -206,7 +206,7 @@ void RowFillOwner::func_0043D270(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -234,7 +234,7 @@ void RowFillOwner::func_0043D270(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -581,10 +581,10 @@ u32 func_0043D9E0(const void* object)
 }
 
 /**
- * @brief Report a selected cell.
- * @return One.
+ * @brief Report the cell features the emitters may fill in.
+ * @return The mask 0x1.
  */
-s32 LibClass173E70::func_slot3C()
+u32 LibClass173E70::feature_mask()
 {
     return 1;
 }
@@ -605,7 +605,7 @@ void LibClass173E70::resize(s32 rows, s32 columns)
     unk14 = 0;
     unk20 = 0;
     delete[] unk18;
-    unk18 = new (0) LibClass173F48[rows + 2];
+    unk18 = new (0) LibGridElement[rows + 2];
 
     if (unk18 == 0)
     {
@@ -663,7 +663,7 @@ void LibClass173E70::resize(s32 rows, s32 columns)
     if (columns > 1)
     {
         delete[] unk24;
-        unk24 = new (0) LibClass173F38[rows * (columns - 1) + 2];
+        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
 
         if (unk24 == 0)
         {
@@ -696,12 +696,12 @@ void LibClass173E70::resize(s32 rows, s32 columns)
 }
 
 /** @brief Construct the element. */
-LibClass173F38::LibClass173F38()
+LibGridRowElement::LibGridRowElement()
 {
 }
 
 /** @brief Destroy the element. */
-LibClass173F38::~LibClass173F38()
+LibGridRowElement::~LibGridRowElement()
 {
 }
 
@@ -1040,7 +1040,7 @@ void LibHistoryReceiver43EA10::func_0043EA10(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -1559,7 +1559,7 @@ void LibHistoryReceiver43EA10::func_0043EA10(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -2062,7 +2062,7 @@ void LibHistoryReceiver43EA10::func_0043EA10(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -2626,7 +2626,7 @@ public:
 };
 
 /** The current field's ground. */
-extern LibGround* D_001B6548;
+extern LibGround* g_particle_grid_ground;
 
 /**
  * @brief Test whether a particle, moved by a transform, is above the ground. Only a zero first argument asks for the
@@ -2646,7 +2646,7 @@ bool func_00441530(void* object, float mode, const LibMatrix44Value* transform, 
 
         vu0_save_particle_registers(saved);
         vu0_apply_matrix(transform, position, &world);
-        bool above = D_001B6548->height_at(&world, 0) < world.y;
+        bool above = g_particle_grid_ground->height_at(&world, 0) < world.y;
         vu0_restore_particle_registers(saved);
         return above;
     }

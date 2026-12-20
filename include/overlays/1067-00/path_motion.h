@@ -106,7 +106,7 @@ public:
      * @param third Third vector.
      * @param key Node key.
      */
-    void field_motion_track_append(const FieldVec4A* first, const FieldVec4A* second, const FieldVec4A* third, float key);
+    void append(const FieldVec4A* first, const FieldVec4A* second, const FieldVec4A* third, float key);
 
     FieldHermiteVectorTrackBase* track;
     float time;
@@ -202,18 +202,18 @@ public:
      */
     void save_keys(const FieldVec4A* position);
 
-    /** @brief Clear the scalar track and record array and set the default scale. */
+    /** @brief Clear the scalar track and record array and start at move speed 1. */
     FieldActorMotionTrack()
     {
         speed_track = 0;
-        reach_scale = 1.0f;
+        move_speed = 1.0f;
         keys_saved = 0;
         saved_keys = 0;
     }
 
     u8 unk8c[4];
     FieldPooledHermiteTrack* speed_track;
-    float reach_scale;
+    float move_speed;
     FieldSavedMotionKey* saved_keys;
     s16 saved_key_count;
     u8 keys_saved : 1;

@@ -970,7 +970,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00248E
  * @param key Encoded storage selector and index, or 0xFFFF for the current word.
  * @param value Value to write; packed flags use its truth value.
  */
-void FieldScriptCommandState::write_script_variable(s32 key, u32 value)
+void FieldScript::write_script_variable(s32 key, u32 value)
 {
     FieldRuntimeValues* values;
     s32 index;
@@ -990,7 +990,7 @@ void FieldScriptCommandState::write_script_variable(s32 key, u32 value)
         variables[key & 0xFFF] = value;
         break;
     case 0x1000:
-        values->global_variables[key & 0xFFF] = value;
+        values->variables[key & 0xFFF] = value;
         break;
     case 0x2000:
     case 0x3000:
@@ -1000,7 +1000,7 @@ void FieldScriptCommandState::write_script_variable(s32 key, u32 value)
         break;
     case 0x5000:
         flag = key & 0xFFF;
-        values->flags_5000[flag / 8] = (values->flags_5000[flag / 8] & ~(1 << (flag % 8))) | ((value != 0) << (flag % 8));
+        values->temporary_flags[flag / 8] = (values->temporary_flags[flag / 8] & ~(1 << (flag % 8))) | ((value != 0) << (flag % 8));
         break;
     }
 }
@@ -1288,7 +1288,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024DB
  *        character state.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::assign_party_slots()
+s32 FieldScript::assign_party_slots()
 {
     u32* slots = variables;
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
@@ -1305,7 +1305,7 @@ s32 FieldScriptCommandState::assign_party_slots()
         }
     }
 
-    reinterpret_cast<FieldScript*>(this)->refresh_field_character_state();
+    refresh_field_character_state();
     return 1;
 }
 

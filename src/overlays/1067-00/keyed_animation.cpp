@@ -5,6 +5,7 @@
 #include "overlays/lib/animation_channels.h"
 #include "vu0.h"
 #include "overlays/1067-00/keyed_animation.h"
+#include "overlays/1067-00/target_shapes.h"
 
 const char g_root_bone_name[] = "Bip01";
 
@@ -22,7 +23,7 @@ void FieldMotionNode::jump_to_last_frame()
 {
     if (animation)
     {
-        frame = animation->unk64 - 1.0f;
+        frame = animation->length - 1.0f;
         lib_animation_apply_frame(animation, frame, 0);
         LibAnimationTarget* state = animation_target;
         state->has_translation = 0;
@@ -172,7 +173,7 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float ste
     if (flags.reverse)
     {
         this->frame -= increment;
-        func_004B43C0(animation, this->frame, 0);
+        lib_animation_apply(animation, this->frame, 0);
         zero = 0.0f;
         completed = this->frame <= zero;
     }
@@ -183,12 +184,12 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float ste
         if (zero != increment)
         {
             this->frame += increment;
-            loops = (s32)(this->frame / animation->unk64);
-            float frame = loop_count > 1 ? this->frame - (float)loops * animation->unk64 : this->frame;
+            loops = (s32)(this->frame / animation->length);
+            float frame = loop_count > 1 ? this->frame - (float)loops * animation->length : this->frame;
 
             if (largest_mesh && !flag9 && (largest_mesh->draw_flags & 0x59) && flags.frame_applied)
             {
-                status = func_004B46E0(animation, animation_target, frame, 0);
+                status = lib_animation_apply_target(animation, animation_target, frame, 0);
             }
             else if (this->frame < 0.0f)
             {
@@ -197,12 +198,12 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float ste
             else
             {
                 flags.frame_applied = 1;
-                status = func_004B43C0(animation, frame, 0);
+                status = lib_animation_apply(animation, frame, 0);
             }
         }
         else
         {
-            func_004B46E0(animation, animation_target, old_key, 0);
+            lib_animation_apply_target(animation, animation_target, old_key, 0);
         }
 
         if (end_frame != -1.0f)
@@ -228,7 +229,7 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float ste
     if (completed)
     {
         flags.completed = 1;
-        float residual = this->frame - (float)loops * (float)animation->unk64;
+        float residual = this->frame - (float)loops * (float)animation->length;
 
         if (this->callback && loop_count >= 0)
         {
@@ -244,7 +245,7 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float ste
             case -1:
                 this->frame = start_frame;
                 residual = start_frame;
-                func_004B43C0(animation, residual, 2);
+                lib_animation_apply(animation, residual, 2);
                 func_004C2CD0(animation_target);
                 break;
             case -2:
@@ -311,22 +312,34 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float ste
     return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-void FieldVectorSlots50::set_translation_vector(const unsigned __int128* value)
+/**
+ * @brief Copy the position and mark the transform dirty.
+ * @param value New position.
+ */
+void FieldOrientedTransform::set_translation_vector(const FieldQword* value)
 {
-    ready = 1;
-    slots[0] = *value;
+    transform_dirty = 1;
+    translation.packed = *value;
 }
 
-void FieldVectorSlots50::set_scale_vector(const unsigned __int128* value)
+/**
+ * @brief Copy the scale and mark the transform dirty.
+ * @param value New scale.
+ */
+void FieldOrientedTransform::set_scale_vector(const FieldQword* value)
 {
-    ready = 1;
-    slots[2] = *value;
+    transform_dirty = 1;
+    scale.packed = *value;
 }
 
-void FieldVectorSlots50::set_orientation(const unsigned __int128* value)
+/**
+ * @brief Copy the rotation and mark the transform dirty.
+ * @param value New rotation.
+ */
+void FieldOrientedTransform::set_orientation(const FieldQword* value)
 {
-    ready = 1;
-    slots[1] = *value;
+    transform_dirty = 1;
+    orientation.packed = *value;
 }
 
 FieldMotionNode::~FieldMotionNode()
@@ -456,22 +469,28 @@ s32 FieldMotionList::load_animation(s32 key)
     return 1;
 }
 
-FieldKeyedListNode54* FieldKeyedListNode54::find_by_key(u32 key)
+/**
+ * @brief Find the listed motion with a key; the out-of-line copy of find.
+ * @param key Key to find.
+ * @return The first matching motion, or null if none matches.
+ */
+FieldMotionNode* FieldMotionList::find_by_key(u32 key)
 {
-    FieldKeyedListNode54* node = this;
+    FieldListLinks* list = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list;
 
     for (;;)
     {
         node = node->next;
 
-        if (this == node)
+        if (list == node)
         {
             break;
         }
 
-        if (key == node->key)
+        if (key == static_cast<FieldMotionNode*>(node)->key)
         {
-            return node;
+            return static_cast<FieldMotionNode*>(node);
         }
     }
 
@@ -532,7 +551,7 @@ static inline bool field_list_ended(const void* head, const void* current)
  */
 static inline FieldMotionNode* field_find_animation(FieldMotionList* list, u32 key)
 {
-    FieldListLinks* head = reinterpret_cast<FieldListLinks*>(&list->sentinel);
+    FieldListLinks* head = list->list_head();
     FieldListLinks* node = head;
 
     for (;;)
@@ -645,7 +664,7 @@ void FieldMotionList::select_animation()
 
             if (slot >= 2)
             {
-                FieldArchiveListView* context = g_field_context_ref->context->archives;
+                FieldArchiveList* context = g_field_context_ref->context->archives;
                 void* data = context->find_entry_data('ANIM', this->key, 0);
 
                 if (!data)
@@ -805,7 +824,7 @@ void FieldMotionList::select_animation()
                 blend = new(0) FieldMotionBlend(current->animation, target, blend_time);
             }
 
-            float frame = func_004BDE00(item_animation(current), owner_key(actor), item_animation(previous), blend_time);
+            float frame = lib_animation_prepare_transition(item_animation(current), owner_key(actor), item_animation(previous), blend_time);
             FieldVec4A length;
             const FieldVec4B& value = previous->root_motion;
             vu0_length_xyz(&length, &value);
@@ -820,7 +839,7 @@ void FieldMotionList::select_animation()
 
         FieldMotionNode* item = current;
         LibAnimation* animation = item->animation;
-        float total = animation->unk64;
+        float total = animation->length;
         float frame = item->frame;
         float cycles = (float)(s32)(frame / total);
         cycles *= total;

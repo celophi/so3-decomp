@@ -6,18 +6,18 @@
  * @brief Report the transform kind.
  * @return Fourteen.
  */
-s32 FieldClass1599E0::get_default_list_kind()
+s32 FieldPacketDrawerTransform::get_default_list_kind()
 {
     return 14;
 }
 
 /** @brief Leave the default update state unchanged. */
-void FieldClass1599E0::render()
+void FieldPacketDrawerTransform::render()
 {
 }
 
 /** @brief Queue the receiver for release. */
-void FieldClass1599E0::destroy()
+void FieldPacketDrawerTransform::destroy()
 {
     resident_enqueue_object(g_resident_release_queues, this);
 }
@@ -28,7 +28,7 @@ void FieldClass1599E0::destroy()
  * @param second Second state value.
  * @param third Third state value.
  */
-void FieldClass1599E0::func_0044B100(bool first, bool second, bool third)
+void FieldPacketDrawerTransform::update_and_draw(bool first, bool second, bool third)
 {
 }
 
@@ -36,11 +36,11 @@ void FieldClass1599E0::func_0044B100(bool first, bool second, bool third)
  * @brief Run the default DMA completion hook.
  * @param value Notification value.
  */
-void FieldClass1599E0::on_packet_complete(u32 value)
+void FieldPacketDrawerTransform::on_packet_complete(u32 value)
 {
 }
 
-// TODO: This destructor inlines LibCallbackTransform's but not LibClass172000's, and other units keep
+// TODO: This destructor inlines LibCallbackTransform's but not LibSecondPassTransform's, and other units keep
 // LibCallbackTransform's out of line, so it's only inline here, with the depth held to one level.
 inline LibCallbackTransform::~LibCallbackTransform()
 {
@@ -50,13 +50,13 @@ inline LibCallbackTransform::~LibCallbackTransform()
 #pragma inline_depth(1)
 
 /** @brief Destroy the transform and notification bases. */
-FieldClass1599E0::~FieldClass1599E0()
+FieldPacketDrawerTransform::~FieldPacketDrawerTransform()
 {
 }
 #pragma pop
 
 /** @brief Construct the transform with its words cleared. */
-FieldClass1599E0::FieldClass1599E0()
+FieldPacketDrawerTransform::FieldPacketDrawerTransform()
 {
     unkb0 = unkb4 = unkb8 = 0;
     unkb4 = 0;
@@ -108,8 +108,8 @@ FieldPacketBuilder::FieldPacketBuilder()
     unk14 = 0;
     parent_container = 0;
     gs_packet = 0;
-    unk0c = 96.0f;
-    unk10 = 5.0f;
+    bar_width = 96.0f;
+    bar_height = 5.0f;
 }
 
 /**

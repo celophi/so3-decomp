@@ -30,12 +30,12 @@ extern const u8* D_004EC22C[];
  * get the default record. Each learned code also takes the next battle skill
  * index entry. The battle strategy is reset and the first anti-attack aura chosen.
  * @param slot Party slot, from zero through two, or -1.
- * @param output Record func_004076D0 fills.
+ * @param output Record lib_init_character fills.
  * @param equipment Character equipment record.
  */
-void LibClass3F5B80::func_003F45F0(s32 slot, LibResourceRecordC4* output, LibCharacterEquipment* equipment)
+void LibBattleSetup::func_003F45F0(s32 slot, LibResourceRecordC4* output, LibCharacterEquipment* equipment)
 {
-    LibClass3F5B80Buffer* data = buffer;
+    LibBattleSetupData* data = buffer;
     s32 level;
     const u8* codes;
     s32 i;
@@ -51,12 +51,12 @@ void LibClass3F5B80::func_003F45F0(s32 slot, LibResourceRecordC4* output, LibCha
 
     if (level <= 0 || level > 10)
     {
-        func_004076D0(reinterpret_cast<LibCharacterRecord*>(output), equipment, 0);
+        lib_init_character(reinterpret_cast<LibCharacterRecord*>(output), equipment, 0);
         return;
     }
 
     D_001B64A8 = 1;
-    func_004076D0(reinterpret_cast<LibCharacterRecord*>(output), equipment, level);
+    lib_init_character(reinterpret_cast<LibCharacterRecord*>(output), equipment, level);
     D_001B64A8 = 0;
     codes = D_004EC22C[level] + data->unk67B[slot] * 6;
 
@@ -85,12 +85,12 @@ void LibClass3F5B80::func_003F45F0(s32 slot, LibResourceRecordC4* output, LibCha
                 amount = 120;
             }
 
-            func_0040A370(equipment, level, code, amount);
+            lib_learn_new_symbology(equipment, level, code, amount);
             learned = true;
         }
         else if (code >= 30 && code < 155)
         {
-            func_0040A5C0(equipment, level, code, code == 0x92 ? 705 : 150);
+            lib_learn_symbology(equipment, level, code, code == 0x92 ? 705 : 150);
             learned = true;
         }
 
@@ -110,7 +110,7 @@ void LibClass3F5B80::func_003F45F0(s32 slot, LibResourceRecordC4* output, LibCha
  * @brief Store the halfword at 0x66C, using 1000 for values outside 0 to 999.
  * @param value Value to store.
  */
-void LibClass3F5B80::func_003F49E0(s32 value)
+void LibBattleSetup::func_003F49E0(s32 value)
 {
     if (!(-1 < value && value < 1000))
     {
@@ -125,7 +125,7 @@ void LibClass3F5B80::func_003F49E0(s32 value)
  * @param index Slot index.
  * @param value Byte value.
  */
-void LibClass3F5B80::func_003F4A10(s32 index, u8 value)
+void LibBattleSetup::func_003F4A10(s32 index, u8 value)
 {
     if (index <= -1 || index >= 3)
     {
@@ -140,7 +140,7 @@ void LibClass3F5B80::func_003F4A10(s32 index, u8 value)
  * @param index Slot index.
  * @param value Byte value.
  */
-void LibClass3F5B80::func_003F4A50(s32 index, u8 value)
+void LibBattleSetup::func_003F4A50(s32 index, u8 value)
 {
     if (index <= -1 || index >= 3)
     {
@@ -155,7 +155,7 @@ void LibClass3F5B80::func_003F4A50(s32 index, u8 value)
  * @param index Slot index.
  * @param value Byte value.
  */
-void LibClass3F5B80::func_003F4A90(s32 index, u8 value)
+void LibBattleSetup::func_003F4A90(s32 index, u8 value)
 {
     if (index <= -1 || index >= 3)
     {
@@ -170,13 +170,13 @@ void LibClass3F5B80::func_003F4A90(s32 index, u8 value)
  * @param index Entry index.
  * @return The state byte, or zero when the index is invalid.
  */
-u8 LibClass3F5B80::func_003F4AD0(s32 index)
+u8 LibBattleSetup::file_buffer_owned(s32 index)
 {
     if (index >= 0)
     {
         if (index < 0x1A)
         {
-            return buffer->entries[index].unk04;
+            return buffer->entries[index].owns_buffer;
         }
     }
 
@@ -188,13 +188,13 @@ u8 LibClass3F5B80::func_003F4AD0(s32 index)
  * @param index Entry index.
  * @return The word, or zero when the index is invalid.
  */
-u32 LibClass3F5B80::func_003F4B10(s32 index)
+u32 LibBattleSetup::get_file_buffer(s32 index)
 {
     if (index >= 0)
     {
         if (index < 0x1A)
         {
-            return buffer->entries[index].unk00;
+            return buffer->entries[index].buffer;
         }
     }
 
@@ -206,13 +206,13 @@ u32 LibClass3F5B80::func_003F4B10(s32 index)
  * @param index Entry index.
  * @return The entry value, or -1 when the index is invalid.
  */
-s32 LibClass3F5B80::func_003F4B50(s32 index)
+s32 LibBattleSetup::get_file_key(s32 index)
 {
     if (index >= 0)
     {
         if (index < 0x1A)
         {
-            return buffer->entries[index].unk06;
+            return buffer->entries[index].file_key;
         }
     }
 
@@ -223,14 +223,14 @@ s32 LibClass3F5B80::func_003F4B50(s32 index)
  * @brief Store a halfword value in the backing buffer, mapping -1 to 0x37.
  * @param value Value to store.
  */
-void LibClass3F5B80::func_003F4B90(s32 value)
+void LibBattleSetup::set_music(s32 value)
 {
     if ((s16)value == -1)
     {
         value = 0x37;
     }
 
-    buffer->unk668 = value;
+    buffer->music = value;
 }
 
 /**
@@ -239,15 +239,15 @@ void LibClass3F5B80::func_003F4B90(s32 value)
  * @param value Word value.
  * @param state Byte value.
  */
-void LibClass3F5B80::func_003F4BC0(s32 index, u32 value, u8 state)
+void LibBattleSetup::set_file_buffer(s32 index, u32 value, u8 state)
 {
     if (index >= 0)
     {
         if (index < 0x1A)
         {
-            LibClass3F5B80Entry* entry = &buffer->entries[index];
-            entry->unk00 = value;
-            entry->unk04 = state;
+            LibBattleFile* entry = &buffer->entries[index];
+            entry->buffer = value;
+            entry->owns_buffer = state;
         }
     }
 }
@@ -255,25 +255,25 @@ void LibClass3F5B80::func_003F4BC0(s32 index, u32 value, u8 state)
 extern const u8 D_004EC0D0[0x1A];
 
 /** @brief Put the 26 entries in the order of the table at D_004EC0D0. */
-void LibClass3F5B80::func_003F4BF0()
+void LibBattleSetup::func_003F4BF0()
 {
-    LibClass3F5B80Entry sorted[0x1A];
+    LibBattleFile sorted[0x1A];
 
-    LibClass3F5B80Entry* out = sorted;
+    LibBattleFile* out = sorted;
 
     for (s32 i = 0; i < 0x1A; i++, out++)
     {
-        LibClass3F5B80Entry* entry = &buffer->entries[D_004EC0D0[i]];
-        out->unk00 = entry->unk00;
-        out->unk04 = entry->unk04;
-        out->unk06 = entry->unk06;
+        LibBattleFile* entry = &buffer->entries[D_004EC0D0[i]];
+        out->buffer = entry->buffer;
+        out->owns_buffer = entry->owns_buffer;
+        out->file_key = entry->file_key;
     }
 
     memcpy_guess(buffer, sorted, sizeof(sorted));
 }
 
 /** @brief Copy the buffer's three records into resident entries 2 and 3. */
-void LibClass3F5B80::func_003F4DE0()
+void LibBattleSetup::func_003F4DE0()
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
     u8* first = reinterpret_cast<u8*>(resident_find_entry(table, 2));
@@ -333,7 +333,7 @@ extern u8 D_004EB983[];
  * @param area Area; 0x32 sometimes becomes 0x34.
  * @param flags Option bits.
  */
-void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
+void LibBattleSetup::prepare(s32 id, s32 kind, s32 area, u8 flags)
 {
     s32 skill_kind;
     s32 skill_value;
@@ -342,7 +342,7 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
     u8 party[0x20];
     char names[2][0x40];
     s32 used[6];
-    LibClass3F5B80Buffer* data = buffer;
+    LibBattleSetupData* data = buffer;
     bool preset = (data->unk0DC & 0x80) != 0;
 
     if (area == 0x32 && (resident_next_random_word() & 0xFFFF) < 0x4C2C)
@@ -421,8 +421,8 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
         }
     }
 
-    LibClass3F5B80Entry* entry = data->entries;
-    data->entries[0].unk06 = 0xD7F;
+    LibBattleFile* entry = data->entries;
+    data->entries[0].file_key = 0xD7F;
 
     if (area >= 0x38)
     {
@@ -433,15 +433,15 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
         area = 0;
     }
 
-    data->entries[1].unk06 = area + 0xD85;
+    data->entries[1].file_key = area + 0xD85;
 
     if (data->unk673_1 || (data->unk0DC & 2))
     {
-        data->entries[2].unk06 = -1;
+        data->entries[2].file_key = -1;
     }
     else
     {
-        data->entries[2].unk06 = D_00143BFE[data->unk668 * 2];
+        data->entries[2].file_key = D_00143BFE[data->music * 2];
     }
 
     entry += 3;
@@ -461,7 +461,7 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
 
         if (character > 0)
         {
-            entry->unk06 = D_004EBFB0[character - 1];
+            entry->file_key = D_004EBFB0[character - 1];
             s16 item_id = equipment_item_id(equipment, 0);
             LibGameState* state = reinterpret_cast<LibGameState*>(g_game_state);
             bool valid = false;
@@ -495,11 +495,11 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
                     {
                         if (weapon == 10)
                         {
-                            entry->unk06 = 0xF2C;
+                            entry->file_key = 0xF2C;
                         }
                         else
                         {
-                            entry->unk06 = 0xF2A;
+                            entry->file_key = 0xF2A;
                         }
 
                         data->unk673_4 = 1;
@@ -507,7 +507,7 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
                     }
                     else if (option2 || data->unk66A >= 0)
                     {
-                        entry->unk06 = 0xF2B;
+                        entry->file_key = 0xF2B;
                         data->unk673_2 = 1;
                         data->unk673_0 = 1;
                     }
@@ -516,12 +516,12 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
                 {
                     if (option4 || data->unk66A >= 0)
                     {
-                        entry->unk06 = 0xF63;
+                        entry->file_key = 0xF63;
                         data->unk673_3 = 1;
                     }
                     else if (option8)
                     {
-                        entry->unk06 = 0xF64;
+                        entry->file_key = 0xF64;
                         data->unk673_3 = 1;
                     }
                 }
@@ -564,7 +564,7 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
                     variant = 0;
                 }
 
-                s32 voice = entry->unk06 + (weapon + variant * count);
+                s32 voice = entry->file_key + (weapon + variant * count);
 
                 if (preset)
                 {
@@ -598,7 +598,7 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
                     }
                 }
 
-                entry->unk06 = voice;
+                entry->file_key = voice;
             }
 
             entry++;
@@ -615,12 +615,12 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
 
                 if (skill >= 0)
                 {
-                    s32 result = func_00408850(equipment, character, skill, &skill_kind, &skill_value, &skill_index,
+                    s32 result = lib_resolve_detail_entry(equipment, character, skill, &skill_kind, &skill_value, &skill_index,
                                                &skill_remainder);
 
                     if (result == 1 && skill_kind >= 30 && skill_kind <= 128)
                     {
-                        entry->unk06 = D_004EBEB0[skill_kind - 1];
+                        entry->file_key = D_004EBEB0[skill_kind - 1];
                         found = true;
                     }
                     else if (result != 0 && skill_kind > 0 && skill_kind < 30)
@@ -628,19 +628,19 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
                         if (character == 2)
                         {
                             found = true;
-                            entry->unk06 = D_004EBFD0[skill_kind - 1];
+                            entry->file_key = D_004EBFD0[skill_kind - 1];
                         }
                         else if (character == 9)
                         {
                             found = true;
-                            entry->unk06 = D_004EC010[skill_kind - 1];
+                            entry->file_key = D_004EC010[skill_kind - 1];
                         }
                     }
                 }
 
                 if (!found)
                 {
-                    entry->unk06 = -1;
+                    entry->file_key = -1;
                 }
                 else
                 {
@@ -648,16 +648,16 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
 
                     for (j = 0; j < 6; j++)
                     {
-                        if (entry->unk06 == used[j])
+                        if (entry->file_key == used[j])
                         {
-                            entry->unk06 = -1;
+                            entry->file_key = -1;
                             break;
                         }
                     }
 
                     if (j >= 6)
                     {
-                        used[i] = entry->unk06;
+                        used[i] = entry->file_key;
                     }
                 }
 
@@ -668,7 +668,7 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
         {
             for (s32 i = 0; i < 7; i++, entry++)
             {
-                entry->unk06 = -1;
+                entry->file_key = -1;
             }
         }
 
@@ -687,16 +687,16 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
 
     if (!(data->unk0DC & 0x80))
     {
-        entry->unk06 = id + 0xDBD;
+        entry->file_key = id + 0xDBD;
         entry++;
     }
     else
     {
-        entry->unk06 = -1;
+        entry->file_key = -1;
         entry++;
     }
 
-    entry->unk06 = -1;
+    entry->file_key = -1;
     data->unk66F = 0;
 
     if (!(data->unk0DC & 0x80))
@@ -706,7 +706,7 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
             if (id == D_004EB980[i].id && kind == D_004EB980[i].kind)
             {
                 u8* track = &D_004EB983[i * sizeof(LibBattleTrackRow)];
-                entry->unk06 = D_004EBFEC[*track];
+                entry->file_key = D_004EBFEC[*track];
                 data->unk66F = *track;
                 break;
             }
@@ -718,30 +718,30 @@ void LibClass3F5B80::func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags)
  * @brief Pick a new 16-byte aligned place for the buffer inside the object at random, clear it and set its defaults.
  * @param object Object to reset.
  */
-static inline void reset_buffer(LibClass3F5B80* object)
+static inline void reset_buffer(LibBattleSetup* object)
 {
-    object->buffer = reinterpret_cast<LibClass3F5B80Buffer*>(object->unk00 + ((TIMER0_COUNT + resident_next_random_word()) & 0xF) * 16);
-    memset_guess(object->buffer, 0, sizeof(LibClass3F5B80Buffer));
-    LibClass3F5B80Entry* entry = object->buffer->entries;
+    object->buffer = reinterpret_cast<LibBattleSetupData*>(object->unk00 + ((TIMER0_COUNT + resident_next_random_word()) & 0xF) * 16);
+    memset_guess(object->buffer, 0, sizeof(LibBattleSetupData));
+    LibBattleFile* entry = object->buffer->entries;
 
     for (s32 i = 0; i < 0x1A; i++, entry++)
     {
-        entry->unk06 = -1;
+        entry->file_key = -1;
     }
 
-    object->buffer->unk668 = 0x37;
+    object->buffer->music = 0x37;
     object->buffer->unk66A = -1;
     object->buffer->unk66C = 0x5A;
 }
 
 /** @brief Pick a new aligned buffer and reset it as the constructor does. */
-void LibClass3F5B80::func_003F5AC0()
+void LibBattleSetup::reset()
 {
     reset_buffer(this);
 }
 
 /** @brief Initialize the buffer and its entry table. */
-LibClass3F5B80::LibClass3F5B80()
+LibBattleSetup::LibBattleSetup()
 {
     reset_buffer(this);
 }
@@ -895,21 +895,21 @@ void LibPartyRecords::func_003F64A0(s32 mode, char* first_name, char* second_nam
 {
     for (s32 i = 0; i < 3; i++)
     {
-        func_004076D0(records[i], equipment[i], 0);
+        lib_init_character(records[i], equipment[i], 0);
     }
 
     LibCharacterRecord* first = records[0];
     LibCharacterRecord* second = records[1];
     LibCharacterEquipment* first_equipment = equipment[0];
     LibCharacterEquipment* second_equipment = equipment[1];
-    func_004076D0(first, first_equipment, 1);
-    func_004076D0(second, second_equipment, 2);
+    lib_init_character(first, first_equipment, 1);
+    lib_init_character(second, second_equipment, 2);
     copy_character_name(first_equipment->character_name, first_name);
     copy_character_name(second_equipment->character_name, second_name);
     first_equipment->battle_strategy = 5;
     second_equipment->battle_strategy = 5;
-    func_0040A5C0(first_equipment, 1, 0x1F, 8);
-    func_0040A5C0(first_equipment, 1, 0x23, 8);
+    lib_learn_symbology(first_equipment, 1, 0x1F, 8);
+    lib_learn_symbology(first_equipment, 1, 0x23, 8);
     set_battle_skill_index(first_equipment, 0, func_0040AE00(1, 0x1F));
     set_battle_skill_index(first_equipment, 1, func_0040AE00(1, 0x1F));
     set_battle_skill_index(first_equipment, 2, func_0040AE00(1, 0x23));

@@ -8,39 +8,6 @@ class LibContainer;
 struct LibPanel;
 struct LibTextWidget;
 
-/** Partial receiver containing its signed iteration count. */
-typedef struct FieldObject156B70
-{
-    u32 feature_mask();
-
-    void reset_cursor(FieldScaledImageModelView* actor);
-
-    float bounds_padding();
-
-    u8 unk00[0x28];
-    s32 unk28;
-} FieldObject156B70;
-
-/**
- * @brief Return the fixed value 3.
- * @param object Receiver or first argument; unused.
- * @return Always 3.
- */
-s32 func_00287600(void* object);
-
-/**
- * @brief Return the fixed value 1.
- * @param object Receiver or first argument; unused.
- * @return Always 1.
- */
-s32 spark_cells_changed(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void spark_skip_second_stream(void* object);
-
 /** FieldSound variant with vtable D_156B20 in main data, created by a script command. */
 class FieldScriptSound : public FieldSound
 {
@@ -73,40 +40,34 @@ class FieldSparkParticles : public FieldAnimatedSparkParticleBatch
 public:
     virtual ~FieldSparkParticles();
 
-    // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
+    /**
+     * @brief Copy the live cells into an output batch, grow the vf26/vf27 bounds, move them by their velocity under
+     *        gravity and retire cells that fall below their floor.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldParticleOutput records, one per column.
+     * @return Entries used.
+     */
+    virtual s32 fill_batch(s32 capacity, void* output);
+
+    // TODO: Nothing in this class is named for these slots: its vtable points at bodies shared with other classes or
+    // under other names, so they are declared without definitions.
     virtual void func_slot0c();
-
-    virtual s32 func_slot18(s32 capacity, void* output);
-
-    virtual void* row_at(s32 index);
 
     virtual void func_slot20();
 
-    virtual void* cell_at(s32 row, s32 column);
+    virtual void after_rebuild();
 
-    virtual void func_slot28();
-
-    virtual void func_slot2c();
-
-    virtual FieldGridBitset* func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
+    virtual bool rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4c();
+    virtual void bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
 
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void resize(s32 rows, s32 columns);
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 };
 
 /** Field context attachment that shows two panels with a text line each in a Lib container. */
@@ -117,10 +78,16 @@ public:
 
     virtual ~FieldDiscNotice();
 
+    /**
+     * @brief Report this notice's default list kind.
+     * @return Always 3.
+     */
+    virtual s32 get_default_list_kind();
+
     /** @brief Release the widgets and resource slot, then detach and queue the object for release. */
     virtual void release();
 
-    /** @brief Destroy the container and its widgets, release the resource slot and set offset 0x30 to 15. */
+    /** @brief Destroy the container and its widgets, release the resource slot and reset the show delay to 15. */
     void release_widgets();
 
     /**

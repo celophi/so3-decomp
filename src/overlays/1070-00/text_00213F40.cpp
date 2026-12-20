@@ -885,7 +885,7 @@ void FieldEffect::clear_cells()
 {
     if (particle_grid != 0)
     {
-        particle_grid->func_slot30()->clear();
+        particle_grid->get_live_cells()->clear();
     }
 }
 
@@ -952,7 +952,7 @@ void FieldTransformAttachment::update()
     vu0_wait_microprogram();
     vu0_store_vf1_vf4(&local);
     motion_matrix.set(parent);
-    motion_matrix = func_004CF7C0(motion_matrix, local);
+    motion_matrix = lib_multiply_matrices(motion_matrix, local);
     previous_matrix.set(parent);
 }
 
@@ -961,10 +961,10 @@ void FieldTransformAttachment::update()
  * @param other Other descriptor passed to the shape test.
  * @return Low byte of the shape-test result.
  */
-s32 FieldShapeNode::test_node(FieldShapeOwner18* other)
+s32 FieldShapeNode::test_node(FieldShapeDescriptor* other)
 {
-    FieldShapeRecord20* records = shape_data->records;
-    FieldShapeRecord20* record = &records[record_index];
+    FieldShapeRecord* records = shape_data->records;
+    FieldShapeRecord* record = &records[record_index];
 
     for (;;)
     {
@@ -978,7 +978,7 @@ s32 FieldShapeNode::test_node(FieldShapeOwner18* other)
         ++record;
     }
 
-    s32 result = func_0045EBD0(descriptor, other) & 0xFF;
+    s32 result = shapes_touch(descriptor, other) & 0xFF;
     record = &records[record_index];
 
     for (;;)
@@ -1227,7 +1227,7 @@ void func_0021A9D0(FieldResourceLoaderList* owner, s16 load_kind)
  * @brief Request removal of registered loaders with the selected load kind.
  * @param load_kind Load kind's low byte, or -1 to include every loader.
  */
-void FieldResourceLoaderList::field_request_loader_removal(s16 load_kind)
+void FieldResourceLoaderList::request_loader_removal(s16 load_kind)
 {
     FieldResourceLoadTask* loader;
 
@@ -1360,7 +1360,7 @@ void FieldWireframeShape::transform_vertices()
 
     for (s32 index = 0; index < vertex_count; index++)
     {
-        func_00433730(matrix, &vertices[index], &world_vertices[index]);
+        lib_transform_vector(matrix, &vertices[index], &world_vertices[index]);
     }
 }
 
@@ -1373,7 +1373,7 @@ void* func_0021D710(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021D720);
 
-void FieldWireframeShape::setup_shape(FieldShapeOwner18* owner, FieldShapeRecord20* record, u32 color, s32 flag)
+void FieldWireframeShape::setup_shape(FieldShapeDescriptor* owner, FieldShapeRecord* record, u32 color, s32 flag)
 {
     enlarged = flag;
     shape_owner = owner;

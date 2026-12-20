@@ -3,7 +3,7 @@
 
 #include "overlays/lib/marker.h"
 
-inline ItemCreationClass172870::~ItemCreationClass172870()
+inline LibMarker::~LibMarker()
 {
 }
 

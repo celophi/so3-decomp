@@ -252,7 +252,7 @@ static inline float ee_min(float left, float right)
  * @param value First operand, also the result's register.
  * @param limit Second operand.
  * @return Maximum produced by the EE scalar instruction.
- * @see ee_max; LibClass173990::emit_entries in Lib (0x435840).
+ * @see ee_max; LibParticleEmitter::emit_entries in Lib (0x435840).
  */
 static inline float ee_max_tied(float value, float limit)
 {
@@ -266,7 +266,7 @@ static inline float ee_max_tied(float value, float limit)
  * @param value First operand, also the result's register.
  * @param limit Second operand.
  * @return Minimum produced by the EE scalar instruction.
- * @see ee_min; LibClass173990::emit_entries in Lib (0x435840).
+ * @see ee_min; LibParticleEmitter::emit_entries in Lib (0x435840).
  */
 static inline float ee_min_tied(float value, float limit)
 {
@@ -277,7 +277,7 @@ static inline float ee_min_tied(float value, float limit)
 
 /**
  * @brief Emit no code, but end the compiler's basic block here (an asm directive always starts a new block).
- * @see LibClass173990::emit_entries in Lib (0x435840).
+ * @see LibParticleEmitter::emit_entries in Lib (0x435840).
  */
 static inline void ee_block_break()
 {

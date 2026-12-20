@@ -52,7 +52,7 @@ struct FieldShapeDelay
 };
 
 /** Field capsule shape that starts updating after a delay, with vtable D_150A40 in main data. */
-class FieldDelayedCapsule : public LibClass172FC0, public FieldShapeDelay
+class FieldDelayedCapsule : public LibCapsuleShape, public FieldShapeDelay
 {
 public:
     /** @brief Start with the field capsule type. */
@@ -67,17 +67,17 @@ public:
     virtual void update();
 };
 
-/** Field box shape that starts updating after a delay, with vtable D_150AD0 in main data. */
-class FieldDelayedBox : public LibClass172D80, public FieldShapeDelay
+/** Field rectangle collider that starts updating after a delay, with vtable D_150AD0 in main data. */
+class FieldDelayedRect : public LibRectCollider, public FieldShapeDelay
 {
 public:
     /** @brief Start with the field box type. */
-    FieldDelayedBox()
+    FieldDelayedRect()
     {
         type_id = FIELD_SHAPE_BOX;
     }
 
-    virtual ~FieldDelayedBox();
+    virtual ~FieldDelayedRect();
 
     /** @brief Update the shape once the start delay has run out. */
     virtual void update();
@@ -87,7 +87,7 @@ public:
  * Unbounded field plane that starts updating after a delay, with vtable D_150B60 in main data; the scripts make one
  * in place of a box whose x extent is negative.
  */
-class FieldDelayedPlane : public LibClass172EA0, public FieldShapeDelay
+class FieldDelayedPlane : public LibPlaneCollider, public FieldShapeDelay
 {
 public:
     /** @brief Start with the field plane type. */

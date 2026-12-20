@@ -82,20 +82,20 @@ class EquipHelpWindow : public FieldMenuWindow
         virtual ~EquipHelpWindow();
 
         /** @brief Hold the display position until its timer expires, then scroll and wrap it. */
-        virtual void func_slot5c();
+        virtual void update();
 
         /**
          * @brief Reset the text display and recompute its width for the supported key range.
          * @param text_key Text resource key.
          */
-        virtual void func_slot60(s32 text_key);
+        virtual void show_help(s32 text_key);
 
         /**
          * @brief Create the text, frame and scrolling display.
          * @param associated Full resource source word.
          * @return One when initial displays exist, otherwise zero.
          */
-        virtual s32 func_slotf4(u32 associated);
+        virtual s32 create_widgets(u32 associated);
 
         LibTextWidget* text;
         s32 scroll_span;
@@ -130,34 +130,34 @@ class EquipExitConfirmWindow : public FieldMenuWindow
          * @param code Nested display initializer code.
          * @return One when all displays exist, otherwise zero.
          */
-        virtual s32 func_slot10(u32 associated, float x, float y, s32 code);
+        virtual s32 create_container(u32 associated, float x, float y, s32 code);
 
         /** @brief Refresh icon colors while this window is selected. */
-        virtual void func_slot5c();
+        virtual void update();
 
         /**
          * @brief Activate the selected icon or set the empty-selection state.
          * @return One to stay, or two after cancellation.
          */
-        virtual u8 func_slotb0();
+        virtual u8 on_confirm();
 
         /**
          * @brief Hide this window and restore the associated State window.
          * @return Two.
          */
-        virtual u8 func_slotb4();
+        virtual u8 on_cancel();
 
         /** @brief Forward direction zero to the selection grid and test its result. */
-        virtual void func_slot68();
+        virtual void on_up_repeat();
 
         /** @brief Forward direction one to the selection grid and test its result. */
-        virtual void func_slot6c();
+        virtual void on_down_repeat();
 
         /**
          * @brief Color each active icon according to its selection index.
          * @param selected Selected icon index.
          */
-        virtual void func_slotf4(s16 selected);
+        virtual void create_widgets(s16 selected);
 
         FieldGridSelector* grid;
         s16 selected;
@@ -176,21 +176,21 @@ class EquipCharacterWindow : public FieldMenuWindow
         virtual ~EquipCharacterWindow();
 
         /** @brief Enable the display widget while its State window is selected. */
-        virtual void func_slot5c();
+        virtual void update();
 
         /**
          * @brief Create the window displays.
          * @param associated Full resource source word.
          * @return Creation result.
          */
-        virtual s32 func_slotf4(u32 associated);
+        virtual s32 create_widgets(u32 associated);
 
         s16 character_slot;
         u8 unkaa[2];
         FieldRecordSelection* selection;
         LibStringLabel* name_text;
         LibTextWidget* level_label;
-        LibObject174F20* level_value;
+        LibNumberWidget* level_value;
         ItemCreationClass174C40* left_indicator;
         ItemCreationClass174C40* right_indicator;
         ItemCreationOptionResourceDisplay* portraits[8];
@@ -218,7 +218,7 @@ class EquipResourceWindow : public FieldMenuWindow
          * @param associated Full resource source word.
          * @return One.
          */
-        virtual s32 func_slotf4(u32 associated);
+        virtual s32 create_widgets(u32 associated);
 
         ItemCreationOptionResourceDisplay* left_tile;
         ItemCreationOptionResourceDisplay* middle_tile;
@@ -240,7 +240,7 @@ class EquipItemListPanel : public FieldMenuWindow
          * @param associated Full resource source word.
          * @return One.
          */
-        virtual s32 func_slotf4(u32 associated);
+        virtual s32 create_widgets(u32 associated);
 };
 
 /** Indices into EquipCharacterRecord::checksums. */
@@ -559,7 +559,7 @@ class EquipStatComparisonWindow : public FieldMenuWindow
          * @param associated Full resource source word.
          * @return One.
          */
-        virtual s32 func_slotf4(u32 associated);
+        virtual s32 create_widgets(u32 associated);
 
         EquipController* controller;
         u8 slot;
@@ -571,12 +571,12 @@ class EquipStatComparisonWindow : public FieldMenuWindow
         EquipCharacterRecord preview_record;
         EquipCharacterEquipment preview_equipment;
         LibTextWidget* slot_label;
-        LibObject172410* item_icon;
+        LibItemCodeWidget* item_icon;
         LibTextWidget* stat_labels[5];
         LibTextWidget* separators[5];
         LibTextWidget* arrows[5];
-        LibObject174F20* current_values[5];
-        LibObject174F20* preview_values[5];
+        LibNumberWidget* current_values[5];
+        LibNumberWidget* preview_values[5];
 };
 
 /** Background panel behind the equipment slot window. */
@@ -594,7 +594,7 @@ class EquipSlotPanel : public FieldMenuWindow
          * @param associated Full resource source word.
          * @return One.
          */
-        virtual s32 func_slotf4(u32 associated);
+        virtual s32 create_widgets(u32 associated);
 };
 
 /** Equipment menu controller: loads the menu resource and builds its windows. */
@@ -633,7 +633,7 @@ class EquipController : public FieldMenuController
          * @brief Allocate and initialize the State's record selection.
          * @return One when a selection exists and initialization succeeds; otherwise zero.
          */
-        virtual u8 func_00264110();
+        virtual u8 setup();
 
         /**
          * @brief Return the loaded resource slot.
@@ -648,7 +648,7 @@ class EquipController : public FieldMenuController
         virtual u8 windows_ready();
 
         /** @brief Release the State resources and queue its receiver. */
-        virtual void func_slot5c();
+        virtual void destroy_menu();
 
         /**
          * @brief Return the record selection.
@@ -695,20 +695,20 @@ class EquipParameterWindow : public FieldMenuWindow
         virtual ~EquipParameterWindow();
 
         /** @brief Refresh the selected category detail displays. */
-        virtual void func_slot5c();
+        virtual void update();
 
         /**
          * @brief Create the multiline and comparison displays.
          * @param associated Full resource source word.
          * @return One, or zero without an associated object.
          */
-        virtual s32 func_slotf4(u32 associated);
+        virtual s32 create_widgets(u32 associated);
 
-        LibObject174D90* description;
+        LibMultilineText* description;
         LibTextWidget* title;
         LibTextWidget* parameter_labels[5];
         LibTextWidget* separators[5];
-        LibObject174F20* parameter_values[5];
+        LibNumberWidget* parameter_values[5];
         s32 description_key;
         u8 show_parameters;
 };
@@ -726,59 +726,59 @@ class EquipSlotWindow : public FieldMenuWindow
         virtual ~EquipSlotWindow();
 
         /** @brief Update the selected category tooltip. */
-        virtual void func_slot5c();
+        virtual void update();
 
         /** @brief Restore the associated record displays and start the selector animation. */
-        virtual void func_slot64();
+        virtual void on_focus_returned();
 
         /** @brief Cycle the selector backward and rebuild the associated category list. */
-        virtual void func_slot68();
+        virtual void on_up_repeat();
 
         /** @brief Cycle the selector forward and rebuild the associated category list. */
-        virtual void func_slot6c();
+        virtual void on_down_repeat();
 
         /**
          * @brief Activate a supported category and restore its associated list window.
          * @return One on activation, or three for an unsupported category.
          */
-        virtual u8 func_slotb0();
+        virtual u8 on_confirm();
 
         /**
          * @brief Activate the alternate selection window.
          * @return Selection result.
          */
-        virtual u8 func_slotb4();
+        virtual u8 on_cancel();
 
         /**
          * @brief Apply the selected record action and refresh category displays.
          * @return One.
          */
-        virtual u8 func_slotb8();
+        virtual u8 on_triangle();
 
         /**
          * @brief Switch the parameter window between the item description and its parameter changes.
          * @return One.
          */
-        virtual u8 func_slotbc();
+        virtual u8 on_square();
 
         /**
          * @brief Cycle to the previous record and rebuild its displays.
          * @return Four after cycling, or zero when unavailable.
          */
-        virtual s32 func_slotd8();
+        virtual s32 on_l2_repeat();
 
         /**
          * @brief Cycle to the next record and rebuild its displays.
          * @return Four after cycling, or zero when unavailable.
          */
-        virtual s32 func_slotdc();
+        virtual s32 on_r2_repeat();
 
         /**
          * @brief Create category widgets.
          * @param associated Full resource source word.
          * @return Creation result.
          */
-        virtual s32 func_slotf4(u32 associated);
+        virtual s32 create_widgets(u32 associated);
 
         EquipController* controller;
         FieldRecordSelection* selection;
@@ -788,7 +788,7 @@ class EquipSlotWindow : public FieldMenuWindow
         u8 usable_slot_count;
         u8 unkc1[3];
         LibDrawWidget* slot_labels[4];
-        LibObject172410* item_icons[4];
+        LibItemCodeWidget* item_icons[4];
         LibDrawWidget* empty_labels[4];
         void* unkf4;
         void* parameter_window;
@@ -811,31 +811,31 @@ class EquipItemInstanceListWindow : public FieldMenuListWindow
         virtual ~EquipItemInstanceListWindow();
 
         /** @brief Run the equipment list update hook. */
-        virtual void func_slot5c();
+        virtual void update();
 
         /**
          * @brief Activate the selected record and restore the category window.
          * @return One on success, or three when no record is selectable.
          */
-        virtual u8 func_slotb0();
+        virtual u8 on_confirm();
 
         /**
          * @brief Restore the associated window and clear the detail display.
          * @return Two.
          */
-        virtual u8 func_slotb4();
+        virtual u8 on_cancel();
 
         /**
          * @brief Return the empty equipment selection result.
          * @return Zero.
          */
-        virtual u8 func_slotb8();
+        virtual u8 on_triangle();
 
         /**
          * @brief Switch the parameter window between the item description and its parameter changes.
          * @return One.
          */
-        virtual u8 func_slotbc();
+        virtual u8 on_square();
 
         /**
          * @brief Refresh the visible equipment rows.
@@ -854,20 +854,20 @@ class EquipItemInstanceListWindow : public FieldMenuListWindow
          * @param associated Full resource source word.
          * @return Creation result.
          */
-        virtual s32 func_slot104(u32 associated);
+        virtual s32 create_list_widgets(u32 associated);
 
         /**
          * @brief Show or hide the rows and the list cursor.
          * @param rows Nonzero shows the item icons, factor marks and panel.
          * @param cursor Nonzero shows the cursor and indicator at full brightness; zero hides them and dims the cursor.
          */
-        virtual void func_slot10c(u32 rows, u32 cursor);
+        virtual void set_list_visible(u32 rows, u32 cursor);
 
         /** @brief Recount the category records and clamp the visible selection. */
         void recount_rows();
 
         ItemCreationOptionResourceDisplay* factor_marks[9];
-        LibObject172410* item_icons[9];
+        LibItemCodeWidget* item_icons[9];
         LibPanel* panel;
         void* mark_allocation;
         EquipController* controller;
@@ -888,25 +888,25 @@ class EquipItemListWindow : public FieldMenuListWindow
         virtual ~EquipItemListWindow();
 
         /** @brief Update the selected category, row highlight, and detail window. */
-        virtual void func_slot5c();
+        virtual void update();
 
         /**
          * @brief Activate the category list or create the selected record window.
          * @return Selection result.
          */
-        virtual u8 func_slotb0();
+        virtual u8 on_confirm();
 
         /**
          * @brief Restore the associated window and hide the alternate window.
          * @return Two.
          */
-        virtual u8 func_slotb4();
+        virtual u8 on_cancel();
 
         /**
          * @brief Switch the parameter window between the item description and its parameter changes.
          * @return One.
          */
-        virtual u8 func_slotbc();
+        virtual u8 on_square();
 
         /**
          * @brief Refresh category names, availability counts, and selection colors.
@@ -925,23 +925,23 @@ class EquipItemListWindow : public FieldMenuListWindow
          * @param associated Full resource source word.
          * @return One.
          */
-        virtual s32 func_slot104(u32 associated);
+        virtual s32 create_list_widgets(u32 associated);
 
         /**
          * @brief Rebuild the list for the selected category.
          * @param category Category index, clamped to two.
          */
-        virtual void func_slot108(u8 category);
+        virtual void show_category(u8 category);
 
         /**
          * @brief Show or hide the list cursor.
          * @param unused Unused.
          * @param cursor Nonzero shows the cursor at full brightness; zero hides it and dims it.
          */
-        virtual void func_slot10c(u32 unused, u32 cursor);
+        virtual void set_list_visible(u32 unused, u32 cursor);
 
         LibTextWidget* separators[9];
-        LibObject174F20* counts[9];
+        LibNumberWidget* counts[9];
         EquipController* controller;
         void* unk184;
         EquipItemTypeList item_types;

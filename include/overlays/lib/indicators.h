@@ -5,11 +5,8 @@
 #include "main/decode.h"
 #include "overlays/lib/panel.h"
 
-class ItemCreationClass172600;
+class LibSelectionBox;
 class LibListIndicator;
-
-typedef ItemCreationClass172600 LibClass172600;
-typedef LibListIndicator LibClass1725D0;
 
 /**
  * @brief Place a list indicator and set its scroll extent and position.
@@ -24,15 +21,15 @@ typedef LibListIndicator LibClass1725D0;
 s32 lib_list_indicator_init(LibListIndicator* object, float x, float y, float height, float extent, float position);
 
 /**
- * @brief Initialize the scalar indicator rectangle and storage.
- * @param object Scalar indicator widget.
+ * @brief Place a selection box, restart its pulse and allocate its drawing storage.
+ * @param object Selection box.
  * @param x Horizontal position.
  * @param y Vertical position.
  * @param width Rectangle width.
  * @param height Rectangle height.
  * @return One on success, or zero when storage initialization fails.
  */
-s32 func_0041AD10(ItemCreationClass172600* object, float x, float y, float width, float height);
+s32 lib_selection_box_init(LibSelectionBox* object, float x, float y, float width, float height);
 
 /** Partial 0x58-byte list indicator with vtable D_1725D0: a bar showing how far a list is scrolled. */
 class LibListIndicator : public LibWidget
@@ -82,24 +79,24 @@ public:
     float position;
 };
 
-/** Partial widget with resident vtable at 0x172600. */
-class ItemCreationClass172600 : public LibWidget
+/** Selection highlight: a half-alpha box whose corners pulse in grey, with vtable D_172600 in main data. */
+class LibSelectionBox : public LibWidget
 {
 public:
     /** @brief Initialize the widget storage and select kind 5. */
-    inline ItemCreationClass172600();
+    inline LibSelectionBox();
 
-    virtual ~ItemCreationClass172600();
+    virtual ~LibSelectionBox();
 
-    /** @brief Advance the scalar indicator and mark it for refresh. */
-    virtual void func_00413D20();
+    /** @brief Advance the pulse and mark the box for redraw. */
+    virtual void update_widget();
 
-    /** @brief Draw the scalar indicator. */
+    /** @brief Draw the selection box. */
     virtual void draw();
 
     LibStorageBlock0C unk40;
     u8 unk4c[4];
-    float unk50;
+    float phase;
 };
 
 /**
@@ -109,7 +106,7 @@ public:
  */
 static inline float lib_widget_container_alpha(const LibContainer* container)
 {
-    return container->unkE0;
+    return container->alpha;
 }
 
 /**

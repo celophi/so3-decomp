@@ -22,16 +22,17 @@ void FieldEventSkipPrompt::release()
 
 #include "overlays/lib/transform_owner_inlines.h"
 #include "overlays/lib/marker_widget_inlines.h"
-#include "overlays/lib/scalar_indicator_inlines.h"
+#include "overlays/lib/selection_box_inlines.h"
 #include "overlays/lib/movement_widget_inlines.h"
+#include "overlays/1067-00/script_object.h"
 
 /** @brief Initialize the panel. */
-inline LibClass1722E0::LibClass1722E0()
+inline LibAggregateFrame::LibAggregateFrame()
 {
-    unk38 = 2;
+    kind = 2;
 }
 
-// TODO: The game calls LibClass174F70's constructor out of line here but inlines its members' constructors in
+// TODO: The game calls LibTextLinesContainer's constructor out of line here but inlines its members' constructors in
 // the copy; only depth 1 around this function gives both. I don't know what the original did.
 #pragma push
 #pragma inline_depth(1)
@@ -91,7 +92,7 @@ s32 FieldEventSkipPrompt::open_list_window()
             window->unk16c.set_width(widest);
         }
 
-        this->window->unkab = 1;
+        this->window->visible = 1;
         lib_queue_display_object(g_field_runtime, this->window);
     }
 
@@ -116,23 +117,23 @@ void FieldEventSkipPrompt::update()
     {
     case 0:
     {
-        ResidentContextScript* script = g_field_context_ref->context->script;
+        FieldDisplayScript* script = g_field_context_ref->context->script;
 
         switch (list->unk13f4)
         {
         case -1:
-            script->wait_timer = 10.0f;
+            script->delay = 10.0f;
             return;
         case 0:
         case 2:
-            script->list_window_result = 0;
+            script->result = 0;
             break;
         default:
-            script->list_window_result = 1;
+            script->result = 1;
             break;
         }
 
-        script->wait_timer = 0.0f;
+        script->delay = 0.0f;
         state = 2;
         break;
     }
@@ -165,7 +166,7 @@ FieldEventSkipPrompt::~FieldEventSkipPrompt()
         resource_slot = 0;
     }
 
-    g_field_context_ref->context->script->list_opener = 0;
+    g_field_context_ref->context->script->event_skip_prompt = 0;
 }
 
 /** @brief Start with no window or resource slot, then open the window. */
@@ -179,7 +180,7 @@ FieldEventSkipPrompt::FieldEventSkipPrompt()
 
 // TODO: Lib keeps this destructor out of line, but the field inlines it here, so it is only inline in this unit.
 /** @brief Destroy the list window. */
-inline LibClass174F70::~LibClass174F70()
+inline LibTextLinesContainer::~LibTextLinesContainer()
 {
 }
 
@@ -192,6 +193,6 @@ FieldEventSkipWindow::~FieldEventSkipWindow()
  * @brief Ignore the chosen item.
  * @param result Chosen item number; unused.
  */
-void FieldEventSkipWindow::func_004662A0(s32 result)
+void FieldEventSkipWindow::on_list_closed(s32 result)
 {
 }

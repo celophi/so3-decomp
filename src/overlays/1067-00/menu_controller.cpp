@@ -4,93 +4,149 @@
 #include "overlays/1067-00/grid_marker.h"
 #include "overlays/1067-00/menu_controller.h"
 
-void FieldObject153E20::set_focus_window(void* value)
+/**
+ * @brief Give a window the input focus.
+ * @param value Window that receives the button hooks.
+ */
+void FieldMenuController::set_focus_window(void* value)
 {
     focus = value;
 }
 
-void FieldObject153E20::set_help_window(void* value)
+/**
+ * @brief Register the window that shows help lines.
+ * @param value Help window.
+ */
+void FieldMenuController::set_help_window(void* value)
 {
     help = value;
 }
 
-void* FieldObject153E20::get_help_window() const
+/**
+ * @brief Return the window that shows help lines.
+ * @return Help window.
+ */
+void* FieldMenuController::get_help_window()
 {
     return help;
 }
 
-void FieldObject153E20::func_00263CA0(s8 value)
+/**
+ * @brief Store the argument the menu was opened with.
+ * @param value Menu argument.
+ */
+void FieldMenuController::set_menu_argument(s8 value)
 {
     menu_argument = value;
 }
 
-s8 FieldObject153E20::func_00263CB0() const
+/**
+ * @brief Return the argument the menu was opened with.
+ * @return Menu argument, -128 when none was given.
+ */
+s8 FieldMenuController::get_menu_argument()
 {
     return menu_argument;
 }
 
-s32 func_00263CC0(void* object)
+/**
+ * @brief Return the loaded resource slot.
+ * @return Zero in the base implementation.
+ */
+u32 FieldMenuController::get_resource_slot()
 {
     return 0;
 }
 
-s32 func_00263CD0(void* object)
+/**
+ * @brief Create the menu windows.
+ * @return Zero in the base implementation.
+ */
+s32 FieldMenuController::init_windows()
 {
     return 0;
 }
 
-s32 func_00263CE0(void* object)
+/**
+ * @brief Default receiver hook.
+ * @return Zero.
+ */
+s32 FieldMenuController::get_card_task()
 {
     return 0;
 }
 
-s32 func_00263CF0(void* object)
+/**
+ * @brief Default receiver hook.
+ * @return Zero.
+ */
+s32 FieldMenuController::get_save_data()
 {
     return 0;
 }
 
-void func_00263D00(void* object)
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_68()
 {
 }
 
-s32 func_00263D10(void* object)
-{
-    return 0;
-}
-
-void func_00263D20(void* object)
-{
-}
-
-void func_00263D30(void* object)
-{
-}
-
-void func_00263D40(void* object)
-{
-}
-
-s32 func_00263D50(void* object)
+/**
+ * @brief Return the receiver's selection object.
+ * @return Null in the base implementation.
+ */
+FieldRecordSelection* FieldMenuController::selected_records()
 {
     return 0;
 }
 
-s32 func_00263D60(void* object)
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_70()
+{
+}
+
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_74()
+{
+}
+
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_78()
+{
+}
+
+/**
+ * @brief Default receiver hook.
+ * @return Zero.
+ */
+s32 FieldMenuController::unused_slot_7c()
 {
     return 0;
 }
 
-s32 func_00263D70(void* object)
+/**
+ * @brief Default receiver hook.
+ * @return Zero.
+ */
+s32 FieldMenuController::unused_slot_80()
+{
+    return 0;
+}
+
+/**
+ * @brief Default receiver hook.
+ * @return Zero.
+ */
+s32 FieldMenuController::unused_slot_84()
 {
     return 0;
 }
 
 /** @brief Destroy the cursor grid, release the cursor parker and destroy every window. */
-void FieldMenuController::func_slot5c()
+void FieldMenuController::destroy_menu()
 {
     if (cursor_grid != 0)
     {
-        static_cast<FieldGridSelector*>(cursor_grid)->destroy();
+        cursor_grid->destroy();
     }
 
     if (cursor_parker != 0)
@@ -100,9 +156,9 @@ void FieldMenuController::func_slot5c()
 
     void* child = 0;
 
-    while (windows.func_00264650(&child))
+    while (windows.pop_window(&child))
     {
-        static_cast<FieldMenuWindow*>(child)->func_slot0c();
+        static_cast<FieldMenuWindow*>(child)->destroy_window();
     }
 }
 
@@ -110,24 +166,25 @@ void FieldMenuController::func_slot5c()
  * @brief Show or hide every widget of every window.
  * @param flag Visibility flag.
  */
-void FieldMenuController::func_00263E20(u32 flag)
+void FieldMenuController::set_windows_visible(u32 flag)
 {
     for (FieldListNode* node = windows.head->next; node != 0; node = node->next)
     {
-        static_cast<FieldMenuWindow*>(node->value)->func_slot18(flag, WINDOW_LIST_ALL);
+        static_cast<FieldMenuWindow*>(node->value)->set_lists_visible(flag, WINDOW_LIST_ALL);
     }
 }
 
-void func_00263E80(void* object)
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_88()
 {
 }
 
 /** @brief Park the cursor once it stops moving, then update every window once they are ready. */
-void FieldMenuController::func_00263E90()
+void FieldMenuController::update_windows()
 {
     if (park_cursor == 1)
     {
-        FieldGridSelector* grid = static_cast<FieldGridSelector*>(cursor_grid);
+        FieldGridSelector* grid = cursor_grid;
 
         if (grid->is_moving() == false)
         {
@@ -143,13 +200,13 @@ void FieldMenuController::func_00263E90()
     {
         for (FieldListNode* node = windows.head->next; node != 0; node = node->next)
         {
-            static_cast<FieldMenuWindow*>(node->value)->func_slot5c();
+            static_cast<FieldMenuWindow*>(node->value)->update();
         }
     }
 }
 
-/** @brief Perform the default window hook at slot 0x5C. */
-void FieldMenuWindow::func_slot5c()
+/** @brief Run the window's per-frame work; the base window does nothing. */
+void FieldMenuWindow::update()
 {
 }
 
@@ -165,12 +222,12 @@ s32 FieldMenuController::remove_child(void* value)
         return 0;
     }
 
-    FieldListNode* node = windows.func_00264600(value, 0);
+    FieldListNode* node = windows.find_window(value, 0);
 
     if (node != 0)
     {
-        windows.func_002644F0(node);
-        static_cast<FieldMenuWindow*>(value)->func_slot0c();
+        windows.remove_window_node(node);
+        static_cast<FieldMenuWindow*>(value)->destroy_window();
     }
 
     return 1;
@@ -188,7 +245,7 @@ s32 FieldMenuController::add_child(void* value)
         return 0;
     }
 
-    windows.func_00264460(value);
+    windows.append_window(value);
     return 1;
 }
 
@@ -200,9 +257,9 @@ s32 FieldMenuController::release_children()
 {
     void* child = 0;
 
-    while (windows.func_00264650(&child))
+    while (windows.pop_window(&child))
     {
-        static_cast<FieldMenuWindow*>(child)->func_slot0c();
+        static_cast<FieldMenuWindow*>(child)->destroy_window();
     }
 
     return 1;
@@ -212,11 +269,11 @@ s32 FieldMenuController::release_children()
  * @brief Delete every window of the menu.
  * @return Always one.
  */
-s32 FieldMenuController::func_00264080()
+s32 FieldMenuController::delete_children()
 {
     FieldMenuWindow* child = 0;
 
-    while (windows.func_00264650(reinterpret_cast<void**>(&child)))
+    while (windows.pop_window(reinterpret_cast<void**>(&child)))
     {
         if (child != 0)
         {
@@ -232,7 +289,7 @@ s32 FieldMenuController::func_00264080()
  * @brief Create the shared cursor grid and the cursor parker, and queue the parker for updates.
  * @return One on success, or zero when an allocation or the parker's cursor fails.
  */
-u8 FieldMenuController::func_00264110()
+u8 FieldMenuController::setup()
 {
     cursor_grid = new (0) FieldGridSelector;
 
@@ -241,8 +298,8 @@ u8 FieldMenuController::func_00264110()
         return 0;
     }
 
-    snap_grid_to(static_cast<FieldGridSelectorView*>(cursor_grid), CURSOR_PARK_POSITION, CURSOR_PARK_POSITION);
-    FieldGridSelector* grid = static_cast<FieldGridSelector*>(cursor_grid);
+    cursor_grid->snap_grid_to(CURSOR_PARK_POSITION, CURSOR_PARK_POSITION);
+    FieldGridSelector* grid = cursor_grid;
     grid->alpha = 64.0f;
     grid->geometry_dirty = 1;
     cursor_parker = new (0) FieldCursorParker;
@@ -261,10 +318,10 @@ u8 FieldMenuController::func_00264110()
     return 1;
 }
 
-/** @brief Release the cursor and every window (through func_slot5c). */
+/** @brief Release the cursor and every window through destroy_menu. */
 void FieldMenuController::release()
 {
-    func_slot5c();
+    destroy_menu();
 }
 
 FieldMenuController::~FieldMenuController()
@@ -296,7 +353,7 @@ FieldMenuWindowList::FieldMenuWindowList()
 
 FieldMenuWindowList::~FieldMenuWindowList()
 {
-    func_00264580();
+    clear_windows();
 
     if (head != 0)
     {
@@ -309,7 +366,7 @@ FieldMenuWindowList::~FieldMenuWindowList()
  * @brief Append a value at the tail of the list.
  * @param value Value to append.
  */
-void FieldCountedList::func_00264460(void* value)
+void FieldCountedList::append_window(void* value)
 {
     FieldListNode* node = new (0) FieldListNode;
 
@@ -335,7 +392,7 @@ void FieldCountedList::func_00264460(void* value)
  * @param node Node to remove.
  * @return One when the node was found, otherwise zero.
  */
-s32 FieldCountedList::func_002644F0(FieldListNode* node)
+s32 FieldCountedList::remove_window_node(FieldListNode* node)
 {
     FieldListNode* previous = head;
     FieldListNode* current = previous->next;
@@ -365,7 +422,7 @@ s32 FieldCountedList::func_002644F0(FieldListNode* node)
 /**
  * @brief Delete every node after the head node and reset the count.
  */
-void FieldCountedList::func_00264580()
+void FieldCountedList::clear_windows()
 {
     FieldListNode* node = head->next;
 
@@ -391,7 +448,7 @@ void FieldCountedList::func_00264580()
  * @param after Node to search after, or null to search from the start.
  * @return The matching node, or null.
  */
-FieldListNode* FieldCountedList::func_00264600(void* value, FieldListNode* after)
+FieldListNode* FieldCountedList::find_window(void* value, FieldListNode* after)
 {
     FieldListNode* node = head->next;
 
@@ -418,7 +475,7 @@ FieldListNode* FieldCountedList::func_00264600(void* value, FieldListNode* after
  * @param value Receives the removed value.
  * @return One when a value was removed, otherwise zero.
  */
-s32 FieldCountedList::func_00264650(void** value)
+s32 FieldCountedList::pop_window(void** value)
 {
     FieldListNode* node = head->next;
 

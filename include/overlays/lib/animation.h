@@ -9,7 +9,7 @@
 #include "overlays/lib/quaternion_track.h"
 #include "overlays/lib/shape.h"
 
-struct FieldShapeRecord20;
+struct FieldShapeRecord;
 struct LibAimRecord;
 class LibAnimation;
 struct LibAnimationEntry14;
@@ -105,7 +105,7 @@ void lib_animation_release_channels(LibAnimation* object);
  * @param axis Axis to match against the entry flags' low nibble.
  * @return Matching channel, or null.
  */
-LibClass173180* lib_animation_find_channel(LibAnimation* object, const void* target, u8 kind, u8 axis);
+LibTrackRoot* lib_animation_find_channel(LibAnimation* object, const void* target, u8 kind, u8 axis);
 
 /**
  * @brief Prepare a transition between animation objects.
@@ -115,7 +115,7 @@ LibClass173180* lib_animation_find_channel(LibAnimation* object, const void* tar
  * @param duration Transition duration.
  * @return Destination frame selected by the transition.
  */
-float func_004BDE00(LibAnimation* object, void* target, LibAnimation* previous, float duration);
+float lib_animation_prepare_transition(LibAnimation* object, void* target, LibAnimation* previous, float duration);
 
 /**
  * @brief Build the animation's channels from its 'SAFH' chunk and bind them to the scene's objects.
@@ -147,7 +147,7 @@ void func_004C2CD0(LibAnimationTarget* object);
  * @param nibble Flag value to match against the entry's low nibble.
  * @return Matching channel, or null.
  */
-LibClass173180* lib_animation_channel_at(LibAnimation* object, s32 index, u8 nibble);
+LibTrackRoot* lib_animation_channel_at(LibAnimation* object, s32 index, u8 nibble);
 
 /**
  * @brief Replace an animation entry's channel and descriptor when its index is below the entry count.
@@ -158,7 +158,7 @@ LibClass173180* lib_animation_channel_at(LibAnimation* object, s32 index, u8 nib
  * @param type Entry type.
  * @param flags Entry flags.
  */
-void lib_animation_set_entry_channel(LibAnimation* object, s32 index, LibClass173180* channel, u8 kind, s16 type, u8 flags);
+void lib_animation_set_entry_channel(LibAnimation* object, s32 index, LibTrackRoot* channel, u8 kind, s16 type, u8 flags);
 
 /**
  * @brief Delete populated channels and unregister their binding-owner links.
@@ -242,7 +242,7 @@ struct LibWordTrackKey
 };
 
 /** Key storage and bookkeeping for tracks of 32-bit words (vtable D_1782E0 in main data); keys aren't stored at this level. */
-class LibWordTrackBase : public LibClass173180
+class LibWordTrackBase : public LibTrackRoot
 {
 public:
     /** @brief Construct the track. */
@@ -403,7 +403,7 @@ public:
 };
 
 /** Second word-track base with the same layout and code as LibWordTrackBase (vtable D_1784E0 in main data). */
-class LibClass1784E0 : public LibClass173180
+class LibClass1784E0 : public LibTrackRoot
 {
 public:
     /** @brief Construct the track. */
@@ -571,7 +571,7 @@ struct LibAnimationEntry14
     s16 type;
     u8 kind;
     u8 flags;
-    LibClass173180* channel;
+    LibTrackRoot* channel;
     void* target;
     void* sub_target;
     const char* state_name;
@@ -612,7 +612,7 @@ public:
     void play(LibUpdateList* list, float* frame);
 
     /**
-     * @brief Apply one animation entry at a frame (func_004B4840's counterpart for func_004B43C0).
+     * @brief Apply one animation entry at a frame (func_004B4840's counterpart for lib_animation_apply).
      * @param entry Entry to apply.
      * @param frame Frame.
      * @param mode Mode passed through.
@@ -685,14 +685,14 @@ public:
     u32* node_offsets;
     LibAnimationEntry14* entries;
     float* frame;
-    LibClass173180* longest_channel;
+    LibTrackRoot* longest_channel;
     float unk4c;
     LibAnimationEntry14* cached_entry;
     void* header;
     LibAnimationBindingOwner* primary_binding_owner;
     LibAnimationBindingOwner* secondary_binding_owner;
     void* unk60;
-    float unk64;
+    float length;
     u8 resource_is_borrowed;
     u8 playing;
     u8 started;
@@ -704,7 +704,7 @@ public:
 };
 
 /**
- * Fields past the transform that animation entries write and func_004BDE00 reads back, by entry type.
+ * Fields past the transform that animation entries write and lib_animation_prepare_transition reads back, by entry type.
  * TODO: Replace with the real target classes once they're identified; the entry types cover several classes, so the
  * vectors here are also written one float at a time.
  */
@@ -771,7 +771,7 @@ struct LibBlendTarget : public LibOrientedTransform
 };
 
 /**
- * Fields func_004BDE00 and func_004B4840 use on an animation entry's sub-target.
+ * Fields lib_animation_prepare_transition and func_004B4840 use on an animation entry's sub-target.
  * TODO: Replace with the real sub-target classes once they're identified.
  */
 struct LibBlendSubTarget
@@ -784,8 +784,8 @@ struct LibBlendSubTarget
     u8 unk54[8];
     float unk5c;
     u8 unk60[0x290];
-    s32 unk2f0;
-    s32 unk2f4;
+    s32 texture_offset_x;
+    s32 texture_offset_y;
 };
 
 /** Partial aim settings of a func_004C3590 record. */
@@ -939,7 +939,7 @@ static inline void clear_vector(FieldVec4B* vector)
  * @param axis Axis to match against the entry flags' low nibble.
  * @return Matching channel, or null.
  */
-static inline LibClass173180* lib_animation_find_channel_inline(LibAnimation* object, const void* target, u8 kind, u8 axis)
+static inline LibTrackRoot* lib_animation_find_channel_inline(LibAnimation* object, const void* target, u8 kind, u8 axis)
 {
     if (!object->entries)
     {

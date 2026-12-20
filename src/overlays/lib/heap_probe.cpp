@@ -39,7 +39,7 @@
 #include "main/resource_queue.h"
 
 /** @brief Leave the element uninitialized. */
-inline LibClass173490Entry::LibClass173490Entry()
+inline LibVectorEntry::LibVectorEntry()
 {
 }
 
@@ -57,19 +57,19 @@ void lib_release_shared_font(void)
  * @param vector 16-byte aligned source vector.
  * @param result 16-byte aligned destination; may equal vector.
  */
-void func_004336E0(const void* vector, void* result)
+void lib_transform_vector_loaded(const void* vector, void* result)
 {
     vu0_load_vf15(vector);
     vu0_dot_rows_vf15(result);
 }
 
 /**
- * @brief Load a 4x4 matrix into vf1-vf4, then multiply a vector by it as func_004336E0 does.
+ * @brief Load a 4x4 matrix into vf1-vf4, then multiply a vector by it as lib_transform_vector_loaded does.
  * @param matrix 16-byte aligned matrix of four rows.
  * @param vector 16-byte aligned source vector.
  * @param result 16-byte aligned destination.
  */
-void func_00433730(const void* matrix, const void* vector, void* result)
+void lib_transform_vector(const void* matrix, const void* vector, void* result)
 {
     vu0_load_vf15(vector);
     vu0_load_matrix(matrix);
@@ -142,7 +142,7 @@ void* func_00433790(s32 reserve)
  * @param alignment Buffer alignment in bytes.
  * @return The buffer, or null when allocation fails.
  */
-void* func_00433880(u32 size, u32 alignment)
+void* lib_allocate_highest(u32 size, u32 alignment)
 {
     void* blocks[0x400];
 
@@ -202,7 +202,7 @@ void* func_00433880(u32 size, u32 alignment)
  * @brief Find, to within a few bytes, the largest block the heap can hand out below 0x1FE0000.
  * @return Block size.
  */
-s32 func_004339F0(void)
+s32 lib_largest_free_block(void)
 {
     s32 step = 0x1000000;
     s32 size = step;
@@ -240,7 +240,7 @@ s32 func_004339F0(void)
  * @brief Allocate blocks from the C library heap, halving the size whenever one fails, then free them all, the
  *        highest one last.
  */
-void func_00433AA0(void)
+void lib_settle_c_heap(void)
 {
     void* blocks[0x100];
     s32 count;

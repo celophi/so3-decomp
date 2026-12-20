@@ -5,6 +5,8 @@
 #include "overlays/1067-00/window_model.h"
 #include "overlays/1067-00/record_selection.h"
 #include "overlays/1067-00/resource_widgets.h"
+#include "overlays/1067-00/screen_transitions.h"
+#include "overlays/1067-00/script_object.h"
 #include "overlays/lib/character.h"
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/color_fade.h"
@@ -19,9 +21,10 @@
 #include "overlays/lib/resource_widget_inlines.h"
 #include "overlays/lib/marker_widget_inlines.h"
 #include "overlays/lib/list_indicator_inlines.h"
-#include "overlays/lib/scalar_indicator_inlines.h"
+#include "overlays/lib/selection_box_inlines.h"
 #include "overlays/lib/movement_widget_inlines.h"
 #include "overlays/lib/item_allocation.h"
+#include "overlays/1067-00/field_runtime.h"
 
 #define STATUS_STAT_WORD_XOR_KEY 0x7DE3F7E3
 #define STATUS_STAT_HALFWORD_XOR_KEY 0x7E93
@@ -435,13 +438,6 @@ struct StatusExperienceTable
     /** @brief Initialize the experience table and its encoded table offset. */
     StatusExperienceTable();
 };
-/** @brief Persistent status flags from save section four. */
-struct StatusFlagsSection
-{
-    u8 unknown[0x22];
-    u8 flags;
-};
-
 /** Checksum-protected 0x114-byte character equipment and skill data. */
 struct StatusCharacterEquipment
 {
@@ -543,11 +539,6 @@ struct StatusCharacterEquipment
 };
 
 /** Saved section containing the ten fixed-width character names. */
-struct StatusNameSection
-{
-    u8 unk00[0xC6B0];
-    s8 names[10][24];
-};
 /** Typed display payload and forward link in a status list. */
 struct StatusDisplayNode
 {
@@ -583,20 +574,6 @@ struct StatusRuntimeResource
     u8 unk00[0x514];
     s32 resource;
     u32 code;
-};
-/** Partial effect with transition value and display mode. */
-struct StatusTransitionEffect
-{
-    u8 unk00[0xC0];
-    s32 depth;
-    u8 unkc4[0x2C];
-    u8 mode;
-};
-/** Partial Field context receiver holding the active transition effect. */
-struct StatusTransitionOwner
-{
-    u8 unk00[0x5A4];
-    StatusTransitionEffect* effect;
 };
 
 struct StatusRuntimeCallbacks;
@@ -639,10 +616,10 @@ struct StatusWidgetList
     void* methods;
 };
 
-extern StatusRuntime* D_001B643C;
+extern StatusRuntime* g_menu_runtime;
 
 /** @brief Compute the experience remaining for the requested level and optionally return its threshold. */
-s32 func_004028C0(StatusExperienceTable*, s32, StatusCharacterRecord*, s32*);
+s32 lib_experience_needed(StatusExperienceTable*, s32, StatusCharacterRecord*, s32*);
 
 extern ItemCreationAllocationRecord* g_game_state;
 
@@ -690,10 +667,10 @@ static inline s32 status_battle_skill_index(StatusCharacterEquipment* record, s3
  */
 static inline void set_status_record_rectangle(LibTextWidget* target, float x, float y, float width, float height)
 {
-    target->unk18.unk00 = x;
-    target->unk18.unk04 = y;
-    target->unk18.unk08 = width;
-    target->unk18.unk0c = height;
+    target->rect.x = x;
+    target->rect.y = y;
+    target->rect.width = width;
+    target->rect.height = height;
     target->needs_redraw = 1;
 }
 
@@ -717,8 +694,8 @@ static inline void initialize_status_resource(ItemCreationOptionResourceDisplay*
  */
 static inline void set_status_widget_position(LibWidget* widget, float x, float y)
 {
-    widget->unk18.unk00 = x;
-    widget->unk18.unk04 = y;
+    widget->rect.x = x;
+    widget->rect.y = y;
     widget->needs_redraw = 1;
 }
 
@@ -738,8 +715,8 @@ static inline void move_status_display_list(List* list, StatusCharacterWindow* o
 
         if (widget != 0)
         {
-            set_status_widget_position(widget, widget->unk18.unk00,
-                                       widget->unk18.unk04 + object->scroll_delta);
+            set_status_widget_position(widget, widget->rect.x,
+                                       widget->rect.y + object->scroll_delta);
         }
 
         node = node->next;
@@ -752,10 +729,10 @@ static inline void move_status_display_list(List* list, StatusCharacterWindow* o
  * @param x Horizontal scale.
  * @param y Vertical scale.
  */
-static inline void set_status_resource_scale(LibClass175110* display, float x, float y)
+static inline void set_status_resource_scale(LibImageWidget* display, float x, float y)
 {
-    display->unk50.unk34 = y;
-    display->unk50.unk30 = x;
+    display->animation.scale_y = y;
+    display->animation.scale_x = x;
     display->needs_redraw = 1;
 }
 
@@ -775,13 +752,13 @@ static inline StatusAlignedResource* aligned_status_resource(void* buffer)
  */
 static inline void close_status_selection(StatusNameWindow* object)
 {
-    StatusResourceState* target = D_001B643C->callbacks->status_receiver;
+    StatusResourceState* target = g_menu_runtime->callbacks->status_receiver;
     target->remove_child(object);
     target->requested_window = STATUS_WINDOW_CHARACTER;
-    target->character_window->func_slot20(0);
+    target->character_window->set_visible(0);
     target->set_focus_window(target->character_window);
     target->transition_phase = STATUS_TRANSITION_START;
-    D_001B643C->callbacks->input_enabled = 0;
+    g_menu_runtime->callbacks->input_enabled = 0;
 }
 
 /**
@@ -840,7 +817,7 @@ static inline StatusCharacterEquipment* status_equipment(FieldRecordSelection* s
  * @param widget Numeric display.
  * @param value Display value.
  */
-static inline void status_set_numeric(LibObject174F20* widget, u32 value)
+static inline void status_set_numeric(LibNumberWidget* widget, u32 value)
 {
     widget->numeric_value = value;
     widget->needs_redraw = 1;
@@ -870,7 +847,7 @@ static inline ItemCreationAllocationRecord* status_allocation(s16 index)
  * @param item Display item code.
  * @param modification Item modification number.
  */
-static inline void status_set_item(LibObject172410* widget, u16 item, u8 modification)
+static inline void status_set_item(LibItemCodeWidget* widget, u16 item, u8 modification)
 {
     widget->unkfc = item;
     widget->unkfe = modification;
@@ -893,9 +870,9 @@ static inline void status_set_spacing(LibDrawWidget* widget, float spacing)
  * @param widget Divider widget.
  * @param color Packed color.
  */
-static inline void status_set_marker_color(ItemCreationClass172870* widget, u32 color)
+static inline void status_set_marker_color(LibMarker* widget, u32 color)
 {
-    widget->unk50 = color;
+    widget->fill_color = color;
     widget->needs_redraw = 1;
 }
 
@@ -904,7 +881,7 @@ static inline void status_set_marker_color(ItemCreationClass172870* widget, u32 
  * @param widget Item widget.
  * @param flag Display flag.
  */
-static inline void status_set_item_flag(LibObject172410* widget, u8 flag)
+static inline void status_set_item_flag(LibItemCodeWidget* widget, u8 flag)
 {
     widget->unkfa = flag;
     widget->needs_redraw = 1;
@@ -936,317 +913,327 @@ static inline void status_delete_owned(T*& pointer)
 }
 
 /**
- * @brief Store the inherited window state field.
- * @param value Value to store.
+ * @brief Lock or unlock the window's input.
+ * @param value Nonzero to lock.
  */
-void FieldMenuWindow::func_slot24(u8 value)
+void FieldMenuWindow::set_input_locked(u8 value)
 {
     input_locked = value;
 }
 
 /**
- * @brief Read the inherited window state field.
- * @return Stored value.
+ * @brief Return whether the window's input is locked.
+ * @return Nonzero while locked (a menu switch is pending).
  */
-u8 FieldMenuWindow::func_slot28()
+u8 FieldMenuWindow::is_input_locked()
 {
     return input_locked;
 }
 
 /**
- * @brief Store the inherited window state field.
- * @param value Value to store.
+ * @brief Store the menu to switch to.
+ * @param value FieldMenuId, or zero for none.
  */
-void FieldMenuWindow::func_slot2c(u8 value)
+void FieldMenuWindow::set_next_menu(u8 value)
 {
     next_menu = value;
 }
 
 /**
- * @brief Read the inherited window state field.
- * @return Stored value.
+ * @brief Return the menu the window asks to switch to.
+ * @return FieldMenuId, or zero for none.
  */
-u8 FieldMenuWindow::func_slot30()
+u8 FieldMenuWindow::get_next_menu()
 {
     return next_menu;
 }
 
 /**
- * @brief Store the inherited window state field.
- * @param value Value to store.
+ * @brief Store the argument for the next menu.
+ * @param value Menu argument.
  */
-void FieldMenuWindow::func_slot34(u16 value)
+void FieldMenuWindow::set_menu_argument(u16 value)
 {
     menu_argument = value;
 }
 
 /**
- * @brief Read the inherited window state field.
- * @return Stored value.
+ * @brief Return the argument for the next menu.
+ * @return Menu argument, or a FieldMenuArgument value.
  */
-u16 FieldMenuWindow::func_slot38()
+u16 FieldMenuWindow::get_menu_argument()
 {
     return menu_argument;
 }
 
 /**
- * @brief Store the inherited window state field.
- * @param value Value to store.
+ * @brief Store the next window.
+ * @param window Next window.
  */
-void FieldMenuWindow::func_slot48(void* value)
+void FieldMenuWindow::set_next_window(void* window)
 {
-    next_window = value;
+    next_window = window;
 }
 
 /**
- * @brief Read the inherited window state field.
- * @return Stored value.
+ * @brief Return the next window.
+ * @return Next window, or null.
  */
-void* FieldMenuWindow::func_slot4c()
+void* FieldMenuWindow::get_next_window()
 {
     return next_window;
 }
 
 /**
- * @brief Store the inherited window state field.
- * @param value Value to store.
+ * @brief Store the resource slot the window's widgets are created from.
+ * @param value Resource slot.
  */
-void FieldMenuWindow::func_slot50(u32 value)
+void FieldMenuWindow::set_resource_slot(u32 value)
 {
     resource_slot = value;
 }
 
 /**
- * @brief Read the inherited window state field.
- * @return Stored value.
+ * @brief Return the resource slot the window's widgets are created from.
+ * @return Resource slot.
  */
-u32 FieldMenuWindow::func_slot54()
+u32 FieldMenuWindow::get_resource_slot()
 {
     return resource_slot;
 }
 
 /**
- * @brief Read the inherited window container.
- * @return Stored value.
+ * @brief Return the window's container.
+ * @return Container holding the window's widgets.
  */
-LibContainer* FieldMenuWindow::func_slot58()
+LibContainer* FieldMenuWindow::get_container()
 {
     return window_container;
 }
 
 /**
- * @brief Default window callback with no action.
- * @param text_key Unused message key.
+ * @brief Show a help line; the base window does nothing.
+ * @param text_key Message key or relative index.
  */
-void FieldMenuWindow::func_slot60(s32 text_key)
+void FieldMenuWindow::show_help(s32 text_key)
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slot64()
+/** @brief React to a child window handing the input back; the base window does nothing. */
+void FieldMenuWindow::on_focus_returned()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slot70()
+/** @brief Handle left on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_left_repeat()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slot74()
+/** @brief Handle right on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_right_repeat()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slot78()
+/** @brief Handle the configured confirm button while it is held; the base window ignores it. */
+void FieldMenuWindow::on_confirm_held()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slot7c()
+/** @brief Handle the configured cancel button while it is held; the base window ignores it. */
+void FieldMenuWindow::on_cancel_held()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slot80()
+/** @brief Handle the button bound to triangle by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_triangle_held()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slot84()
+/** @brief Handle the button bound to square by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_square_held()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slot88()
+/** @brief Handle the button bound to L1 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_l1_held()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slot8c()
+/** @brief Handle the button bound to R1 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_r1_held()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slot90()
+/** @brief Handle the button bound to L2 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_l2_held()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slot94()
+/** @brief Handle the button bound to R2 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_r2_held()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slot98()
+/** @brief Handle Start while it is held; the base window ignores it. */
+void FieldMenuWindow::on_start_held()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slot9c()
+/** @brief Handle Select while it is held; the base window ignores it. */
+void FieldMenuWindow::on_select_held()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slota0()
+/** @brief Handle a single up press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_up()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slota4()
+/** @brief Handle a single down press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_down()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slota8()
+/** @brief Handle a single left press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_left()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slotac()
+/** @brief Handle a single right press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_right()
 {
 }
 
 /**
- * @brief Default window callback returning zero.
- * @return Zero.
+ * @brief Handle a press of the button bound to triangle by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldMenuWindow::func_slotb8()
+u8 FieldMenuWindow::on_triangle()
 {
     return 0;
 }
 
 /**
- * @brief Default window callback returning zero.
- * @return Zero.
+ * @brief Handle a press of the button bound to square by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldMenuWindow::func_slotbc()
+u8 FieldMenuWindow::on_square()
 {
     return 0;
 }
 
 /**
- * @brief Default window callback returning zero.
- * @return Zero.
+ * @brief Handle a press of the button bound to L1 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldMenuWindow::func_slotc0()
+s32 FieldMenuWindow::on_l1()
 {
     return 0;
 }
 
 /**
- * @brief Default window callback returning zero.
- * @return Zero.
+ * @brief Handle a press of the button bound to R1 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldMenuWindow::func_slotc4()
+s32 FieldMenuWindow::on_r1()
 {
     return 0;
 }
 
 /**
- * @brief Default window callback returning zero.
- * @return Zero.
+ * @brief Handle a press of the button bound to L2 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldMenuWindow::func_slotc8()
+s32 FieldMenuWindow::on_l2()
 {
     return 0;
 }
 
 /**
- * @brief Default window callback returning zero.
- * @return Zero.
+ * @brief Handle a press of the button bound to R2 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldMenuWindow::func_slotcc()
+s32 FieldMenuWindow::on_r2()
 {
     return 0;
 }
 
 /**
- * @brief Default window callback returning zero.
- * @return Zero.
+ * @brief Handle the button bound to L1 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldMenuWindow::func_slotd0()
+s32 FieldMenuWindow::on_l1_repeat()
 {
     return 0;
 }
 
 /**
- * @brief Default window callback returning zero.
- * @return Zero.
+ * @brief Handle the button bound to R1 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldMenuWindow::func_slotd4()
+s32 FieldMenuWindow::on_r1_repeat()
 {
     return 0;
 }
 
 /**
- * @brief Default window callback returning zero.
- * @return Zero.
+ * @brief Handle the button bound to L2 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldMenuWindow::func_slotd8()
+s32 FieldMenuWindow::on_l2_repeat()
 {
     return 0;
 }
 
 /**
- * @brief Default window callback returning zero.
- * @return Zero.
+ * @brief Handle the button bound to R2 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldMenuWindow::func_slotdc()
+s32 FieldMenuWindow::on_r2_repeat()
 {
     return 0;
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slote0()
+/** @brief Handle a press of Start; the base window ignores it. */
+void FieldMenuWindow::on_start()
 {
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slote4()
+/** @brief Handle a press of Select; the base window ignores it. */
+void FieldMenuWindow::on_select()
 {
 }
 
 /**
- * @brief Read the inherited window state field.
- * @return Stored value.
+ * @brief Report whether single direction presses go to the on_up to on_right handlers.
+ * @return Nonzero when they do.
  */
-u8 FieldMenuWindow::func_slote8()
+u8 FieldMenuWindow::uses_direction_presses()
 {
     return direction_presses;
 }
 
 /**
- * @brief Store the inherited window state field.
- * @param value Value to store.
+ * @brief Choose whether single direction presses go to the on_up to on_right handlers.
+ * @param value Nonzero to send them there.
  */
-void FieldMenuWindow::func_slotec(u8 value)
+void FieldMenuWindow::set_direction_presses(u8 value)
 {
     direction_presses = value;
 }
 
-/** @brief Default window callback with no action. */
-void FieldMenuWindow::func_slotf0()
+/** @brief Unused hook; no window overrides or calls it. */
+void FieldMenuWindow::reserved_slot()
 {
 }
 
@@ -1445,13 +1432,13 @@ void status_refresh_name_glyphs(StatusNameWindow* object)
 
         if (key != 0)
         {
-            u32 source = object->func_slot54();
+            u32 source = object->get_resource_slot();
             lib_text_set_resource(object->name_glyph_widgets[i], source, key, 0);
             object->name_glyph_widgets[i]->visible = 1;
         }
         else
         {
-            u32 source = object->func_slot54();
+            u32 source = object->get_resource_slot();
             lib_text_set_resource(object->name_glyph_widgets[i], source, STATUS_TEXT_BLANK, 0);
             object->name_glyph_widgets[i]->visible = 1;
         }
@@ -1661,9 +1648,9 @@ void status_select_alphanumeric_grid(StatusNameWindow* object, u8 mode)
     }
 }
 
-void StatusNameWindow::func_slot5c()
+void StatusNameWindow::update()
 {
-    FieldMenuController* receiver = D_001B643C->callbacks->status_receiver;
+    FieldMenuController* receiver = g_menu_runtime->callbacks->status_receiver;
 
     if (receiver->get_focus_window() == this)
     {
@@ -1680,15 +1667,15 @@ void StatusNameWindow::func_slot5c()
         LibWidget* name_cursor = this->name_cursor;
         float cursor_x = this->name_x + 36.0f * this->selected_name_glyph;
         float cursor_y = this->name_y;
-        name_cursor->unk18.unk00 = cursor_x;
-        name_cursor->unk18.unk04 = cursor_y;
+        name_cursor->rect.x = cursor_x;
+        name_cursor->rect.y = cursor_y;
         name_cursor->needs_redraw = 1;
     }
 }
 
 void status_move_name_grid_cursor(StatusNameWindow* object, s32 value)
 {
-    LibClass175030* marker = object->grid_marker;
+    LibMovingWidget* marker = object->grid_marker;
     LibMovementState& movement = *marker;
 
     if (movement.arrived != 0)
@@ -1722,11 +1709,11 @@ void status_move_name_grid_cursor(StatusNameWindow* object, s32 value)
 
         movement.set_move_target(x, 16.0f + (110.0f + 28.0f * row), 1.0f / 15.0f);
         object->selected_grid_cell = value;
-        field_play_menu_sound(reinterpret_cast<FieldMenuManager*>(D_001B643C->callbacks), 0);
+        field_play_menu_sound(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->callbacks), 0);
     }
 }
 
-void StatusNameWindow::func_slot74()
+void StatusNameWindow::on_right_repeat()
 {
     s32 value = this->selected_grid_cell;
     s32 quotient = value / 11;
@@ -1742,7 +1729,7 @@ void StatusNameWindow::func_slot74()
     }
 }
 
-void StatusNameWindow::func_slot70()
+void StatusNameWindow::on_left_repeat()
 {
     s32 value = this->selected_grid_cell;
     s32 quotient = value / 11;
@@ -1758,7 +1745,7 @@ void StatusNameWindow::func_slot70()
     }
 }
 
-void StatusNameWindow::func_slot6c()
+void StatusNameWindow::on_down_repeat()
 {
     s32 value = this->selected_grid_cell;
 
@@ -1772,7 +1759,7 @@ void StatusNameWindow::func_slot6c()
     }
 }
 
-void StatusNameWindow::func_slot68()
+void StatusNameWindow::on_up_repeat()
 {
     s32 value = this->selected_grid_cell;
 
@@ -1786,7 +1773,7 @@ void StatusNameWindow::func_slot68()
     }
 }
 
-void StatusNameWindow::func_slote4()
+void StatusNameWindow::on_select()
 {
     s8* row = this->default_names[this->selection->slots[this->selection->current] - 1];
 
@@ -1829,31 +1816,31 @@ void StatusNameWindow::func_slote4()
 
     status_refresh_name_markers(this);
     status_refresh_name_glyphs(this);
-    field_play_menu_sound(reinterpret_cast<FieldMenuManager*>(D_001B643C->callbacks), 1);
+    field_play_menu_sound(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->callbacks), 1);
 }
 
-void StatusNameWindow::func_slote0()
+void StatusNameWindow::on_start()
 {
     status_move_name_grid_cursor(this, STATUS_NAME_COMMAND_CONFIRM);
 }
 
-s32 StatusNameWindow::func_slotc4()
+s32 StatusNameWindow::on_r1()
 {
     return 0;
 }
 
-s32 StatusNameWindow::func_slotc0()
+s32 StatusNameWindow::on_l1()
 {
     return 0;
 }
 
-u8 StatusNameWindow::func_slotb4()
+u8 StatusNameWindow::on_cancel()
 {
     status_remove_last_name_entry(this);
     return 2;
 }
 
-u8 StatusNameWindow::func_slotb0()
+u8 StatusNameWindow::on_confirm()
 {
     u8 result = 0;
 
@@ -1947,7 +1934,7 @@ u8 StatusNameWindow::func_slotb0()
             {
             } while ((*destination++ = *source++) != 0);
 
-            StatusNameSection* section = reinterpret_cast<StatusNameSection*>(
+            FieldRuntimeValues* section = reinterpret_cast<FieldRuntimeValues*>(
                 resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
             memcpy_guess(section->names[selection->slots[selection->current] - 1], name_bytes, 24);
             close_status_selection(this);
@@ -1985,11 +1972,11 @@ u8 StatusNameWindow::func_slotb0()
     return status;
 }
 
-s32 StatusNameWindow::func_slotf4(void* associated)
+s32 StatusNameWindow::create_widgets(void* associated)
 {
-    selection = D_001B643C->callbacks->status_receiver->selected_records();
+    selection = g_menu_runtime->callbacks->status_receiver->selected_records();
     selected_character_id = selection->slots[selection->current];
-    FieldMenuWindow::func_slot10(reinterpret_cast<u32>(associated), 16.0f, 72.0f, 16);
+    FieldMenuWindow::create_container(reinterpret_cast<u32>(associated), 16.0f, 72.0f, 16);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 110.0f, 608.0f, 268.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -2078,12 +2065,12 @@ s32 StatusNameWindow::func_slotf4(void* associated)
 
         if (0 <= index && index < 6)
         {
-            label->unk3d = 0;
+            label->enabled = 0;
         }
 
         if (8 <= index && index < STATUS_NAME_GRID_LABEL_COUNT)
         {
-            label->unk3d = 0;
+            label->enabled = 0;
         }
     }
 
@@ -2109,7 +2096,7 @@ s32 StatusNameWindow::func_slotf4(void* associated)
 
         if (0 <= index && index < 3)
         {
-            command_labels[index]->unk3d = 0;
+            command_labels[index]->enabled = 0;
         }
     }
 
@@ -2175,24 +2162,24 @@ s32 StatusNameWindow::func_slotf4(void* associated)
     lib_container_attach_widget(window_container, name_text);
     status_append_name_widget(reinterpret_cast<StatusWidgetList*>(&string_labels), name_text);
     status_set_spacing(name_text, 8.0f);
-    name_cursor = new (0) ItemCreationClass172600;
-    func_0041AD10(static_cast<ItemCreationClass172600*>(name_cursor), name_x + 36.0f * selected_name_glyph, name_y, 24.0f, 24.0f);
+    name_cursor = new (0) LibSelectionBox;
+    lib_selection_box_init(static_cast<LibSelectionBox*>(name_cursor), name_x + 36.0f * selected_name_glyph, name_y, 24.0f, 24.0f);
     lib_container_attach_widget(window_container, name_cursor);
     portrait_resource_slot = selection->slots[selection->current];
     portrait = new (0) ItemCreationOptionResourceDisplay;
-    void* allocation = field_get_aligned_allocation(D_001B643C->slots, portrait_resource_slot);
-    FieldResourceRecord* resource = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(D_001B643C->slots, portrait_resource_slot));
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->slots, portrait_resource_slot);
+    FieldResourceRecord* resource = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->slots, portrait_resource_slot));
     portrait->image_buffer = allocation;
     portrait->image_slot = portrait_resource_slot;
     portrait->init_image_display(40.0f, 15.0f, resource);
     lib_container_attach_widget(window_container, portrait);
-    portrait->unk34 = 3;
-    grid_marker = new (0) LibClass175030;
+    portrait->depth_offset = 3;
+    grid_marker = new (0) LibMovingWidget;
     lib_moving_widget_init_position(grid_marker, 0.0f, 0.0f);
     lib_container_attach_widget(window_container, grid_marker);
     grid_marker->set_move_target(command_x - 6.0f, 214.0f, 0.1f);
     status_select_alphanumeric_grid(this, grid_mode);
-    lib_text_set_resource(surname_caption, func_slot54(), selection->slots[selection->current] + STATUS_TEXT_CHARACTER_SURNAME_BASE, 0);
+    lib_text_set_resource(surname_caption, get_resource_slot(), selection->slots[selection->current] + STATUS_TEXT_CHARACTER_SURNAME_BASE, 0);
     const s8* saved = reinterpret_cast<const s8*>(static_cast<StatusCharacterEquipment*>(selection->equipment)[selection->current].character_name);
 
     for (s32 index = 0; index < 24; index++)
@@ -2237,7 +2224,7 @@ s32 StatusNameWindow::func_slotf4(void* associated)
     return 1;
 }
 
-ItemCreationClass175110::~ItemCreationClass175110()
+LibImageWidget::~LibImageWidget()
 {
 }
 
@@ -2323,7 +2310,7 @@ void status_update_scroll(StatusCharacterWindow* object)
             object->scroll_position += object->scroll_extent / 4.0f;
         }
 
-        LibClass1725D0* marker = object->scroll_marker;
+        LibListIndicator* marker = object->scroll_marker;
         marker->position = object->scroll_position;
         marker->needs_redraw = 1;
     }
@@ -2355,16 +2342,16 @@ void status_begin_scroll(StatusCharacterWindow* object, u16 scroll_page)
             object->scroll_timer = 0.0f;
         }
 
-        field_play_menu_sound(reinterpret_cast<FieldMenuManager*>(D_001B643C->callbacks), 0);
+        field_play_menu_sound(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->callbacks), 0);
     }
 }
 
-void StatusCharacterWindow::func_slot6c()
+void StatusCharacterWindow::on_down_repeat()
 {
     status_begin_scroll(this, 1);
 }
 
-void StatusCharacterWindow::func_slot68()
+void StatusCharacterWindow::on_up_repeat()
 {
     status_begin_scroll(this, 0);
 }
@@ -2396,7 +2383,7 @@ void status_refresh_character_display(StatusCharacterWindow* object)
         s32 total = 0;
         s32 level = character->get_level();
         StatusExperienceTable* experience = new (0) StatusExperienceTable;
-        status_set_numeric(object->next_level_experience_value, func_004028C0(experience, level + 1, character, &total));
+        status_set_numeric(object->next_level_experience_value, lib_experience_needed(experience, level + 1, character, &total));
 
         if (experience != 0)
         {
@@ -2451,49 +2438,49 @@ void status_refresh_character_display(StatusCharacterWindow* object)
     LibTextExtent* name_bounds = func_00467950(object->character_name_widget);
     LibTextExtent* surname_bounds = lib_text_measure_bounds(object->surname_caption);
     set_status_record_rectangle(object->surname_caption, object->name_x + name_bounds->width, object->name_y, surname_bounds->width, 24.0f);
-    lib_text_set_resource(object->surname_caption, object->func_slot54(), object->selected_slot + STATUS_TEXT_CHARACTER_SURNAME_BASE, 0);
+    lib_text_set_resource(object->surname_caption, object->get_resource_slot(), object->selected_slot + STATUS_TEXT_CHARACTER_SURNAME_BASE, 0);
     status_refresh_portrait(object);
     status_refresh_battle_skill_keys(object);
     status_set_numeric(object->sp_value, status_equipment(object->selection)->get_sp());
     status_set_numeric(object->assigned_cp_value, object->assigned_cp);
     status_set_numeric(object->cp_value, status_equipment(object->selection)->get_cp());
-    u32 source0 = object->func_slot54();
+    u32 source0 = object->get_resource_slot();
     lib_text_set_resource(object->short_minor_attack_skill_caption, source0, object->battle_skill_caption_keys[0], 0);
-    u32 source1 = object->func_slot54();
+    u32 source1 = object->get_resource_slot();
     lib_text_set_resource(object->long_minor_attack_skill_caption, source1, object->battle_skill_caption_keys[1], 0);
-    u32 source2 = object->func_slot54();
+    u32 source2 = object->get_resource_slot();
     lib_text_set_resource(object->short_major_attack_skill_caption, source2, object->battle_skill_caption_keys[2], 0);
-    u32 source3 = object->func_slot54();
+    u32 source3 = object->get_resource_slot();
     lib_text_set_resource(object->long_major_attack_skill_caption, source3, object->battle_skill_caption_keys[3], 0);
-    u32 source4 = object->func_slot54();
+    u32 source4 = object->get_resource_slot();
     lib_text_set_resource(object->support_skill_1_caption, source4, object->battle_skill_caption_keys[4], 0);
-    u32 source5 = object->func_slot54();
+    u32 source5 = object->get_resource_slot();
     lib_text_set_resource(object->support_skill_2_caption, source5, object->battle_skill_caption_keys[5], 0);
 }
 
-void StatusCharacterWindow::func_slot64()
+void StatusCharacterWindow::on_focus_returned()
 {
     LibStringLabel* character_name_widget = this->character_name_widget;
     character_name_widget->text = static_cast<StatusCharacterEquipment*>(this->selection->equipment)[this->selection->current].character_name;
     character_name_widget->needs_redraw = 1;
     this->selected_slot = this->selection->slots[this->selection->current];
     LibTextExtent* name_bounds = func_00467950(this->character_name_widget);
-    u32 source = this->func_slot54();
+    u32 source = this->get_resource_slot();
     lib_text_set_resource(this->surname_caption, source, this->selected_slot + STATUS_TEXT_CHARACTER_SURNAME_BASE, 0);
     LibTextExtent* surname_bounds = lib_text_measure_bounds(this->surname_caption);
     set_status_record_rectangle(this->surname_caption, this->name_x + name_bounds->width,
                                 this->name_y, surname_bounds->width, 24.0f);
     this->name_entry_hint->visible = 1;
     this->name_divider->visible = 1;
-    this->window_container->unkab = 1;
+    this->window_container->visible = 1;
 }
 
 /**
  * @brief Update nested-display cancellation and status-window transitions.
  */
-void StatusCharacterWindow::func_slot5c()
+void StatusCharacterWindow::update()
 {
-    if (this->model_cancel_pending != 0 && is_model_idle(this->character_model))
+    if (this->model_cancel_pending != 0 && this->character_model->is_idle())
     {
         if (this->character_model != 0)
         {
@@ -2509,19 +2496,19 @@ void StatusCharacterWindow::func_slot5c()
         else
         {
             this->portrait->visible = 1;
-            lib_text_set_resource(this->color_setup_hint, this->func_slot54(), STATUS_TEXT_COLOR_SETUP_HINT, 0);
+            lib_text_set_resource(this->color_setup_hint, this->get_resource_slot(), STATUS_TEXT_COLOR_SETUP_HINT, 0);
         }
 
         this->model_cancel_pending = 0;
     }
 
-    FieldMenuController* receiver = D_001B643C->callbacks->status_receiver;
+    FieldMenuController* receiver = g_menu_runtime->callbacks->status_receiver;
 
     if (receiver->get_focus_window() != this)
     {
         if (this->character_model != 0)
         {
-            field_cancel_model_request(this->character_model);
+            this->character_model->cancel_request();
             this->model_cancel_pending = 1;
         }
 
@@ -2542,7 +2529,7 @@ void StatusCharacterWindow::func_slot5c()
     }
 }
 
-s32 StatusCharacterWindow::func_slotdc()
+s32 StatusCharacterWindow::on_r2_repeat()
 {
     if (character_change_pending == 1)
     {
@@ -2560,14 +2547,14 @@ s32 StatusCharacterWindow::func_slotdc()
 
     if (character_model != 0)
     {
-        field_cancel_model_request(character_model);
+        character_model->cancel_request();
         model_cancel_pending = 1;
     }
 
     return 4;
 }
 
-s32 StatusCharacterWindow::func_slotd8()
+s32 StatusCharacterWindow::on_l2_repeat()
 {
     if (character_change_pending == 1)
     {
@@ -2585,7 +2572,7 @@ s32 StatusCharacterWindow::func_slotd8()
 
     if (character_model != 0)
     {
-        field_cancel_model_request(character_model);
+        character_model->cancel_request();
         model_cancel_pending = 1;
     }
 
@@ -2610,26 +2597,26 @@ void status_create_character_model(StatusCharacterWindow* object)
             variant = 3;
         }
 
-        field_request_model_resource(object->character_model, 0x290 + 4 * (identifier - 1) + (u16)variant);
+        object->character_model->request_resource(0x290 + 4 * (identifier - 1) + (u16)variant);
         object->character_model->animating = 1;
-        field_replace_model_camera(object->character_model, D_001B643C->model_camera);
-        field_attach_model_display(object->character_model);
+        object->character_model->replace_camera(g_menu_runtime->model_camera);
+        object->character_model->attach_display();
 
         if (reinterpret_cast<StatusWindowSection*>(
                 resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->enabled != 0)
         {
-            start_model_orbit(reinterpret_cast<FieldFloatState5C*>(object->character_model), 0.5235988f, 750.0f, 0.0f, 140.0f, 115.0f);
+            object->character_model->start_orbit(0.5235988f, 750.0f, 0.0f, 140.0f, 115.0f);
         }
         else
         {
-            start_model_orbit(reinterpret_cast<FieldFloatState5C*>(object->character_model), 0.5235988f, 480.0f, 0.0f, 90.0f, 110.0f);
+            object->character_model->start_orbit(0.5235988f, 480.0f, 0.0f, 90.0f, 110.0f);
         }
 
         g_update_list->append_node(object->character_model, -1);
     }
 }
 
-u8 StatusCharacterWindow::func_slotb8()
+u8 StatusCharacterWindow::on_triangle()
 {
     if (this->color_setup_hint == 0)
     {
@@ -2638,7 +2625,7 @@ u8 StatusCharacterWindow::func_slotb8()
 
     if (this->character_model != 0)
     {
-        field_cancel_model_request(this->character_model);
+        this->character_model->cancel_request();
         this->model_cancel_pending = 1;
         FieldRecordSelection* selection = this->selection;
         s32 next = static_cast<StatusCharacterEquipment*>(selection->equipment)[selection->current].character_resource_variant + 1;
@@ -2667,20 +2654,20 @@ u8 StatusCharacterWindow::func_slotb8()
 
     status_create_character_model(this);
     this->portrait->visible = 0;
-    lib_text_set_resource(this->color_setup_hint, this->func_slot54(), STATUS_TEXT_COLOR_CHANGE_HINT, 0);
+    lib_text_set_resource(this->color_setup_hint, this->get_resource_slot(), STATUS_TEXT_COLOR_CHANGE_HINT, 0);
     return 1;
 }
 
-u8 StatusCharacterWindow::func_slotb4()
+u8 StatusCharacterWindow::on_cancel()
 {
-    if (D_001B643C->menu_controller == 0)
+    if (g_menu_runtime->menu_controller == 0)
     {
         return 0;
     }
 
     if (this->character_model != 0)
     {
-        field_cancel_model_request(this->character_model);
+        this->character_model->cancel_request();
         this->model_cancel_pending = 1;
     }
 
@@ -2688,21 +2675,21 @@ u8 StatusCharacterWindow::func_slotb4()
     return 2;
 }
 
-u8 StatusCharacterWindow::func_slotb0()
+u8 StatusCharacterWindow::on_confirm()
 {
-    this->window_container->unkab = 0;
-    StatusResourceState* target = D_001B643C->callbacks->status_receiver;
+    this->window_container->visible = 0;
+    StatusResourceState* target = g_menu_runtime->callbacks->status_receiver;
 
     if (target != 0)
     {
         target->requested_window = STATUS_WINDOW_NAME;
         target->transition_phase = STATUS_TRANSITION_START;
-        D_001B643C->callbacks->input_enabled = 0;
+        g_menu_runtime->callbacks->input_enabled = 0;
     }
 
     if (this->character_model != 0)
     {
-        field_cancel_model_request(this->character_model);
+        this->character_model->cancel_request();
         this->model_cancel_pending = 1;
     }
 
@@ -2736,15 +2723,15 @@ void status_refresh_portrait(StatusCharacterWindow* object)
         key = selected + 14;
     }
 
-    void* allocation = field_get_aligned_allocation(D_001B643C->slots, key & 0xFF);
-    FieldResourceRecord* record = field_find_resource_record(D_001B643C->slots, 0);
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->slots, key & 0xFF);
+    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->slots, 0);
 
     if (object->portrait != 0)
     {
         set_status_resource_scale(object->portrait, 1.3f, 1.3f);
     }
 
-    LibClass175110* display = object->portrait;
+    LibImageWidget* display = object->portrait;
 
     if (display != 0 && record != 0)
     {
@@ -2774,7 +2761,7 @@ void status_refresh_battle_skill_keys(StatusCharacterWindow* object)
                 if (entry > 0)
                 {
                     selection = object->selection;
-                    func_00408850(&static_cast<StatusCharacterEquipment*>(selection->equipment)[selection->current], selection->slots[selection->current], entry - 1,
+                    lib_resolve_detail_entry(&static_cast<StatusCharacterEquipment*>(selection->equipment)[selection->current], selection->slots[selection->current], entry - 1,
                                   &skill_id, &mastery_points, &mastery_level, &points_to_next_level);
                     selection = object->selection;
                     func_004095C0(skill_id, &selection->records[selection->current], &static_cast<StatusCharacterEquipment*>(selection->equipment)[selection->current],
@@ -2796,17 +2783,17 @@ void status_refresh_battle_skill_keys(StatusCharacterWindow* object)
  * @param associated Full resource source word.
  * @return One on completion, or zero if selection or a stat label is unavailable.
  */
-s32 StatusCharacterWindow::func_slotf4(u32 associated)
+s32 StatusCharacterWindow::create_widgets(u32 associated)
 {
-    StatusFlagsSection* flags = reinterpret_cast<StatusFlagsSection*>(
+    FieldRuntimeValues* flags = reinterpret_cast<FieldRuntimeValues*>(
         resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
 
     if (flags != 0)
     {
-        alternate_portrait_group = (flags->flags & 0x10) != 0;
+        alternate_portrait_group = (flags->flags[0x1E] & 0x10) != 0;
     }
 
-    selection = D_001B643C->callbacks->status_receiver->selected_records();
+    selection = g_menu_runtime->callbacks->status_receiver->selected_records();
 
     if (selection == 0)
     {
@@ -2814,7 +2801,7 @@ s32 StatusCharacterWindow::func_slotf4(u32 associated)
     }
 
     selected_slot = selection->slots[selection->current];
-    FieldMenuWindow::func_slot10(associated, 16.0f, 72.0f, 14);
+    FieldMenuWindow::create_container(associated, 16.0f, 72.0f, 14);
     container = new (0) LibContainer;
     lib_container_init(container, 0, 16.0f, 72.0f, 9, 0.0f, 0x898);
     lib_queue_display_object(g_field_runtime, container);
@@ -2825,7 +2812,7 @@ s32 StatusCharacterWindow::func_slotf4(u32 associated)
     name_y = 12.0f;
     character_name_widget = new (0) LibStringLabel;
     surname_caption = new (0) LibTextWidget;
-    name_divider = new (0) ItemCreationClass172870;
+    name_divider = new (0) LibMarker;
     character_name_widget->init_text_rectangle(name_x, name_y, 0.0f, 0.0f, status_equipment(selection)->character_name, 0);
     lib_container_attach_widget(window_container, character_name_widget);
     status_append_name_widget(reinterpret_cast<StatusWidgetList*>(&string_labels), character_name_widget);
@@ -2849,8 +2836,8 @@ s32 StatusCharacterWindow::func_slotf4(u32 associated)
     name_entry_hint = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(name_entry_hint, associated, STATUS_TEXT_NAME_HINT, 0, 520.0f, name_y, 0.0f, 0.0f);
     lib_container_attach_widget(window_container, name_entry_hint);
-    ItemCreationClass1746A0* scissor = new (0) ItemCreationClass1746A0;
-    ItemCreationClass1746A0* reset = new (0) ItemCreationClass1746A0;
+    LibScissorWidget* scissor = new (0) LibScissorWidget;
+    LibScissorWidget* reset = new (0) LibScissorWidget;
     lib_scissor_init_rectangle(scissor, 8.0f, 48.0f, 580.0f, 336.0f);
     lib_container_attach_widget(window_container, scissor);
     portrait_x = 316.0f;
@@ -2871,10 +2858,10 @@ s32 StatusCharacterWindow::func_slotf4(u32 associated)
         resource_key = selected_slot + 14;
     }
 
-    portrait->image_buffer = field_get_aligned_allocation(D_001B643C->slots, resource_key & 0xFF);
+    portrait->image_buffer = field_get_aligned_allocation(g_menu_runtime->slots, resource_key & 0xFF);
     portrait->image_slot = resource_key;
-    portrait->init_image_display(portrait_x, portrait_y, field_find_resource_record(D_001B643C->slots, 0));
-    portrait->unk34 = 3;
+    portrait->init_image_display(portrait_x, portrait_y, field_find_resource_record(g_menu_runtime->slots, 0));
+    portrait->depth_offset = 3;
     lib_container_attach_widget(window_container, portrait);
     StatusVariantSection* variants = reinterpret_cast<StatusVariantSection*>(
         resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
@@ -2910,22 +2897,22 @@ s32 StatusCharacterWindow::func_slotf4(u32 associated)
         }
     }
 
-    hp_value = new (0) LibObject174F20;
-    max_hp_value = new (0) LibObject174F20;
-    mp_value = new (0) LibObject174F20;
-    max_mp_value = new (0) LibObject174F20;
-    level_value = new (0) LibObject174F20;
-    experience_value = new (0) LibObject174F20;
-    next_level_experience_value = new (0) LibObject174F20;
+    hp_value = new (0) LibNumberWidget;
+    max_hp_value = new (0) LibNumberWidget;
+    mp_value = new (0) LibNumberWidget;
+    max_mp_value = new (0) LibNumberWidget;
+    level_value = new (0) LibNumberWidget;
+    experience_value = new (0) LibNumberWidget;
+    next_level_experience_value = new (0) LibNumberWidget;
     max_level_caption = new (0) LibTextWidget;
-    attack_value = new (0) LibObject174F20;
-    defense_value = new (0) LibObject174F20;
-    agility_value = new (0) LibObject174F20;
-    hit_value = new (0) LibObject174F20;
-    intelligence_value = new (0) LibObject174F20;
-    sp_value = new (0) LibObject174F20;
-    assigned_cp_value = new (0) LibObject174F20;
-    cp_value = new (0) LibObject174F20;
+    attack_value = new (0) LibNumberWidget;
+    defense_value = new (0) LibNumberWidget;
+    agility_value = new (0) LibNumberWidget;
+    hit_value = new (0) LibNumberWidget;
+    intelligence_value = new (0) LibNumberWidget;
+    sp_value = new (0) LibNumberWidget;
+    assigned_cp_value = new (0) LibNumberWidget;
+    cp_value = new (0) LibNumberWidget;
     skills_label = new (0) LibTextWidget;
     sp_label = new (0) LibTextWidget;
     cp_label = new (0) LibTextWidget;
@@ -3027,7 +3014,7 @@ s32 StatusCharacterWindow::func_slotf4(u32 associated)
     s32 total = 0;
     level = character->get_level();
     StatusExperienceTable* table = new (0) StatusExperienceTable;
-    s32 remaining_experience = func_004028C0(table, level + 1, character, &total);
+    s32 remaining_experience = lib_experience_needed(table, level + 1, character, &total);
     float next_y = 96.0f + base_y;
     next_level_experience_value->init_numeric_resource_rectangle(142.0f, next_y, 60.0f, 24.0f, remaining_experience, 0, 0);
     lib_container_attach_widget(window_container, next_level_experience_value);
@@ -3109,7 +3096,7 @@ s32 StatusCharacterWindow::func_slotf4(u32 associated)
 
     for (s32 index = 0; index < 4; index++)
     {
-        equipment_values[index] = new (0) LibObject172410;
+        equipment_values[index] = new (0) LibItemCodeWidget;
         empty_equipment_captions[index] = new (0) LibTextWidget;
         status_append_item_widget(reinterpret_cast<StatusWidgetList*>(&item_widgets), equipment_values[index]);
         status_append_text_widget(reinterpret_cast<StatusWidgetList*>(&text_widgets), empty_equipment_captions[index]);
@@ -3236,10 +3223,10 @@ LibListReceiver::~LibListReceiver()
 {
 }
 
-void StatusCharacterWindow::func_slot0c()
+void StatusCharacterWindow::destroy_window()
 {
     container->destroy();
-    FieldMenuWindow::func_slot0c();
+    FieldMenuWindow::destroy_window();
 }
 
 /** @brief Release the owned display lists and window base. */
@@ -3334,14 +3321,14 @@ StatusCharacterWindow::StatusCharacterWindow()
 }
 
 /** @brief Hold the caption until its timer expires, then scroll and wrap it. */
-void StatusHelpWindow::func_slot5c()
+void StatusHelpWindow::update()
 {
     StatusHelpWindow* object = this;
     LibTextWidget* target = object->help_caption;
-    float x = target->unk18.unk00;
-    float y = target->unk18.unk04;
-    float width = target->unk18.unk08;
-    float height = target->unk18.unk0c;
+    float x = target->rect.x;
+    float y = target->rect.y;
+    float width = target->rect.width;
+    float height = target->rect.height;
 
     if (object->scroll_active == 0)
     {
@@ -3371,7 +3358,7 @@ void StatusHelpWindow::func_slot5c()
  * @brief Select character or name-entry help and reset the scroll timer.
  * @param key Requested caption key.
  */
-void StatusHelpWindow::func_slot60(s32 key)
+void StatusHelpWindow::show_help(s32 key)
 {
     StatusHelpWindow* object = this;
 
@@ -3379,7 +3366,7 @@ void StatusHelpWindow::func_slot60(s32 key)
     {
         object->hold_timer = 0;
         object->scroll_active = 0;
-        lib_text_set_resource(object->help_caption, object->func_slot54(), key, 1);
+        lib_text_set_resource(object->help_caption, object->get_resource_slot(), key, 1);
         object->scroll_distance = (s32)lib_text_measure_bounds(object->help_caption)->width + 6;
     }
 }
@@ -3389,10 +3376,10 @@ void StatusHelpWindow::func_slot60(s32 key)
  * @param associated Full resource source word.
  * @return One when the text and both frames are present, otherwise zero.
  */
-s32 StatusHelpWindow::func_slotf4(u32 associated)
+s32 StatusHelpWindow::create_widgets(u32 associated)
 {
     StatusHelpWindow* object = this;
-    object->FieldMenuWindow::func_slot14(associated, 0, 9, 1400, 16.0f, 16.0f, 0.0f);
+    object->FieldMenuWindow::create_placed_container(associated, 0, 9, 1400, 16.0f, 16.0f, 0.0f);
     LibTextWidget* label = new (0) LibTextWidget;
     lib_text_init_resource_rectangle(label, static_cast<s32>(associated), STATUS_TEXT_HEADING, 0, 16.0f, 6.0f, 0.0f, 0.0f);
     lib_container_attach_widget(object->window_container, label);
@@ -3403,8 +3390,8 @@ s32 StatusHelpWindow::func_slotf4(u32 associated)
     lib_container_attach_widget(object->window_container, caption);
     status_append_text_widget(reinterpret_cast<StatusWidgetList*>(&object->texts), caption);
     object->help_caption = new (0) LibTextWidget;
-    LibClass1746A0* frame = new (0) LibClass1746A0;
-    LibClass1746A0* background = new (0) LibClass1746A0;
+    LibScissorWidget* frame = new (0) LibScissorWidget;
+    LibScissorWidget* background = new (0) LibScissorWidget;
 
     if (object->help_caption == 0 || frame == 0 || background == 0)
     {
@@ -3425,7 +3412,7 @@ s32 StatusHelpWindow::func_slotf4(u32 associated)
     lib_scissor_init_reset(background, 1);
     lib_container_attach_widget(object->window_container, background);
     status_append_scissor_widget(reinterpret_cast<StatusWidgetList*>(&object->scissors), background);
-    object->func_slot60(STATUS_TEXT_CHARACTER_HELP);
+    object->show_help(STATUS_TEXT_CHARACTER_HELP);
     return 1;
 }
 
@@ -3439,23 +3426,23 @@ StatusHelpWindow::~StatusHelpWindow()
  * @param associated Full resource source word.
  * @return One after the displays are initialized.
  */
-s32 StatusBackgroundWindow::func_slotf4(u32 associated)
+s32 StatusBackgroundWindow::create_widgets(u32 associated)
 {
     StatusBackgroundWindow* object = this;
-    object->FieldMenuWindow::func_slot14(associated, 0, 9, 1200, 16.0f, 16.0f, 0.0f);
+    object->FieldMenuWindow::create_placed_container(associated, 0, 9, 1200, 16.0f, 16.0f, 0.0f);
     ItemCreationOptionResourceDisplay* first = new (0) ItemCreationOptionResourceDisplay;
     ItemCreationOptionResourceDisplay* second = new (0) ItemCreationOptionResourceDisplay;
     ItemCreationOptionResourceDisplay* third = new (0) ItemCreationOptionResourceDisplay;
-    void* allocation = field_get_aligned_allocation(D_001B643C->slots, 11);
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->slots, 11);
     first->image_buffer = allocation;
     second->image_buffer = allocation;
     third->image_buffer = allocation;
     first->image_slot = 11;
     second->image_slot = 11;
     third->image_slot = 11;
-    initialize_status_resource(first, field_find_resource_record(D_001B643C->slots, 5), 0.0f, 0.0f);
-    initialize_status_resource(second, field_find_resource_record(D_001B643C->slots, 6), 256.0f, 0.0f);
-    initialize_status_resource(third, field_find_resource_record(D_001B643C->slots, 7), 512.0f, 0.0f);
+    initialize_status_resource(first, field_find_resource_record(g_menu_runtime->slots, 5), 0.0f, 0.0f);
+    initialize_status_resource(second, field_find_resource_record(g_menu_runtime->slots, 6), 256.0f, 0.0f);
+    initialize_status_resource(third, field_find_resource_record(g_menu_runtime->slots, 7), 512.0f, 0.0f);
     lib_container_attach_widget(object->window_container, first);
     lib_container_attach_widget(object->window_container, second);
     lib_container_attach_widget(object->window_container, third);
@@ -3468,7 +3455,7 @@ StatusBackgroundWindow::~StatusBackgroundWindow()
 }
 
 /** @brief Release the status resource, queue this receiver, and clear its allocation slots. */
-void StatusResourceState::func_slot5c()
+void StatusResourceState::destroy_menu()
 {
     StatusResourceState* object = this;
 
@@ -3479,7 +3466,7 @@ void StatusResourceState::func_slot5c()
 
     lib_object_detach_owner(object);
     object->release();
-    FieldBufferSlots* slots = D_001B643C->slots;
+    FieldBufferSlots* slots = g_menu_runtime->slots;
 
     for (s32 index = 15; index <= 22; index++)
     {
@@ -3507,16 +3494,16 @@ void StatusResourceState::update()
         break;
     case STATUS_TRANSITION_START:
     {
-        start_screen_transition(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script), 0, 0, 0x80000000, 0, 0, 0, 10.0f, 0.0f, 0.0f);
-        StatusTransitionEffect* effect;
-        (effect = reinterpret_cast<StatusTransitionOwner*>(g_field_context_ref->context->script)->effect)->depth = D_001B6694;
-        effect->mode = 10;
+        start_screen_transition(g_field_context_ref->context->script, 0, 0, 0x80000000, 0, 0, 0, 10.0f, 0.0f, 0.0f);
+        FieldColorTransition* effect;
+        (effect = g_field_context_ref->context->script->effects.transition)->depth = g_screen_overlay_depth;
+        effect->draw_bucket_default = 10;
         object->transition_phase = STATUS_TRANSITION_SWITCH_WINDOW;
         break;
     }
     case STATUS_TRANSITION_SWITCH_WINDOW:
     {
-        if ((u8)is_transition_running(reinterpret_cast<StatusTransitionOwner*>(g_field_context_ref->context->script)->effect) != 0)
+        if ((u8)is_transition_running(g_field_context_ref->context->script->effects.transition) != 0)
         {
             return;
         }
@@ -3526,37 +3513,37 @@ void StatusResourceState::update()
         switch (object->requested_window)
         {
         case STATUS_WINDOW_CHARACTER:
-            static_cast<StatusHelpWindow*>(D_001B643C->callbacks->status_receiver->get_help_window())->func_slot60(STATUS_TEXT_CHARACTER_HELP);
-            D_001B643C->callbacks->status_receiver->set_focus_window(object->character_window);
-            object->character_window->func_slot64();
-            object->character_window->func_slot18(1, 127);
-            object->character_window->func_slot20(1);
+            static_cast<StatusHelpWindow*>(g_menu_runtime->callbacks->status_receiver->get_help_window())->show_help(STATUS_TEXT_CHARACTER_HELP);
+            g_menu_runtime->callbacks->status_receiver->set_focus_window(object->character_window);
+            object->character_window->on_focus_returned();
+            object->character_window->set_lists_visible(1, 127);
+            object->character_window->set_visible(1);
             break;
         case STATUS_WINDOW_NAME:
         {
-            static_cast<StatusHelpWindow*>(D_001B643C->callbacks->status_receiver->get_help_window())->func_slot60(STATUS_TEXT_NAME_HELP);
+            static_cast<StatusHelpWindow*>(g_menu_runtime->callbacks->status_receiver->get_help_window())->show_help(STATUS_TEXT_NAME_HELP);
             StatusNameWindow* window = new (0) StatusNameWindow;
-            window->func_slotf4((void*)object->resource);
-            window->func_slot40(object->character_window);
+            window->create_widgets((void*)object->resource);
+            window->set_parent_window(object->character_window);
             object->FieldMenuController::add_child(window);
-            D_001B643C->callbacks->status_receiver->set_focus_window(window);
+            g_menu_runtime->callbacks->status_receiver->set_focus_window(window);
             break;
         }
         }
 
-        start_screen_transition(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script), 0, 0x80000000, 0, 0, 0, 0, 10.0f, 0.0f, 0.0f);
-        StatusTransitionEffect* effect;
-        (effect = reinterpret_cast<StatusTransitionOwner*>(g_field_context_ref->context->script)->effect)->depth = D_001B6694;
-        effect->mode = 10;
+        start_screen_transition(g_field_context_ref->context->script, 0, 0x80000000, 0, 0, 0, 0, 10.0f, 0.0f, 0.0f);
+        FieldColorTransition* effect;
+        (effect = g_field_context_ref->context->script->effects.transition)->depth = g_screen_overlay_depth;
+        effect->draw_bucket_default = 10;
         object->transition_phase = STATUS_TRANSITION_FINISH;
         g_display->set_output(true, false);
         break;
     }
     case STATUS_TRANSITION_FINISH:
-        if ((u8)is_transition_running(reinterpret_cast<StatusTransitionOwner*>(g_field_context_ref->context->script)->effect) == 0)
+        if ((u8)is_transition_running(g_field_context_ref->context->script->effects.transition) == 0)
         {
             object->transition_phase = STATUS_TRANSITION_IDLE;
-            D_001B643C->callbacks->input_enabled = 1;
+            g_menu_runtime->callbacks->input_enabled = 1;
         }
 
         break;
@@ -3590,14 +3577,14 @@ s32 StatusResourceState::init_windows()
     }
 
     object->focus = object->character_window;
-    background->func_slotf4(object->resource);
+    background->create_widgets(object->resource);
     object->FieldMenuController::add_child(background);
-    background->func_slot40(0);
-    text->func_slotf4(object->resource);
+    background->set_parent_window(0);
+    text->create_widgets(object->resource);
     object->FieldMenuController::add_child(text);
     object->help = text;
-    text->func_slot40(background);
-    object->character_window->func_slotf4(object->resource);
+    text->set_parent_window(background);
+    object->character_window->create_widgets(object->resource);
     object->FieldMenuController::add_child(object->character_window);
     object->setup_complete = 1;
     return 1;
@@ -3641,7 +3628,7 @@ s32 StatusResourceState::on_resource_loaded(void* buffer)
  * @brief Report the receiver state.
  * @return One.
  */
-u8 StatusResourceState::func_00264110()
+u8 StatusResourceState::setup()
 {
     return 1;
 }
@@ -3680,36 +3667,38 @@ StatusNameWindow::~StatusNameWindow()
 {
 }
 
-/** @brief Leave the base window unchanged. */
-void FieldMenuWindow::func_slot68()
+/** @brief Handle up on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_up_repeat()
 {
 }
 
-/** @brief Leave the base window unchanged. */
-void FieldMenuWindow::func_slot6c()
+/** @brief Handle down on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_down_repeat()
 {
 }
 
 /**
- * @brief Report the default window callback result.
- * @return Zero.
+ * @brief Handle a press of the configured confirm button.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldMenuWindow::func_slotb0()
+u8 FieldMenuWindow::on_confirm()
 {
     return 0;
 }
 
 /**
- * @brief Report the default window callback result.
- * @return Zero.
+ * @brief Handle a press of the configured cancel button.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldMenuWindow::func_slotb4()
+u8 FieldMenuWindow::on_cancel()
 {
     return 0;
 }
 
-/** @brief Leave the base window unchanged. */
-void FieldMenuWindow::func_slot5c()
+/** @brief Run the window's per-frame work; the base window does nothing. */
+void FieldMenuWindow::update()
 {
 }
 
@@ -3762,7 +3751,7 @@ void StatusResourceState::set_help_window(void* value)
  * @brief Set the receiver byte.
  * @param value Signed byte to store.
  */
-void StatusResourceState::func_00263CA0(s8 value)
+void StatusResourceState::set_menu_argument(s8 value)
 {
     menu_argument = value;
 }
@@ -3771,7 +3760,7 @@ void StatusResourceState::func_00263CA0(s8 value)
  * @brief Get the receiver byte.
  * @return Stored signed byte.
  */
-s8 StatusResourceState::func_00263CB0()
+s8 StatusResourceState::get_menu_argument()
 {
     return menu_argument;
 }
@@ -3780,7 +3769,7 @@ s8 StatusResourceState::func_00263CB0()
  * @brief Report the default command result.
  * @return Zero.
  */
-s32 StatusResourceState::func_slot60()
+s32 StatusResourceState::get_card_task()
 {
     return 0;
 }
@@ -3789,28 +3778,28 @@ s32 StatusResourceState::func_slot60()
  * @brief Report the default command result.
  * @return Zero.
  */
-s32 StatusResourceState::func_slot64()
+s32 StatusResourceState::get_save_data()
 {
     return 0;
 }
 
 /** @brief Leave the resource state unchanged. */
-void StatusResourceState::func_slot68()
+void StatusResourceState::unused_slot_68()
 {
 }
 
 /** @brief Default receiver callback with no action. */
-void StatusResourceState::func_slot70()
+void StatusResourceState::unused_slot_70()
 {
 }
 
 /** @brief Default receiver callback with no action. */
-void StatusResourceState::func_slot74()
+void StatusResourceState::unused_slot_74()
 {
 }
 
 /** @brief Default receiver callback with no action. */
-void StatusResourceState::func_slot78()
+void StatusResourceState::unused_slot_78()
 {
 }
 
@@ -3818,7 +3807,7 @@ void StatusResourceState::func_slot78()
  * @brief Default receiver callback returning zero.
  * @return Zero.
  */
-s32 StatusResourceState::func_slot7c()
+s32 StatusResourceState::unused_slot_7c()
 {
     return 0;
 }
@@ -3827,7 +3816,7 @@ s32 StatusResourceState::func_slot7c()
  * @brief Default receiver callback returning zero.
  * @return Zero.
  */
-s32 StatusResourceState::func_slot80()
+s32 StatusResourceState::unused_slot_80()
 {
     return 0;
 }
@@ -3836,7 +3825,7 @@ s32 StatusResourceState::func_slot80()
  * @brief Default receiver callback returning zero.
  * @return Zero.
  */
-s32 StatusResourceState::func_slot84()
+s32 StatusResourceState::unused_slot_84()
 {
     return 0;
 }

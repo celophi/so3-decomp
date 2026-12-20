@@ -364,7 +364,7 @@ typedef struct LibCharacterEquipment
      * @param mode Nonzero to skip the battle skill slot check.
      * @return 1 or -1 by the sign of the mastery, or zero when the entry is unavailable.
      */
-    s32 func_00408EA0(s32 code, s32 index, s32* kind, s32* value, s32* result_index, s32* remainder, s32 mode);
+    s32 get_skill_mastery(s32 code, s32 index, s32* kind, s32* value, s32* result_index, s32* remainder, s32 mode);
 
     /**
      * @brief Point the fifth tactical skill state at one of the anti-attack auras the mask allows.
@@ -564,7 +564,7 @@ typedef struct LibGameState
      * @param item_type One-based item type ID.
      * @return func_0040C9F0's result, or zero when the item type has no unequipped allocation.
      */
-    s32 func_0040C8F0(u16 item_type);
+    s32 remove_unequipped_item(u16 item_type);
 
     /**
      * @brief Allocate a new item of a type, link it into its item type's list and update the counts.
@@ -575,13 +575,13 @@ typedef struct LibGameState
      * @param new_item Mark the item as new in inventory lists.
      * @return One-based allocation ID, or zero for an invalid item type, a full pool or twenty items of the type.
      */
-    s16 func_0040CC70(u16 item_type, u8 modification_number, u8 creator_id, const u16* factors, bool new_item);
+    s16 create_item(u16 item_type, u8 modification_number, u8 creator_id, const u16* factors, bool new_item);
 
     /**
      * @brief Recount an item type's inventory, equipped and battle-usable items and update its flags.
      * @param item_type One-based item type ID.
      */
-    void func_0040D050(u16 item_type);
+    void recount_item_type(u16 item_type);
 
     LibAllocationEquipmentView allocations[LIB_ALLOCATION_COUNT];
     LibInventoryAllocationLinks links[LIB_ALLOCATION_COUNT];
@@ -663,7 +663,7 @@ s32 func_00408E20(u8* data, s32 seed);
  * @param remainder Optional destination for the remaining value.
  * @return Signed lookup result, or zero when the entry is unavailable.
  */
-s32 func_00408850(void* detail, s32 code, s32 index, s32* kind, s32* value, s32* result_index, s32* remainder);
+s32 lib_resolve_detail_entry(void* detail, s32 code, s32 index, s32* kind, s32* value, s32* result_index, s32* remainder);
 
 /**
  * @brief Store one of three value pairs.
@@ -674,7 +674,7 @@ s32 func_00408850(void* detail, s32 code, s32 index, s32* kind, s32* value, s32*
  */
 void func_003F9860(void* object, s32 index, s32 first, s32 second);
 
-    void func_004076D0(LibCharacterRecord* record, LibCharacterEquipment* equipment, s32 id);
+    void lib_init_character(LibCharacterRecord* record, LibCharacterEquipment* equipment, s32 id);
 
 extern LibCodeList* D_001B64CC;
 
@@ -687,7 +687,10 @@ extern LibCodeTable* D_001B64D0;
  * @param code Symbology code.
  * @param level Level before learning; the new level is one more, at least one.
  */
-void func_0040A5C0(struct LibCharacterEquipment* equipment, s32 id, s32 code, s32 level);
+void lib_learn_symbology(struct LibCharacterEquipment* equipment, s32 id, s32 code, s32 level);
+
+/** @brief Set each party member's aura bits from story flags 0x1C6 through 0x1CB. */
+void lib_update_party_auras();
 
 /**
  * @brief Learn a symbology the character has no mastery of yet.
@@ -697,7 +700,7 @@ void func_0040A5C0(struct LibCharacterEquipment* equipment, s32 id, s32 code, s3
  * @param level Level before learning; the new level is one more, at least one.
  * @return func_00409DA0's result, or -1 when the symbology already has mastery.
  */
-s32 func_0040A370(struct LibCharacterEquipment* equipment, s32 id, s32 code, s32 level);
+s32 lib_learn_new_symbology(struct LibCharacterEquipment* equipment, s32 id, s32 code, s32 level);
 
 /** Resident category catalog. */
 extern ItemCreationCategoryDefinition* D_001B64F0;
@@ -708,7 +711,7 @@ extern ItemCreationCategoryDefinition* D_001B64F0;
  * @param index Packed value index from zero through seven.
  * @return The packed value, or zero for an invalid checksum or index.
  */
-u16 func_0040D930(const ItemCreationAllocationRecord* record, u32 index);
+u16 lib_allocation_factor(const ItemCreationAllocationRecord* record, u32 index);
 
 /**
  * @brief Calculate eight comparison values for a protected entry and detail.

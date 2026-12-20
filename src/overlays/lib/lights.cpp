@@ -37,7 +37,7 @@
 #include "main/resource_queue.h"
 
 /** @brief Leave the element uninitialized. */
-inline LibClass173490Entry::LibClass173490Entry()
+inline LibVectorEntry::LibVectorEntry()
 {
 }
 
@@ -130,7 +130,7 @@ void LibClass173630::func_slot84(const LibMatrix44Value* matrix, const LibMatrix
  * @param normal Unused.
  * @return Light vector at unk220.
  */
-const LibVector4* LibClass173750::func_slot88(const LibVector4* point, const LibVector4* normal)
+const LibVector4* LibPointLight::func_slot88(const LibVector4* point, const LibVector4* normal)
 {
     vu0_light_load_point(point, &view_position, &unk230);
     vu0_light_point_vector(&unk220);
@@ -142,7 +142,7 @@ const LibVector4* LibClass173750::func_slot88(const LibVector4* point, const Lib
  * @param matrix View matrix.
  * @param rotation Unused.
  */
-void LibClass173750::func_slot84(const LibMatrix44Value* matrix, const LibMatrix44Value* rotation)
+void LibPointLight::func_slot84(const LibMatrix44Value* matrix, const LibMatrix44Value* rotation)
 {
     LibVector4 position;
 
@@ -165,7 +165,7 @@ void LibClass173750::func_slot84(const LibMatrix44Value* matrix, const LibMatrix
  * @param normal Normal at the point.
  * @return Light vector at unk220.
  */
-const LibVector4* LibClass1737E0::func_slot88(const LibVector4* point, const LibVector4* normal)
+const LibVector4* LibNormalScalingLight::func_slot88(const LibVector4* point, const LibVector4* normal)
 {
     vu0_light_load_normal(normal, &unk230);
     vu0_light_scale_normal(&unk220);
@@ -189,7 +189,7 @@ LibVector4* LibClass173630::func_00434330()
  * @param matrix Unused.
  * @param rotation View matrix with its rows normalised.
  */
-void LibClass173870::func_slot84(const LibMatrix44Value* matrix, const LibMatrix44Value* rotation)
+void LibRandomDirectionLight::func_slot84(const LibMatrix44Value* matrix, const LibMatrix44Value* rotation)
 {
     LibVector4 direction;
 
@@ -214,7 +214,7 @@ void LibClass173870::func_slot84(const LibMatrix44Value* matrix, const LibMatrix
  * @param matrix Unused.
  * @param rotation View matrix with its rows normalised.
  */
-void LibClass173900::func_slot84(const LibMatrix44Value* matrix, const LibMatrix44Value* rotation)
+void LibDirectionalLight::func_slot84(const LibMatrix44Value* matrix, const LibMatrix44Value* rotation)
 {
     LibVector4 direction;
 
@@ -242,7 +242,7 @@ void LibLightPointerList::sum_lights(const LibVector4* point, const LibVector4* 
 
     for (s32 i = 0; i < count; i++)
     {
-        LibClass1736C0* light = lights[i];
+        LibSceneLight* light = lights[i];
 
         if (light->kind)
         {
@@ -291,7 +291,7 @@ void LibLightPointerList::transform_into(LibTransform* source)
 
     for (s32 i = 0; i < count; i++)
     {
-        LibClass1736C0* light = lights[i];
+        LibSceneLight* light = lights[i];
         light->func_slot84(inverse, &normalized);
 
         if (!light->kind)

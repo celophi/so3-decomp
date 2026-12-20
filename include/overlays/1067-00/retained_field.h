@@ -2,15 +2,17 @@
 #define SO3_OVERLAYS_1067_00_RETAINED_FIELD_H
 
 #include "types.h"
+#include "overlays/1067-00/field_archive.h"
 #include "overlays/1067-00/field_context.h"
 #include "overlays/1067-00/grid_effect.h"
 
+class FieldCamera;
 class FieldEventShapeList;
+class FieldItemPanel;
 class FieldSavedState;
 class FieldMapShapeChannel;
 struct FieldVec4A;
 struct LibUpdateList;
-struct ResidentContextItemPanel;
 struct ResidentHeap;
 
 /**
@@ -20,26 +22,11 @@ struct ResidentHeap;
  */
 void move_shape_entries(struct FieldMapShapeChannel* object, struct LibUpdateList* destination);
 
-/** Registered field object list. */
-class FieldArchiveList : public FieldListObject, public LibUpdateList
+/** Script variables that code outside the script reads by index. */
+enum FieldScriptVariable
 {
-public:
-    FieldArchiveList()
-    {
-    }
-
-    virtual ~FieldArchiveList();
-
-    /**
-     * @brief Report this object's default list kind.
-     * @return The class's default list kind.
-     */
-    virtual s32 get_default_list_kind();
-
-    virtual void release();
-
-    /** @brief Update inherited nodes when the field context permits it. */
-    virtual void update();
+    SCRIPT_VAR_SELECTED_SLOT = 0,
+    SCRIPT_VAR_GRID_EFFECT = 9
 };
 
 /** A word on the script stack, accessed as an integer or a float. */
@@ -140,24 +127,24 @@ public:
     u32 variables[32];
     float unk4a8[4];
     float unk4b8[4];
-    u8 event_mode : 1;
+    u8 event_active : 1;
     u8 party_saved : 1;
     u8 unk4c8_2_7 : 6;
 };
 
-/** Four words of the field's receiver (field context offset 0x44) kept across a battle. */
-struct FieldSavedReceiverState
+/** The menu camera's open and close packets, kept across a battle. */
+struct FieldSavedMenuPackets
 {
-    FieldSavedReceiverState()
+    FieldSavedMenuPackets()
     {
-        unk00 = 0;
-        unk08 = 0;
+        open_packet_offset = 0;
+        close_packet_offset = 0;
     }
 
-    u32 unk00;
-    u32 unk04;
-    u32 unk08;
-    u32 unk0c;
+    u32 open_packet_offset;
+    u32 open_packet;
+    u32 close_packet_offset;
+    u32 close_packet;
 };
 
 /** Saved copy of one of the player's markers. */
@@ -193,7 +180,7 @@ public:
 
     u32 unk00;
     FieldScriptContext script;
-    FieldSavedReceiverState receiver;
+    FieldSavedMenuPackets menu_packets;
     FieldUpdateList list0;
     FieldUpdateList list1;
     FieldUpdateList list2;
@@ -202,38 +189,38 @@ public:
     FieldUpdateList list5;
     FieldVec4A player_color_modulation;
     FieldVec4A return_position;
-    FieldVec4A unk7d0;
-    FieldVec4A unk7e0;
+    FieldVec4A camera_position;
+    FieldVec4A focus_position;
     FieldVec4A player_position;
-    FieldVec4A unk800;
-    FieldVec4A unk810;
+    FieldVec4A camera_offset;
+    FieldVec4A focus_offset;
     FieldVec4A return_rotation;
     u8 player_shape_contacts[0x40];
     float return_camera_heading;
     s32 resource_index;
-    void* context14;
-    FieldObjectManager* context04;
-    ResidentHeap* context6c;
-    FieldLoaderManager* context34;
-    FieldEventShapeList* context3c;
-    FieldControllerList* context4c;
-    FieldEffectList* context54;
-    void* context58;
+    FieldCamera* camera;
+    FieldObjectManager* object_manager;
+    ResidentHeap* field_heap;
+    FieldLoaderManager* loader_manager;
+    FieldEventShapeList* event_shapes;
+    FieldControllerList* controllers;
+    FieldEffectList* effects;
+    FieldSoundList* sounds;
     FieldObjectSlotOwner* object_slots;
-    ResidentContextItemPanel* context64;
+    FieldItemPanel* item_panel;
     FieldSavedMarker* saved_markers;
-    void* context24;
-    FieldOccluderList* context68;
-    void* context28;
-    void* transition_callback;
-    ResidentHeap* context74;
-    u32 unk8b8;
-    s32 unk8bc;
+    ResidentSoundBankSet* sound_banks;
+    FieldOccluderList* occluders;
+    FieldStatusPanel* status_panel;
+    FieldCallback* transition_callback;
+    ResidentHeap* battle_heap;
+    u32 battle_heap_block;
+    s32 screen_step;
     s32 map_caption_key;
     s32 player_map_flags;
-    u32 unk8c8;
-    s32 unk8cc;
-    s32 unk8d0;
+    u32 battle_flags;
+    s32 battle_options;
+    s32 enemy_battle_flag;
     s16 battle_music;
     s16 battle_area;
     char camera_name[0x11];
@@ -243,7 +230,7 @@ public:
     u8 unk8ec;
     u8 fixed_frame_step : 1;
     u8 unk8ed_1 : 1;
-    u8 unk8ed_2 : 1;
+    u8 near_save_point : 1;
     u8 battle_starting : 1;
     u8 menu_open : 1;
     u8 action_prompt_disabled : 1;
@@ -251,8 +238,8 @@ public:
     u8 unk8ed_7 : 1;
     u8 action_prompt_active : 1;
     u8 shape_heights : 1;
-    u8 unk8ee_2 : 1;
-    u8 unk8ee_3 : 1;
+    u8 blur_enabled : 1;
+    u8 glow_enabled : 1;
     u8 unk8ee_4_7 : 4;
     u8 unk8ef;
 

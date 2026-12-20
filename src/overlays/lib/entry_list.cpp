@@ -30,15 +30,15 @@
 #define LIB_PAYLOAD_BUFFER_EXTRA 0x80
 
 /** Heap payload buffers come from when set; otherwise they're malloc'd. */
-extern void* D_001B65A8;
+extern void* g_payload_heap;
 
-extern u8 D_001B65A0;
+extern u8 g_single_payload_lists;
 
 /**
  * @brief Return the entry's type code.
  * @return Zero for the base entry.
  */
-s32 LibClass1779F0::func_slot14()
+s32 LibModelEntry::func_slot14()
 {
     return 0;
 }
@@ -48,16 +48,16 @@ s32 LibClass1779F0::func_slot14()
  * @param model Model whose children list to join.
  * @param links Display list passed on to the list's binding.
  */
-void LibClass1779F0::attach(LibModel* model, LibUpdateList* links)
+void LibModelEntry::attach(LibModel* model, LibUpdateList* links)
 {
-    LibClass177A20* children = &model->children;
+    LibModelEntryList* children = &model->children;
     list = children;
     children->func_004AB360(model, links);
     children->append(this);
 }
 
 /** @brief Leave the list, then free the data unless it's borrowed. */
-LibClass1779F0::~LibClass1779F0()
+LibModelEntry::~LibModelEntry()
 {
     if (list != 0)
     {
@@ -73,7 +73,7 @@ LibClass1779F0::~LibClass1779F0()
 }
 
 /** @brief Start unattached, with no data. */
-LibClass1779F0::LibClass1779F0()
+LibModelEntry::LibModelEntry()
 {
     data_is_borrowed = 0;
     data = 0;
@@ -81,14 +81,14 @@ LibClass1779F0::LibClass1779F0()
     listed = 1;
     unk18 = 1;
     unk19 = 0;
-    unk0f = 0;
+    kind = 0;
 }
 
 /**
  * @brief Report the list kind used when registration requests the default.
  * @return Eleven.
  */
-s32 LibClass177A20::get_default_list_kind()
+s32 LibModelEntryList::get_default_list_kind()
 {
     return 11;
 }
@@ -102,13 +102,13 @@ s32 LibClass177A20::get_default_list_kind()
  * @brief Test whether any entry in the list has type flag 0x40.
  * @return 1 when one has.
  */
-s32 LibClass177A20::has_flag40_entry()
+s32 LibModelEntryList::has_flag40_entry()
 {
     LibListSentinel* node = sentinel.next;
 
     while (&sentinel != node)
     {
-        if (static_cast<LibClass1779F0*>(node)->func_slot14() & 0x40)
+        if (static_cast<LibModelEntry*>(node)->func_slot14() & 0x40)
         {
             return 1;
         }
@@ -125,9 +125,9 @@ s32 LibClass177A20::has_flag40_entry()
  * @param set Packet set to select; only set zero when the list has a single payload.
  * @return The previously selected set, or -1 when the set isn't available.
  */
-s32 LibClass177A20::select_payload_set(s32 set)
+s32 LibModelEntryList::select_payload_set(s32 set)
 {
-    if (set && unk8d_0)
+    if (set && single_payload)
     {
         return -1;
     }
@@ -147,13 +147,13 @@ s32 LibClass177A20::select_payload_set(s32 set)
  * @brief Test whether any entry in the list is listed.
  * @return Nonzero when one is.
  */
-u8 LibClass177A20::has_listed_entry()
+u8 LibModelEntryList::has_listed_entry()
 {
     LibListSentinel* node = sentinel.next;
 
     while (&sentinel != node)
     {
-        if (static_cast<LibClass1779F0*>(node)->listed)
+        if (static_cast<LibModelEntry*>(node)->listed)
         {
             return 1;
         }
@@ -170,9 +170,9 @@ u8 LibClass177A20::has_listed_entry()
  * @param model Model to give the payload to.
  * @return Nonzero on success.
  */
-s32 LibClass177A20::apply_payload(LibModel* model)
+s32 LibModelEntryList::apply_payload(LibModel* model)
 {
-    if (unk8d_0)
+    if (single_payload)
     {
         if (payload_buffers[0] == 0)
         {
@@ -198,7 +198,7 @@ s32 LibClass177A20::apply_payload(LibModel* model)
 }
 
 /** @brief Queue the list for deferred destruction. */
-void LibClass177A20::destroy()
+void LibModelEntryList::destroy()
 {
     resident_enqueue_object(g_resident_release_queues, static_cast<LibListObject*>(this));
 }
@@ -207,7 +207,7 @@ void LibClass177A20::destroy()
  * @brief Complete the queued DMA transfer; the list does nothing.
  * @param channel DMA channel number.
  */
-void LibClass177A20::complete_dma(u32 channel)
+void LibModelEntryList::complete_dma(u32 channel)
 {
 }
 
@@ -215,7 +215,7 @@ void LibClass177A20::complete_dma(u32 channel)
  * @brief Start the queued DMA transfer; the list does nothing.
  * @param channel DMA channel number.
  */
-void LibClass177A20::submit_dma(u32 channel)
+void LibModelEntryList::submit_dma(u32 channel)
 {
 }
 
@@ -244,7 +244,7 @@ void LibClass177A80::func_slot10(LibEntryOutput* output, s32 index)
     u8* bones;
     LibVector4* vectors;
     u32* weights;
-    LibClass173490Entry* values;
+    LibVectorEntry* values;
     s32 count;
 
     record = static_cast<LibSkinRecord*>(output->records[index]);
@@ -410,11 +410,11 @@ void LibClass1789C0::func_slot10(LibEntryOutput* output, s32 index)
     LibMorphRecordEntry* entry = record->entries;
     LibVector4* vectors = output->vectors;
     ee_prefetch(entry);
-    LibClass173490Entry* values = output->values;
+    LibVectorEntry* values = output->values;
     vu0_morph_load_weights(&clamped_weight);
     s32 vertex = entry->vertex;
     LibVector4* vector = &vectors[vertex];
-    LibClass173490Entry* value = &values[vertex];
+    LibVectorEntry* value = &values[vertex];
     vu0_morph_load(vector, value, entry);
     vu0_morph_start_after_load();
     s32 count = ((LibMorphRecord*)cursor)->count;
@@ -431,9 +431,9 @@ void LibClass1789C0::func_slot10(LibEntryOutput* output, s32 index)
     entry++;
     vertex = entry->vertex;
     LibVector4* next_vector = &vectors[vertex];
-    LibClass173490Entry* next_value = &values[vertex];
+    LibVectorEntry* next_value = &values[vertex];
     LibVector4* last_vector;
-    LibClass173490Entry* last_value;
+    LibVectorEntry* last_value;
     s32 i = 1;
     vu0_morph_load(next_vector, next_value, entry);
     i++;
@@ -483,7 +483,7 @@ extern LibFrameParityView* D_001B664C;
  * @param child Child list.
  * @return True when it does.
  */
-static inline bool lib_payload_child_active(LibClass1779F0* child)
+static inline bool lib_payload_child_active(LibModelEntry* child)
 {
     return child->listed && child->unk18;
 }
@@ -493,22 +493,22 @@ static inline bool lib_payload_child_active(LibClass1779F0* child)
  * @param list List to allocate for.
  * @param set Packet set; set one is skipped when the list has a single payload.
  */
-static inline void lib_payload_list_allocate(LibClass177A20* list, s32 set)
+static inline void lib_payload_list_allocate(LibModelEntryList* list, s32 set)
 {
-    // TODO: LibClass177A20::update inlines allocate_payload, which is defined after it; this is the same body.
-    if (list->unk8d_0 && set == 1)
+    // TODO: LibModelEntryList::update inlines allocate_payload, which is defined after it; this is the same body.
+    if (list->single_payload && set == 1)
     {
         return;
     }
 
-    if (D_001B65A8 != 0)
+    if (g_payload_heap != 0)
     {
         if (list->payload_buffers[set] != 0)
         {
             resident_heap_release(list->payload_buffers[set]);
         }
 
-        list->payload_buffers[set] = resident_heap_allocate(D_001B65A8, list->model->payload_size() + LIB_PAYLOAD_BUFFER_EXTRA);
+        list->payload_buffers[set] = resident_heap_allocate(g_payload_heap, list->model->payload_size() + LIB_PAYLOAD_BUFFER_EXTRA);
     }
     else
     {
@@ -594,12 +594,12 @@ static inline void lib_payload_list_finish(void)
  *        touch, rebuild the payload's DMA chain when those changed, then send the chain batch by batch through the
  *        scratchpad ring (channel 9 in, channel 8 out) while the entries fill each batch.
  */
-void LibClass177A20::update()
+void LibModelEntryList::update()
 {
     // TODO: plain locals stay in registers; the target keeps the next record's address and tag in memory.
     volatile u32 address;
     volatile u32 tag;
-    LibClass1779F0* entries[16];
+    LibModelEntry* entries[16];
     LibClass177A80* skin = reinterpret_cast<LibClass177A80*>(model->unk638);
 
     if (skin != 0 && !lib_payload_child_active(skin))
@@ -647,8 +647,8 @@ void LibClass177A20::update()
 
     while (!at_list_end(&sentinel, node))
     {
-        entries[count] = static_cast<LibClass1779F0*>(node);
-        LibClass1779F0* entry = static_cast<LibClass1779F0*>(node);
+        entries[count] = static_cast<LibModelEntry*>(node);
+        LibModelEntry* entry = static_cast<LibModelEntry*>(node);
         node = node->next;
 
         if (!lib_payload_child_active(entry))
@@ -693,12 +693,12 @@ void LibClass177A20::update()
 
     func_004D9AB0(D_001B65FC, 1);
 
-    if (unk8d_0)
+    if (single_payload)
     {
         // TODO: the target re-reads the flag through a kept pointer on every pass.
-        volatile u8* pending = &model->unk63;
+        volatile u8* pending = &model->packet_built;
 
-        while (*pending && !model->unk62)
+        while (*pending && !model->packet_done)
         {
         }
     }
@@ -813,7 +813,7 @@ void LibClass177A20::update()
 
             for (s32 i = 0; i < count; i++)
             {
-                LibClass1779F0* entry = entries[i];
+                LibModelEntry* entry = entries[i];
                 u8 all = entry->unk19;
 
                 for (s32 j = 0; j < records; j++)
@@ -859,7 +859,7 @@ void LibClass177A20::update()
 
     func_004D9AB0(D_001B65FC, 0);
 
-    if (!unk8d_0)
+    if (!single_payload)
     {
         payload_set ^= 1;
     }
@@ -921,7 +921,7 @@ struct LibPayloadReference
  *        stream and the children's streams, split into batches that fit the scratchpad ring.
  * @param count Child slots per part.
  */
-void LibClass177A20::func_004AA420(s32 count)
+void LibModelEntryList::func_004AA420(s32 count)
 {
     u32 length;
     void* records[16];
@@ -942,7 +942,7 @@ void LibClass177A20::func_004AA420(s32 count)
         unk8c &= ~2;
     }
 
-    if (unk8d_0)
+    if (single_payload)
     {
         unk8c = 0;
     }
@@ -1019,10 +1019,10 @@ void LibClass177A20::func_004AA420(s32 count)
 
             if (flags & 0x20)
             {
-                LibClass1779F0* child = static_cast<LibClass1779F0*>(sentinel.next);
+                LibModelEntry* child = static_cast<LibModelEntry*>(sentinel.next);
                 s32 k = 0;
 
-                for (; !at_list_end(&sentinel, child); child = static_cast<LibClass1779F0*>(child->next))
+                for (; !at_list_end(&sentinel, child); child = static_cast<LibModelEntry*>(child->next))
                 {
                     if (lib_payload_child_active(child))
                     {
@@ -1238,7 +1238,7 @@ void LibClass177A20::func_004AA420(s32 count)
  *        into it through the uncached segment, then hand it to the model.
  * @param set Packet set.
  */
-void LibClass177A20::func_004AAFF0(s32 set)
+void LibModelEntryList::func_004AAFF0(s32 set)
 {
     payloads[set] = reinterpret_cast<void*>((reinterpret_cast<u32>(payload_buffers[set]) + 127) & ~127);
     const unsigned __int128* source = reinterpret_cast<const unsigned __int128*>(
@@ -1276,21 +1276,21 @@ void LibClass177A20::func_004AAFF0(s32 set)
  * @brief Allocate a packet set's payload buffer for the model's payload, then build the payload in it.
  * @param set Packet set; set one is skipped when the list has a single payload.
  */
-void LibClass177A20::allocate_payload(s32 set)
+void LibModelEntryList::allocate_payload(s32 set)
 {
-    if (unk8d_0 && set == 1)
+    if (single_payload && set == 1)
     {
         return;
     }
 
-    if (D_001B65A8 != 0)
+    if (g_payload_heap != 0)
     {
         if (payload_buffers[set] != 0)
         {
             resident_heap_release(payload_buffers[set]);
         }
 
-        payload_buffers[set] = resident_heap_allocate(D_001B65A8, model->payload_size() + LIB_PAYLOAD_BUFFER_EXTRA);
+        payload_buffers[set] = resident_heap_allocate(g_payload_heap, model->payload_size() + LIB_PAYLOAD_BUFFER_EXTRA);
     }
     else
     {
@@ -1306,7 +1306,7 @@ void LibClass177A20::allocate_payload(s32 set)
 }
 
 /** @brief Once the list is empty, detach it, clear the model's payload and free the payload buffers. */
-void LibClass177A20::release_model()
+void LibModelEntryList::release_model()
 {
     if (model != 0 && node_count == 0)
     {
@@ -1332,7 +1332,7 @@ void LibClass177A20::release_model()
  * @param model Model to attach.
  * @param links List to add the list to.
  */
-void LibClass177A20::func_004AB360(LibModel* model, LibUpdateList* links)
+void LibModelEntryList::func_004AB360(LibModel* model, LibUpdateList* links)
 {
     if (this->model)
     {
@@ -1376,15 +1376,15 @@ void LibClass177A20::func_004AB360(LibModel* model, LibUpdateList* links)
     delete unk6c;
     delete unk70;
 
-    if (D_001B65A8)
+    if (g_payload_heap)
     {
         u32 size = (count * 0x10 + 0x10 + count * 2) * 0x10;
-        unk5c = resident_heap_allocate(D_001B65A8, size);
-        unk60 = resident_heap_allocate(D_001B65A8, size);
+        unk5c = resident_heap_allocate(g_payload_heap, size);
+        unk60 = resident_heap_allocate(g_payload_heap, size);
         size = (count + 2) * 0x10;
-        unk68 = resident_heap_allocate(D_001B65A8, size);
-        unk6c = resident_heap_allocate(D_001B65A8, size);
-        unk70 = resident_heap_allocate(D_001B65A8, (count + 1) * 0x58);
+        unk68 = resident_heap_allocate(g_payload_heap, size);
+        unk6c = resident_heap_allocate(g_payload_heap, size);
+        unk70 = resident_heap_allocate(g_payload_heap, (count + 1) * 0x58);
     }
     else
     {
@@ -1416,7 +1416,7 @@ void LibClass177A20::func_004AB360(LibModel* model, LibUpdateList* links)
 }
 
 /** @brief Release the model and the payload buffers, then destroy the list. */
-LibClass177A20::~LibClass177A20()
+LibModelEntryList::~LibModelEntryList()
 {
     if (model != 0)
     {
@@ -1440,7 +1440,7 @@ LibClass177A20::~LibClass177A20()
 }
 
 /** @brief Initialize the list. */
-LibClass177A20::LibClass177A20()
+LibModelEntryList::LibModelEntryList()
 {
     model = 0;
     payload_buffers[0] = 0;
@@ -1454,7 +1454,7 @@ LibClass177A20::LibClass177A20()
     unk84 = 0;
     unk8d_1 = 1;
     unk8c = 0;
-    unk8d_0 = D_001B65A0;
+    single_payload = g_single_payload_lists;
     unk89 = 0;
     payload_set = 0;
     unk88 = 0;

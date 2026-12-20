@@ -4,6 +4,8 @@
 #include "types.h"
 #include "overlays/1067-00/packet_drawer.h"
 
+struct LibCharacterRecord;
+
 /** Pair of words that starts at zero. */
 struct FieldScissorWordPair
 {
@@ -87,7 +89,7 @@ public:
     FieldScissorFloatPair origin;
     float row_spacing;
     u16 character_id;
-    s32 party_records;
+    LibCharacterRecord* party_records;
     u8 scissor_enabled;
     s32 scissor_x;
     s32 scissor_y;
@@ -96,7 +98,7 @@ public:
 };
 
 /** Callback transform that draws through a FieldStatusGaugeBuilder packet drawer at 0xC0. */
-class FieldStatusGauges : public FieldClass1599E0, public FieldStatusGaugeBuilder
+class FieldStatusGauges : public FieldPacketDrawerTransform, public FieldStatusGaugeBuilder
 {
 public:
     FieldStatusGauges();
@@ -108,7 +110,7 @@ public:
 
     virtual void render();
 
-    virtual void func_0044B100(bool first, bool second, bool third);
+    virtual void update_and_draw(bool first, bool second, bool third);
 
     /**
      * @brief Finish the transform's packet.

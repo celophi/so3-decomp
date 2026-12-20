@@ -17,41 +17,38 @@ FieldFootstepDustParticles::~FieldFootstepDustParticles()
 {
 }
 
-s32 FieldFootstepDustParticlesView::feature_mask() const
+/**
+ * @brief Report the cell features the emitters may fill in.
+ * @return The mask 3.
+ */
+s32 FieldFootstepDustParticleBatch::feature_mask() const
 {
     return 3;
 }
 
-void FieldFootstepDustParticlesView::reset_cursor()
+/** @brief Restart the batch at the first row. */
+void FieldFootstepDustParticleBatch::reset_cursor()
 {
     cursor = 0;
 }
 
-float FieldFootstepDustParticlesView::bounds_padding() const
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 2500.
+ */
+float FieldFootstepDustParticleBatch::bounds_padding() const
 {
     return FIELD_PARTICLE_BOUNDS_PADDING;
 }
 
-u8 FieldFootstepDustParticlesView::cells_changed() const
+/**
+ * @brief Report whether the cells changed since the last pass.
+ * @return Always one.
+ */
+u8 FieldFootstepDustParticleBatch::cells_changed() const
 {
     return 1;
 }
-
-/** The fields FieldFootstepDustParticles's pass reads from each 0x90-byte FieldFootstepDustParticle cell. */
-struct FieldFootstepDustCell
-{
-    u8 unk00[0x10];
-    FieldVec4B position;
-    FieldVec4A colour;
-    u8 unk30[0x30];
-    float size;
-    float alpha;
-    float alpha_limit;
-    u8 unk6c[4];
-    FieldVec4B velocity;
-    u8 fading : 1;
-    u8 unk80_1_7 : 7;
-};
 
 /**
  * @brief Copy the live cells into the output, grow the vf26/vf27 bounds, fade each cell in to its limit and then out
@@ -60,7 +57,7 @@ struct FieldFootstepDustCell
  * @param output FieldParticleOutput records.
  * @return Entries used.
  */
-s32 FieldFootstepDustParticles::func_slot18(s32 capacity, void* output)
+s32 FieldFootstepDustParticles::fill_batch(s32 capacity, void* output)
 {
     FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
     s32 processed = 0;
@@ -73,9 +70,9 @@ s32 FieldFootstepDustParticles::func_slot18(s32 capacity, void* output)
             continue;
         }
 
-        FieldFootstepDustCell* cell = reinterpret_cast<FieldFootstepDustCell*>(cells + cursor * sizeof(FieldFootstepDustCell));
+        FieldFootstepDustParticle* cell = reinterpret_cast<FieldFootstepDustParticle*>(cells + cursor * sizeof(FieldFootstepDustParticle));
         record->position.set(cell->position);
-        record->colour.set(cell->colour);
+        record->colour.set(cell->color);
         record->size.x = 0.0f;
         record->size.y = record->size.z = cell->size;
         record->size.w = 0.0f;
@@ -108,7 +105,8 @@ s32 FieldFootstepDustParticles::func_slot18(s32 capacity, void* output)
 
         cell->alpha = alpha;
         record->colour.w = alpha;
-        cell->position += cell->velocity * g_frame_seconds;
+        // TODO: The game adds through FieldVec4B's operator, so I think the cell's position really is a FieldVec4B.
+        reinterpret_cast<FieldVec4B&>(cell->position) += cell->velocity * g_frame_seconds;
         float size = cell->size;
         size += 0.1f * g_frame_seconds;
         cell->size = size;
@@ -120,7 +118,8 @@ s32 FieldFootstepDustParticles::func_slot18(s32 capacity, void* output)
     return processed;
 }
 
-void FieldFootstepDustParticlesView::skip_second_stream()
+/** @brief Do nothing in place of writing the batch's second stream. */
+void FieldFootstepDustParticleBatch::skip_second_stream()
 {
 }
 
@@ -160,7 +159,7 @@ static inline void fill_drift_cell(FieldGreyDriftCell* cell, const FieldVec4A& c
  * @param claimed Claimed cell.
  * @param colour Cell colour.
  */
-static inline void start_drift_cell(LibClass174228* claimed, const FieldVec4A& colour)
+static inline void start_drift_cell(LibCommonGridCell* claimed, const FieldVec4A& colour)
 {
     fill_drift_cell(reinterpret_cast<FieldGreyDriftCell*>(claimed), colour);
 }
@@ -175,7 +174,7 @@ void FieldEffect::spawn_grey_cells(const FieldVec4A* position, const FieldVec4A*
 {
     for (s32 i = 0; i < count; i++)
     {
-        LibClass174228* claimed;
+        LibCommonGridCell* claimed;
         s32 index = 0;
 
         if (image_model->claim_cell(reinterpret_cast<const LibVector4*>(position), &claimed, &index) == -1)
@@ -252,7 +251,7 @@ void FieldEffect::kick_up_dust()
         return;
     }
 
-    FieldListLinks* head = static_cast<FieldListLinks*>(g_field_context_ref->context->object_manager);
+    FieldListLinks* head = g_field_context_ref->context->object_manager->list_head();
     FieldListLinks* current = head;
 
     while (true)
@@ -272,7 +271,7 @@ void FieldEffect::kick_up_dust()
         }
 
         LibTransformOwner* attachment =
-            reinterpret_cast<LibTransformOwner*>(get_look_at_head(reinterpret_cast<FieldCharacterLookAtView*>(actor)));
+            reinterpret_cast<LibTransformOwner*>(get_look_at_head(actor));
 
         u8 blocked = field_actor_dust_blocked(actor);
 
@@ -308,14 +307,14 @@ void FieldEffect::kick_up_dust()
         matrix.m[0][3] = 0.0f;
         matrix.m[1][3] = 0.0f;
         matrix.m[2][3] = 0.0f;
-        func_00433730(&matrix, &direction, &direction);
+        lib_transform_vector(&matrix, &direction, &direction);
         direction.w = 1.0f;
-        func_004CF640(&direction.x);
+        lib_normalize4(&direction.x);
         FieldVec4B position;
         const FieldVec4B& offset = FieldVec4B(3.0f, 0.0f, 13.0f, 1.0f);
         position.set(offset);
         matrix.set(*attachment->get_transform_matrix());
-        func_00433730(&matrix, &position, &position);
+        lib_transform_vector(&matrix, &position, &position);
         spawn_grey_cells(reinterpret_cast<const FieldVec4A*>(&position), &direction, 2);
     }
 }
@@ -324,14 +323,14 @@ void FieldEffect::kick_up_dust()
  * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 1.
  * @param target Linked image model.
  */
-void FieldFootstepDustEffect::setup_model(LibObject1751A0* target)
+void FieldFootstepDustEffect::setup_model(LibImageModel* target)
 {
     target->set_primitive(3, 1, 1, 0.5f);
     target->set_fog_enabled(0);
-    target->unkadf = 0;
-    target->unkabc = 0.0f;
-    target->unkae0 = 1;
-    target->unkaa4 = 1.0f;
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
 
     void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
 
@@ -347,7 +346,7 @@ void FieldFootstepDustEffect::setup_model(LibObject1751A0* target)
  */
 void FieldFootstepDustController::update()
 {
-    if (unk1C_0)
+    if (started)
     {
         return;
     }
@@ -361,54 +360,11 @@ void FieldFootstepDustController::update()
             return;
         }
 
-        static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->append_node(effect, -1);
+        g_field_context_ref->context->effects->append_node(effect, -1);
     }
 
-    unk1C_0 = 1;
+    started = 1;
 }
-
-struct FieldAnimatedFootstepDustBatchView
-{
-    u8 pad[0x2C];
-    const u8* frame_header;
-    s32 frame_records;
-    u8 skip_frame_playback;
-};
-
-struct FieldEntry90
-{
-    u8 data[0x90];
-};
-
-struct FieldFootstepDustArrayView
-{
-    u8 pad[0x14];
-    FieldEntry90* cells;
-};
-
-struct FieldSignedWord1C
-{
-    u8 pad[0x1C];
-    s32 value;
-};
-
-struct FieldSignedWord0C
-{
-    u8 pad[0xC];
-    s32 value;
-};
-
-struct FieldSignedWord10
-{
-    u8 pad[0x10];
-    s32 value;
-};
-
-struct FieldPointer14
-{
-    u8 pad[0x14];
-    void* value;
-};
 
 /** @brief Destroy the object. */
 FieldFootstepDustEffect::~FieldFootstepDustEffect()
@@ -434,7 +390,7 @@ FieldFootstepDustController::~FieldFootstepDustController()
 /** @brief Clear the controller's state bit. */
 void FieldFootstepDustController::clear_state_bit()
 {
-    unk1C_0 = 0;
+    started = 0;
 }
 
 /**
@@ -448,156 +404,303 @@ void FieldAnimatedFootstepDustParticleBatch::advance_into_batch(s32 capacity, vo
     advance_frame_batch<FieldFootstepDustParticle>(this, capacity, output, preserve_row_vector);
 }
 
-void bind_footstep_dust_frames(FieldAnimatedFootstepDustBatchView* batch, const u8* header, s32 records)
+/**
+ * @brief Bind the frame header and records, playing the frames unless the header holds a single frame.
+ * @param header Frame header to bind.
+ * @param records Frame records to bind.
+ */
+void FieldAnimatedFootstepDustParticleBatch::bind_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
-    batch->frame_header = header;
-    batch->frame_records = records;
+    frame_header = header;
+    frame_records = records;
 
-    if (*batch->frame_header == 1)
+    if (frame_header->frame_count == 1)
     {
-        batch->skip_frame_playback = 1;
+        skip_frame_playback = 1;
     }
     else
     {
-        batch->skip_frame_playback = 0;
+        skip_frame_playback = 0;
     }
 }
 
-int footstep_dust_cell_value(void* object)
+/**
+ * @brief Report the value handed back with a claimed cell.
+ * @return Always zero.
+ */
+s32 FieldFootstepDustParticleBatch::cell_value()
 {
     return 0;
 }
 
-void footstep_dust_finish_pass(void* object)
+/**
+ * @brief Do nothing when an image model finishes a draw pass.
+ */
+void FieldFootstepDustParticleBatch::finish_pass()
 {
 }
 
-float footstep_dust_batch_bounds_padding(void* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 100.
+ */
+float FieldFootstepDustParticleBatch::batch_bounds_padding()
 {
     return FIELD_PARTICLE_BATCH_BOUNDS_PADDING;
 }
 
-void func_002BF460(void* object)
+/**
+ * @brief Ignore a particle size; the bounds padding is fixed.
+ * @param value Particle size; unused.
+ */
+void FieldFootstepDustParticleBatch::set_particle_size(float value)
 {
 }
 
-void footstep_dust_ignore_frames(void* object)
+/**
+ * @brief Take a frame header and records without keeping them.
+ * @param header Frame header supplied by the caller.
+ * @param records Frame records supplied by the caller.
+ */
+void FieldFootstepDustParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 }
 
-void func_002BF480(void* object)
+/**
+ * @brief Ignore a trail colour mode; these cells draw no trails.
+ * @param value Trail colour mode; unused.
+ */
+void FieldFootstepDustParticleBatch::set_trail_color_mode(u8 value)
 {
 }
 
-void func_002BF490(void* object)
+/**
+ * @brief Ignore a trail alpha step; these cells draw no trails.
+ * @param value Alpha step; unused.
+ */
+void FieldFootstepDustParticleBatch::set_trail_alpha_step(float value)
 {
 }
 
-void func_002BF4A0(void* object)
+/**
+ * @brief Ignore a trail spacing; these cells draw no trails.
+ * @param value Trail spacing; unused.
+ */
+void FieldFootstepDustParticleBatch::set_trail_spacing(float value)
 {
 }
 
-void func_002BF4B0(void* object)
+/**
+ * @brief Ignore a primary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldFootstepDustParticleBatch::set_primary_emitter(LibParticleEmitter* value)
 {
 }
 
-int func_002BF4C0(void* object)
-{
-    return 0;
-}
-
-void func_002BF4D0(void* object)
-{
-}
-
-void func_002BF4E0(void* object)
-{
-}
-
-void func_002BF4F0(void* object)
-{
-}
-
-int func_002BF500(void* object)
-{
-    return 0;
-}
-
-void func_002BF510(void* object)
-{
-}
-
-void func_002BF520(void* object)
-{
-}
-
-void func_002BF530(void* object)
-{
-}
-
-void func_002BF540(void* object)
-{
-}
-
-void func_002BF550(void* object)
-{
-}
-
-int func_002BF560(void* object)
+/**
+ * @brief Report that the grid keeps no primary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldFootstepDustParticleBatch::get_primary_emitter() const
 {
     return 0;
 }
 
-void func_002BF570(void* object)
+/**
+ * @brief Ignore a primary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldFootstepDustParticleBatch::set_primary_emission_count(u8 value)
 {
 }
 
-int func_002BF580(void* object)
+/**
+ * @brief Ignore primary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldFootstepDustParticleBatch::set_primary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldFootstepDustParticleBatch::set_secondary_emitter(LibParticleEmitter* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no secondary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldFootstepDustParticleBatch::get_secondary_emitter() const
 {
     return 0;
 }
 
-void func_002BF590(void* object)
+/**
+ * @brief Ignore a secondary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldFootstepDustParticleBatch::set_secondary_emission_count(u8 value)
 {
 }
 
-float func_002BF5A0(void* object)
+/**
+ * @brief Ignore a secondary emission interval; this grid emits nothing.
+ * @param value Interval in seconds; unused.
+ */
+void FieldFootstepDustParticleBatch::set_secondary_emission_interval(float value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emission offset scale; this grid emits nothing.
+ * @param value Offset scale; unused.
+ */
+void FieldFootstepDustParticleBatch::set_secondary_emission_scale(float value)
+{
+}
+
+/**
+ * @brief Ignore secondary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldFootstepDustParticleBatch::set_secondary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldFootstepDustParticleBatch::set_lights(FieldGridLightList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldFootstepDustParticleBatch::get_lights()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
+ */
+void FieldFootstepDustParticleBatch::set_colliders(FieldGridColliderList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
+ */
+FieldGridColliderList* FieldFootstepDustParticleBatch::get_colliders()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore an emission value; this grid emits nothing.
+ * @param value Emission value; unused.
+ */
+void FieldFootstepDustParticleBatch::set_emission_value(float value)
+{
+}
+
+/**
+ * @brief Report the emission value of a grid that emits nothing.
+ * @return Always zero.
+ */
+float FieldFootstepDustParticleBatch::get_emission_value()
 {
     return 0.0f;
 }
 
-void func_002BF5B0(void* object)
+/**
+ * @brief Ignore a request to step a secondary row out from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Size flag; unused.
+ * @param position_step Position step; unused.
+ * @param angle_pair Starting angles; unused.
+ * @param axis_radii Axis radii; unused.
+ * @param angle_step Angle step; unused.
+ * @param radius_step Radius step; unused.
+ */
+void FieldFootstepDustParticleBatch::position_secondary_row(void* cell, FieldGridSubElement* row, s32 index,
+                                                            const FieldVector4* position_step,
+                                                            const FieldVector4* angle_pair,
+                                                            const FieldVector4* axis_radii,
+                                                            const FieldVector4* angle_step,
+                                                            const FieldVector4* radius_step)
 {
 }
 
-void func_002BF5C0(void* object)
+/**
+ * @brief Ignore a request to fill a secondary row from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Unused.
+ * @param source Vector to copy; unused.
+ */
+void FieldFootstepDustParticleBatch::fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
 }
 
-int func_002BF5D0(void* object)
+/**
+ * @brief Report the trail colour mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldFootstepDustParticleBatch::get_trail_color_mode()
 {
     return 0;
 }
 
-void func_002BF5E0(void* object)
+/**
+ * @brief Ignore a trail mode; these cells draw no trails.
+ * @param value Trail mode; unused.
+ */
+void FieldFootstepDustParticleBatch::set_trail_mode(u8 value)
 {
 }
 
-int func_002BF5F0(void* object)
+/**
+ * @brief Report the trail mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldFootstepDustParticleBatch::get_trail_mode()
 {
     return 0;
 }
 
-void func_002BF600(void* object)
+/**
+ * @brief Ignore a trail scale; these cells draw no trails.
+ * @param value Trail scale; unused.
+ */
+void FieldFootstepDustParticleBatch::set_trail_scale(float value)
 {
 }
 
-float func_002BF610(void* object)
+/**
+ * @brief Report the trail scale of a grid without trails.
+ * @return Always zero.
+ */
+float FieldFootstepDustParticleBatch::get_trail_scale()
 {
     return 0.0f;
 }
 
-void footstep_dust_on_image_cleared(void* object)
+/**
+ * @brief Do nothing when the image model clears its image.
+ */
+void FieldFootstepDustParticleBatch::on_image_cleared()
 {
 }
 
@@ -611,39 +714,70 @@ FieldFootstepDustParticleArray::FieldFootstepDustParticleArray()
     sub_element_storage = 0;
 }
 
-FieldEntry90* get_cell(FieldFootstepDustArrayView* self, s32 index)
+/**
+ * @brief Address a cell.
+ * @param index Cell index.
+ * @return The cell.
+ */
+void* FieldFootstepDustParticleArray::row_at(s32 index)
 {
-    return &self->cells[index];
+    return cells + index * sizeof(FieldFootstepDustParticle);
 }
 
-FieldCell40* FieldGrid40::get_footstep_dust_row_element(s32 row, s32 column)
+/**
+ * @brief Address a cell's secondary element.
+ * @param row Cell index.
+ * @param column Element index, counted from the cell.
+ * @return The element.
+ */
+void* FieldFootstepDustParticleArray::cell_at(s32 row, s32 column)
 {
-    return &cells[row * (width - 1) + column];
+    return sub_elements + (row * (columns - 1) + column) * sizeof(FieldGridSubElement);
 }
 
-s32 get_live_cells(const FieldSignedWord1C* self)
+/**
+ * @brief Get the live-cell bit set.
+ * @return The bit set.
+ */
+FieldGridBitset* FieldFootstepDustParticleArray::get_live_cells()
 {
-    return self->value;
+    return live_cells;
 }
 
-s32 get_cell_count(const FieldSignedWord0C* self)
+/**
+ * @brief Get the row count.
+ * @return Rows allocated.
+ */
+s32 FieldFootstepDustParticleArray::get_cell_count()
 {
-    return self->value;
+    return cell_count;
 }
 
-s32 get_columns(const FieldSignedWord10* self)
+/**
+ * @brief Get the column count.
+ * @return Secondary elements per cell plus one.
+ */
+s32 FieldFootstepDustParticleArray::get_columns()
 {
-    return self->value;
+    return columns;
 }
 
-s32 footstep_dust_array_feature_mask(void* self)
+/**
+ * @brief Report the cell features the emitters may fill in.
+ * @return The mask 0x20.
+ */
+u32 FieldFootstepDustParticleArray::feature_mask()
 {
     return 0x20;
 }
 
-bool has_storage(const FieldPointer14* self)
+/**
+ * @brief Report whether the cells are allocated.
+ * @return Nonzero once the cells exist.
+ */
+s32 FieldFootstepDustParticleArray::has_storage()
 {
-    return self->value != 0;
+    return cells != 0;
 }
 
 /**
@@ -682,7 +816,11 @@ FieldFootstepDustParticleArray::~FieldFootstepDustParticleArray()
     delete[] sub_element_storage;
 }
 
-float footstep_dust_array_bounds_padding(void* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always one.
+ */
+float FieldFootstepDustParticleArray::bounds_padding()
 {
     return 1.0f;
 }

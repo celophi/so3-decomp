@@ -8,6 +8,7 @@
 #include "overlays/1067-00/enemy_actor.h"
 #include "overlays/1067-00/event_actor.h"
 #include "overlays/1067-00/field_transition.h"
+#include "overlays/1067-00/shadow_object.h"
 #include "overlays/1067-00/foot_placement.h"
 #include "overlays/1067-00/height_map_object.h"
 #include "overlays/1067-00/target_shapes.h"
@@ -24,53 +25,21 @@
 #include "overlays/lib/transform_inlines.h"
 #include "overlays/lib/camera_context.h"
 #include "overlays/1067-00/player_actor.h"
+#include "overlays/lib/link_system.h"
 #include "overlays/lib/model.h"
 #include "overlays/1067-00/animated_actor.h"
 #include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/actor_face.h"
+#include "overlays/1067-00/script_object.h"
 
 // TODO: The transitions inline all six Lib base destructors, and so does the unit's ~LibTransformOwner copy.
 #pragma inline_depth(6)
 
-struct FieldObject228E0
-{
-    u8 unk00[0x5C8];
-    u8 state;
-};
-
-/** FieldActor as its conditional shape check sees it: just the actor flags. */
-struct FieldObject22CC0
-{
-    /**
-     * @brief Unless the actor is on an edge, test the field's conditional shapes with the buttons pressed this frame.
-     * @return One when a shape dispatched its event, otherwise zero.
-     */
-    s32 check_conditional_shapes();
-
-    u8 unk00[0x204];
-    u32 flags;
-};
-
-/** ResidentContextInput10 with its control mask read as a word. */
-typedef struct FieldInputMaskWord
-{
-    u8 unk00[0x24];
-    u32 mask;
-} FieldInputMaskWord;
-
-/** ResidentContext as the conditional shape check reads it. */
-typedef struct FieldContextShapeInput
-{
-    u8 unk00[0x10];
-    FieldInputMaskWord* input;
-    u8 unk14[0x28];
-    struct FieldListLinks* event_shapes;
-} FieldContextShapeInput;
-
-/** Partial FieldListObject subclass with vtable D_152320 in main data. */
-class FieldPlayerOutlineSetup : public FieldListObject
+/** Switches the player's shadow models between blended and plain strips; vtable D_152320 in main data. */
+class FieldPlayerShadowStripSetup : public FieldListObject
 {
 public:
-    FieldPlayerOutlineSetup()
+    FieldPlayerShadowStripSetup()
     {
         pending = 0;
         count = 0;
@@ -81,7 +50,7 @@ public:
         }
     }
 
-    virtual ~FieldPlayerOutlineSetup();
+    virtual ~FieldPlayerShadowStripSetup();
 
     /**
      * @brief Report this object's default list kind.
@@ -96,12 +65,12 @@ public:
     FieldObject* owner;
     s8 count;
     u8 pending : 1;
-    u8 four_registers : 1;
+    u8 blended : 1;
     u8 unk29_2_7 : 6;
     u8 unk2a[2];
 };
 
-FieldPlayerOutlineSetup::~FieldPlayerOutlineSetup()
+FieldPlayerShadowStripSetup::~FieldPlayerShadowStripSetup()
 {
 }
 
@@ -109,25 +78,25 @@ FieldPlayerOutlineSetup::~FieldPlayerOutlineSetup()
  * @brief Report this object's default list kind.
  * @return Always 14.
  */
-s32 FieldPlayerOutlineSetup::get_default_list_kind()
+s32 FieldPlayerShadowStripSetup::get_default_list_kind()
 {
     return 14;
 }
 
 /** @brief Reapply the models' draw setup once while the owner allows it, then clear the request. */
-void FieldPlayerOutlineSetup::update()
+void FieldPlayerShadowStripSetup::update()
 {
     if (pending && (owner->is_hidden ? false : true))
     {
         for (s32 i = 0; i < count; i++)
         {
-            if (four_registers)
+            if (blended)
             {
-                models[i]->func_0042AEC0();
+                models[i]->use_blended_strips();
             }
             else
             {
-                models[i]->func_0042B000();
+                models[i]->use_plain_strips();
             }
         }
     }
@@ -193,7 +162,7 @@ void FieldPlayerActor::apply_blend_mode(void* arg)
 {
     FieldCharacterActor::apply_blend_mode(arg);
 
-    LibClass1788B0** models = outlines;
+    LibShadowModelCopy** models = shadow_copies;
 
     for (s32 i = 0; i < 2; i++)
     {
@@ -230,12 +199,12 @@ void FieldPlayerActor::set_models_visible(u8 enable)
     {
         FieldCharacterActor::set_models_visible(enable);
     }
-    else if (!outline_pending)
+    else if (!shadow_switch_pending)
     {
-        arm_outline(stored_outline_enabled);
+        schedule_shadow_switch(next_shadow_copies_shown);
     }
 
-    LibClass1788B0** models = outlines;
+    LibShadowModelCopy** models = shadow_copies;
 
     for (s32 i = 0; i < 2; i++)
     {
@@ -247,19 +216,19 @@ void FieldPlayerActor::set_models_visible(u8 enable)
 }
 
 /**
- * @brief Apply the enable setting, then refresh the attached models and list.
- * @param enable True to enable the receiver.
- * @param update Nonzero to store the setting on the receiver.
+ * @brief Show or hide the player, then refresh the attached models and list.
+ * @param enable Nonzero to show the player.
+ * @param update Nonzero to store the setting on the player.
  */
-void FieldPlayerActor::apply_enable_setting(bool enable, s32 update)
+void FieldPlayerActor::set_visible(u8 enable, s32 update)
 {
-    set_character_visible(reinterpret_cast<FieldCharacterReflectionView*>(this), enable, update);
+    FieldCharacterActor::set_visible(enable, update);
 
     if (enable)
     {
-        if (!outline_pending)
+        if (!shadow_switch_pending)
         {
-            arm_outline(stored_outline_enabled);
+            schedule_shadow_switch(next_shadow_copies_shown);
         }
 
         if (scene)
@@ -270,7 +239,7 @@ void FieldPlayerActor::apply_enable_setting(bool enable, s32 update)
                  entry = static_cast<LibTransformOwner*>(
                      lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), entry)))
             {
-                if (entry->type_id == 0x120)
+                if (entry->type_id == LIB_SHADOW_MODEL_TYPE)
                 {
                     entry->draw_flags |= LIB_DRAW_HIDDEN;
                 }
@@ -279,16 +248,16 @@ void FieldPlayerActor::apply_enable_setting(bool enable, s32 update)
 
         if (reflection)
         {
-            static_cast<FieldObject*>(reflection)->set_models_visible(0);
+            reflection->set_models_visible(0);
         }
     }
-    else if (outline_pending)
+    else if (shadow_switch_pending)
     {
-        outline_pending = 0;
-        outline_enabled = stored_outline_enabled;
+        shadow_switch_pending = 0;
+        shadow_copies_shown = next_shadow_copies_shown;
     }
 
-    LibClass1788B0** models = outlines;
+    LibShadowModelCopy** models = shadow_copies;
 
     for (s32 i = 0; i < 2; i++)
     {
@@ -300,13 +269,13 @@ void FieldPlayerActor::apply_enable_setting(bool enable, s32 update)
 }
 
 /**
- * @brief Turn the player's outline on or off in five seconds, unless keep_outline is set.
+ * @brief Switch the player between its shadow models and shadow copies in five seconds, unless keep_shadow_mode is set.
  * @param object Player actor.
- * @param flag Whether the outline is enabled when the delay runs out.
+ * @param flag Whether the shadow copies are shown when the delay runs out.
  */
-void arm_outline(void* object, s32 flag)
+void schedule_shadow_switch(void* object, s32 flag)
 {
-    static_cast<FieldPlayerActor*>(object)->arm_outline(flag);
+    static_cast<FieldPlayerActor*>(object)->schedule_shadow_switch(flag);
 }
 
 /**
@@ -336,9 +305,9 @@ void knock_back(FieldPlayerActor* actor, const FieldVec4A* position, float durat
 
     if (sound)
     {
-        setup_object_sound(reinterpret_cast<FieldEntrySoundView*>(sound), -1, reinterpret_cast<const FieldSoundSourceView*>(actor), 0,
+        setup_object_sound(sound, -1, actor, 0,
                       (g_field_context_ref->context->update_count & 1) + 0x148, 0x7F, 0, 0);
-        reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
+        g_field_context_ref->context->sounds->append_node(sound, -1);
     }
 }
 
@@ -358,8 +327,8 @@ bool FieldPlayerActor::is_active()
 
 /**
  * @brief Check whether the actor may act on the field action button now.
- * @param confirm Nonzero to only check the conditions; zero also needs the button and calls func_001E95B0.
- * @return 1 when allowed (or func_001E95B0's result), otherwise 0. A pending one-shot block is cleared and
+ * @param confirm Nonzero to only check the conditions; zero also needs the button and calls create_action_prompt.
+ * @return 1 when allowed (or create_action_prompt's result), otherwise 0. A pending one-shot block is cleared and
  * returns 0.
  */
 s32 FieldPlayerActor::can_act(s32 confirm)
@@ -371,8 +340,8 @@ s32 FieldPlayerActor::can_act(s32 confirm)
     }
 
     ResidentContext* context = g_field_context_ref->context;
-    ResidentContextScript* flags = context->script;
-    ResidentContextLoader* loader = context->loader;
+    FieldDisplayScript* flags = context->script;
+    FieldLoader* loader = context->loader;
 
     if (!loader)
     {
@@ -386,14 +355,14 @@ s32 FieldPlayerActor::can_act(s32 confirm)
 
     if (!(static_cast<FieldMapObject*>(loader->current_object)->map_flags & 0x1000))
     {
-        FieldMapWindowTexts* target = reinterpret_cast<FieldMapWindowTexts*>(loader->map_window);
+        FieldMapWindow* target = loader->map_window;
 
         if (!target)
         {
             return 0;
         }
 
-        if (!field_map_shows_explored_cells(target))
+        if (!target->shows_explored_cells())
         {
             return 0;
         }
@@ -414,11 +383,11 @@ s32 FieldPlayerActor::can_act(s32 confirm)
         return 1;
     }
 
-    if (reinterpret_cast<FieldDiscNoticeContext*>(g_field_context_ref->context)->field_is_disc_notice_shown() ||
+    if (g_field_context_ref->context->is_disc_notice_shown() ||
         g_field_context_ref->context->action_prompt_active ||
         // TODO: The 0xFFFF does nothing to a u16, but without it the button bits load after the mask. I think the
-        // original read the held buttons through a macro.
-        !(reinterpret_cast<FieldInputState*>(g_field_context_ref->context->input)->button_masks[4] &
+        // original read the pressed buttons through a macro.
+        !(g_field_context_ref->context->input->pressed[0] &
           (g_field_context_ref->settings_record->cancel_button & 0xFFFF)))
     {
         return 0;
@@ -460,15 +429,15 @@ static inline bool is_nonzero_xyz(const FieldVec4A& vector)
  * @brief Pick the ground entry under the player. Once the player has kept moving into a kind-3 shape for 30 ticks,
  *        start the edge action for the side of the shape's record the player is on and keep a copy of the contact.
  */
-void FieldPlayerActor::pick_ground_entry()
+void FieldPlayerActor::resolve_collisions()
 {
     FieldMapShapeChannel* shape = static_cast<FieldMapShapeChannel*>(
         static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object)->shape_channel);
 
     if (shape && shape->get_shape()->data)
     {
-        D_001B6288 = 0xFF;
-        D_001B628C = 0xFF;
+        g_shape_test_mask = 0xFF;
+        g_second_shape_test_mask = 0xFF;
         FieldVec4A query = position;
         query.y -= 30.0f;
         void* entry = find_camera_entry(shape, &query);
@@ -490,7 +459,7 @@ void FieldPlayerActor::pick_ground_entry()
 
         if (this->edge_push_time >= 30.0f && this->waist_transform)
         {
-            FieldShapeRecord20* record = this->ground_contact.record;
+            FieldShapeRecord* record = this->ground_contact.record;
             LibTransform* transform = reinterpret_cast<LibTransform*>(this->ground_contact.owner->transform);
 
             if (!transform->matrix_ready)
@@ -503,11 +472,11 @@ void FieldPlayerActor::pick_ground_entry()
             vu0_wait_microprogram();
             vu0_store_vf1_vf4(&matrix);
             FieldVec4B local;
-            func_00433730(&matrix, &position, &local);
+            lib_transform_vector(&matrix, &position, &local);
             const FieldVec4B& offset = reinterpret_cast<const FieldVec4B&>(record->centre);
             local -= offset;
 
-            if (!(local.x < -record->unk00) && local.x <= record->unk00)
+            if (!(local.x < -record->half_x) && local.x <= record->half_x)
             {
                 FieldVec4A direction;
                 LibVector4 sphere;
@@ -544,14 +513,14 @@ void FieldPlayerActor::pick_ground_entry()
                     FieldChannelVolume& volume = static_cast<FieldBoundShapeChannel*>(this->shape_channel)->volume;
                     FieldVec4B* spheres = volume.spheres;
                     float depth = ee_abs(local.z);
-                    depth += 30.0f + (record->unk08 + spheres[0].w);
+                    depth += 30.0f + (record->half_z + spheres[0].w);
                     this->edge_distance = depth;
                 }
 
                 this->set_models_visible(0);
-                matrix = func_004CE930(reinterpret_cast<const FieldVec4B&>(transform->orientation));
-                func_00433730(&matrix, &direction, &direction);
-                func_004CF640(&direction.x);
+                matrix = lib_quaternion_to_matrix(reinterpret_cast<const FieldVec4B&>(transform->orientation));
+                lib_transform_vector(&matrix, &direction, &direction);
+                lib_normalize4(&direction.x);
                 direction.w = 0.0f;
                 face_direction(reinterpret_cast<const FieldVec4B*>(&direction), 0.25f);
                 this->edge_direction = direction;
@@ -568,8 +537,8 @@ void FieldPlayerActor::pick_ground_entry()
                 }
 
                 this->edge_contact = this->ground_contact;
-                FieldShapeOwner18* owner = this->edge_contact.owner;
-                owner->unk08[0] = owner->unk08[0] & ~2;
+                FieldShapeDescriptor* owner = this->edge_contact.owner;
+                owner->shape_masks[0] = owner->shape_masks[0] & ~2;
                 this->unk6d2_1 = 0;
                 this->edge_path_blocked = 0;
             }
@@ -584,20 +553,6 @@ void FieldPlayerActor::pick_ground_entry()
 
     this->edge_push_time = 0.0f;
 }
-
-/** Object the actor keeps in a numbered slot, with its vtable pointer after 0x14 bytes of data. */
-class FieldSlotObject220DB0
-{
-public:
-    u8 unk00[0x14];
-
-    /**
-     * @brief Apply the two scalars.
-     * @param first First scalar.
-     * @param second Second scalar.
-     */
-    virtual void func_slot08(float first, float second);
-};
 
 /**
  * @brief Drop the motion list's current node and release its two blend nodes.
@@ -717,14 +672,14 @@ void FieldPlayerActor::reset_state(s32 keep)
 
     if (!keep)
     {
-        arm_outline(0);
+        schedule_shadow_switch(0);
     }
     else
     {
-        arm_outline(stored_outline_enabled);
+        schedule_shadow_switch(next_shadow_copies_shown);
     }
 
-    func_00203F30(1);
+    set_shadow_alpha_write(1);
 
     if (left_foot)
     {
@@ -762,7 +717,7 @@ void FieldPlayerActor::reset_state(s32 keep)
     actor_flags &= ~(ACTOR_FLAG_ALPHA_FADING | ACTOR_FLAG_FLYING | ACTOR_FLAG_NO_COLLISION | ACTOR_FLAG_IN_EVENT | ACTOR_FLAG_AIRBORNE |
                      ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_NO_FOOT_EFFECTS | ACTOR_FLAG_EDGE_CLIMBING | ACTOR_FLAG_FALL_THROUGH |
                      ACTOR_FLAG_IGNORE_GROUND | 0x10000000);
-    func_002040E0(this, 0.0f);
+    set_physics_delay(this, 0.0f);
 
     if (motion_track)
     {
@@ -790,14 +745,14 @@ void FieldPlayerActor::reset_state(s32 keep)
     {
         restart_look_at(this);
 
-        func_004728A0(static_cast<LibEntryManager*>(scene),
-                      static_cast<FieldCamera*>(g_field_context_ref->context->camera)->active_camera->fog_enabled, 0);
+        lib_scene_set_fog(static_cast<LibEntryManager*>(scene),
+                      g_field_context_ref->context->camera->active_camera->fog_enabled, 0);
 
         for (s32 i = 0; i < 6; i++)
         {
             if (expression_morphs[i])
             {
-                static_cast<FieldSlotObject220DB0*>(expression_morphs[i])->func_slot08(0.0f, 0.0f);
+                expression_morphs[i]->start(0.0f, 0.0f);
             }
         }
 
@@ -805,7 +760,7 @@ void FieldPlayerActor::reset_state(s32 keep)
         {
             if (mouth_morphs[i])
             {
-                static_cast<FieldSlotObject220DB0*>(mouth_morphs[i])->func_slot08(0.0f, 0.0f);
+                mouth_morphs[i]->start(0.0f, 0.0f);
             }
         }
 
@@ -825,7 +780,7 @@ void FieldPlayerActor::reset_state(s32 keep)
  * @param target In: actor to push. Out: actor touched.
  * @return Zero when blocked, one when free.
  */
-s32 func_00232AE0(FieldCharacterActor* actor, FieldShapeChannel* channel, FieldShapeResource* other,
+s32 character_query_move(FieldCharacterActor* actor, FieldShapeChannel* channel, FieldShapeResource* other,
                              const FieldVec4A* position, const FieldVec4A* offset, FieldVec4A* out,
                              FieldActor** target);
 
@@ -862,7 +817,7 @@ static inline void push_actor(FieldPlayerActor* player, FieldActor* actor)
     {
         FieldVec4B direction = reinterpret_cast<const FieldVec4B&>(player->velocity);
         direction.w = 1.0f;
-        func_004CF640(&direction.x);
+        lib_normalize4(&direction.x);
         static_cast<FieldCharacterActor*>(actor)->start_push(&direction);
     }
 }
@@ -878,17 +833,17 @@ static inline void push_actor(FieldPlayerActor* player, FieldActor* actor)
  * @param target In: actor to push. Out: actor touched, or null.
  * @return Zero when a move was found or the player is blocked, one when the move is free.
  */
-s32 FieldPlayerActor::test_move(FieldShapeChannel* channel, FieldShapeResource* other, const FieldVec4A* position, const FieldVec4A* offset, FieldVec4A* out,
+s32 FieldPlayerActor::query_move(FieldShapeChannel* channel, FieldShapeResource* other, const FieldVec4A* position, const FieldVec4A* offset, FieldVec4A* out,
                                 FieldActor** target)
 {
     u8 blocked;
 
     if (g_field_context_ref->context->script->event_active)
     {
-        return func_00232AE0(this, channel, other, position, offset, out, target);
+        return character_query_move(this, channel, other, position, offset, out, target);
     }
 
-    FieldObjectManagerView* list = reinterpret_cast<FieldObjectManagerView*>(this->owner);
+    FieldObjectManager* list = static_cast<FieldObjectManager*>(this->owner);
     FieldActor* actor = *target;
 
     if (actor)
@@ -913,7 +868,7 @@ s32 FieldPlayerActor::test_move(FieldShapeChannel* channel, FieldShapeResource* 
 
     LibVector4 point;
     LibVector4 saved[12];
-    heading = func_00142148(offset->z, offset->x);
+    heading = atan2f(offset->z, offset->x);
     // TODO: The whole 0x60 bytes are copied here, so I think D_0050CB30 is really a FieldActorContact.
     const FieldActorContact& last = reinterpret_cast<const FieldActorContact&>(D_0050CB30);
     FieldActorContact hit = last;
@@ -959,9 +914,9 @@ s32 FieldPlayerActor::test_move(FieldShapeChannel* channel, FieldShapeResource* 
             static_cast<LibTransform*>(this->transform)->set_translation_vector(&point);
             static_cast<LibTransform*>(this->transform)->update_transform_matrix();
             mark_transpose_current(static_cast<LibTransform*>(this->transform));
-            D_001B656C = D_001B6438;
-            D_001B6570 = other->data->prefix.records;
-            blocked = func_0045EBD0(hit.owner, reinterpret_cast<FieldShapeOwner18*>(other->data + 1));
+            g_shape_test_records = g_hit_shape_records;
+            g_second_shape_test_records = other->data->prefix.records;
+            blocked = shapes_touch(hit.owner, reinterpret_cast<FieldShapeDescriptor*>(other->data + 1));
 
             if (!blocked)
             {
@@ -970,7 +925,7 @@ s32 FieldPlayerActor::test_move(FieldShapeChannel* channel, FieldShapeResource* 
                 if (!blocked)
                 {
                     found = this;
-                    blocked = list->field_find_overlapping_object(&found);
+                    blocked = list->find_overlapping_object(&found);
 
                     if (blocked)
                     {
@@ -1012,7 +967,7 @@ s32 FieldPlayerActor::test_move(FieldShapeChannel* channel, FieldShapeResource* 
     {
         found = this;
 
-        if (list->field_find_overlapping_object(&found))
+        if (list->find_overlapping_object(&found))
         {
             *target = found;
             blocked = 1;
@@ -1061,9 +1016,10 @@ static inline float planar_length(FieldVec4A offset)
  */
 s32 FieldPlayerActor::fire_contact_handler()
 {
-    FieldListLinks* list = reinterpret_cast<FieldListLinks*>(g_field_context_ref->context->object_manager);
+    FieldObjectManager* manager = g_field_context_ref->context->object_manager;
+    FieldListLinks* list = manager->list_head();
 
-    if (*reinterpret_cast<s32*>(reinterpret_cast<u8*>(list) + 0xC) == 1)
+    if (manager->object_count() == 1)
     {
         return 0;
     }
@@ -1138,11 +1094,11 @@ s32 FieldPlayerActor::fire_contact_handler()
                 continue;
             }
 
-            D_001B6288 = 0xFF;
-            D_001B628C = 0xFF;
+            g_shape_test_mask = 0xFF;
+            g_second_shape_test_mask = 0xFF;
             FieldShapeChannel* shape = actor->shape_channel;
 
-            if (!func_0045F5A0(shape_channel->get_shape(), shape))
+            if (!collisions_touch(shape_channel->get_shape(), shape))
             {
                 continue;
             }
@@ -1150,9 +1106,9 @@ s32 FieldPlayerActor::fire_contact_handler()
 
         actor->run_touch_script();
 
-        if (D_001B6428)
+        if (g_action_prompt)
         {
-            D_001B6428->start_delay = 5.0f;
+            g_action_prompt->start_delay = 5.0f;
         }
 
         return 1;
@@ -1182,16 +1138,6 @@ struct FieldActionTarget
 };
 
 /**
- * @brief Read the word after a list's links.
- * @param list List to read.
- * @return List state.
- */
-static inline s32 list_state(const void* list)
-{
-    return *reinterpret_cast<const s32*>(reinterpret_cast<const u8*>(list) + 0xC);
-}
-
-/**
  * @brief Run the nearest actor the player can act on: start its event or its script, and turn the player to it.
  */
 void FieldPlayerActor::handle_action_button()
@@ -1206,16 +1152,17 @@ void FieldPlayerActor::handle_action_button()
         return;
     }
 
-    FieldListLinks* list = reinterpret_cast<FieldListLinks*>(g_field_context_ref->context->object_manager);
+    FieldObjectManager* manager = g_field_context_ref->context->object_manager;
+    FieldListLinks* list = manager->list_head();
 
-    if (list_state(list) == 1)
+    if (manager->object_count() == 1)
     {
         return;
     }
 
     FieldActionTarget nearest;
-    FieldVec4A view = difference(static_cast<FieldCamera*>(g_field_context_ref->context->camera)->motion.current_position,
-                                 static_cast<FieldCamera*>(g_field_context_ref->context->camera)->focus.current_position);
+    FieldVec4A view = difference(g_field_context_ref->context->camera->motion.current_position,
+                                 g_field_context_ref->context->camera->focus.current_position);
     FieldVec4A player_head;
     LibMatrix44Value player_matrix;
     LibMatrix44Value player_inverse;
@@ -1330,8 +1277,8 @@ void FieldPlayerActor::handle_action_button()
             FieldVec4A local;
             offset.y = 0.0f;
             offset.w = 1.0f;
-            func_00433730(&inverse, &offset, &local);
-            float angle = func_00142148(local.x, local.z);
+            lib_transform_vector(&inverse, &offset, &local);
+            float angle = atan2f(local.x, local.z);
 
             if (!(angle <= 0.7853982f) || angle < -0.7853982f)
             {
@@ -1349,14 +1296,14 @@ void FieldPlayerActor::handle_action_button()
             {
                 if (!prepared)
                 {
-                    D_001B6288 = 0xFF;
-                    D_001B628C = 0xFF;
+                    g_shape_test_mask = 0xFF;
+                    g_second_shape_test_mask = 0xFF;
                     prepared = true;
                     player_matrix.set(*static_cast<LibTransform*>(this->transform)->get_transform_matrix());
                     vu0_start_microprogram_2d0_vf1_vf4(&player_matrix);
                     vu0_wait_microprogram();
                     vu0_store_vf1_vf4(&player_inverse);
-                    LibTransform* head = reinterpret_cast<LibTransform*>(get_look_at_head(reinterpret_cast<FieldCharacterLookAtView*>(this)));
+                    LibTransform* head = get_look_at_head(this);
 
                     if (head)
                     {
@@ -1364,7 +1311,7 @@ void FieldPlayerActor::handle_action_button()
                         player_head.y = head->base_transform.m[1][3];
                         player_head.z = head->base_transform.m[2][3];
                         player_head.w = 1.0f;
-                        func_00433730(&player_inverse, &player_head, &player_head);
+                        lib_transform_vector(&player_inverse, &player_head, &player_head);
                         player_head.z += 15.0f;
                     }
                     else
@@ -1384,7 +1331,7 @@ void FieldPlayerActor::handle_action_button()
 
                 if (actor->type_flags & FIELD_TYPE_CHARACTER)
                 {
-                    head = reinterpret_cast<LibTransform*>(get_look_at_head(reinterpret_cast<FieldCharacterLookAtView*>(actor)));
+                    head = get_look_at_head(static_cast<FieldCharacterActor*>(actor));
                 }
 
                 if (head)
@@ -1393,7 +1340,7 @@ void FieldPlayerActor::handle_action_button()
                     actor_head.y = head->base_transform.m[1][3];
                     actor_head.z = head->base_transform.m[2][3];
                     actor_head.w = 1.0f;
-                    func_00433730(&actor_inverse, &actor_head, &actor_head);
+                    lib_transform_vector(&actor_inverse, &actor_head, &actor_head);
                     actor_head.z += 15.0f;
                 }
                 else if (actor->type_flags & FIELD_TYPE_CHARACTER)
@@ -1411,15 +1358,15 @@ void FieldPlayerActor::handle_action_button()
                 FieldVec4A point = player_head;
                 point.x += 15.0f;
                 actor_head.x -= 15.0f;
-                func_00433730(&player_matrix, &point, &query[0]);
-                func_00433730(&actor_matrix, &actor_head, &query[1]);
+                lib_transform_vector(&player_matrix, &point, &query[0]);
+                lib_transform_vector(&actor_matrix, &actor_head, &query[1]);
 
                 if (shape->test_vectors(query))
                 {
                     point.x -= 30.0f;
                     actor_head.x += 30.0f;
-                    func_00433730(&player_matrix, &point, &query[0]);
-                    func_00433730(&actor_matrix, &actor_head, &query[1]);
+                    lib_transform_vector(&player_matrix, &point, &query[0]);
+                    lib_transform_vector(&actor_matrix, &actor_head, &query[1]);
 
                     if (shape->test_vectors(query))
                     {
@@ -1459,8 +1406,8 @@ void FieldPlayerActor::handle_action_button()
                 motion_list->set_parameters(motion_set | 0x3A0000, 0, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
                 set_move_state(MOVE_STATE_SCRIPTED);
                 FieldSoundObject* sound = new (0) FieldSoundObject;
-                setup_object_sound(reinterpret_cast<FieldEntrySoundView*>(sound), -1, reinterpret_cast<const FieldSoundSourceView*>(this), 0, 0x14E, 0x7F, 0, 0);
-                reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
+                setup_object_sound(sound, -1, this, 0, 0x14E, 0x7F, 0, 0);
+                g_field_context_ref->context->sounds->append_node(sound, -1);
             }
         }
         else
@@ -1480,15 +1427,12 @@ void FieldPlayerActor::handle_action_button()
     }
 }
 
-/**
- * @brief Reset the actor to its idle animation, then load its animations until they are all loaded.
- * @param object Animated actor.
- */
-void poll_until_ready(void* object)
+/** @brief Reset the player to its idle animation, then load its animations until they are all loaded. */
+void FieldPlayerActor::play_idle_motion()
 {
-    reset_to_idle((FieldCharacterMotionView*)object);
+    FieldCharacterActor::play_idle_motion();
 
-    while (!static_cast<FieldAnimatedActor*>(object)->load_next_animations())
+    while (!load_next_animations())
     {
     }
 }
@@ -1501,18 +1445,18 @@ static inline void release_attachments(FieldPlayerActor* object)
 {
     for (s32 i = 0; i < 2; i++)
     {
-        if (object->outlines[i])
+        if (object->shadow_copies[i])
         {
-            object->outlines[i]->destroy();
-            object->outlines[i] = 0;
+            object->shadow_copies[i]->destroy();
+            object->shadow_copies[i] = 0;
         }
     }
 
-    if (object->outline_setup)
+    if (object->strip_setup)
     {
-        lib_object_detach_owner(object->outline_setup);
-        object->outline_setup->destroy();
-        object->outline_setup = 0;
+        lib_object_detach_owner(object->strip_setup);
+        object->strip_setup->destroy();
+        object->strip_setup = 0;
     }
 }
 
@@ -1531,7 +1475,7 @@ void FieldPlayerActor::release_attached_models(s32 mode)
  */
 static inline void pick_step_sound_kind(FieldCharacterActor* actor)
 {
-    ResidentContextLoader* loader = g_field_context_ref->context->loader;
+    FieldLoader* loader = g_field_context_ref->context->loader;
     FieldResourceDescriptor* resource = &g_field_resources[loader->map_index];
 
     if (resource->auxiliary_file_offset == 0)
@@ -1544,23 +1488,11 @@ static inline void pick_step_sound_kind(FieldCharacterActor* actor)
     }
 }
 
-/**
- * @brief Pick the actor's step sound kind from the current map: 1 when the map has no auxiliary file, otherwise 9.
- * @param object Actor whose step sound kind is set.
- */
-void select_step_sound_kind(FieldObject228E0* object)
+/** @brief Pick the step sound kind from the current map: 1 when the map has no auxiliary file, otherwise 9. */
+void FieldPlayerActor::select_step_sound_kind()
 {
-    pick_step_sound_kind(reinterpret_cast<FieldCharacterActor*>(object));
+    pick_step_sound_kind(this);
 }
-
-/** Partial kind-0x1C scene entry. */
-struct FieldEntry222930
-{
-    u8 unk00[0x220];
-    float unk220;
-    u8 unk224[4];
-    float unk228;
-};
 
 extern u8 D_001B658C;
 extern u8 D_001B6590;
@@ -1568,16 +1500,16 @@ extern LibRenderer* g_active_renderer;
 extern const char g_waist_entry_name[];
 
 /**
- * @brief Load the actor's scene, then attach a draw-setup object and up to two outline models to its kind-0x120
+ * @brief Load the actor's scene, then attach a strip-setup object and up to two shadow copies to its shadow
  * models, find its named entry and kind-0x1C entry, and pick the initial state.
  */
-void FieldPlayerActor::load_scene_with_outline()
+void FieldPlayerActor::load_scene_with_shadows()
 {
-    uses_single_outline = 0;
+    has_shadow_model = 0;
     D_001B658C = 1;
     D_001B6590 = 1;
     g_active_renderer = static_cast<LibRenderer*>(g_renderer);
-    u8 loaded = load_alternative_models(this, resource_key);
+    u8 loaded = FieldCharacterActor::load_resource(resource_key);
     D_001B6590 = 0;
     g_active_renderer = 0;
     D_001B658C = 0;
@@ -1587,12 +1519,12 @@ void FieldPlayerActor::load_scene_with_outline()
         return;
     }
 
-    outline_setup = reinterpret_cast<LibListObject*>(new (0) FieldPlayerOutlineSetup());
+    strip_setup = reinterpret_cast<LibListObject*>(new (0) FieldPlayerShadowStripSetup());
 
-    if (outline_setup)
+    if (strip_setup)
     {
-        reinterpret_cast<FieldPlayerOutlineSetup*>(outline_setup)->owner = this;
-        g_update_list->append_node(outline_setup, -1);
+        reinterpret_cast<FieldPlayerShadowStripSetup*>(strip_setup)->owner = this;
+        g_update_list->append_node(strip_setup, -1);
     }
 
     LibTransformOwner* entry = static_cast<LibTransformOwner*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(this->scene), 0));
@@ -1602,10 +1534,10 @@ void FieldPlayerActor::load_scene_with_outline()
          entry = static_cast<LibTransformOwner*>(
              lib_find_next_renderable_entry(static_cast<LibEntryManager*>(this->scene), entry)))
     {
-        if (entry->type_id == 0x120)
+        if (entry->type_id == LIB_SHADOW_MODEL_TYPE)
         {
-            uses_single_outline = 1;
-            FieldPlayerOutlineSetup* setup = reinterpret_cast<FieldPlayerOutlineSetup*>(outline_setup);
+            has_shadow_model = 1;
+            FieldPlayerShadowStripSetup* setup = reinterpret_cast<FieldPlayerShadowStripSetup*>(strip_setup);
 
             if (setup && setup->count < 4)
             {
@@ -1613,25 +1545,25 @@ void FieldPlayerActor::load_scene_with_outline()
                 setup->count++;
             }
 
-            LibClass173380* model = static_cast<LibClass173380*>(entry);
-            model->unk85c = 0;
+            LibShadowModel* model = static_cast<LibShadowModel*>(entry);
+            model->color = 0;
             model->LibModelBase::children.unk88 = 2;
 
             if (count < 2)
             {
-                outlines[count] = new (0) LibClass1788B0();
+                shadow_copies[count] = new (0) LibShadowModelCopy();
 
-                if (outlines[count])
+                if (shadow_copies[count])
                 {
-                    LibClass1788B0* outline = outlines[count];
-                    outline->func_004C8680(static_cast<LibRenderer*>(g_renderer), model);
-                    outline->unk820 = 1;
-                    outline->unk59c = outline->unk820 ? 2 : 0;
-                    outline->unk59d_0 = 1;
-                    outline->unk860 = 4.0f;
-                    outline->unk864 = 50.0f;
-                    outline->unk868 = 131.0f;
-                    outline->draw_flags |= 1;
+                    LibShadowModelCopy* copy = shadow_copies[count];
+                    copy->build_from_shadow(static_cast<LibRenderer*>(g_renderer), model);
+                    copy->dest_alpha_masked = 1;
+                    copy->dest_alpha_test = copy->dest_alpha_masked ? 2 : 0;
+                    copy->header_dirty = 1;
+                    copy->plane_offset = 4.0f;
+                    copy->probe_spread = 50.0f;
+                    copy->probe_depth = 131.0f;
+                    copy->draw_flags |= 1;
                     count++;
                 }
             }
@@ -1643,7 +1575,7 @@ void FieldPlayerActor::load_scene_with_outline()
     bind_shape_channel();
 
     pick_step_sound_kind(this);
-    this->emitter_entry = 0;
+    this->radial_field = 0;
     s32 i;
     s32 total;
     LibManagedEntry* current;
@@ -1662,8 +1594,8 @@ void FieldPlayerActor::load_scene_with_outline()
         {
             if (current->metadata->kind == 0x1C)
             {
-                this->emitter_entry = reinterpret_cast<u32>(static_cast<LibEntryManager*>(this->scene)->entries[i].handle);
-                reinterpret_cast<FieldEntry222930*>(this->emitter_entry)->unk228 = 150.0f;
+                this->radial_field = static_cast<LibRadialField*>(static_cast<LibEntryManager*>(this->scene)->entries[i].handle);
+                this->radial_field->falloff = 150.0f;
                 break;
             }
 
@@ -1672,29 +1604,29 @@ void FieldPlayerActor::load_scene_with_outline()
         } while (i < total);
     }
 
-    func_00203F30(1);
+    set_shadow_alpha_write(1);
 }
 
 /**
  * @brief Unless the actor is on an edge, test the field's conditional shapes with the buttons pressed this frame.
  * @return One when a shape dispatched its event, otherwise zero.
  */
-s32 FieldObject22CC0::check_conditional_shapes()
+s32 FieldPlayerActor::run_contact_handler()
 {
-    FieldContextShapeInput* context;
+    ResidentContext* context;
     u32 buttons;
 
-    if (flags & ACTOR_FLAG_ON_EDGE)
+    if (actor_flags & ACTOR_FLAG_ON_EDGE)
     {
         return 0;
     }
 
-    context = (FieldContextShapeInput*)g_field_context_ref->context;
-    buttons = context->input->mask;
+    context = g_field_context_ref->context;
+    buttons = context->input->pressed[0];
 
     if (buttons != 0)
     {
-        return context->event_shapes->test_conditional_shapes(reinterpret_cast<FieldActor*>(this), buttons);
+        return context->event_shapes->test_conditional_shapes(this, buttons);
     }
 
     return 0;
@@ -1709,8 +1641,8 @@ s32 FieldObject22CC0::check_conditional_shapes()
  */
 bool sphere_touches_record(FieldPlayerActor* actor, const LibVector4* sphere, const LibShapeTestResult1C* hit)
 {
-    LibTransform* transform = reinterpret_cast<LibTransform*>(static_cast<FieldShapeOwner18*>(hit->unk04)->transform);
-    D_001B6574 = transform;
+    LibTransform* transform = reinterpret_cast<LibTransform*>(static_cast<FieldShapeDescriptor*>(hit->unk04)->transform);
+    g_shape_test_transform = transform;
 
     if (!transform->matrix_ready)
     {
@@ -1727,11 +1659,11 @@ bool sphere_touches_record(FieldPlayerActor* actor, const LibVector4* sphere, co
     LibMatrix44Value inverse;
     LibVector4 scales;
     const LibMatrix44Value* matrix = &transform->transposed_transform;
-    float scale = func_0045DAC0(static_cast<LibTransform*>(actor->transform), &transposed, &inverse);
+    float scale = shape_transform_matrices(static_cast<LibTransform*>(actor->transform), &transposed, &inverse);
     scales.x = transform->unk204;
     scales.y = scale;
     vu0_load_shape_pair(matrix, &transposed, &scales);
-    return func_0045D060(static_cast<FieldShapeRecord20*>(hit->unk0c), sphere, &transposed);
+    return sphere_hits_record(static_cast<FieldShapeRecord*>(hit->unk0c), sphere, &transposed);
 }
 
 /**
@@ -1746,7 +1678,7 @@ void FieldAnimatedActor::leave_edge()
 
     if (player->edge_contact.owner)
     {
-        player->edge_contact.owner->unk08[0] |= 2;
+        player->edge_contact.owner->shape_masks[0] |= 2;
     }
 
     player->set_models_visible(1);
@@ -1797,10 +1729,10 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
     if (actor_flags_set(this, ACTOR_FLAG_ON_EDGE))
     {
         velocity = vector_ref(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
-        D_001B6288 = 2;
-        D_001B628C = 0xFF;
+        g_shape_test_mask = 2;
+        g_second_shape_test_mask = 0xFF;
         position.w = 1.0f;
-        float height = reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader)
+        float height = g_field_context_ref->context->loader
                            ->ground_height_at(reinterpret_cast<FieldVec4B*>(&position), 0);
 
         if ((edge_step >= 3 && edge_step < 5 && height - 4.0f < position.y && !(4.0f + height <= position.y)) || edge_step == -1)
@@ -1815,7 +1747,7 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
 
             if (edge_contact.owner)
             {
-                edge_contact.owner->unk08[0] |= 2;
+                edge_contact.owner->shape_masks[0] |= 2;
             }
 
             set_models_visible(1);
@@ -1827,7 +1759,7 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
         {
             bool turning = true;
             u8 backward = edge_backward;
-            LibMatrix44Value rotation_matrix = func_004CE930(reinterpret_cast<FieldVec4B&>(rotation));
+            LibMatrix44Value rotation_matrix = lib_quaternion_to_matrix(reinterpret_cast<FieldVec4B&>(rotation));
 
             if (edge_step >= 3)
             {
@@ -1869,7 +1801,7 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
                         motion_list->set_parameters(motion_set | 0x360000, flags, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
                         FieldVec4B step(0.0f, 0.0f, -20.0f, 1.0f);
                         turning = false;
-                        func_00433730(&rotation_matrix, &step, &step);
+                        lib_transform_vector(&rotation_matrix, &step, &step);
                         reinterpret_cast<FieldVec4B&>(position) += step;
                     }
                 }
@@ -1899,7 +1831,7 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
                         motion_list->set_parameters(motion_set | 0x330000, flags, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
                         FieldVec4B step(0.0f, 0.0f, 20.0f, 1.0f);
                         turning = false;
-                        func_00433730(&rotation_matrix, &step, &step);
+                        lib_transform_vector(&rotation_matrix, &step, &step);
                         reinterpret_cast<FieldVec4B&>(position) += step;
                     }
                 }
@@ -1926,7 +1858,7 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
                     if (motion_list->current)
                     {
                         LibAnimation* animation = motion_list->current->animation;
-                        float length = animation->unk64;
+                        float length = animation->length;
                         start = field_wrap(motion_list->current->frame, length);
                     }
                     else
@@ -1956,7 +1888,7 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
             }
 
             edge_backward = backward;
-            D_001B6574 = reinterpret_cast<LibTransform*>(edge_contact.unk14);
+            g_shape_test_transform = reinterpret_cast<LibTransform*>(edge_contact.unk14);
             bool blocked = false;
 
             if (!edge_path_blocked)
@@ -1970,8 +1902,8 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
                     if (!sphere_touches_record(this, &sphere, reinterpret_cast<const LibShapeTestResult1C*>(&edge_contact)))
                     {
                         FieldVec4B probe(0.0f, -145.0f, 90.0f, 1.0f);
-                        func_00433730(static_cast<LibTransformOwner*>(transform)->get_transform_matrix(), &probe, &probe);
-                        float ground = reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader)
+                        lib_transform_vector(static_cast<LibTransformOwner*>(transform)->get_transform_matrix(), &probe, &probe);
+                        float ground = g_field_context_ref->context->loader
                                            ->ground_height_at(&probe, 0);
 
                         if (probe.y - 10.0f < ground && !(30.0f + probe.y <= ground) && probe.y != ground)
@@ -2057,7 +1989,7 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
                 moved.z *= 1.3f;
             }
 
-            func_00433730(&rotation_matrix, &moved, &moved);
+            lib_transform_vector(&rotation_matrix, &moved, &moved);
             LibVector4& translation = waist_transform->translation;
             translation.y = edge_root_height;
 
@@ -2106,37 +2038,36 @@ static inline void begin_player_frame(FieldPlayerActor* player)
  * @brief Move the player from the left stick, or from the d-pad when the stick is centred: running scales by twice
  * run_scale unless the walk button is held, walking by walk_scale, and small deflections are ignored. The move turns
  * with the camera unless the player is on an edge, and while input_delay counts down the player stands still.
- * @param player Player to move.
  */
-void move_from_input(FieldPlayerActor* player)
+void FieldPlayerActor::step_motion()
 {
-    ResidentContextLoader* scene = g_field_context_ref->context->loader;
+    FieldLoader* scene = g_field_context_ref->context->loader;
 
-    if (g_field_context_ref->context->script->event_active || (player->actor_flags & ACTOR_FLAG_IN_EVENT) || (scene && !scene->map_ready))
+    if (g_field_context_ref->context->script->event_active || (actor_flags & ACTOR_FLAG_IN_EVENT) || (scene && !scene->map_ready))
     {
-        player->update_movement();
+        FieldCharacterActor::step_motion();
         return;
     }
 
     FieldVec4B move(0.0f, 0.0f, 0.0f, 1.0f);
 
-    if (player->input_delay > 0.0f)
+    if (input_delay > 0.0f)
     {
         float ticks = g_frame_ticks;
-        player->input_delay -= ticks;
+        input_delay -= ticks;
         const FieldVec4A& still = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-        player->displacement = still;
+        displacement = still;
         const FieldVec4A& none = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-        player->correction = none;
-        player->previous_position = player->position;
-        player->move_by_velocity(move, 1);
+        correction = none;
+        previous_position = position;
+        move_by_velocity(move, 1);
         return;
     }
 
-    begin_player_frame(player);
-    FieldInputState* input = reinterpret_cast<FieldInputState*>(g_field_context_ref->context->input);
-    s32 stick_x = input->axes[2];
-    s32 stick_y = input->axes[3];
+    begin_player_frame(this);
+    FieldInputState* input = g_field_context_ref->context->input;
+    s32 stick_x = input->left_x;
+    s32 stick_y = input->left_y;
 
     if (stick_x || stick_y)
     {
@@ -2146,10 +2077,10 @@ void move_from_input(FieldPlayerActor* player)
         ResidentContextRef* ref = g_field_context_ref;
         u16 walk = ref->settings_record->walk_button;
 
-        if (!(reinterpret_cast<FieldInputState*>(ref->context->input)->button_masks[0] & walk) && !player->always_runs)
+        if (!(ref->context->input->held[0] & walk) && !always_runs)
         {
-            move.x *= 2.0f * player->run_scale;
-            move.z *= 2.0f * player->run_scale;
+            move.x *= 2.0f * run_scale;
+            move.z *= 2.0f * run_scale;
 
             if (ee_max_tied(ee_abs(move.x), ee_abs(move.z)) < 1.5f)
             {
@@ -2162,45 +2093,45 @@ void move_from_input(FieldPlayerActor* player)
         }
         else
         {
-            move.x *= player->walk_scale;
-            move.z *= player->walk_scale;
+            move.x *= walk_scale;
+            move.z *= walk_scale;
         }
     }
 
     if (vector_length_xyz(move) == 0.0f)
     {
-        if (reinterpret_cast<FieldInputState*>(g_field_context_ref->context->input)->button_masks[0] & 0x80)
+        if (g_field_context_ref->context->input->held[0] & 0x80)
         {
             move.x = -1.0f;
         }
 
-        if (reinterpret_cast<FieldInputState*>(g_field_context_ref->context->input)->button_masks[0] & 0x20)
+        if (g_field_context_ref->context->input->held[0] & 0x20)
         {
             move.x = 1.0f;
         }
 
-        if (reinterpret_cast<FieldInputState*>(g_field_context_ref->context->input)->button_masks[0] & 0x10)
+        if (g_field_context_ref->context->input->held[0] & 0x10)
         {
             move.z = 1.0f;
         }
 
-        if (reinterpret_cast<FieldInputState*>(g_field_context_ref->context->input)->button_masks[0] & 0x40)
+        if (g_field_context_ref->context->input->held[0] & 0x40)
         {
             move.z = -1.0f;
         }
 
         u16 walk = g_field_context_ref->settings_record->walk_button;
 
-        if (!(reinterpret_cast<FieldInputState*>(g_field_context_ref->context->input)->button_masks[0] & walk) &&
-            !player->always_runs)
+        if (!(g_field_context_ref->context->input->held[0] & walk) &&
+            !always_runs)
         {
-            move.x *= 2.0f * player->run_scale;
-            move.z *= 2.0f * player->run_scale;
+            move.x *= 2.0f * run_scale;
+            move.z *= 2.0f * run_scale;
         }
         else
         {
-            move.x *= player->walk_scale;
-            move.z *= player->walk_scale;
+            move.x *= walk_scale;
+            move.z *= walk_scale;
         }
     }
 
@@ -2208,31 +2139,31 @@ void move_from_input(FieldPlayerActor* player)
     lib_normalize_vector3(&move.x);
     move.x *= speed;
     move.z *= speed;
-    u8 world_axes = has_world_axes(player);
+    u8 world_axes = has_world_axes(this);
 
     if (!world_axes)
     {
-        FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+        FieldCamera* camera = g_field_context_ref->context->camera;
         move = camera->transform_direction(move);
     }
 
-    reinterpret_cast<FieldVec4B&>(player->velocity) = move;
-    move = player->move_by_velocity(move, 1);
-    reinterpret_cast<FieldVec4B&>(player->correction) = move - reinterpret_cast<const FieldVec4B&>(player->displacement) +
-                                                    reinterpret_cast<const FieldVec4B&>(player->extra_velocity);
+    reinterpret_cast<FieldVec4B&>(velocity) = move;
+    move = move_by_velocity(move, 1);
+    reinterpret_cast<FieldVec4B&>(correction) = move - reinterpret_cast<const FieldVec4B&>(displacement) +
+                                                    reinterpret_cast<const FieldVec4B&>(extra_velocity);
 
-    FieldMotionNode* motion = player->motion_list->current;
+    FieldMotionNode* motion = motion_list->current;
 
     if (motion && motion->frame < 0.0f)
     {
         // TODO: Taking the temporary's address is what gives the game's stack slot and register-held address here.
         const FieldVec4A* zero = &FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-        player->correction = *zero;
+        correction = *zero;
     }
 
-    if (player->eye_blend)
+    if (eye_blend)
     {
-        player->eye_blend->advance_frame();
+        eye_blend->advance_frame();
     }
 }
 
@@ -2260,7 +2191,7 @@ static inline void settle_foot(FieldFootPlacement* foot)
  */
 static inline u32 buttons_pressed(u32 mask)
 {
-    return reinterpret_cast<FieldInputState*>(g_field_context_ref->context->input)->button_masks[4] & mask;
+    return g_field_context_ref->context->input->pressed[0] & mask;
 }
 
 /**
@@ -2297,16 +2228,16 @@ void FieldPlayerActor::update()
         }
     }
 
-    if (outline_pending && outline_setup)
+    if (shadow_switch_pending && strip_setup)
     {
-        if (outline_delay > 0.0f)
+        if (shadow_switch_delay > 0.0f)
         {
-            outline_delay -= g_frame_ticks;
+            shadow_switch_delay -= g_frame_ticks;
         }
         else
         {
-            outline_pending = 0;
-            u8 hidden = stored_outline_enabled;
+            shadow_switch_pending = 0;
+            u8 show_copies = next_shadow_copies_shown;
             LibEntryManager* entries = static_cast<LibEntryManager*>(scene);
             LibTransformOwner* found = 0;
 
@@ -2315,9 +2246,9 @@ void FieldPlayerActor::update()
                 for (LibTransformOwner* entry = static_cast<LibTransformOwner*>(lib_find_renderable_entry(entries, 0));
                      entry != 0; entry = static_cast<LibTransformOwner*>(lib_find_next_renderable_entry(entries, entry)))
                 {
-                    if (entry->type_id == 0x120)
+                    if (entry->type_id == LIB_SHADOW_MODEL_TYPE)
                     {
-                        if (hidden)
+                        if (show_copies)
                         {
                             entry->draw_flags |= LIB_DRAW_HIDDEN;
                         }
@@ -2331,15 +2262,15 @@ void FieldPlayerActor::update()
                 }
             }
 
-            LibClass1788B0** models = static_cast<FieldPlayerActor*>(g_field_context_ref->context->player)->outlines;
+            LibShadowModelCopy** models = g_field_context_ref->context->player->shadow_copies;
 
             for (s32 i = 0; i < 2; i++, models++)
             {
-                LibClass1788B0* model = *models;
+                LibShadowModelCopy* model = *models;
 
                 if (model)
                 {
-                    if (hidden)
+                    if (show_copies)
                     {
                         model->draw_flags &= ~LIB_DRAW_HIDDEN;
                     }
@@ -2352,17 +2283,17 @@ void FieldPlayerActor::update()
 
             if (reflection)
             {
-                static_cast<FieldObject*>(reflection)->set_models_visible(hidden);
+                reflection->set_models_visible(show_copies);
             }
 
-            if (found && outline_setup)
+            if (found && strip_setup)
             {
-                FieldPlayerOutlineSetup* effect = reinterpret_cast<FieldPlayerOutlineSetup*>(outline_setup);
-                effect->four_registers = hidden;
+                FieldPlayerShadowStripSetup* effect = reinterpret_cast<FieldPlayerShadowStripSetup*>(strip_setup);
+                effect->blended = show_copies;
                 effect->pending = 1;
             }
 
-            outline_enabled = hidden;
+            shadow_copies_shown = show_copies;
         }
     }
 
@@ -2450,10 +2381,10 @@ void FieldPlayerActor::update()
             heading.w = 0.0f;
             face_direction(&heading, 0.25f);
             float angle = rotation.x * turn_target.x + rotation.y * turn_target.y + rotation.z * turn_target.z + rotation.w * turn_target.w;
-            angle = func_00141F48(angle);
+            angle = acosf(angle);
             turn_duration = 0.5f * angle / PI;
 
-            if (static_cast<FieldCamera*>(g_field_context_ref->context->camera)->mode == 3)
+            if (g_field_context_ref->context->camera->mode == 3)
             {
                 turn_duration *= 6.0f;
             }
@@ -2462,21 +2393,21 @@ void FieldPlayerActor::update()
                 turn_duration *= 3.0f;
             }
         }
-        else if (static_cast<FieldCamera*>(g_field_context_ref->context->camera)->mode == 3)
+        else if (g_field_context_ref->context->camera->mode == 3)
         {
             turn_duration = 0.0f;
         }
     }
 
-    FieldCameraMotion* view = &static_cast<FieldCamera*>(g_field_context_ref->context->camera)->motion;
+    FieldCameraMotion* view = &g_field_context_ref->context->camera->motion;
 
     if (!(view->motion_flags & 0x80 ? true : false))
     {
         ResidentContext* context = g_field_context_ref->context;
 
-        if (static_cast<FieldCamera*>(context->camera)->mode != 3)
+        if (context->camera->mode != 3)
         {
-            u32 held = reinterpret_cast<FieldInputState*>(context->input)->button_masks[0];
+            u32 held = context->input->held[0];
 
             if (held & 0x400)
             {
@@ -2486,7 +2417,7 @@ void FieldPlayerActor::update()
             {
                 turn_yaw(view, -2.0943952f * field_frame_seconds(), 10.0f);
             }
-            else if (reinterpret_cast<FieldInputState*>(context->input)->button_masks[4] & 8)
+            else if (context->input->pressed[0] & 8)
             {
                 view->set_yaw(view->heading, 15.0f);
             }
@@ -2497,7 +2428,7 @@ void FieldPlayerActor::update()
 
     if (repel_time > 0.0f)
     {
-        ResidentContextLoader* scene = g_field_context_ref->context->loader;
+        FieldLoader* scene = g_field_context_ref->context->loader;
 
         if (scene)
         {
@@ -2509,8 +2440,9 @@ void FieldPlayerActor::update()
             {
                 FieldMapObject* current = static_cast<FieldMapObject*>(scene->current_object);
 
-                if (!field_map_shows_explored_cells(reinterpret_cast<FieldMapWindowTexts*>(scene->map_window)) && current &&
-                    !(current->map_flags & 0x1000) && (scene->map_index < 0xCD || scene->map_index > 0xD2))
+                // TODO: the game compares the map index signed here but unsigned in FieldLoader's own code.
+                if (!scene->map_window->shows_explored_cells() && current && !(current->map_flags & 0x1000) &&
+                    (static_cast<s32>(scene->map_index) < 0xCD || static_cast<s32>(scene->map_index) > 0xD2))
                 {
                     repel_time = 0.0f;
                 }
@@ -2539,10 +2471,10 @@ void FieldPlayerActor::update()
         }
     }
 
-    if (emitter_entry)
+    if (radial_field)
     {
         float length = vector_length_xyz(reinterpret_cast<FieldVec4B&>(displacement));
-        reinterpret_cast<FieldEntry222930*>(emitter_entry)->unk220 = length;
+        radial_field->min_push = length;
     }
 }
 
@@ -2564,16 +2496,16 @@ FieldPlayerActor::FieldPlayerActor()
     memset_guess(wall_contact, 0, sizeof(wall_contact));
     extra_velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     always_runs = 0;
-    outline_enabled = 0;
-    saved_outline_enabled = 0;
-    outline_pending = 0;
-    uses_single_outline = 0;
+    shadow_copies_shown = 0;
+    saved_shadow_copies_shown = 0;
+    shadow_switch_pending = 0;
+    has_shadow_model = 0;
     skip_next_action = 0;
-    keep_outline = 0;
-    outlines[0] = 0;
-    outlines[1] = 0;
-    outline_setup = 0;
-    emitter_entry = 0;
+    keep_shadow_mode = 0;
+    shadow_copies[0] = 0;
+    shadow_copies[1] = 0;
+    strip_setup = 0;
+    radial_field = 0;
     walk_scale = 1.0f;
     run_scale = 1.0f;
     repel_time = 0.0f;
@@ -2590,11 +2522,10 @@ void FieldPlayerActor::release()
 }
 
 /**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @brief Report this actor's default list kind.
  * @return Always 0.
  */
-s32 func_00224C30(void* object)
+s32 FieldPlayerActor::get_default_list_kind()
 {
     return 0;
 }

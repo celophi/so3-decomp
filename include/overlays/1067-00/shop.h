@@ -122,8 +122,6 @@ s32 shop_get_buy_price(ShopTransaction* transaction, u32 code);
  */
 s32 shop_init_transaction(ShopTransaction* transaction, u8 shop_id, u8 discount_percent);
 
-u32 func_414130(ItemCreationCategoryRecord* item);
-
 s32 func_40C9F0(ResidentObject1B64F8* inventory, s16 identifier);
 
 /**

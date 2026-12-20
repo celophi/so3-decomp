@@ -5,10 +5,10 @@
 #include "overlays/lib/model_base.h"
 #include "overlays/1067-00/object_lists.h"
 
-class FieldFadingRowContainer;
-class FieldTextBanner;
 class FieldImageUploadBatch;
-class FieldAlphaFade;
+class LibContainer;
+class LibWidgetAggregate;
+struct LibImageFormat;
 
 /** One image of an upload batch: its file, its hook, and the TEX0 words of its texture and palette once loaded. */
 typedef struct FieldImageBatchEntry
@@ -26,48 +26,39 @@ typedef struct FieldImageBatchEntry
     void* hook;
 } FieldImageBatchEntry;
 
-/** TEX0 layout of an uploaded image, as unpack_entry reads it back. */
-typedef struct FieldTextureLayout
-{
-    u16 texture_base;
-    u16 clut_base;
-    u8 buffer_width;
-    u8 pixel_format;
-    u8 width_log2;
-    u8 height_log2;
-} FieldTextureLayout;
-
 /** Start of an image file in a batch entry's buffer: a 16-byte block, then the image header. */
-typedef struct FieldImageFile15B770
+typedef struct FieldImageFile
 {
     u8 unk00[0x10];
     LibImageHeader header;
-} FieldImageFile15B770;
+} FieldImageFile;
 
 /**
- * @brief Return the default float value.
- * @param object Receiver to query.
- * @return Always zero.
+ * @brief Fill the visible rows with the entries from a scroll row on; the base has no rows.
+ * @param aggregate Aggregate; unused.
+ * @param index First entry row shown; unused.
  */
-float func_002D8000(void* object);
+void aggregate_refresh_rows(LibWidgetAggregate* aggregate, s32 index);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Lay the rows out from a scroll offset; the base has no rows.
+ * @param aggregate Aggregate; unused.
+ * @param value Scroll offset of the first row; unused.
  */
-void func_002D7FE0(void* object);
+void aggregate_arrange_rows(LibWidgetAggregate* aggregate, float value);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Report the width the selection markers take when they have none of their own.
+ * @param aggregate Aggregate; unused.
+ * @return Zero in the base.
  */
-void func_002D7FF0(void* object);
+float aggregate_get_selected_width(LibWidgetAggregate* aggregate);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Run the default container state hook; the base does nothing.
+ * @param container Container; unused.
  */
-void func_002D8010(void* object);
+void container_update_state(LibContainer* container);
 
 /** Optional hook of a batch entry; build_packet calls it once the entry's uploads are in the batch. */
 class FieldImageBatchHook
@@ -83,7 +74,7 @@ public:
 };
 
 /** Uploads the textures and palettes of up to 32 image files in one DMA batch and reports where they went. */
-class FieldImageUploadBatch : public LibClass172000, public FieldCallback
+class FieldImageUploadBatch : public LibSecondPassTransform, public FieldCallback
 {
 public:
     /** @brief Start with an empty table at the screen depth, stamping the textures it loads. */
@@ -118,7 +109,7 @@ public:
      * @param output Receives the texture layout.
      * @return One when the batch has been drawn, otherwise zero.
      */
-    s32 unpack_entry(s32 index, FieldTextureLayout* output);
+    s32 unpack_entry(s32 index, LibImageFormat* output);
 
     /**
      * @brief Add an image file to the first empty slot.

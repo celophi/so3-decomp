@@ -13,7 +13,7 @@
 #include "overlays/lib/vector.h"
 
 class ItemCreationClass174C40;
-class LibClass174C20;
+class LibWaterGrid;
 
 typedef ItemCreationClass174C40 LibClass174C40;
 
@@ -69,7 +69,7 @@ struct LibEntryRecord
  * @param size Receives the record's size.
  * @return Record, or null.
  */
-static inline u8* lib_entry_read_record(LibClass1779F0* entry, u8*& cursor, u32 index, u32* size)
+static inline u8* lib_entry_read_record(LibModelEntry* entry, u8*& cursor, u32 index, u32* size)
 {
     if (entry->unk19 || ((entry->bits.words[index / 32] >> (index % 32)) & 1))
     {
@@ -306,8 +306,8 @@ public:
     u8 unk54[0xC];
 };
 
-/** LibClass1779F0 subclass with vtable D_00174D30 in main data; only its destructors are known. */
-class LibClass174D30 : public LibClass1779F0
+/** LibModelEntry subclass with vtable D_00174D30 in main data; only its destructors are known. */
+class LibClass174D30 : public LibModelEntry
 {
 public:
     /** @brief Start unattached, with unk0e set to two. */
@@ -325,13 +325,13 @@ public:
 };
 
 /** LibClass174D30 subclass with vtable D_00174D50 in main data. */
-class LibClass174D50 : public LibClass174D30
+class LibColorEntry : public LibClass174D30
 {
 public:
     /** @brief Start as an entry of kind 6 with a white colour. */
-    LibClass174D50();
+    LibColorEntry();
 
-    virtual ~LibClass174D50();
+    virtual ~LibColorEntry();
 
     /**
      * @brief Tint the record's vertex colors by the entry's color on VU0.
@@ -377,7 +377,7 @@ public:
 };
 
 /** Resident resource widget with its two resource indices at CC and D0. */
-class ItemCreationClass174C40 : public ItemCreationClass175110
+class ItemCreationClass174C40 : public LibImageWidget
 {
 public:
     ItemCreationClass174C40()
@@ -387,7 +387,7 @@ public:
     virtual ~ItemCreationClass174C40();
 
     /** @brief Refresh the indexed resource drawing state. */
-    virtual void func_00413D20();
+    virtual void update_widget();
 
     s32 unkcc;
     s32 unkd0;
@@ -399,22 +399,22 @@ public:
      */
     void set_scale(float x, float y)
     {
-        unk50.unk34 = y;
-        unk50.unk30 = x;
+        animation.scale_y = y;
+        animation.scale_x = x;
         needs_redraw = 1;
     }
 };
 
 /**
- * @brief Sample the grid at a position: both depth arrays and the cell values, each interpolated bilinearly over
- *        the four cells around it.
- * @param entry Grid entry.
+ * @brief Sample the water at a position: its height, velocity and normal, each interpolated bilinearly over the four
+ *        cells around it.
+ * @param entry Water grid.
  * @param position Position to sample.
- * @param depth Receives the second array's value, or zero off the grid.
- * @param value Receives the interpolated cell value; unchanged off the grid.
- * @return The first array's value, or zero off the grid.
+ * @param velocity Receives the velocity, or zero off the grid.
+ * @param normal Receives the normal; unchanged off the grid.
+ * @return The height, or zero off the grid.
  */
-float func_00451E30(LibClass174C20* entry, const LibVector4* position, float* depth, FieldVec4B* value);
+float lib_water_grid_sample(LibWaterGrid* entry, const LibVector4* position, float* velocity, FieldVec4B* normal);
 
 class LibDrawBuffer;
 

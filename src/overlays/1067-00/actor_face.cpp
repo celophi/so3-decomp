@@ -125,7 +125,7 @@ void FieldFaceCells::apply_face_cell()
         cell = column + columns * row;
     }
 
-    target->cell = cell;
+    target->frame = cell;
 }
 
 /** @brief Step the fade, then release the latch once the target's weight is zero or less. */

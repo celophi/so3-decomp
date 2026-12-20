@@ -5,6 +5,7 @@
 #include "overlays/1067-00/screen_drawer.h"
 #include "overlays/1067-00/screen_transitions.h"
 #include "overlays/1067-00/hp_mp_gauge.h"
+#include "overlays/1067-00/menu_runtime.h"
 #include "overlays/lib/render_buffer.h"
 #include "overlays/lib/camera_context.h"
 #include "overlays/lib/character_record.h"
@@ -13,15 +14,7 @@
 #include "overlays/lib/panel.h"
 #include "overlays/lib/label_widgets.h"
 
-struct FieldMenuRuntimeView
-{
-    u8 unk00[4];
-    s32 unk04;
-    u8 unk08[4];
-    void* unk0c;
-};
-
-extern FieldMenuRuntimeView* D_001B643C;
+extern FieldMenuRuntime* g_menu_runtime;
 
 /** @brief Delete the display. */
 FieldMenuDisplay::~FieldMenuDisplay()
@@ -85,14 +78,14 @@ void FieldStatusGauges::render()
  * @param second Nonzero marks the geometry dirty.
  * @param third Unused.
  */
-void FieldStatusGauges::func_0044B100(bool first, bool second, bool third)
+void FieldStatusGauges::update_and_draw(bool first, bool second, bool third)
 {
     if (closed)
     {
         return;
     }
 
-    unk63 = 0;
+    packet_built = 0;
 
     if (!first)
     {
@@ -110,7 +103,7 @@ void FieldStatusGauges::func_0044B100(bool first, bool second, bool third)
         draw_packet(0, draw_depth, 128.0f);
     }
 
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /**
@@ -313,7 +306,7 @@ void FieldStatusGaugeBuilder::draw_gauges()
         data->bar.tag.fields.register8 = GIF_REGISTER_XYZ2;
         data->bar.tag.fields.register9 = GIF_REGISTER_NOP;
 
-        LibCharacterRecord* entry = reinterpret_cast<LibCharacterRecord*>(party_records);
+        LibCharacterRecord* entry = party_records;
         LibCharacterRecord* record;
 
         for (s32 i = 0; i < 8; i++, entry++)
@@ -344,8 +337,8 @@ void FieldStatusGaugeBuilder::draw_gauges()
         else
         {
             s32 level = lib_character_level(record);
-            func_004028C0(table, level, record, &level_total);
-            s32 remaining = func_004028C0(table, level + 1, record, &next_total);
+            lib_experience_needed(table, level, record, &level_total);
+            s32 remaining = lib_experience_needed(table, level + 1, record, &next_total);
             maximum = next_total - level_total;
             current = maximum - remaining;
 
@@ -479,7 +472,7 @@ bool FieldStatusGaugeBuilder::set_gauge_character(u16 id, float x, float y)
     }
 
     character_id = id;
-    party_records = D_001B643C->unk04;
+    party_records = g_menu_runtime->characters;
     LibCameraContext* display = g_display;
     screen_left = GS_COORDINATE_CENTRE - display->display_area.width / 2;
     screen_top = GS_COORDINATE_CENTRE - display->display_area.height / 2;

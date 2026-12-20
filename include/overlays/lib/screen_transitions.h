@@ -12,10 +12,10 @@
 
 class LibClass171F40;
 
-/** Screen point, zeroed on construction: LibClass172120's warp grid at unka0 and LibClass172080's ring points. */
-struct LibClass172120Entry
+/** Screen point, zeroed on construction: LibScreenWarp's warp grid at unka0 and LibExpandingRings's ring points. */
+struct LibScreenGridPoint
 {
-    LibClass172120Entry()
+    LibScreenGridPoint()
     {
         y = 0;
         x = 0;
@@ -25,8 +25,8 @@ struct LibClass172120Entry
     float y;
 };
 
-/** One of LibClass172080's six expanding rings. */
-struct LibClass172080Record
+/** One of LibExpandingRings's six expanding rings. */
+struct LibExpandingRing
 {
     float size;
     float offset;
@@ -35,15 +35,18 @@ struct LibClass172080Record
     u8 unk09[3];
 };
 
-/** LibClass1748D0 that draws from a 128 KiB uncached buffer of its own, with vtables D_172080 and D_172104 in main data. */
-class LibClass172080 : public LibClass1748D0
+/**
+ * LibPacketTransform that draws six expanding rings from a 128 KiB uncached buffer of its own, with vtables D_172080 and
+ * D_172104 in main data.
+ */
+class LibExpandingRings : public LibPacketTransform
 {
 public:
     /** @brief Allocate the packet buffer over a buffer of its own and clear the records. */
-    LibClass172080();
+    LibExpandingRings();
 
     /** @brief Delete the extra buffer. */
-    virtual ~LibClass172080();
+    virtual ~LibExpandingRings();
 
     /** @brief Update through the base. */
     virtual void update();
@@ -51,11 +54,11 @@ public:
     virtual void build_packet(const void* matrix, void* context);
 
     float unk260;
-    LibClass172080Record records[6];
+    LibExpandingRing records[6];
     float unk2ac;
     float unk2b0;
     float unk2b4;
-    float unk2b8;
+    float frame_step;
     s32 unk2bc;
     u8* unk2c0;
     u8 unk2c4_0 : 1;
@@ -66,15 +69,15 @@ public:
 
 /**
  * Transform owner that sends a DMA chain built at 0x150 and draws through a display of its own, with vtable
- * D_172120 in main data. It runs a timed transition (func_003F1160) on itself and on the held LibClass172080.
+ * D_172120 in main data. It runs a timed transition (func_003F1160) on itself and on the held LibExpandingRings.
  */
-class LibClass172120 : public LibTransformOwner, public DmaSubmission
+class LibScreenWarp : public LibTransformOwner, public DmaSubmission
 {
 public:
     /** @brief Set up the transform, its packet buffer, entry array and own display, with the transition idle. */
-    LibClass172120();
+    LibScreenWarp();
 
-    virtual ~LibClass172120();
+    virtual ~LibScreenWarp();
 
     /**
      * @brief Finish the object's packet.
@@ -120,7 +123,7 @@ public:
 
     /**
      * @brief Start a timed transition unless one is running: store its mode, duration and rate, and in mode 1 the step
-     *        towards 208. When unkf9 is 1 it also starts the held object's own transition.
+     *        towards 208. When style is 1 it also starts the held object's own transition.
      * @param mode Transition mode.
      * @param duration Duration.
      * @param rate Rate the step is derived from.
@@ -138,7 +141,7 @@ public:
     LibCameraContext* display;
     LibPacketBuffer* packet;
     void* unk9c;
-    LibClass172120Entry* unka0;
+    LibScreenGridPoint* unka0;
     LibListObject* held;
     LibClass171F40* capture;
     u8 unkac[4];
@@ -156,12 +159,12 @@ public:
     float unkdc;
     u32 unke0;
     s32 unke4;
-    float unke8;
+    float frame_step;
     u32* unkec;
     u32* unkf0;
     u8 unkf4[4];
     u8 unkf8;
-    u8 unkf9;
+    u8 style;
     u8 unkfa;
     u8 unkfb;
     u32 unkfc;

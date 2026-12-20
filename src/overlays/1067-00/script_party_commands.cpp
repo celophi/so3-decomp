@@ -10,6 +10,7 @@
 #include "overlays/lib/game_state.h"
 #include "overlays/lib/item_allocation.h"
 #include "overlays/lib/character.h"
+#include "overlays/1067-00/field_runtime.h"
 
 
 /**
@@ -35,13 +36,13 @@ static inline ItemCreationCategoryRecord* script_item_type_record(ResidentObject
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::store_item_price(u32 count)
+s32 FieldScript::store_item_price(u32 count)
 {
     ItemCreationCategoryRecord* record = script_item_type_record(g_game_state, *current);
 
     if (record)
     {
-        result = func_00414130(record);
+        result = lib_item_catalog_price(record);
     }
     else
     {
@@ -56,7 +57,7 @@ s32 FieldScriptCommandState::store_item_price(u32 count)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::store_zero_result(u32 count)
+s32 FieldScript::store_zero_result(u32 count)
 {
     result = 0;
     return 1;
@@ -67,7 +68,7 @@ s32 FieldScriptCommandState::store_zero_result(u32 count)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::store_party_size(u32 count)
+s32 FieldScript::store_party_size(u32 count)
 {
     s32 total = 0;
     LibCharacterRecord* record = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
@@ -178,7 +179,7 @@ static inline s32 script_slot_limit(const LibCharacterEquipment* equipment)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::equip_item(u32 count)
+s32 FieldScript::equip_item(u32 count)
 {
     u32 flags = 0;
     s32 character = *current++;
@@ -333,7 +334,7 @@ s32 FieldScriptCommandState::equip_item(u32 count)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::check_resident_flag(u32 count)
+s32 FieldScript::check_resident_flag(u32 count)
 {
     result = game_flag_command(current[0], current[1]);
     return 1;
@@ -344,7 +345,7 @@ s32 FieldScriptCommandState::check_resident_flag(u32 count)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::store_one_result(u32 count)
+s32 FieldScript::store_one_result(u32 count)
 {
     result = 1;
     return 1;
@@ -384,7 +385,7 @@ enum
  * @param word Recovery bits.
  * @param value Amount or percentage for HP and MP; zero means all of it.
  */
-void recover_party(FieldScriptCommandState* object, u32 word, float value)
+void recover_party(FieldScript* object, u32 word, float value)
 {
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
     bool missing = false;
@@ -723,7 +724,7 @@ u32 lib_character_add_flags(LibCharacterRecord* record, u32 bits)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::recover_party_command(u32 count)
+s32 FieldScript::recover_party_command(u32 count)
 {
     float value = 0.0f;
     u32 word = *current++;
@@ -743,7 +744,7 @@ s32 FieldScriptCommandState::recover_party_command(u32 count)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::restore_party(u32 count)
+s32 FieldScript::restore_party(u32 count)
 {
     if (!party_saved)
     {
@@ -754,7 +755,7 @@ s32 FieldScriptCommandState::restore_party(u32 count)
     {
         if (this->variables[32 + i] && swap_party_slot(i, this->variables[32 + i]))
         {
-            reinterpret_cast<FieldScript*>(this)->refresh_field_character_state();
+            refresh_field_character_state();
         }
     }
 
@@ -766,12 +767,12 @@ s32 FieldScriptCommandState::restore_party(u32 count)
     {
         if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && variables[32 + i] == 0)
         {
-            func_004076D0(&records[i], &equipment[i], 0);
+            lib_init_character(&records[i], &equipment[i], 0);
         }
     }
 
     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS);
-    settings->unk21 = reinterpret_cast<FieldScript*>(this)->unk59c;
+    settings->unk21 = unk59c;
     revive_party();
     party_saved = 0;
     return 1;
@@ -782,7 +783,7 @@ s32 FieldScriptCommandState::restore_party(u32 count)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::save_party(u32 count)
+s32 FieldScript::save_party(u32 count)
 {
     if (party_saved)
     {
@@ -797,19 +798,19 @@ s32 FieldScriptCommandState::save_party(u32 count)
         variables[32 + i] = records[i].character_id;
     }
 
-    reinterpret_cast<FieldScript*>(this)->unk59c = ((LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS))->unk21;
+    unk59c = ((LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS))->unk21;
     party_saved = 1;
     return 1;
 }
 
 /**
  * @brief Swap the party slot's record and equipment with the character's, searching the party first and then the
- * stored inventors.
+ * stored reserve.
  * @param slot Party slot to fill.
  * @param character_id Character to move into the slot, 1 to 10.
  * @return 1 when the records were swapped, 0 when the ID is out of range, already in the slot or not found.
  */
-s32 FieldScriptCommandState::swap_party_slot(s32 slot, s32 character_id)
+s32 FieldScript::swap_party_slot(s32 slot, s32 character_id)
 {
     if (character_id <= 0 || character_id > 10)
     {
@@ -840,8 +841,8 @@ s32 FieldScriptCommandState::swap_party_slot(s32 slot, s32 character_id)
         }
     }
 
-    FieldInventorStore* inventors = (FieldInventorStore*)resident_find_entry(table, 4);
-    LibCharacterRecord* saved_records = inventors->records;
+    FieldRuntimeValues* reserve = (FieldRuntimeValues*)resident_find_entry(table, 4);
+    LibCharacterRecord* saved_records = reserve->reserve_records;
 
     for (s32 i = 0; i < 10; i++)
     {
@@ -851,11 +852,11 @@ s32 FieldScriptCommandState::swap_party_slot(s32 slot, s32 character_id)
             memcpy_guess((void*)(EE_SCRATCHPAD + 0xC4), &records[slot], sizeof(LibCharacterRecord));
             memcpy_guess((void*)(EE_SCRATCHPAD + 0x188), &equipment[slot], sizeof(LibCharacterEquipment));
             memcpy_guess(&records[slot], &saved_records[i], sizeof(LibCharacterRecord));
-            // TODO: inventors->equipment[i] adds the base before the index; only the byte offset adds it after.
-            memcpy_guess(&equipment[slot], &((LibCharacterEquipment*)((u8*)inventors + 0xCF90))[i],
+            // TODO: reserve->reserve_equipment[i] adds the base before the index; only the byte offset adds it after.
+            memcpy_guess(&equipment[slot], &((LibCharacterEquipment*)((u8*)reserve + 0xCF90))[i],
                          sizeof(LibCharacterEquipment));
             memcpy_guess(&saved_records[i], (void*)(EE_SCRATCHPAD + 0xC4), sizeof(LibCharacterRecord));
-            memcpy_guess(&((LibCharacterEquipment*)((u8*)inventors + 0xCF90))[i], (void*)(EE_SCRATCHPAD + 0x188),
+            memcpy_guess(&((LibCharacterEquipment*)((u8*)reserve + 0xCF90))[i], (void*)(EE_SCRATCHPAD + 0x188),
                          sizeof(LibCharacterEquipment));
             return 1;
         }
@@ -870,13 +871,13 @@ s32 FieldScriptCommandState::swap_party_slot(s32 slot, s32 character_id)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::swap_party_character(u32 count)
+s32 FieldScript::swap_party_character(u32 count)
 {
     s32 first = *current++;
 
     if (swap_party_slot(first, *current))
     {
-        reinterpret_cast<FieldScript*>(this)->refresh_field_character_state();
+        refresh_field_character_state();
     }
 
     return 1;
@@ -885,7 +886,7 @@ s32 FieldScriptCommandState::swap_party_character(u32 count)
 /**
  * @brief Clear the status flags of every regular party character that has one, and give it at least 1 HP and 1 MP.
  */
-void FieldScriptCommandState::revive_party()
+void FieldScript::revive_party()
 {
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
 
@@ -923,7 +924,7 @@ void FieldScriptCommandState::revive_party()
  * one) into slot 0 and refresh the character state.
  * @param character_id Character to remove.
  */
-void FieldScriptCommandState::remove_from_party(s32 character_id)
+void FieldScript::remove_from_party(s32 character_id)
 {
     if (!character_id)
     {
@@ -939,16 +940,16 @@ void FieldScriptCommandState::remove_from_party(s32 character_id)
         if (records[i].stat_limit_type == 0 && records[i].character_id == character_id)
         {
             revive_party();
-            FieldInventorStore* inventors = (FieldInventorStore*)resident_find_entry(table, 4);
+            FieldRuntimeValues* reserve = (FieldRuntimeValues*)resident_find_entry(table, 4);
             s32 free_index = -1;
-            LibCharacterRecord* saved_records = inventors->records;
-            LibCharacterEquipment* saved_equipment = (LibCharacterEquipment*)((u8*)inventors + 0xCF90);
+            LibCharacterRecord* saved_records = reserve->reserve_records;
+            LibCharacterEquipment* saved_equipment = (LibCharacterEquipment*)((u8*)reserve + 0xCF90);
 
             for (s32 j = 0; j < 10; j++)
             {
                 if (saved_records[j].character_id == character_id && saved_records[j].stat_limit_type == 0)
                 {
-                    func_004076D0(&saved_records[j], &saved_equipment[j], 0);
+                    lib_init_character(&saved_records[j], &saved_equipment[j], 0);
                 }
 
                 if (free_index == -1 && saved_records[j].character_id == 0)
@@ -964,7 +965,7 @@ void FieldScriptCommandState::remove_from_party(s32 character_id)
 
             memcpy_guess(&saved_records[free_index], &records[i], sizeof(LibCharacterRecord));
             memcpy_guess(&saved_equipment[free_index], &equipment[i], sizeof(LibCharacterEquipment));
-            func_004076D0(&records[i], &equipment[i], 0);
+            lib_init_character(&records[i], &equipment[i], 0);
             break;
         }
     }
@@ -988,7 +989,7 @@ void FieldScriptCommandState::remove_from_party(s32 character_id)
             {
                 memcpy_guess(records, &records[i], sizeof(LibCharacterRecord));
                 memcpy_guess(equipment, &equipment[i], sizeof(LibCharacterEquipment));
-                func_004076D0(&records[i], &equipment[i], 0);
+                lib_init_character(&records[i], &equipment[i], 0);
                 found = true;
                 break;
             }
@@ -1004,10 +1005,10 @@ void FieldScriptCommandState::remove_from_party(s32 character_id)
     {
         memcpy_guess(records, &records[replacement], sizeof(LibCharacterRecord));
         memcpy_guess(equipment, &equipment[replacement], sizeof(LibCharacterEquipment));
-        func_004076D0(&records[replacement], &equipment[replacement], 0);
+        lib_init_character(&records[replacement], &equipment[replacement], 0);
     }
 
-    reinterpret_cast<FieldScript*>(this)->refresh_field_character_state();
+    refresh_field_character_state();
 }
 
 /**
@@ -1015,7 +1016,7 @@ void FieldScriptCommandState::remove_from_party(s32 character_id)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::remove_character_from_party(u32 count)
+s32 FieldScript::remove_character_from_party(u32 count)
 {
     s32 character_id = *current;
 

@@ -4,40 +4,16 @@
 #include "types.h"
 #include "overlays/1067-00/character_resources.h"
 #include "overlays/1067-00/resource_requests.h"
+#include "overlays/1067-00/field_runtime.h"
 
 class FieldPlacedSound;
+class FieldSceneEntrySound;
 class FieldSoundList;
-struct FieldSoundIdList;
-struct FieldSoundIdNode;
-struct FieldSegmentPoint;
-struct FieldSegmentSoundView;
-struct FieldPlainSoundView;
-struct FieldEntrySoundView;
-struct FieldSoundUploadView;
+class FieldSound;
+class FieldSegmentSound;
 struct FieldVec4A;
 struct FieldVec4B;
 class LibTransform;
-struct ResidentContextSounds;
-
-/** Resident save section holding the recent script keys and the fixed-width character names. */
-typedef struct FieldNameSection
-{
-    u8 unk00[0xBB];
-    u8 unkbb;
-    u8 unkbc[0xCC];
-    s32 variables[256];
-    u8 bit_flags[0xC000];
-    u8 event_flags[0x100];
-    s16 new_terms[20];
-    char names[10][24];
-    u8 unkC7A0[0x10];
-    FieldVec4A unkC7B0;
-    u8 unkC7C0[0x20];
-    s16 music_volume;
-    s16 sound_volume;
-    s16 voice_volume;
-    u8 map_layout;
-} FieldNameSection;
 
 /**
  * @brief Set up a scene-entry sound: its id, sound and play values, and the emitter or the name of the scene entry
@@ -51,7 +27,7 @@ typedef struct FieldNameSection
  * @param low Value passed as the low half of the play request.
  * @param value Value passed with the play request.
  */
-void setup_scene_entry_sound(FieldEntrySoundView* object, u32 id, u32 emitter, const void* name, u32 sound, u32 volume, u32 low,
+void setup_scene_entry_sound(FieldSceneEntrySound* object, u32 id, u32 emitter, const void* name, u32 sound, u32 volume, u32 low,
                    u32 value);
 
 /**
@@ -65,8 +41,8 @@ void setup_scene_entry_sound(FieldEntrySoundView* object, u32 id, u32 emitter, c
  * @param low Value passed as the low half of the play request.
  * @param value Value passed with the play request.
  */
-void setup_segment_sound(FieldSegmentSoundView* object, u32 id, const FieldSegmentPoint* start, const FieldSegmentPoint* end,
-                   u32 sound, u32 volume, u32 low, u32 value);
+void setup_segment_sound(FieldSegmentSound* object, u32 id, const FieldVec4A* start, const FieldVec4A* end, u32 sound,
+                         u32 volume, u32 low, u32 value);
 
 /**
  * @brief Set up a plain sound: its id, sound, volume, pan and play values.
@@ -78,7 +54,7 @@ void setup_segment_sound(FieldSegmentSoundView* object, u32 id, const FieldSegme
  * @param low Value passed as the low half of the play request.
  * @param value Value passed with the play request.
  */
-void setup_sound(FieldPlainSoundView* object, u32 id, u32 sound, u32 volume, u32 pan, u32 low, u32 value);
+void setup_sound(FieldSound* object, u32 id, u32 sound, u32 volume, u32 pan, u32 low, u32 value);
 
 /**
  * @brief Set the reverb mode, flagging it for the next update when it changes.
@@ -86,14 +62,14 @@ void setup_sound(FieldPlainSoundView* object, u32 id, u32 sound, u32 volume, u32
  * @param mode Reverb mode.
  * @param force Nonzero to flag it even when unchanged.
  */
-void set_reverb_mode(ResidentContextSounds* object, u32 mode, s32 force);
+void set_reverb_mode(FieldSoundList* object, u32 mode, s32 force);
 
 /**
  * @brief Report whether the music loader has finished loading.
  * @param object Field sound list.
  * @return One when there is a music loader in FIELD_REQUEST_COMPLETE, otherwise zero.
  */
-s32 is_music_loaded(ResidentContextSounds* object);
+s32 is_music_loaded(FieldSoundList* object);
 
 /**
  * @brief Hand a sound file to the sound list for upload in its next updates; the list deletes it afterwards.
@@ -101,15 +77,15 @@ s32 is_music_loaded(ResidentContextSounds* object);
  * @param data Sound file buffer.
  * @param unused Unused.
  */
-void upload_sound_file(FieldSoundUploadView* object, u32 data, s32 unused);
+void upload_sound_file(FieldSoundList* object, u8* data, s32 unused);
 
 /**
  * @brief Find a sound by its id.
- * @param object Field sound list.
- * @param key Sound id.
+ * @param list Field sound list.
+ * @param id Sound id.
  * @return Matching sound, or null when the list ends.
  */
-FieldSoundIdNode* find_node_by_key(FieldSoundIdList* object, u32 key);
+FieldSound* find_sound_by_id(FieldSoundList* list, u32 id);
 
 /**
  * @brief Switch to another music track, releasing the current loader unless the track is FIELD_MUSIC_LOADED_FILE.
@@ -126,9 +102,8 @@ s32 switch_music_track(FieldSoundList* list, s32 track, s32 fade_out_frames, s32
  * @param object Field sound list.
  * @param value Value passed when starting the track.
  */
-void restore_previous_music(ResidentContextSounds* object, s32 value);
+void restore_previous_music(FieldSoundList* object, s32 value);
 
-s32 func_465100(FieldRuntime* runtime, u32 slot, s32 key, u8* arguments);
 
 /** Kinds a FieldSound is, by the classes that construct it. */
 enum FieldSoundKindFlags
@@ -136,7 +111,8 @@ enum FieldSoundKindFlags
     SOUND_KIND_BASE = 0x1,
     SOUND_KIND_OBJECT = 0x2,
     SOUND_KIND_EMITTER = 0x4,
-    SOUND_KIND_OWNED = 0x8
+    SOUND_KIND_OWNED = 0x8,
+    SOUND_KIND_IMPACT = 0x10
 };
 
 /** FieldSound handle values that are not a playing sound. */
@@ -188,6 +164,12 @@ public:
 
     /** @brief Resume a suspended sound: it starts again on the next update. */
     virtual void resume();
+
+    /**
+     * @brief Add kind flags.
+     * @param flags SOUND_KIND_* bits to set.
+     */
+    void add_kind_flags(u32 flags);
 
     /** @brief Stop, start or finish the sound as its state flags ask, and apply pending voice changes. */
     virtual void update();
@@ -574,17 +556,6 @@ public:
     u8 unk1eb;
 };
 
-/** Listed sound view used to delay sounds that share a sound number. */
-struct FieldSoundOrderView
-{
-    u8 unk00[8];
-    FieldSoundOrderView* next;
-    u8 unk0c[0xC];
-    void* key;
-    u8 unk1c[4];
-    float order;
-    s32 unk24;
-};
 
 /** Field sound played from a named entry of the current map's scene, with vtable D_1556C0. */
 class FieldSceneEntrySound : public FieldEmitterSound
@@ -648,7 +619,8 @@ public:
 
     virtual ~FieldScriptPlacedSound();
 
-    u8 unk270[0x10];
+    s32 owner_id;
+    u8 unk274[0xC];
 };
 
 /** Placed field sound that slides along a segment to stay nearest the camera, with vtable D_1556F0. */
@@ -667,9 +639,9 @@ public:
  * @brief Find the resident save section.
  * @return The section.
  */
-static inline FieldNameSection* field_name_section()
+static inline FieldRuntimeValues* field_name_section()
 {
-    return (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    return (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 }
 
 #endif

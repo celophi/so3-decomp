@@ -44,7 +44,7 @@ typedef struct ByteSourceStateOwnertext_0046AE20 { u8 pad00[0x57]; u8 state57; u
     s32 func_00479D30(const ByteSourceStateOwnertext_0046AE20* object);
 
 /** @brief Set the vector to (0, 0, 0, 1). */
-inline void LibClass173490Entry::set_identity()
+inline void LibVectorEntry::set_identity()
 {
     *(unsigned __int128*)this = 0;
     w = 1.0f;
@@ -63,7 +63,7 @@ inline void LibLight::set_light_type(u32 type)
  * @brief Set all four components to one value.
  * @param value Value for every component.
  */
-inline LibClass173490Entry::LibClass173490Entry(float value)
+inline LibVectorEntry::LibVectorEntry(float value)
 {
     x = value;
     y = value;
@@ -72,7 +72,7 @@ inline LibClass173490Entry::LibClass173490Entry(float value)
 }
 
 /** @brief Free the grid unless it is borrowed, then destroy the transform. */
-LibClass175530::~LibClass175530()
+LibHeightGridTransform::~LibHeightGridTransform()
 {
     if (!grid_is_borrowed)
     {
@@ -427,7 +427,7 @@ s32 func_0047A120(void* object)
  * @brief Position a row using optional linear and angular steps.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
- * @param index Nonzero to initialize each stepped element's first auxiliary value.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
  * @param position_step Displacement subtracted per element, or null to copy the cell position.
  * @param angle_pair Initial two angles in radians, or null for linear stepping only.
  * @param axis_radii Initial per-axis radii used with the two angles.
@@ -502,7 +502,7 @@ void RowFillOwner::func_0047A130(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -530,7 +530,7 @@ void RowFillOwner::func_0047A130(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -874,7 +874,7 @@ void* func_0047A860(const void* object, s32 index)
  * @brief Position a row using optional linear and angular steps.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
- * @param index Nonzero to initialize each stepped element's first auxiliary value.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
  * @param position_step Displacement subtracted per element, or null to copy the cell position.
  * @param angle_pair Initial two angles in radians, or null for linear stepping only.
  * @param axis_radii Initial per-axis radii used with the two angles.
@@ -949,7 +949,7 @@ void RowFillOwner::func_0047A890(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -977,7 +977,7 @@ void RowFillOwner::func_0047A890(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -1401,7 +1401,7 @@ void* func_0047B000(const void* object, s32 index)
  * @brief Position a row using optional linear and angular steps.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
- * @param index Nonzero to initialize each stepped element's first auxiliary value.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
  * @param position_step Displacement subtracted per element, or null to copy the cell position.
  * @param angle_pair Initial two angles in radians, or null for linear stepping only.
  * @param axis_radii Initial per-axis radii used with the two angles.
@@ -1476,7 +1476,7 @@ void RowFillOwner::func_0047B030(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -1504,7 +1504,7 @@ void RowFillOwner::func_0047B030(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -1872,7 +1872,7 @@ void* func_0047B7A0(const void* object, s32 index)
  * @brief Position a row using optional linear and angular steps.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
- * @param index Nonzero to initialize each stepped element's first auxiliary value.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
  * @param position_step Displacement subtracted per element, or null to copy the cell position.
  * @param angle_pair Initial two angles in radians, or null for linear stepping only.
  * @param axis_radii Initial per-axis radii used with the two angles.
@@ -1947,7 +1947,7 @@ void RowFillOwner::func_0047B7D0(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -1975,7 +1975,7 @@ void RowFillOwner::func_0047B7D0(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -2343,7 +2343,7 @@ void* func_0047BF40(const void* object, s32 index)
  * @brief Position a row using optional linear and angular steps.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
- * @param index Nonzero to initialize each stepped element's first auxiliary value.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
  * @param position_step Displacement subtracted per element, or null to copy the cell position.
  * @param angle_pair Initial two angles in radians, or null for linear stepping only.
  * @param axis_radii Initial per-axis radii used with the two angles.
@@ -2418,7 +2418,7 @@ void RowFillOwner::func_0047BF60(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -2446,7 +2446,7 @@ void RowFillOwner::func_0047BF60(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -2800,7 +2800,7 @@ void* func_0047C6D0(const void* object, s32 index)
  * @brief Position a row using optional linear and angular steps.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
- * @param index Nonzero to initialize each stepped element's first auxiliary value.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
  * @param position_step Displacement subtracted per element, or null to copy the cell position.
  * @param angle_pair Initial two angles in radians, or null for linear stepping only.
  * @param axis_radii Initial per-axis radii used with the two angles.
@@ -2875,7 +2875,7 @@ void RowFillOwner::func_0047C700(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -2903,7 +2903,7 @@ void RowFillOwner::func_0047C700(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -3257,7 +3257,7 @@ void* func_0047CE70(const void* object, s32 index)
  * @brief Position a row using optional linear and angular steps.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
- * @param index Nonzero to initialize each stepped element's first auxiliary value.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
  * @param position_step Displacement subtracted per element, or null to copy the cell position.
  * @param angle_pair Initial two angles in radians, or null for linear stepping only.
  * @param axis_radii Initial per-axis radii used with the two angles.
@@ -3332,7 +3332,7 @@ void RowFillOwner::func_0047CEA0(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -3360,7 +3360,7 @@ void RowFillOwner::func_0047CEA0(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -3714,7 +3714,7 @@ void* func_0047D610(const void* object, s32 index)
  * @brief Position a row using optional linear and angular steps.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
- * @param index Nonzero to initialize each stepped element's first auxiliary value.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
  * @param position_step Displacement subtracted per element, or null to copy the cell position.
  * @param angle_pair Initial two angles in radians, or null for linear stepping only.
  * @param axis_radii Initial per-axis radii used with the two angles.
@@ -3789,7 +3789,7 @@ void RowFillOwner::func_0047D640(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -3817,7 +3817,7 @@ void RowFillOwner::func_0047D640(RowFillCell* cell, RowFillElement* row, s32 ind
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;

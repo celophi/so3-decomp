@@ -5,7 +5,7 @@
  * @brief Load a transposed matrix into vf20-vf23 and move the point in vf1 through an inverse matrix.
  * @param transposed 16-byte aligned transposed matrix, left in vf20-vf23.
  * @param inverse 16-byte aligned inverse matrix, loaded into vf24-vf27.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibClass173050::update in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibLinkNodeArray::update in Lib.
  */
 static inline void vu0_link_point_through_inverse(const void* transposed, const void* inverse)
 {
@@ -29,7 +29,7 @@ static inline void vu0_link_point_through_inverse(const void* transposed, const 
 /**
  * @brief Add an offset to the point in vf1, leaving the offset in vf6.
  * @param offset 16-byte aligned offset.
- * @see LibClass173050::update in Lib.
+ * @see LibLinkNodeArray::update in Lib.
  */
 static inline void vu0_link_add_offset_vf1(const void* offset)
 {
@@ -43,7 +43,7 @@ static inline void vu0_link_add_offset_vf1(const void* offset)
 /**
  * @brief Store vf0, the constant (0, 0, 0, 1).
  * @param output 16-byte aligned destination.
- * @see LibClass173050::update in Lib.
+ * @see LibLinkNodeArray::update in Lib.
  */
 static inline void vu0_store_vf0(void* output)
 {
@@ -54,7 +54,7 @@ static inline void vu0_store_vf0(void* output)
  * @brief Set the two segment fractions: vf4.x and vf3.x.
  * @param first Fraction for vf4.
  * @param second Fraction for vf3.
- * @see LibClass173050::update in Lib.
+ * @see LibLinkNodeArray::update in Lib.
  */
 static inline void vu0_link_set_vf4_vf3(float first, float second)
 {
@@ -85,7 +85,7 @@ static inline void vu0_link_split_vf1(void* start, void* axis)
  * @brief Load a direction into vf5 and three matrix rows into vf1-vf3 for vu0_link_rotate_direction.
  * @param direction 16-byte aligned direction.
  * @param matrix 16-byte aligned matrix.
- * @see LibClass173050::update in Lib.
+ * @see LibLinkNodeArray::update in Lib.
  */
 static inline void vu0_link_load_direction(const void* direction, const void* matrix)
 {
@@ -117,7 +117,7 @@ static inline void vu0_link_rotate_direction(void* direction)
 /**
  * @brief Store vf2.
  * @param output 16-byte aligned destination.
- * @see LibClass173050::update in Lib.
+ * @see LibLinkNodeArray::update in Lib.
  */
 static inline void vu0_store_vf2(void* output)
 {
@@ -128,7 +128,7 @@ static inline void vu0_store_vf2(void* output)
  * @brief Load a link's two end points: the far end into vf1 and the near end into vf2.
  * @param end 16-byte aligned far end.
  * @param start 16-byte aligned near end.
- * @see LibClass173050::update in Lib.
+ * @see LibLinkNodeArray::update in Lib.
  */
 static inline void vu0_link_load_segment(const void* end, const void* start)
 {

@@ -6,7 +6,7 @@
  *        vu0_extend_bounds_vf1.
  * @param min 16-byte aligned starting minimum.
  * @param max 16-byte aligned starting maximum; its w is the 0.5 vu0_begin_bounds_sphere halves with.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibObject1751A0::update in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibImageModel::update in Lib.
  */
 static inline void vu0_load_bounds(const void* min, const void* max)
 {
@@ -18,7 +18,7 @@ static inline void vu0_load_bounds(const void* min, const void* max)
  * @brief Put the centre of the vf26/vf27 box in vf1 and start the square root of its half diagonal, padded by
  *        padding.x on each axis, in Q.
  * @param padding 16-byte aligned vector whose x pads the box.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibObject1751A0::update in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibImageModel::update in Lib.
  */
 static inline void vu0_begin_bounds_sphere(const void* padding)
 {
@@ -37,7 +37,7 @@ static inline void vu0_begin_bounds_sphere(const void* padding)
 /**
  * @brief Store the vf26/vf27 box as two consecutive vectors.
  * @param box 16-byte aligned destination for the minimum, followed by the maximum.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibObject1751A0::update in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibImageModel::update in Lib.
  */
 static inline void vu0_store_bounds(void* box)
 {
@@ -48,7 +48,7 @@ static inline void vu0_store_bounds(void* box)
 /**
  * @brief Store vu0_begin_bounds_sphere's centre with the square root as w.
  * @param sphere 16-byte aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibObject1751A0::update in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibImageModel::update in Lib.
  */
 static inline void vu0_store_bounds_sphere(void* sphere)
 {

@@ -8,10 +8,10 @@
 #include "overlays/lib/clip_region.h"
 #include "overlays/lib/semaphore.h"
 
-class LibClass173580;
+class LibVramStoreThread;
 class LibImageCapture;
 
-extern LibClass173580 D_005081D0;
+extern LibVramStoreThread D_005081D0;
 
     /**
      * @brief Queue a copy of a VRAM rectangle into memory, in the next of the capture's two store packets.
@@ -40,7 +40,7 @@ public:
 
     virtual ~LibImageCapture();
 
-    /** @brief Queue the capture's DMA, or hand it to the packet queue when unk65 is set. */
+    /** @brief Queue the capture's DMA, or hand it to the packet queue when it builds in the second pass. */
     virtual void render();
 
     /** @brief Use the capture's own draw bucket. */
@@ -90,11 +90,11 @@ public:
  * Lib's VRAM store thread, with vtable D_173580 in main data; one is shared by every capture. A capture's DMA
  * callbacks hand it the packet and wake it, and it reads the rectangle back through VIF1.
  */
-class LibClass173580 : public ResidentThread
+class LibVramStoreThread : public ResidentThread
 {
 public:
     /** @brief Create the semaphore the DMA callbacks signal, then create and start the thread. */
-    LibClass173580()
+    LibVramStoreThread()
     {
         semaphore.create(0, 1);
         wake_failed = 0;
@@ -102,7 +102,7 @@ public:
         start();
     }
 
-    virtual ~LibClass173580();
+    virtual ~LibVramStoreThread();
 
     /** @brief Thread body: store each packet a capture hands over, then finish the capture. */
     virtual void run();

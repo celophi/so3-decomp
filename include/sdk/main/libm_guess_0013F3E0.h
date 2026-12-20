@@ -45,21 +45,21 @@ float sqrtf(float value);
  * @param angle Angle in radians.
  * @return Tangent of the angle.
  */
-float func_00141EC0(float angle);
+float tanf(float angle);
 
 /**
  * @brief Single-precision inverse cosine (lib turns a dot product of unit vectors into an angle with it).
  * @param value Cosine, between -1 and 1.
  * @return Angle in radians.
  */
-float func_00141F48(float value);
+float acosf(float value);
 
 /**
  * @brief Single-precision inverse sine (the Euler pitch helpers use it on matrix entries).
  * @param value Sine, between -1 and 1.
  * @return Angle in radians.
  */
-float func_00142048(float value);
+float asinf(float value);
 
 /**
  * @brief Compute the angle from two floating-point components.
@@ -67,7 +67,7 @@ float func_00142048(float value);
  * @param x Second component.
  * @return Angle in radians.
  */
-float func_00142148(float y, float x);
+float atan2f(float y, float x);
 
 /**
  * @brief Compute the single-precision base-10 logarithm.

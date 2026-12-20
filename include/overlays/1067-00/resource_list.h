@@ -10,59 +10,9 @@ typedef struct FieldResourceListNode
     struct FieldResourceListNode* next;
 } FieldResourceListNode;
 
-/** Partial view of FieldArchiveList through which its listed archive loaders are found, counted and released. */
+/** Partial view of FieldArchiveList: the list of archive loaders that 1070's copies of its helpers walk. */
 typedef struct FieldArchiveListView
 {
-    /**
-     * @brief Decrement counters for matching resource entries that pass their flag checks.
-     * @param character_key Low-halfword key of 'CHAR' and 'ATRC' resources.
-     * @param animation_key Low-halfword key of 'ANIM' resources.
-     */
-    void decrement_counters(s32 character_key, u32 animation_key);
-
-    /**
-     * @brief Increment counters for matching resource entries that pass their flag checks.
-     * @param character_key Low-halfword key of 'CHAR' and 'ATRC' resources.
-     * @param animation_key Low-halfword key of 'ANIM' resources.
-     */
-    void increment_counters(s32 character_key, s32 animation_key);
-
-    /**
-     * @brief Release the selected character and animation resources.
-     * @param character_key Key of character resources to process.
-     * @param animation_key Key of animation resources to process.
-     */
-    void release_character_resources(s32 character_key, u32 animation_key);
-
-    /**
-     * @brief Destroy every listed object whose key matches.
-     * @param key Key of the objects to destroy.
-     */
-    void destroy_matching(s32 key);
-
-    /**
-     * @brief Find the size selected by a resource entry's flag.
-     * @param kind Resource kind to match.
-     * @param key Resource key to match.
-     * @return The selected size, or zero when no matching entry exists.
-     */
-    u32 find_entry_size(u32 kind, u32 key);
-
-    /**
-     * @brief Find the data of a resource entry, decoding a packed CTRA entry into a new buffer.
-     * @param kind Resource kind to match.
-     * @param key Resource key to match.
-     * @param result Byte receiving 1 when the data was decoded into a new buffer and 0 otherwise, or null.
-     * @return The entry's data, the new buffer, or null when no matching entry exists or decoding fails.
-     */
-    void* find_entry_data(u32 kind, u32 key, s8* result);
-
-    /**
-     * @brief Destroy the listed objects, keeping the persistent ones when asked to.
-     * @param keep_flagged Nonzero keeps the blocks of a scene's first archive.
-     */
-    void destroy_listed(s32 keep_flagged);
-
     u8 unk00[0x14];
     FieldResourceListNode sentinel;
 } FieldArchiveListView;

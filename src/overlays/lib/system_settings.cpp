@@ -42,7 +42,7 @@
 
 // TODO: The resource widget's destructor inlines its base's, which other modules keep out of line, so the base
 // destructor is only inline in this unit.
-inline ItemCreationClass175110::~ItemCreationClass175110()
+inline LibImageWidget::~LibImageWidget()
 {
 }
 
@@ -470,14 +470,14 @@ void lib_trophy_flags_checksum(LibTrophyFlags* flags, const u32* seed, u32* chec
 #pragma opt_treetransformation off
 
 /**
- * @brief Store an entry of the settings' 10 by 10 byte grid, limited to 0 through 70, when the settings checksum is
- *        valid, and reseal the checksum.
+ * @brief Store one character's relationship value toward another in the settings' 10 by 10 grid, limited to 0
+ *        through 70, when the settings checksum is valid, and reseal the checksum.
  * @param settings System settings.
- * @param row Row, 1 through 10.
- * @param column Column, 1 through 10.
+ * @param row Character ID, 1 through 10.
+ * @param column The other character's ID, 1 through 10.
  * @param value Value to store.
  */
-void func_004577A0(LibSystemSettings* settings, s32 row, s32 column, s32 value)
+void lib_set_relationship(LibSystemSettings* settings, s32 row, s32 column, s32 value)
 {
     if (settings->checksum != lib_inline_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
     {
@@ -495,7 +495,7 @@ void func_004577A0(LibSystemSettings* settings, s32 row, s32 column, s32 value)
     }
 
     value = clamp_biased(value, 70);
-    settings->unk40[row - 1][column - 1] = value ^ LIB_RECORD_XOR_BYTE;
+    settings->relationships[row - 1][column - 1] = value ^ LIB_RECORD_XOR_BYTE;
     settings->key = resident_next_random_word();
     settings->checksum = lib_inline_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start);
 }
@@ -506,13 +506,13 @@ void func_004577A0(LibSystemSettings* settings, s32 row, s32 column, s32 value)
 #pragma optimization_level 0
 
 /**
- * @brief Read an entry of the settings' 10 by 10 byte grid.
+ * @brief Read one character's relationship value toward another from the settings' 10 by 10 grid.
  * @param settings System settings.
- * @param row Row, 1 through 10.
- * @param column Column, 1 through 10.
+ * @param row Character ID, 1 through 10.
+ * @param column The other character's ID, 1 through 10.
  * @return Entry, or zero when the checksum is invalid or the position is out of range.
  */
-s32 func_00457980(LibSystemSettings* settings, s32 row, s32 column)
+s32 lib_get_relationship(LibSystemSettings* settings, s32 row, s32 column)
 {
     if (settings->checksum != lib_inline_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
     {
@@ -529,7 +529,7 @@ s32 func_00457980(LibSystemSettings* settings, s32 row, s32 column)
         return 0;
     }
 
-    return settings->unk40[row - 1][column - 1] ^ LIB_RECORD_XOR_BYTE;
+    return settings->relationships[row - 1][column - 1] ^ LIB_RECORD_XOR_BYTE;
 }
 #pragma pop
 
@@ -866,7 +866,7 @@ void LibSystemSettings::func_004588E0()
                 invalid = 1;
             }
 
-            func_004577A0(this, row + 1, column + 1, value);
+            lib_set_relationship(this, row + 1, column + 1, value);
         }
     }
 
@@ -876,7 +876,7 @@ void LibSystemSettings::func_004588E0()
         {
             for (s32 column = 0; column < LIB_SETTINGS_GRID_SIZE; column++)
             {
-                func_004577A0(this, row + 1, column + 1, 1);
+                lib_set_relationship(this, row + 1, column + 1, 1);
             }
         }
     }

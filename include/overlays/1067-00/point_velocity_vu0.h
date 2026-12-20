@@ -10,7 +10,7 @@
  * @param centre Aligned centre of rotation.
  * @param angular Aligned angular velocity.
  * @param linear Aligned linear velocity.
- * @see func_00246B50 in 1067-00.
+ * @see FieldRigidBody::point_velocity in 1067-00.
  */
 static inline void vu0_point_velocity(void* output, const void* point, const void* centre, const void* angular,
                                       const void* linear)

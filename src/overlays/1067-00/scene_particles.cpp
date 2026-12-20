@@ -83,96 +83,7 @@ enum FieldParticleWait
     PARTICLE_WAIT_COLLISION = 9
 };
 
-/** Grid fields the scaled emitters pass on to func_00293840. */
-struct FieldScaledEmitterBase
-{
-    u8 unk00[0xC];
-    s32 cell_count;
-    s32 columns;
-    u8 unk14[8];
-    FieldGridBitset* active;
-    u8 unk20[0xC];
-    s32 cursor;
-};
-
-/** Grid emitter with its scale track at offset 0xB0. */
-struct FieldScaledEmitterB0 : FieldScaledEmitterBase
-{
-    /**
-     * @brief Fill the grid output, then apply the scale track to it.
-     * @param capacity Output capacity.
-     * @param output Output records.
-     * @param preserve_row_vector Passed on to the grid fill.
-     */
-    void advance_and_scale_120(s32 capacity, void* output, s32 preserve_row_vector);
-
-    /**
-     * @brief Fill the grid output, then apply the scale track to it.
-     * @param capacity Output capacity.
-     * @param output Output records.
-     * @param preserve_row_vector Passed on to the grid fill.
-     */
-    void advance_and_scale_b0(s32 capacity, void* output, s32 preserve_row_vector);
-
-    /**
-     * @brief Fill the grid output, then apply the scale track to it.
-     * @param capacity Output capacity.
-     * @param output Output records.
-     * @param preserve_row_vector Passed on to the grid fill.
-     */
-    void advance_and_scale_90(s32 capacity, void* output, s32 preserve_row_vector);
-
-    /**
-     * @brief Fill the grid output, then apply the scale track to it.
-     * @param capacity Output capacity.
-     * @param output Output records.
-     * @param preserve_row_vector Passed on to the grid fill.
-     */
-    void advance_and_scale_kind0_shape4(s32 capacity, void* output, s32 preserve_row_vector);
-
-    /**
-     * @brief Fill the grid output, then apply the scale track to it.
-     * @param capacity Output capacity.
-     * @param output Output records.
-     * @param preserve_row_vector Passed on to the grid fill.
-     */
-    void advance_and_scale_kind0(s32 capacity, void* output, s32 preserve_row_vector);
-
-    u8 unk30[0x80];
-    FieldEmitterScaleTrack scale;
-};
-
-/** Grid emitter with its scale track at offset 0xC0. */
-struct FieldScaledEmitterC0 : FieldScaledEmitterBase
-{
-    /**
-     * @brief Fill the grid output, then apply the scale track to it.
-     * @param capacity Output capacity.
-     * @param output Output records.
-     * @param preserve_row_vector Passed on to the grid fill.
-     */
-    void advance_and_scale(s32 capacity, void* output, s32 preserve_row_vector);
-
-    u8 unk30[0x90];
-    FieldEmitterScaleTrack scale;
-};
-
-/** Grid emitter with its scale track at offset 0xD0. */
-struct FieldScaledEmitterD0 : FieldScaledEmitterBase
-{
-    /**
-     * @brief Fill the grid output, then apply the scale track to it.
-     * @param capacity Output capacity.
-     * @param output Output records.
-     * @param preserve_row_vector Passed on to the grid fill.
-     */
-    void advance_and_scale(s32 capacity, void* output, s32 preserve_row_vector);
-
-    u8 unk30[0xA0];
-    FieldEmitterScaleTrack scale;
-};
-
-void func_441660(FieldScaledEmitterBase* object, s32 capacity, void* output, s32 preserve_row_vector);
+void func_441660(FieldGrid* object, s32 capacity, void* output, s32 preserve_row_vector);
 
 void update_grid_frame_vectors(LibGridReceiver48E550* object, s32 capacity, LibGridOutputRecord* output, s32 preserve_row_vector);
 
@@ -184,19 +95,19 @@ void update_grid_frame_vectors(GridOwner00481B90* object, s32 capacity, GridOutp
 
 // TODO: Lib's destructor is out of line elsewhere but inlined here, so it is only inline in this unit.
 /** @brief Destroy the array and release both buffers. */
-inline LibClass173050::~LibClass173050()
+inline LibLinkNodeArray::~LibLinkNodeArray()
 {
     delete[] unk24;
     delete[] unk28;
     delete[] unk2c;
 }
 
-/** Type-35 grid entry with vtable D_158800 in main data that updates with a fixed time step when that's enabled. */
-class FieldFixedStepEntry : public LibClass174C20
+/** Water grid with vtable D_158800 in main data that updates with a fixed time step when that's enabled. */
+class FieldFixedStepWaterGrid : public LibWaterGrid
 {
 public:
     /** @brief Destroy the object. */
-    virtual ~FieldFixedStepEntry();
+    virtual ~FieldFixedStepWaterGrid();
 
     /**
      * @brief Return the entry's type code.
@@ -216,7 +127,7 @@ public:
  * @param root Model transform, passed on.
  * @return The base update's result.
  */
-s32 FieldFixedStepEntry::func_slot1C(LibTransform* root)
+s32 FieldFixedStepWaterGrid::func_slot1C(LibTransform* root)
 {
     float previous = g_frame_seconds;
     u8 result;
@@ -226,37 +137,13 @@ s32 FieldFixedStepEntry::func_slot1C(LibTransform* root)
         g_frame_seconds = FIXED_FRAME_SECONDS;
     }
 
-    result = LibClass174C20::func_slot1C(root);
+    result = LibWaterGrid::func_slot1C(root);
     g_frame_seconds = previous;
     return result;
 }
 
-/** Three scale axes. */
-struct FieldScaleAxes
-{
-    float x;
-    float y;
-    float z;
-};
-
-/** Scale keys with the current scale at offset 0x40. */
-struct FieldScaleKeys
-{
-    u8 unk00[0x40];
-    FieldScaleAxes scale;
-};
-
-/** Particle with its 2D size at offset 0x24. */
-struct FieldScaledParticle
-{
-    u8 unk00[0x24];
-    float width;
-    float height;
-    u8 unk2c[4];
-};
-
 /**
- * @brief Scale the size of every particle in the used groups by the track's largest scale axis.
+ * @brief Scale the size of every particle in the used groups by the object's largest scale axis.
  * @param output First particle.
  * @param capacity Number of particles to visit.
  * @param first First group index.
@@ -266,12 +153,12 @@ struct FieldScaledParticle
  */
 void FieldEmitterScaleTrack::scale_particle_sizes(void* output, s32 capacity, s32 first, s32 count, s32 end, u64* used)
 {
-    if (!data)
+    if (!object)
     {
         return;
     }
 
-    const FieldScaleAxes* axes = &static_cast<FieldScaleKeys*>(data)->scale;
+    const FieldVec4A* axes = &object->scale;
     float scale;
 
     if (!(axes->x <= axes->y))
@@ -288,7 +175,7 @@ void FieldEmitterScaleTrack::scale_particle_sizes(void* output, s32 capacity, s3
         scale = axes->z;
     }
 
-    FieldScaledParticle* particle = static_cast<FieldScaledParticle*>(output);
+    FieldParticleOutput* particle = static_cast<FieldParticleOutput*>(output);
     u64 mask = (u64)1 << (first & 0x3F);
     s32 index = first / 64;
     u64 bits = used[index];
@@ -314,8 +201,8 @@ void FieldEmitterScaleTrack::scale_particle_sizes(void* output, s32 capacity, s3
 
         for (s32 i = 0; i < count; i++)
         {
-            particle->width *= scale;
-            particle->height *= scale;
+            particle->size.y *= scale;
+            particle->size.z *= scale;
             particle++;
         }
 
@@ -381,7 +268,7 @@ static inline void set_emission(Grid* grid, u8 kind, float value)
  * @param record Particle record.
  * @return The new grid, or the base scene's object.
  */
-void* FieldScene::func_0046C540(void* record)
+void* FieldScene::create_particle_grid(void* record)
 {
     FieldParticleRecord* desc = static_cast<FieldParticleRecord*>(record);
     void* result = 0;
@@ -633,7 +520,7 @@ void* FieldScene::func_0046C540(void* record)
         return result;
     }
 
-    return LibScene::func_0046C540(record);
+    return LibScene::create_particle_grid(record);
 }
 
 /**
@@ -641,7 +528,7 @@ void* FieldScene::func_0046C540(void* record)
  * @param kind Object kind.
  * @return The new object, or null.
  */
-void* FieldScene::func_00471480(u8 kind)
+void* FieldScene::create_object(u8 kind)
 {
     switch (kind)
     {
@@ -652,18 +539,18 @@ void* FieldScene::func_00471480(u8 kind)
     case 0x25:
         return new (0) FieldDelayedCapsule;
     case 0x26:
-        return new (0) FieldClass1574B0;
+        return new (0) FieldDelayedSphere;
     case 0x27:
         return new (0) FieldDelayedPlane;
     case 0x2B:
-        return new (0) FieldClass157420;
+        return new (0) FieldDelayedBox;
     case 0x1B:
-        return new (0) FieldFixedStepEntry;
+        return new (0) FieldFixedStepWaterGrid;
     case 0x2F:
-        return new (0) LibClass172D80;
+        return new (0) LibRectCollider;
     }
 
-    return LibScene::func_00471480(kind);
+    return LibScene::create_object(kind);
 }
 
 /** @brief Start with a five-tick delay and no owner. */
@@ -675,7 +562,7 @@ FieldListDelay::FieldListDelay()
 
 // TODO: Lib's scene inlines this constructor, but the field calls an out-of-line copy defined after its factory.
 /** @brief Start empty with the default flag byte and word, and mark the object. */
-LibClass173050::LibClass173050()
+LibLinkNodeArray::LibLinkNodeArray()
 {
     node_count = 0;
     unk16 = 0;
@@ -695,7 +582,7 @@ LibClass173050::LibClass173050()
 
 // TODO: Lib keeps this destructor out of line, but the field inlines it here, so it is only inline in this unit.
 /** @brief Destroy the shape. */
-inline LibClass172E10::~LibClass172E10()
+inline LibBoxCollider::~LibBoxCollider()
 {
 }
 
@@ -704,23 +591,23 @@ inline LibClass172E10::~LibClass172E10()
 #pragma push
 #pragma inline_depth(1)
 /** @brief Destroy the shape. */
-FieldClass157420::~FieldClass157420()
+FieldDelayedBox::~FieldDelayedBox()
 {
 }
 #pragma pop
 
 /** @brief Update the shape once the start delay has run out. */
-void FieldClass157420::update()
+void FieldDelayedBox::update()
 {
     if (elapsed())
     {
-        LibClass172E10::update();
+        LibBoxCollider::update();
     }
 }
 
 // TODO: Lib keeps this destructor out of line, but the field inlines it here, so it is only inline in this unit.
 /** @brief Destroy the shape. */
-inline LibClass172F30::~LibClass172F30()
+inline LibSphereShape::~LibSphereShape()
 {
 }
 
@@ -729,17 +616,17 @@ inline LibClass172F30::~LibClass172F30()
 #pragma push
 #pragma inline_depth(1)
 /** @brief Destroy the shape. */
-FieldClass1574B0::~FieldClass1574B0()
+FieldDelayedSphere::~FieldDelayedSphere()
 {
 }
 #pragma pop
 
 /** @brief Update the shape once the start delay has run out. */
-void FieldClass1574B0::update()
+void FieldDelayedSphere::update()
 {
     if (elapsed())
     {
-        LibClass172F30::update();
+        LibSphereShape::update();
     }
 }
 
@@ -753,7 +640,7 @@ FieldSceneScriptedParticles::~FieldSceneScriptedParticles()
  * @param output Output records.
  * @param preserve_row_vector Passed on to the grid fill.
  */
-void FieldScaledEmitterD0::advance_and_scale(s32 capacity, void* output, s32 preserve_row_vector)
+void FieldSceneScriptedParticles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
     func_441660(this, capacity, output, preserve_row_vector);
     scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
@@ -764,10 +651,10 @@ void FieldScaledEmitterD0::advance_and_scale(s32 capacity, void* output, s32 pre
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void FieldSceneScriptedParticles::resize_on_default_heap(s32 rows, s32 columns)
+void FieldSceneScriptedParticles::resize(s32 rows, s32 columns)
 {
     void* heap = resident_exchange_allocation_heap(0);
-    reallocate(rows, columns);
+    FieldGrid170::resize(rows, columns);
     resident_exchange_allocation_heap(heap);
 }
 
@@ -781,7 +668,7 @@ FieldSceneKind4Particles::~FieldSceneKind4Particles()
  * @param output Output records.
  * @param preserve_row_vector Passed on to the grid fill.
  */
-void FieldScaledEmitterC0::advance_and_scale(s32 capacity, void* output, s32 preserve_row_vector)
+void FieldSceneKind4Particles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
     update_grid_frame_vectors(reinterpret_cast<LibGridReceiver48E550*>(this), capacity, static_cast<LibGridOutputRecord*>(output), preserve_row_vector);
     scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
@@ -792,10 +679,10 @@ void FieldScaledEmitterC0::advance_and_scale(s32 capacity, void* output, s32 pre
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void FieldSceneKind4Particles::resize_on_default_heap(s32 rows, s32 columns)
+void FieldSceneKind4Particles::resize(s32 rows, s32 columns)
 {
     void* heap = resident_exchange_allocation_heap(0);
-    reallocate(rows, columns);
+    FieldGridB0::resize(rows, columns);
     resident_exchange_allocation_heap(heap);
 }
 
@@ -809,7 +696,7 @@ FieldSceneKind3Particles::~FieldSceneKind3Particles()
  * @param output Output records.
  * @param preserve_row_vector Passed on to the grid fill.
  */
-void FieldScaledEmitterB0::advance_and_scale_120(s32 capacity, void* output, s32 preserve_row_vector)
+void FieldSceneKind3Particles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
     update_grid_frame_vectors(reinterpret_cast<GridOwner00494BB0*>(this), capacity, static_cast<GridOutputRecord*>(output), preserve_row_vector);
     scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
@@ -820,10 +707,10 @@ void FieldScaledEmitterB0::advance_and_scale_120(s32 capacity, void* output, s32
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void FieldSceneKind3Particles::resize_on_default_heap(s32 rows, s32 columns)
+void FieldSceneKind3Particles::resize(s32 rows, s32 columns)
 {
     void* heap = resident_exchange_allocation_heap(0);
-    reallocate(rows, columns);
+    FieldGrid120::resize(rows, columns);
     resident_exchange_allocation_heap(heap);
 }
 
@@ -837,7 +724,7 @@ FieldSceneKind2Particles::~FieldSceneKind2Particles()
  * @param output Output records.
  * @param preserve_row_vector Passed on to the grid fill.
  */
-void FieldScaledEmitterB0::advance_and_scale_b0(s32 capacity, void* output, s32 preserve_row_vector)
+void FieldSceneKind2Particles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
     update_grid_frame_vectors(reinterpret_cast<LibGridReceiver48E550*>(this), capacity, static_cast<LibGridOutputRecord*>(output), preserve_row_vector);
     scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
@@ -848,10 +735,10 @@ void FieldScaledEmitterB0::advance_and_scale_b0(s32 capacity, void* output, s32 
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void FieldSceneKind2Particles::resize_on_default_heap(s32 rows, s32 columns)
+void FieldSceneKind2Particles::resize(s32 rows, s32 columns)
 {
     void* heap = resident_exchange_allocation_heap(0);
-    reallocate(rows, columns);
+    FieldGridB0::resize(rows, columns);
     resident_exchange_allocation_heap(heap);
 }
 
@@ -865,7 +752,7 @@ FieldSceneKind1Particles::~FieldSceneKind1Particles()
  * @param output Output records.
  * @param preserve_row_vector Passed on to the grid fill.
  */
-void FieldScaledEmitterB0::advance_and_scale_90(s32 capacity, void* output, s32 preserve_row_vector)
+void FieldSceneKind1Particles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
     update_grid_frame_vectors(reinterpret_cast<GridOwner00488110*>(this), capacity, static_cast<GridOutputRecord*>(output), preserve_row_vector);
     scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
@@ -876,10 +763,10 @@ void FieldScaledEmitterB0::advance_and_scale_90(s32 capacity, void* output, s32 
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void FieldSceneKind1Particles::resize_on_default_heap(s32 rows, s32 columns)
+void FieldSceneKind1Particles::resize(s32 rows, s32 columns)
 {
     void* heap = resident_exchange_allocation_heap(0);
-    reallocate(rows, columns);
+    FieldGrid90::resize(rows, columns);
     resident_exchange_allocation_heap(heap);
 }
 
@@ -893,7 +780,7 @@ FieldSceneKind0Shape4Particles::~FieldSceneKind0Shape4Particles()
  * @param output Output records.
  * @param preserve_row_vector Passed on to the grid fill.
  */
-void FieldScaledEmitterB0::advance_and_scale_kind0_shape4(s32 capacity, void* output, s32 preserve_row_vector)
+void FieldSceneKind0Shape4Particles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
     update_grid_frame_vectors(reinterpret_cast<GridOwner00481B90*>(this), capacity, static_cast<GridOutputRecord*>(output), preserve_row_vector);
     scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
@@ -904,10 +791,10 @@ void FieldScaledEmitterB0::advance_and_scale_kind0_shape4(s32 capacity, void* ou
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void FieldSceneKind0Shape4Particles::resize_on_default_heap(s32 rows, s32 columns)
+void FieldSceneKind0Shape4Particles::resize(s32 rows, s32 columns)
 {
     void* heap = resident_exchange_allocation_heap(0);
-    reallocate(rows, columns);
+    FieldGrid60::resize(rows, columns);
     resident_exchange_allocation_heap(heap);
 }
 
@@ -916,9 +803,9 @@ void FieldSceneKind0Shape4Particles::resize_on_default_heap(s32 rows, s32 column
  *        frame.
  * @return Whether the frames animate.
  */
-bool FieldGridEmitter60View::has_frame_animation()
+bool FieldScaledKind0Shape4Particles::rebuilds_every_frame()
 {
-    return *frame_header != 1;
+    return frame_header->frame_count != 1;
 }
 
 FieldSceneKind0Particles::~FieldSceneKind0Particles()
@@ -931,7 +818,7 @@ FieldSceneKind0Particles::~FieldSceneKind0Particles()
  * @param output Output records.
  * @param preserve_row_vector Passed on to the grid fill.
  */
-void FieldScaledEmitterB0::advance_and_scale_kind0(s32 capacity, void* output, s32 preserve_row_vector)
+void FieldSceneKind0Particles::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
     update_grid_frame_vectors(reinterpret_cast<GridOwner00481B90*>(this), capacity, static_cast<GridOutputRecord*>(output), preserve_row_vector);
     scale.scale_particle_sizes(output, capacity, cursor, columns, cell_count, active->bits);
@@ -942,10 +829,10 @@ void FieldScaledEmitterB0::advance_and_scale_kind0(s32 capacity, void* output, s
  * @param rows Cell count.
  * @param columns Secondary elements per cell plus one.
  */
-void FieldSceneKind0Particles::resize_on_default_heap(s32 rows, s32 columns)
+void FieldSceneKind0Particles::resize(s32 rows, s32 columns)
 {
     void* heap = resident_exchange_allocation_heap(0);
-    reallocate(rows, columns);
+    FieldGrid60::resize(rows, columns);
     resident_exchange_allocation_heap(heap);
 }
 
@@ -954,12 +841,12 @@ void FieldSceneKind0Particles::resize_on_default_heap(s32 rows, s32 columns)
  *        frame.
  * @return Whether the frames animate.
  */
-bool FieldScaledKind0ParticlesView::has_frame_animation()
+bool FieldScaledKind0Particles::rebuilds_every_frame()
 {
-    return *frame_header != 1;
+    return frame_header->frame_count != 1;
 }
 
-FieldFixedStepEntry::~FieldFixedStepEntry()
+FieldFixedStepWaterGrid::~FieldFixedStepWaterGrid()
 {
 }
 
@@ -967,7 +854,7 @@ FieldFixedStepEntry::~FieldFixedStepEntry()
  * @brief Return the entry's type code.
  * @return 35.
  */
-s32 FieldFixedStepEntry::func_slot14()
+s32 FieldFixedStepWaterGrid::func_slot14()
 {
     return 35;
 }
@@ -983,9 +870,9 @@ FieldScene::~FieldScene()
  * @param data Unused shape data.
  * @return The new object, or null.
  */
-void* FieldScene::func_0046BA00(u8 shape, void* data)
+void* FieldScene::create_emitter(u8 shape, void* data)
 {
-    return func_00471480(0x11);
+    return create_object(0x11);
 }
 
 /**
@@ -1009,7 +896,7 @@ void FieldScriptedParticles::append_script_step(u8 opcode, const FieldVec4B* ope
 }
 
 /** @brief Do nothing after a rebuilt draw buffer has been sent. */
-void FieldScriptedParticlesView::after_rebuild()
+void FieldScriptedParticles::after_rebuild()
 {
 }
 
@@ -1017,67 +904,65 @@ void FieldScriptedParticlesView::after_rebuild()
  * @brief Report whether the draw buffers must be rebuilt every frame.
  * @return Always true.
  */
-bool FieldScriptedParticlesView::always_rebuild()
+bool FieldScriptedParticles::rebuilds_every_frame()
 {
     return true;
 }
 
-void FieldScriptedParticlesView::set_lights(FieldGridLightList* value)
+void FieldScriptedParticles::set_lights(FieldGridLightList* value)
 {
     lights = value;
 }
 
-FieldGridLightList* FieldScriptedParticlesView::get_lights()
+FieldGridLightList* FieldScriptedParticles::get_lights()
 {
     return lights;
 }
 
-void FieldScriptedParticlesView::set_colliders(FieldGridColliderList* value)
+void FieldScriptedParticles::set_colliders(FieldGridColliderList* value)
 {
     colliders = value;
 }
 
-FieldGridColliderList* FieldScriptedParticlesView::get_colliders()
+FieldGridColliderList* FieldScriptedParticles::get_colliders()
 {
     return colliders;
 }
 
-void FieldKind4ParticlesView::set_lights(FieldGridLightList* value)
+void FieldKind4Particles::set_lights(FieldGridLightList* value)
 {
     lights = value;
 }
 
-FieldGridLightList* FieldKind4ParticlesView::get_lights()
+FieldGridLightList* FieldKind4Particles::get_lights()
 {
     return lights;
 }
 
-void FieldKind4ParticlesView::set_colliders(FieldGridColliderList* value)
+void FieldKind4Particles::set_colliders(FieldGridColliderList* value)
 {
     colliders = value;
 }
 
-FieldGridColliderList* FieldKind4ParticlesView::get_colliders()
+FieldGridColliderList* FieldKind4Particles::get_colliders()
 {
     return colliders;
 }
 
 /**
  * @brief Report whether the draw buffers must be rebuilt every frame.
- * @param object Grid; unused.
  * @return Always false: the particles don't move.
  */
-bool always_rebuild(FieldKind0Shape4ParticlesView* object)
+bool FieldKind0Shape4Particles::rebuilds_every_frame()
 {
     return false;
 }
 
 /**
  * @brief Report whether the draw buffers must be rebuilt every frame.
- * @param object Grid; unused.
  * @return Always false: the particles don't move.
  */
-bool always_rebuild(FieldKind0ParticlesView* object)
+bool FieldKind0Particles::rebuilds_every_frame()
 {
     return false;
 }
@@ -1107,7 +992,7 @@ void fill_trail_samples(LibHistoryReceiver441C40* object, s32 capacity, LibHisto
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
@@ -1626,7 +1511,7 @@ void fill_trail_samples(LibHistoryReceiver441C40* object, s32 capacity, LibHisto
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
@@ -2129,7 +2014,7 @@ void fill_trail_samples(LibHistoryReceiver441C40* object, s32 capacity, LibHisto
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
@@ -2663,43 +2548,12 @@ void fill_trail_samples(LibHistoryReceiver441C40* object, s32 capacity, LibHisto
     }
 }
 
-/** Leading 0x140 bytes of a FieldCell170FrameView. */
-struct FieldCell170Head
-{
-    u8 unk00[0x140];
-};
-
-/** Frame motion that ends a FieldCell170FrameView. */
-struct FieldCell170FrameMotion
-{
-    u8 unk00[0x30];
-};
-
-/** Partial 0x170-byte element whose second base starts at offset 0x140. */
-struct FieldCell170FrameView : public FieldCell170Head, public FieldCell170FrameMotion
-{
-};
-
-/** Partial grid view of its cell array. */
-struct FieldGrid170FrameView
-{
-    /**
-     * @brief Get a cell's frame motion, which ends the cell.
-     * @param index Cell index.
-     * @return The frame motion, or null when the cell address is null.
-     */
-    FieldCell170FrameMotion* get_frame_motion(s32 index) const;
-
-    u8 unk00[0x14];
-    FieldCell170FrameView* cells;
-};
-
 /**
  * @brief Get a cell's frame motion, which ends the cell.
  * @param index Cell index.
  * @return The frame motion, or null when the cell address is null.
  */
-FieldCell170FrameMotion* FieldGrid170FrameView::get_frame_motion(s32 index) const
+FieldGridFrameMotion* FieldGrid170::get_frame_motion(s32 index) const
 {
     return &cells[index];
 }
@@ -2708,17 +2562,17 @@ FieldCell170FrameMotion* FieldGrid170FrameView::get_frame_motion(s32 index) cons
  * @brief Set the particle size; it also pads the grid's bounding sphere.
  * @param value Particle size.
  */
-void FieldGridEmitter170View::set_particle_size(float value)
+void FieldGridEmitter170::set_particle_size(float value)
 {
     particle_size = value;
 }
 
-void FieldGridEmitter170View::set_emission_value(float value)
+void FieldGridEmitter170::set_emission_value(float value)
 {
     emission_value = value;
 }
 
-float FieldGridEmitter170View::get_emission_value()
+float FieldGridEmitter170::get_emission_value()
 {
     return emission_value;
 }
@@ -2727,7 +2581,7 @@ float FieldGridEmitter170View::get_emission_value()
  * @brief Set how trail samples take their colour from the samples ahead of them.
  * @param value Trail colour mode, 0 to 3.
  */
-void FieldGridEmitter170View::set_trail_color_mode(u8 value)
+void FieldGridEmitter170::set_trail_color_mode(u8 value)
 {
     trail_color_mode = value;
 }
@@ -2736,7 +2590,7 @@ void FieldGridEmitter170View::set_trail_color_mode(u8 value)
  * @brief Get how trail samples take their colour.
  * @return Trail colour mode.
  */
-u8 FieldGridEmitter170View::get_trail_color_mode()
+u8 FieldGridEmitter170::get_trail_color_mode()
 {
     return trail_color_mode;
 }
@@ -2745,7 +2599,7 @@ u8 FieldGridEmitter170View::get_trail_color_mode()
  * @brief Set the alpha each trail sample loses per step back along the trail.
  * @param value Alpha step.
  */
-void FieldGridEmitter170View::set_trail_alpha_step(float value)
+void FieldGridEmitter170::set_trail_alpha_step(float value)
 {
     trail_alpha_step = value;
 }
@@ -2754,7 +2608,7 @@ void FieldGridEmitter170View::set_trail_alpha_step(float value)
  * @brief Set how trail samples are placed: following the history, held, or along a fixed direction.
  * @param value Trail mode.
  */
-void FieldGridEmitter170View::set_trail_mode(u8 value)
+void FieldGridEmitter170::set_trail_mode(u8 value)
 {
     trail_mode = value;
 }
@@ -2763,7 +2617,7 @@ void FieldGridEmitter170View::set_trail_mode(u8 value)
  * @brief Get how trail samples are placed.
  * @return Trail mode.
  */
-u8 FieldGridEmitter170View::get_trail_mode()
+u8 FieldGridEmitter170::get_trail_mode()
 {
     return trail_mode;
 }
@@ -2772,7 +2626,7 @@ u8 FieldGridEmitter170View::get_trail_mode()
  * @brief Set the length used by fixed-direction trails.
  * @param value Trail scale.
  */
-void FieldGridEmitter170View::set_trail_scale(float value)
+void FieldGridEmitter170::set_trail_scale(float value)
 {
     trail_scale = value;
 }
@@ -2781,7 +2635,7 @@ void FieldGridEmitter170View::set_trail_scale(float value)
  * @brief Get the length used by fixed-direction trails.
  * @return Trail scale.
  */
-float FieldGridEmitter170View::get_trail_scale()
+float FieldGridEmitter170::get_trail_scale()
 {
     return trail_scale;
 }
@@ -2790,7 +2644,7 @@ float FieldGridEmitter170View::get_trail_scale()
  * @brief Get the particle size.
  * @return Particle size.
  */
-float FieldGridEmitter170View::get_particle_size()
+float FieldGridEmitter170::get_particle_size()
 {
     return particle_size;
 }
@@ -2799,7 +2653,7 @@ float FieldGridEmitter170View::get_particle_size()
  * @brief Set the grid's primary linked emitter.
  * @param value Emitter to store.
  */
-void FieldGridEmitter170::set_primary_emitter(LibClass173990* value)
+void FieldGridEmitter170::set_primary_emitter(LibParticleEmitter* value)
 {
     primary_emitter = value;
 }
@@ -2808,7 +2662,7 @@ void FieldGridEmitter170::set_primary_emitter(LibClass173990* value)
  * @brief Return the grid's primary linked emitter.
  * @return Stored emitter.
  */
-LibClass173990* FieldGridEmitter170::get_primary_emitter() const
+LibParticleEmitter* FieldGridEmitter170::get_primary_emitter() const
 {
     return primary_emitter;
 }
@@ -2835,7 +2689,7 @@ void FieldGridEmitter170::set_primary_emission_flags(u8 value)
  * @brief Set the grid's secondary linked emitter.
  * @param value Emitter to store.
  */
-void FieldGridEmitter170::set_secondary_emitter(LibClass173990* value)
+void FieldGridEmitter170::set_secondary_emitter(LibParticleEmitter* value)
 {
     secondary_emitter = value;
 }
@@ -2844,7 +2698,7 @@ void FieldGridEmitter170::set_secondary_emitter(LibClass173990* value)
  * @brief Return the grid's secondary linked emitter.
  * @return Stored emitter.
  */
-LibClass173990* FieldGridEmitter170::get_secondary_emitter() const
+LibParticleEmitter* FieldGridEmitter170::get_secondary_emitter() const
 {
     return secondary_emitter;
 }
@@ -2862,7 +2716,7 @@ void FieldGridEmitter170::set_secondary_emission_count(u8 value)
  * @brief Set the time between a particle's secondary emissions.
  * @param value Interval in seconds.
  */
-void FieldGridEmitter170View::set_secondary_emission_interval(float value)
+void FieldGridEmitter170::set_secondary_emission_interval(float value)
 {
     secondary_emission_interval = value;
 }
@@ -2890,7 +2744,7 @@ void FieldGridEmitter170::set_secondary_emission_scale(float value)
  * @param header Frame resource header.
  * @param records Frame records containing duration values.
  */
-void FieldGridEmitter170View::bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
+void FieldGridEmitter170::bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
     frame_header = header;
     frame_records = records;
@@ -2909,7 +2763,7 @@ void FieldGridEmitter170View::bind_grid_frame_resource(FieldGridFrameHeader* hea
  * @brief Clear the frame resource bindings and select whether playback is skipped.
  * @param skip_playback Nonzero to skip frame playback.
  */
-void FieldGridEmitter170View::clear_grid_frame_resource(s32 skip_playback)
+void FieldGridEmitter170::clear_grid_frame_resource(s32 skip_playback)
 {
     frame_header = 0;
     frame_records = 0;
@@ -2928,22 +2782,23 @@ void FieldGridEmitter170View::clear_grid_frame_resource(s32 skip_playback)
  * @brief Set how far each trail point moves toward the next one; 1.0 leaves the trail as it is.
  * @param value Trail spacing.
  */
-void FieldGridEmitter170View::set_trail_spacing(float value)
+void FieldGridEmitter170::set_trail_spacing(float value)
 {
     trail_spacing = value;
 }
 
-void FieldGridEmitter120View::begin_emission_pass(const FieldVectorSource150* source)
+void FieldGridEmitter120::begin_emission_pass(const LibTransform* source)
 {
+    const FieldVector4* rows = reinterpret_cast<const FieldVector4*>(&source->transposed_transform);
     cursor = 0;
-    transform_rows[0] = source->transposed_row0;
-    transform_rows[1] = source->transposed_row1;
-    transform_rows[2] = source->transposed_row2;
-    transform_rows[3] = source->transposed_row3;
+    transform_rows[0] = rows[0];
+    transform_rows[1] = rows[1];
+    transform_rows[2] = rows[2];
+    transform_rows[3] = rows[3];
 }
 
 /** @brief Do nothing after a rebuilt draw buffer has been sent. */
-void FieldGridEmitter120View::after_rebuild()
+void FieldGridEmitter120::after_rebuild()
 {
 }
 
@@ -2972,7 +2827,7 @@ void fill_trail_samples(LibHistoryReceiver4952D0* object, s32 capacity, LibHisto
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
@@ -3491,7 +3346,7 @@ void fill_trail_samples(LibHistoryReceiver4952D0* object, s32 capacity, LibHisto
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
@@ -3994,7 +3849,7 @@ void fill_trail_samples(LibHistoryReceiver4952D0* object, s32 capacity, LibHisto
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
@@ -4532,7 +4387,7 @@ void fill_trail_samples(LibHistoryReceiver4952D0* object, s32 capacity, LibHisto
  * @brief Report whether the draw buffers must be rebuilt every frame.
  * @return Always true.
  */
-bool FieldGridEmitter120View::always_rebuild()
+bool FieldGridEmitter120::rebuilds_every_frame()
 {
     return true;
 }
@@ -4567,7 +4422,8 @@ void* FieldGrid120::get_frame_motion(s32 index)
  * @param angle_step Change subtracted from the two angles per element.
  * @param radius_step Change subtracted from the three radii per element.
  */
-void position_secondary_row(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index, const RowFillVector* position_step, const RowFillVector* angle_pair,
+void position_secondary_row(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index,
+                            const RowFillVector* position_step, const RowFillVector* angle_pair,
                          const RowFillVector* axis_radii,
                          const RowFillVector* angle_step, const RowFillVector* radius_step)
 {
@@ -4636,7 +4492,7 @@ void position_secondary_row(RowFillOwner* object, RowFillCell* cell, RowFillElem
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = object->particle_size;
                 }
 
                 row++;
@@ -4664,7 +4520,7 @@ void position_secondary_row(RowFillOwner* object, RowFillCell* cell, RowFillElem
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = object->unk28;
+                    row->unk30.floats[0] = object->particle_size;
                 }
 
                 row++;
@@ -4749,17 +4605,17 @@ void FieldGridEmitter120::fill_secondary_row(FieldGridCell120* cell, FieldGridSu
  * @brief Set the particle size; it also pads the grid's bounding sphere.
  * @param value Particle size.
  */
-void FieldGridEmitter120View::set_particle_size(float value)
+void FieldGridEmitter120::set_particle_size(float value)
 {
     particle_size = value;
 }
 
-void FieldGridEmitter120View::set_emission_value(float value)
+void FieldGridEmitter120::set_emission_value(float value)
 {
     emission_value = value;
 }
 
-float FieldGridEmitter120View::get_emission_value() const
+float FieldGridEmitter120::get_emission_value() const
 {
     return emission_value;
 }
@@ -4768,7 +4624,7 @@ float FieldGridEmitter120View::get_emission_value() const
  * @brief Set how trail samples take their colour from the samples ahead of them.
  * @param value Trail colour mode, 0 to 3.
  */
-void FieldGridEmitter120View::set_trail_color_mode(u8 value)
+void FieldGridEmitter120::set_trail_color_mode(u8 value)
 {
     trail_color_mode = value;
 }
@@ -4777,7 +4633,7 @@ void FieldGridEmitter120View::set_trail_color_mode(u8 value)
  * @brief Get how trail samples take their colour.
  * @return Trail colour mode.
  */
-u8 FieldGridEmitter120View::get_trail_color_mode() const
+u8 FieldGridEmitter120::get_trail_color_mode() const
 {
     return trail_color_mode;
 }
@@ -4786,7 +4642,7 @@ u8 FieldGridEmitter120View::get_trail_color_mode() const
  * @brief Set the alpha each trail sample loses per step back along the trail.
  * @param value Alpha step.
  */
-void FieldGridEmitter120View::set_trail_alpha_step(float value)
+void FieldGridEmitter120::set_trail_alpha_step(float value)
 {
     trail_alpha_step = value;
 }
@@ -4795,7 +4651,7 @@ void FieldGridEmitter120View::set_trail_alpha_step(float value)
  * @brief Set how trail samples are placed: following the history, held, or along a fixed direction.
  * @param value Trail mode.
  */
-void FieldGridEmitter120View::set_trail_mode(u8 value)
+void FieldGridEmitter120::set_trail_mode(u8 value)
 {
     trail_mode = value;
 }
@@ -4804,7 +4660,7 @@ void FieldGridEmitter120View::set_trail_mode(u8 value)
  * @brief Get how trail samples are placed.
  * @return Trail mode.
  */
-u8 FieldGridEmitter120View::get_trail_mode() const
+u8 FieldGridEmitter120::get_trail_mode() const
 {
     return trail_mode;
 }
@@ -4813,7 +4669,7 @@ u8 FieldGridEmitter120View::get_trail_mode() const
  * @brief Set the length used by fixed-direction trails.
  * @param value Trail scale.
  */
-void FieldGridEmitter120View::set_trail_scale(float value)
+void FieldGridEmitter120::set_trail_scale(float value)
 {
     trail_scale = value;
 }
@@ -4822,7 +4678,7 @@ void FieldGridEmitter120View::set_trail_scale(float value)
  * @brief Get the length used by fixed-direction trails.
  * @return Trail scale.
  */
-float FieldGridEmitter120View::get_trail_scale() const
+float FieldGridEmitter120::get_trail_scale() const
 {
     return trail_scale;
 }
@@ -4831,7 +4687,7 @@ float FieldGridEmitter120View::get_trail_scale() const
  * @brief Get the particle size.
  * @return Particle size.
  */
-float FieldGridEmitter120View::get_particle_size() const
+float FieldGridEmitter120::get_particle_size() const
 {
     return particle_size;
 }
@@ -4840,7 +4696,7 @@ float FieldGridEmitter120View::get_particle_size() const
  * @brief Set the grid's primary linked emitter.
  * @param value Emitter to store.
  */
-void FieldGridEmitter120::set_primary_emitter(LibClass173990* value)
+void FieldGridEmitter120::set_primary_emitter(LibParticleEmitter* value)
 {
     primary_emitter = value;
 }
@@ -4849,7 +4705,7 @@ void FieldGridEmitter120::set_primary_emitter(LibClass173990* value)
  * @brief Return the grid's primary linked emitter.
  * @return Stored emitter.
  */
-LibClass173990* FieldGridEmitter120::get_primary_emitter() const
+LibParticleEmitter* FieldGridEmitter120::get_primary_emitter() const
 {
     return primary_emitter;
 }
@@ -4876,7 +4732,7 @@ void FieldGridEmitter120::set_primary_emission_flags(u8 value)
  * @brief Set the grid's secondary linked emitter.
  * @param value Emitter to store.
  */
-void FieldGridEmitter120::set_secondary_emitter(LibClass173990* value)
+void FieldGridEmitter120::set_secondary_emitter(LibParticleEmitter* value)
 {
     secondary_emitter = value;
 }
@@ -4885,7 +4741,7 @@ void FieldGridEmitter120::set_secondary_emitter(LibClass173990* value)
  * @brief Return the grid's secondary linked emitter.
  * @return Stored emitter.
  */
-LibClass173990* FieldGridEmitter120::get_secondary_emitter() const
+LibParticleEmitter* FieldGridEmitter120::get_secondary_emitter() const
 {
     return secondary_emitter;
 }
@@ -4903,7 +4759,7 @@ void FieldGridEmitter120::set_secondary_emission_count(u8 value)
  * @brief Set the time between a particle's secondary emissions.
  * @param value Interval in seconds.
  */
-void FieldGridEmitter120View::set_secondary_emission_interval(float value)
+void FieldGridEmitter120::set_secondary_emission_interval(float value)
 {
     secondary_emission_interval = value;
 }
@@ -4926,12 +4782,17 @@ void FieldGridEmitter120::set_secondary_emission_scale(float value)
     secondary_emission_scale = value;
 }
 
-void FieldGridEmitter120View::bind_grid_frame_resource(u8* header, FieldGridFrameRecord* records)
+/**
+ * @brief Bind a frame resource, skipping playback when it contains one frame.
+ * @param header Frame resource header.
+ * @param records Frame records containing duration values.
+ */
+void FieldGridEmitter120::bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
     frame_header = header;
     frame_records = records;
 
-    if (*frame_header == 1)
+    if (frame_header->frame_count == 1)
     {
         skip_frame_playback = 1;
     }
@@ -4941,12 +4802,16 @@ void FieldGridEmitter120View::bind_grid_frame_resource(u8* header, FieldGridFram
     }
 }
 
-void FieldGridEmitter120View::clear_grid_frame_resource(s32 enabled)
+/**
+ * @brief Clear the frame resource bindings and select whether playback is skipped.
+ * @param skip_playback Nonzero to skip frame playback.
+ */
+void FieldGridEmitter120::clear_grid_frame_resource(s32 skip_playback)
 {
     frame_header = 0;
     frame_records = 0;
 
-    if (enabled)
+    if (skip_playback)
     {
         skip_frame_playback = 1;
     }
@@ -4960,59 +4825,59 @@ void FieldGridEmitter120View::clear_grid_frame_resource(s32 enabled)
  * @brief Set how far each trail point moves toward the next one; 1.0 leaves the trail as it is.
  * @param value Trail spacing.
  */
-void FieldGridEmitter120View::set_trail_spacing(float value)
+void FieldGridEmitter120::set_trail_spacing(float value)
 {
     trail_spacing = value;
 }
 
 /**
- * @brief Set the light list the particles are lit by.
- * @param value Light list.
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
  */
-void FieldGridEmitter120View::set_lights(FieldGridLightList* value)
+void FieldGridEmitter120::set_lights(FieldGridLightList* value)
 {
 }
 
 /**
- * @brief Get the light list the particles are lit by.
- * @return Light list.
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
  */
-FieldGridLightList* FieldGridEmitter120View::get_lights()
+FieldGridLightList* FieldGridEmitter120::get_lights()
 {
     return 0;
 }
 
 /**
- * @brief Set the collider list the particles collide with.
- * @param value Collider list.
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
  */
-void FieldGridEmitter120View::set_colliders(FieldGridColliderList* value)
+void FieldGridEmitter120::set_colliders(FieldGridColliderList* value)
 {
 }
 
 /**
- * @brief Get the collider list the particles collide with.
- * @return Collider list.
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
  */
-FieldGridColliderList* FieldGridEmitter120View::get_colliders()
+FieldGridColliderList* FieldGridEmitter120::get_colliders()
 {
     return 0;
 }
 
-void FieldGridEmitterB0View::begin_emission_pass_120(const FieldVectorSource150* source)
+void FieldGridEmitterB0::begin_emission_pass_120(const LibTransform* source)
 {
+    const FieldVector4* rows = reinterpret_cast<const FieldVector4*>(&source->transposed_transform);
     cursor = 0;
-    transform_rows[0] = source->transposed_row0;
-    transform_rows[1] = source->transposed_row1;
-    transform_rows[2] = source->transposed_row2;
-    transform_rows[3] = source->transposed_row3;
+    transform_rows[0] = rows[0];
+    transform_rows[1] = rows[1];
+    transform_rows[2] = rows[2];
+    transform_rows[3] = rows[3];
 }
 
 /**
  * @brief Do nothing after a rebuilt draw buffer has been sent.
- * @param object Grid; unused.
  */
-void after_rebuild_b0(void* object)
+void FieldGridEmitterB0::after_rebuild()
 {
 }
 
@@ -5041,7 +4906,7 @@ void fill_trail_samples(LibHistoryReceiver48ECB0* object, s32 capacity, LibHisto
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
@@ -5560,7 +5425,7 @@ void fill_trail_samples(LibHistoryReceiver48ECB0* object, s32 capacity, LibHisto
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
@@ -6063,7 +5928,7 @@ void fill_trail_samples(LibHistoryReceiver48ECB0* object, s32 capacity, LibHisto
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
@@ -6601,7 +6466,7 @@ void fill_trail_samples(LibHistoryReceiver48ECB0* object, s32 capacity, LibHisto
  * @brief Report whether the draw buffers must be rebuilt every frame.
  * @return Always true.
  */
-bool FieldGridEmitterB0View::always_rebuild()
+bool FieldGridEmitterB0::rebuilds_every_frame()
 {
     return true;
 }
@@ -6840,17 +6705,17 @@ void FieldGridEmitterB0::fill_secondary_row(FieldGridCellB0* cell, FieldGridSubE
  * @brief Set the particle size; it also pads the grid's bounding sphere.
  * @param value Particle size.
  */
-void FieldGridEmitterB0View::set_particle_size(float value)
+void FieldGridEmitterB0::set_particle_size(float value)
 {
     particle_size = value;
 }
 
-void FieldGridEmitterB0View::set_emission_value(float value)
+void FieldGridEmitterB0::set_emission_value(float value)
 {
     emission_value = value;
 }
 
-float FieldGridEmitterB0View::get_emission_value()
+float FieldGridEmitterB0::get_emission_value()
 {
     return emission_value;
 }
@@ -6859,7 +6724,7 @@ float FieldGridEmitterB0View::get_emission_value()
  * @brief Set how trail samples take their colour from the samples ahead of them.
  * @param value Trail colour mode, 0 to 3.
  */
-void FieldGridEmitterB0View::set_trail_color_mode(u8 value)
+void FieldGridEmitterB0::set_trail_color_mode(u8 value)
 {
     trail_color_mode = value;
 }
@@ -6868,7 +6733,7 @@ void FieldGridEmitterB0View::set_trail_color_mode(u8 value)
  * @brief Get how trail samples take their colour.
  * @return Trail colour mode.
  */
-u8 FieldGridEmitterB0View::get_trail_color_mode()
+u8 FieldGridEmitterB0::get_trail_color_mode()
 {
     return trail_color_mode;
 }
@@ -6877,7 +6742,7 @@ u8 FieldGridEmitterB0View::get_trail_color_mode()
  * @brief Set the alpha each trail sample loses per step back along the trail.
  * @param value Alpha step.
  */
-void FieldGridEmitterB0View::set_trail_alpha_step(float value)
+void FieldGridEmitterB0::set_trail_alpha_step(float value)
 {
     trail_alpha_step = value;
 }
@@ -6886,7 +6751,7 @@ void FieldGridEmitterB0View::set_trail_alpha_step(float value)
  * @brief Set how trail samples are placed: following the history, held, or along a fixed direction.
  * @param value Trail mode.
  */
-void FieldGridEmitterB0View::set_trail_mode(u8 value)
+void FieldGridEmitterB0::set_trail_mode(u8 value)
 {
     trail_mode = value;
 }
@@ -6895,7 +6760,7 @@ void FieldGridEmitterB0View::set_trail_mode(u8 value)
  * @brief Get how trail samples are placed.
  * @return Trail mode.
  */
-u8 FieldGridEmitterB0View::get_trail_mode()
+u8 FieldGridEmitterB0::get_trail_mode()
 {
     return trail_mode;
 }
@@ -6904,7 +6769,7 @@ u8 FieldGridEmitterB0View::get_trail_mode()
  * @brief Set the length used by fixed-direction trails.
  * @param value Trail scale.
  */
-void FieldGridEmitterB0View::set_trail_scale(float value)
+void FieldGridEmitterB0::set_trail_scale(float value)
 {
     trail_scale = value;
 }
@@ -6913,7 +6778,7 @@ void FieldGridEmitterB0View::set_trail_scale(float value)
  * @brief Get the length used by fixed-direction trails.
  * @return Trail scale.
  */
-float FieldGridEmitterB0View::get_trail_scale()
+float FieldGridEmitterB0::get_trail_scale()
 {
     return trail_scale;
 }
@@ -6922,7 +6787,7 @@ float FieldGridEmitterB0View::get_trail_scale()
  * @brief Get the particle size.
  * @return Particle size.
  */
-float FieldGridEmitterB0View::get_particle_size()
+float FieldGridEmitterB0::get_particle_size()
 {
     return particle_size;
 }
@@ -6931,7 +6796,7 @@ float FieldGridEmitterB0View::get_particle_size()
  * @brief Set the grid's primary linked emitter.
  * @param value Emitter to store.
  */
-void FieldGridEmitterB0::set_primary_emitter(LibClass173990* value)
+void FieldGridEmitterB0::set_primary_emitter(LibParticleEmitter* value)
 {
     primary_emitter = value;
 }
@@ -6940,7 +6805,7 @@ void FieldGridEmitterB0::set_primary_emitter(LibClass173990* value)
  * @brief Return the grid's primary linked emitter.
  * @return Stored emitter.
  */
-LibClass173990* FieldGridEmitterB0::get_primary_emitter() const
+LibParticleEmitter* FieldGridEmitterB0::get_primary_emitter() const
 {
     return primary_emitter;
 }
@@ -6967,7 +6832,7 @@ void FieldGridEmitterB0::set_primary_emission_flags(u8 value)
  * @brief Set the grid's secondary linked emitter.
  * @param value Emitter to store.
  */
-void FieldGridEmitterB0::set_secondary_emitter(LibClass173990* value)
+void FieldGridEmitterB0::set_secondary_emitter(LibParticleEmitter* value)
 {
     secondary_emitter = value;
 }
@@ -6976,7 +6841,7 @@ void FieldGridEmitterB0::set_secondary_emitter(LibClass173990* value)
  * @brief Return the grid's secondary linked emitter.
  * @return Stored emitter.
  */
-LibClass173990* FieldGridEmitterB0::get_secondary_emitter() const
+LibParticleEmitter* FieldGridEmitterB0::get_secondary_emitter() const
 {
     return secondary_emitter;
 }
@@ -6994,7 +6859,7 @@ void FieldGridEmitterB0::set_secondary_emission_count(u8 value)
  * @brief Set the time between a particle's secondary emissions.
  * @param value Interval in seconds.
  */
-void FieldGridEmitterB0View::set_secondary_emission_interval(float value)
+void FieldGridEmitterB0::set_secondary_emission_interval(float value)
 {
     secondary_emission_interval = value;
 }
@@ -7018,16 +6883,16 @@ void FieldGridEmitterB0::set_secondary_emission_scale(float value)
 }
 
 /**
- * @brief Bind the resource bytes and records and set the mode from byte zero.
- * @param header Resource header bytes.
- * @param records Resource records to bind.
+ * @brief Bind a frame resource, skipping playback when it contains one frame.
+ * @param header Frame resource header.
+ * @param records Frame records containing duration values.
  */
-void FieldGridEmitterB0View::bind_grid_frame_resource(u8* header, FieldGridFrameRecord* records)
+void FieldGridEmitterB0::bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
     frame_header = header;
     frame_records = records;
 
-    if (*frame_header == 1)
+    if (frame_header->frame_count == 1)
     {
         skip_frame_playback = 1;
     }
@@ -7037,39 +6902,11 @@ void FieldGridEmitterB0View::bind_grid_frame_resource(u8* header, FieldGridFrame
     }
 }
 
-/** Partial view of a grid emitter's frame resource binding. */
-struct FieldReset29F0C0
-{
-    /**
-     * @brief Clear the frame resource bindings and select whether playback is skipped.
-     * @param skip_playback Nonzero to skip frame playback.
-     */
-    void clear_grid_frame_resource_b0(s32 skip_playback);
-
-    /**
-     * @brief Clear the frame resource bindings and select whether playback is skipped.
-     * @param skip_playback Nonzero to skip frame playback.
-     */
-    void clear_grid_frame_resource_90(s32 skip_playback);
-
-    /**
-     * @brief Clear the frame resource bindings and select whether playback is skipped.
-     * @param skip_playback Nonzero to skip frame playback.
-     */
-    void clear_grid_frame_resource_60(s32 skip_playback);
-
-    u8 unk00[0x57];
-    u8 skip_frame_playback;
-    u8 unk58[0x48];
-    s32 frame_header;
-    s32 frame_records;
-};
-
 /**
  * @brief Clear the frame resource bindings and select whether playback is skipped.
  * @param skip_playback Nonzero to skip frame playback.
  */
-void FieldReset29F0C0::clear_grid_frame_resource_b0(s32 skip_playback)
+void FieldGridEmitterB0::clear_grid_frame_resource(s32 skip_playback)
 {
     frame_header = 0;
     frame_records = 0;
@@ -7088,43 +6925,41 @@ void FieldReset29F0C0::clear_grid_frame_resource_b0(s32 skip_playback)
  * @brief Set how far each trail point moves toward the next one; 1.0 leaves the trail as it is.
  * @param value Trail spacing.
  */
-void FieldGridEmitterB0View::set_trail_spacing(float value)
+void FieldGridEmitterB0::set_trail_spacing(float value)
 {
     trail_spacing = value;
 }
 
 /**
  * @brief Ignore a light list; this grid keeps none.
- * @param object Grid; unused.
+ * @param value Light list; unused.
  */
-void ignore_lights_b0(void* object)
+void FieldGridEmitterB0::set_lights(FieldGridLightList* value)
 {
 }
 
 /**
  * @brief Report that the grid keeps no light list.
- * @param object Grid; unused.
  * @return Always null.
  */
-s32 no_lights_b0(void* object)
+FieldGridLightList* FieldGridEmitterB0::get_lights()
 {
     return 0;
 }
 
 /**
  * @brief Ignore a collider list; this grid keeps none.
- * @param object Grid; unused.
+ * @param value Collider list; unused.
  */
-void ignore_colliders_b0(void* object)
+void FieldGridEmitterB0::set_colliders(FieldGridColliderList* value)
 {
 }
 
 /**
  * @brief Report that the grid keeps no collider list.
- * @param object Grid; unused.
  * @return Always null.
  */
-s32 no_colliders_b0(void* object)
+FieldGridColliderList* FieldGridEmitterB0::get_colliders()
 {
     return 0;
 }
@@ -7133,20 +6968,20 @@ s32 no_colliders_b0(void* object)
  * @brief Start an emission pass: reset the cursor and copy the source's transposed transform.
  * @param source Transform the grid emits from.
  */
-void FieldGridEmitterB0View::begin_emission_pass(const FieldVectorSource150* source)
+void FieldGridEmitterB0::begin_emission_pass(const LibTransform* source)
 {
+    const FieldVector4* rows = reinterpret_cast<const FieldVector4*>(&source->transposed_transform);
     cursor = 0;
-    transform_rows[0] = source->transposed_row0;
-    transform_rows[1] = source->transposed_row1;
-    transform_rows[2] = source->transposed_row2;
-    transform_rows[3] = source->transposed_row3;
+    transform_rows[0] = rows[0];
+    transform_rows[1] = rows[1];
+    transform_rows[2] = rows[2];
+    transform_rows[3] = rows[3];
 }
 
 /**
  * @brief Do nothing after a rebuilt draw buffer has been sent.
- * @param object Grid; unused.
  */
-void after_rebuild_90(void* object)
+void FieldGridEmitter90::after_rebuild()
 {
 }
 
@@ -7175,7 +7010,7 @@ void fill_trail_samples(HistoryReceiver90* object, s32 capacity, HistoryOutput* 
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
@@ -7694,7 +7529,7 @@ void fill_trail_samples(HistoryReceiver90* object, s32 capacity, HistoryOutput* 
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
@@ -8197,7 +8032,7 @@ void fill_trail_samples(HistoryReceiver90* object, s32 capacity, HistoryOutput* 
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
@@ -8735,7 +8570,7 @@ void fill_trail_samples(HistoryReceiver90* object, s32 capacity, HistoryOutput* 
  * @brief Report whether the draw buffers must be rebuilt every frame.
  * @return Always true.
  */
-bool FieldGridEmitter90View::always_rebuild()
+bool FieldGridEmitter90::rebuilds_every_frame()
 {
     return true;
 }
@@ -8974,17 +8809,17 @@ void FieldGridEmitter90::fill_secondary_row(FieldGridCell90* cell, FieldGridSubE
  * @brief Set the particle size; it also pads the grid's bounding sphere.
  * @param value Particle size.
  */
-void FieldGridEmitter90View::set_particle_size(float value)
+void FieldGridEmitter90::set_particle_size(float value)
 {
     particle_size = value;
 }
 
-void FieldGridEmitter90View::set_emission_value(float value)
+void FieldGridEmitter90::set_emission_value(float value)
 {
     emission_value = value;
 }
 
-float FieldGridEmitter90View::get_emission_value()
+float FieldGridEmitter90::get_emission_value()
 {
     return emission_value;
 }
@@ -8993,7 +8828,7 @@ float FieldGridEmitter90View::get_emission_value()
  * @brief Set how trail samples take their colour from the samples ahead of them.
  * @param value Trail colour mode, 0 to 3.
  */
-void FieldGridEmitter90View::set_trail_color_mode(u8 value)
+void FieldGridEmitter90::set_trail_color_mode(u8 value)
 {
     trail_color_mode = value;
 }
@@ -9002,7 +8837,7 @@ void FieldGridEmitter90View::set_trail_color_mode(u8 value)
  * @brief Get how trail samples take their colour.
  * @return Trail colour mode.
  */
-u8 FieldGridEmitter90View::get_trail_color_mode()
+u8 FieldGridEmitter90::get_trail_color_mode()
 {
     return trail_color_mode;
 }
@@ -9011,7 +8846,7 @@ u8 FieldGridEmitter90View::get_trail_color_mode()
  * @brief Set the alpha each trail sample loses per step back along the trail.
  * @param value Alpha step.
  */
-void FieldGridEmitter90View::set_trail_alpha_step(float value)
+void FieldGridEmitter90::set_trail_alpha_step(float value)
 {
     trail_alpha_step = value;
 }
@@ -9020,7 +8855,7 @@ void FieldGridEmitter90View::set_trail_alpha_step(float value)
  * @brief Set how trail samples are placed: following the history, held, or along a fixed direction.
  * @param value Trail mode.
  */
-void FieldGridEmitter90View::set_trail_mode(u8 value)
+void FieldGridEmitter90::set_trail_mode(u8 value)
 {
     trail_mode = value;
 }
@@ -9029,7 +8864,7 @@ void FieldGridEmitter90View::set_trail_mode(u8 value)
  * @brief Get how trail samples are placed.
  * @return Trail mode.
  */
-u8 FieldGridEmitter90View::get_trail_mode()
+u8 FieldGridEmitter90::get_trail_mode()
 {
     return trail_mode;
 }
@@ -9038,7 +8873,7 @@ u8 FieldGridEmitter90View::get_trail_mode()
  * @brief Set the length used by fixed-direction trails.
  * @param value Trail scale.
  */
-void FieldGridEmitter90View::set_trail_scale(float value)
+void FieldGridEmitter90::set_trail_scale(float value)
 {
     trail_scale = value;
 }
@@ -9047,7 +8882,7 @@ void FieldGridEmitter90View::set_trail_scale(float value)
  * @brief Get the length used by fixed-direction trails.
  * @return Trail scale.
  */
-float FieldGridEmitter90View::get_trail_scale()
+float FieldGridEmitter90::get_trail_scale()
 {
     return trail_scale;
 }
@@ -9056,7 +8891,7 @@ float FieldGridEmitter90View::get_trail_scale()
  * @brief Get the particle size.
  * @return Particle size.
  */
-float FieldGridEmitter90View::get_particle_size()
+float FieldGridEmitter90::get_particle_size()
 {
     return particle_size;
 }
@@ -9065,7 +8900,7 @@ float FieldGridEmitter90View::get_particle_size()
  * @brief Set the grid's primary linked emitter.
  * @param value Emitter to store.
  */
-void FieldGridEmitter90::set_primary_emitter(LibClass173990* value)
+void FieldGridEmitter90::set_primary_emitter(LibParticleEmitter* value)
 {
     primary_emitter = value;
 }
@@ -9074,7 +8909,7 @@ void FieldGridEmitter90::set_primary_emitter(LibClass173990* value)
  * @brief Return the grid's primary linked emitter.
  * @return Stored emitter.
  */
-LibClass173990* FieldGridEmitter90::get_primary_emitter() const
+LibParticleEmitter* FieldGridEmitter90::get_primary_emitter() const
 {
     return primary_emitter;
 }
@@ -9101,7 +8936,7 @@ void FieldGridEmitter90::set_primary_emission_flags(u8 value)
  * @brief Set the grid's secondary linked emitter.
  * @param value Emitter to store.
  */
-void FieldGridEmitter90::set_secondary_emitter(LibClass173990* value)
+void FieldGridEmitter90::set_secondary_emitter(LibParticleEmitter* value)
 {
     secondary_emitter = value;
 }
@@ -9110,7 +8945,7 @@ void FieldGridEmitter90::set_secondary_emitter(LibClass173990* value)
  * @brief Return the grid's secondary linked emitter.
  * @return Stored emitter.
  */
-LibClass173990* FieldGridEmitter90::get_secondary_emitter() const
+LibParticleEmitter* FieldGridEmitter90::get_secondary_emitter() const
 {
     return secondary_emitter;
 }
@@ -9128,7 +8963,7 @@ void FieldGridEmitter90::set_secondary_emission_count(u8 value)
  * @brief Set the time between a particle's secondary emissions.
  * @param value Interval in seconds.
  */
-void FieldGridEmitter90View::set_secondary_emission_interval(float value)
+void FieldGridEmitter90::set_secondary_emission_interval(float value)
 {
     secondary_emission_interval = value;
 }
@@ -9152,16 +8987,16 @@ void FieldGridEmitter90::set_secondary_emission_scale(float value)
 }
 
 /**
- * @brief Bind the resource bytes and records and set the mode from byte zero.
- * @param header Resource header bytes.
- * @param records Resource records to bind.
+ * @brief Bind a frame resource, skipping playback when it contains one frame.
+ * @param header Frame resource header.
+ * @param records Frame records containing duration values.
  */
-void FieldGridEmitter90View::bind_grid_frame_resource(u8* header, FieldGridFrameRecord* records)
+void FieldGridEmitter90::bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
     frame_header = header;
     frame_records = records;
 
-    if (*frame_header == 1)
+    if (frame_header->frame_count == 1)
     {
         skip_frame_playback = 1;
     }
@@ -9175,7 +9010,7 @@ void FieldGridEmitter90View::bind_grid_frame_resource(u8* header, FieldGridFrame
  * @brief Clear the frame resource bindings and select whether playback is skipped.
  * @param skip_playback Nonzero to skip frame playback.
  */
-void FieldReset29F0C0::clear_grid_frame_resource_90(s32 skip_playback)
+void FieldGridEmitter90::clear_grid_frame_resource(s32 skip_playback)
 {
     frame_header = 0;
     frame_records = 0;
@@ -9194,43 +9029,41 @@ void FieldReset29F0C0::clear_grid_frame_resource_90(s32 skip_playback)
  * @brief Set how far each trail point moves toward the next one; 1.0 leaves the trail as it is.
  * @param value Trail spacing.
  */
-void FieldGridEmitter90View::set_trail_spacing(float value)
+void FieldGridEmitter90::set_trail_spacing(float value)
 {
     trail_spacing = value;
 }
 
 /**
  * @brief Ignore a light list; this grid keeps none.
- * @param object Grid; unused.
+ * @param value Light list; unused.
  */
-void ignore_lights_90(void* object)
+void FieldGridEmitter90::set_lights(FieldGridLightList* value)
 {
 }
 
 /**
  * @brief Report that the grid keeps no light list.
- * @param object Grid; unused.
  * @return Always null.
  */
-s32 no_lights_90(void* object)
+FieldGridLightList* FieldGridEmitter90::get_lights()
 {
     return 0;
 }
 
 /**
  * @brief Ignore a collider list; this grid keeps none.
- * @param object Grid; unused.
+ * @param value Collider list; unused.
  */
-void ignore_colliders_90(void* object)
+void FieldGridEmitter90::set_colliders(FieldGridColliderList* value)
 {
 }
 
 /**
  * @brief Report that the grid keeps no collider list.
- * @param object Grid; unused.
  * @return Always null.
  */
-s32 no_colliders_90(void* object)
+FieldGridColliderList* FieldGridEmitter90::get_colliders()
 {
     return 0;
 }
@@ -9239,20 +9072,20 @@ s32 no_colliders_90(void* object)
  * @brief Start an emission pass: reset the cursor and copy the source's transposed transform.
  * @param source Transform the grid emits from.
  */
-void FieldGridEmitter90View::begin_emission_pass(const FieldVectorSource150* source)
+void FieldGridEmitter90::begin_emission_pass(const LibTransform* source)
 {
+    const FieldVector4* rows = reinterpret_cast<const FieldVector4*>(&source->transposed_transform);
     cursor = 0;
-    transform_rows[0] = source->transposed_row0;
-    transform_rows[1] = source->transposed_row1;
-    transform_rows[2] = source->transposed_row2;
-    transform_rows[3] = source->transposed_row3;
+    transform_rows[0] = rows[0];
+    transform_rows[1] = rows[1];
+    transform_rows[2] = rows[2];
+    transform_rows[3] = rows[3];
 }
 
 /**
  * @brief Do nothing after a rebuilt draw buffer has been sent.
- * @param object Grid; unused.
  */
-void after_rebuild_60(void* object)
+void FieldGridEmitter60::after_rebuild()
 {
 }
 
@@ -9281,7 +9114,7 @@ void fill_trail_samples(HistoryReceiver60* object, s32 capacity, HistoryOutput* 
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
@@ -9800,7 +9633,7 @@ void fill_trail_samples(HistoryReceiver60* object, s32 capacity, HistoryOutput* 
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
@@ -10303,7 +10136,7 @@ void fill_trail_samples(HistoryReceiver60* object, s32 capacity, HistoryOutput* 
         {
             if (stamp)
             {
-                u32 stamp_value = object->unk28.bits;
+                u32 stamp_value = object->particle_size.bits;
 
                 switch (object->mode)
                 {
@@ -10841,7 +10674,7 @@ void fill_trail_samples(HistoryReceiver60* object, s32 capacity, HistoryOutput* 
  * @brief Report whether the draw buffers must be rebuilt every frame.
  * @return Always true.
  */
-bool FieldGridEmitter60View::always_rebuild()
+bool FieldGridEmitter60::rebuilds_every_frame()
 {
     return true;
 }
@@ -11080,7 +10913,7 @@ void FieldGridEmitter60::fill_secondary_row(FieldGridCell60* cell, FieldGridSubE
  * @brief Set the particle size; it also pads the grid's bounding sphere.
  * @param value Particle size.
  */
-void FieldGridEmitter60View::set_particle_size(float value)
+void FieldGridEmitter60::set_particle_size(float value)
 {
     particle_size = value;
 }
@@ -11089,7 +10922,7 @@ void FieldGridEmitter60View::set_particle_size(float value)
  * @brief Set the value that goes with the emission kind.
  * @param value Emission value.
  */
-void FieldGridEmitter60View::set_emission_value(float value)
+void FieldGridEmitter60::set_emission_value(float value)
 {
     emission_value = value;
 }
@@ -11098,7 +10931,7 @@ void FieldGridEmitter60View::set_emission_value(float value)
  * @brief Get the value that goes with the emission kind.
  * @return Emission value.
  */
-float FieldGridEmitter60View::get_emission_value()
+float FieldGridEmitter60::get_emission_value()
 {
     return emission_value;
 }
@@ -11107,7 +10940,7 @@ float FieldGridEmitter60View::get_emission_value()
  * @brief Set how trail samples take their colour from the samples ahead of them.
  * @param value Trail colour mode, 0 to 3.
  */
-void FieldGridEmitter60View::set_trail_color_mode(u8 value)
+void FieldGridEmitter60::set_trail_color_mode(u8 value)
 {
     trail_color_mode = value;
 }
@@ -11116,7 +10949,7 @@ void FieldGridEmitter60View::set_trail_color_mode(u8 value)
  * @brief Get how trail samples take their colour.
  * @return Trail colour mode.
  */
-u8 FieldGridEmitter60View::get_trail_color_mode()
+u8 FieldGridEmitter60::get_trail_color_mode()
 {
     return trail_color_mode;
 }
@@ -11125,7 +10958,7 @@ u8 FieldGridEmitter60View::get_trail_color_mode()
  * @brief Set the alpha each trail sample loses per step back along the trail.
  * @param value Alpha step.
  */
-void FieldGridEmitter60View::set_trail_alpha_step(float value)
+void FieldGridEmitter60::set_trail_alpha_step(float value)
 {
     trail_alpha_step = value;
 }
@@ -11134,7 +10967,7 @@ void FieldGridEmitter60View::set_trail_alpha_step(float value)
  * @brief Set how trail samples are placed: following the history, held, or along a fixed direction.
  * @param value Trail mode.
  */
-void FieldGridEmitter60View::set_trail_mode(u8 value)
+void FieldGridEmitter60::set_trail_mode(u8 value)
 {
     trail_mode = value;
 }
@@ -11143,7 +10976,7 @@ void FieldGridEmitter60View::set_trail_mode(u8 value)
  * @brief Get how trail samples are placed.
  * @return Trail mode.
  */
-u8 FieldGridEmitter60View::get_trail_mode()
+u8 FieldGridEmitter60::get_trail_mode()
 {
     return trail_mode;
 }
@@ -11152,7 +10985,7 @@ u8 FieldGridEmitter60View::get_trail_mode()
  * @brief Set the length used by fixed-direction trails.
  * @param value Trail scale.
  */
-void FieldGridEmitter60View::set_trail_scale(float value)
+void FieldGridEmitter60::set_trail_scale(float value)
 {
     trail_scale = value;
 }
@@ -11161,7 +10994,7 @@ void FieldGridEmitter60View::set_trail_scale(float value)
  * @brief Get the length used by fixed-direction trails.
  * @return Trail scale.
  */
-float FieldGridEmitter60View::get_trail_scale()
+float FieldGridEmitter60::get_trail_scale()
 {
     return trail_scale;
 }
@@ -11170,51 +11003,25 @@ float FieldGridEmitter60View::get_trail_scale()
  * @brief Get the particle size.
  * @return Particle size.
  */
-float FieldGridEmitter60View::get_particle_size()
+float FieldGridEmitter60::get_particle_size()
 {
     return particle_size;
 }
 
-/** Partial view of a kind-0 grid's primary emitter word. */
-struct FieldWord002A54C0
-{
-    /**
-     * @brief Set the primary emitter.
-     * @param value Emitter, as a word.
-     */
-    void set_primary_emitter(s32 value);
-
-    u8 unk00[0x48];
-    s32 primary_emitter;
-};
-
 /**
- * @brief Set the primary emitter.
- * @param value Emitter, as a word.
+ * @brief Store the emitter used for primary emission.
+ * @param value Emitter to store.
  */
-void FieldWord002A54C0::set_primary_emitter(s32 value)
+void FieldGridEmitter60::set_primary_emitter(LibParticleEmitter* value)
 {
     primary_emitter = value;
 }
 
-/** Partial view of a kind-0 grid's primary emitter word. */
-struct FieldWord002A54D0
-{
-    /**
-     * @brief Get the primary emitter.
-     * @return Emitter, as a word.
-     */
-    s32 get_primary_emitter() const;
-
-    u8 unk00[0x48];
-    s32 primary_emitter;
-};
-
 /**
- * @brief Get the primary emitter.
- * @return Emitter, as a word.
+ * @brief Get the emitter used for primary emission.
+ * @return Stored emitter.
  */
-s32 FieldWord002A54D0::get_primary_emitter() const
+LibParticleEmitter* FieldGridEmitter60::get_primary_emitter() const
 {
     return primary_emitter;
 }
@@ -11223,7 +11030,7 @@ s32 FieldWord002A54D0::get_primary_emitter() const
  * @brief Set the entry count for primary emission.
  * @param value Entry count.
  */
-void FieldGridEmitter60View::set_primary_emission_count(u8 value)
+void FieldGridEmitter60::set_primary_emission_count(u8 value)
 {
     primary_emission_count = value;
 }
@@ -11232,51 +11039,25 @@ void FieldGridEmitter60View::set_primary_emission_count(u8 value)
  * @brief Select the vectors supplied to primary emission.
  * @param value FieldEmissionInputFlags bits.
  */
-void FieldGridEmitter60View::set_primary_emission_flags(u8 value)
+void FieldGridEmitter60::set_primary_emission_flags(u8 value)
 {
     primary_emission_flags = value;
 }
 
-/** Partial view of a kind-0 grid's secondary emitter word. */
-struct FieldWord002A5500
-{
-    /**
-     * @brief Set the secondary emitter.
-     * @param value Emitter, as a word.
-     */
-    void set_secondary_emitter(s32 value);
-
-    u8 unk00[0x50];
-    s32 secondary_emitter;
-};
-
 /**
- * @brief Set the secondary emitter.
- * @param value Emitter, as a word.
+ * @brief Store the emitter used for secondary emission.
+ * @param value Emitter to store.
  */
-void FieldWord002A5500::set_secondary_emitter(s32 value)
+void FieldGridEmitter60::set_secondary_emitter(LibParticleEmitter* value)
 {
     secondary_emitter = value;
 }
 
-/** Partial view of a kind-0 grid's secondary emitter word. */
-struct FieldWord002A5510
-{
-    /**
-     * @brief Get the secondary emitter.
-     * @return Emitter, as a word.
-     */
-    s32 get_secondary_emitter() const;
-
-    u8 unk00[0x50];
-    s32 secondary_emitter;
-};
-
 /**
- * @brief Get the secondary emitter.
- * @return Emitter, as a word.
+ * @brief Get the emitter used for secondary emission.
+ * @return Stored emitter.
  */
-s32 FieldWord002A5510::get_secondary_emitter() const
+LibParticleEmitter* FieldGridEmitter60::get_secondary_emitter() const
 {
     return secondary_emitter;
 }
@@ -11285,7 +11066,7 @@ s32 FieldWord002A5510::get_secondary_emitter() const
  * @brief Set the entry count for secondary emission.
  * @param value Entry count.
  */
-void FieldGridEmitter60View::set_secondary_emission_count(u8 value)
+void FieldGridEmitter60::set_secondary_emission_count(u8 value)
 {
     secondary_emission_count = value;
 }
@@ -11294,7 +11075,7 @@ void FieldGridEmitter60View::set_secondary_emission_count(u8 value)
  * @brief Set the time between a particle's secondary emissions.
  * @param value Interval in seconds.
  */
-void FieldGridEmitter60View::set_secondary_emission_interval(float value)
+void FieldGridEmitter60::set_secondary_emission_interval(float value)
 {
     secondary_emission_interval = value;
 }
@@ -11303,7 +11084,7 @@ void FieldGridEmitter60View::set_secondary_emission_interval(float value)
  * @brief Select the vectors supplied to secondary emission.
  * @param value FieldEmissionInputFlags bits.
  */
-void FieldGridEmitter60View::set_secondary_emission_flags(u8 value)
+void FieldGridEmitter60::set_secondary_emission_flags(u8 value)
 {
     secondary_emission_flags = value;
 }
@@ -11312,22 +11093,22 @@ void FieldGridEmitter60View::set_secondary_emission_flags(u8 value)
  * @brief Set the scale applied to the first secondary-emission offset.
  * @param value Offset scale.
  */
-void FieldGridEmitter60View::set_secondary_emission_scale(float value)
+void FieldGridEmitter60::set_secondary_emission_scale(float value)
 {
     secondary_emission_scale = value;
 }
 
 /**
- * @brief Bind the resource bytes and records and set the mode from byte zero.
- * @param header Resource header bytes.
- * @param records Resource records to bind.
+ * @brief Bind a frame resource, skipping playback when it contains one frame.
+ * @param header Frame resource header.
+ * @param records Frame records containing duration values.
  */
-void FieldGridEmitter60View::bind_grid_frame_resource(u8* header, FieldGridFrameRecord* records)
+void FieldGridEmitter60::bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
     frame_header = header;
     frame_records = records;
 
-    if (*frame_header == 1)
+    if (frame_header->frame_count == 1)
     {
         skip_frame_playback = 1;
     }
@@ -11341,7 +11122,7 @@ void FieldGridEmitter60View::bind_grid_frame_resource(u8* header, FieldGridFrame
  * @brief Clear the frame resource bindings and select whether playback is skipped.
  * @param skip_playback Nonzero to skip frame playback.
  */
-void FieldReset29F0C0::clear_grid_frame_resource_60(s32 skip_playback)
+void FieldGridEmitter60::clear_grid_frame_resource(s32 skip_playback)
 {
     frame_header = 0;
     frame_records = 0;
@@ -11360,43 +11141,41 @@ void FieldReset29F0C0::clear_grid_frame_resource_60(s32 skip_playback)
  * @brief Set how far each trail point moves toward the next one; 1.0 leaves the trail as it is.
  * @param value Trail spacing.
  */
-void FieldGridEmitter60View::set_trail_spacing(float value)
+void FieldGridEmitter60::set_trail_spacing(float value)
 {
     trail_spacing = value;
 }
 
 /**
  * @brief Ignore a light list; this grid keeps none.
- * @param object Grid; unused.
+ * @param value Light list; unused.
  */
-void ignore_lights_60(void* object)
+void FieldGridEmitter60::set_lights(FieldGridLightList* value)
 {
 }
 
 /**
  * @brief Report that the grid keeps no light list.
- * @param object Grid; unused.
  * @return Always null.
  */
-s32 no_lights_60(void* object)
+FieldGridLightList* FieldGridEmitter60::get_lights()
 {
     return 0;
 }
 
 /**
  * @brief Ignore a collider list; this grid keeps none.
- * @param object Grid; unused.
+ * @param value Collider list; unused.
  */
-void ignore_colliders_60(void* object)
+void FieldGridEmitter60::set_colliders(FieldGridColliderList* value)
 {
 }
 
 /**
  * @brief Report that the grid keeps no collider list.
- * @param object Grid; unused.
  * @return Always null.
  */
-s32 no_colliders_60(void* object)
+FieldGridColliderList* FieldGridEmitter60::get_colliders()
 {
     return 0;
 }
@@ -11423,10 +11202,10 @@ FieldGridSubElementData* FieldGrid170::get_row_element(s32 row, s32 column)
 }
 
 /**
- * @brief Get the bit set of active cells.
+ * @brief Get the bit set of live cells.
  * @return The bit set.
  */
-FieldGridBitset* FieldGrid170::get_active()
+FieldGridBitset* FieldGrid170::get_live_cells()
 {
     return active;
 }
@@ -11453,7 +11232,7 @@ s32 FieldGrid170::get_columns()
  * @brief Report which cell features the grid's cells carry; each larger cell layout adds a bit.
  * @return Feature bits.
  */
-u32 FieldGrid170::cell_features()
+u32 FieldGrid170::feature_mask()
 {
     return 0x3F;
 }
@@ -11499,10 +11278,10 @@ FieldGridSubElementData* FieldGrid120::get_row_element(s32 row, s32 column)
 }
 
 /**
- * @brief Get the bit set of active cells.
+ * @brief Get the bit set of live cells.
  * @return The bit set.
  */
-FieldGridBitset* FieldGrid120::get_active()
+FieldGridBitset* FieldGrid120::get_live_cells()
 {
     return active;
 }
@@ -11529,7 +11308,7 @@ s32 FieldGrid120::get_columns()
  * @brief Report which cell features the grid's cells carry; each larger cell layout adds a bit.
  * @return Feature bits.
  */
-u32 FieldGrid120::cell_features()
+u32 FieldGrid120::feature_mask()
 {
     return 0x2F;
 }
@@ -11575,10 +11354,10 @@ FieldGridSubElementData* FieldGridB0::get_row_element(s32 row, s32 column)
 }
 
 /**
- * @brief Get the bit set of active cells.
+ * @brief Get the bit set of live cells.
  * @return The bit set.
  */
-FieldGridBitset* FieldGridB0::get_active()
+FieldGridBitset* FieldGridB0::get_live_cells()
 {
     return active;
 }
@@ -11605,7 +11384,7 @@ s32 FieldGridB0::get_columns()
  * @brief Report which cell features the grid's cells carry; each larger cell layout adds a bit.
  * @return Feature bits.
  */
-u32 FieldGridB0::cell_features()
+u32 FieldGridB0::feature_mask()
 {
     return 0x27;
 }
@@ -11651,10 +11430,10 @@ FieldGridSubElementData* FieldGrid90::get_row_element(s32 row, s32 column)
 }
 
 /**
- * @brief Get the bit set of active cells.
+ * @brief Get the bit set of live cells.
  * @return The bit set.
  */
-FieldGridBitset* FieldGrid90::get_active()
+FieldGridBitset* FieldGrid90::get_live_cells()
 {
     return active;
 }
@@ -11681,7 +11460,7 @@ s32 FieldGrid90::get_columns()
  * @brief Report which cell features the grid's cells carry; each larger cell layout adds a bit.
  * @return Feature bits.
  */
-u32 FieldGrid90::cell_features()
+u32 FieldGrid90::feature_mask()
 {
     return 0x23;
 }
@@ -11727,10 +11506,10 @@ FieldGridSubElementData* FieldGrid60::get_row_element(s32 row, s32 column)
 }
 
 /**
- * @brief Get the bit set of active cells.
+ * @brief Get the bit set of live cells.
  * @return The bit set.
  */
-FieldGridBitset* FieldGrid60::get_active()
+FieldGridBitset* FieldGrid60::get_live_cells()
 {
     return active;
 }
@@ -11757,7 +11536,7 @@ s32 FieldGrid60::get_columns()
  * @brief Report which cell features the grid's cells carry; each larger cell layout adds a bit.
  * @return Feature bits.
  */
-u32 FieldGrid60::cell_features()
+u32 FieldGrid60::feature_mask()
 {
     return 0x21;
 }
@@ -11776,7 +11555,7 @@ bool FieldGrid60::has_cells()
  * @param new_cell_count Cell count.
  * @param new_columns Secondary elements per cell plus one.
  */
-void FieldGrid60::reallocate(s32 new_cell_count, s32 new_columns)
+void FieldGrid60::resize(s32 new_cell_count, s32 new_columns)
 {
     cells = 0;
     rows = 0;
@@ -11891,7 +11670,7 @@ FieldGrid60::~FieldGrid60()
  * @param new_cell_count Cell count.
  * @param new_columns Secondary elements per cell plus one.
  */
-void FieldGrid90::reallocate(s32 new_cell_count, s32 new_columns)
+void FieldGrid90::resize(s32 new_cell_count, s32 new_columns)
 {
     cells = 0;
     rows = 0;
@@ -12006,7 +11785,7 @@ FieldGrid90::~FieldGrid90()
  * @param new_cell_count Cell count.
  * @param new_columns Secondary elements per cell plus one.
  */
-void FieldGridB0::reallocate(s32 new_cell_count, s32 new_columns)
+void FieldGridB0::resize(s32 new_cell_count, s32 new_columns)
 {
     cells = 0;
     rows = 0;
@@ -12121,7 +11900,7 @@ FieldGridB0::~FieldGridB0()
  * @param new_cell_count Cell count.
  * @param new_columns Secondary elements per cell plus one.
  */
-void FieldGrid120::reallocate(s32 new_cell_count, s32 new_columns)
+void FieldGrid120::resize(s32 new_cell_count, s32 new_columns)
 {
     cells = 0;
     rows = 0;
@@ -12236,7 +12015,7 @@ FieldGrid120::~FieldGrid120()
  * @param new_cell_count Cell count.
  * @param new_columns Secondary elements per cell plus one.
  */
-void FieldGrid170::reallocate(s32 new_cell_count, s32 new_columns)
+void FieldGrid170::resize(s32 new_cell_count, s32 new_columns)
 {
     cells = 0;
     rows = 0;
@@ -13599,7 +13378,7 @@ s32 step_kind0_shape4_particles(LibHistoryReceiver43EA10* object, s32 capacity, 
         vu0_load_vf1(&output->position);
         output->attributes.raw = *(const unsigned __int128*)source->attributes.data();
         vu0_extend_bounds_vf1();
-        output->control.value[3] = object->unk28.value;
+        output->control.value[3] = object->particle_size.value;
         output += object->samples;
         object->index++;
         processed += object->samples;
@@ -14407,7 +14186,7 @@ void begin_kind4_pass(LibGridEmitterB0* object, LibTransform* source)
 
     if (object->unkb4)
     {
-        (static_cast<LibColliderList*>(object->unkb4))->func_0043CCE0(source);
+        (static_cast<LibColliderList*>(object->unkb4))->run_against(source);
     }
 
     if (object->unkb0)
@@ -14532,7 +14311,7 @@ s32 step_scripted_particles(LibClass174120* object, s32 capacity, LibGridParticl
 
                 while (state == 0)
                 {
-                    LibClass173490Entry* arg = &object->unkb4[pc];
+                    LibVectorEntry* arg = &object->unkb4[pc];
 
                     switch (object->unkb0[pc])
                     {
@@ -14830,7 +14609,7 @@ s32 step_scripted_particles(LibClass174120* object, s32 capacity, LibGridParticl
                     LibVector4 local;
                     vu0_particle_point_through(position, object->unk60, &local);
 
-                    if (D_001B654C->height(&local, 0) <= local.y)
+                    if (g_particle_step_ground->height(&local, 0) <= local.y)
                     {
                         wait = PARTICLE_WAIT_NONE;
                     }
@@ -15039,7 +14818,7 @@ void begin_scripted_pass(LibClass174120* object, LibTransform* source)
 
     if (object->unkbc)
     {
-        (static_cast<LibColliderList*>(object->unkbc))->func_0043CCE0(source);
+        (static_cast<LibColliderList*>(object->unkbc))->run_against(source);
     }
 
     if (object->unkb8)
@@ -15110,13 +14889,14 @@ void FieldGridEmitter170::copy_settings(const FieldGridEmitter170* other)
  * @brief Start an emission pass: reset the cursor and copy the source's transposed transform.
  * @param source Transform the grid emits from.
  */
-void FieldGridEmitter170View::begin_emission_pass(const FieldVectorSource150* source)
+void FieldGridEmitter170::begin_emission_pass(const LibTransform* source)
 {
+    const FieldVector4* rows = reinterpret_cast<const FieldVector4*>(&source->transposed_transform);
     cursor = 0;
-    transform_rows[0] = source->transposed_row0;
-    transform_rows[1] = source->transposed_row1;
-    transform_rows[2] = source->transposed_row2;
-    transform_rows[3] = source->transposed_row3;
+    transform_rows[0] = rows[0];
+    transform_rows[1] = rows[1];
+    transform_rows[2] = rows[2];
+    transform_rows[3] = rows[3];
 }
 
 /**
@@ -15174,7 +14954,7 @@ void FieldGrid120::copy_settings(const FieldGrid120* other)
  * @param angle_step Per-row change to the angle pair.
  * @param radius_step Change subtracted from the radii per row element.
  */
-void FieldGridEmitter170::field_prepare_cell_row(FieldGridCell170* cell, FieldGridSubElement* row, s32 index, const FieldVector4* position_step,
+void FieldGridEmitter170::prepare_cell_row(FieldGridCell170* cell, FieldGridSubElement* row, s32 index, const FieldVector4* position_step,
                                               const FieldVector4* angle_pair, const FieldVector4* axis_radii, const FieldVector4* angle_step,
                                               const FieldVector4* radius_step)
 {
@@ -15192,7 +14972,7 @@ void FieldGridEmitter170::field_prepare_cell_row(FieldGridCell170* cell, FieldGr
  * @param index Value passed through to the row handler.
  * @param source Vector supplied to the row handler.
  */
-void FieldGridEmitter170::field_prepare_cell_row_from_vector(FieldGridCell170* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
+void FieldGridEmitter170::prepare_cell_row_from_vector(FieldGridCell170* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
     cell->script_pc = 0;
     cell->color_mode = 0;
@@ -15203,9 +14983,8 @@ void FieldGridEmitter170::field_prepare_cell_row_from_vector(FieldGridCell170* c
 
 /**
  * @brief Do nothing after a rebuilt draw buffer has been sent.
- * @param object Grid; unused.
  */
-void after_rebuild_170(void* object)
+void FieldGridEmitter170::after_rebuild()
 {
 }
 
@@ -15213,7 +14992,7 @@ void after_rebuild_170(void* object)
  * @brief Report whether the draw buffers must be rebuilt every frame.
  * @return Always true.
  */
-bool FieldGridEmitter170View::always_rebuild()
+bool FieldGridEmitter170::rebuilds_every_frame()
 {
     return true;
 }
@@ -15567,7 +15346,7 @@ static inline void field_clear_grid_cell_bit(FieldGridBitset* object, u32 index)
  * @param output Output records, with each cell written at the start of its row.
  * @param preserve_row_vector Nonzero to retain the saved xyz components in the first secondary element.
  */
-void FieldGridEmitter170::field_update_grid_frame_vectors(s32 capacity, FieldGridOutputRecord* output, s32 preserve_row_vector)
+void FieldGridEmitter170::update_grid_frame_vectors(s32 capacity, FieldGridOutputRecord* output, s32 preserve_row_vector)
 {
     s32 columns = this->columns;
     s32 index = cursor;
@@ -15831,36 +15610,34 @@ void FieldGridEmitter170::field_update_grid_frame_vectors(s32 capacity, FieldGri
 
 /**
  * @brief Ignore a light list; this grid keeps none.
- * @param object Grid; unused.
+ * @param value Light list; unused.
  */
-void ignore_lights_170(void* object)
+void FieldGridEmitter170::set_lights(FieldGridLightList* value)
 {
 }
 
 /**
  * @brief Report that the grid keeps no light list.
- * @param object Grid; unused.
  * @return Always null.
  */
-s32 no_lights_170(void* object)
+FieldGridLightList* FieldGridEmitter170::get_lights()
 {
     return 0;
 }
 
 /**
  * @brief Ignore a collider list; this grid keeps none.
- * @param object Grid; unused.
+ * @param value Collider list; unused.
  */
-void ignore_colliders_170(void* object)
+void FieldGridEmitter170::set_colliders(FieldGridColliderList* value)
 {
 }
 
 /**
  * @brief Report that the grid keeps no collider list.
- * @param object Grid; unused.
  * @return Always null.
  */
-s32 no_colliders_170(void* object)
+FieldGridColliderList* FieldGridEmitter170::get_colliders()
 {
     return 0;
 }
@@ -16310,40 +16087,36 @@ FieldGrid170::~FieldGrid170()
 
 /**
  * @brief Get the particle size of a grid without emitter settings.
- * @param object Grid; unused.
  * @return Always 1.0.
  */
-float default_particle_size_120(FieldObject154D50* object)
+float FieldGrid120::get_particle_size()
 {
     return 1.0f;
 }
 
 /**
  * @brief Get the particle size of a grid without emitter settings.
- * @param object Grid; unused.
  * @return Always 1.0.
  */
-float default_particle_size_b0(FieldObject154D50* object)
+float FieldGridB0::get_particle_size()
 {
     return 1.0f;
 }
 
 /**
  * @brief Get the particle size of a grid without emitter settings.
- * @param object Grid; unused.
  * @return Always 1.0.
  */
-float default_particle_size_90(FieldObject154D50* object)
+float FieldGrid90::get_particle_size()
 {
     return 1.0f;
 }
 
 /**
  * @brief Get the particle size of a grid without emitter settings.
- * @param object Grid; unused.
  * @return Always 1.0.
  */
-float default_particle_size_60(FieldObject154D50* object)
+float FieldGrid60::get_particle_size()
 {
     return 1.0f;
 }
@@ -16361,10 +16134,9 @@ void FieldGrid170::copy_settings(const FieldGrid170* other)
 
 /**
  * @brief Get the particle size of a grid without emitter settings.
- * @param object Grid; unused.
  * @return Always 1.0.
  */
-float default_particle_size_170(FieldObject154D50* object)
+float FieldGrid170::get_particle_size()
 {
     return 1.0f;
 }

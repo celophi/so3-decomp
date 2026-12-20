@@ -9,37 +9,17 @@
 class FieldMapAnimationList;
 class FieldMapObject;
 struct FieldHeightEntry;
-struct FieldShapeListOwner20;
-struct FieldMapObjectDataView;
-struct FieldAnimationEntryView;
 struct FieldVec4A;
 struct LibAnimation;
 
 /** Map flag bits a map object takes from its map data. */
 enum
 {
-    MAP_FLAG_SHAPE_HEIGHTS = 0x2
+    MAP_FLAG_SHAPE_HEIGHTS = 0x2,
+
+    /** The map's named actors drop an item when they break. */
+    MAP_FLAG_NAMED_ACTORS_DROP_ITEMS = 0x80
 };
-
-/**
- * @brief Restart a keyed animation entry from frame zero.
- * @param object Animation entry.
- * @param value Integer the entry stores as a float.
- */
-void restart_keyed_animation(FieldAnimationEntryView* object, int value);
-
-/**
- * @brief The light flicker's list kind handler.
- * @param object Light flicker; unused.
- * @return Always 4.
- */
-s32 light_flicker_list_kind(const void* object);
-
-/**
- * @brief The light flicker's release handler: detach it and queue it for release.
- * @param object Light flicker.
- */
-void release_light_flicker(void* object);
 
 /**
  * @brief Give a map object its shape resource (its ATRM block) through FieldShapedObject's handler.
@@ -56,15 +36,7 @@ void set_map_shape_resource(void* object, void* resource, s32 first, s32 second)
  * @param map_data Map data buffer.
  * @param flags Map flags, MAP_FLAG_ bits.
  */
-void set_map_data(FieldMapObjectDataView* object, u32 map_data, u32 flags);
-
-/**
- * @brief Find the animation of the map object's animation entry with a key.
- * @param context Map object.
- * @param key Animation key.
- * @return The animation, or null when no entry has the key.
- */
-void* find_map_animation(void* context, u32 key);
+void set_map_data(FieldMapObject* object, u32 map_data, u32 flags);
 
 /**
  * @brief Have an actor open a door: walk it to the door's stand point on its side, or start an automatic door at once.
@@ -74,14 +46,14 @@ void* find_map_animation(void* context, u32 key);
  * @param key ID of the actor, kept as the door's key.
  * @param sound Open sound: a sound number, zero for the door kind's default, or -1 for none.
  */
-void open_door_for_actor(FieldDoorState* object, const FieldVec4A* position, FieldActor* actor, s32 key, s32 sound);
+void open_door_for_actor(FieldDoor* object, const FieldVec4A* position, FieldActor* actor, s32 key, s32 sound);
 
 /**
  * @brief Set up a door's geometry once: its centre, its world-to-door matrix, and the stand and face points of each
  * side.
  * @param object Door to set up.
  */
-void setup_door_geometry(FieldDoorState* object);
+void setup_door_geometry(FieldDoor* object);
 
 /**
  * @brief Bind the door to its scene node, read the door kind from the node's name and find its knobs.
@@ -91,9 +63,9 @@ void setup_door_geometry(FieldDoorState* object);
  * @param animation Animation driving the node.
  * @return One when the door is automatic or has a knob, otherwise zero.
  */
-s32 bind_door_node(FieldDoorState* object, void* node, LibEntryManager* entries, LibAnimation* animation);
+s32 bind_door_node(FieldDoor* object, void* node, LibEntryManager* entries, LibAnimation* animation);
 
-class LibClass175530;
+class LibHeightGridTransform;
 
 /** Height grid with the vertical band it covers. */
 struct FieldHeightEntry
@@ -119,9 +91,9 @@ struct FieldHeightEntry
      *        holes skipped, in world space.
      * @param grid Grid transform.
      */
-    void bind_grid(LibClass175530* grid);
+    void bind_grid(LibHeightGridTransform* grid);
 
-    LibClass175530* grid;
+    LibHeightGridTransform* grid;
     s16 top;
     s16 bottom;
 };
@@ -174,6 +146,45 @@ public:
      * @param key Key the entry is looked up by.
      */
     void add_animation(void* data, u32 key);
+
+    /**
+     * @brief Test whether the animation with a key is playing.
+     * @param key Animation key.
+     * @return One while it plays, or zero when it doesn't or no animation has the key.
+     */
+    s32 is_animation_playing(u32 key);
+
+    /**
+     * @brief Find the animation with a key.
+     * @param key Animation key.
+     * @return The animation, or null when no entry has the key.
+     */
+    LibAnimation* find_animation(u32 key);
+
+    /**
+     * @brief Start the animation with a key from the beginning.
+     * @param key Animation key.
+     * @param value Integer the entry stores as a float.
+     */
+    void start_animation(u32 key, s32 value);
+
+    /**
+     * @brief Bind the shape channel to the shape data and scene, then create its shape nodes with the map's animation
+     *        when it has one.
+     */
+    virtual void bind_shape_channel();
+
+    /**
+     * @brief Create the map shape channel unless the object has one.
+     * @return Always 1.
+     */
+    virtual s32 allocate_shape_channel();
+
+    /**
+     * @brief Set the colour modulation of every renderable entry, then remember it.
+     * @param color Colour modulation.
+     */
+    void set_colour_modulation(const LibVector4* color);
 
     /**
      * @brief Hand the scene over to a fader that releases it in two frames, restore the camera, then run the base reset.
@@ -237,22 +248,6 @@ public:
     u8 show_scene_pending : 1;
     u8 script_buffers_taken : 1;
     u8 unk1fa_4_7 : 4;
-};
-
-/** Partial receiver containing a list sentinel and its count word. */
-struct FieldShapeListOwner20
-{
-    /**
-     * @brief Test the shape entries with a temporary borrowed attribute resource.
-     * @param query Input passed to the shape predicate.
-     * @return One when a shape passes the predicate, otherwise zero.
-     */
-    s32 test_with_borrowed_attributes(void* query);
-
-    u8 unk00[0x10];
-    u8 unk10[8];
-    FieldShapeEntry* next;
-    u32 count;
 };
 
 #endif

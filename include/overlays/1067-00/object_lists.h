@@ -7,21 +7,19 @@
 #include "main/object_list.h"
 
 class FieldListLinks;
-struct FieldShapeResource;
 class FieldActor;
 class FieldCharacterActor;
 class FieldObject;
-struct FieldSharedCameraImageRef;
+class FieldSharedCameraImage;
 class FieldListObject;
-class FieldObjectManagerView;
 class FieldResourceLoadTask;
 class FieldResourceLoaderList;
 struct FieldVec4A;
 class LibTransform;
 struct LibUpdateList;
-struct ResidentContext;
+struct ResidentResourceHeader;
 
-/** 16-byte entry of the array owned by FieldHermiteTrackData: a sort value followed by three floats. */
+/** 16-byte entry of the array owned by FieldHermiteTrackBase: a sort value followed by three floats. */
 typedef struct FieldHermiteKey
 {
     /**
@@ -44,50 +42,6 @@ typedef struct FieldHermiteKey
     float out_tangent;
 } FieldHermiteKey;
 
-/** FieldHermiteTrack's data as the key search helpers see it. */
-typedef struct FieldHermiteTrackData
-{
-    /**
-     * @brief Wrap a key into the entry span, recording the whole number of spans in cycle_count.
-     * @param key Key to wrap.
-     * @return key minus the recorded number of spans; mirrored back from the last entry on odd counts
-     *         when the end mode on that side is LIB_TRACK_END_PING_PONG. key unchanged when the count is zero.
-     */
-    float field_hermite_track_fold_key(float key);
-
-    /**
-     * @brief Find the segment containing a key, or select endpoint extrapolation.
-     * @param key Sort value.
-     * @param lower Receives the lower entry index.
-     * @param upper Receives the upper entry index.
-     * @return Nonzero when the key requires endpoint extrapolation.
-     */
-    u8 field_hermite_track_find_segment(float key, s32* lower, s32* upper);
-
-    u8 unk00[4];
-    FieldHermiteKey* keys;
-    float unk08;
-    float unk0c;
-    float unk10;
-    float unk14;
-    s32 cycle_count;
-    float span;
-    s16 key_count;
-    s16 key_capacity;
-    s16 search_index;
-    s16 segment_lower;
-    s16 segment_upper;
-    u8 before_mode : 4;
-    u8 after_mode : 4;
-    u8 extends_segment : 1;
-    u8 external_keys : 1;
-    u8 pooled : 1;
-    u8 unk2b_3_7 : 5;
-    u8 segment[0x20];
-    u32 last_value;
-    float rate;
-} FieldHermiteTrackData;
-
 /** Partial record of four copied floats, a start/end pair and their cached nonzero span. */
 typedef struct FieldHermiteCoefficients
 {
@@ -100,89 +54,8 @@ typedef struct FieldHermiteCoefficients
     float key_span;
 } FieldHermiteCoefficients;
 
-/** The shared camera image object, its hit box and its user count, as reached through D_001B645C. */
-typedef struct FieldSharedCameraImageRef
-{
-    void reset_image();
-
-    /**
-     * @brief Drop one user and destroy the image object when none remain.
-     */
-    void release_reference();
-
-    /**
-     * @brief Take a reference on the shared image object, creating and registering it on the first one.
-     */
-    void acquire_image_reference();
-
-    /**
-     * @brief Detach and destroy the image object, then clear the pointer.
-     */
-    void field_held_object_release();
-
-    /**
-     * @brief Clear the receiver's held object state, detach it, and queue it.
-     */
-    void func_001FC980();
-
-    u8 unk00[0x20];
-    ResidentImageObject* image;
-    u8 unk24[0xC];
-    ResidentHitBox hit_box;
-    s32 users;
-} FieldSharedCameraImageRef;
-
-/** The two notice bits of FieldDiscNotice, which FieldDiscNotice::update_notices sets while a notice is up. */
-typedef struct FieldDiscNoticeFlags
-{
-    u8 unk00[0x34];
-    u8 first : 1;
-    u8 second : 1;
-    u8 rest : 6;
-} FieldDiscNoticeFlags;
-
-/** The field context as far as its disc notice. */
-typedef struct FieldDiscNoticeContext
-{
-    /**
-     * @brief Test whether the disc notice is showing either of its notices.
-     * @return True when either notice bit is set; false when both are clear or there is no disc notice.
-     */
-    bool field_is_disc_notice_shown();
-
-    u8 unk00[0x20];
-    FieldDiscNoticeFlags* disc_notice;
-} FieldDiscNoticeContext;
-
 /** Resident scale used when caching the change in an evaluated keyframe value. */
 extern float g_inverse_frame_ticks;
-
-/**
- * @brief Report the fixed value 0 for this receiver class.
- * @param object Receiver of the virtual call.
- * @return Always 0.
- */
-s32 func_001DF2B0(const void* object);
-
-/**
- * @brief Report the fixed value 0 for this receiver class.
- * @param object Receiver of the virtual call.
- * @return Always 0.
- */
-s32 func_001DF2C0(const void* object);
-
-/**
- * @brief Report the fixed value 0 for this receiver class.
- * @param object Receiver of the virtual call.
- * @return Always 0.
- */
-s32 func_001DF2D0(const void* object);
-
-/**
- * @brief Default virtual handler that performs no work.
- * @param object Receiver of the virtual call.
- */
-void func_001DF2F0(void* object);
 
 /**
  * @brief Detach the supplied object and invoke its release handler.
@@ -198,11 +71,11 @@ void field_detach_and_release(void* list, void* object);
 void field_object_reload_resource(void* object);
 
 /**
- * @brief Turn the player's outline on or off in five seconds, unless keep_outline is set.
+ * @brief Switch the player between its shadow models and shadow copies in five seconds, unless keep_shadow_mode is set.
  * @param object Player actor.
- * @param flag Whether the outline is enabled when the delay runs out.
+ * @param flag Whether the shadow copies are shown when the delay runs out.
  */
-void arm_outline(void* object, s32 flag);
+void schedule_shadow_switch(void* object, s32 flag);
 
 /**
  * @brief Poll other loaders in reverse snapshot order until one reports released buffers.
@@ -244,7 +117,7 @@ extern LibUpdateList* g_update_list;
  */
 s32 field_release_queue_push(void* queue, void* object);
 
-extern FieldSharedCameraImageRef* D_001B645C;
+extern FieldSharedCameraImage* g_shared_camera_image;
 
 /** Root of the FieldListObject hierarchy, with vtable D_150050 in main data. */
 class FieldObjectRoot
@@ -271,7 +144,7 @@ public:
      * Inactive characters and characters without a scene are skipped. At most 32
      * entries are collected per character.
      */
-    void field_submit_character_entries();
+    void submit_character_entries();
 
     /**
      * @brief Put each listed object back in its initial state.
@@ -281,45 +154,36 @@ public:
      * spawn position. Afterwards the shared camera image, if any, is destroyed
      * and its user count cleared.
      */
-    void field_reset_object_states();
+    void reset_object_states();
 
     /**
      * @brief Show or hide the listed actors and type-0x20000 objects.
      *
      * Suspended objects are skipped. With mode 2 or more, each object's own
-     * is_hidden and models_hidden flags are restored and the player's outline is
+     * is_hidden and models_hidden flags are restored and the player's shadow switch is
      * re-armed; otherwise mode and arg are passed to set_visible.
      * @param mode Visibility passed to set_visible, or 2 or more to restore each object's own settings.
      * @param arg Second set_visible argument when mode is below 2.
      */
-    void field_set_actors_visible(s8 mode, s32 arg);
+    void set_actors_visible(s8 mode, s32 arg);
 
     /**
-     * @brief Test the listed shaped objects other than self with func_0045BD20.
+     * @brief Test the listed shaped objects other than self with collision_hits_segment.
      *
      * Named actor bases without type bit 0x200, inactive actors, actors without
      * collision and actors without a shape channel are skipped.
      * @param self Object to skip; nothing is tested while it is invincible.
-     * @param arg0 First argument passed to func_0045BD20.
-     * @param arg1 Second argument passed to func_0045BD20.
+     * @param arg0 First argument passed to collision_hits_segment.
+     * @param arg1 Second argument passed to collision_hits_segment.
      * @return 1 when a test succeeds, otherwise 0.
      */
-    s32 field_test_listed_shapes(FieldActor* self, void* arg0, void* arg1);
-
-    /**
-     * @brief Test listed conditional shapes and dispatch their events.
-     * @param list Circular shape sentinel.
-     * @param actor Query receiver.
-     * @param mask Condition selection mask.
-     * @return One when an event was dispatched, otherwise zero.
-     */
-    s32 test_conditional_shapes(FieldActor* actor, u32 mask);
+    s32 test_listed_shapes(FieldActor* self, void* arg0, void* arg1);
 
     /**
      * @brief Release listed objects, optionally preserving the focus object and clearing its track.
      * @param preserve_focus Nonzero to clear the focus object's track instead of releasing the object.
      */
-    void field_release_objects(s32 preserve_focus);
+    void release_objects(s32 preserve_focus);
 
     /** @brief Clear the link words. */
     FieldListLinks()
@@ -385,7 +249,7 @@ public:
     /**
      * @brief Detach the object and queue it for release.
      */
-    void field_queue_object_release();
+    void queue_object_release();
 
     /**
      * @brief Allocate a 128-byte-aligned buffer, retrying after other listed loaders release storage.
@@ -396,17 +260,12 @@ public:
     void* allocate_loader_buffer(u32 size, s32 mode);
 
     /**
-     * @brief Clear this object's active state and attached resources.
-     */
-    void release_status_widgets();
-
-    /**
      * @brief Allocate a 128-byte-aligned buffer, retrying after other loaders release storage.
      * @param size Requested buffer size in bytes.
      * @param mode Nonzero for the library allocator, zero for the resident allocator.
      * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
      */
-    void* field_allocate_preload_buffer(u32 size, s32 mode);
+    void* allocate_preload_buffer(u32 size, s32 mode);
 
     /**
      * @brief Allocate a 128-byte-aligned buffer, retrying after other loaders release storage.
@@ -414,7 +273,7 @@ public:
      * @param mode Nonzero for the Lib allocator, zero for the resident allocator.
      * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
      */
-    void* field_allocate_request_buffer(u32 size, s32 mode);
+    void* allocate_request_buffer(u32 size, s32 mode);
 
     /**
      * @brief Allocate a 128-byte-aligned buffer, retrying after other loaders release storage.
@@ -422,7 +281,7 @@ public:
      * @param mode Nonzero for the library allocator, zero for the resident allocator.
      * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
      */
-    void* field_allocate_scene_buffer(u32 size, s32 mode);
+    void* allocate_scene_buffer(u32 size, s32 mode);
 
     /**
      * @brief Allocate a 128-byte-aligned buffer, retrying after other listed loaders release storage.
@@ -430,7 +289,7 @@ public:
      * @param mode Nonzero for the library allocator, zero for the resident allocator.
      * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
      */
-    void* func_002605B0(u32 size, s32 mode);
+    void* allocate_scene_buffer_copy(u32 size, s32 mode);
 
     /**
      * @brief Allocate a 128-byte-aligned buffer, retrying after other listed loaders release storage.
@@ -438,7 +297,7 @@ public:
      * @param mode Nonzero for the library allocator, zero for the resident allocator.
      * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
      */
-    void* func_00260690(u32 size, s32 mode);
+    void* allocate_scene_buffer_copy2(u32 size, s32 mode);
 
     s16 list_kind;
     u8 is_listed;
@@ -449,7 +308,7 @@ public:
 /**
  * Partial base class with two virtual handlers, with vtable D_150000 in main
  * data. Slot 1 is named after its lowest known override (on_notify); its
- * own implementation is func_001DF370.
+ * own implementation is FieldCallback::on_notify.
  */
 class FieldCallback
 {
@@ -498,7 +357,7 @@ public:
      */
     static void operator delete(void* object)
     {
-        func_004DB570(object);
+        lib_free(object);
     }
 
     /**
@@ -535,6 +394,24 @@ public:
      * that enemy's.
      */
     virtual void update();
+
+    /**
+     * @brief Get the object list's sentinel as the links the listed objects chain from.
+     * @return List head; iteration ends when it comes back to it.
+     */
+    FieldListLinks* list_head()
+    {
+        return reinterpret_cast<FieldListLinks*>(&sentinel);
+    }
+
+    /**
+     * @brief Get how many objects are listed.
+     * @return Object count.
+     */
+    u32 object_count() const
+    {
+        return node_count;
+    }
 
     /** @brief Ask every listed character to unload. */
     void request_character_unloads();
@@ -575,7 +452,20 @@ public:
     /** @brief Release the shadow of every listed character. */
     void release_character_shadows();
 
-    u32 last_match;
+    /**
+     * @brief Find the first listed shaped object whose shape overlaps the target's shape (collisions_touch).
+     *
+     * The target itself, named actor bases without type bit 0x200, players still
+     * repelling, inactive actors, actors without collision and actors without a
+     * shape channel are skipped. When the target is an enemy that ignores player
+     * contact, players are skipped; enemies are skipped when they ignore player
+     * contact themselves or the target is a player still repelling.
+     * @param target In: object whose shape is tested; nothing is tested while it is invincible. Out: the object found.
+     * @return True when an object is found; it is also stored in last_match.
+     */
+    bool find_overlapping_object(FieldActor** target);
+
+    FieldObject* last_match;
     u64 unk98;
     LibTransform root_transform;
 };
@@ -726,6 +616,50 @@ public:
     virtual ~FieldTrackRoot()
     {
     }
+
+    // TODO: These four are the root's defaults for its key slots. The track bases declare those slots with typed
+    // keys instead of Lib's void* ones, so they can't be virtual here without moving every base's slots.
+
+    /**
+     * @brief Append a keyframe; the root ignores it.
+     * @param value Keyframe value; unused.
+     * @param first First tangent; unused.
+     * @param second Second tangent; unused.
+     * @param key Sort key; unused.
+     * @return Always zero.
+     */
+    s32 append_key(const void* value, const void* first, const void* second, float key) const;
+
+    /**
+     * @brief Replace an indexed keyframe; the root ignores it.
+     * @param index Keyframe index; unused.
+     * @param key Sort key; unused.
+     * @param value Keyframe value; unused.
+     * @param first First tangent; unused.
+     * @param second Second tangent; unused.
+     * @return Always zero.
+     */
+    s32 set_key(s32 index, float key, const void* value, const void* first, const void* second) const;
+
+    /**
+     * @brief Insert a keyframe at an index; the root ignores it.
+     * @param index Keyframe index; unused.
+     * @param key Sort key; unused.
+     * @param value Keyframe value; unused.
+     * @param first First tangent; unused.
+     * @param second Second tangent; unused.
+     * @return Always zero.
+     */
+    s32 insert_key(s32 index, float key, const void* value, const void* first, const void* second) const;
+
+    /**
+     * @brief Store the single keyframe that applies before the key array; the root ignores it.
+     * @param value Keyframe value; unused.
+     * @param first First tangent; unused.
+     * @param second Second tangent; unused.
+     * @param key Sort key; unused.
+     */
+    void add_key(const void* value, const void* first, const void* second, float key);
 };
 
 /**
@@ -785,8 +719,11 @@ public:
      */
     virtual s32 append_key(const float* x, const float* y, const float* z, float key);
 
-    /** @brief Default virtual handler that performs no work. */
-    virtual void func_001DF220();
+    /**
+     * @brief Append a keyframe from an unpacked record; the base ignores it.
+     * @param record Keyframe record in the track's own layout.
+     */
+    virtual void append_key_record(const void* record);
 
     /**
      * @brief Set an entry through slot 25.
@@ -993,6 +930,23 @@ public:
 
     /** @brief Free the key array unless it is external. */
     void free_keys();
+
+    /**
+     * @brief Wrap a key into the entry span, recording the whole number of spans in cycle_count.
+     * @param key Key to wrap.
+     * @return key minus the recorded number of spans; mirrored back from the last entry on odd counts
+     *         when the end mode on that side is LIB_TRACK_END_PING_PONG. key unchanged when the count is zero.
+     */
+    float fold_key(float key);
+
+    /**
+     * @brief Find the segment containing a key, or select endpoint extrapolation.
+     * @param key Sort value.
+     * @param lower Receives the lower entry index.
+     * @param upper Receives the upper entry index.
+     * @return Nonzero when the key requires endpoint extrapolation.
+     */
+    u8 find_segment(float key, s32* lower, s32* upper);
 
     FieldHermiteKey* keys;
     FieldHermiteKey single_key;
@@ -1207,6 +1161,15 @@ public:
     }
 
     /**
+     * @brief Get the loaded resource file at the buffer address.
+     * @return The file's header.
+     */
+    ResidentResourceHeader* resource_header() const
+    {
+        return reinterpret_cast<ResidentResourceHeader*>(buffer_address());
+    }
+
+    /**
      * @brief Set the record's byte capacity, rounded up to a 2048-byte block.
      * @param capacity Requested capacity in bytes.
      */
@@ -1336,7 +1299,7 @@ public:
      * release.
      * @return One after queuing the preloader for removal, otherwise zero.
      */
-    s32 func_0025EBC0();
+    s32 request_removal_copy();
 
     /**
      * @brief Queue a read into the current request's buffer.
@@ -1344,7 +1307,7 @@ public:
      * A missing buffer leaves the request unchanged. Otherwise keeps the resident
      * queue slot in request_address, enters FIELD_REQUEST_READING and clears callback_ready.
      */
-    void func_0025EDD0();
+    void start_current_read_copy();
 
     /**
      * @brief Cancel pending reads or queue the preloader for removal.
@@ -1356,24 +1319,24 @@ public:
      * release.
      * @return One after queuing the preloader for removal, otherwise zero.
      */
-    s32 func_0025F030();
+    s32 request_removal_copy2();
 
     /**
      * @brief Finish or cancel pending record requests and report their remaining state.
      * @return One when cancelled storage remains, two when requests remain, or zero otherwise.
      */
-    s32 func_0025FC50();
+    s32 poll_request_release_copy();
 
     /**
      * @brief Advance resource reads or wait for their cancellation and cleanup.
      * @param flag One to request cancellation, zero to continue loading.
      */
-    void func_0025FF00(s32 flag);
+    void update_requests_copy(s32 flag);
 
     /**
      * @brief Advance past the completed read and skip requests marked as finished.
      */
-    void func_00260410();
+    void advance_requests_copy();
 
     FieldPreloadRequest* requests;
     u32 completion_callback;
@@ -1386,30 +1349,6 @@ public:
     u8 uses_current_heap : 1;
     u8 callback_ready : 1;
     u8 unk30_2_7 : 6;
-};
-
-/**
- * The FieldObjectManager as an actor reaches it through its owner pointer, recording the last object found by
- * field_find_overlapping_object.
- */
-class FieldObjectManagerView : public FieldListLinks
-{
-public:
-    /**
-     * @brief Find the first listed shaped object whose shape overlaps the target's shape (func_0045F5A0).
-     *
-     * The target itself, named actor bases without type bit 0x200, players still
-     * repelling, inactive actors, actors without collision and actors without a
-     * shape channel are skipped. When the target is an enemy that ignores player
-     * contact, players are skipped; enemies are skipped when they ignore player
-     * contact themselves or the target is a player still repelling.
-     * @param target In: object whose shape is tested; nothing is tested while it is invincible. Out: the object found.
-     * @return True when an object is found; it is also stored in last_match.
-     */
-    bool field_find_overlapping_object(FieldActor** target);
-
-    u8 unk0c[0x88];
-    FieldListLinks* last_match;
 };
 
 #endif

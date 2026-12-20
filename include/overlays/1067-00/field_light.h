@@ -4,19 +4,19 @@
 #include "overlays/lib/light.h"
 
 /**
- * @brief Recompute a light's attenuation term from its range.
+ * @brief Recompute the attenuation at the light's cutoff distance from its range and falloff.
  * @param light Light to update.
  */
 static inline void field_light_update_attenuation(LibLight* light)
 {
-    switch (light->unk28b)
+    switch (light->falloff)
     {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            light->unk280 = (light->unk268 * light->unk268) / (light->unk27c * light->unk27c);
+            light->cutoff_attenuation = (light->range * light->range) / (light->cutoff_distance * light->cutoff_distance);
             break;
     }
 }

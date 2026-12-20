@@ -11,45 +11,33 @@
 #include "main/archive.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/lib/field_runtime.h"
-
-/** Partial request state used by the resource-count script handler. */
-typedef struct ResidentRequestCountView
-{
-    u8 unk00[0x38];
-    s32 unk38;
-    u8 unk3c[0x334];
-    u8 unk370;
-    u8 unk371[0x4B];
-    u32 unk3bc;
-} ResidentRequestCountView;
+#include "overlays/1067-00/battle_start.h"
 
 /**
  * @brief Request the music track in the next word, reading ahead the voice in the word after it.
+ * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScriptCommandState::request_music_command()
+s32 FieldDisplayScript::request_music_command(u32 count)
 {
     const u32* cursor = current;
     current = cursor + 1;
-    reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->request_music(*cursor, *current);
+    g_field_context_ref->context->sounds->request_music(*cursor, *current);
     return 1;
 }
 
 /**
- * @brief Wait while music plays and the sound system's counter at 0x3BC (one while the flag at 0x370 is set) is below
- *        the next word.
+ * @brief Wait while music plays and its position is below the next word.
+ * @param count Argument count (unused).
  * @return Zero while waiting, otherwise one.
  */
-s32 FieldScriptCommandState::wait_for_music_counter()
+s32 FieldDisplayScript::wait_for_music_position(u32 count)
 {
     if (resident_sound_is_music_playing(g_sound, -1) != 0)
     {
-        ResidentRequestCountView* request = (ResidentRequestCountView*)g_sound;
-        u32 resource_count = request->unk370 != 0
-                                 ? 1
-                                 : (request->unk38 >= 0 ? request->unk3bc : 0);
+        u32 progress = music_position(g_sound);
 
-        if (resource_count < *current)
+        if (progress < *current)
         {
             delay = 1.0f;
             return 0;
@@ -64,7 +52,7 @@ s32 FieldScriptCommandState::wait_for_music_counter()
  * @param count Number of command operand words; unused.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::set_reverb(u32 count)
+s32 FieldDisplayScript::set_reverb(u32 count)
 {
     set_reverb_mode(g_field_context_ref->context->sounds, *current, 0);
     return 1;
@@ -75,9 +63,9 @@ s32 FieldScriptCommandState::set_reverb(u32 count)
  * @param count Number of command operand words; unused.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::stop_music_command(u32 count)
+s32 FieldDisplayScript::stop_music_command(u32 count)
 {
-    reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->stop_music();
+    g_field_context_ref->context->sounds->stop_music();
     return 1;
 }
 
@@ -86,7 +74,7 @@ s32 FieldScriptCommandState::stop_music_command(u32 count)
  * @param count Number of command operand words; unused.
  * @return Zero while loading, otherwise one.
  */
-s32 FieldScriptCommandState::wait_for_music_load(u32 count)
+s32 FieldDisplayScript::wait_for_music_load(u32 count)
 {
     if (is_music_loaded(g_field_context_ref->context->sounds) == 0)
     {
@@ -102,13 +90,18 @@ s32 FieldScriptCommandState::wait_for_music_load(u32 count)
  * @param count Number of command operand words; unused.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::load_music_command(u32 count)
+s32 FieldDisplayScript::load_music_command(u32 count)
 {
-    reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->load_music(*current);
+    g_field_context_ref->context->sounds->load_music(*current);
     return 1;
 }
 
-s32 FieldScriptCommandState::func_00286620(u32 count)
+/**
+ * @brief Skip this command, as the base script does.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::ignore_opcode_d7(u32 count)
 {
     return 1;
 }
@@ -118,7 +111,7 @@ s32 FieldScriptCommandState::func_00286620(u32 count)
  * @param count Number of command operand words; unused.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::release_scene_loader(u32 count)
+s32 FieldDisplayScript::release_scene_loader(u32 count)
 {
     const u32* cursor = current;
     current = cursor + 1;
@@ -131,7 +124,7 @@ s32 FieldScriptCommandState::release_scene_loader(u32 count)
  * @param count Number of command operand words; unused.
  * @return Zero while waiting, otherwise one.
  */
-s32 FieldScriptCommandState::wait_for_loader(u32 count)
+s32 FieldDisplayScript::wait_for_loader(u32 count)
 {
     u32 key = *current;
     u8 status = loader_state_for_key(g_field_context_ref->context->loader_manager, key, 3);
@@ -142,14 +135,14 @@ s32 FieldScriptCommandState::wait_for_loader(u32 count)
         return 1;
     case 0xFF:
     {
-        FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list);
-        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&static_cast<LibUpdateList&>(*manager));
+        FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
+        FieldListLinks* node = manager->list_head();
 
         while (true)
         {
             node = node->next;
 
-            if (reinterpret_cast<FieldListLinks*>(&static_cast<LibUpdateList&>(*manager)) == node)
+            if (manager->list_head() == node)
             {
                 break;
             }
@@ -178,11 +171,11 @@ s32 FieldScriptCommandState::wait_for_loader(u32 count)
  * @param count Number of command operand words; unused.
  * @return One to advance to the following command.
  */
-s32 FieldScriptCommandState::create_scene_loader(u32 count)
+s32 FieldDisplayScript::create_scene_loader(u32 count)
 {
     FieldSingleBlockLoader* loader = new FieldSingleBlockLoader;
     point_loader_at_file(loader, *current);
-    FieldResourceLoaderList* manager = (FieldResourceLoaderList*)g_field_context_ref->context->loader_list;
+    FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
     LibUpdateList& list = *manager;
     list.append_node(loader, -1);
     return 1;
@@ -193,33 +186,49 @@ s32 FieldScriptCommandState::create_scene_loader(u32 count)
  * @param count Number of command operand words; unused.
  * @return One to advance to the following command.
  */
-s32 FieldScriptCommandState::move_music_level(u32 count)
+s32 FieldDisplayScript::move_music_level(u32 count)
 {
     float target = *(const float*)current++;
     move_level(g_field_context_ref->context->sounds, target, *current);
     return 1;
 }
 
-s32 FieldScriptCommandState::func_00286880(u32 count)
+/**
+ * @brief Skip this command, as the base script does.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::ignore_opcode_c4(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::func_00286890(u32 count)
+/**
+ * @brief Skip this command, as the base script does.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::ignore_opcode_c3(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::func_002868A0(u32 count)
+/**
+ * @brief Skip this command, as the base script does.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::ignore_opcode_c2(u32 count)
 {
     return 1;
 }
 
 /**
  * @brief Change the playing sound with the id in the next word, passing the four words after it on.
+ * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScriptCommandState::change_sound()
+s32 FieldDisplayScript::change_sound(u32 count)
 {
     const u32* cursor = current;
     current = cursor + 1;
@@ -240,9 +249,10 @@ s32 FieldScriptCommandState::change_sound()
 
 /**
  * @brief Stop the sound with the id in the next word, passing the following word on.
+ * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScriptCommandState::stop_sound()
+s32 FieldDisplayScript::stop_sound(u32 count)
 {
     const u32* cursor = current;
     current = cursor + 1;
@@ -259,7 +269,7 @@ s32 FieldScriptCommandState::stop_sound()
  * @param count Number of command operand words; unused.
  * @return One to advance to the following command.
  */
-s32 FieldScriptCommandState::create_sound_object(u32 count)
+s32 FieldDisplayScript::create_sound_object(u32 count)
 {
     u32 id = *current++;
     u32 number = *current++;
@@ -268,8 +278,8 @@ s32 FieldScriptCommandState::create_sound_object(u32 count)
     u32 low = *current++;
     u32 value = *current;
     FieldScriptSound* sound = new FieldScriptSound;
-    setup_sound(reinterpret_cast<FieldPlainSoundView*>(sound), id, number, volume, pan, low, value);
-    reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
+    setup_sound(sound, id, number, volume, pan, low, value);
+    g_field_context_ref->context->sounds->append_node(sound, -1);
     return 1;
 }
 #pragma pop
@@ -284,7 +294,7 @@ s32 FieldScriptCommandState::create_sound_object(u32 count)
  * @param count Number of command operand words; unused.
  * @return One to advance to the following command.
  */
-s32 FieldScriptCommandState::create_named_sound_object(u32 count)
+s32 FieldDisplayScript::create_named_sound_object(u32 count)
 {
     u32 id = *current++;
     u32 number = *current++;
@@ -292,8 +302,8 @@ s32 FieldScriptCommandState::create_named_sound_object(u32 count)
     u32 low = *current++;
     u32 value = *current++;
     FieldSceneEntrySound* sound = new FieldSceneEntrySound;
-    setup_scene_entry_sound(reinterpret_cast<FieldEntrySoundView*>(sound), id, 0, current, number, volume, low, value);
-    reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
+    setup_scene_entry_sound(sound, id, 0, current, number, volume, low, value);
+    g_field_context_ref->context->sounds->append_node(sound, -1);
     return 1;
 }
 #pragma pop
@@ -303,7 +313,7 @@ s32 FieldScriptCommandState::create_named_sound_object(u32 count)
  * @param count Number of command operand words; unused.
  * @return One to advance to the following command.
  */
-s32 FieldScriptCommandState::create_sound_object_with_vectors(u32 count)
+s32 FieldDisplayScript::create_sound_object_with_vectors(u32 count)
 {
     FieldSegmentSound* sound = new FieldSegmentSound;
 
@@ -325,9 +335,8 @@ s32 FieldScriptCommandState::create_sound_object_with_vectors(u32 count)
     u32 volume = *current++;
     u32 low = *current++;
     u32 value = *current++;
-    setup_segment_sound(reinterpret_cast<FieldSegmentSoundView*>(sound), id, reinterpret_cast<const FieldSegmentPoint*>(&start),
-                  reinterpret_cast<const FieldSegmentPoint*>(&end), number, volume, low, value);
-    reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
+    setup_segment_sound(sound, id, &start, &end, number, volume, low, value);
+    g_field_context_ref->context->sounds->append_node(sound, -1);
     return 1;
 }
 
@@ -351,7 +360,7 @@ inline FieldScriptPlacedSound::FieldScriptPlacedSound()
  * @param count Number of command operand words; unused.
  * @return One to advance to the following command.
  */
-s32 FieldScriptCommandState::create_positioned_sound_object(u32 count)
+s32 FieldDisplayScript::create_positioned_sound_object(u32 count)
 {
     u32 id = *current++;
     u32 number = *current++;
@@ -365,7 +374,7 @@ s32 FieldScriptCommandState::create_positioned_sound_object(u32 count)
     u32 value = *current;
     FieldScriptPlacedSound* sound = new FieldScriptPlacedSound;
     sound->place_sound(id, &position, number, volume, low, value);
-    reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
+    g_field_context_ref->context->sounds->append_node(sound, -1);
     return 1;
 }
 #pragma pop
@@ -375,20 +384,20 @@ s32 FieldScriptCommandState::create_positioned_sound_object(u32 count)
  * @param count Number of command operand words; unused.
  * @return One to advance to the following command.
  */
-s32 FieldScriptCommandState::queue_music_track(u32 count)
+s32 FieldDisplayScript::queue_music_track(u32 count)
 {
     u32 track = *current;
-    ResidentContextSounds* music = g_field_context_ref->context->sounds;
+    FieldSoundList* music = g_field_context_ref->context->sounds;
 
-    if (music->previous_track >= 0)
+    if (music->pending_music >= 0)
     {
         music->music_stopped = 0;
         music->fade_queued = 1;
-        music->fade_time = track;
+        music->music_start_value = track;
     }
     else
     {
-        switch_music_track(reinterpret_cast<FieldSoundList*>(music), -1, 60, 0);
+        switch_music_track(music, -1, 60, 0);
     }
 
     return 1;
@@ -399,16 +408,16 @@ s32 FieldScriptCommandState::queue_music_track(u32 count)
  * @param count Number of command operand words; unused.
  * @return One to advance to the following command.
  */
-s32 FieldScriptCommandState::select_music_track(u32 count)
+s32 FieldDisplayScript::select_music_track(u32 count)
 {
-    ResidentContextSounds* music = g_field_context_ref->context->sounds;
+    FieldSoundList* music = g_field_context_ref->context->sounds;
 
-    if (music->music_track >= 0)
+    if (music->music >= 0)
     {
         resident_sound_flush_command_18(g_sound);
     }
 
-    music->previous_track = music->music_track;
+    music->pending_music = music->music;
     return 1;
 }
 
@@ -417,10 +426,10 @@ s32 FieldScriptCommandState::select_music_track(u32 count)
  * @param count Number of command operand words; unused.
  * @return One to advance to the following command.
  */
-s32 FieldScriptCommandState::start_default_track(u32 count)
+s32 FieldDisplayScript::start_default_track(u32 count)
 {
-    switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), -1, (float)*current, 0);
-    g_field_context_ref->context->sounds->default_track = -1;
+    switch_music_track(g_field_context_ref->context->sounds, -1, (float)*current, 0);
+    g_field_context_ref->context->sounds->previous_music = -1;
     return 1;
 }
 
@@ -429,7 +438,7 @@ s32 FieldScriptCommandState::start_default_track(u32 count)
  * @param count Number of command operand words; unused.
  * @return One to advance to the following command.
  */
-s32 FieldScriptCommandState::switch_music(u32 count)
+s32 FieldDisplayScript::switch_music(u32 count)
 {
     const u32* cursor = current;
     current = cursor + 1;
@@ -440,7 +449,7 @@ s32 FieldScriptCommandState::switch_music(u32 count)
         track = -2;
     }
 
-    switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), track, 0, (float)*current);
+    switch_music_track(g_field_context_ref->context->sounds, track, 0, (float)*current);
     return 1;
 }
 
@@ -449,7 +458,11 @@ FieldScriptSound::~FieldScriptSound()
 {
 }
 
-s32 func_00287600(void* object)
+/**
+ * @brief Report this notice's default list kind.
+ * @return Always 3.
+ */
+s32 FieldDiscNotice::get_default_list_kind()
 {
     return 3;
 }
@@ -459,7 +472,7 @@ FieldDiscNotice::~FieldDiscNotice()
 }
 
 /**
- * @brief Destroy an attachment's container and widgets, release its resource slot and set its offset 0x30 to 15.
+ * @brief Destroy an attachment's container and widgets, release its resource slot and reset its show delay to 15.
  * @param attachment Attachment to reset.
  */
 static inline void release_attachment_widgets(FieldDiscNotice& attachment)
@@ -498,7 +511,7 @@ void FieldDiscNotice::release()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-/** @brief Destroy the container and its widgets, release the resource slot and set offset 0x30 to 15. */
+/** @brief Destroy the container and its widgets, release the resource slot and reset the show delay to 15. */
 void FieldDiscNotice::release_widgets()
 {
     release_attachment_widgets(*this);
@@ -518,7 +531,7 @@ s32 FieldDiscNotice::build_notice(s32 index)
 
     if (!container)
     {
-        container = new (0) LibContainer(0, 0.0f, 0.0f, 10, D_001B6694, D_001B6694);
+        container = new (0) LibContainer(0, 0.0f, 0.0f, 10, g_screen_overlay_depth, g_screen_overlay_depth);
         lib_queue_display_object(g_field_runtime, container);
     }
 
@@ -549,7 +562,7 @@ s32 FieldDiscNotice::build_notice(s32 index)
             break;
         }
 
-        panels[index]->unk3d = 1;
+        panels[index]->enabled = 1;
         lib_container_attach_widget(container, panels[index]);
     }
 
@@ -622,7 +635,7 @@ void FieldDiscNotice::update_notices()
         return;
     }
 
-    if (g_field_context_ref->context->script && g_field_context_ref->context->script->movie_player)
+    if (g_field_context_ref->context->script && g_field_context_ref->context->script->movie)
     {
         return;
     }
@@ -754,7 +767,7 @@ void FieldDiscNotice::update_notices()
     }
 }
 
-/** @brief Start with no container, widgets or resource slot, clear state bits and set offset 0x30 to 15. */
+/** @brief Start with no container, widgets or resource slot, clear state bits and reset the show delay to 15. */
 FieldDiscNotice::FieldDiscNotice()
 {
     container = 0;
@@ -779,22 +792,38 @@ FieldSparkParticles::~FieldSparkParticles()
 {
 }
 
-u32 FieldObject156B70::feature_mask()
+/**
+ * @brief Report the cell features the emitters may fill in.
+ * @return The mask 3.
+ */
+u32 FieldSparkParticleBatch::feature_mask()
 {
     return 3;
 }
 
-void FieldObject156B70::reset_cursor(FieldScaledImageModelView* actor)
+/**
+ * @brief Restart the batch at the first row.
+ * @param model Image model starting the pass; unused.
+ */
+void FieldSparkParticleBatch::reset_cursor(FieldScaledImageModel* model)
 {
-    unk28 = 0;
+    cursor = 0;
 }
 
-float FieldObject156B70::bounds_padding()
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 2500.
+ */
+float FieldSparkParticleBatch::bounds_padding()
 {
-    return 2500.0f;
+    return FIELD_PARTICLE_BOUNDS_PADDING;
 }
 
-s32 spark_cells_changed(void* object)
+/**
+ * @brief Report whether the cells changed since the last pass.
+ * @return Always one.
+ */
+s32 FieldSparkParticleBatch::cells_changed()
 {
     return 1;
 }
@@ -806,7 +835,7 @@ s32 spark_cells_changed(void* object)
  * @param output FieldParticleOutput records, one per column.
  * @return Entries used.
  */
-s32 FieldSparkParticles::func_slot18(s32 capacity, void* output)
+s32 FieldSparkParticles::fill_batch(s32 capacity, void* output)
 {
     FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
     s32 processed = 0;
@@ -819,7 +848,7 @@ s32 FieldSparkParticles::func_slot18(s32 capacity, void* output)
             continue;
         }
 
-        FieldParticleCell* cell = reinterpret_cast<FieldParticleCell*>(cells + cursor * 128);
+        FieldSparkParticle* cell = reinterpret_cast<FieldSparkParticle*>(cells + cursor * sizeof(FieldSparkParticle));
         record->position.set(cell->position);
         vu0_load_vf1(&record->position);
         FieldVec4A* attributes = &cell->colour;
@@ -851,7 +880,10 @@ s32 FieldSparkParticles::func_slot18(s32 capacity, void* output)
     return processed;
 }
 
-void spark_skip_second_stream(void* object)
+/**
+ * @brief Perform no work.
+ */
+void FieldSparkParticleBatch::skip_second_stream()
 {
 }
 
@@ -870,14 +902,14 @@ void FieldSparkEffectBase::update()
  * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 2.
  * @param target Linked image model.
  */
-void FieldSparkEffectBase::setup_model(LibObject1751A0* target)
+void FieldSparkEffectBase::setup_model(LibImageModel* target)
 {
     target->set_primitive(3, 1, 1, 0.5f);
     target->set_fog_enabled(0);
-    target->unkadf = 0;
-    target->unkabc = 0.0f;
-    target->unkae0 = 1;
-    target->unkaa4 = 1.0f;
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
 
     void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
 

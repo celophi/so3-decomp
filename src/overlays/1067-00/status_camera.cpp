@@ -363,7 +363,7 @@ static inline u32 find_prompt_texture(LibImageInfo* image, u32 name, s32 id, s32
  */
 void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
 {
-    unk63 = 0;
+    packet_built = 0;
     dma_pending = 0;
 
     if (!screen_shown)
@@ -456,9 +456,9 @@ void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
         reinterpret_cast<GsGifTag*>(cursor)->fields.register2 = GIF_REGISTER_UV;
         reinterpret_cast<GsGifTag*>(cursor)->fields.register3 = GIF_REGISTER_XYZ2;
         cursor[2] = texel_centre(0, 0);
-        cursor[3] = ((s64)(top << 4) << 16 | ((column + left) << 4)) | (s64)(D_001B6694 - 0x10) << 32;
+        cursor[3] = ((s64)(top << 4) << 16 | ((column + left) << 4)) | (s64)(g_screen_overlay_depth - 0x10) << 32;
         cursor[4] = texel_centre(0x80, 0x1C0);
-        cursor[5] = ((s64)((top + 0x1C0) << 4) << 16 | ((column + 0x80 + left) << 4)) | (s64)(D_001B6694 - 0x10) << 32;
+        cursor[5] = ((s64)((top + 0x1C0) << 4) << 16 | ((column + 0x80 + left) << 4)) | (s64)(g_screen_overlay_depth - 0x10) << 32;
         resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 6));
         cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 0));
 
@@ -522,7 +522,7 @@ void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
 
     if (header->unk02)
     {
-        u32 clut = g_texture_cache->func_004A6EA0(header, 0, 0);
+        u32 clut = g_texture_cache->acquire_clut(header, 0, 0);
 
         if (clut)
         {
@@ -603,9 +603,9 @@ void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
         cursor[2] = 0x356;
         *reinterpret_cast<u32*>(cursor + 3) = color;
         cursor[4] = texel_centre((s32)(512.0f * left_u), (s32)(512.0f * top_v));
-        cursor[5] = screen_point(D_001B6694, x + 4 + left, y + 4 + top);
+        cursor[5] = screen_point(g_screen_overlay_depth, x + 4 + left, y + 4 + top);
         cursor[6] = texel_centre((s32)(512.0f * right_u), (s32)(512.0f * bottom_v));
-        cursor[7] = screen_point(D_001B6694, left + (x + 4 + glyphs[index + 1].width), top + (y + 4 + glyphs[index + 1].height));
+        cursor[7] = screen_point(g_screen_overlay_depth, left + (x + 4 + glyphs[index + 1].width), top + (y + 4 + glyphs[index + 1].height));
         resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 8));
         resident_packet_set_alpha_2(packet, D_4ED330[0]);
         color = prompt_colour(markers[i].timer, 1.0f);
@@ -630,9 +630,9 @@ void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
         cursor[2] = 0x356;
         *reinterpret_cast<u32*>(cursor + 3) = color;
         cursor[4] = texel_centre((s32)(512.0f * left_u), (s32)(512.0f * top_v));
-        cursor[5] = screen_point(D_001B6694, x + left, y + top);
+        cursor[5] = screen_point(g_screen_overlay_depth, x + left, y + top);
         cursor[6] = texel_centre((s32)(512.0f * right_u), (s32)(512.0f * bottom_v));
-        cursor[7] = screen_point(D_001B6694, left + (x + glyphs[index].width), top + (y + glyphs[index].height));
+        cursor[7] = screen_point(g_screen_overlay_depth, left + (x + glyphs[index].width), top + (y + glyphs[index].height));
         resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 8));
     }
 
@@ -652,7 +652,7 @@ void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
 
     if (texture && ((reinterpret_cast<u32>(chain_cursor) & 0x0FFFFFFF) - reinterpret_cast<u32>(reinterpret_cast<u8*>(this) + 0x130)) >> 4)
     {
-        unk63 = 1;
+        packet_built = 1;
     }
 }
 
@@ -750,28 +750,28 @@ void FieldDiscChangeScreen::update()
 
         record->map_mode = disc_index;
         g_field_context_ref->context->controllers->release_nodes();
-        static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->release_character_shadows();
-        reinterpret_cast<FieldListLinks*>(g_field_context_ref->context->object_manager)->field_release_objects(1);
-        static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->release_nodes();
+        g_field_context_ref->context->object_manager->release_character_shadows();
+        g_field_context_ref->context->object_manager->list_head()->release_objects(1);
+        g_field_context_ref->context->effects->release_nodes();
         change->done_callback = &receiver;
         g_update_list->append_node(change, -1);
-        (static_cast<FieldCamera*>(g_field_context_ref->context->camera))->reset_to_default(0);
-        FieldSoundList* music = reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds);
+        g_field_context_ref->context->camera->reset_to_default(0);
+        FieldSoundList* music = g_field_context_ref->context->sounds;
         music->stop_sounds();
         music->release_nodes();
         switch_music_track(music, -1, 60, 0);
-        release_resource_buffers(reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader), 0, map_index < 0);
-        static_cast<FieldActor*>(g_field_context_ref->context->player)->set_visible(0, 1);
-        static_cast<FieldEventShapeList*>(g_field_context_ref->context->event_shapes)->release_nodes();
-        release_script_label(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script));
-        reinterpret_cast<FieldItemPanel*>(g_field_context_ref->context->item_panel)->release_lib_container();
-        static_cast<FieldDiscNotice*>(g_field_context_ref->context->disc_notice)->hidden = 1;
+        release_resource_buffers(g_field_context_ref->context->loader, 0, map_index < 0);
+        g_field_context_ref->context->player->set_visible(0, 1);
+        g_field_context_ref->context->event_shapes->release_nodes();
+        release_script_label(g_field_context_ref->context->script);
+        g_field_context_ref->context->item_panel->release_lib_container();
+        g_field_context_ref->context->disc_notice->hidden = 1;
         stage = DISC_STAGE_WAIT_RELEASE;
         g_field_context_ref->context->state_flags.movie_finished = 1;
 
         if (map_index >= 0 && after_movie)
         {
-            static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->field_request_loader_removal(1);
+            g_field_context_ref->context->loader_list->request_loader_removal(1);
         }
 
         break;
@@ -783,7 +783,7 @@ void FieldDiscChangeScreen::update()
             break;
         }
 
-        FieldAnimatedActor* player = static_cast<FieldAnimatedActor*>(g_field_context_ref->context->player);
+        FieldAnimatedActor* player = g_field_context_ref->context->player;
         player->unload(0);
         player->stop_motion();
 
@@ -799,9 +799,9 @@ void FieldDiscChangeScreen::update()
     }
     case DISC_STAGE_REQUEST_SCREEN:
     {
-        func_00433AA0();
+        lib_settle_c_heap();
         u32 size = resident_get_resource_size(g_resource_archive, screen_resource);
-        screen_file = reinterpret_cast<u32>(func_00433880(size, 0x40));
+        screen_file = reinterpret_cast<u32>(lib_allocate_highest(size, 0x40));
 
         if (!screen_file)
         {
@@ -864,7 +864,7 @@ void FieldDiscChangeScreen::update()
         }
 
         s32 i;
-        FieldDisplayScript* field = reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
+        FieldDisplayScript* field = g_field_context_ref->context->script;
 
         for (i = 0; i < 8; i++)
         {
@@ -877,13 +877,13 @@ void FieldDiscChangeScreen::update()
 
         if (field->texture_transition)
         {
-            field->texture_transition->release();
+            field->texture_transition->destroy();
             field->texture_transition = 0;
         }
 
         if (map_index >= 0)
         {
-            reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->load_script(0, 0, 0);
+            g_field_context_ref->context->script->load_script(0, 0, 0);
         }
 
         rebuild_field_display(g_field_context_ref->context, 1, 0x7F000000);
@@ -1020,7 +1020,7 @@ void FieldDiscChangeScreen::update()
         }
 
         g_field_context_ref->context->state_flags.exit_pending = 0;
-        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->refresh_field_character_state();
+        g_field_context_ref->context->script->refresh_field_character_state();
 
         if (map_index >= 0)
         {
@@ -1092,7 +1092,7 @@ FieldDiscChangeScreen::FieldDiscChangeScreen()
     memset_guess(camera_name, 0, sizeof(camera_name));
     fade_timer = 0;
     disc_index = -1;
-    unk65 = 0;
+    build_pass = 0;
     set_draw_flags(LIB_DRAW_FLAG_0400);
     LibVector4 origin;
     origin.w = 1.0f;

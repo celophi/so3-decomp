@@ -14,6 +14,9 @@
 #include "overlays/lib/tracks.h"
 #include "overlays/lib/quaternion_track.h"
 #include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/particle_effects.h"
 
 /** @brief Report whether node is the list head, ending a circular walk. */
 static inline bool is_list_head(const void* head, const void* node)
@@ -65,13 +68,13 @@ FieldObjectManager::~FieldObjectManager()
 /** @brief Ask every listed character to unload. */
 void FieldObjectManager::request_character_unloads()
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (!node || list_head() == node)
         {
             break;
         }
@@ -91,7 +94,7 @@ void FieldObjectManager::request_character_unloads()
  * Inactive characters and characters without a scene are skipped. At most 32
  * entries are collected per character.
  */
-void FieldListLinks::field_submit_character_entries()
+void FieldListLinks::submit_character_entries()
 {
     void* entries[32];
     FieldListLinks* link = this;
@@ -134,13 +137,13 @@ void FieldListLinks::field_submit_character_entries()
 /** @brief Clear the tint flags of every listed actor. */
 void FieldObjectManager::clear_actor_tint_flags()
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (!node || list_head() == node)
         {
             break;
         }
@@ -156,7 +159,7 @@ void FieldObjectManager::clear_actor_tint_flags()
 
 void FieldUpdateList::release_nodes()
 {
-    FieldListLinks* list = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* list = list_head();
     FieldListLinks* current;
     FieldListLinks* node = list->next;
 
@@ -189,7 +192,7 @@ void FieldListObject::release()
  * spawn position. Afterwards the shared camera image, if any, is destroyed
  * and its user count cleared.
  */
-void FieldListLinks::field_reset_object_states()
+void FieldListLinks::reset_object_states()
 {
     FieldObject* current;
     FieldListLinks* node = next;
@@ -225,11 +228,11 @@ void FieldListLinks::field_reset_object_states()
         }
     }
 
-    FieldSharedCameraImageRef* holder = D_001B645C;
+    FieldSharedCameraImage* holder = g_shared_camera_image;
 
     if (holder)
     {
-        holder->field_held_object_release();
+        holder->release_held_object();
         holder->users = 0;
     }
 }
@@ -244,12 +247,12 @@ void FieldCharacterActor::set_position(const FieldVec4A* value)
  * @brief Show or hide the listed actors and type-0x20000 objects.
  *
  * Suspended objects are skipped. With mode 2 or more, each object's own
- * is_hidden and models_hidden flags are restored and the player's outline is
+ * is_hidden and models_hidden flags are restored and the player's shadow switch is
  * re-armed; otherwise mode and arg are passed to set_visible.
  * @param mode Visibility passed to set_visible, or 2 or more to restore each object's own settings.
  * @param arg Second set_visible argument when mode is below 2.
  */
-void FieldListLinks::field_set_actors_visible(s8 mode, s32 arg)
+void FieldListLinks::set_actors_visible(s8 mode, s32 arg)
 {
     FieldListLinks* link = this;
 
@@ -274,7 +277,7 @@ void FieldListLinks::field_set_actors_visible(s8 mode, s32 arg)
                 if (object->type_flags & FIELD_TYPE_PLAYER)
                 {
                     FieldPlayerActor* actor = static_cast<FieldPlayerActor*>(object);
-                    arm_outline(actor, actor->outline_enabled);
+                    schedule_shadow_switch(actor, actor->shadow_copies_shown);
                 }
             }
         }
@@ -306,13 +309,13 @@ void FieldListLinks::field_set_actors_visible(s8 mode, s32 arg)
  */
 void FieldObjectManager::on_notify(void* arg)
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (!node || list_head() == node)
         {
             break;
         }
@@ -327,16 +330,16 @@ void FieldObjectManager::on_notify(void* arg)
 }
 
 /**
- * @brief Test the listed shaped objects other than self with func_0045BD20.
+ * @brief Test the listed shaped objects other than self with collision_hits_segment.
  *
  * Named actor bases without type bit 0x200, inactive actors, actors without
  * collision and actors without a shape channel are skipped.
  * @param self Object to skip; nothing is tested while it is invincible.
- * @param arg0 First argument passed to func_0045BD20.
- * @param arg1 Second argument passed to func_0045BD20.
+ * @param arg0 First argument passed to collision_hits_segment.
+ * @param arg1 Second argument passed to collision_hits_segment.
  * @return 1 when a test succeeds, otherwise 0.
  */
-s32 FieldListLinks::field_test_listed_shapes(FieldActor* self, void* arg0, void* arg1)
+s32 FieldListLinks::test_listed_shapes(FieldActor* self, void* arg0, void* arg1)
 {
     if (self->has_actor_flags(ACTOR_FLAG_INVINCIBLE))
     {
@@ -387,7 +390,7 @@ s32 FieldListLinks::field_test_listed_shapes(FieldActor* self, void* arg0, void*
 
         FieldShapeChannel* shape = body->shape_channel;
 
-        if (shape && func_0045BD20(shape->get_shape(), arg0, arg1))
+        if (shape && collision_hits_segment(shape->get_shape(), arg0, arg1))
         {
             return 1;
         }
@@ -416,7 +419,7 @@ bool FieldActor::is_active()
 }
 
 /**
- * @brief Find the first listed shaped object whose shape overlaps the target's shape (func_0045F5A0).
+ * @brief Find the first listed shaped object whose shape overlaps the target's shape (collisions_touch).
  *
  * The target itself, named actor bases without type bit 0x200, players still
  * repelling, inactive actors, actors without collision and actors without a
@@ -426,7 +429,7 @@ bool FieldActor::is_active()
  * @param target In: object whose shape is tested; nothing is tested while it is invincible. Out: the object found.
  * @return True when an object is found; it is also stored in last_match.
  */
-bool FieldObjectManagerView::field_find_overlapping_object(FieldActor** target)
+bool FieldObjectManager::find_overlapping_object(FieldActor** target)
 {
     if ((*target)->has_actor_flags(ACTOR_FLAG_INVINCIBLE))
     {
@@ -440,14 +443,14 @@ bool FieldObjectManagerView::field_find_overlapping_object(FieldActor** target)
         active = true;
     }
 
-    FieldListLinks* link = this;
+    FieldListLinks* link = list_head();
     FieldShapeChannel* own = (*target)->shape_channel;
 
     for (;;)
     {
         link = link->next;
 
-        if (!link || this == link)
+        if (!link || list_head() == link)
         {
             break;
         }
@@ -499,7 +502,7 @@ bool FieldObjectManagerView::field_find_overlapping_object(FieldActor** target)
 
         FieldShapeChannel* shape = body->shape_channel;
 
-        if (shape && func_0045F5A0(shape->get_shape(), own->get_shape()))
+        if (shape && collisions_touch(shape->get_shape(), own->get_shape()))
         {
             last_match = body;
             *target = body;
@@ -522,13 +525,13 @@ FieldShapeResource* FieldBoundShapeChannel::get_shape()
  */
 FieldObject* FieldObjectManager::find_loaded_object_by_resource(s32 key)
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (!node || list_head() == node)
         {
             break;
         }
@@ -569,8 +572,8 @@ void FieldObjectManager::update_nodes()
         {
             FieldObject* first = static_cast<FieldObject*>(active_node_buffer[i]);
             FieldObject* second = static_cast<FieldObject*>(active_node_buffer[i + 1]);
-            float first_key = (first->type_flags & FIELD_TYPE_RIGID_BODY) ? static_cast<FieldRigidBody*>(first)->centre_height : first->position.y;
-            float second_key = (second->type_flags & FIELD_TYPE_RIGID_BODY) ? static_cast<FieldRigidBody*>(second)->centre_height : second->position.y;
+            float first_key = (first->type_flags & FIELD_TYPE_RIGID_BODY) ? static_cast<FieldRigidBody*>(first)->world_centre.y : first->position.y;
+            float second_key = (second->type_flags & FIELD_TYPE_RIGID_BODY) ? static_cast<FieldRigidBody*>(second)->world_centre.y : second->position.y;
 
             if (first_key > second_key)
             {
@@ -665,13 +668,13 @@ void FieldActor::step_motion()
  */
 void FieldObjectManager::set_scene_fog(s32 flag)
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (!node || list_head() == node)
         {
             break;
         }
@@ -680,7 +683,7 @@ void FieldObjectManager::set_scene_fog(s32 flag)
 
         if (object->scene)
         {
-            func_004728A0((LibEntryManager*)object->scene, flag != 0, 0);
+            lib_scene_set_fog((LibEntryManager*)object->scene, flag != 0, 0);
         }
     }
 }
@@ -691,13 +694,13 @@ void FieldObjectManager::set_scene_fog(s32 flag)
  */
 void FieldObjectManager::queue_object_releases(s32 only_keyed)
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel)->next;
+    FieldListLinks* node = list_head()->next;
 
     for (;;)
     {
         FieldListLinks* current = node;
 
-        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (!node || list_head() == node)
         {
             break;
         }
@@ -724,7 +727,7 @@ void FieldObjectManager::update()
 {
     ResidentContext* ctx = g_field_context_ref->context;
 
-    if (ctx->state_flags.battle_starting || ((FieldDiscNoticeContext*)ctx)->field_is_disc_notice_shown() || g_field_context_ref->context->is_suspended
+    if (ctx->state_flags.battle_starting || ctx->is_disc_notice_shown() || g_field_context_ref->context->is_suspended
         || g_field_context_ref->context->state_flags.exit_pending || !g_field_context_ref->context->loader->current_object)
     {
         return;
@@ -758,7 +761,7 @@ void FieldObjectManager::update()
         return;
     }
 
-    const FieldVec4A* center = &static_cast<FieldObject*>(g_field_context_ref->context->player)->position;
+    const FieldVec4A* center = &g_field_context_ref->context->player->position;
     FieldEnemyActor* nearest = 0;
     float best = 3.4028235e38f;
     FieldListLinks* node = reinterpret_cast<FieldListLinks*>(this);
@@ -795,13 +798,13 @@ void FieldObjectManager::update()
         return;
     }
 
-    FieldBattleResourcePreloader* preloader = static_cast<FieldBattleResourcePreloader*>(g_field_context_ref->context->battle_preloader);
+    FieldBattleResourcePreloader* preloader = g_field_context_ref->context->battle_preloader;
 
     if (!preloader)
     {
         preloader = new(0) FieldBattleResourcePreloader;
         g_field_context_ref->context->battle_preloader = preloader;
-        static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->insert(preloader);
+        g_field_context_ref->context->loader_list->insert(preloader);
     }
 
     s32 current_id = preloader->battle_id;
@@ -916,13 +919,13 @@ void field_detach_and_release(void* list, void* object)
  */
 FieldObject* FieldObjectManager::find_object_by_id(s32 key, u32 mask)
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (!node || list_head() == node)
         {
             break;
         }
@@ -941,13 +944,13 @@ FieldObject* FieldObjectManager::find_object_by_id(s32 key, u32 mask)
 /** @brief Create the shadow of every listed character. */
 void FieldObjectManager::create_character_shadows()
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (!node || list_head() == node)
         {
             break;
         }
@@ -964,13 +967,13 @@ void FieldObjectManager::create_character_shadows()
 /** @brief Release the shadow of every listed character. */
 void FieldObjectManager::release_character_shadows()
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (!node || list_head() == node)
         {
             break;
         }
@@ -988,10 +991,10 @@ void FieldObjectManager::release_character_shadows()
  * @brief Release listed objects, optionally preserving the focus object and clearing its track.
  * @param preserve_focus Nonzero to clear the focus object's track instead of releasing the object.
  */
-void FieldListLinks::field_release_objects(s32 preserve_focus)
+void FieldListLinks::release_objects(s32 preserve_focus)
 {
     FieldListLinks* node = next;
-    FieldActor* focus = static_cast<FieldActor*>(g_field_context_ref->context->player);
+    FieldActor* focus = g_field_context_ref->context->player;
 
     for (;;)
     {
@@ -1040,7 +1043,11 @@ FieldObjectManager::FieldObjectManager() : last_match(0)
     g_update_list->append_node(&root_transform, -1);
 }
 
-void FieldHermiteTrackBase::func_001DF220()
+/**
+ * @brief Append a keyframe from an unpacked record; the base ignores it.
+ * @param record Keyframe record in the track's own layout.
+ */
+void FieldHermiteTrackBase::append_key_record(const void* record)
 {
 }
 
@@ -1050,17 +1057,43 @@ void FieldHermiteTrackBase::release_track()
     delete this;
 }
 
-s32 func_001DF2B0(const void* object)
+/**
+ * @brief Append a keyframe; the root ignores it.
+ * @param value Keyframe value; unused.
+ * @param first First tangent; unused.
+ * @param second Second tangent; unused.
+ * @param key Sort key; unused.
+ * @return Always zero.
+ */
+s32 FieldTrackRoot::append_key(const void* value, const void* first, const void* second, float key) const
 {
     return 0;
 }
 
-s32 func_001DF2C0(const void* object)
+/**
+ * @brief Replace an indexed keyframe; the root ignores it.
+ * @param index Keyframe index; unused.
+ * @param key Sort key; unused.
+ * @param value Keyframe value; unused.
+ * @param first First tangent; unused.
+ * @param second Second tangent; unused.
+ * @return Always zero.
+ */
+s32 FieldTrackRoot::set_key(s32 index, float key, const void* value, const void* first, const void* second) const
 {
     return 0;
 }
 
-s32 func_001DF2D0(const void* object)
+/**
+ * @brief Insert a keyframe at an index; the root ignores it.
+ * @param index Keyframe index; unused.
+ * @param key Sort key; unused.
+ * @param value Keyframe value; unused.
+ * @param first First tangent; unused.
+ * @param second Second tangent; unused.
+ * @return Always zero.
+ */
+s32 FieldTrackRoot::insert_key(s32 index, float key, const void* value, const void* first, const void* second) const
 {
     return 0;
 }
@@ -1070,7 +1103,14 @@ s32 FieldHermiteTrackBase::read_key(s32 index, float* key, float* x, float* y, f
     return 0;
 }
 
-void func_001DF2F0(void* object)
+/**
+ * @brief Store the single keyframe that applies before the key array; the root ignores it.
+ * @param value Keyframe value; unused.
+ * @param first First tangent; unused.
+ * @param second Second tangent; unused.
+ * @param key Sort key; unused.
+ */
+void FieldTrackRoot::add_key(const void* value, const void* first, const void* second, float key)
 {
 }
 
@@ -1637,7 +1677,7 @@ float FieldHermiteTrack::evaluate(float key)
     }
     else
     {
-        wrapped_key = reinterpret_cast<FieldHermiteTrackData*>(this)->field_hermite_track_fold_key(key);
+        wrapped_key = fold_key(key);
 
         if (this->cycle_count)
         {
@@ -1652,7 +1692,7 @@ float FieldHermiteTrack::evaluate(float key)
             }
         }
 
-        extrapolate = reinterpret_cast<FieldHermiteTrackData*>(this)->field_hermite_track_find_segment(wrapped_key, &lower, &upper);
+        extrapolate = find_segment(wrapped_key, &lower, &upper);
 
         if (extrapolate)
         {
@@ -1804,7 +1844,7 @@ void FieldResourcePreloader::update_requests(s32 flag)
         {
             FlushCache(0);
             FieldPreloadRequest* record = &requests[current_request];
-            void* buffer = field_allocate_preload_buffer((record->byte_capacity + 0x7FF) & ~0x7FF, 1);
+            void* buffer = allocate_preload_buffer((record->byte_capacity + 0x7FF) & ~0x7FF, 1);
 
             if (buffer)
             {
@@ -1970,7 +2010,7 @@ void FieldResourcePreloader::advance_requests()
  * @param mode Nonzero for the library allocator, zero for the resident allocator.
  * @return Allocated buffer, or null when allocation or recovery fails after at most eight attempts.
  */
-void* FieldListObject::field_allocate_preload_buffer(u32 size, s32 mode)
+void* FieldListObject::allocate_preload_buffer(u32 size, s32 mode)
 {
     FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(owner);
 
@@ -1980,8 +2020,8 @@ void* FieldListObject::field_allocate_preload_buffer(u32 size, s32 mode)
 
         if (mode)
         {
-            func_00433AA0();
-            result = func_00433880(size, 128);
+            lib_settle_c_heap();
+            result = lib_allocate_highest(size, 128);
         }
         else
         {
@@ -2028,7 +2068,7 @@ void FieldHermiteSegment::set_segment(const float* from_value, const float* from
     }
 }
 
-float FieldHermiteTrackData::field_hermite_track_fold_key(float key)
+float FieldHermiteTrackBase::fold_key(float key)
 {
     float first = keys[0].key;
     float cycles = (key - first) / span;
@@ -2068,7 +2108,7 @@ float FieldHermiteTrackData::field_hermite_track_fold_key(float key)
  * @param upper Receives the upper entry index.
  * @return Nonzero when the key requires endpoint extrapolation.
  */
-u8 FieldHermiteTrackData::field_hermite_track_find_segment(float key, s32* lower, s32* upper)
+u8 FieldHermiteTrackBase::find_segment(float key, s32* lower, s32* upper)
 {
     s32 index;
     s32 count;

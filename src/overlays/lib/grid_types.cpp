@@ -526,7 +526,7 @@ void LibClass1771A0::resize(s32 rows, s32 columns)
     if (columns > 1)
     {
         delete[] unk24;
-        unk24 = new (0) LibClass173F38[rows * (columns - 1) + 2];
+        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
 
         if (unk24 == 0)
         {
@@ -586,7 +586,7 @@ void LibClass177270::resize(s32 rows, s32 columns)
     unk14 = 0;
     unk20 = 0;
     delete[] unk18;
-    unk18 = new (0) LibClass174228[rows + 2];
+    unk18 = new (0) LibCommonGridCell[rows + 2];
 
     if (unk18 == 0)
     {
@@ -644,7 +644,7 @@ void LibClass177270::resize(s32 rows, s32 columns)
     if (columns > 1)
     {
         delete[] unk24;
-        unk24 = new (0) LibClass173F38[rows * (columns - 1) + 2];
+        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
 
         if (unk24 == 0)
         {
@@ -752,7 +752,7 @@ void LibClass177340::resize(s32 rows, s32 columns)
     if (columns > 1)
     {
         delete[] unk24;
-        unk24 = new (0) LibClass173F38[rows * (columns - 1) + 2];
+        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
 
         if (unk24 == 0)
         {
@@ -870,7 +870,7 @@ void LibClass177410::resize(s32 rows, s32 columns)
     if (columns > 1)
     {
         delete[] unk24;
-        unk24 = new (0) LibClass173F38[rows * (columns - 1) + 2];
+        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
 
         if (unk24 == 0)
         {
@@ -978,7 +978,7 @@ void LibClass1774E0::resize(s32 rows, s32 columns)
     if (columns > 1)
     {
         delete[] unk24;
-        unk24 = new (0) LibClass173F38[rows * (columns - 1) + 2];
+        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
 
         if (unk24 == 0)
         {
@@ -1096,7 +1096,7 @@ void LibClass1775B0::resize(s32 rows, s32 columns)
     if (columns > 1)
     {
         delete[] unk24;
-        unk24 = new (0) LibClass173F38[rows * (columns - 1) + 2];
+        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
 
         if (unk24 == 0)
         {
@@ -1204,7 +1204,7 @@ void LibClass177680::resize(s32 rows, s32 columns)
     if (columns > 1)
     {
         delete[] unk24;
-        unk24 = new (0) LibClass173F38[rows * (columns - 1) + 2];
+        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
 
         if (unk24 == 0)
         {
@@ -1322,7 +1322,7 @@ void LibClass177750::resize(s32 rows, s32 columns)
     if (columns > 1)
     {
         delete[] unk24;
-        unk24 = new (0) LibClass173F38[rows * (columns - 1) + 2];
+        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
 
         if (unk24 == 0)
         {

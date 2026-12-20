@@ -6,24 +6,14 @@
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/1067-00/field_message_windows.h"
+#include "overlays/1067-00/list_window.h"
 
-/** FieldDisplayScript as the rising-message wait command sees it. */
-struct FieldRisingMessageWaitScript
-{
-    /**
-     * @brief Wait a frame while a rising message window is open.
-     * @return Zero while the window is open, otherwise one.
-     */
-    s32 wait_for_rising_message();
-
-    u8 pad00[0x14];
-    float delay;
-    u8 pad18[0x5EC];
-    u8 rising_message_open : 1;
-    u8 other : 7;
-};
-
-s32 FieldRisingMessageWaitScript::wait_for_rising_message()
+/**
+ * @brief Wait a frame while a rising message window is open.
+ * @param count Argument count (unused).
+ * @return Zero while the window is open, otherwise one.
+ */
+s32 FieldDisplayScript::wait_for_rising_message(u32 count)
 {
     if (rising_message_open)
     {
@@ -44,14 +34,14 @@ public:
     /** @brief Mark the rising message open and turn event mode on, remembering whether it was off. */
     FieldRisingMessageHold()
     {
-        restore_event_mode = !reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->event_mode;
+        restore_event_mode = !g_field_context_ref->context->script->event_active;
 
         if (restore_event_mode)
         {
-            reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->event_mode = 1;
+            g_field_context_ref->context->script->event_active = 1;
         }
 
-        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->rising_message_open = 1;
+        g_field_context_ref->context->script->rising_message_open = 1;
     }
 
     virtual void on_notify(void* arg);
@@ -67,10 +57,10 @@ void FieldRisingMessageHold::on_notify(void* arg)
 {
     if (restore_event_mode)
     {
-        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->event_mode = 0;
+        g_field_context_ref->context->script->event_active = 0;
     }
 
-    reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->rising_message_open = 0;
+    g_field_context_ref->context->script->rising_message_open = 0;
     delete this;
 }
 
@@ -112,7 +102,7 @@ static inline FieldRisingMessageWindow* create_window()
  */
 static inline u32 field_script_text_source()
 {
-    FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
+    FieldDisplayScript* script = g_field_context_ref->context->script;
 
     if ((s32)script->resource_slot <= 0 && script->script_data)
     {
@@ -123,13 +113,14 @@ static inline u32 field_script_text_source()
 }
 
 /**
- * @brief Script command: open a rising message window for a text key, taking the field's message hold flag.
+ * @brief Check the flag like the base command, then open a rising message window for a text key, taking the field's
+ *        message hold flag.
  * @param count Number of argument words.
  * @return Zero when the command can't run yet, otherwise one.
  */
-s32 FieldScriptCommandState::open_rising_message(u32 count)
+s32 FieldDisplayScript::check_resident_flag(u32 count)
 {
-    if (check_resident_flag(count))
+    if (FieldScript::check_resident_flag(count))
     {
         u32 flags = current[2];
         s32 line_count = current[1];
@@ -168,16 +159,41 @@ s32 FieldScriptCommandState::open_rising_message(u32 count)
  * @param object Script command receiver; unused.
  * @return Always 1.
  */
-s32 func_002CD740(void* object)
+s32 FieldDisplayScript::open_tactics_menu(u32 count)
 {
-    open_field_menu(g_field_context_ref->context->menu_camera, 8, 2, 0.0f);
+    open_field_menu(g_field_context_ref->context->menu_camera, FIELD_MENU_TACTICS, 2, 0.0f);
     return 1;
 }
 
-void func_002CD780(void* object) {}
+/**
+ * @brief Do nothing; lists that show record rows refresh them here.
+ * @param start First record index.
+ */
+void FieldMenuListNavigator::refresh_rows(s32 start)
+{
+}
 
-void func_002CD790(void* object) {}
+/**
+ * @brief Do nothing; lists that show record rows place them here.
+ * @param start Base vertical coordinate.
+ */
+void FieldMenuListNavigator::set_scroll_position(float start)
+{
+}
 
-void func_002CD7A0(void* object) {}
+/**
+ * @brief Do nothing; list windows with their own displays show and hide them here.
+ * @param value Nonzero to show them.
+ * @param alternate Nonzero for a full-brightness cursor, zero for a dimmed one.
+ */
+void FieldMenuListWindow::set_list_visible(u32 value, u32 alternate)
+{
+}
 
-void func_002CD7B0(void* object) {}
+/**
+ * @brief Do nothing; list windows with categories show one here.
+ * @param category Category to show.
+ */
+void FieldMenuListWindow::show_category(u8 category)
+{
+}

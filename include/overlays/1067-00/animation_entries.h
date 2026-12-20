@@ -21,6 +21,12 @@ public:
      */
     FieldKeyedAnimationEntry(void* data, u32 key);
 
+    /**
+     * @brief Play the animation again from frame zero.
+     * @param value Integer the entry stores as a float.
+     */
+    void restart(s32 value);
+
     /** @brief Destroy the animation. */
     virtual ~FieldKeyedAnimationEntry();
 

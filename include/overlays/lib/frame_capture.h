@@ -39,7 +39,7 @@ public:
     /** @brief Set the type ID and draw flags after the base constructors. */
     LibClass1747C0()
     {
-        unk65 = 0;
+        build_pass = 0;
         set_type_id(0x901);
         set_draw_flags(0x400);
     }

@@ -44,7 +44,7 @@ extern u64 D_001B6560;
 extern float D_001B6554;
 
 /** @brief Update the transform and mark the renderer's first pass ready. */
-void LibClass1748D0::update()
+void LibPacketTransform::update()
 {
     LibTransform::update();
     static_cast<LibRenderer*>(g_renderer)->unk4458->unk9c = 1;
@@ -54,7 +54,7 @@ void LibClass1748D0::update()
  * @brief Send the packet on VIF1 in normal mode.
  * @param channel DMA channel; unused.
  */
-void LibClass1748D0::submit_dma(u32 channel)
+void LibPacketTransform::submit_dma(u32 channel)
 {
     dma_pending = 1;
     *D1_QWC = qwc;
@@ -67,13 +67,13 @@ void LibClass1748D0::submit_dma(u32 channel)
  * @brief Finish the packet.
  * @param channel DMA channel; unused.
  */
-void LibClass1748D0::complete_dma(u32 channel)
+void LibPacketTransform::complete_dma(u32 channel)
 {
     lib_finish_packet(this);
 }
 
 /** @brief Close the packet with a DIRECTHL tag for its size and queue it on VIF1. */
-void LibClass1748D0::render()
+void LibPacketTransform::render()
 {
     qwc = resident_packet_end_unmask_path3(packet);
     *packet_tag = VIF_DIRECTHL(qwc - 2);
@@ -100,7 +100,7 @@ struct LibScreenPoint
  * @param blend Nonzero to alpha blend.
  * @param fan Nonzero for a fan, zero for a strip.
  */
-void LibClass1748D0::func_0044D1D0(s32 count, LibVector4* positions, LibVector4* attributes, u32* colors, u8 blend, s32 fan)
+void LibPacketTransform::func_0044D1D0(s32 count, LibVector4* positions, LibVector4* attributes, u32* colors, u8 blend, s32 fan)
 {
     if (this->packet == 0)
     {
@@ -215,7 +215,7 @@ void LibClass1748D0::func_0044D1D0(s32 count, LibVector4* positions, LibVector4*
  * @param blend Nonzero to alpha blend.
  * @param fan Nonzero for a fan, zero for a strip.
  */
-void LibClass1748D0::func_0044D600(s32 count, LibVector4* positions, LibVector4* attributes, u32 color, u8 blend, s32 fan)
+void LibPacketTransform::func_0044D600(s32 count, LibVector4* positions, LibVector4* attributes, u32 color, u8 blend, s32 fan)
 {
     if (this->packet == 0)
     {
@@ -327,7 +327,7 @@ void LibClass1748D0::func_0044D600(s32 count, LibVector4* positions, LibVector4*
  * @param blend Nonzero to alpha blend.
  * @param fan Nonzero for a triangle fan, zero for a strip.
  */
-void func_0044D9C0(LibClass1748D0* object, s32 count, const LibScreenVertex* vertices, u32 depth, u32 color,
+void func_0044D9C0(LibPacketTransform* object, s32 count, const LibScreenVertex* vertices, u32 depth, u32 color,
                               s32 blend, s32 fan)
 {
     if (object->packet == 0)
@@ -388,7 +388,7 @@ struct LibDepthStatePacket
  * test, and the clamp mode.
  * @param object Object whose packet to extend.
  */
-void func_0044E080(LibClass1748D0* object)
+void func_0044E080(LibPacketTransform* object)
 {
     if (object->packet == 0)
     {
@@ -408,7 +408,7 @@ void func_0044E080(LibClass1748D0* object)
     resident_packet_align_cursor(object->packet, reinterpret_cast<u8*>(state + 1));
 }
 
-/** TEX0_1 value LibClass1748D0 draws with. */
+/** TEX0_1 value LibPacketTransform draws with. */
 extern u64 D_001B6560;
 
 /**
@@ -426,7 +426,7 @@ static inline u64 lib_renderer_depth_buffer()
  * @param matrix Camera.
  * @param context Opaque caller context; unused.
  */
-void LibClass1748D0::build_packet(const void* matrix, void* context)
+void LibPacketTransform::build_packet(const void* matrix, void* context)
 {
     const LibCamera* camera = static_cast<const LibCamera*>(matrix);
 
@@ -485,8 +485,8 @@ void LibClass1748D0::build_packet(const void* matrix, void* context)
     }
 
     LibMatrix44Value screen;
-    screen = func_004CF7C0(camera->view_matrix, *get_transform_matrix());
-    screen = func_004CF7C0(camera->projection_matrix, screen);
+    screen = lib_multiply_matrices(camera->view_matrix, *get_transform_matrix());
+    screen = lib_multiply_matrices(camera->projection_matrix, screen);
     ee_transpose_matrix(&screen, &screen);
     unk238 = camera->unk3c8 << 4;
     unk23c = camera->unk3cc << 4;
@@ -497,7 +497,7 @@ void LibClass1748D0::build_packet(const void* matrix, void* context)
  * @brief Place the bounding sphere at the transform's origin, with the cull radius.
  * @return Bounding sphere.
  */
-const LibVector4* LibClass1748D0::get_bounding_sphere()
+const LibVector4* LibPacketTransform::get_bounding_sphere()
 {
     LibVector4 origin;
     origin.w = 1.0f;
@@ -510,16 +510,16 @@ const LibVector4* LibClass1748D0::get_bounding_sphere()
 }
 
 /** @brief Delete the packet buffer. */
-LibClass1748D0::~LibClass1748D0()
+LibPacketTransform::~LibPacketTransform()
 {
     delete packet;
 }
 
 /** @brief Start with no packet buffer, type ID 0xA00 and the class's draw bucket. */
-LibClass1748D0::LibClass1748D0()
+LibPacketTransform::LibPacketTransform()
 {
     packet = 0;
-    unk65 = 0;
+    build_pass = 0;
     type_id = 0xA00;
     unk248 = 1000.0f;
     unk244 = 0;
@@ -553,11 +553,11 @@ void LibClass174970::build_packet(const void* matrix, void* context)
 
     if (!packet)
     {
-        unk63 = 0;
+        packet_built = 0;
         return;
     }
 
-    LibClass1748D0::build_packet(matrix, context);
+    LibPacketTransform::build_packet(matrix, context);
     u8 blend = 0;
 
     if (alpha)
@@ -641,7 +641,7 @@ void LibClass174970::build_packet(const void* matrix, void* context)
     }
 
     func_0044E080(this);
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Destroy the transform. */
@@ -698,11 +698,11 @@ void LibClass174AC0::build_packet(const void* matrix, void* context)
 
     if (!packet || !samples)
     {
-        unk63 = 0;
+        packet_built = 0;
         return;
     }
 
-    LibClass1748D0::build_packet(matrix, context);
+    LibPacketTransform::build_packet(matrix, context);
     u8 blend = 0;
 
     if (alpha)
@@ -859,7 +859,7 @@ void LibClass174AC0::build_packet(const void* matrix, void* context)
     }
 
     func_0044E080(this);
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Free the sample buffer. */
@@ -943,11 +943,11 @@ void LibClass174B70::build_packet(const void* matrix, void* context)
 
     if (!packet || !samples)
     {
-        unk63 = 0;
+        packet_built = 0;
         return;
     }
 
-    LibClass1748D0::build_packet(matrix, context);
+    LibPacketTransform::build_packet(matrix, context);
     u8 blend = 0;
 
     if (alpha)
@@ -1213,7 +1213,7 @@ void LibClass174B70::build_packet(const void* matrix, void* context)
     }
 
     func_0044E080(this);
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Free the sample buffer. */
@@ -1317,6 +1317,6 @@ void LibClass174AC0::func_00451B20(const float* values)
 
 // TODO: The resource widget's destructor inlines its base's, which other modules keep out of line, so the base
 // destructor is only inline in this unit.
-inline ItemCreationClass175110::~ItemCreationClass175110()
+inline LibImageWidget::~LibImageWidget()
 {
 }

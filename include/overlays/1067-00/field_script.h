@@ -4,7 +4,7 @@
 #include "types.h"
 #include "overlays/1067-00/script_actor_commands.h"
 
-struct FieldObject217CE0;
+class FieldScript;
 
 /** Script variable keys: the top nibble picks the storage, the low 12 bits the index. */
 enum
@@ -17,7 +17,7 @@ enum
     SCRIPT_KEY_FLAG = 0x2000,
     SCRIPT_KEY_FLAG_PAGE_2 = 0x3000,
     SCRIPT_KEY_FLAG_PAGE_3 = 0x4000,
-    SCRIPT_KEY_SECOND_FLAGS = 0x5000
+    SCRIPT_KEY_TEMPORARY_FLAGS = 0x5000
 };
 
 /**
@@ -26,6 +26,6 @@ enum
  * @param key Storage kind in the top nibble and index in the low 12 bits, or SCRIPT_KEY_RESULT.
  * @return Stored word or normalized flag value; zero for an unknown selector.
  */
-u32 read_script_variable(FieldScriptCommandState* object, s32 key);
+u32 read_script_variable(FieldScript* object, s32 key);
 
 #endif

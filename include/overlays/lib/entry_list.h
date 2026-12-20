@@ -5,6 +5,6 @@
 #include "main/decode.h"
 #include "overlays/lib/model.h"
 
-class LibClass1779F0;
+class LibModelEntry;
 
 #endif

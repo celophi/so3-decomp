@@ -6,15 +6,7 @@
 #include "overlays/1067-00/retained_field.h"
 
 class FieldScript;
-class ItemCreationClass1746A0;
-
-/**
- * @brief Report whether the field context has a display blend node; the window commands then clear the area behind a
- *        new window on interlaced output.
- * @param object Receiver; unused.
- * @return Nonzero when the context has a display blend node.
- */
-s32 has_display_blend_node(void* object);
+struct FieldScriptRecord;
 
 /** One choice of a script choice window: the packet and script offset it jumps to, and its text key. */
 struct FieldScriptChoice
@@ -45,8 +37,8 @@ struct FieldScriptWindow
     u8 cut_requested : 1;
 };
 
-/** Script choice window over LibClass174F70, with vtables D_151B40, D_151B5C and D_151BD0 in main data. */
-class FieldScriptChoiceWindow : public LibClass174F70, public FieldScriptWindow
+/** Script choice window over LibTextLinesContainer, with vtables D_151B40, D_151B5C and D_151BD0 in main data. */
+class FieldScriptChoiceWindow : public LibTextLinesContainer, public FieldScriptWindow
 {
 public:
     /** @brief Initialize the list window with no owner choice selected. */
@@ -68,13 +60,13 @@ public:
      * @brief Run the list's states, then once it has closed with state 8, redraw the display when the script shows
      *        nothing else.
      */
-    virtual void func_00412C40();
+    virtual void update_state();
 
     /**
      * @brief Hand the chosen item to the script once and run its choice, then drop the list from the script.
      * @param result Chosen item number, or zero when cancelled.
      */
-    virtual void func_004662A0(s32 result);
+    virtual void on_list_closed(s32 result);
 
     /** @brief Mark the list as closed so a later result is ignored. */
     virtual void mark_closed();
@@ -142,7 +134,7 @@ public:
     virtual void render();
 
     /** @brief Run the window's states and its voice line. */
-    virtual void func_00412C40();
+    virtual void update_state();
 
     /**
      * @brief Start the voice line a text code asks for.
@@ -150,28 +142,28 @@ public:
      * @param voice Voice number, or -1 for the one after the last; negative waits instead.
      * @param text_length Length of the text the voice speaks.
      */
-    virtual void func_00461980(s16 music, s16 voice, u32 text_length);
+    virtual void on_voice_code(s16 music, s16 voice, u32 text_length);
 
     /** @brief Mark the window as closed. */
-    virtual void func_00461990();
+    virtual void on_text_held();
 
     /** @brief Mark the window as closed, then destroy it. */
-    virtual void func_004619B0();
+    virtual void on_closed();
 
     /**
      * @brief Set the first text-code flag.
      * @param value Unused code value.
      */
-    virtual void func_004619C0(u32 value);
+    virtual void on_event_code(u32 value);
 
     /**
      * @brief Set the second text-code flag.
      * @param value Unused code value.
      */
-    virtual void func_004619D0(u32 value);
+    virtual void on_event_wait_code(u32 value);
 
     /** @brief Set the third text-code flag. */
-    virtual void func_004619E0();
+    virtual void on_page_wait();
 
     /**
      * @brief Move the speaker's mouth: follow the voice line's progress while one plays, otherwise flap at random
@@ -236,8 +228,8 @@ public:
         fallback_resources = 0;
         unk59c = 0;
         halted = false;
-        unk59d_1 = false;
-        unk59d_2 = false;
+        locked_messages = false;
+        invention_info_open = false;
         use_fallback_resources = false;
         fill_command_tables();
     }
@@ -333,391 +325,1330 @@ public:
 
     virtual s32 has_display_blend_node() = 0;
 
-    virtual s32 func_slot090(u32 count);
-
-    virtual s32 func_slot094(u32 count);
-
-    virtual s32 func_slot098(u32 count);
-
-    virtual s32 func_slot09C(u32 count);
-
-    virtual s32 func_slot0A0(u32 count);
-
-    virtual s32 func_slot0A4(u32 count);
-
-    virtual s32 func_slot0A8(u32 count);
-
-    virtual s32 func_slot0AC(u32 count);
-
-    virtual s32 func_slot0B0(u32 count);
-
-    virtual s32 func_slot0B4(u32 count);
-
-    virtual s32 func_slot0B8(u32 count);
-
-    virtual s32 func_slot0BC(u32 count);
-
-    virtual s32 func_slot0C0(u32 count);
-
-    virtual s32 func_slot0C4(u32 count);
-
-    virtual s32 func_slot0C8(u32 count);
-
-    virtual s32 func_slot0CC(u32 count);
-
-    virtual s32 func_slot0D0(u32 count);
-
-    virtual s32 func_slot0D4(u32 count);
-
-    virtual s32 func_slot0D8(u32 count);
-
-    virtual s32 func_slot0DC(u32 count);
-
-    virtual s32 func_slot0E0(u32 count);
-
-    virtual s32 func_slot0E4(u32 count);
-
-    virtual s32 func_slot0E8(u32 count);
-
-    virtual s32 func_slot0EC(u32 count);
-
-    virtual s32 func_slot0F0(u32 count);
-
-    virtual s32 func_slot0F4(u32 count);
-
-    virtual s32 func_slot0F8(u32 count);
-
-    virtual s32 func_slot0FC(u32 count);
-
-    virtual s32 func_slot100(u32 count);
-
-    virtual s32 func_slot104(u32 count);
-
-    virtual s32 func_slot108(u32 count);
-
-    virtual s32 func_slot10C(u32 count);
-
-    virtual s32 func_slot110(u32 count);
-
-    virtual s32 func_slot114(u32 count);
-
-    virtual s32 func_slot118(u32 count);
-
-    virtual s32 func_slot11C(u32 count);
-
-    virtual s32 func_slot120(u32 count);
-
-    virtual s32 func_slot124(u32 count);
-
-    virtual s32 func_slot128(u32 count);
-
-    virtual s32 func_slot12C(u32 count);
-
-    virtual s32 func_slot130(u32 count);
-
-    virtual s32 func_slot134(u32 count);
-
-    virtual s32 func_slot138(u32 count);
-
-    virtual s32 func_slot13C(u32 count);
-
-    virtual s32 func_slot140(u32 count);
-
-    virtual s32 func_slot144(u32 count);
-
-    virtual s32 func_slot148(u32 count);
-
-    virtual s32 func_slot14C(u32 count);
-
-    virtual s32 func_slot150(u32 count);
-
-    virtual s32 func_slot154(u32 count);
-
-    virtual s32 func_slot158(u32 count);
-
-    virtual s32 func_slot15C(u32 count);
-
-    virtual s32 func_slot160(u32 count);
-
-    virtual s32 func_slot164(u32 count);
-
-    virtual s32 func_slot168(u32 count);
-
-    virtual s32 func_slot16C(u32 count);
-
-    virtual s32 func_slot170(u32 count);
-
-    virtual s32 func_slot174(u32 count);
-
-    virtual s32 func_slot178(u32 count);
-
-    virtual s32 func_slot17C(u32 count);
-
-    virtual s32 func_slot180(u32 count);
-
-    virtual s32 func_slot184(u32 count);
-
-    virtual s32 func_slot188(u32 count);
-
-    virtual s32 func_slot18C(u32 count);
-
-    virtual s32 func_slot190(u32 count);
-
-    virtual s32 func_slot194(u32 count);
-
-    virtual s32 func_slot198(u32 count);
-
-    virtual s32 func_slot19C(u32 count);
-
-    virtual s32 func_slot1A0(u32 count);
-
-    virtual s32 func_slot1A4(u32 count);
-
-    virtual s32 func_slot1A8(u32 count);
-
-    virtual s32 func_slot1AC(u32 count);
-
-    virtual s32 func_slot1B0(u32 count);
-
-    virtual s32 func_slot1B4(u32 count);
-
-    virtual s32 func_slot1B8(u32 count);
-
-    virtual s32 func_slot1BC(u32 count);
-
-    virtual s32 func_slot1C0(u32 count);
-
-    virtual s32 func_slot1C4(u32 count);
-
-    virtual s32 func_slot1C8(u32 count);
-
-    virtual s32 func_slot1CC(u32 count);
-
-    virtual s32 func_slot1D0(u32 count);
-
-    virtual s32 func_slot1D4(u32 count);
-
-    virtual s32 func_slot1D8(u32 count);
-
-    virtual s32 func_slot1DC(u32 count);
-
-    virtual s32 func_slot1E0(u32 count);
-
-    virtual s32 func_slot1E4(u32 count);
-
-    virtual s32 func_slot1E8(u32 count);
-
-    virtual s32 func_slot1EC(u32 count);
-
-    virtual s32 func_slot1F0(u32 count);
-
-    virtual s32 func_slot1F4(u32 count);
-
-    virtual s32 func_slot1F8(u32 count);
-
-    virtual s32 func_slot1FC(u32 count);
-
-    virtual s32 func_slot200(u32 count);
-
-    virtual s32 func_slot204(u32 count);
-
-    virtual s32 func_slot208(u32 count);
-
-    virtual s32 func_slot20C(u32 count);
-
-    virtual s32 func_slot210(u32 count);
-
-    virtual s32 func_slot214(u32 count);
-
-    virtual s32 func_slot218(u32 count);
-
-    virtual s32 func_slot21C(u32 count);
-
-    virtual s32 func_slot220(u32 count);
-
-    virtual s32 func_slot224(u32 count);
-
-    virtual s32 func_slot228(u32 count);
-
-    virtual s32 func_slot22C(u32 count);
-
-    virtual s32 func_slot230(u32 count);
-
-    virtual s32 func_slot234(u32 count);
-
-    virtual s32 func_slot238(u32 count);
-
-    virtual s32 func_slot23C(u32 count);
-
-    virtual s32 func_slot240(u32 count);
-
-    virtual s32 func_slot244(u32 count);
-
-    virtual s32 func_slot248(u32 count);
-
-    virtual s32 func_slot24C(u32 count);
-
-    virtual s32 func_slot250(u32 count);
-
-    virtual s32 func_slot254(u32 count);
-
-    virtual s32 func_slot258(u32 count);
-
-    virtual s32 func_slot25C(u32 count);
-
-    virtual s32 func_slot260(u32 count);
-
-    virtual s32 func_slot264(u32 count);
-
-    virtual s32 func_slot268(u32 count);
-
-    virtual s32 func_slot26C(u32 count);
-
-    virtual s32 func_slot270(u32 count);
-
-    virtual s32 func_slot274(u32 count);
-
-    virtual s32 func_slot278(u32 count);
-
-    virtual s32 func_slot27C(u32 count);
-
-    virtual s32 func_slot280(u32 count);
-
-    virtual s32 func_slot284(u32 count);
-
-    virtual s32 func_slot288(u32 count);
-
-    virtual s32 func_slot28C(u32 count);
-
-    virtual s32 func_slot290(u32 count);
-
-    virtual s32 func_slot294(u32 count);
-
-    virtual s32 func_slot298(u32 count);
-
-    virtual s32 func_slot29C(u32 count);
-
-    virtual s32 func_slot2A0(u32 count);
-
-    virtual s32 func_slot2A4(u32 count);
-
-    virtual s32 func_slot2A8(u32 count);
-
-    virtual s32 func_slot2AC(u32 count);
-
-    virtual s32 func_slot2B0(u32 count);
-
-    virtual s32 func_slot2B4(u32 count);
-
-    virtual s32 func_slot2B8(u32 count);
-
-    virtual s32 func_slot2BC(u32 count);
-
-    virtual s32 func_slot2C0(u32 count);
-
-    virtual s32 func_slot2C4(u32 count);
-
-    virtual s32 func_slot2C8(u32 count);
-
-    virtual s32 func_slot2CC(u32 count);
-
-    virtual s32 func_slot2D0(u32 count);
-
-    virtual s32 func_slot2D4(u32 count);
-
-    virtual s32 func_slot2D8(u32 count);
-
-    virtual s32 func_slot2DC(u32 count);
-
-    virtual s32 func_slot2E0(u32 count);
-
-    virtual s32 func_slot2E4(u32 count);
-
-    virtual s32 func_slot2E8(u32 count);
-
-    virtual s32 func_slot2EC(u32 count);
-
-    virtual s32 func_slot2F0(u32 count);
-
-    virtual s32 func_slot2F4(u32 count);
-
-    virtual s32 func_slot2F8(u32 count);
-
-    virtual s32 func_slot2FC(u32 count);
-
-    virtual s32 func_slot300(u32 count);
-
-    virtual s32 func_slot304(u32 count);
-
-    virtual s32 func_slot308(u32 count);
-
-    virtual s32 func_slot30C(u32 count);
-
-    virtual s32 func_slot310(u32 count);
-
-    virtual s32 func_slot314(u32 count);
-
-    virtual s32 func_slot318(u32 count);
-
-    virtual s32 func_slot31C(u32 count);
-
-    virtual s32 func_slot320(u32 count);
-
-    virtual s32 func_slot324(u32 count);
-
-    virtual s32 func_slot328(u32 count);
-
-    virtual s32 func_slot32C(u32 count);
-
-    virtual s32 func_slot330(u32 count);
-
-    virtual s32 func_slot334(u32 count);
-
-    virtual s32 func_slot338(u32 count);
-
-    virtual s32 func_slot33C(u32 count);
-
-    virtual s32 func_slot340(u32 count);
-
-    virtual s32 func_slot344(u32 count);
-
-    virtual s32 func_slot348(u32 count);
-
-    virtual s32 func_slot34C(u32 count);
-
-    virtual s32 func_slot350(u32 count);
-
-    virtual s32 func_slot354(u32 count);
-
-    virtual s32 func_slot358(u32 count);
-
-    virtual s32 func_slot35C(u32 count);
-
-    virtual s32 func_slot360(u32 count);
-
-    virtual s32 func_slot364(u32 count);
-
-    virtual s32 func_slot368(u32 count);
-
-    virtual s32 func_slot36C(u32 count);
-
-    virtual s32 func_slot370(u32 count);
-
-    virtual s32 func_slot374(u32 count);
-
-    virtual s32 func_slot378(u32 count);
-
-    virtual s32 func_slot37C(u32 count);
-
-    virtual s32 func_slot380(u32 count);
-
-    virtual s32 func_slot384(u32 count);
-
-    virtual s32 func_slot388(u32 count);
-
-    virtual s32 func_slot38C(u32 count);
-
-    virtual s32 func_slot390(u32 count);
+    virtual s32 halt(u32 count);
+
+    virtual s32 wait_frames(u32 count);
+
+    /**
+     * @brief Pop a float and two words from the receiver's script stack.
+     * @param count Operand count supplied by the dispatcher; unused.
+     * @return Always 0.
+     */
+    virtual s32 pop_call_frame(u32 count);
+
+    /**
+     * @brief Jump to a script target, skipping the command's operands.
+     * @param count Operand count supplied by the dispatcher.
+     * @return Always 0.
+     */
+    virtual s32 jump(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 run_subcommand(u32 count);
+
+    /**
+     * @brief Set script variable 0x2000 plus the next word to the following word.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 set_variable(u32 count);
+
+    /**
+     * @brief Combine a script variable's truth value into the script result.
+     *
+     * The low halfword of the next script word selects variable 0x2000 plus it; bit 0x40000 negates the value and bits
+     * 0x30000 select store, and or or.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 combine_variable_truth(u32 count);
+
+    /**
+     * @brief Jump to one of two script targets, chosen by the guard at 0x424, skipping the command's operands.
+     * @param count Operand count supplied by the dispatcher.
+     * @return Always 0.
+     */
+    virtual s32 jump_on_guard(u32 count);
+
+    /**
+     * @brief Push the current script word and the next one onto the script stack.
+     * @param count Operand count supplied by the dispatcher; unused.
+     * @return Always 1.
+     */
+    virtual s32 push_pair(u32 count);
+
+    /**
+     * @brief Push the current script word, then the next one tagged with bit 30, onto the script stack.
+     * @param count Operand count supplied by the dispatcher; unused.
+     * @return Always 1.
+     */
+    virtual s32 push_tagged_pair(u32 count);
+
+    /**
+     * @brief Pop the operands of the next script word's operator and push its result.
+     *
+     * Each operand is a value under a flag word: bit 0 marks a float, bit 31 an unsigned integer and bit 30 a value
+     * rather than a variable key. Assignment, increment and decrement store to the left operand's variable instead.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 evaluate_operator(u32 count);
+
+    /**
+     * @brief Store a random value between the next two script words as the script result.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 store_random_value(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 open_event_skip_window(u32 count);
+
+    virtual s32 jump_to_instruction_if_result(u32 count);
+
+    virtual s32 jump_to_instruction(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 start_transition(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 wait_for_transition(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 vibrate_pad(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 add_save_point(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 add_treasure_chest(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 show_save_points(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 lock_menu(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_time_scale(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_blend_alpha(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 open_menu(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 func_001FE230(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 run_timed_transition(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_transition_packet(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_player_move_scales(u32 count);
+
+    virtual s32 ignore_opcode_91(u32 count);
+
+    /**
+     * @brief Store the input system's elapsed seconds as the script result.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 store_elapsed_seconds(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_menu_open_packet(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_menu_close_packet(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 enable_action_prompt(u32 count);
+
+    /**
+     * @brief Add each script key that isn't set yet to the recent key list.
+     * @param count Number of command operand words, one key each.
+     * @return Always 1.
+     */
+    virtual s32 add_recent_keys(u32 count);
+
+    /**
+     * @brief Store the settings' sealed flag, plus two when widescreen is on, masked by the next word if any, as the
+     *        script
+     * result.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 store_sealed_flag(u32 count);
+
+    /**
+     * @brief Set the state of the inventor in the next script word to two.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 set_inventor_state_two(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_cylinder_script_shape(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_conditional_cylinder_shape(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 remove_owner_shapes(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_rect_script_shape(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_conditional_rect_shape(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_delay(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_remove_actor(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_alpha_fade(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_wait_alpha_fade(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_start_track(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_append_track_keys(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_set_track_repeat_mode(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_wait_movement(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_movement_mode(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_select_event(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_set_position(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_set_move_speed(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_turn(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_face_object(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_scale(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_enemy_behavior(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_set_actor_features(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_jump(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_wait_landing(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_set_talk_script(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_set_touch_script(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_look_at(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_select_motion_set(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_break_named_actor(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_hold_body(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_fade_light_intensity(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_follow_object(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_tint_flags(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_set_face_morph(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_set_eye_blend_mode(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_play_sound(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_stop_sound(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_change_sound(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_wait_then_react(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_idle_animation_command(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_set_left_foot(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_set_right_foot(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_attach_actor(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_move_face_coordinates(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_set_face_cell(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_restore_transform(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_set_break_flag(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_packed_bytes(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 load_alternative_models(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 snap_to_object(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_select_model_node(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_set_draw_layers(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_set_physics_delay(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_set_light_mask(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_enable_scene_entry(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_link_fast_forward(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_start_animation(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_start_idle_commands(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_wait_idle_commands(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_idle_delay(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_restart_idle_commands(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_actor_after_previous(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_enemy_actor(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_actor_when_timer_allows(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_actor_when_focused(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_named_actor_when_timer_allows(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_actor_at(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_step_sound_kind(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_step_sound(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_light_actor(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 remove_selected_object(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 wait_for_actor(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 reset_actor_command_queue(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 restart_idle_motion(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 wait_for_actor_commands(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_resource_loader(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 wait_for_resource_loader(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 remove_resource_entries(u32 count);
+
+    virtual s32 ignore_opcode_b7(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_actor_dangling_slots(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_linked_actors(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_turn_duration_scale(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_foot_height_offset(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_drive_nearest_door(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_wait_door(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_close_nearby_door(u32 count);
+
+    /**
+     * @brief Set the screen step: the pixels the camera adds to the screen width when it builds its stepped
+     *        projection.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_screen_step(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 schedule_player_shadow_switch(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_enemies_visible(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_enemy_models_visible(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 store_selected_position(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 switch_named_camera(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_camera_position(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_camera_track(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_camera_distance(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_camera_offset_length(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_camera_zoom(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_camera_height(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_camera_roll(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_camera_turn(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_start_camera_track(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_camera_follow_target(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_wait_camera_motion(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_camera_delay(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 clear_camera_commands(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 save_camera_view(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 restore_camera_view(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 wait_camera_commands(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 func_001F0B40(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_color_fade(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_wait_color_fade(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_aperture(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_display_effect(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_camera_range(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_camera_lean(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_camera_sway(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_near_fog(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_zoom_curve(u32 count);
+
+    virtual s32 ignore_opcode_d0(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_camera_depth_range(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 change_map(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 tint_map(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_event_map_load(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 shake_camera(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 stop_camera_shake(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 add_map_shape(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 remove_map_shape(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_map_shape_flag(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 play_map_animation(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 wait_for_map_animation(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_map_caption(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 fade_light_scale(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_step_sounds(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 add_map_flags(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_scene_entry_visibility(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 open_named_door(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 close_named_door(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_screen_pass_command(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 add_force_field(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 add_occluder(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 remove_occluders(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 add_capsule_shape(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 add_box_shape(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 move_shapes_by_owner(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 remove_shapes_by_owner(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_physics_substeps(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 start_encounter(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_battle_area(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 request_resource(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_battle_music(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_scripted_battle_music(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_battle_options(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 read_camera_setup(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 combine_temporary_flag_truth(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_temporary_flag(u32 count);
+
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 clear_temporary_flags(u32 count);
 
     virtual s32 show_message(u32 count);
 
@@ -729,107 +1660,335 @@ public:
 
     virtual s32 show_choices(u32 count);
 
-    virtual s32 func_slot3A8(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 show_script_label(u32 count);
 
-    virtual s32 func_slot3AC(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 open_shop_menu(u32 count);
 
-    virtual s32 func_slot3B0(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 open_item_creation_menu(u32 count);
 
-    virtual s32 func_slot3B4(u32 count);
+    /**
+     * @brief Switch the event camera with the next script word when its low nibble is 0 or 1, otherwise store whether
+     * the event mode is on as the script result.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 event_camera_command(u32 count);
 
-    virtual s32 set_event_camera(u32 count);
+    /**
+     * @brief The base script's event camera switch: only record the event mode.
+     * @param flags Bit 0 turns the event mode on.
+     */
+    virtual void set_event_camera(u32 flags);
 
-    virtual s32 func_slot3BC(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 switch_music(u32 count);
 
-    virtual s32 func_slot3C0(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 start_default_track(u32 count);
 
-    virtual s32 func_slot3C4(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 select_music_track(u32 count);
 
-    virtual s32 func_slot3C8(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 queue_music_track(u32 count);
 
-    virtual s32 func_slot3CC(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_positioned_sound_object(u32 count);
 
-    virtual s32 func_slot3D0(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_sound_object_with_vectors(u32 count);
 
-    virtual s32 func_slot3D4(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_named_sound_object(u32 count);
 
-    virtual s32 func_slot3D8(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_sound_object(u32 count);
 
-    virtual s32 func_slot3DC(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 stop_sound(u32 count);
 
-    virtual s32 func_slot3E0(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 change_sound(u32 count);
 
-    virtual s32 func_slot3E4(u32 count);
+    virtual s32 ignore_opcode_c2(u32 count);
 
-    virtual s32 func_slot3E8(u32 count);
+    virtual s32 ignore_opcode_c3(u32 count);
 
-    virtual s32 func_slot3EC(u32 count);
+    virtual s32 ignore_opcode_c4(u32 count);
 
-    virtual s32 func_slot3F0(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 move_music_level(u32 count);
 
-    virtual s32 func_slot3F4(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 create_scene_loader(u32 count);
 
-    virtual s32 func_slot3F8(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 wait_for_loader(u32 count);
 
-    virtual s32 func_slot3FC(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 release_scene_loader(u32 count);
 
-    virtual s32 func_slot400(u32 count);
+    virtual s32 ignore_opcode_d7(u32 count);
 
-    virtual s32 func_slot404(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 load_music_command(u32 count);
 
-    virtual s32 func_slot408(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 wait_for_music_load(u32 count);
 
-    virtual s32 func_slot40C(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 stop_music_command(u32 count);
 
-    virtual s32 func_slot410(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 set_reverb(u32 count);
 
-    virtual s32 func_slot414(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 wait_for_music_position(u32 count);
 
-    virtual s32 func_slot418(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 request_music_command(u32 count);
 
-    virtual s32 func_slot41C(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 start_movie(u32 count);
 
-    virtual s32 func_slot420(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 wait_for_movie(u32 count);
 
-    virtual s32 func_slot424(u32 count);
+    virtual s32 ignore_opcode_d8(u32 count);
 
-    virtual s32 func_slot428(u32 count);
+    virtual s32 ignore_opcode_d9(u32 count);
 
-    virtual s32 func_slot42C(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 start_movie_slot(u32 count);
 
-    virtual s32 func_slot430(u32 count);
+    /**
+     * @brief Store the result of the two-word resident-flag check as the script result.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 check_resident_flag(u32 count);
 
-    virtual s32 func_slot434(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 wait_for_rising_message(u32 count);
 
-    virtual s32 func_slot438(u32 count);
+    /**
+     * @brief Store the catalog price of the item type in the next script word as the script result.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 store_item_price(u32 count);
 
-    virtual s32 func_slot43C(u32 count);
+    virtual s32 store_zero_result(u32 count);
 
-    virtual s32 func_slot440(u32 count);
+    /**
+     * @brief Add the next script word (or variable 0 when bit 0 of a second word is set) to the stored Fol and store
+     *        the
+     * sum as the script result.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 add_fol(u32 count);
 
-    virtual s32 func_slot444(u32 count);
+    /**
+     * @brief Script command: equip or take off a character's item, or check which item is equipped.
+     *
+     * The operands are the character number (zero for everyone when checking), the equipment slot (negative for any
+     * slot
+     * when checking), the item type (negative to take the slot's item off) and optionally flags; flag bit 0 only
+     * checks.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 equip_item(u32 count);
 
-    virtual s32 func_slot448(u32 count);
+    /**
+     * @brief Add the character in the next script word (1 to 10) to the party and set its inventor state to three.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 add_character_to_party(u32 count);
 
-    virtual s32 func_slot44C(u32 count);
+    /**
+     * @brief Take the character in the next script word (1 to 10) out of the party and clear its inventor state.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 remove_character_from_party(u32 count);
 
-    virtual s32 func_slot450(u32 count);
+    /**
+     * @brief Move the character in the second script word into the party slot in the first, refreshing the character
+     *        state when they swapped.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 swap_party_character(u32 count);
 
-    virtual s32 func_slot454(u32 count);
+    /**
+     * @brief Once per script, store the party's character IDs in variables 32 to 39 and the settings byte unk21.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 save_party(u32 count);
 
-    virtual s32 func_slot458(u32 count);
+    /**
+     * @brief Undo save_party: move each saved character back into its party slot, re-equip the party characters
+     * without one, restore the settings byte unk21 and revive the party.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 restore_party(u32 count);
 
-    virtual s32 func_slot45C(u32 count);
+    /**
+     * @brief Recover or check the party with the next script word's bits and, when a second word follows, its amount.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 recover_party_command(u32 count);
 
-    virtual s32 func_slot460(u32 count);
+    /**
+     * @brief Add a signed amount to a settings grid cell and store the new value as the script result.
+     *
+     * The next word holds the column in its low byte and the row in the byte above; the word after it holds the amount
+     * as
+     * a float.
+     * @param count Number of command operand words.
+     * @return One, or zero when the settings are missing.
+     */
+    virtual s32 add_relationship_value(u32 count);
 
-    virtual s32 func_slot464(u32 count);
+    /**
+     * @brief Store whether the character in the next script word is in the party as the script result.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 is_character_in_party(u32 count);
 
-    virtual s32 func_slot468(u32 count);
+    virtual s32 store_one_result(u32 count);
 
-    virtual s32 func_slot46C(u32 count);
+    /**
+     * @brief Skip this command; the display script runs it.
+     * @param count Argument count (unused).
+     * @return Always 1.
+     */
+    virtual s32 open_tactics_menu(u32 count);
 
-    virtual s32 func_slot470(u32 count);
+    /**
+     * @brief Store the number of party characters with the first limit type as the script result.
+     * @param count Number of command operand words.
+     * @return Always 1.
+     */
+    virtual s32 store_party_size(u32 count);
 
     /**
      * @brief Give an attached message window a new character delay, unless it keeps its own.
@@ -852,10 +2011,10 @@ public:
     void fill_command_tables();
 
     /**
-     * @brief Script command: tint the map toward a colour over a duration, reusing the script's tint if it has one.
-     * @return 1.
+     * @brief Turn drawing of every message window and of the choice window on or off.
+     * @param value Nonzero to draw them.
      */
-    s32 tint_map();
+    void set_windows_drawn(u8 value);
 
     /**
      * @brief Destroy the script's attachments and its special attachment.
@@ -863,23 +2022,118 @@ public:
     void destroy_attachments();
 
     /**
-     * @brief Run the base message-window command unless message windows are blocked.
-     * @param count Number of command operand words.
-     * @return 1 while blocked, otherwise the base command's result.
+     * @brief Add the character to the first free party slot, restoring its stored inventor record when there is one or
+     * setting it up fresh otherwise, then refresh the character state if the first three slots changed.
+     * @param character_id Character to add.
      */
-    s32 run_message_window(u32 count);
+    void add_to_party(s32 character_id);
+
+    /**
+     * @brief Copy the low ten bits of the settings' sealed halfword into the first ten script variables.
+     * @return Always 1.
+     */
+    s32 load_sealed_variables();
+
+    /**
+     * @brief Store the first ten script variables as bits of the settings' sealed halfword and reseal the record, when
+     *        it
+     *        passes its checksum.
+     * @return Always 1.
+     */
+    s32 store_sealed_variables();
+
+    /**
+     * @brief Report whether a party member without a stat limit has an equipped item with factor 0xA1 or 0xA2.
+     * @return Always 1.
+     */
+    s32 has_factor_item_equipped();
+
+    /**
+     * @brief Change the difficulty for a script, keeping the original in script variable 18 until it's restored.
+     * @return Always 1.
+     */
+    s32 change_difficulty();
+
+    /**
+     * @brief Give each party slot the character in its variable, or clear it back to the party member, then refresh the
+     *        character state.
+     * @return Always 1.
+     */
+    s32 assign_party_slots();
+
+    /**
+     * @brief Add a FieldFountainEffect effect placed, rotated and set up from the script's float arguments.
+     * @return Always 1.
+     */
+    s32 add_rotated_effect();
+
+    /**
+     * @brief Restart the field's key-0 grid effect from the script's float arguments.
+     * @return Zero, with the wait at 0x14 set to 1, when the effect has no grid, otherwise 1.
+     */
+    s32 restart_grid_effect();
+
+    /**
+     * @brief Add four grid effects per count in the script's first argument, each starting 30 frames after the last.
+     * @return Always 1.
+     */
+    s32 add_grid_effects();
+
+    /**
+     * @brief Swap the party slot's record and equipment with the character's, searching the party first and then the
+     * stored inventors.
+     * @param slot Party slot to fill.
+     * @param character_id Character to move into the slot, 1 to 10.
+     * @return 1 when the records were swapped, 0 when the ID is out of range, already in the slot or not found.
+     */
+    s32 swap_party_slot(s32 slot, s32 character_id);
+
+    /**
+     * @brief Clear the status flags of every regular party character that has one, and give it at least 1 HP and 1 MP.
+     */
+    void revive_party();
+
+    /**
+     * @brief Take the character out of the party: reset its stored inventor copies, store it in the first free inventor
+     * slot, then, if no active character is left in the first three slots, move character 1 (or the first other active
+     * one) into slot 0 and refresh the character state.
+     * @param character_id Character to remove.
+     */
+    void remove_from_party(s32 character_id);
+
+    /**
+     * @brief Set, clear and read a game flag, or add or remove items of a type.
+     * @param first Flag number with bit 31 set, or item type.
+     * @param second Signed change.
+     * @return The flag's state, or the type's inventory count (-1 when an item can't be added).
+     */
+    s32 game_flag_command(u32 first, u32 second);
+
+    /**
+     * @brief Find a record in the script resource's sentinel-terminated table.
+     * @param key Record key to find, or -1 to return the first record.
+     * @return Matching record, or null when the table is absent or the key is missing.
+     */
+    FieldScriptRecord* find_resource_record(s32 key);
+
+    /**
+     * @brief Write a script variable word or packed runtime flag.
+     * @param key Storage kind in the top nibble and index in the low 12 bits, or 0xFFFF for the result.
+     * @param value Value to write; packed flags use its truth value.
+     */
+    void write_script_variable(s32 key, u32 value);
 
     void* script_data;
     const u32* current;
     void* fallback_resources;
     u32 resource_slot;
-    void* windows[16];
-    void* choice_window;
+    FieldScriptMessageWindow* windows[16];
+    FieldScriptChoiceWindow* choice_window;
     u32 previous_instruction_index;
     u8 unk59c;
     u8 halted : 1;
-    u8 unk59d_1 : 1;
-    u8 unk59d_2 : 1;
+    u8 locked_messages : 1;
+    u8 invention_info_open : 1;
     u8 use_fallback_resources : 1;
     u8 unk59d_4_7 : 4;
     u8 unk59e[2];

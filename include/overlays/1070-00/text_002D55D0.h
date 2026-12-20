@@ -5,6 +5,42 @@
 #include "overlays/lib/animation.h"
 #include "overlays/1067-00/curve_tracks.h"
 
+/** Partial receiver containing sequence state at offset 0x10. */
+typedef struct FieldSequenceState10
+{
+    u8 unk00[4];
+    void* keys;
+    u8 unk08[0x8];
+    LibTrackState state;
+} FieldSequenceState10;
+
+/** Partial receiver containing sequence state at offset 0x20. */
+typedef struct FieldSequenceState20
+{
+    u8 unk00[4];
+    void* keys;
+    u8 unk08[0x18];
+    LibTrackState state;
+} FieldSequenceState20;
+
+/** Partial receiver containing sequence state at offset 0x40. */
+typedef struct FieldSequenceState40
+{
+    u8 unk00[4];
+    void* keys;
+    u8 unk08[0x38];
+    LibTrackState state;
+} FieldSequenceState40;
+
+/** Partial receiver containing sequence state at offset 0x30. */
+typedef struct FieldSequenceState30
+{
+    u8 unk00[4];
+    void* keys;
+    u8 unk08[0x28];
+    LibTrackState state;
+} FieldSequenceState30;
+
 /** Common reset prefix containing two halfwords and two words at offset 0x10. */
 typedef struct FieldResetState10
 {

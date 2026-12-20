@@ -1,30 +1,25 @@
 #include "overlays/1067-00/button_wait.h"
+#include "overlays/1067-00/retained_field.h"
 #include "overlays/1067-00/named_actor.h"
 #include "overlays/1067-00/field_restore.h"
+#include "overlays/1067-00/input_state.h"
 #include "overlays/1067-00/menu_camera.h"
 #include "overlays/1067-00/script_object.h"
 #include "main/resident_data.h"
 #include "main/sound.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/field_runtime.h"
 
 /** Partial resident entry 4 with the field's busy and menu flags. */
-struct FieldResidentFlags4
+static inline FieldRuntimeValues* field_resident_flags()
 {
-    u8 unk00[7];
-    u8 unk07;
-    u8 unk08[0xA4];
-    u8 unkac;
-};
-
-static inline FieldResidentFlags4* field_resident_flags()
-{
-    return (FieldResidentFlags4*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    return (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 }
 
 static inline FieldDisplayScript* field_display()
 {
-    return reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
+    return g_field_context_ref->context->script;
 }
 
 /** @brief Delete the object through its virtual destructor. */
@@ -54,14 +49,14 @@ void FieldInventionInfoWait::on_notify(void* arg)
 {
     return_done = 1;
     ResidentContext* context = g_field_context_ref->context;
-    FieldMenuCamera* camera = reinterpret_cast<FieldMenuCamera*>(context->menu_camera);
+    FieldMenuCamera* camera = context->menu_camera;
     context->state_flags.menu_open = 1;
     FieldMenuOwner* menu = new (0) FieldMenuOwner(FIELD_MENU_MAIN, get_menu_flags(camera) | 0x800);
 
     if (menu)
     {
         camera->menu = menu;
-        field_set_menu_callback((FieldMenuCallbackView*)camera->menu, static_cast<FieldCallback*>(camera), 0);
+        camera->menu->set_result_callback(static_cast<FieldCallback*>(camera), 0);
         camera->fade_timer = 0;
         g_update_list->append_node(menu, -1);
     }
@@ -81,7 +76,7 @@ void FieldInventionInfoWait::update()
         }
         else
         {
-            reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader)->acquire_context_loader(source->resource_index, 2);
+            g_field_context_ref->context->loader->acquire_context_loader(saved_state->resource_index, 2);
             load_started = 1;
         }
     }
@@ -91,28 +86,28 @@ void FieldInventionInfoWait::update()
     switch (state)
     {
     case 0:
-        if (test_script_flag((ResidentContextScript*)script, 0x1A) && !script->effects.transition
-            && (((FieldInputWord*)g_field_context_ref->context->input)->held & g_field_context_ref->settings_record->walk_button))
+        if (test_script_flag(script, 0x1A) && !script->effects.transition
+            && (g_field_context_ref->context->input->pressed[0] & g_field_context_ref->settings_record->walk_button))
         {
             timer = 25.0f;
             state = 1;
             load_delay = 5.0f;
             load_started = 0;
             script->stop_voices(-1, 1);
-            script->unk59d_2 = 0;
+            script->invention_info_open = 0;
             script->destroy_attachments();
             start_screen_transition(script, 0, 0, 0x80000000, 0, 0, 0, 20.0f, 0.0f, 0.0f);
-            FieldScreenTransition* transition;
-            (transition = field_display()->effects.transition)->depth = D_001B6694;
-            transition->unkf0 = 10;
-            FieldResidentFlags4* entry = field_resident_flags();
-            entry->unk07 = (entry->unk07 & ~8) | 8;
-            s32 flags = entry->unk07;
+            FieldColorTransition* transition;
+            (transition = field_display()->effects.transition)->depth = g_screen_overlay_depth;
+            transition->draw_bucket_default = 10;
+            FieldRuntimeValues* entry = field_resident_flags();
+            entry->flags[3] = (entry->flags[3] & ~8) | 8;
+            s32 flags = entry->flags[3];
             flags &= ~4;
-            entry->unk07 = flags;
-            flags = entry->unkac;
+            entry->flags[3] = flags;
+            flags = entry->flags[0xA8];
             flags &= ~0x20;
-            entry->unkac = flags;
+            entry->flags[0xA8] = flags;
             resident_sound_play(g_sound, 2, 0, 0, 0x7F, 0x40, 0);
             g_field_context_ref->context->state_flags.exit_pending = 1;
         }
@@ -123,7 +118,7 @@ void FieldInventionInfoWait::update()
 
         if (timer <= 0.0f)
         {
-            FieldListLinks* head = (FieldListLinks*)g_field_context_ref->context->object_manager;
+            FieldListLinks* head = g_field_context_ref->context->object_manager->list_head();
             FieldObject* object;
             FieldListLinks* current = head->next;
 
@@ -161,9 +156,9 @@ void FieldInventionInfoWait::update()
         if (timer <= 0.0f)
         {
             g_field_context_ref->context->controllers->release_nodes();
-            switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), music_track, 0, 0x78);
+            switch_music_track(g_field_context_ref->context->sounds, music_track, 0, 0x78);
             resident_sound_stop_all(g_sound, 0);
-            FieldInventionInfoReturn* restore = new (0) FieldInventionInfoReturn(source->resource_index);
+            FieldInventionInfoReturn* restore = new (0) FieldInventionInfoReturn(saved_state->resource_index);
             restore->done_callback = this;
             g_update_list->append_node(restore, -1);
             g_field_context_ref->context->state_flags.exit_pending = 0;
@@ -194,11 +189,11 @@ void FieldInventionInfoWait::update()
 
 /**
  * @brief Set the kept field state to go back to, and mark the exit as requested by a button.
- * @param source Field state FieldInventionInfoEnter kept.
+ * @param saved_state Field state FieldInventionInfoEnter kept.
  */
-void FieldInventionInfoWait::set_source(FieldObject1573A0Source* source)
+void FieldInventionInfoWait::set_saved_state(FieldSavedState* saved_state)
 {
-    this->source = source;
+    this->saved_state = saved_state;
     g_field_context_ref->context->exit_requested_by_button = 1;
 }
 
@@ -209,9 +204,9 @@ FieldInventionInfoWait::FieldInventionInfoWait()
     load_delay = 5.0f;
     return_done = 0;
     load_started = 1;
-    FieldResidentFlags4* entry = field_resident_flags();
-    s32 flags = entry->unk07;
+    FieldRuntimeValues* entry = field_resident_flags();
+    s32 flags = entry->flags[3];
     flags &= ~4;
-    entry->unk07 = flags;
-    reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)->unk59d_2 = 1;
+    entry->flags[3] = flags;
+    g_field_context_ref->context->script->invention_info_open = 1;
 }

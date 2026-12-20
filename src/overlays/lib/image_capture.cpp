@@ -39,12 +39,12 @@
 #include "main/resource_queue.h"
 
 /** @brief Leave the element uninitialized. */
-inline LibClass173490Entry::LibClass173490Entry()
+inline LibVectorEntry::LibVectorEntry()
 {
 }
 
 /** @brief Delete the semaphore, then the thread. */
-LibClass173580::~LibClass173580()
+LibVramStoreThread::~LibVramStoreThread()
 {
 }
 
@@ -84,7 +84,7 @@ static inline void lib_dma_set_address(volatile u32* madr, const void* address)
  * over VIF1, the rectangle comes back through the VIF1 FIFO, whole blocks of eight quadwords by DMA and the rest
  * read by hand.
  */
-void LibClass173580::run()
+void LibVramStoreThread::run()
 {
     for (;;)
     {
@@ -328,9 +328,9 @@ void LibClass173580::run()
         capture->on_store_complete();
         resident_dma_queue_resume(g_vif1_dma_queue);
 
-        if (capture->unk65 == 1)
+        if (capture->build_pass == 1)
         {
-            g_packet_queue->func_004DC420(1);
+            g_packet_queue->set_enabled(1);
         }
     }
 }
@@ -370,20 +370,20 @@ void LibImageCapture::submit_dma(u32 channel)
  */
 void LibImageCapture::func_004332F0()
 {
-    g_packet_queue->func_004DC420(0);
+    g_packet_queue->set_enabled(0);
     resident_dma_queue_push(g_vif1_dma_queue, this);
 }
 
-/** @brief Queue the capture's DMA, or hand it to the packet queue when unk65 is set. */
+/** @brief Queue the capture's DMA, or hand it to the packet queue when it builds in the second pass. */
 void LibImageCapture::render()
 {
-    if (!unk65)
+    if (!build_pass)
     {
         resident_dma_queue_push(g_vif1_dma_queue, this);
     }
     else
     {
-        g_packet_queue->func_004DC4F0(6, 0, this, 0, 0);
+        g_packet_queue->enqueue(LIB_PACKET_CAPTURE, 0, this, 0, 0);
     }
 }
 
@@ -419,12 +419,12 @@ void LibImageCapture::build_packet(const void* matrix, void* context)
 {
     if (!pending)
     {
-        unk63 = 0;
+        packet_built = 0;
         return;
     }
 
     storing = current;
-    unk63 = 1;
+    packet_built = 1;
     pending = 0;
 }
 
@@ -440,7 +440,7 @@ LibImageCapture::LibImageCapture()
     default_draw_bucket = 9;
     current = 0;
     pending = 0;
-    unk65 = 0;
+    build_pass = 0;
     set_draw_flags(draw_flags | LIB_DRAW_FLAG_0400);
     FlushCache(0);
 }

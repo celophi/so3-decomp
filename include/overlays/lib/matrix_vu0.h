@@ -278,7 +278,7 @@ static inline void vu0_multiply_matrix(void* output, const void* left, const voi
  * @param output Destination matrix, which may alias either input.
  * @param left Left factor.
  * @param right Right factor.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibClass1788B0::func_004C8860 in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibShadowModelCopy::build_light_shadow in Lib.
  */
 static inline void vu0_multiply_matrix_output_first(void* output, const void* left, const void* right)
 {
@@ -359,7 +359,7 @@ static inline void vu0_multiply_matrix_vf5_vf8(void* matrix)
  * @brief Divide a vector by its w with Q (vdiv, vwaitq, vmulq) in vf20.
  * @param vector 16-byte aligned vector.
  * @param result 16-byte aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0042C5C0 in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); build_light_shadow in Lib.
  */
 static inline void vu0_divide_by_w(const void* vector, void* result)
 {

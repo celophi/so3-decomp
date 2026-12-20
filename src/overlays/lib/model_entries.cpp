@@ -42,9 +42,6 @@ typedef struct LibIndexedResourceState
     s32 selected;
 } LibIndexedResourceState;
 
-s32 func_00467800(ItemCreationClass175110* object, s32 resource, void* source, const LibImageFormat* format, u32 first, u8 second, float x,
-                             float y);
-
 extern ResidentDmaQueue* D_001B6604;
 
 #pragma inline_depth(7)
@@ -125,8 +122,8 @@ u8* lib_upload_image_blocks(LibResourceHeader* source, s32 start, s32 count)
 
     *cursor = DMA_TAG_ID_END;
     FlushCache(0);
-    g_packet_queue->func_004DC4F0(3, 0, packet, 0, 0);
-    func_004DBEE0(g_packet_queue, 0);
+    g_packet_queue->enqueue(LIB_PACKET_SEND_CHAIN, 0, packet, 0, 0);
+    lib_packet_queue_sync(g_packet_queue, 0);
     free_guess(packet);
     FlushCache(0);
     return data;
@@ -136,7 +133,7 @@ u8* lib_upload_image_blocks(LibResourceHeader* source, s32 start, s32 count)
  * @brief Return the entry's type code.
  * @return 35.
  */
-s32 LibClass174C20::func_slot14()
+s32 LibWaterGrid::func_slot14()
 {
     return 35;
 }
@@ -183,30 +180,30 @@ static inline float lib_grid_bilinear(const float* cells, s32 cell, s32 stride, 
 }
 
 /**
- * @brief Sample the grid at a position: both depth arrays and the cell values, each interpolated bilinearly over
- *        the four cells around it.
- * @param entry Grid entry.
+ * @brief Sample the water at a position: its height, velocity and normal, each interpolated bilinearly over the four
+ *        cells around it.
+ * @param entry Water grid.
  * @param position Position to sample.
- * @param depth Receives the second array's value, or zero off the grid.
- * @param value Receives the interpolated cell value; unchanged off the grid.
- * @return The first array's value, or zero off the grid.
+ * @param velocity Receives the velocity, or zero off the grid.
+ * @param normal Receives the normal; unchanged off the grid.
+ * @return The height, or zero off the grid.
  */
-float func_00451E30(LibClass174C20* entry, const LibVector4* position, float* depth, FieldVec4B* value)
+float lib_water_grid_sample(LibWaterGrid* entry, const LibVector4* position, float* velocity, FieldVec4B* normal)
 {
     s32 stride = entry->header->columns + 2;
     s32 cell;
     float x;
     float y;
 
-    if (!entry->func_00452390(position, &cell, &x, &y))
+    if (!entry->find_cell(position, &cell, &x, &y))
     {
-        *depth = 0.0f;
+        *velocity = 0.0f;
         return 0.0f;
     }
 
-    float result = lib_grid_bilinear(entry->unk40, cell, stride, x, y);
-    *depth = lib_grid_bilinear(entry->unk44, cell, stride, x, y);
-    FieldVec4B* values = reinterpret_cast<FieldVec4B*>(entry->unk4c);
+    float result = lib_grid_bilinear(entry->heights, cell, stride, x, y);
+    *velocity = lib_grid_bilinear(entry->velocities, cell, stride, x, y);
+    FieldVec4B* values = reinterpret_cast<FieldVec4B*>(entry->normals);
     // TODO: The reference, the second 1 - x and the late corner_x copy only give the original's float register order;
     // I haven't found a plainer source for them.
     const float& inverse_x = 1.0f - x;
@@ -215,26 +212,26 @@ float func_00451E30(LibClass174C20* entry, const LibVector4* position, float* de
     sum += lib_grid_scaled(lib_grid_scaled(values[cell + stride], 1.0f - x), y);
     const float corner_x = lib_grid_copy(x);
     sum += lib_grid_scaled(lib_grid_scaled(values[cell + stride + 1], corner_x), y);
-    value->set(sum);
+    normal->set(sum);
     return result;
 }
 
 /**
- * @brief Add an amount at a position, spread bilinearly over the four cells around it.
- * @param entry Grid entry.
- * @param position Position to add at.
+ * @brief Push the water at a position: add an amount to the velocities, spread bilinearly over the four cells around it.
+ * @param entry Water grid.
+ * @param position Position to push at.
  * @param amount Amount to add.
  */
-void func_00452270(LibClass174C20* entry, const LibVector4* position, float amount)
+void lib_water_grid_disturb(LibWaterGrid* entry, const LibVector4* position, float amount)
 {
     s32 stride = entry->header->columns + 2;
     s32 cell;
     float x;
     float y;
 
-    if (entry->func_00452390(position, &cell, &x, &y))
+    if (entry->find_cell(position, &cell, &x, &y))
     {
-        float* cells = entry->unk44;
+        float* cells = entry->velocities;
 
         cells[cell] += amount * ((1.0f - x) * (1.0f - y));
         cells[cell + 1] += amount * (x * (1.0f - y));
@@ -251,7 +248,7 @@ void func_00452270(LibClass174C20* entry, const LibVector4* position, float amou
  * @param y Receives the position down the cell, from 0 to 1.
  * @return One when the position is over the grid, otherwise zero.
  */
-s32 LibClass174C20::func_00452390(const LibVector4* position, s32* cell, float* x, float* y)
+s32 LibWaterGrid::find_cell(const LibVector4* position, s32* cell, float* x, float* y)
 {
     LibVector4 local;
 
@@ -300,19 +297,19 @@ s32 LibClass174C20::func_00452390(const LibVector4* position, s32* cell, float* 
 }
 
 /**
- * @brief Fill the output's vertices for a bit: each vertex's cell index picks its depth (stored in y) and its
+ * @brief Fill the output's vertices for a bit: each vertex's cell index picks its height (stored in y) and its
  *        16-byte value.
  * @param output Output to fill.
  * @param index Bit index, which picks the record of cell indices.
  */
-void LibClass174C20::func_slot10(LibEntryOutput* output, s32 index)
+void LibWaterGrid::func_slot10(LibEntryOutput* output, s32 index)
 {
     LibVector4* vectors = output->vectors;
-    LibClass173490Entry* values = output->values;
+    LibVectorEntry* values = output->values;
     u16* cells = static_cast<u16*>(output->records[index]);
     s32 count = output->count;
-    float* depths = unk40;
-    LibClass173490Entry* entries = unk4c;
+    float* depths = heights;
+    LibVectorEntry* entries = normals;
 
     for (s32 i = 0; i < count; i++)
     {
@@ -332,14 +329,14 @@ void LibClass174C20::func_slot10(LibEntryOutput* output, s32 index)
  * @param root Model transform the grid belongs to.
  * @return One.
  */
-s32 LibClass174C20::func_slot1C(LibTransform* root)
+s32 LibWaterGrid::func_slot1C(LibTransform* root)
 {
     this->root = root;
     s32 depth = header->rows + 2;
     s32 width = header->columns + 2;
-    float* height = unk40;
-    float* velocity = unk44;
-    LibClass173490Entry* normals = unk4c;
+    float* height = heights;
+    float* velocity = velocities;
+    LibVectorEntry* normals = this->normals;
 
     if (header->random_drops)
     {
@@ -348,7 +345,7 @@ s32 LibClass174C20::func_slot1C(LibTransform* root)
         velocity[x + y * width] += header->drop_strength;
     }
 
-    float* mask = reinterpret_cast<float*>(unk48);
+    float* mask = reinterpret_cast<float*>(this->mask);
     float step = header->speed * g_frame_seconds;
 
     if (header->unmasked)
@@ -414,7 +411,7 @@ s32 LibClass174C20::func_slot1C(LibTransform* root)
     {
         s32 cell = y * width + 1;
         const LibVector4* first = &slope;
-        LibClass173490Entry* normal;
+        LibVectorEntry* normal;
         slope.x = height[cell + 1] - height[cell - 1];
         slope.z = height[cell + width] - height[cell - width];
         vu0_start_microprogram_9b0_vf1(first);
@@ -432,7 +429,7 @@ s32 LibClass174C20::func_slot1C(LibTransform* root)
         vu0_wait_store_vf3(normal);
     }
 
-    cursor = reinterpret_cast<u8*>(unk34);
+    cursor = reinterpret_cast<u8*>(records);
     return 1;
 }
 
@@ -442,7 +439,7 @@ s32 LibClass174C20::func_slot1C(LibTransform* root)
  * @param size Size in halfwords; receives the size in bytes.
  * @return Record.
  */
-u8* LibClass174C20::read_record(u32 index, u32* size)
+u8* LibWaterGrid::read_record(u32 index, u32* size)
 {
     *size = (*size * 2 + 15) & ~15;
     u8* record = cursor;
@@ -451,14 +448,14 @@ u8* LibClass174C20::read_record(u32 index, u32* size)
 }
 
 /** @brief Zero both cell arrays over the grid, including its border. */
-void LibClass174C20::clear_cells()
+void LibWaterGrid::clear_cells()
 {
     s32 rows;
     s32 columns;
     float* first;
     float* second;
 
-    first = unk40;
+    first = heights;
 
     if (first == 0)
     {
@@ -467,7 +464,7 @@ void LibClass174C20::clear_cells()
 
     rows = header->rows + 2;
     columns = header->columns + 2;
-    second = unk44;
+    second = velocities;
 
     for (s32 row = 0; row < rows; row++)
     {
@@ -483,52 +480,52 @@ void LibClass174C20::clear_cells()
  * @brief Use borrowed data, allocate the cell arrays for its grid and clear them.
  * @param value Borrowed data.
  */
-void LibClass174C20::set_borrowed_data(void* value)
+void LibWaterGrid::set_borrowed_data(void* value)
 {
     data = value;
     data_is_borrowed = 1;
-    header = reinterpret_cast<LibClass174C20Header*>(static_cast<u8*>(value) + 0x10);
+    header = reinterpret_cast<LibWaterGridHeader*>(static_cast<u8*>(value) + 0x10);
     s32 count = (header->columns + 2) * (header->rows + 2) + 1;
-    unk48 = reinterpret_cast<u32*>(header + 1);
-    unk34 = unk48 + ((count + 2) & ~3);
-    unk44 = new (0) float[count];
-    unk40 = new (0) float[count];
-    unk4c = new (0) LibClass173490Entry[count];
+    mask = reinterpret_cast<u32*>(header + 1);
+    records = mask + ((count + 2) & ~3);
+    velocities = new (0) float[count];
+    heights = new (0) float[count];
+    normals = new (0) LibVectorEntry[count];
 
-    if (unk40 == 0 || unk44 == 0 || unk4c == 0)
+    if (heights == 0 || velocities == 0 || normals == 0)
     {
-        delete[] unk40;
-        delete[] unk44;
-        delete[] unk4c;
-        unk40 = 0;
-        unk44 = 0;
+        delete[] heights;
+        delete[] velocities;
+        delete[] normals;
+        heights = 0;
+        velocities = 0;
     }
 
     clear_cells();
 }
 
 /** @brief Free the cell arrays. */
-LibClass174C20::~LibClass174C20()
+LibWaterGrid::~LibWaterGrid()
 {
-    delete[] unk40;
-    delete[] unk44;
-    delete[] unk4c;
+    delete[] heights;
+    delete[] velocities;
+    delete[] normals;
 }
 
 /** @brief Start with no arrays. */
-LibClass174C20::LibClass174C20()
+LibWaterGrid::LibWaterGrid()
 {
     unk19 = 1;
-    unk0f = 7;
-    unk40 = 0;
-    unk44 = 0;
-    unk4c = 0;
+    kind = 7;
+    heights = 0;
+    velocities = 0;
+    normals = 0;
     root = 0;
 }
 
 // TODO: The resource widget's destructor inlines its base's, which other modules keep out of line, so the base
 // destructor is only inline in this unit.
-inline ItemCreationClass175110::~ItemCreationClass175110()
+inline LibImageWidget::~LibImageWidget()
 {
 }
 
@@ -537,18 +534,18 @@ ItemCreationClass174C40::~ItemCreationClass174C40()
 }
 
 /** @brief Pick up a changed resource index, then refresh the drawing state like the base widget. */
-void ItemCreationClass174C40::func_00413D20()
+void ItemCreationClass174C40::update_widget()
 {
     if (unkd0 != unkcc)
     {
         unkcc = unkd0;
-        unkc0 = g_field_runtime->func_00464EF0(unkcc) + 0x22;
-        unkc4 = 0;
-        unkc9 = 1;
+        display_chunk = g_field_runtime->func_00464EF0(unkcc) + 0x22;
+        start_frame = 0;
+        reload_pending = 1;
         needs_redraw = 1;
     }
 
-    ItemCreationClass175110::func_00413D20();
+    LibImageWidget::update_widget();
 }
 
 /**
@@ -564,7 +561,7 @@ s32 lib_indexed_resource_init(ItemCreationClass174C40* object, float x, float y,
     LibIndexedResourceState* state = (LibIndexedResourceState*)object;
     state->selected = index;
     state->current = index;
-    return func_00467800(object, g_field_runtime->func_00464EF0(state->current) + 0x22, 0, 0, 0, 0, x, y);
+    return lib_image_widget_init(object, g_field_runtime->func_00464EF0(state->current) + 0x22, 0, 0, 0, 0, x, y);
 }
 
 /**
@@ -588,7 +585,7 @@ s32 func_00453150(LibImageAnimation* animation, u64** cursor, LibImageFormat* ou
 
     if (header->unk02)
     {
-        u32 address = g_texture_cache->func_004A6EA0(header, 0x3F, 1);
+        u32 address = g_texture_cache->acquire_clut(header, 0x3F, 1);
 
         if (!address)
         {
@@ -681,21 +678,21 @@ s32 func_00453150(LibImageAnimation* animation, u64** cursor, LibImageFormat* ou
 
     if (output)
     {
-        output->unk00 = texture_base;
-        output->unk02 = palette_base;
-        output->unk04 = buffer_width;
-        output->unk05 = format;
-        output->unk06 = width_log2;
-        output->unk07 = height_log2;
+        output->texture_base = texture_base;
+        output->clut_base = palette_base;
+        output->buffer_width = buffer_width;
+        output->pixel_format = format;
+        output->width_log2 = width_log2;
+        output->height_log2 = height_log2;
     }
     else
     {
-        animation->format.unk00 = texture_base;
-        animation->format.unk02 = palette_base;
-        animation->format.unk04 = buffer_width;
-        animation->format.unk05 = format;
-        animation->format.unk06 = width_log2;
-        animation->format.unk07 = height_log2;
+        animation->format.texture_base = texture_base;
+        animation->format.clut_base = palette_base;
+        animation->format.buffer_width = buffer_width;
+        animation->format.pixel_format = format;
+        animation->format.width_log2 = width_log2;
+        animation->format.height_log2 = height_log2;
     }
 
     return 1;
@@ -751,11 +748,11 @@ void func_004535B0(LibImageAnimation* animation, u64** cursor, const LibVector4*
     LibImageFrame* frame = &animation->frame[animation->index];
     packet[0] = GIF_TAG_NREG(12) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
     packet[1] = 0x0000525252521077ULL;
-    packet[2] = 0x8000000001300000ULL | (u64)animation->format.unk02 << 37;
-    packet[3] = ((u64)animation->format.unk00 | (u64)animation->format.unk04 << 14 | (u64)animation->format.unk05 << 20 |
-                 (u64)animation->format.unk06 << 26 | (u64)animation->format.unk07 << 30 | 4ULL << 32 |
-                 (u64)animation->format.unk02 << 37) |
-                (u64)(s32)(animation->unk5e < 0 ? frame->csa : animation->unk5e) << 56;
+    packet[2] = 0x8000000001300000ULL | (u64)animation->format.clut_base << 37;
+    packet[3] = ((u64)animation->format.texture_base | (u64)animation->format.buffer_width << 14 | (u64)animation->format.pixel_format << 20 |
+                 (u64)animation->format.width_log2 << 26 | (u64)animation->format.height_log2 << 30 | 4ULL << 32 |
+                 (u64)animation->format.clut_base << 37) |
+                (u64)(s32)(animation->clut_offset < 0 ? frame->csa : animation->clut_offset) << 56;
     packet[4] = 0x254;
     s32 red;
     s32 green;
@@ -763,38 +760,38 @@ void func_004535B0(LibImageAnimation* animation, u64** cursor, const LibVector4*
 
     if (tint == 0)
     {
-        red = animation->unk44;
-        green = animation->unk48;
-        blue = animation->unk4c;
+        red = animation->red;
+        green = animation->green;
+        blue = animation->blue;
     }
     else
     {
-        red = (tint->x * animation->unk44) / 128.0f;
-        green = (tint->y * animation->unk48) / 128.0f;
-        blue = (tint->z * animation->unk4c) / 128.0f;
+        red = (tint->x * animation->red) / 128.0f;
+        green = (tint->y * animation->green) / 128.0f;
+        blue = (tint->z * animation->blue) / 128.0f;
     }
 
-    packet[5] = (((u64)blue << 16 | ((u64)red | (u64)green << 8)) | (u64)(s32)((scale * animation->unk50) / 128.0f) << 24) |
+    packet[5] = (((u64)blue << 16 | ((u64)red | (u64)green << 8)) | (u64)(s32)((scale * animation->alpha) / 128.0f) << 24) |
                 (u64)0x3F800000 << 32;
     float xs[4];
     float ys[4];
-    xs[0] = -animation->unk20;
-    ys[0] = -animation->unk24;
+    xs[0] = -animation->pivot_x;
+    ys[0] = -animation->pivot_y;
     xs[3] = xs[0] + frame->width;
     ys[3] = ys[0] + frame->height;
 
-    if (animation->unk30 != 1.0f)
+    if (animation->scale_x != 1.0f)
     {
-        float pivot = animation->unk28 * (1.0f - animation->unk30);
-        xs[0] = pivot + xs[0] * animation->unk30;
-        xs[3] = pivot + xs[3] * animation->unk30;
+        float pivot = animation->scale_centre_x * (1.0f - animation->scale_x);
+        xs[0] = pivot + xs[0] * animation->scale_x;
+        xs[3] = pivot + xs[3] * animation->scale_x;
     }
 
-    if (animation->unk34 != 1.0f)
+    if (animation->scale_y != 1.0f)
     {
-        float pivot = animation->unk2c * (1.0f - animation->unk34);
-        ys[0] = pivot + ys[0] * animation->unk34;
-        ys[3] = pivot + ys[3] * animation->unk34;
+        float pivot = animation->scale_centre_y * (1.0f - animation->scale_y);
+        ys[0] = pivot + ys[0] * animation->scale_y;
+        ys[3] = pivot + ys[3] * animation->scale_y;
     }
 
     xs[1] = xs[3];
@@ -802,13 +799,13 @@ void func_004535B0(LibImageAnimation* animation, u64** cursor, const LibVector4*
     xs[2] = xs[0];
     ys[2] = ys[3];
 
-    if (animation->unk40 != 0.0f)
+    if (animation->rotation != 0.0f)
     {
-        float radians = (3.1415927f * animation->unk40) / 180.0f;
+        float radians = (3.1415927f * animation->rotation) / 180.0f;
         float sine = lib_sine_degree9(radians);
         float cosine = lib_cosine_degree9(radians);
-        float centre_x = animation->unk38;
-        float centre_y = animation->unk3c;
+        float centre_x = animation->rotation_centre_x;
+        float centre_y = animation->rotation_centre_y;
 
         for (s32 i = 0; i < 4; i++)
         {
@@ -828,8 +825,8 @@ void func_004535B0(LibImageAnimation* animation, u64** cursor, const LibVector4*
     float offset_y;
     FieldRuntime* runtime = g_field_runtime;
     scale_x = runtime->screen_scale_x;
-    x = origin->x + animation->unk18;
-    y = origin->y + animation->unk1c;
+    x = origin->x + animation->position_x;
+    y = origin->y + animation->position_y;
     scale_y = runtime->screen_scale_y;
     offset_x = runtime->screen_offset_x;
     offset_y = runtime->screen_offset_y;
@@ -931,12 +928,12 @@ void LibImageAnimation::set_resource(void* resource, const LibImageFormat* forma
 
     if (format)
     {
-        this->format.unk00 = format->unk00;
-        this->format.unk02 = format->unk02;
-        this->format.unk04 = format->unk04;
-        this->format.unk05 = format->unk05;
-        this->format.unk06 = format->unk06;
-        this->format.unk07 = format->unk07;
+        this->format.texture_base = format->texture_base;
+        this->format.clut_base = format->clut_base;
+        this->format.buffer_width = format->buffer_width;
+        this->format.pixel_format = format->pixel_format;
+        this->format.width_log2 = format->width_log2;
+        this->format.height_log2 = format->height_log2;
     }
 }
 
@@ -950,19 +947,19 @@ void LibImageAnimation::set_display_chunk(s32 id)
 
     if (id < 34)
     {
-        format.unk00 = 0;
-        format.unk02 = 0x3FFC;
+        format.texture_base = 0;
+        format.clut_base = 0x3FFC;
     }
     else
     {
-        format.unk00 = 0x400;
-        format.unk02 = 0x3FF8;
+        format.texture_base = 0x400;
+        format.clut_base = 0x3FF8;
     }
 
-    format.unk04 = 4;
-    format.unk05 = 0x2C;
-    format.unk06 = 8;
-    format.unk07 = 8;
+    format.buffer_width = 4;
+    format.pixel_format = 0x2C;
+    format.width_log2 = 8;
+    format.height_log2 = 8;
 }
 
 /**
@@ -973,16 +970,16 @@ void LibImageAnimation::lib_draw_state_init()
     resource = 0;
     unk00 = 0;
     frame = 0;
-    unk18 = unk1c = 0.0f;
-    unk20 = unk24 = 0.0f;
-    unk28 = unk2c = 0.0f;
-    unk30 = unk34 = 1.0f;
-    unk38 = unk3c = 0.0f;
-    unk40 = 0.0f;
-    unk44 = unk48 = unk4c = unk50 = 128.0f;
-    unk5e = -1;
+    position_x = position_y = 0.0f;
+    pivot_x = pivot_y = 0.0f;
+    scale_centre_x = scale_centre_y = 0.0f;
+    scale_x = scale_y = 1.0f;
+    rotation_centre_x = rotation_centre_y = 0.0f;
+    rotation = 0.0f;
+    red = green = blue = alpha = 128.0f;
+    clut_offset = -1;
     unk5f = 0;
-    unk60 = 0;
+    in_front = 0;
 }
 
 LibClass174C70::~LibClass174C70()
@@ -1022,14 +1019,14 @@ union LibEnvMapResult
 void LibClass174C70::func_slot10(LibEntryOutput* output, s32 index)
 {
     LibEnvMapRecord* record;
-    LibClass173490Entry* values;
+    LibVectorEntry* values;
     LibVector4* vectors;
     u8* pairs;
     u32 vertex;
     u32 group;
     u32* uv;
     LibVector4* vector;
-    LibClass173490Entry* normal;
+    LibVectorEntry* normal;
     u32* uvs;
     s32 count;
     float wrap;
@@ -1201,7 +1198,7 @@ s32 LibClass174C70::func_slot1C(LibTransform* root)
 
     if (table->unk0c != 0)
     {
-        rotation = func_004CF7C0(rotation, D_0050CA50);
+        rotation = lib_multiply_matrices(rotation, D_0050CA50);
     }
 
     rotation = func_004CECD0(rotation);
@@ -1210,7 +1207,7 @@ s32 LibClass174C70::func_slot1C(LibTransform* root)
     camera_position.y = camera->transform.m[1][3];
     camera_position.z = camera->transform.m[2][3];
     camera_position.w = 1.0f;
-    camera_position = func_004CF6C0(inverse, reinterpret_cast<const FieldVec4A&>(camera_position));
+    camera_position = lib_multiply_matrix_vector(inverse, reinterpret_cast<const FieldVec4A&>(camera_position));
     return 1;
 }
 
@@ -1236,7 +1233,7 @@ extern LibMatrix44Value D_0050CA50;
 LibClass174C70::LibClass174C70()
 {
     unk19 = 0;
-    unk0f = 3;
+    kind = 3;
     D_0050CA50.set_identity();
     D_0050CA50.m[1][1] = 0.0f;
     D_0050CA50.m[2][2] = 0.0f;
@@ -1274,14 +1271,14 @@ s32 LibClass174CB0::func_slot14()
 void LibClass174CB0::func_slot10(LibEntryOutput* output, s32 index)
 {
     LibEnvMapRecord* record;
-    LibClass173490Entry* values;
+    LibVectorEntry* values;
     LibVector4* vectors;
     u8* pairs;
     u32 vertex;
     u32 group;
     u32* uv;
     LibVector4* vector;
-    LibClass173490Entry* normal;
+    LibVectorEntry* normal;
     u32* uvs;
     s32 count;
     float wrap;
@@ -1454,7 +1451,7 @@ s32 LibClass174CB0::func_slot1C(LibTransform* root)
 
     if (table->unk0c != 0)
     {
-        rotation = func_004CF7C0(rotation, D_0050CA90);
+        rotation = lib_multiply_matrices(rotation, D_0050CA90);
     }
 
     rotation = func_004CECD0(rotation);
@@ -1463,7 +1460,7 @@ s32 LibClass174CB0::func_slot1C(LibTransform* root)
     camera_position.y = camera->transform.m[1][3];
     camera_position.z = camera->transform.m[2][3];
     camera_position.w = 1.0f;
-    camera_position = func_004CF6C0(inverse, reinterpret_cast<const FieldVec4A&>(camera_position));
+    camera_position = lib_multiply_matrix_vector(inverse, reinterpret_cast<const FieldVec4A&>(camera_position));
     return 1;
 }
 
@@ -1486,7 +1483,7 @@ void LibClass174CB0::set_borrowed_data(void* value)
 LibClass174CB0::LibClass174CB0()
 {
     unk19 = 0;
-    unk0f = 4;
+    kind = 4;
     D_0050CA90.set_identity();
     D_0050CA90.m[1][1] = 0.0f;
     D_0050CA90.m[2][2] = 0.0f;
@@ -2269,8 +2266,8 @@ s32 LibClass174D10::func_slot1C(LibTransform* root)
         reflection.x = scale * normal.x - view.x;
         reflection.y = scale * normal.y - view.y;
         reflection.z = scale * normal.z - view.z;
-        float u = 0.5f - 0.1591554433f * func_00142148(ee_abs(reflection.z), reflection.x);
-        float v = 0.5f - 0.1591554433f * func_00142148(reflection.y, reflection.z);
+        float u = 0.5f - 0.1591554433f * atan2f(ee_abs(reflection.z), reflection.x);
+        float v = 0.5f - 0.1591554433f * atan2f(reflection.y, reflection.z);
         offset_u = u * table->scale;
 
         while (offset_u >= 2.0f)
@@ -2331,7 +2328,7 @@ void LibClass174D10::set_borrowed_data(void* value)
 LibClass174D10::LibClass174D10()
 {
     unk19 = 0;
-    unk0f = 5;
+    kind = 5;
     blend_mode = 0;
 }
 
@@ -2350,7 +2347,7 @@ s32 LibClass174D30::func_slot14()
     return 6;
 }
 
-LibClass174D50::~LibClass174D50()
+LibColorEntry::~LibColorEntry()
 {
 }
 
@@ -2358,7 +2355,7 @@ LibClass174D50::~LibClass174D50()
  * @brief Return the entry's type code.
  * @return 36.
  */
-s32 LibClass174D50::func_slot14()
+s32 LibColorEntry::func_slot14()
 {
     return 36;
 }
@@ -2378,7 +2375,7 @@ struct LibColorRecord
  * @param output Output whose colors change.
  * @param index Bit index, which picks the record of color indices.
  */
-void LibClass174D50::func_slot10(LibEntryOutput* output, s32 index)
+void LibColorEntry::func_slot10(LibEntryOutput* output, s32 index)
 {
     u32* colors;
     LibColorRecord* record;
@@ -2428,7 +2425,7 @@ void LibClass174D50::func_slot10(LibEntryOutput* output, s32 index)
  * @param size Receives the record's size.
  * @return Record, or null.
  */
-u8* LibClass174D50::read_record(u32 index, u32* size)
+u8* LibColorEntry::read_record(u32 index, u32* size)
 {
     return lib_entry_read_record(this, cursor, index, size);
 }
@@ -2438,7 +2435,7 @@ u8* LibClass174D50::read_record(u32 index, u32* size)
  * @param root Model transform; unused.
  * @return Zero on the step the countdown ends, otherwise one.
  */
-s32 LibClass174D50::func_slot1C(LibTransform* root)
+s32 LibColorEntry::func_slot1C(LibTransform* root)
 {
     if (table->bit_count == table->unk02)
     {
@@ -2470,7 +2467,7 @@ s32 LibClass174D50::func_slot1C(LibTransform* root)
  *        owning list.
  * @param value Resource data.
  */
-void LibClass174D50::set_borrowed_data(void* value)
+void LibColorEntry::set_borrowed_data(void* value)
 {
     data = value;
     data_is_borrowed = 1;
@@ -2499,10 +2496,10 @@ void LibClass174D50::set_borrowed_data(void* value)
 }
 
 /** @brief Start as an entry of kind 6 with a white colour. */
-LibClass174D50::LibClass174D50()
+LibColorEntry::LibColorEntry()
 {
     unk19 = 0;
-    unk0f = 6;
+    kind = 6;
     color = FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f);
     blend_mode = 0;
 }

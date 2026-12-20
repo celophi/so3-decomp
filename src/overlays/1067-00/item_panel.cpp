@@ -15,6 +15,8 @@
 #include "overlays/1067-00/field_random.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/lib/render_buffer.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/script_object.h"
 
 /** Dropped item that hops, spins and fades out, with vtable D_15B090 in main data. */
 class FieldItemDrop : public FieldObject
@@ -123,14 +125,6 @@ void FieldItemDrop::update()
     FieldObject::update();
 }
 
-/** Partial renderable entry with its kind and flags. */
-struct FieldRenderableEntry
-{
-    u8 unk00[0x6A];
-    u16 flags;
-    u16 kind;
-};
-
 FieldItemDrop::FieldItemDrop()
 {
     type_flags |= FIELD_TYPE_ITEM_DROP;
@@ -144,12 +138,12 @@ FieldItemDrop::FieldItemDrop()
     resource_key = 0xF900;
     load_resource(0xF900);
 
-    for (FieldRenderableEntry* entry = static_cast<FieldRenderableEntry*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0)); entry != 0;
-         entry = static_cast<FieldRenderableEntry*>(lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), entry)))
+    for (LibModel* entry = static_cast<LibModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0)); entry != 0;
+         entry = static_cast<LibModel*>(lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), entry)))
     {
-        if (entry->kind == 0x100)
+        if (entry->type_id == 0x100)
         {
-            entry->flags |= 0x1000;
+            entry->draw_flags |= LIB_DRAW_BUCKET_7;
         }
     }
 }
@@ -164,25 +158,13 @@ enum FieldDropChainFlag
     DROP_CHAIN_ACTIVE = 0x1
 };
 
-/** Partial resident state entry 4: the drop chain's timer, count and recently visited maps. */
-struct FieldResidentEntry4
-{
-    u8 unk00[0xD];
-    u8 flags;
-    u8 unk0e[0x1B6];
-    s32 drop_count;
-    float chain_timer;
-    u8 unk1cc[8];
-    s16 recent_maps[6];
-};
-
 /**
  * @brief Return resident state entry 4.
  * @return Entry 4.
  */
-static inline FieldResidentEntry4* resident_entry4()
+static inline FieldRuntimeValues* resident_entry4()
 {
-    return reinterpret_cast<FieldResidentEntry4*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    return reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
 }
 
 /**
@@ -255,14 +237,14 @@ static inline void release_retained(FieldItemPanel* object)
  */
 static inline void reset_entry_timer(FieldItemPanel* object)
 {
-    FieldResidentEntry4* entry = resident_entry4();
-    entry->chain_timer = 0.0f;
-    entry->drop_count = 0;
-    s32 flags = entry->flags;
+    FieldRuntimeValues* entry = resident_entry4();
+    entry->fixed.chain_timer = 0.0f;
+    entry->fixed.drop_count = 0;
+    s32 flags = entry->flags[9];
     flags &= ~DROP_CHAIN_ACTIVE;
-    entry->flags = flags;
+    entry->flags[9] = flags;
     object->slide_x = PANEL_HIDDEN_X;
-    memset_guess(entry->recent_maps, 0, sizeof(entry->recent_maps));
+    memset_guess(entry->fixed.recent_maps, 0, sizeof(entry->fixed.recent_maps));
 }
 
 void FieldItemPanel::release_lib_container()
@@ -350,7 +332,7 @@ void FieldItemPanel::on_map_load(s32 flag)
 {
     if (flag != 0 && !unk55_0)
     {
-        resident_entry4()->chain_timer = 0.0f;
+        resident_entry4()->fixed.chain_timer = 0.0f;
     }
 
     unk55_0 = flag;
@@ -374,17 +356,17 @@ s32 FieldItemPanel::spawn_item_drop(const FieldVec4A* position)
     }
 
     child->set_position(position);
-    static_cast<LibUpdateList*>(g_field_context_ref->context->object_manager)->append_node(child, LibUpdateList::DEFAULT_NODE_KIND);
-    FieldResidentEntry4* entry = resident_entry4();
-    entry->flags = (entry->flags & ~DROP_CHAIN_ACTIVE) | DROP_CHAIN_ACTIVE;
-    entry->drop_count++;
-    entry->chain_timer = CHAIN_TICKS;
+    g_field_context_ref->context->object_manager->append_node(child, LibUpdateList::DEFAULT_NODE_KIND);
+    FieldRuntimeValues* entry = resident_entry4();
+    entry->flags[9] = (entry->flags[9] & ~DROP_CHAIN_ACTIVE) | DROP_CHAIN_ACTIVE;
+    entry->fixed.drop_count++;
+    entry->fixed.chain_timer = CHAIN_TICKS;
     return 1;
 }
 
 void FieldItemPanel::step_timer()
 {
-    float* timer = &resident_entry4()->chain_timer;
+    float* timer = &resident_entry4()->fixed.chain_timer;
 
     if (*timer > 1.0f)
     {
@@ -493,7 +475,7 @@ static inline void load_text_slot(FieldScript* script)
  */
 static inline u32 field_script_text_source()
 {
-    FieldScript* script = reinterpret_cast<FieldScript*>(g_field_context_ref->context->script);
+    FieldScript* script = g_field_context_ref->context->script;
 
     if ((s32)script->resource_slot <= 0 && script->script_data)
     {
@@ -518,9 +500,9 @@ static inline s32 is_counting(const FieldActionPrompt* window)
  * @param widget Number to move.
  * @param x New left edge.
  */
-static inline void set_number_x(LibObject174F20* widget, float x)
+static inline void set_number_x(LibNumberWidget* widget, float x)
 {
-    widget->unk18.unk00 = x;
+    widget->rect.x = x;
     widget->needs_redraw = 1;
 }
 
@@ -529,7 +511,7 @@ static inline void set_number_x(LibObject174F20* widget, float x)
  * @param widget Number to change.
  * @param value New value.
  */
-static inline void set_number_value(LibObject174F20* widget, u32 value)
+static inline void set_number_value(LibNumberWidget* widget, u32 value)
 {
     widget->numeric_value = value;
     widget->needs_redraw = 1;
@@ -539,11 +521,11 @@ static inline void set_number_value(LibObject174F20* widget, u32 value)
  * @brief Clear flag 0 of resident entry 4.
  * @param entry Entry to change.
  */
-static inline void clear_timer_flag(FieldResidentEntry4* entry)
+static inline void clear_timer_flag(FieldRuntimeValues* entry)
 {
-    s32 flags = entry->flags;
+    s32 flags = entry->flags[9];
     flags &= ~DROP_CHAIN_ACTIVE;
-    entry->flags = flags;
+    entry->flags[9] = flags;
 }
 
 /**
@@ -552,7 +534,7 @@ static inline void clear_timer_flag(FieldResidentEntry4* entry)
  */
 static inline FieldLoader* current_scene()
 {
-    return reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader);
+    return g_field_context_ref->context->loader;
 }
 
 /**
@@ -611,7 +593,7 @@ void FieldItemPanel::update()
 
         if (number)
         {
-            number = new (0) LibObject174F20;
+            number = new (0) LibNumberWidget;
             lib_numeric_widget_init_rectangle(number, 0, 0, 1, -160.0f, 62.0f, 128.0f, 48.0f);
             lib_container_attach_widget(container, number);
         }
@@ -624,10 +606,10 @@ void FieldItemPanel::update()
         map_area = resource->map_area;
     }
 
-    FieldResidentEntry4* entry = reinterpret_cast<FieldResidentEntry4*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
-    float* timer = &entry->chain_timer;
-    s32* count = &entry->drop_count;
-    s16* history = entry->recent_maps;
+    FieldRuntimeValues* entry = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    float* timer = &entry->fixed.chain_timer;
+    s32* count = &entry->fixed.drop_count;
+    s16* history = entry->fixed.recent_maps;
     s16 map = scene->map_index;
     bool active = true;
 
@@ -653,7 +635,7 @@ void FieldItemPanel::update()
             return;
         }
 
-        if (!field_map_shows_explored_cells(reinterpret_cast<FieldMapWindowTexts*>(scene->map_window)))
+        if (!scene->map_window->shows_explored_cells())
         {
             active = false;
         }
@@ -671,14 +653,14 @@ void FieldItemPanel::update()
 
     if (!active)
     {
-        memset_guess(history, 0, sizeof(entry->recent_maps));
+        memset_guess(history, 0, sizeof(entry->fixed.recent_maps));
         shown_count = 0;
         map_area = -1;
         reset_entry_timer(this);
         return;
     }
 
-    ResidentContextScript* script = g_field_context_ref->context->script;
+    FieldDisplayScript* script = g_field_context_ref->context->script;
     u8 visible = false;
 
     if (!g_field_context_ref->context->transition_active && !script->event_active && !g_field_context_ref->context->state_flags.menu_active)
@@ -691,13 +673,13 @@ void FieldItemPanel::update()
         if (test_script_flag(script, FIELD_FLAG_DROP_PANEL) && *timer <= 0.0f)
         {
             clear_timer_flag(entry);
-            memset_guess(history, 0, sizeof(entry->recent_maps));
+            memset_guess(history, 0, sizeof(entry->fixed.recent_maps));
             u32 reward_flag;
             s32 reward_message;
 
             if (pick_reward(&reward_flag, &reward_message, *count))
             {
-                reinterpret_cast<FieldScriptCommandState*>(g_field_context_ref->context->script)->game_flag_command(reward_flag, 1);
+                g_field_context_ref->context->script->game_flag_command(reward_flag, 1);
                 reward_window = new (0) FieldRisingMessageWindow;
                 reward_window->init(this, field_script_text_source(), reward_message, 1, 0, 1);
                 static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(reward_window), -1);
@@ -931,19 +913,7 @@ void FieldItemPanel::update()
         buffer_attached = 1;
     }
 
-    if (object->unk793 < 4)
-    {
-        object->unk793++;
-    }
-
-    object->unk795 = 1;
-
-    for (s32 i = 0; i < 0x20; i++)
-    {
-        object->unk728[i] = 0;
-    }
-
-    object->unk797_1 = 1;
+    object->invalidate();
 }
 
 void FieldItemPanel::reset_timer()

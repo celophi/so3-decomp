@@ -21,8 +21,8 @@ void set_bevel_panel_fill_size(FieldBevelPanel* object, float width, float heigh
 
     if (fill != 0)
     {
-        fill->unk18.unk08 = width;
-        fill->unk18.unk0c = height;
+        fill->rect.width = width;
+        fill->rect.height = height;
         fill->needs_redraw = 1;
     }
 }
@@ -35,7 +35,7 @@ public:
     virtual ~FieldColourQuad();
 
     /** @brief Mark the widget for redraw. */
-    virtual void func_00413D20();
+    virtual void update_widget();
 
     /** @brief Write the four-colour quad into the drawing packet once. */
     virtual void draw();
@@ -86,18 +86,18 @@ static inline s32 init_quad(FieldColourQuad* quad, float x, float y, float width
     FieldQuadColors* defaults = &colors;
     *defaults = g_default_quad_colours;
     set_quad_colors(quad, &defaults->colors);
-    quad->unk18.unk00 = x;
-    quad->unk18.unk04 = y;
-    quad->unk18.unk08 = width;
-    quad->unk18.unk0c = height;
+    quad->rect.x = x;
+    quad->rect.y = y;
+    quad->rect.width = width;
+    quad->rect.height = height;
 
     if (!lib_allocate_drawing_storage(&quad->storage, 22))
     {
         return 0;
     }
 
-    quad->unk34 = 2;
-    quad->unk39 = 1;
+    quad->depth_offset = 2;
+    quad->active = 1;
     return 1;
 }
 
@@ -239,18 +239,18 @@ FieldBevelPanel::FieldBevelPanel(LibContainer* parent, u8 with_bevel)
 /** @brief Write the four-colour quad into the drawing packet once. */
 void FieldColourQuad::draw()
 {
-    if (!unk3b)
+    if (!packet_ready)
     {
         LibContainer* owner = container;
-        float x = owner->translation.x + unk18.unk00;
-        float y = owner->translation.y + unk18.unk04;
+        float x = owner->translation.x + rect.x;
+        float y = owner->translation.y + rect.y;
         float alpha = (draw_alpha * lib_widget_container_alpha(owner)) / 128.0f;
         FieldRuntime* runtime = g_field_runtime;
         s32 left = (s32)(runtime->screen_offset_x + x * runtime->screen_scale_x);
         s32 top = (s32)(runtime->screen_offset_y + y * runtime->screen_scale_y);
-        s32 right = (s32)(runtime->screen_offset_x + runtime->screen_scale_x * (x + unk18.unk08));
-        s32 bottom = (s32)(runtime->screen_offset_y + runtime->screen_scale_y * (y + unk18.unk0c));
-        s32 depth = owner->unka4 + unk34;
+        s32 right = (s32)(runtime->screen_offset_x + runtime->screen_scale_x * (x + rect.width));
+        s32 bottom = (s32)(runtime->screen_offset_y + runtime->screen_scale_y * (y + rect.height));
+        s32 depth = owner->depth + depth_offset;
         u32 shifted = (u32)alpha << 24;
         u32 tints[4];
 
@@ -275,12 +275,12 @@ void FieldColourQuad::draw()
         cursor[12] = lib_frame_xyz(right, bottom, depth);
         cursor[13] = 0;
         *packet_tag = DMA_TAG((reinterpret_cast<u32>(cursor + 14) - reinterpret_cast<u32>(packet_tag) - LIB_DRAW_QWORD_SIZE) / LIB_DRAW_QWORD_SIZE, DMA_TAG_ID_END, 0);
-        unk3b = 1;
+        packet_ready = 1;
     }
 }
 
 /** @brief Mark the widget for redraw. */
-void FieldColourQuad::func_00413D20()
+void FieldColourQuad::update_widget()
 {
     needs_redraw = 1;
 }
@@ -291,23 +291,23 @@ void FieldColourQuad::func_00413D20()
  * @param record Resource record to store.
  * @param format Texture layout to copy, or null to keep the current one.
  */
-static inline void set_resource_record(ItemCreationClass175110* object, FieldResourceRecord* record,
+static inline void set_resource_record(LibImageWidget* object, FieldResourceRecord* record,
                                       const LibImageFormat* format)
 {
-    object->unkb4 = record;
+    object->source = record;
 
     if (format != 0)
     {
-        object->unkb8.unk00 = format->unk00;
-        object->unkb8.unk02 = format->unk02;
-        object->unkb8.unk04 = format->unk04;
-        object->unkb8.unk05 = format->unk05;
-        object->unkb8.unk06 = format->unk06;
-        object->unkb8.unk07 = format->unk07;
+        object->format.texture_base = format->texture_base;
+        object->format.clut_base = format->clut_base;
+        object->format.buffer_width = format->buffer_width;
+        object->format.pixel_format = format->pixel_format;
+        object->format.width_log2 = format->width_log2;
+        object->format.height_log2 = format->height_log2;
     }
 
-    object->unkc4 = 0;
-    object->unkc9 = 1;
+    object->start_frame = 0;
+    object->reload_pending = 1;
     object->needs_redraw = 1;
 }
 
@@ -336,7 +336,7 @@ void ItemCreationOptionResourceDisplay::replace_image(void* image, FieldResource
 
     if (image_buffer != 0 && record != 0)
     {
-        set_resource_record(this, resource_record, reinterpret_cast<const LibImageFormat*>(&texture_base));
+        set_resource_record(this, resource_record, &loaded_format);
     }
 
     image_changed = 1;
@@ -345,10 +345,10 @@ void ItemCreationOptionResourceDisplay::replace_image(void* image, FieldResource
 /** @brief Load the resource image's texture and palette, then draw the animation frame from them once. */
 void ItemCreationOptionResourceDisplay::draw()
 {
-    if (image_buffer != 0 && !unk3b)
+    if (image_buffer != 0 && !packet_ready)
     {
-        unk50.set_position(unk18.unk00, unk18.unk04);
-        unk50.unk50 = draw_alpha;
+        animation.set_position(rect.x, rect.y);
+        animation.alpha = draw_alpha;
         LibImageHeader* header = reinterpret_cast<LibImageHeader*>(reinterpret_cast<u8*>(image_buffer) + 0x10);
         LibImageInfo* image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
 
@@ -368,27 +368,27 @@ void ItemCreationOptionResourceDisplay::draw()
 
         if (header->unk02)
         {
-            g_texture_cache->func_004A6EA0(header, 0, 1);
+            g_texture_cache->acquire_clut(header, 0, 1);
         }
 
         LibTextureCache* cache = g_texture_cache;
         u64 tex0 = cache->entries[cache->slot_entries[0]].tex0;
         u64 clut = cache->cluts[cache->clut_slot_entries[0]].tex0;
-        buffer_width = (tex0 >> 14) & 0x3F;
-        pixel_format = (tex0 >> 20) & 0x3F;
-        width_log2 = (tex0 >> 26) & 0xF;
-        height_log2 = (tex0 >> 30) & 0xF;
-        texture_base = tex0 & 0x3FFF;
-        clut_base = (clut >> 37) & 0x3FFF;
-        u16 texture_address = texture_base;
-        u16 clut_address = clut_base;
+        loaded_format.buffer_width = (tex0 >> 14) & 0x3F;
+        loaded_format.pixel_format = (tex0 >> 20) & 0x3F;
+        loaded_format.width_log2 = (tex0 >> 26) & 0xF;
+        loaded_format.height_log2 = (tex0 >> 30) & 0xF;
+        loaded_format.texture_base = tex0 & 0x3FFF;
+        loaded_format.clut_base = (clut >> 37) & 0x3FFF;
+        u16 texture_address = loaded_format.texture_base;
+        u16 clut_address = loaded_format.clut_base;
 
         if (image_changed)
         {
             image_changed = 0;
         }
 
-        unk50.set_resource(resource_record, reinterpret_cast<const LibImageFormat*>(&texture_base));
+        animation.set_resource(resource_record, &loaded_format);
         LibImagePalette* palette =
             reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + header->palette_offset);
         s32 palette_blocks = (header->palette_size + 15) / 16;
@@ -476,16 +476,16 @@ void ItemCreationOptionResourceDisplay::draw()
         cursor += 2;
         LibContainer* owner = container;
         LibCallbackTransform& transform = *owner;
-        func_004535B0(&unk50, &cursor, &transform.translation, transform.unka4 + unk34, owner->unkE0, 0);
-        unk3b = 1;
+        func_004535B0(&animation, &cursor, &transform.translation, transform.depth + depth_offset, owner->alpha, 0);
+        packet_ready = 1;
     }
 }
 
 /** @brief Mark the widget for redraw and refresh its base drawing state. */
-void ItemCreationOptionResourceDisplay::func_00413D20()
+void ItemCreationOptionResourceDisplay::update_widget()
 {
     needs_redraw = 1;
-    ItemCreationClass175110::func_00413D20();
+    LibImageWidget::update_widget();
 }
 
 /** @brief Clear the image, record, slot and texture layout. */
@@ -494,12 +494,12 @@ void ItemCreationOptionResourceDisplay::clear_resources()
     image_buffer = 0;
     image_slot = 0;
     resource_record = 0;
-    texture_base = 0;
-    clut_base = 0;
-    buffer_width = 0;
-    pixel_format = 0;
-    width_log2 = 0;
-    height_log2 = 0;
+    loaded_format.texture_base = 0;
+    loaded_format.clut_base = 0;
+    loaded_format.buffer_width = 0;
+    loaded_format.pixel_format = 0;
+    loaded_format.width_log2 = 0;
+    loaded_format.height_log2 = 0;
     image_changed = 0;
 }
 
@@ -512,35 +512,35 @@ void ItemCreationOptionResourceDisplay::clear_resources()
  */
 s32 ItemCreationOptionResourceDisplay::init_image_display(float x, float y, FieldResourceRecord* record)
 {
-    unk18.unk00 = x;
-    unk18.unk04 = y;
+    rect.x = x;
+    rect.y = y;
 
     if (lib_allocate_drawing_storage(&unk40, 56) == 0)
     {
         return 0;
     }
 
-    unkc0 = 0;
+    display_chunk = 0;
     resource_record = record;
-    unkb4 = record;
-    unkb8.unk00 = texture_base;
-    unkb8.unk02 = clut_base;
-    unkb8.unk04 = buffer_width;
-    unkb8.unk05 = pixel_format;
-    unkb8.unk06 = width_log2;
-    unkb8.unk07 = height_log2;
-    unkc9 = 1;
-    unk34 = 6;
-    unk39 = 1;
+    source = record;
+    format.texture_base = loaded_format.texture_base;
+    format.clut_base = loaded_format.clut_base;
+    format.buffer_width = loaded_format.buffer_width;
+    format.pixel_format = loaded_format.pixel_format;
+    format.width_log2 = loaded_format.width_log2;
+    format.height_log2 = loaded_format.height_log2;
+    reload_pending = 1;
+    depth_offset = 6;
+    active = 1;
 
     if (image_buffer == 0 && record == 0)
     {
-        unk3b = 0;
+        packet_ready = 0;
     }
     else
     {
-        set_resource_record(this, resource_record, reinterpret_cast<const LibImageFormat*>(&texture_base));
-        unk3b = 1;
+        set_resource_record(this, resource_record, &loaded_format);
+        packet_ready = 1;
     }
 
     return 1;
@@ -553,7 +553,7 @@ FieldColourQuad::~FieldColourQuad()
 
 // TODO: The base widget's destructor is out of line in other units but inlined here, so it is only inline in this unit.
 /** @brief Destroy the widget. */
-inline ItemCreationClass175110::~ItemCreationClass175110()
+inline LibImageWidget::~LibImageWidget()
 {
 }
 

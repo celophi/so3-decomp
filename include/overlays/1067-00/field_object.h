@@ -6,8 +6,6 @@
 
 class FieldObject;
 struct FieldVec4A;
-struct ResidentContextSounds;
-struct ResidentHeap;
 
 /** Bits of FieldObject::type_flags; each derived class sets its own. */
 enum
@@ -40,12 +38,12 @@ enum
 u32 create_object_scene(void* object);
 
 /**
- * @brief Store a float on the scene entries of kinds 0x17-0x1A and 0x1E, recording in emitters_reversed whether it is
- * negative.
+ * @brief Set the start delay of the object's link lists and collision shapes, recording in physics_frozen whether it
+ * is negative, which stops them for good.
  * @param object FieldObject with the scene.
- * @param value Float to apply.
+ * @param delay Ticks before the physics starts, or negative to keep it stopped.
  */
-void func_002040E0(void* object, float value);
+void set_physics_delay(void* object, float delay);
 
 /**
  * @brief Append an object to the ring buffer at offset 0x20 unless it is full.
@@ -55,14 +53,13 @@ void func_002040E0(void* object, float value);
  */
 s32 append_to_ring(void* queue, void* object);
 
+extern FieldObject* g_building_object;
 
-extern FieldObject* D_001B6434;
-
-/** Request that runs a field object's kind-0x17 scene entries ahead by a number of ticks once the object is shown. */
-class FieldEntryFastForwardRequest : public FieldListObject
+/** Request that runs a field object's link lists ahead by a number of ticks once the object is shown, so they settle. */
+class FieldLinkFastForwardRequest : public FieldListObject
 {
 public:
-    virtual ~FieldEntryFastForwardRequest();
+    virtual ~FieldLinkFastForwardRequest();
 
     /**
      * @brief Report this object's default list kind.
@@ -71,7 +68,7 @@ public:
     virtual s32 get_default_list_kind();
 
     /**
-     * @brief Run the object's kind-0x17 scene entries ahead by the stored ticks at 30 or 60 frames a second, then
+     * @brief Start the object's link lists and run them ahead by the stored ticks at 30 or 60 frames a second, then
      * release the request; while the object's activation delay isn't negative yet, wait.
      */
     virtual void update();
@@ -181,16 +178,22 @@ public:
     void enable_model_lights();
 
     /**
-     * @brief Store a byte on every type-0x120 renderable entry of the object.
-     * @param value Byte to store.
+     * @brief Make every kind-1 entry of the scene whose state byte is zero draw in bucket 7, or stop it.
+     * @param enabled True to set LIB_DRAW_BUCKET_7, false to clear it.
      */
-    void func_00203EB0(u8 value);
+    void force_model_draw_bucket(bool enabled);
 
     /**
-     * @brief Store a flag on every type-0x120 renderable entry of the object and make each rebuild.
-     * @param enabled Flag to store.
+     * @brief Set the default draw bucket of every shadow model in the object's scene.
+     * @param bucket Draw bucket.
      */
-    void func_00203F30(u8 enabled);
+    void set_shadow_draw_bucket(u8 bucket);
+
+    /**
+     * @brief Set whether the object's shadow models also write their shadow into frame alpha, and rebuild them.
+     * @param enabled Whether the shadows write frame alpha.
+     */
+    void set_shadow_alpha_write(u8 enabled);
 
     /**
      * @brief Set the light mask of every renderable entry of the object.
@@ -202,7 +205,7 @@ public:
      * @brief Build an object's scene objects, either straight into the main renderer or through a temporary one.
      *
      * With a temporary renderer the build runs in the resident heap when the field heap has less than 256 KB free, and
-     * the built objects are moved into the main renderer afterwards. Type-0x120 entries then get mode 2.
+     * the built objects are moved into the main renderer afterwards. Shadow models then get mode 2.
      * @param separate True to build through a temporary renderer.
      * @param flag Build flag.
      * @return 1 on success, 0 when the renderer or the build fails.
@@ -273,19 +276,12 @@ public:
     u8 scale_changed : 1;
     u8 is_hidden : 1;
     u8 models_hidden : 1;
-    u8 emitters_reversed : 1;
+    u8 physics_frozen : 1;
     u8 transform_locked : 1;
     u8 keep_unloaded : 1;
     u8 unk8d_2_7 : 6;
     u8 unk8e[2];
     float activation_delay;
-};
-
-/** Partial scene entry metadata: the entry kind. */
-struct LibEntryMetadata
-{
-    u8 unk00[0xF];
-    u8 kind;
 };
 
 #endif

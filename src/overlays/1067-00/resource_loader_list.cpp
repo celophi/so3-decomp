@@ -48,7 +48,7 @@ void field_release_loader_buffers(FieldResourceLoaderList* owner, s16 load_kind)
  * @brief Request removal of registered loaders with the selected load kind.
  * @param load_kind Load kind's low byte, or -1 to include every loader.
  */
-void FieldResourceLoaderList::field_request_loader_removal(s16 load_kind)
+void FieldResourceLoaderList::request_loader_removal(s16 load_kind)
 {
     FieldResourceLoadTask* loader;
 
@@ -108,7 +108,7 @@ u8 field_reclaim_loader_buffers(FieldResourceLoaderList* owner, FieldListObject*
  */
 void FieldResourceLoaderList::update_nodes()
 {
-    if (reinterpret_cast<FieldDiscNoticeContext*>(g_field_context_ref->context)->field_is_disc_notice_shown())
+    if (g_field_context_ref->context->is_disc_notice_shown())
     {
         return;
     }

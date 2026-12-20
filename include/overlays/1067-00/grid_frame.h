@@ -47,6 +47,14 @@ typedef struct FieldGridFrameMotion
     FieldGridFrameState frame;
 } FieldGridFrameMotion;
 
+/** 0x30-byte output record of a particle cell pass: position, colour and size (y and z are the width and height). */
+struct FieldParticleOutput
+{
+    FieldVec4B position;
+    FieldVec4B colour;
+    FieldVec4B size;
+};
+
 /** Output record containing an updated vector and an optional frame index. */
 typedef struct FieldGridOutputRecord
 {

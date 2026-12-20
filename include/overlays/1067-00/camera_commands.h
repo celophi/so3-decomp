@@ -7,15 +7,8 @@
 class FieldCameraMotion;
 class FieldTransformMotion;
 struct FieldMotion2;
-struct FieldMotionC8;
 struct FieldVec4A;
 struct FieldVec4B;
-
-/**
- * @brief FieldTransformMotion's height target handler, which ignores the request; the derived motions replace it.
- * @param object Motion.
- */
-void ignore_height_target(void* object);
 
 /**
  * @brief Turn the camera motion's yaw by an angle, wrapped to [0, 2pi): over a duration, or at once by rebuilding the
@@ -25,30 +18,6 @@ void ignore_height_target(void* object);
  * @param duration Time the turn takes; zero or less applies it at once.
  */
 void turn_yaw(FieldCameraMotion* object, float angle, float duration);
-
-/**
- * View of FieldCameraMotion's zoom values for set_zoom_target: current is zoom, previous zoom_goal, then zoom_time,
- * zoom_rate and zoom_end.
- */
-struct FieldMotionC8
-{
-    /**
-     * @brief Ease the camera's zoom to a target, or set it at once for a zero duration.
-     * @param target Zoom to reach.
-     * @param duration Frames the change takes.
-     */
-    void set_zoom_target(float target, float duration);
-
-    u8 pad00[0x70];
-    u32 flags;
-    u8 pad74[0x3C];
-    float current;
-    float previous;
-    u8 padB8[4];
-    float duration;
-    float change;
-    float target;
-};
 
 /** Camera command: turn the camera's yaw by an angle over a duration. */
 class FieldTurnYawCommand : public FieldCommandNode
@@ -363,7 +332,7 @@ public:
     u8 kind;
     u8 interpolating : 1;
     u8 lists_created : 1;
-    u8 unk81_2 : 1;
+    u8 paused : 1;
     u8 unk81_3_7 : 5;
     u8 unk82[2];
 

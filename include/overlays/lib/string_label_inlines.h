@@ -3,7 +3,7 @@
 
 #include "overlays/lib/string_label.h"
 
-inline LibClass175170::~LibClass175170()
+inline LibPageWaitIcon::~LibPageWaitIcon()
 {
 }
 

@@ -438,7 +438,7 @@ typedef struct GridOwner0043E2F0
 /**
  * @brief Get the motion state that follows a 0x30-byte cell element.
  *
- * TODO: The game steps the cells 0x30 bytes apart (LibClass173E70 allocates LibClass173F48 cells) but reads the motion
+ * TODO: The game steps the cells 0x30 bytes apart (LibClass173E70 allocates LibGridElement cells) but reads the motion
  * state at offset 0x30, past the element, as for a 0x60-byte cell; I don't know which class that is.
  * @param cell Cell to read.
  * @return The motion state, or null when the cell address is null.

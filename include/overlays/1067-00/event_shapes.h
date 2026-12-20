@@ -9,13 +9,10 @@ class FieldScriptRectShape;
 class FieldMaskedRectShape;
 class FieldEventShape;
 class FieldEventShapeList;
-class FieldCharacterActor;
 struct FieldButtonCondition;
-struct FieldScriptCursorU32;
 struct FieldVec4A;
 struct FieldVec4B;
 struct LibUpdateList;
-struct ResidentContextScript;
 
 /** Bits of FieldEventShape::unk1c. */
 enum
@@ -63,29 +60,6 @@ typedef struct FieldButtonCondition
  */
 bool test_script_shapes(struct LibUpdateList* list, struct FieldActor* actor, u8 kind);
 
-s32 remove_owner_shapes(FieldScriptCursorU32* cursor);
-
-/**
- * @brief Create a rectangular script shape and append it to the script shape list.
- * @param cursor Operand cursor supplying the shape parameters.
- * @return Always one.
- */
-s32 create_rect_script_shape(FieldScriptCursorU32* cursor);
-
-/**
- * @brief Create a conditional cylindrical shape and append it to the script shape list.
- * @param cursor Operand cursor supplying the shape parameters.
- * @return Always one.
- */
-s32 create_conditional_cylinder_shape(FieldScriptCursorU32* cursor);
-
-/**
- * @brief Create a cylindrical script shape and append it to the shape list.
- * @param cursor Operand cursor supplying the shape parameters.
- * @return Always one.
- */
-s32 create_cylinder_script_shape(FieldScriptCursorU32* cursor);
-
 /**
  * @brief Test the shape condition and its expanded rectangular bounds.
  * @param object Conditional rectangular shape.
@@ -109,19 +83,6 @@ bool test_rect_bounds(struct FieldMaskedRectShape* object, const struct FieldVec
 s32 test_angular_interval(FieldButtonCondition* condition, u32 mask, const struct FieldVec4B* position, const struct FieldVec4B* center, float direction);
 
 /**
- * @brief Report an event shape's list kind.
- * @param object Unused.
- * @return Three.
- */
-s32 func_001EE260(void* object);
-
-/**
- * @brief Detach a shape and queue it for release.
- * @param object Shape to release.
- */
-void release_shape(void* object);
-
-/**
  * @brief Find the script's coordinate record and copy its position and condition words.
  * @param state Script owner.
  * @param offset Byte offset into the script, rounded down to a word boundary.
@@ -130,7 +91,7 @@ void release_shape(void* object);
  * @param packed Receives its packed condition flags.
  * @return One when a coordinate record is found, otherwise zero.
  */
-s32 find_script_coordinates(struct ResidentContextScript* state, u32 offset, float* position, u32* word, u32* packed);
+s32 find_script_coordinates(FieldDisplayScript* state, u32 offset, float* position, u32* word, u32* packed);
 
 /**
  * Map area that sends a script event when an actor walks into it (or, for the conditional kinds, presses a button in
@@ -152,6 +113,9 @@ public:
     virtual ~FieldEventShape()
     {
     }
+
+    /** @brief Detach the shape and queue it for release. */
+    virtual void release();
 
     /**
      * @brief Allocate storage through the Lib heap selection routine.
@@ -324,6 +288,15 @@ public:
      * @param object Storage to release.
      */
     static void operator delete(void* object);
+
+    /**
+     * @brief Send the event of the first button-press shape the actor is in, facing and pressing the right button
+     *        for, and push the actor toward its centre when the shape asks for it.
+     * @param actor Actor supplying position, radius, height and direction.
+     * @param mask Buttons pressed.
+     * @return One when a shape the actor wasn't already in fired, otherwise zero.
+     */
+    s32 test_conditional_shapes(FieldActor* actor, u32 mask);
 
     u8 unk78[4];
 };

@@ -23,16 +23,16 @@
 
 struct ItemCreationAllocationRecord;
 class FieldStatusModelWindow;
-class ItemCreationClass172870;
+class LibMarker;
 class ItemCreationOptionResourceDisplay;
 
 /** Owned instances of the selected item, with sale prices and factors. */
 struct ShopSaleItemWindow : public FieldMenuListWindow
 {
-    LibObject172410* item_names[5];
-    LibObject174F20* sale_prices[5];
-    LibObject172440* factors[8];
-    ItemCreationClass172870* factor_separator;
+    LibItemCodeWidget* item_names[5];
+    LibNumberWidget* sale_prices[5];
+    LibDetailCodeWidget* factors[8];
+    LibMarker* factor_separator;
     LibPanel* panel;
 
     /** @brief Initialize the sale item window. */
@@ -50,25 +50,25 @@ struct ShopSaleItemWindow : public FieldMenuListWindow
     virtual ~ShopSaleItemWindow();
 
     /** @brief Show the selected item instance and its factors. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Open confirmation for selling the selected instance.
      * @return Action result.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Return to the sell list.
      * @return Transition result.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Open confirmation for selling all instances.
      * @return Action result.
      */
-    virtual u8 func_slotbc();
+    virtual u8 on_square();
 
     /**
      * @brief Refresh the visible record displays.
@@ -87,14 +87,14 @@ struct ShopSaleItemWindow : public FieldMenuListWindow
      * @param associated Full resource source word.
      * @return Creation result.
      */
-    virtual s32 func_slot104(u32 associated);
+    virtual s32 create_list_widgets(u32 associated);
 
     /**
      * @brief Set row and selection visibility.
      * @param visible Row display flag.
      * @param selected Selection display flag.
      */
-    virtual void func_slot10c(u32 visible, u32 selected);
+    virtual void set_list_visible(u32 visible, u32 selected);
 };
 
 /** Sellable items grouped by category. */
@@ -112,45 +112,45 @@ struct ShopSellListWindow : public FieldMenuListWindow
         FieldMenuListWindow();
     }
 
-    LibObject172410* item_names[6];
-    LibObject174F20* item_counts[6];
+    LibItemCodeWidget* item_names[6];
+    LibNumberWidget* item_counts[6];
     LibPanel* panel;
     u16 item_codes[750];
 
     virtual ~ShopSellListWindow();
 
     /** @brief Update the current catalog selection and its highlight. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Open the selected item's instances.
      * @return Action result.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Return to the action window.
      * @return Transition result.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Toggle the description and base-parameter views.
      * @return Always one.
      */
-    virtual u8 func_slotbc();
+    virtual u8 on_square();
 
     /**
      * @brief Select the previous item category.
      * @return Always one.
      */
-    virtual s32 func_slotc8();
+    virtual s32 on_l2();
 
     /**
      * @brief Select the next item category.
      * @return Always one.
      */
-    virtual s32 func_slotcc();
+    virtual s32 on_r2();
 
     /**
      * @brief Refresh the visible records.
@@ -169,24 +169,24 @@ struct ShopSellListWindow : public FieldMenuListWindow
      * @param associated Full resource source word.
      * @return Creation result.
      */
-    virtual s32 func_slot104(u32 associated);
+    virtual s32 create_list_widgets(u32 associated);
 
     /**
      * @brief Set row and selection visibility.
      * @param visible Row display flag.
      * @param selected Selection display flag.
      */
-    virtual void func_slot10c(u32 visible, u32 selected);
+    virtual void set_list_visible(u32 visible, u32 selected);
 };
 /** Shop inventory with prices and purchase quantities. */
 struct ShopBuyListWindow : public FieldMenuListWindow
 {
-    LibObject172410* item_names[6];
-    LibObject174F20* price_displays[6];
+    LibItemCodeWidget* item_names[6];
+    LibNumberWidget* price_displays[6];
     LibTextWidget* multiply_labels[6];
-    LibObject174F20* quantity_displays[6];
+    LibNumberWidget* quantity_displays[6];
     LibTextWidget* separator_labels[6];
-    LibObject174F20* buy_limit_displays[6];
+    LibNumberWidget* buy_limit_displays[6];
     LibPanel* panel;
     s32 error_sound_timer;
 
@@ -196,49 +196,49 @@ struct ShopBuyListWindow : public FieldMenuListWindow
     virtual ~ShopBuyListWindow();
 
     /** @brief Update the selected item, row highlight and error sound timer. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /** @brief Decrease the selected purchase quantity and refresh its row. */
-    virtual void func_slot70();
+    virtual void on_left_repeat();
 
     /** @brief Increase the selected purchase quantity and refresh its row. */
-    virtual void func_slot74();
+    virtual void on_right_repeat();
 
     /**
      * @brief Open purchase confirmation.
      * @return Action result.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Clear purchase quantities and return to the action window.
      * @return Always two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Open details for the selected item.
      * @return Always one.
      */
-    virtual u8 func_slotb8();
+    virtual u8 on_triangle();
 
     /**
      * @brief Toggle the description and base-parameter views.
      * @return Always one.
      */
-    virtual u8 func_slotbc();
+    virtual u8 on_square();
 
     /**
      * @brief Select the previous item category.
      * @return Always one.
      */
-    virtual s32 func_slotc8();
+    virtual s32 on_l2();
 
     /**
      * @brief Select the next item category.
      * @return Always one.
      */
-    virtual s32 func_slotcc();
+    virtual s32 on_r2();
 
     /**
      * @brief Refresh the visible records.
@@ -257,14 +257,14 @@ struct ShopBuyListWindow : public FieldMenuListWindow
      * @param associated Full resource source word.
      * @return Creation result.
      */
-    virtual s32 func_slot104(u32 associated);
+    virtual s32 create_list_widgets(u32 associated);
 
     /**
      * @brief Set row and selection visibility.
      * @param visible Row display flag.
      * @param selected Selection display flag.
      */
-    virtual void func_slot10c(u32 visible, u32 selected);
+    virtual void set_list_visible(u32 visible, u32 selected);
 };
 
 /** Item category, description, factors and model. */
@@ -274,33 +274,33 @@ struct ShopItemDetailWindow : public FieldMenuWindow
     virtual ~ShopItemDetailWindow();
 
     /** @brief Refresh the detail container and base window. */
-    virtual void func_slot0c();
+    virtual void destroy_window();
 
     /** @brief Close the detail window after its item model finishes closing. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Request cancellation of the attached status window when present.
      * @return Always two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the window displays.
      * @param associated Full resource source word.
      * @return Creation result.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     /** @brief Initialize the item detail window. */
     ShopItemDetailWindow();
 
     LibTextWidget* category_label;
-    LibObject172410* item_name;
-    ItemCreationClass172870* factor_separator;
+    LibItemCodeWidget* item_name;
+    LibMarker* factor_separator;
     LibTextWidget* description_text;
     LibTextWidget* factor_heading;
-    LibObject172440* factors[8];
+    LibDetailCodeWidget* factors[8];
     LibPanel* panel;
     LibContainer* detail_container;
     FieldStatusModelWindow* item_model;
@@ -318,18 +318,18 @@ struct ShopFolWindow : public FieldMenuWindow
     virtual ~ShopFolWindow();
 
     /** @brief Update current fol, transaction total and remaining fol. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Create the window displays.
      * @param associated Full resource source word.
      * @return Creation result.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
-    LibObject174F20* current_fol;
-    LibObject174F20* transaction_total;
-    LibObject174F20* remaining_fol;
+    LibNumberWidget* current_fol;
+    LibNumberWidget* transaction_total;
+    LibNumberWidget* remaining_fol;
 };
 
 /** Buy and sell actions with the current item category. */
@@ -343,32 +343,32 @@ struct ShopActionWindow : public FieldMenuWindow
     virtual ~ShopActionWindow();
 
     /** @brief Highlight the selected action and show the item category. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /** @brief Move the choice grid in direction 3 unless the window state byte is set. */
-    virtual void func_slot70();
+    virtual void on_left_repeat();
 
     /** @brief Move the choice grid in direction 2 unless the window state byte is set. */
-    virtual void func_slot74();
+    virtual void on_right_repeat();
 
     /**
      * @brief Enter the selected buy or sell mode.
      * @return Zero while locked, otherwise one.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Request the shop window transition.
      * @return Zero while locked, otherwise two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the window displays.
      * @param associated Full resource source word.
      * @return Creation result.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     FieldGridSelector* choice;
     LibTextWidget* category_label;
@@ -381,13 +381,13 @@ struct ShopActionWindow : public FieldMenuWindow
 /** Item description and base parameters. */
 struct ShopDescriptionWindow : public FieldMenuWindow
 {
-    LibObject174D90* description;
+    LibMultilineText* description;
     LibTextWidget* help_text;
     LibTextWidget* switch_hint;
     LibTextWidget* parameters_heading;
     LibTextWidget* parameter_labels[5];
     LibTextWidget* parameter_separators[5];
-    LibObject174F20* parameter_values[5];
+    LibNumberWidget* parameter_values[5];
     u32 description_key;
     u8 show_parameters;
 
@@ -399,14 +399,14 @@ struct ShopDescriptionWindow : public FieldMenuWindow
     virtual ~ShopDescriptionWindow();
 
     /** @brief Show the selected category's five catalog values, or its description text when the value view is off. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Create the description displays and five paired value rows.
      * @param associated Full resource source word.
      * @return One after creating the displays, or zero for a missing resource slot.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 };
 
 /** Party equipment compatibility and parameter comparisons. */
@@ -426,14 +426,14 @@ struct ShopEquipmentPreviewWindow : public FieldMenuWindow
     virtual ~ShopEquipmentPreviewWindow();
 
     /** @brief Preview the selected item's equipment compatibility and parameter changes. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Create the window displays.
      * @param associated Full resource source word.
      * @return Creation result.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 };
 
 /** Shop name and scrolling help for the selected action. */
@@ -456,20 +456,20 @@ struct ShopHelpWindow : public FieldMenuWindow
     virtual ~ShopHelpWindow();
 
     /** @brief Update and scroll the selected action's help text. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Set the window text.
      * @param text_key Help message index before the resource offset.
      */
-    virtual void func_slot60(s32 text_key);
+    virtual void show_help(s32 text_key);
 
     /**
      * @brief Create the window displays.
      * @param associated Full resource source word.
      * @return Creation result.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     LibTextWidget* help_text;
     s32 help_text_width;
@@ -493,7 +493,7 @@ struct ShopBackgroundWindow : public FieldMenuWindow
      * @param associated Full resource source word.
      * @return Creation result.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 };
 
 /** Confirmation for selling all instances of the selected item. */
@@ -510,29 +510,29 @@ struct ShopSellAllConfirmWindow : public FieldMenuWindow
     virtual ~ShopSellAllConfirmWindow();
 
     /** @brief Update the choice with action code three. */
-    virtual void func_slot70();
+    virtual void on_left_repeat();
 
     /** @brief Update the choice with action code two. */
-    virtual void func_slot74();
+    virtual void on_right_repeat();
 
     /**
      * @brief Run the selected action.
      * @return Action result.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Return to the associated window.
      * @return Transition result.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the choice display.
      * @param associated Full resource source word.
      * @return Creation result.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     FieldGridSelector* choice;
     LibTextWidget* yes_label;
@@ -553,32 +553,32 @@ struct ShopBuyConfirmWindow : public FieldMenuWindow
     virtual ~ShopBuyConfirmWindow();
 
     /** @brief Refresh the choice focus flag. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /** @brief Update the choice with action code three. */
-    virtual void func_slot70();
+    virtual void on_left_repeat();
 
     /** @brief Update the choice with action code two. */
-    virtual void func_slot74();
+    virtual void on_right_repeat();
 
     /**
      * @brief Run the selected action.
      * @return Action result.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Return to the associated window.
      * @return Transition result.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the choice display.
      * @param associated Full resource source word.
      * @return Creation result.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     FieldGridSelector* choice;
     LibTextWidget* yes_label;
@@ -599,29 +599,29 @@ struct ShopSellConfirmWindow : public FieldMenuWindow
     virtual ~ShopSellConfirmWindow();
 
     /** @brief Update the choice with action code three. */
-    virtual void func_slot70();
+    virtual void on_left_repeat();
 
     /** @brief Update the choice with action code two. */
-    virtual void func_slot74();
+    virtual void on_right_repeat();
 
     /**
      * @brief Run the selected action.
      * @return Action result.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Return to the associated window.
      * @return Transition result.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the choice display.
      * @param associated Full resource source word.
      * @return Creation result.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     FieldGridSelector* choice;
     LibTextWidget* yes_label;
@@ -663,7 +663,7 @@ struct ShopState : FieldMenuController
      * @brief Initialize the selected records.
      * @return Nonzero when selection links are present.
      */
-    virtual u8 func_00264110();
+    virtual u8 setup();
 
     /** @brief Store the active window at offset 0x20. */
     virtual void set_focus_window(void* value);
@@ -678,10 +678,10 @@ struct ShopState : FieldMenuController
     virtual void* get_help_window();
 
     /** @brief Store the byte at offset 0x28. */
-    virtual void func_00263CA0(s8 value);
+    virtual void set_menu_argument(s8 value);
 
     /** @brief Return the signed byte at offset 0x28. */
-    virtual s8 func_00263CB0();
+    virtual s8 get_menu_argument();
 
     /** @brief Return the item-name resource slot. */
     virtual u32 get_resource_slot();
@@ -696,37 +696,37 @@ struct ShopState : FieldMenuController
     virtual s32 init_windows();
 
     /** @brief Release shop resources and clear the discount flags. */
-    virtual void func_slot5c();
+    virtual void destroy_menu();
 
     /** @brief Default shop receiver hook; returns zero. */
-    virtual s32 func_slot60();
+    virtual s32 get_card_task();
 
     /** @brief Default shop receiver hook; returns zero. */
-    virtual s32 func_slot64();
+    virtual s32 get_save_data();
 
     /** @brief Default shop receiver hook. */
-    virtual void func_slot68();
+    virtual void unused_slot_68();
 
     /** @brief Return the shop record selection. */
     virtual FieldRecordSelection* selected_records();
 
     /** @brief Default shop receiver hook. */
-    virtual void func_slot70();
+    virtual void unused_slot_70();
 
     /** @brief Default shop receiver hook. */
-    virtual void func_slot74();
+    virtual void unused_slot_74();
 
     /** @brief Default shop receiver hook. */
-    virtual void func_slot78();
+    virtual void unused_slot_78();
 
     /** @brief Default shop receiver hook; returns zero. */
-    virtual s32 func_slot7c();
+    virtual s32 unused_slot_7c();
 
     /** @brief Default shop receiver hook; returns zero. */
-    virtual s32 func_slot80();
+    virtual s32 unused_slot_80();
 
     /** @brief Default shop receiver hook; returns zero. */
-    virtual s32 func_slot84();
+    virtual s32 unused_slot_84();
 
     s32 resource_slot;
     u8 windows_initialized;

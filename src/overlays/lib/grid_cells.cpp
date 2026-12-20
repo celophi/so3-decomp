@@ -41,7 +41,7 @@ void LibHistoryReceiver441C40::func_00441C40(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -560,7 +560,7 @@ void LibHistoryReceiver441C40::func_00441C40(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -1063,7 +1063,7 @@ void LibHistoryReceiver441C40::func_00441C40(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -1642,7 +1642,7 @@ LibElementPart4447B0* LibOwner4447B0::func_004447B0(s32 index) const
  * @brief Position a row using optional linear and angular steps.
  * @param cell Cell supplying the initial position and secondary vector.
  * @param row First element of the row.
- * @param index Nonzero to initialize each stepped element's first auxiliary value.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
  * @param position_step Displacement subtracted per element, or null to copy the cell position.
  * @param angle_pair Initial two angles in radians, or null for linear stepping only.
  * @param axis_radii Initial per-axis radii used with the two angles.
@@ -1717,7 +1717,7 @@ void RowFillOwner::position_row(RowFillCell* cell, RowFillElement* row, s32 inde
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -1745,7 +1745,7 @@ void RowFillOwner::position_row(RowFillCell* cell, RowFillElement* row, s32 inde
 
                 if (index != 0)
                 {
-                    row->unk30.floats[0] = unk28;
+                    row->unk30.floats[0] = particle_size;
                 }
 
                 row++;
@@ -2156,7 +2156,7 @@ void LibClass174240::resize(s32 rows, s32 columns)
     if (columns > 1)
     {
         delete[] unk24;
-        unk24 = new (0) LibClass173F38[rows * (columns - 1) + 2];
+        unk24 = new (0) LibGridRowElement[rows * (columns - 1) + 2];
 
         if (unk24 == 0)
         {
@@ -2232,7 +2232,7 @@ void LibClass174120::copy_settings(const LibClass173A40* source)
     // TODO: As in LibClass177090::copy_settings, the copy marks its own storage borrowed by storing the same pointers
     // back; I haven't found a helper form that loads unkb0 and unkb4 in this order.
     u8* first = unkb0;
-    LibClass173490Entry* second = unkb4;
+    LibVectorEntry* second = unkb4;
     unkc9 = 1;
     unkb0 = first;
     unkb4 = second;
@@ -2303,7 +2303,7 @@ s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
 
                 while (state == 0)
                 {
-                    LibClass173490Entry* arg = &unkb4[pc];
+                    LibVectorEntry* arg = &unkb4[pc];
 
                     switch (unkb0[pc])
                     {
@@ -2601,7 +2601,7 @@ s32 LibClass174120::func_00445950(s32 capacity, LibGridParticleOutput20* output)
                     LibVector4 local;
                     vu0_particle_point_through(position, unk60, &local);
 
-                    if (D_001B654C->height(&local, 0) <= local.y)
+                    if (g_particle_step_ground->height(&local, 0) <= local.y)
                     {
                         wait = 0;
                     }
@@ -2809,7 +2809,7 @@ void LibClass174120::func_00446EA0(LibTransform* source)
 
     if (unkbc)
     {
-        static_cast<LibColliderList*>(unkbc)->func_0043CCE0(source);
+        static_cast<LibColliderList*>(unkbc)->run_against(source);
     }
 
     if (unkb8)

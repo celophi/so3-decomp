@@ -28,7 +28,7 @@
 #include "overlays/lib/counted_list_inlines.h"
 
 /** @brief Draw in bucket 7. */
-void LibClass172630::set_default_draw_bucket()
+void LibGlowPass::set_default_draw_bucket()
 {
     draw_bucket = 7;
 }
@@ -37,7 +37,7 @@ void LibClass172630::set_default_draw_bucket()
  * @brief Return the bounding sphere Lib culls against.
  * @return Sphere in a local of this function: zero centre and a radius of 1e30, so the object is never culled.
  */
-const LibVector4* LibClass172630::get_bounding_sphere()
+const LibVector4* LibGlowPass::get_bounding_sphere()
 {
     s32 stack[4];
     stack[0] = 0;
@@ -49,7 +49,7 @@ const LibVector4* LibClass172630::get_bounding_sphere()
 }
 
 /** @brief Clear the owner and queue the object for release. */
-void LibClass172630::destroy()
+void LibGlowPass::destroy()
 {
     owner = 0;
     LibTransformOwner::destroy();
@@ -59,7 +59,7 @@ void LibClass172630::destroy()
  * @brief Send the packet on VIF1 in normal mode.
  * @param channel DMA channel; unused.
  */
-void LibClass172630::submit_dma(u32 channel)
+void LibGlowPass::submit_dma(u32 channel)
 {
     dma_pending = 1;
     *D1_QWC = packet_quadwords;
@@ -72,13 +72,13 @@ void LibClass172630::submit_dma(u32 channel)
  * @brief Finish the packet.
  * @param channel DMA channel; unused.
  */
-void LibClass172630::complete_dma(u32 channel)
+void LibGlowPass::complete_dma(u32 channel)
 {
     lib_finish_packet(this);
 }
 
 /** @brief Queue the object's DMA submission on VIF1. */
-void LibClass172630::render()
+void LibGlowPass::render()
 {
     resident_dma_queue_push(g_vif1_dma_queue, this);
 }
@@ -94,9 +94,9 @@ extern const u8 D_004EC5F0[][4];
  * @param matrix View matrix; unused.
  * @param context Packet building context; unused.
  */
-void LibClass172630::build_packet(const void* matrix, void* context)
+void LibGlowPass::build_packet(const void* matrix, void* context)
 {
-    if (!unkaf)
+    if (!enabled)
     {
         return;
     }
@@ -117,7 +117,7 @@ void LibClass172630::build_packet(const void* matrix, void* context)
     LibDisplayArea* area = &display->display_area;
     s32 psm;
 
-    if (unkad == 0)
+    if (low_precision == 0)
     {
         psm = 0;
     }
@@ -128,14 +128,14 @@ void LibClass172630::build_packet(const void* matrix, void* context)
 
     s32 attempts = 0;
     request.psm = psm;
-    s32 levels = D_001B61AF[unkac];
+    s32 levels = D_001B61AF[mode];
 
     do
     {
         for (s32 i = 0; i < levels; i++)
         {
             s32 width = size < 0x40 ? 0x40 : size;
-            request.size = (unkad == 0 ? 4 : 2) * (width * width);
+            request.size = (low_precision == 0 ? 4 : 2) * (width * width);
             request.width = size < 0x40 ? 0x40 : size;
             request.height = size;
             request.width_log2 = log2;
@@ -208,7 +208,7 @@ void LibClass172630::build_packet(const void* matrix, void* context)
     log2 = 8;
     size = 0x100;
 
-    if (unkae)
+    if (alpha_masked)
     {
         *cursor++ = GIF_TAG_NREG(1) | 5;
         *cursor = 0;
@@ -304,7 +304,7 @@ void LibClass172630::build_packet(const void* matrix, void* context)
             strips = 1;
         }
 
-        if (unkae && level == 1)
+        if (alpha_masked && level == 1)
         {
             *cursor++ = GIF_TAG_NREG(1) | 1;
             *cursor = 0;
@@ -319,7 +319,7 @@ void LibClass172630::build_packet(const void* matrix, void* context)
         reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register0 = GIF_REGISTER_AD;
         cursor++;
 
-        if (unkae && level == 0)
+        if (alpha_masked && level == 0)
         {
             *cursor++ = 0x3000D;
         }
@@ -454,9 +454,9 @@ void LibClass172630::build_packet(const void* matrix, void* context)
     *cursor++ = (u32)(addresses[0] >> 11 | 0x40000 | psm << 24);
     *cursor++ = GS_REGISTER_FRAME_1;
 
-    for (s32 i = 1; i < unkac + 1; i++)
+    for (s32 i = 1; i < mode + 1; i++)
     {
-        if (i != D_004EC5F0[unkac - 1][used])
+        if (i != D_004EC5F0[mode - 1][used])
         {
             size >>= 1;
             log2--;
@@ -474,9 +474,9 @@ void LibClass172630::build_packet(const void* matrix, void* context)
             *cursor++ = GS_REGISTER_TEX0_1;
             *cursor++ = 0x156;
             *cursor++ = GS_REGISTER_PRIM;
-            float amount = 1.0f / (unkac + 1);
+            float amount = 1.0f / (mode + 1);
             amount *= weight;
-            weight *= 1.0f + unka4;
+            weight *= 1.0f + level_gain;
             u32 alpha = (u32)(128.0f * amount);
             *cursor++ = (u32)(alpha << 16 | (alpha | 0x80000000 | alpha << 8));
             *cursor++ = GS_REGISTER_RGBAQ;
@@ -517,7 +517,7 @@ void LibClass172630::build_packet(const void* matrix, void* context)
     *cursor++ = 0x48;
     *cursor++ = GS_REGISTER_ALPHA_1;
 
-    if (unkae)
+    if (alpha_masked)
     {
         *cursor++ = 0x3000D;
     }
@@ -531,7 +531,7 @@ void LibClass172630::build_packet(const void* matrix, void* context)
     *cursor++ = GS_REGISTER_TEX0_1;
     *cursor++ = 0x156;
     *cursor++ = GS_REGISTER_PRIM;
-    *cursor++ = (u32)((u32)(128.0f * unka0) << 24 | 0xFFFFFF);
+    *cursor++ = (u32)((u32)(128.0f * strength) << 24 | 0xFFFFFF);
     *cursor++ = GS_REGISTER_RGBAQ;
     s32 strips = area->width / 32;
     *cursor++ = (s64)strips | GIF_TAG_NREG(4) | GIF_TAG_FLG_REGLIST;
@@ -566,26 +566,26 @@ void LibClass172630::build_packet(const void* matrix, void* context)
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
     packet_quadwords = resident_packet_end_unmask_path3(packet);
     *direct = VIF_DIRECTHL(packet_quadwords - 2);
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Delete the packet and destroy the object. */
-LibClass172630::~LibClass172630()
+LibGlowPass::~LibGlowPass()
 {
     delete packet;
 }
 
 /** @brief Set the object up and allocate its packet. */
-LibClass172630::LibClass172630()
+LibGlowPass::LibGlowPass()
 {
-    unka0 = 0.5f;
-    unka4 = 0;
+    strength = 0.5f;
+    level_gain = 0;
     color = 0xF0F0F0;
-    unkac = 3;
-    unkad = 0;
-    unkae = 0;
-    unkaf = 0;
-    unk65 = 0;
+    mode = 3;
+    low_precision = 0;
+    alpha_masked = 0;
+    enabled = 0;
+    build_pass = 0;
     set_type_id(0xE02);
     set_draw_flags(LIB_DRAW_FLAG_0400);
     packet = new (0) LibPacketBuffer(0x1E0);
@@ -595,7 +595,7 @@ LibClass172630::LibClass172630()
  * @brief Send the packet on VIF1 in normal mode.
  * @param channel DMA channel; unused.
  */
-void LibClass1726C0::submit_dma(u32 channel)
+void LibBlurPass::submit_dma(u32 channel)
 {
     dma_pending = 1;
     *D1_QWC = packet_quadwords;
@@ -608,13 +608,13 @@ void LibClass1726C0::submit_dma(u32 channel)
  * @brief Finish the packet.
  * @param channel DMA channel; unused.
  */
-void LibClass1726C0::complete_dma(u32 channel)
+void LibBlurPass::complete_dma(u32 channel)
 {
     lib_finish_packet(this);
 }
 
 /** @brief Queue the object's DMA submission on VIF1. */
-void LibClass1726C0::render()
+void LibBlurPass::render()
 {
     resident_dma_queue_push(g_vif1_dma_queue, this);
 }
@@ -629,9 +629,9 @@ extern u8 D_004EC5D0[][5];
  * @param matrix View matrix; unused.
  * @param context Packet building context; unused.
  */
-void LibClass1726C0::build_packet(const void* matrix, void* context)
+void LibBlurPass::build_packet(const void* matrix, void* context)
 {
-    if (!unkaf)
+    if (!enabled)
     {
         return;
     }
@@ -647,10 +647,10 @@ void LibClass1726C0::build_packet(const void* matrix, void* context)
     u8 cleared = 0;
     owner = (LibUpdateList*)g_renderer;
     g_texture_cache->stamp = 1;
-    s32 psm = unkad == 0 ? 0 : 2;
+    s32 psm = low_precision == 0 ? 0 : 2;
     LibDisplayArea* area = &display->display_area;
     s32 attempts = 0;
-    s32 levels = D_001B61A7[unkac];
+    s32 levels = D_001B61A7[mode];
     u32 addresses[5];
 
     do
@@ -659,7 +659,7 @@ void LibClass1726C0::build_packet(const void* matrix, void* context)
         {
             LibTextureRequest request;
             s32 width = size < 0x40 ? 0x40 : size;
-            request.size = (unkad == 0 ? 4 : 2) * (width * width);
+            request.size = (low_precision == 0 ? 4 : 2) * (width * width);
             request.width = size < 0x40 ? 0x40 : size;
             request.height = size;
             request.psm = psm;
@@ -697,7 +697,7 @@ void LibClass1726C0::build_packet(const void* matrix, void* context)
     cursor[9] = GS_REGISTER_CLAMP_1;
     cursor += 10;
 
-    if (unkae)
+    if (alpha_masked)
     {
         *cursor++ = 1;
     }
@@ -708,7 +708,7 @@ void LibClass1726C0::build_packet(const void* matrix, void* context)
 
     *cursor++ = GS_REGISTER_FBA_1;
 
-    if (unkae)
+    if (alpha_masked)
     {
         *cursor++ = 0x3000D;
     }
@@ -782,7 +782,7 @@ void LibClass1726C0::build_packet(const void* matrix, void* context)
         s32 left = (0x800 - area->width / 2) * 16;
         s32 top = (0x800 - area->height / 2) * 16;
 
-        if (unkae)
+        if (alpha_masked)
         {
             if (level == 0)
             {
@@ -837,7 +837,7 @@ void LibClass1726C0::build_packet(const void* matrix, void* context)
         reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register0 = GIF_REGISTER_AD;
         cursor++;
 
-        if (unkae && level == 0)
+        if (alpha_masked && level == 0)
         {
             *cursor++ = 0x3000D;
         }
@@ -902,7 +902,7 @@ void LibClass1726C0::build_packet(const void* matrix, void* context)
     *cursor++ = 0;
     *cursor++ = GS_REGISTER_FBA_1;
 
-    if (unkae)
+    if (alpha_masked)
     {
         *cursor++ = 0x3000D;
     }
@@ -914,10 +914,10 @@ void LibClass1726C0::build_packet(const void* matrix, void* context)
     *cursor++ = GS_REGISTER_TEST_1;
     size = 0x100;
     log2 = 8;
-    float strength = unka0;
-    float weight = strength / unkac;
+    float strength = this->strength;
+    float weight = strength / mode;
 
-    for (s32 i = 0; i < unkac; i++)
+    for (s32 i = 0; i < mode; i++)
     {
         weight /= 1.0f - weight;
     }
@@ -926,7 +926,7 @@ void LibClass1726C0::build_packet(const void* matrix, void* context)
 
     for (s32 level = 0; level < 5; level++)
     {
-        if (level != D_004EC5D0[unkac - 1][used])
+        if (level != D_004EC5D0[mode - 1][used])
         {
             size >>= 1;
             log2--;
@@ -946,7 +946,7 @@ void LibClass1726C0::build_packet(const void* matrix, void* context)
             *cursor++ = GS_REGISTER_PRIM;
             *cursor++ = (u32)((color & 0xFFFFFF) | (s32)(128.0f * weight) << 24);
             *cursor++ = GS_REGISTER_RGBAQ;
-            weight *= (1.0f + unka4) * (1.0f - strength / unkac);
+            weight *= (1.0f + level_gain) * (1.0f - strength / mode);
             s32 strips = area->width / 32;
 
             if (strips <= 0)
@@ -993,26 +993,26 @@ void LibClass1726C0::build_packet(const void* matrix, void* context)
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
     packet_quadwords = resident_packet_end_unmask_path3(packet);
     *direct = VIF_DIRECTHL(packet_quadwords - 2);
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Delete the packet and destroy the object. */
-LibClass1726C0::~LibClass1726C0()
+LibBlurPass::~LibBlurPass()
 {
     delete packet;
 }
 
 /** @brief Set the object up and allocate its packet. */
-LibClass1726C0::LibClass1726C0()
+LibBlurPass::LibBlurPass()
 {
-    unka0 = 0.5f;
-    unka4 = 0;
+    strength = 0.5f;
+    level_gain = 0;
     color = 0x80808080;
-    unkac = 3;
-    unkad = 0;
-    unkae = 0;
-    unkaf = 0;
-    unk65 = 0;
+    mode = 3;
+    low_precision = 0;
+    alpha_masked = 0;
+    enabled = 0;
+    build_pass = 0;
     set_type_id(0xE01);
     set_draw_flags(LIB_DRAW_FLAG_0400);
     packet = new (0) LibPacketBuffer(0x1E0);
@@ -1118,7 +1118,7 @@ void LibClass172750::build_packet(const void* matrix, void* context)
         packet_address = resident_packet_get_address(packet);
     }
 
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Delete the packet and destroy the object. */
@@ -1130,7 +1130,7 @@ LibClass172750::~LibClass172750()
 /** @brief Set the object up and allocate its packet. */
 LibClass172750::LibClass172750()
 {
-    unk65 = 0;
+    build_pass = 0;
     set_type_id(0xE00);
     set_draw_flags(LIB_DRAW_FLAG_0400);
     packet = new (0) LibPacketBuffer(0x40);
@@ -1139,7 +1139,7 @@ LibClass172750::LibClass172750()
 }
 
 /** @brief Draw in bucket 7. */
-void LibClass1726C0::set_default_draw_bucket()
+void LibBlurPass::set_default_draw_bucket()
 {
     draw_bucket = 7;
 }
@@ -1148,7 +1148,7 @@ void LibClass1726C0::set_default_draw_bucket()
  * @brief Return the bounding sphere Lib culls against.
  * @return Sphere in a local of this function: zero centre and a radius of 1e30, so the object is never culled.
  */
-const LibVector4* LibClass1726C0::get_bounding_sphere()
+const LibVector4* LibBlurPass::get_bounding_sphere()
 {
     s32 stack[4];
     stack[0] = 0;
@@ -1160,7 +1160,7 @@ const LibVector4* LibClass1726C0::get_bounding_sphere()
 }
 
 /** @brief Clear the owner and queue the object for release. */
-void LibClass1726C0::destroy()
+void LibBlurPass::destroy()
 {
     owner = 0;
     LibTransformOwner::destroy();

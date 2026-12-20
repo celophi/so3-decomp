@@ -5,8 +5,8 @@
 #include "overlays/lib/scene.h"
 
 class FieldShapeResource;
-struct FieldShapeOwner18;
-struct FieldShapeRecord20;
+struct FieldShapeDescriptor;
+struct FieldShapeRecord;
 class LibTransformOwner;
 class LibTransform;
 class LibMatrix44Value;
@@ -46,14 +46,14 @@ extern LibShapeTestResult1C D_0050CB30;
  * @param query Query position.
  * @return Predicate status.
  */
-s32 func_0045BFB0(FieldShapeOwner18* shape, const LibVector4* query);
+s32 func_0045BFB0(FieldShapeDescriptor* shape, const LibVector4* query);
 
 /**
  * @brief Publish the two bound shape record arrays for subsequent predicates.
  * @param first First shape resource storage.
  * @param second Second shape resource storage.
  */
-void func_0045F580(void* first, void* second);
+void set_shape_test_records(void* first, void* second);
 
 /**
  * @brief Test a segment against a shape, its records and its children, recording the first record it touches.
@@ -65,7 +65,7 @@ void func_0045F580(void* first, void* second);
  * @param end Aligned segment end.
  * @return One when the segment touches a record, otherwise zero.
  */
-s32 func_0045B920(FieldShapeOwner18* shape, const LibVector4* start, const LibVector4* end);
+s32 shape_hits_segment(FieldShapeDescriptor* shape, const LibVector4* start, const LibVector4* end);
 
 /**
  * @brief Clip a ray's fraction interval against one slab plane.
@@ -75,14 +75,14 @@ s32 func_0045B920(FieldShapeOwner18* shape, const LibVector4* start, const LibVe
  * @param distance Signed distance from the ray start to the plane along the axis.
  * @return One while the interval is not empty, otherwise zero.
  */
-s32 func_0045C350(float* near_fraction, float* far_fraction, float direction, float distance);
+s32 clip_ray_to_slab(float* near_fraction, float* far_fraction, float direction, float distance);
 
 /**
  * @brief Bind shape data: turn its offsets into pointers once and look up each shape's transform by name.
  * @param storage Shape resource storage.
  * @param manager Entry table searched for the shape names.
  */
-void func_0045B110(FieldShapeResource* storage, LibScene* manager);
+void bind_shape_transforms(FieldShapeResource* storage, LibScene* manager);
 
 /**
  * @brief Bind shape storage to a resource, freeing the previous one unless it was borrowed, and find its attribute
@@ -91,7 +91,7 @@ void func_0045B110(FieldShapeResource* storage, LibScene* manager);
  * @param resource Resource chunks; the storage borrows them.
  * @return One when an attribute chunk was found, otherwise zero.
  */
-s32 func_0045B210(FieldShapeResource* storage, void* resource);
+s32 bind_shape_resource(FieldShapeResource* storage, void* resource);
 
 /**
  * @brief Return one child of a shape.
@@ -99,14 +99,14 @@ s32 func_0045B210(FieldShapeResource* storage, void* resource);
  * @param index Child index.
  * @return The child, or null when the shape has fewer children.
  */
-FieldShapeOwner18* func_0045B2B0(FieldShapeOwner18* shape, s32 index);
+FieldShapeDescriptor* shape_child(FieldShapeDescriptor* shape, s32 index);
 
 /**
  * @brief Count the children of a shape.
  * @param shape Shape descriptor.
  * @return Number of child shapes.
  */
-s32 func_0045B320(FieldShapeOwner18* shape);
+s32 count_shape_children(FieldShapeDescriptor* shape);
 
 /**
  * @brief Test a ray against a shape, its records and its children, recording the first record it passes through.
@@ -117,7 +117,7 @@ s32 func_0045B320(FieldShapeOwner18* shape);
  * @param ray Aligned ray: origin, then direction.
  * @return One when the ray passes through a record, otherwise zero.
  */
-s32 func_0045CBE0(FieldShapeOwner18* shape, const LibVector4* ray);
+s32 shape_hits_ray(FieldShapeDescriptor* shape, const LibVector4* ray);
 
 /**
  * @brief Run the test at offset 0x30 of the object referenced by the first word of object.
@@ -126,34 +126,34 @@ s32 func_0045CBE0(FieldShapeOwner18* shape, const LibVector4* ray);
  * @param arg1 Second argument passed to the test.
  * @return The test result.
  */
-s32 func_0045BD20(void* object, void* arg0, void* arg1);
+s32 collision_hits_segment(void* object, void* arg0, void* arg1);
 
 /** Run the two argument shape test on the referenced descriptor at offset 0x30. */
-s32 func_0045D030(void* object, void* query);
+s32 collision_hits_ray(void* object, void* query);
 
 /** Run the four argument shape test on the referenced descriptor at offset 0x30. */
-s32 func_0045D590(void* object, const LibVector4* sphere, const void* matrix, float scale);
+s32 collision_hits_sphere(void* object, const LibVector4* sphere, const void* matrix, float scale);
 
 /** Run the five argument shape test on the referenced descriptor at offset 0x30. */
-s32 func_0045DA90(void* object, const LibVector4* box, const void* matrix, const void* inverse, float scale);
+s32 collision_hits_box(void* object, const LibVector4* box, const void* matrix, const void* inverse, float scale);
 
 /** Shape mask a shape test checks against each shape's mask bytes. */
-extern u8 D_001B6288;
+extern u8 g_shape_test_mask;
 
 /** Shape mask of the second shape in a two-shape test. */
-extern u8 D_001B628C;
+extern u8 g_second_shape_test_mask;
 
 /** Current shape record selected by a shape test. */
-extern struct FieldShapeRecord20* D_001B656C;
+extern struct FieldShapeRecord* g_shape_test_records;
 
 /** Shape record of the other descriptor in a two-descriptor test. */
-extern struct FieldShapeRecord20* D_001B6570;
+extern struct FieldShapeRecord* g_second_shape_test_records;
 
 /** Transform of the shape a record test runs in. */
-extern LibTransform* D_001B6574;
+extern LibTransform* g_shape_test_transform;
 
 /** Transform of the second shape in a two-shape test. */
-extern LibTransform* D_001B6578;
+extern LibTransform* g_second_shape_test_transform;
 
 /**
  * @brief Test whether two collision records touch; boxes are tested in their owners' transform space.
@@ -161,7 +161,7 @@ extern LibTransform* D_001B6578;
  * @param second Second record, moved by vf5-vf8 and scaled by vf9.y.
  * @return Whether both records are enabled and touch.
  */
-bool func_0045EA10(FieldShapeRecord20* first, FieldShapeRecord20* second);
+bool records_touch(FieldShapeRecord* first, FieldShapeRecord* second);
 
 /**
  * @brief Test whether a sphere touches a collision record; boxes are tested in the camera transform's space.
@@ -170,7 +170,7 @@ bool func_0045EA10(FieldShapeRecord20* first, FieldShapeRecord20* second);
  * @param matrix Matrix already in vf5-vf8; unused.
  * @return Whether the record is enabled and touches the sphere.
  */
-bool func_0045D060(FieldShapeRecord20* shape, const LibVector4* sphere, const void* matrix);
+bool sphere_hits_record(FieldShapeRecord* shape, const LibVector4* sphere, const void* matrix);
 
 /**
  * @brief Bring a shape transform's matrices up to date and copy out its transpose and inverse.
@@ -179,7 +179,7 @@ bool func_0045D060(FieldShapeRecord20* shape, const LibVector4* sphere, const vo
  * @param inverse Receives the inverse matrix.
  * @return The transform's largest axis scale.
  */
-float func_0045DAC0(LibTransform* transform, LibMatrix44Value* transposed, LibMatrix44Value* inverse);
+float shape_transform_matrices(LibTransform* transform, LibMatrix44Value* transposed, LibMatrix44Value* inverse);
 
 /**
  * @brief Test a sphere against a shape, its records and its children, recording the first record it touches.
@@ -192,17 +192,17 @@ float func_0045DAC0(LibTransform* transform, LibMatrix44Value* transposed, LibMa
  * @param scale Scale of the sphere's radius.
  * @return One when a record touches the sphere, otherwise zero.
  */
-s32 func_0045D140(FieldShapeOwner18* shape, const LibVector4* sphere, const void* matrix, float scale);
+s32 shape_hits_sphere(FieldShapeDescriptor* shape, const LibVector4* sphere, const void* matrix, float scale);
 
 /**
- * @brief Run func_0045EBD0 on the objects referenced by the first words of two objects.
+ * @brief Run shapes_touch on the objects referenced by the first words of two objects.
  *
  * The word at offset 0xC of each referenced object is stored in a global first.
  * @param object Object whose first word refers to the first tested object.
  * @param other Object whose first word refers to the second tested object.
- * @return The func_0045EBD0 result.
+ * @return The shapes_touch result.
  */
-s32 func_0045F5A0(void* object, void* other);
+s32 collisions_touch(void* object, void* other);
 
 /**
  * @brief Test two shape descriptors.
@@ -210,11 +210,11 @@ s32 func_0045F5A0(void* object, void* other);
  * @param second Second shape descriptor.
  * @return One when the shape test succeeds, otherwise zero.
  */
-s32 func_0045EBD0(FieldShapeOwner18* first, FieldShapeOwner18* second);
+s32 shapes_touch(FieldShapeDescriptor* first, FieldShapeDescriptor* second);
 
-    void func_0045F5E0();
+    void reset_shape_test_matrix();
 
-/** Flags and identifier of a FieldShapeRecord20, at its offset 0xC. */
+/** Flags and identifier of a FieldShapeRecord, at its offset 0xC. */
 struct FieldShapeRecordInfo
 {
     u8 shape_type : 4;
@@ -222,7 +222,7 @@ struct FieldShapeRecordInfo
     u8 is_last : 1;
     u8 unk00_6 : 1;
     u16 unk00_7_15 : 9;
-    u16 unk02;
+    u16 id;
 };
 
 struct LibVector4;
@@ -231,26 +231,29 @@ struct LibVector4;
  * 32-byte shape record. The first 16 bytes are read as a FieldVec4B of half
  * extents, so the flag byte at offset 0xC overlaps its fourth component.
  */
-struct FieldShapeRecord20
+struct FieldShapeRecord
 {
     /**
      * @brief Test whether a point lies inside a collision shape; boxes are tested in the camera transform's space.
      * @param point Aligned point to test.
      * @return Whether the shape is enabled and contains the point.
      */
-    bool func_0045BED0(const LibVector4* point);
+    bool contains_point(const LibVector4* point);
 
-    float unk00;
-    float unk04;
-    float unk08;
+    float half_x;
+    float half_y;
+    float half_z;
     FieldShapeRecordInfo info;
     FieldVec4A centre;
 };
 
 struct LibVector4;
 
-/** Partial owner of FieldWireframeShape shapes: an object at offset 4, an index at 0xC and a vector at 0x10. */
-struct FieldShapeOwner18
+/**
+ * Node of a shape tree: its first child, its transform, the masks shape tests check, its kind, its name entry and
+ * record indices and its bounding sphere. The nodes follow the FieldShapeAttributes header.
+ */
+struct FieldShapeDescriptor
 {
     /**
      * @brief Test a box against a shape, its records and its children, recording the first record it touches.
@@ -269,11 +272,11 @@ struct FieldShapeOwner18
      * @brief Load two shapes' matrices into vf1-vf4 and vf5-vf8 and their largest axis scales into vf9.
      * @param second Second shape.
      */
-    void func_0045F2B0(FieldShapeOwner18* second);
+    void func_0045F2B0(FieldShapeDescriptor* second);
 
-    FieldShapeOwner18* children;
+    FieldShapeDescriptor* children;
     LibTransformOwner* transform;
-    u8 unk08[2];
+    u8 shape_masks[2];
     u8 flags;
     u8 kind;
     s16 entry_index;
@@ -295,35 +298,35 @@ struct FieldShapeOwner18
     }
 };
 
-/** Opaque 16-byte state attached to a shape. */
-struct FieldShapeState10
+/** Shape name, not terminated when it uses all LIB_SHAPE_NAME_LENGTH characters. */
+struct FieldShapeName
 {
-    u8 unk00[0x10];
+    char text[LIB_SHAPE_NAME_LENGTH];
 };
 
-/** Twenty-byte entry containing a shape state at offset 4. */
-struct FieldShapeEntry14
+/** Name table entry of a shape tree. */
+struct FieldShapeNameEntry
 {
     u32 unk00;
-    FieldShapeState10 state;
+    FieldShapeName name;
 };
 
 /** Shape data header: the name entry array and the shape-record array, offsets until the data is bound. */
-struct FieldShapeData10
+struct FieldShapeHeader
 {
     u8 unk00;
     u8 flags;
     s16 shape_count;
     s16 unk04;
     u8 unk06[2];
-    FieldShapeEntry14* entries;
-    FieldShapeRecord20* records;
+    FieldShapeNameEntry* entries;
+    FieldShapeRecord* records;
 };
 
 /** Fixed attribute payload header; the shape descriptors follow it. */
-struct FieldShapeData30
+struct FieldShapeAttributes
 {
-    FieldShapeData10 prefix;
+    FieldShapeHeader prefix;
     FieldVec4B min;
     FieldVec4B max;
 };
@@ -341,7 +344,7 @@ public:
      * @param offset Record offset from the shape's first record.
      * @return The record, or null when the data is not bound, no shape has the name or the shape has no records.
      */
-    FieldShapeRecord20* func_0045AE10(const char* name, s32 offset);
+    FieldShapeRecord* func_0045AE10(const char* name, s32 offset);
 
     /**
      * @brief Set the flag of the record with the given identifier, searching a sibling run of shapes and their children.
@@ -349,7 +352,7 @@ public:
      * @param id Record identifier.
      * @param flag New flag value.
      */
-    void func_0045AF10(FieldShapeOwner18* shape, u16 id, s32 flag);
+    void func_0045AF10(FieldShapeDescriptor* shape, u16 id, s32 flag);
 
     /**
      * @brief Set the flag of the record with the given identifier anywhere in the shape data.
@@ -366,7 +369,7 @@ public:
         data = 0;
     }
 
-    FieldShapeData30* data;
+    FieldShapeAttributes* data;
     void* buffer;
     u8 borrowed;
     u8 unk09[3];

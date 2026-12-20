@@ -4,7 +4,7 @@
 #include "overlays/lib/transform.h"
 #include "main/main.h"
 
-class LibObject1751A0;
+class LibImageModel;
 
 /** Secondary polymorphic base of the Lib grid emitter. */
 class LibClass173A28 : public LibLink
@@ -58,16 +58,16 @@ public:
     static void operator delete[](void* object, s32 heap);
 };
 
-class LibObject1751A0;
+class LibImageModel;
 /** 0x4A0-byte emitter whose remaining resource and grid settings are unrecovered. */
-class LibClass173990 : public LibTransform, public LibClass173A28
+class LibParticleEmitter : public LibTransform, public LibClass173A28
 {
 public:
     /** @brief Initialize the emitter's resources and grid settings. */
-    LibClass173990();
+    LibParticleEmitter();
 
     /** @brief Release the emitter's resource and storage. */
-    virtual ~LibClass173990();
+    virtual ~LibParticleEmitter();
 
     /**
      * @brief Report the emitter object kind.
@@ -103,7 +103,7 @@ public:
      * @brief Copy emission settings from another emitter.
      * @param other Emitter supplying the settings.
      */
-    virtual void copy_state(const LibClass173990* other);
+    virtual void copy_state(const LibParticleEmitter* other);
 
     /** @brief Stop using the source image model, destroying it when this was its last user. */
     void release_source();
@@ -152,7 +152,7 @@ public:
      * @param index Entry index.
      * @param value Point to store.
      */
-    void set_entry(s32 index, const LibClass173490Entry* value)
+    void set_entry(s32 index, const LibVectorEntry* value)
     {
         if (entries)
         {
@@ -164,7 +164,7 @@ public:
      * @brief Attach a source image model, clear the pending emissions and count the emitter as one of the source's users.
      * @param source Image model to draw from.
      */
-    void attach_source(LibObject1751A0* source);
+    void attach_source(LibImageModel* source);
 
     u8 unk214[0xC];
     FieldVec4A unk220;
@@ -194,8 +194,8 @@ public:
     FieldVec4A unk3a0;
     FieldVec4A unk3b0;
     float unk3c0[8];
-    LibClass173490Entry* entries;
-    LibObject1751A0* source;
+    LibVectorEntry* entries;
+    LibImageModel* source;
     u32 unk3e8;
     float unk3ec;
     float unk3f0;
@@ -258,7 +258,7 @@ public:
 };
 
 /**
- * Grid cell fields LibClass173990::emit_entries fills. The grid's cell class decides how much of this exists: every
+ * Grid cell fields LibParticleEmitter::emit_entries fills. The grid's cell class decides how much of this exists: every
  * cell has the colour and motion, the larger ones the tint (LibClass174218) and the rotation block (LibClass174208).
  */
 struct LibEmitterCell

@@ -8,13 +8,13 @@
 class LibContainer;
 
 /** Transform and DMA notification receiver with MAIN tables D_1599E0 and D_159A54. */
-class FieldClass1599E0 : public LibCallbackTransform
+class FieldPacketDrawerTransform : public LibCallbackTransform
 {
 public:
     /** @brief Initialize the transform receiver and clear its three added words. */
-    FieldClass1599E0();
+    FieldPacketDrawerTransform();
 
-    virtual ~FieldClass1599E0();
+    virtual ~FieldPacketDrawerTransform();
 
     /**
      * @brief Report the transform kind.
@@ -34,7 +34,7 @@ public:
      * @param second Second state value.
      * @param third Third state value.
      */
-    virtual void func_0044B100(bool first, bool second, bool third);
+    virtual void update_and_draw(bool first, bool second, bool third);
 
     /**
      * @brief Run the default DMA completion hook.
@@ -54,8 +54,8 @@ public:
     u32 draw_depth;
     LibContainer* parent_container;
     FieldGsPacket* gs_packet;
-    float unk0c;
-    float unk10;
+    float bar_width;
+    float bar_height;
     s16 unk14;
     s16 unk16;
     s16 unk18;

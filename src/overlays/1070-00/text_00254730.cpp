@@ -4,6 +4,7 @@
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/height_map_object.h"
 #include "overlays/1067-00/field_map.h"
+#include "overlays/1067-00/animation_entries.h"
 
 void func_43ACC0(void* object);
 
@@ -347,7 +348,7 @@ void FieldBoundingSphere::apply_transform(const FieldMatrix44* matrix)
         return;
     }
 
-    func_00433730(matrix, &center, &world_center);
+    lib_transform_vector(matrix, &center, &world_center);
     transformed = 1;
 }
 
@@ -368,10 +369,10 @@ void FieldBoundingBox::apply_transform(const FieldMatrix44* matrix)
 
     for (i = 0; i < 8; i++)
     {
-        func_004336E0(&corners[i], &world_corners[i]);
+        lib_transform_vector_loaded(&corners[i], &world_corners[i]);
     }
 
-    func_004336E0(&center, &world_center);
+    lib_transform_vector_loaded(&center, &world_center);
     transformed = 1;
 }
 
@@ -418,7 +419,7 @@ void FieldBoundingBox::build_from_record(FieldShapeExtentRecord* source, const F
 
         for (s32 i = 0; i < 8; i++)
         {
-            func_004336E0(&corners[i], &corners[i]);
+            lib_transform_vector_loaded(&corners[i], &corners[i]);
         }
     }
 }
@@ -493,7 +494,7 @@ bool FieldHeightEntry::query_height(const FieldVec4A* point, float* height, s16 
  *        holes skipped, in world space.
  * @param grid Grid transform.
  */
-void FieldHeightEntry::bind_grid(LibClass175530* grid)
+void FieldHeightEntry::bind_grid(LibHeightGridTransform* grid)
 {
     this->grid = grid;
     s16 highest = -0x7FFE;
@@ -680,12 +681,12 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025A6
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025A770);
 
-void FieldMapObjectShapeView::bind_map_shape_channel()
+void FieldMapObject::bind_shape_channel()
 {
-    struct FieldMapShapeChannel* object = shape_channel;
-    FieldAnimationListView* context;
-    func_0045B210(object, shape_data);
-    func_0045B110(object, static_cast<LibScene*>(scene));
+    FieldMapShapeChannel* object = static_cast<FieldMapShapeChannel*>(shape_channel);
+    FieldMapAnimationList* context;
+    bind_shape_resource(object, shape_data);
+    bind_shape_transforms(object, static_cast<LibScene*>(scene));
     context = animations;
 
     if (context->animation != 0)

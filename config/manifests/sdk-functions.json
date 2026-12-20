@@ -7325,7 +7325,7 @@
           "aliases": []
         },
         {
-          "name": "func_00141EC0",
+          "name": "tanf",
           "offset": 271680,
           "address": 1318592,
           "size": 136,
@@ -7333,7 +7333,7 @@
           "aliases": []
         },
         {
-          "name": "func_00141F48",
+          "name": "acosf",
           "offset": 271816,
           "address": 1318728,
           "size": 256,
@@ -7341,7 +7341,7 @@
           "aliases": []
         },
         {
-          "name": "func_00142048",
+          "name": "asinf",
           "offset": 272072,
           "address": 1318984,
           "size": 256,
@@ -7349,7 +7349,7 @@
           "aliases": []
         },
         {
-          "name": "func_00142148",
+          "name": "atan2f",
           "offset": 272328,
           "address": 1319240,
           "size": 296,

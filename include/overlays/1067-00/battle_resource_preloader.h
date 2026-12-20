@@ -68,11 +68,14 @@ public:
     /** @brief Rebuild the resource selection and cancel reads whose file keys changed. */
     void rebuild_requests();
 
+    /** @brief Forget the finished reads of the requests that have no buffer any more. */
+    void forget_unbuffered_reads();
+
     /**
      * @brief Reconcile request records with the supplied resource plan.
      * @param source Plan whose file keys replace the current selection.
      */
-    void reconcile_requests(LibClass3F5B80* source);
+    void reconcile_requests(LibBattleSetup* source);
 
     /**
      * @brief Select the battle to preload and rebuild the requests for it.
@@ -102,7 +105,7 @@ public:
         return battle_level;
     }
 
-    LibClass3F5B80 resource_plan;
+    LibBattleSetup resource_plan;
     s32 battle_id;
     s32 battle_level;
     s32 start_delay;

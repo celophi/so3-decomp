@@ -17,14 +17,6 @@ enum FieldEnemyBehavior
 };
 
 /**
- * @brief Load the object's alternative models.
- * @param object Object to load for.
- * @param key Resource key.
- * @return 1 when they load; otherwise 0.
- */
-s32 func_00239B80(void* object, s32 key);
-
-/**
  * Field enemy, with vtable D_152FE0 in main data: a character that chases the player around its home or flees to
  * its patrol points while the player is in sight, and starts a battle on contact.
  */
@@ -55,6 +47,13 @@ public:
     virtual ~FieldEnemyActor();
 
     /**
+     * @brief Load the enemy's alternative models.
+     * @param key Resource key.
+     * @return 1 when they load; otherwise 0.
+     */
+    virtual s32 load_resource(s32 key);
+
+    /**
      * @brief Update the actor, then while it can act: write its pending key and level back to its script record
      * once, and mark its animation.
      */
@@ -64,12 +63,12 @@ public:
      * @brief Mark the enemy's script record for writing back, then unload through the base.
      * @param mode Release mode; the release ring passes zero.
      */
-    void func_00239940(s32 mode);
+    virtual void unload(s32 mode);
 
     /**
      * @brief Chase or flee the player while it is within range, otherwise run FieldCharacterActor's movement.
      */
-    void chase_or_flee();
+    virtual void step_motion();
 
     FieldUpdateList flee_points;
     u8 unk648[8];

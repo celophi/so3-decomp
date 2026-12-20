@@ -39,18 +39,18 @@ s32 FieldStatusPanel::get_default_list_kind()
  * @param format Drawing format to copy.
  * @param frame Animation frame.
  */
-static inline void set_widget_image(ItemCreationClass175110* widget, void* source, const FieldTextureLayout* format,
+static inline void set_widget_image(LibImageWidget* widget, void* source, const LibImageFormat* format,
                                     u32 frame)
 {
-    widget->unkb4 = source;
-    widget->unkb8.unk00 = format->texture_base;
-    widget->unkb8.unk02 = format->clut_base;
-    widget->unkb8.unk04 = format->buffer_width;
-    widget->unkb8.unk05 = format->pixel_format;
-    widget->unkb8.unk06 = format->width_log2;
-    widget->unkb8.unk07 = format->height_log2;
-    widget->unkc4 = frame;
-    widget->unkc9 = 1;
+    widget->source = source;
+    widget->format.texture_base = format->texture_base;
+    widget->format.clut_base = format->clut_base;
+    widget->format.buffer_width = format->buffer_width;
+    widget->format.pixel_format = format->pixel_format;
+    widget->format.width_log2 = format->width_log2;
+    widget->format.height_log2 = format->height_log2;
+    widget->start_frame = frame;
+    widget->reload_pending = 1;
     widget->needs_redraw = 1;
 }
 
@@ -60,7 +60,7 @@ static inline void set_widget_image(ItemCreationClass175110* widget, void* sourc
  */
 void FieldStatusPanel::on_notify(void* arg)
 {
-    FieldTextureLayout format;
+    LibImageFormat format;
 
     if (!active)
     {
@@ -74,7 +74,7 @@ void FieldStatusPanel::on_notify(void* arg)
 
     for (s32 i = 0; i < 4; i++)
     {
-        if (widgets[i]->unk3d)
+        if (widgets[i]->enabled)
         {
             set_widget_image(widgets[i], D_30EC50, &format, i);
         }
@@ -102,8 +102,8 @@ inline void FieldImageUploadBatch::release_entry(s32 index)
 
     if (buffer != 0)
     {
-        FieldImageFile15B770* file =
-            reinterpret_cast<FieldImageFile15B770*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
+        FieldImageFile* file =
+            reinterpret_cast<FieldImageFile*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
         const u32* key = reinterpret_cast<const u32*>(file->header.name);
         g_texture_cache->release_texture(key[0], key[1]);
     }
@@ -198,7 +198,7 @@ static inline bool game_state_running()
 
     if (g_frame_ticks > 0.0f)
     {
-        ResidentContextLoader* loader = g_field_context_ref->context->loader;
+        FieldLoader* loader = g_field_context_ref->context->loader;
 
         if (!loader)
         {
@@ -216,7 +216,7 @@ static inline bool game_state_running()
                 {
                     running = false;
                 }
-                else if (!field_map_shows_explored_cells(reinterpret_cast<FieldMapWindowTexts*>(loader->map_window)))
+                else if (!loader->map_window->shows_explored_cells())
                 {
                     running = false;
                 }
@@ -236,7 +236,7 @@ static inline u32 checked_fol(ResidentCheckedRecord* record)
 {
     u16 checksum = record->checksum;
 
-    if (checksum != lib_compute_checksum(record->checksum_seed, record->unk26, (u8*)&record->checksum - record->unk26))
+    if (checksum != lib_compute_checksum(record->checksum_seed, record->checksummed, (u8*)&record->checksum - record->checksummed))
     {
         return 0;
     }
@@ -300,9 +300,9 @@ static inline u32 character_flags(const LibCharacterRecord* record)
  * @param widget Widget to move.
  * @param x New left edge.
  */
-static inline void set_widget_x(ItemCreationClass175110* widget, float x)
+static inline void set_widget_x(LibImageWidget* widget, float x)
 {
-    widget->unk18.unk00 = x;
+    widget->rect.x = x;
     widget->needs_redraw = 1;
 }
 
@@ -311,9 +311,9 @@ static inline void set_widget_x(ItemCreationClass175110* widget, float x)
  * @param widget Widget to move.
  * @param y New top edge.
  */
-static inline void set_widget_y(ItemCreationClass175110* widget, float y)
+static inline void set_widget_y(LibImageWidget* widget, float y)
 {
-    widget->unk18.unk04 = y;
+    widget->rect.y = y;
     widget->needs_redraw = 1;
 }
 
@@ -349,7 +349,7 @@ void FieldStatusPanel::update()
 {
     if (g_field_context_ref->context->script->event_active || g_field_context_ref->context->state_flags.menu_open ||
         g_field_context_ref->context->state_flags.battle_starting || field_movie_active(g_field_context_ref) ||
-        reinterpret_cast<FieldDiscNoticeContext*>(g_field_context_ref->context)->field_is_disc_notice_shown() ||
+        g_field_context_ref->context->is_disc_notice_shown() ||
         g_field_context_ref->context->state_flags.exit_pending || g_field_context_ref->context->is_suspended)
     {
         release_status_widgets();
@@ -363,7 +363,7 @@ void FieldStatusPanel::update()
         return;
     }
 
-    FieldNameSection* section = reinterpret_cast<FieldNameSection*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    FieldRuntimeValues* section = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
 
     if (g_frame_ticks > 0.0f)
     {
@@ -388,7 +388,7 @@ void FieldStatusPanel::update()
         }
 
         LibCharacterRecord* records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 2));
-        FieldActor* player = static_cast<FieldActor*>(g_field_context_ref->context->player);
+        FieldActor* player = g_field_context_ref->context->player;
         bool hurt = false;
 
         if (has_velocity(player))
@@ -412,7 +412,7 @@ void FieldStatusPanel::update()
 
                 if (hurt)
                 {
-                    start_screen_transition(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script), 7, 0x2000FF00, 0, 0, 0, 0, 5.0f, 0.0f, 0.0f);
+                    start_screen_transition(g_field_context_ref->context->script, 7, 0x2000FF00, 0, 0, 0, 0, 5.0f, 0.0f, 0.0f);
                 }
             }
         }
@@ -427,7 +427,7 @@ void FieldStatusPanel::update()
             if (factor_133_timer <= 0.0f)
             {
                 factor_133_timer = 120.0f;
-                recover_party(reinterpret_cast<FieldScriptCommandState*>(g_field_context_ref->context->script), 0x400, -1.0f);
+                recover_party(g_field_context_ref->context->script, 0x400, -1.0f);
             }
         }
 
@@ -438,7 +438,7 @@ void FieldStatusPanel::update()
             if (factor_142_timer <= 0.0f)
             {
                 factor_142_timer = 600.0f;
-                reinterpret_cast<FieldScriptCommandState*>(g_field_context_ref->context->script)->game_flag_command(0x1E2, 1);
+                g_field_context_ref->context->script->game_flag_command(0x1E2, 1);
             }
         }
     }
@@ -460,13 +460,13 @@ void FieldStatusPanel::update()
         return;
     }
 
-    if (container && !container_transform(container).unkab && g_field_runtime)
+    if (container && !container_transform(container).visible && g_field_runtime)
     {
-        container_transform(container).unkab = 1;
+        container_transform(container).visible = 1;
         lib_queue_display_object(g_field_runtime, container);
     }
 
-    ResidentContextScript* script = g_field_context_ref->context->script;
+    FieldDisplayScript* script = g_field_context_ref->context->script;
 
     if (!test_script_flag(script, 0x66A))
     {
@@ -477,29 +477,29 @@ void FieldStatusPanel::update()
     bool sound = false;
     bool changed = advance_game_state(running);
 
-    if (!test_script_flag(script, 0x3C) && changed && g_game_state->unk1172a && !widgets[0]->unk3d)
+    if (!test_script_flag(script, 0x3C) && changed && g_game_state->unk1172a && !widgets[0]->enabled)
     {
         set_widget_x(widgets[0], NOTICE_PANEL_WIDTH);
-        widgets[0]->unk3d = 1;
+        widgets[0]->enabled = 1;
         sound = true;
         notice_timers[0] = NOTICE_TICKS;
     }
 
-    if (!test_script_flag(script, 0x3D) && changed && g_game_state->unk1172e && !widgets[1]->unk3d)
+    if (!test_script_flag(script, 0x3D) && changed && g_game_state->unk1172e && !widgets[1]->enabled)
     {
         set_widget_x(widgets[1], NOTICE_PANEL_WIDTH);
-        widgets[1]->unk3d = 1;
+        widgets[1]->enabled = 1;
         sound = true;
         notice_timers[1] = NOTICE_TICKS;
     }
 
-    if (!test_script_flag(script, 0x3E) && changed && g_game_state->unk11726 && !widgets[2]->unk3d)
+    if (!test_script_flag(script, 0x3E) && changed && g_game_state->unk11726 && !widgets[2]->enabled)
     {
         set_widget_x(widgets[2], NOTICE_PANEL_WIDTH);
-        widgets[2]->unk3d = 1;
-        texts[0]->unk3d = 1;
-        texts[1]->unk3d = 1;
-        number->unk3d = 1;
+        widgets[2]->enabled = 1;
+        texts[0]->enabled = 1;
+        texts[1]->enabled = 1;
+        number->enabled = 1;
         show_number(number, checked_fol(g_field_context_ref->settings_record));
         sound = true;
         notice_timers[2] = NOTICE_TICKS;
@@ -522,10 +522,10 @@ void FieldStatusPanel::update()
         }
     }
 
-    if (!test_script_flag(script, 0x3F) && unlocked && !widgets[3]->unk3d)
+    if (!test_script_flag(script, 0x3F) && unlocked && !widgets[3]->enabled)
     {
         set_widget_x(widgets[3], NOTICE_PANEL_WIDTH);
-        widgets[3]->unk3d = 1;
+        widgets[3]->enabled = 1;
         sound = true;
         notice_timers[3] = NOTICE_TICKS;
     }
@@ -539,7 +539,7 @@ void FieldStatusPanel::update()
 
     for (s32 i = 0; i < 4; i++)
     {
-        if (widgets[i]->unk3d)
+        if (widgets[i]->enabled)
         {
             shown = true;
         }
@@ -579,7 +579,7 @@ void FieldStatusPanel::update()
 
         for (s32 j = 0; j < 4; j++)
         {
-            if (notice_timers[j] > longest && !(used & (1 << j)) && widgets[j]->unk3d)
+            if (notice_timers[j] > longest && !(used & (1 << j)) && widgets[j]->enabled)
             {
                 longest = notice_timers[j];
                 best = j;
@@ -606,31 +606,31 @@ void FieldStatusPanel::update()
 
         if (index != -1)
         {
-            ItemCreationClass175110* widget = widgets[index];
+            LibImageWidget* widget = widgets[index];
 
-            if (widget->unk3d)
+            if (widget->enabled)
             {
                 set_widget_y(widget, y);
-                const LibUiRect16* rect = &widget->unk18;
+                const LibUiRect* rect = &widget->rect;
                 notice_timers[index] -= g_frame_ticks;
 
                 if (notice_timers[index] <= 0.0f)
                 {
                     notice_timers[index] = 0.0f;
-                    set_widget_x(widget, rect->unk00 + 12.0f * g_frame_ticks);
+                    set_widget_x(widget, rect->x + 12.0f * g_frame_ticks);
 
-                    if (rect->unk00 >= NOTICE_PANEL_WIDTH)
+                    if (rect->x >= NOTICE_PANEL_WIDTH)
                     {
-                        widget->unk3d = 0;
+                        widget->enabled = 0;
                     }
                 }
-                else if (rect->unk00 > NOTICE_PANEL_WIDTH - images[index].width)
+                else if (rect->x > NOTICE_PANEL_WIDTH - images[index].width)
                 {
-                    set_widget_x(widget, rect->unk00 - 12.0f * g_frame_ticks);
+                    set_widget_x(widget, rect->x - 12.0f * g_frame_ticks);
 
                     float edge = 200.0f - images[index].width;
 
-                    if (rect->unk00 < edge)
+                    if (rect->x < edge)
                     {
                         set_widget_x(widget, edge);
                     }
@@ -648,13 +648,13 @@ void FieldStatusPanel::update()
         }
     }
 
-    if (widgets[2]->unk3d)
+    if (widgets[2]->enabled)
     {
-        const LibUiRect16* rect = &widgets[2]->unk18;
+        const LibUiRect* rect = &widgets[2]->rect;
         LibTextExtent* first = lib_text_measure_bounds(texts[0]);
         LibTextExtent* second = lib_text_measure_bounds(texts[1]);
         LibTextExtent* amount = func_00464C20(number);
-        float x = rect->unk00;
+        float x = rect->x;
         float width = 4.0f + first->width + amount->width + second->width;
         float limit = images[2].width - 16.0f;
 
@@ -663,7 +663,7 @@ void FieldStatusPanel::update()
             x -= width - limit;
         }
 
-        float text_y = rect->unk04 + 28.0f;
+        float text_y = rect->y + 28.0f;
         texts[0]->set_position(x, text_y);
         x += 4.0f + first->width;
         number->set_position(x, text_y - 1.0f);
@@ -671,59 +671,55 @@ void FieldStatusPanel::update()
     }
     else
     {
-        LibObject174F20* widget = number;
+        LibNumberWidget* widget = number;
 
-        if (widget->unk3d)
+        if (widget->enabled)
         {
-            widget->unk3d = 0;
+            widget->enabled = 0;
         }
 
         for (s32 i = 0; i < 2; i++)
         {
-            if (texts[i]->unk3d)
+            if (texts[i]->enabled)
             {
-                texts[i]->unk3d = 0;
+                texts[i]->enabled = 0;
             }
         }
     }
 }
 
-/**
- * @brief Clear this object's active state and attached resources.
- */
-void FieldListObject::release_status_widgets()
+/** @brief Clear the panel's active state and release its batch, container, widgets and system slot. */
+void FieldStatusPanel::release_status_widgets()
 {
-    FieldStatusPanel* self = static_cast<FieldStatusPanel*>(this);
+    release_batch_entry();
 
-    self->release_batch_entry();
-
-    if (self->upload_batch != 0)
+    if (upload_batch != 0)
     {
-        self->upload_batch->destroy();
-        self->upload_batch = 0;
+        upload_batch->destroy();
+        upload_batch = 0;
     }
 
-    if (self->container != 0)
+    if (container != 0)
     {
-        self->container->destroy();
-        self->container = 0;
+        container->destroy();
+        container = 0;
     }
 
     for (s32 i = 0; i < 4; i++)
     {
-        self->widgets[i] = 0;
+        widgets[i] = 0;
     }
 
-    self->clips[0] = 0;
-    self->clips[1] = 0;
-    self->texts[0] = 0;
-    self->texts[1] = 0;
-    self->number = 0;
+    clips[0] = 0;
+    clips[1] = 0;
+    texts[0] = 0;
+    texts[1] = 0;
+    number = 0;
 
-    if (self->system_slot != 0)
+    if (system_slot != 0)
     {
-        lib_release_resource_slot(g_field_runtime, self->system_slot);
-        self->system_slot = 0;
+        lib_release_resource_slot(g_field_runtime, system_slot);
+        system_slot = 0;
     }
 }
 
@@ -748,9 +744,9 @@ inline FieldImageUploadBatch::FieldImageUploadBatch()
     origin.x = 0.0f;
     origin.y = 0.0f;
     origin.z = 0.0f;
-    origin.w = D_001B6694;
+    origin.w = g_screen_overlay_depth;
     set_translation_vector(&origin);
-    unk65 = 1;
+    build_pass = 1;
     draw_flags = 0x400;
     packet_count = 0;
     packet_cursor = 0;
@@ -758,9 +754,6 @@ inline FieldImageUploadBatch::FieldImageUploadBatch()
     stamp_textures_1 = 1;
     stamp_textures_2 = false;
 }
-
-s32 func_00467800(ItemCreationClass175110* object, s32 resource, void* source, const LibImageFormat* format,
-                             u32 first, u8 second, float x, float y);
 
 /**
  * @brief Load the system resource, then create whichever of the batch, container and widgets don't exist yet.
@@ -805,15 +798,15 @@ void FieldStatusPanel::create_widgets()
         }
 
         lib_container_init(container, 200, 440.0f, 32.0f, 0x100, system_slot, 20);
-        container->set_codes_and_z(0, 9, D_001B6694, D_001B6694, 0);
-        container->unkab = 0;
+        container->set_codes_and_z(0, 9, g_screen_overlay_depth, g_screen_overlay_depth, 0);
+        container->visible = 0;
     }
 
     for (s32 i = 0; i < 2; i++)
     {
         if (!clips[i])
         {
-            clips[i] = new (0) ItemCreationClass1746A0;
+            clips[i] = new (0) LibScissorWidget;
         }
     }
 
@@ -831,20 +824,20 @@ void FieldStatusPanel::create_widgets()
             texts[i]->init_resource_rectangle(0.0f, 0.0f, 0.0f, 0.0f, system_slot, i + 0x1E, 1);
             texts[i]->set_scale(0.7f);
             texts[i]->set_scale_y(0.9f);
-            texts[i]->unk3d = 0;
+            texts[i]->enabled = 0;
             lib_container_attach_widget(container, texts[i]);
         }
     }
 
     if (!number)
     {
-        number = new (0) LibObject174F20;
+        number = new (0) LibNumberWidget;
         lib_numeric_widget_init_rectangle(number, 0, system_slot, 1, 0.0f, 0.0f, NOTICE_PANEL_WIDTH, 128.0f);
         number->set_scale(0.9f);
         number->set_scale_y(1.0f);
         number->horizontal_align = 0;
         number->set_tint(0x208080);
-        number->unk3d = 0;
+        number->enabled = 0;
         lib_container_attach_widget(container, number);
     }
 
@@ -852,10 +845,10 @@ void FieldStatusPanel::create_widgets()
     {
         if (!widgets[i])
         {
-            widgets[i] = new (0) ItemCreationClass175110;
-            func_00467800(widgets[i], -1, 0, 0, 0, 0, 0.0f, 0.0f);
-            widgets[i]->unk3d = 0;
-            widgets[i]->unk34 = 3;
+            widgets[i] = new (0) LibImageWidget;
+            lib_image_widget_init(widgets[i], -1, 0, 0, 0, 0, 0.0f, 0.0f);
+            widgets[i]->enabled = 0;
+            widgets[i]->depth_offset = 3;
             lib_container_attach_widget(container, widgets[i]);
         }
     }
@@ -878,10 +871,8 @@ void FieldStatusPanel::create_widgets()
     rebuild_widgets = false;
 }
 
-/**
- * @brief Set state flag 2 on the object.
- */
-void FieldState2D9F80::request_rebuild()
+/** @brief Ask the panel to rebuild its widgets on the next update. */
+void FieldStatusPanel::request_rebuild()
 {
     rebuild_widgets = 1;
 }

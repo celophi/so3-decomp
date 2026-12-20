@@ -4,6 +4,7 @@
 #include "types.h"
 #include "main/thread.h"
 #include "overlays/lib/clip_region.h"
+#include "sdk/main/libmc_0012BB10.h"
 
 struct LibCardFileRequest;
 class LibMemoryCard;
@@ -20,7 +21,7 @@ enum LibMemoryCardOperation
 {
     LIB_MEMORY_CARD_OP_20 = 0x20,
     LIB_MEMORY_CARD_OP_TRANSFER = 0x30,
-    LIB_MEMORY_CARD_OP_40 = 0x40,
+    LIB_MEMORY_CARD_OP_WRITE = 0x40,
     LIB_MEMORY_CARD_OP_PROBE_FILE = 0x60,
     LIB_MEMORY_CARD_OP_C0 = 0xC0
 };
@@ -152,12 +153,12 @@ class LibMemoryCard : public LibListObject
         s32 func_004323E0(u32 slot, const char* name, s32 unk78, u8* buffer);
 
         /**
-         * @brief Start operation 0x40 on the card in a slot for a file request.
+         * @brief Start writing a file request's files to the card in a slot, making the directory when it's missing.
          * @param slot Slot index.
-         * @param request Files to work on; the slot keeps the pointer until it finishes.
+         * @param request Files to write; the slot keeps the pointer until it finishes.
          * @return 0 once started, -1 when the slot can't start an operation.
          */
-        s32 func_004324D0(u32 slot, LibCardFileRequest* request);
+        s32 start_write(u32 slot, LibCardFileRequest* request);
 
         /**
          * @brief Start operation 0x20 on the card in a slot.
@@ -167,10 +168,10 @@ class LibMemoryCard : public LibListObject
         s32 func_004325A0(u32 slot);
 
         /**
-         * @brief Set the card's word at 0x24.
-         * @param value New value.
+         * @brief Set the mode writes open their files with.
+         * @param mode sceMcOpen mode flags.
          */
-        void func_00432710(u32 value);
+        void set_open_mode(u32 mode);
 
     /**
      * @brief Advance a slot's file read.
@@ -194,7 +195,7 @@ class LibMemoryCard : public LibListObject
         u16 unk1e;
         u8 ready;
         u8 unk21[3];
-        u32 unk24;
+        u32 open_mode;
         u8 unk28;
         u8 unk29[3];
         s32 unk2c[10];

@@ -6,84 +6,8 @@
 #include "overlays/1067-00/keyed_animation.h"
 
 class FieldAnimatedActor;
-struct FieldNested634;
-struct FieldOuter870;
-struct FieldSlot;
-struct FieldState570;
-struct FieldState704;
-struct FieldState794;
-struct FieldState79C;
 struct FieldVec4A;
 struct FieldVec4B;
-
-/** Partial circular-list node with a key, used to search a motion list's nodes by animation key. */
-typedef struct FieldKeyedListNode54
-{
-    /**
-     * @brief Find a node whose key matches, stopping on return to the list head.
-     * @param key Key to find.
-     * @return The first matching node, or null if none matches.
-     */
-    FieldKeyedListNode54* find_by_key(u32 key);
-
-    u8 unk00[8];
-    struct FieldKeyedListNode54* next;
-    u8 unk0c[0x48];
-    u32 key;
-} FieldKeyedListNode54;
-
-/** FieldMotionKeyCallback as its two overrides see it: the actor, the key table, the blend time and the state. */
-typedef struct FieldPackedKeySource
-{
-    /**
-     * @brief Pack the key of the animation the callback plays: the state from bit 19, the table's animation id from bit
-     *        16 and the actor's motion set below.
-     * @return Animation key.
-     */
-    u32 animation_key() const;
-
-    /**
-     * @brief Start the actor's keyed animation from an optional start time, then store the key's parts on the actor.
-     * @param start Start time, or null for zero.
-     */
-    void on_notify(const float* start);
-
-    u8 unk00[8];
-    FieldAnimatedActor* actor;
-    u16* next_table;
-    float blend_time;
-    u32 move_state;
-} FieldPackedKeySource;
-
-/** FieldAnimatedActor as its stop_motion override sees it: the facing, the velocity and the two speeds. */
-typedef struct FieldAnimatedActorStopView
-{
-    /** @brief Stop the actor through FieldActor, then reset the facing and velocity and zero both speeds. */
-    void stop_motion();
-
-    u8 unk00[0x1A0];
-    unsigned __int128 facing;
-    u8 unk1b0[0x10];
-    unsigned __int128 velocity;
-    u8 unk1d0[0x1D4];
-    u32 speed;
-    u32 coast_speed;
-} FieldAnimatedActorStopView;
-
-/** FieldAnimatedActor's animation loading state as the out-of-line start sees it. */
-typedef struct FieldAnimatedActorStartView
-{
-    /**
-     * @brief Run the base start, then mark the actor started with its reload state cleared.
-     * @return False when the base start fails.
-     */
-    bool start();
-
-    u8 unk00[0x3BA];
-    u8 next_load_index;
-    u8 motions_pending : 1;
-    u8 unk3bb_1_7 : 7;
-} FieldAnimatedActorStartView;
 
 typedef unsigned __int128 FieldLocalQword;
 
@@ -145,9 +69,17 @@ public:
         next_table = 0;
     }
 
-    // Overrides whose bodies are still free functions at the slot addresses (func_00202270, func_00202240).
+    /**
+     * @brief Start the actor's keyed animation from an optional start time, then store the key's parts on the actor.
+     * @param arg Start time, or null for zero.
+     */
     virtual void on_notify(void* arg);
 
+    /**
+     * @brief Pack the key of the animation the callback plays: the state from bit 19, the table's animation id from
+     *        bit 16 and the actor's motion set below.
+     * @return Animation key.
+     */
     virtual u32 animation_key();
 
     FieldAnimatedActor* actor;
@@ -222,6 +154,15 @@ public:
      */
     virtual void set_move_state(u32 value);
 
+    /** @brief Stop the actor through FieldActor, then reset the facing and velocity and zero both speeds. */
+    virtual void stop_motion();
+
+    /**
+     * @brief Run the base reload, then mark the actor started with its reload state cleared.
+     * @return Zero when the base reload fails, otherwise one.
+     */
+    virtual s32 reload();
+
     /**
      * @brief Look a key up in the actor's current key table.
      * @param key Key to find.
@@ -238,9 +179,11 @@ public:
      */
     void leave_edge();
 
+    // TODO: FieldCharacterActor::reload has reload()'s body inlined, but neither calling FieldAnimatedActor::reload()
+    // there nor making reload() an inline virtual matches, so this inline copy stays for it.
     /**
-     * @brief Run the base start, then mark the actor started with its reload state cleared.
-     * @return False when the base start fails.
+     * @brief Run the base reload, then mark the actor started with its reload state cleared.
+     * @return False when the base reload fails.
      */
     bool start()
     {

@@ -5,33 +5,12 @@
 #include "overlays/1067-00/character_actor.h"
 
 class FieldPlayerActor;
-struct FieldObject22CC0;
-struct FieldMapWindowTexts;
 struct FieldVec4A;
 struct FieldVec4B;
-class LibClass1788B0;
+class LibShadowModelCopy;
 class LibListObject;
+class LibRadialField;
 class LibTransform;
-
-/**
- * @brief Reset the actor to its idle animation, then load its animations until they are all loaded.
- * @param object Animated actor.
- */
-void poll_until_ready(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00224C30(void* object);
-
-/**
- * @brief Test whether the map only shows the cells the player has explored.
- * @param map Map window.
- * @return One when the map image is loaded and flagged FIELD_MAP_IMAGE_EXPLORED_CELLS.
- */
-s32 field_map_shows_explored_cells(FieldMapWindowTexts* map);
 
 /** Callback with vtable D_152340 that plays the next edge action animation, embedded in FieldPlayerActor. */
 class FieldPlayerMotionCallback : public FieldCallback
@@ -56,7 +35,7 @@ class FieldShapeChannel;
 
 /**
  * The player's FieldCharacterActor, with vtable D_152350 in main data: moved by the pad, with the edge action, the
- * knockback and invincibility timers and the outline models. Its constructor sets FIELD_TYPE_PLAYER.
+ * knockback and invincibility timers and the shadow copies. Its constructor sets FIELD_TYPE_PLAYER.
  */
 class FieldPlayerActor : public FieldCharacterActor
 {
@@ -67,6 +46,31 @@ public:
     FieldPlayerActor();
 
     virtual ~FieldPlayerActor();
+
+    /** @brief End the player's event: clear ACTOR_FLAG_IN_EVENT. */
+    virtual void end_event();
+
+    /**
+     * @brief Move the player from the left stick, or from the d-pad when the stick is centred: running scales by twice
+     * run_scale unless the walk button is held, walking by walk_scale, and small deflections are ignored. The move turns
+     * with the camera unless the player is on an edge, and while input_delay counts down the player stands still.
+     */
+    virtual void step_motion();
+
+    /**
+     * @brief Release the player's attached models, then unload it as a character.
+     * @param mode Unload mode.
+     */
+    virtual void unload(s32 mode);
+
+    /** @brief Reset the player to its idle animation, then load its animations until they are all loaded. */
+    virtual void play_idle_motion();
+
+    /**
+     * @brief Report this actor's default list kind.
+     * @return Always 0.
+     */
+    virtual s32 get_default_list_kind();
 
     /** @brief Destroy the two attached models and the owned effect object, then run the base handler. */
     virtual void release();
@@ -106,22 +110,28 @@ public:
     virtual void set_models_visible(u8 enable);
 
     /**
+     * @brief Unless the actor is on an edge, test the field's conditional shapes with the buttons pressed this frame.
+     * @return One when a shape dispatched its event, otherwise zero.
+     */
+    virtual s32 run_contact_handler();
+
+    /**
      * @brief Run the base handler, then give both attached models the actor's blend mode and color modulation.
      * @param arg Argument passed to the base handler.
      */
     virtual void apply_blend_mode(void* arg);
 
     /**
-     * @brief Apply the enable setting, then refresh the attached models and list.
-     * @param enable True to enable the receiver.
-     * @param update Nonzero to store the setting on the receiver.
+     * @brief Show or hide the player, then refresh the attached models and list.
+     * @param enable Nonzero to show the player.
+     * @param update Nonzero to store the setting on the player.
      */
-    void apply_enable_setting(bool enable, s32 update);
+    virtual void set_visible(u8 enable, s32 update);
 
     /**
      * @brief Check whether the actor may act on the field action button now.
-     * @param confirm Nonzero to only check the conditions; zero also needs the button and calls func_001E95B0.
-     * @return 1 when allowed (or func_001E95B0's result), otherwise 0. A pending one-shot block is cleared and
+     * @param confirm Nonzero to only check the conditions; zero also needs the button and calls create_action_prompt.
+     * @return 1 when allowed (or create_action_prompt's result), otherwise 0. A pending one-shot block is cleared and
      * returns 0.
      */
     s32 can_act(s32 confirm);
@@ -130,7 +140,7 @@ public:
      * @brief Pick the ground entry under the player. Once the player has kept moving into a kind-3 shape for 30 ticks,
      *        start the edge action for the side of the shape's record the player is on and keep a copy of the contact.
      */
-    void pick_ground_entry();
+    virtual void resolve_collisions();
 
     /**
      * @brief Test a move against a shape; when it is blocked, try headings up to 70 degrees either side in 7-degree
@@ -143,7 +153,7 @@ public:
      * @param target In: actor to push. Out: actor touched, or null.
      * @return Zero when a move was found or the player is blocked, one when the move is free.
      */
-    s32 test_move(FieldShapeChannel* channel, FieldShapeResource* other, const FieldVec4A* position, const FieldVec4A* offset, FieldVec4A* out,
+    virtual s32 query_move(FieldShapeChannel* channel, FieldShapeResource* other, const FieldVec4A* position, const FieldVec4A* offset, FieldVec4A* out,
                   FieldActor** target);
 
     /**
@@ -158,22 +168,22 @@ public:
     void handle_action_button();
 
     /**
-     * @brief Load the actor's scene, then attach a draw-setup object and up to two outline models to its kind-0x120
+     * @brief Load the actor's scene, then attach a strip-setup object and up to two shadow copies to its shadow
      * models, find its named entry and kind-0x1C entry, and pick the initial state.
      */
-    void load_scene_with_outline();
+    void load_scene_with_shadows();
 
     /**
-     * @brief Turn the outline on or off in five seconds, unless keep_outline is set.
-     * @param flag Whether the outline is enabled when the delay runs out.
+     * @brief Switch between the shadow models and the shadow copies in five seconds, unless keep_shadow_mode is set.
+     * @param flag Whether the shadow copies are shown when the delay runs out.
      */
-    void arm_outline(u8 flag)
+    void schedule_shadow_switch(u8 flag)
     {
-        if (!keep_outline)
+        if (!keep_shadow_mode)
         {
-            outline_pending = 1;
-            stored_outline_enabled = flag;
-            outline_delay = 5.0f;
+            shadow_switch_pending = 1;
+            next_shadow_copies_shown = flag;
+            shadow_switch_delay = 5.0f;
         }
     }
 
@@ -190,14 +200,17 @@ public:
      */
     void release_attached_models(s32 mode);
 
+    /** @brief Pick the step sound kind from the current map: 1 when the map has no auxiliary file, otherwise 9. */
+    void select_step_sound_kind();
+
     FieldPlayerMotionCallback motion_callback;
-    u32 emitter_entry;
+    LibRadialField* radial_field;
     float edge_push_time;
     float edge_root_height;
     LibTransform* waist_transform;
-    LibClass1788B0* outlines[2];
-    LibListObject* outline_setup;
-    float outline_delay;
+    LibShadowModelCopy* shadow_copies[2];
+    LibListObject* strip_setup;
+    float shadow_switch_delay;
     u32 unk600;
     float invincible_time;
     float knockback_time;
@@ -219,13 +232,13 @@ public:
     u8 unk6d2_1 : 1;
     u8 edge_path_blocked : 1;
     u8 always_runs : 1;
-    u8 outline_enabled : 1;
-    u8 saved_outline_enabled : 1;
-    u8 outline_pending : 1;
-    u8 stored_outline_enabled : 1;
-    u8 uses_single_outline : 1;
+    u8 shadow_copies_shown : 1;
+    u8 saved_shadow_copies_shown : 1;
+    u8 shadow_switch_pending : 1;
+    u8 next_shadow_copies_shown : 1;
+    u8 has_shadow_model : 1;
     u8 skip_next_action : 1;
-    u8 keep_outline : 1;
+    u8 keep_shadow_mode : 1;
     u8 unk6d3_3_7 : 5;
     u8 unk6d4[0xC];
 };

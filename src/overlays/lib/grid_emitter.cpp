@@ -39,14 +39,14 @@
 #include "main/resource_queue.h"
 
 /** @brief Leave the element uninitialized. */
-inline LibClass173490Entry::LibClass173490Entry()
+inline LibVectorEntry::LibVectorEntry()
 {
 }
 
 /** @brief Let go of the source, destroying it when this was its last emitter, then destroy the emitter. */
-void LibClass173990::destroy()
+void LibParticleEmitter::destroy()
 {
-    LibObject1751A0* held = source;
+    LibImageModel* held = source;
 
     if (held && held->user_count > 0 && --held->user_count == 0)
     {
@@ -58,7 +58,7 @@ void LibClass173990::destroy()
 }
 
 /** @brief Release the textures, then detach and queue the model. */
-void LibObject1751A0::destroy()
+void LibImageModel::destroy()
 {
     release_textures();
     LibColorModel::destroy();
@@ -185,7 +185,7 @@ void* LibClass173A28::operator new(u32 size, s32 heap)
  * @brief Store unk428.
  * @param value Word to store.
  */
-void LibClass173990::func_00435190(u32 value)
+void LibParticleEmitter::func_00435190(u32 value)
 {
     unk428 = value;
 }
@@ -196,7 +196,7 @@ void LibClass173990::func_00435190(u32 value)
  * @param first Stored in unk492.
  * @param second Stored in unk493.
  */
-void LibClass173990::func_004351A0(u32 flag, u8 first, u8 second)
+void LibParticleEmitter::func_004351A0(u32 flag, u8 first, u8 second)
 {
     unk49c_2 = flag;
     unk492 = first;
@@ -209,7 +209,7 @@ void LibClass173990::func_004351A0(u32 flag, u8 first, u8 second)
  * @param first Angle stored in unk410.
  * @param second Angle stored in unk414.
  */
-void LibClass173990::func_004351D0(u32 flag, float first, float second)
+void LibParticleEmitter::func_004351D0(u32 flag, float first, float second)
 {
     float first_cosine;
     float second_cosine;
@@ -232,7 +232,7 @@ void LibClass173990::func_004351D0(u32 flag, float first, float second)
  * @param value Stored in unk491.
  * @param factor Stored in unk40c.
  */
-void LibClass173990::func_00435270(bool first_flag, bool second_flag, u8 value, float factor)
+void LibParticleEmitter::func_00435270(bool first_flag, bool second_flag, u8 value, float factor)
 {
     unk49b_7 = first_flag;
     unk49c_0 = second_flag;
@@ -246,7 +246,7 @@ void LibClass173990::func_00435270(bool first_flag, bool second_flag, u8 value, 
  * @param first Stored in unk404.
  * @param second Stored in unk408.
  */
-void LibClass173990::func_004352B0(u32 flag, float first, float second)
+void LibParticleEmitter::func_004352B0(u32 flag, float first, float second)
 {
     unk49b_6 = flag;
     unk404 = first;
@@ -257,7 +257,7 @@ void LibClass173990::func_004352B0(u32 flag, float first, float second)
  * @brief Copy another emitter's settings, entries and offset transform.
  * @param other Emitter to copy.
  */
-void LibClass173990::copy_state(const LibClass173990* other)
+void LibParticleEmitter::copy_state(const LibParticleEmitter* other)
 {
     unk220 = other->unk220;
     unk230 = other->unk230;
@@ -342,7 +342,7 @@ void LibClass173990::copy_state(const LibClass173990* other)
     if (count != 0)
     {
         delete[] entries;
-        entries = new (0) LibClass173490Entry[count];
+        entries = new (0) LibVectorEntry[count];
 
         if (entries != 0)
         {
@@ -355,7 +355,7 @@ void LibClass173990::copy_state(const LibClass173990* other)
 
         for (s32 i = 0; i < other->entry_count; i++)
         {
-            const LibClass173490Entry& entry = other->entries[i];
+            const LibVectorEntry& entry = other->entries[i];
 
             if (entries != 0)
             {
@@ -582,7 +582,7 @@ static inline float emit_scaled(const float& value, float scale)
  * @param first_offset Velocity added before the rotation, or null.
  * @param second_offset Acceleration added before the rotation, or null.
  */
-static inline void emit_cell_velocity(LibClass173990* self, LibEmitterCell* cell, FieldVec4A* motion, FieldVec4A* spin_velocity, FieldVec4A* spin, const FieldVec4A* position, const FieldVec4A* normal, const LibMatrix44Value* matrix, const LibMatrix44Value* inverse, const LibVector4* first_offset, const LibVector4* second_offset)
+static inline void emit_cell_velocity(LibParticleEmitter* self, LibEmitterCell* cell, FieldVec4A* motion, FieldVec4A* spin_velocity, FieldVec4A* spin, const FieldVec4A* position, const FieldVec4A* normal, const LibMatrix44Value* matrix, const LibMatrix44Value* inverse, const LibVector4* first_offset, const LibVector4* second_offset)
 {
     switch (self->unk480[1])
     {
@@ -762,7 +762,7 @@ static inline void emit_cell_velocity(LibClass173990* self, LibEmitterCell* cell
  * @param extra10 Scale velocity added to the picked one, or null.
  * @param extra11 Scale acceleration added to the picked one, or null.
  */
-static inline void emit_cell_rotation(LibClass173990* self, LibEmitterCell* cell, FieldVec4A* angles, FieldVec4A* scale, FieldVec4A* angle_velocity, FieldVec4A* scale_velocity, FieldVec4A* angle_accel, FieldVec4A* scale_accel, const LibVector4* extra6, const LibVector4* extra7, const LibVector4* extra8, const LibVector4* extra9, const LibVector4* extra10, const LibVector4* extra11)
+static inline void emit_cell_rotation(LibParticleEmitter* self, LibEmitterCell* cell, FieldVec4A* angles, FieldVec4A* scale, FieldVec4A* angle_velocity, FieldVec4A* scale_velocity, FieldVec4A* angle_accel, FieldVec4A* scale_accel, const LibVector4* extra6, const LibVector4* extra7, const LibVector4* extra8, const LibVector4* extra9, const LibVector4* extra10, const LibVector4* extra11)
 {
     FieldVec4A* field = &cell->angles;
 
@@ -908,7 +908,7 @@ static inline void emit_cell_rotation(LibClass173990* self, LibEmitterCell* cell
  * @param cell Claimed cell.
  * @param position Emission position, for the distance-based tint.
  */
-static inline void emit_cell_tint(LibClass173990* self, LibEmitterCell* cell, const FieldVec4A* position)
+static inline void emit_cell_tint(LibParticleEmitter* self, LibEmitterCell* cell, const FieldVec4A* position)
 {
     FieldVec4A* tint = &cell->tint;
 
@@ -966,7 +966,7 @@ static inline s32 emit_random_index(u8 count)
  * @param self Emitter.
  * @param slot Where claim_cell stored the record.
  */
-static inline void emit_fill_record(LibClass173990* self, void** slot)
+static inline void emit_fill_record(LibParticleEmitter* self, void** slot)
 {
     float rate = 0.016666668f;
     LibEmitterQuad* record = static_cast<LibEmitterQuad*>(*slot);
@@ -1152,7 +1152,7 @@ static inline void emit_set_rotation(LibEmitterCell* cell, const FieldVec4A* ang
  * @param extra6 Starting angles, or null.
  * @param extra9 Starting scale.
  */
-static inline void emit_cell_motion(LibClass173990* self, LibGridBase* grid, s32 index, LibEmitterCell** cell, FieldVec4A* motion, FieldVec4A* angles, FieldVec4A* scale, FieldVec4A* angle_velocity, FieldVec4A* scale_velocity, const FieldVec4A* world, const LibMatrix44Value* inverse, const LibVector4* extra6, const LibVector4* extra9)
+static inline void emit_cell_motion(LibParticleEmitter* self, LibGridBase* grid, s32 index, LibEmitterCell** cell, FieldVec4A* motion, FieldVec4A* angles, FieldVec4A* scale, FieldVec4A* angle_velocity, FieldVec4A* scale_velocity, const FieldVec4A* world, const LibMatrix44Value* inverse, const LibVector4* extra6, const LibVector4* extra9)
 {
     FieldVec4A cell_position;
     FieldVec4A offset;
@@ -1245,7 +1245,7 @@ static inline void emit_cell_motion(LibClass173990* self, LibGridBase* grid, s32
  * @param entry_total Number of entries.
  * @param color Colour picked for the cell.
  */
-static inline void emit_copy_entries(LibClass173990* self, LibGridBase* grid, s32 index, s32 entry_total, const FieldVec4A* color)
+static inline void emit_copy_entries(LibParticleEmitter* self, LibGridBase* grid, s32 index, s32 entry_total, const FieldVec4A* color)
 {
     LibGridRow40* rows = reinterpret_cast<LibGridRow40*>(grid->func_slot24(index, 0));
 
@@ -1281,7 +1281,7 @@ static inline void emit_copy_entries(LibClass173990* self, LibGridBase* grid, s3
  * @param extra10 Scale velocity added to the picked one, or null.
  * @param extra11 Scale acceleration added to the picked one, or null.
  */
-void LibClass173990::emit_entries(s32 count, const LibVector4* position_offset, const LibVector4* first_offset,
+void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offset, const LibVector4* first_offset,
                                   const LibVector4* second_offset, const LibVector4* color_scale, const LibVector4* extra6,
                                   const LibVector4* extra7, const LibVector4* extra8, const LibVector4* extra9,
                                   const LibVector4* extra10, const LibVector4* extra11)
@@ -1706,7 +1706,7 @@ void LibClass173990::emit_entries(s32 count, const LibVector4* position_offset, 
 
                 FieldVec4A local;
                 vu0_apply_matrix(inverse, &world, &local);
-                s32 index = source->claim_cell(reinterpret_cast<const LibVector4*>(&local), reinterpret_cast<LibClass174228**>(&cell),
+                s32 index = source->claim_cell(reinterpret_cast<const LibVector4*>(&local), reinterpret_cast<LibCommonGridCell**>(&cell),
                                                 reinterpret_cast<s32*>(&record));
 
                 if (index == -1)
@@ -1888,7 +1888,7 @@ void LibClass173990::emit_entries(s32 count, const LibVector4* position_offset, 
                         child_scale_accel = reinterpret_cast<const LibVector4*>(&scale_accel);
                     }
 
-                    reinterpret_cast<LibClass173990*>(unk428)->emit_entries(unk492, child_position, child_velocity, child_acceleration, child_color, child_angles,
+                    reinterpret_cast<LibParticleEmitter*>(unk428)->emit_entries(unk492, child_position, child_velocity, child_acceleration, child_color, child_angles,
                                          child_angle_velocity, child_angle_accel, child_scale, child_scale_velocity,
                                          child_scale_accel);
                 }
@@ -1922,10 +1922,10 @@ typedef struct ByteClearOwnertext_0043A920
 } ByteClearOwnertext_0043A920;
 
 /**
- * @brief Report no selected cell.
- * @return -1.
+ * @brief Report the cell features the emitters may fill in: every one.
+ * @return The mask -1.
  */
-s32 LibClass173A40::func_slot3C()
+u32 LibClass173A40::feature_mask()
 {
     return -1;
 }
@@ -2501,16 +2501,16 @@ void func_0043AFC0(void* object)
 }
 
 /**
- * @brief Test whether an image model is active: flagged with unkadf and either without an unkabc period or with its
- * phase running.
+ * @brief Test whether an image model skips updates while culled: it pauses when culled, and either its grace time has
+ * run out or this frame isn't one of its phase frames.
  * @param image Image model.
- * @return Whether it is active.
+ * @return Whether it skips them.
  */
-static inline bool lib_image_model_active(const LibObject1751A0* image)
+static inline bool lib_image_model_pauses_when_culled(const LibImageModel* image)
 {
-    if (image->unkadf)
+    if (image->pauses_when_culled)
     {
-        if (image->unkabc == 0.0f)
+        if (image->culled_grace_time == 0.0f)
         {
             return true;
         }
@@ -2528,7 +2528,7 @@ static inline bool lib_image_model_active(const LibObject1751A0* image)
  * @brief Update the emitter while it has an image model: follow and face the camera as flagged, pass the transform to
  * the image model, end the emitter once its lifetime is over, track its velocity and emit whole entries at its rate.
  */
-void LibClass173990::update()
+void LibParticleEmitter::update()
 {
     if (source == 0)
     {
@@ -2623,7 +2623,7 @@ void LibClass173990::update()
                 reinterpret_cast<LibEntryManager*>(unk3e8)->func_0046C090(this);
             }
 
-            LibObject1751A0* held = source;
+            LibImageModel* held = source;
             s32 users;
 
             if (held->user_count > 0)
@@ -2638,7 +2638,7 @@ void LibClass173990::update()
             if (users == 0)
             {
                 LibGridBase* grid = source->reference;
-                func_0046B3F0(source);
+                lib_image_model_release(source);
 
                 if (grid->user_count == 0)
                 {
@@ -2694,7 +2694,7 @@ void LibClass173990::update()
         }
     }
 
-    if (lib_image_model_active(source) && (source->draw_flags & 0x10))
+    if (lib_image_model_pauses_when_culled(source) && (source->draw_flags & LIB_DRAW_CULLED))
     {
         return;
     }
@@ -2725,9 +2725,9 @@ void LibClass173990::update()
 #pragma auto_inline on
 
 /** @brief Stop using the source image model, destroying it when this was its last user. */
-void LibClass173990::release_source()
+void LibParticleEmitter::release_source()
 {
-    LibObject1751A0* held = source;
+    LibImageModel* held = source;
 
     if (held != 0 && held->user_count > 0)
     {
@@ -2745,7 +2745,7 @@ void LibClass173990::release_source()
  * @brief Attach a source image model, clear the pending emissions and count the emitter as one of the source's users.
  * @param source Image model to draw from.
  */
-void LibClass173990::attach_source(LibObject1751A0* source)
+void LibParticleEmitter::attach_source(LibImageModel* source)
 {
     unk499_0 = 1;
     this->source = source;
@@ -2754,14 +2754,14 @@ void LibClass173990::attach_source(LibObject1751A0* source)
 }
 
 /** @brief Release the emitter's source and entries. */
-LibClass173990::~LibClass173990()
+LibParticleEmitter::~LibParticleEmitter()
 {
     release_source();
     delete[] entries;
 }
 
 /** @brief Initialize the emitter with no source or entries, its flags cleared and its vectors reset. */
-LibClass173990::LibClass173990()
+LibParticleEmitter::LibParticleEmitter()
 {
     set_type_id(0x500);
     unk499_0 = 0;

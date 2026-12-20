@@ -8,21 +8,10 @@
 #include "overlays/lib/text_widget.h"
 #include "overlays/lib/moving_widget.h"
 
-class LibClass1721F0;
-class LibClass1723F0;
+class LibRowContainer;
+class LibWidgetAggregate;
 
-/**
- * @brief Return the floating-point value 0.
- * @param object Receiver or first argument; unused.
- * @return 0.0f.
- */
-float func_00412C30(void* object);
-
-void func_00412C10(void* object);
-
-void func_00412C20(void* object);
-
-/** One row of a LibClass1721F0 list; each menu supplies its own row class. */
+/** One row of a LibRowContainer list; each menu supplies its own row class. */
 class LibAggregateRow
 {
 public:
@@ -33,14 +22,14 @@ public:
      * @param owner List that owns the row.
      * @param visible Nonzero to show the row.
      */
-    virtual void set_visible(LibClass1721F0* owner, u8 visible) = 0;
+    virtual void set_visible(LibRowContainer* owner, u8 visible) = 0;
 
     /**
      * @brief Fill the row for an entry.
      * @param owner List that owns the row.
      * @param index Entry index.
      */
-    virtual void refresh_row(LibClass1721F0* owner, s32 index) = 0;
+    virtual void refresh_row(LibRowContainer* owner, s32 index) = 0;
 
     /**
      * @brief Move the row.
@@ -48,24 +37,24 @@ public:
      * @param x Horizontal position.
      * @param y Vertical position.
      */
-    virtual void position_row(LibClass1721F0* owner, float x, float y) = 0;
+    virtual void position_row(LibRowContainer* owner, float x, float y) = 0;
 
     /**
      * @brief Read the row's float setting.
      * @param owner List that owns the row.
      * @return The setting.
      */
-    virtual float get_setting(LibClass1721F0* owner) = 0;
+    virtual float get_setting(LibRowContainer* owner) = 0;
 };
 
 /** Panel with vtable D_1722E0 in main data; the frame of a widget aggregate. */
-class LibClass1722E0 : public LibPanel
+class LibAggregateFrame : public LibPanel
 {
 public:
     /** @brief Initialize the panel. */
-    LibClass1722E0();
+    LibAggregateFrame();
 
-    virtual ~LibClass1722E0();
+    virtual ~LibAggregateFrame();
 
     /**
      * @brief Set the frame up at the origin.
@@ -86,138 +75,137 @@ public:
 };
 
 /** Widget aggregate with grid settings and selection callbacks, with vtable D_1723F0 in main data after its data. */
-class LibClass1723F0
+class LibWidgetAggregate
 {
 public:
-    LibClass1722E0 unk00;
-    ItemCreationClass1746A0 unk90;
-    ItemCreationClass1746A0 unke4;
-    LibListIndicator unk138;
-    ItemCreationClass175030 unk190;
-    ItemCreationClass172600 unk20c;
-    ItemCreationClass172870 unk260;
+    LibAggregateFrame list_frame;
+    LibScissorWidget row_scissor;
+    LibScissorWidget scissor_reset;
+    LibListIndicator scroll_indicator;
+    LibMovingWidget list_cursor;
+    LibSelectionBox selection_box;
+    LibMarker selection_underline;
     float page_repeat_delay[2];
-    float unk2c0;
-    float unk2c4;
-    float unk2c8;
-    float unk2cc;
-    float unk2d0;
-    float unk2d4;
-    float unk2d8;
-    float unk2dc;
-    float unk2e0;
-    float unk2e4;
-    float unk2e8;
-    float unk2ec;
-    float unk2f0;
-    s32 unk2f4;
-    s32 unk2f8;
-    s32 unk2fc;
-    s32 unk300;
-    s32 unk304;
-    s32 unk308;
-    s32 unk30c;
-    s8 unk310;
-    s8 unk311;
-    s8 unk312;
-    s8 unk313;
-    s8 unk314;
-    s8 unk315;
-    s8 unk316;
+    float column_width;
+    float row_height;
+    float scroll_frames;
+    float cursor_origin_x;
+    float cursor_origin_y;
+    float box_origin_x;
+    float box_origin_y;
+    float box_width;
+    float underline_origin_x;
+    float underline_origin_y;
+    float underline_width;
+    float scroll_offset;
+    float scroll_progress;
+    s32 choice_buttons;
+    s32 entry_count;
+    s32 total_rows;
+    s32 max_scroll;
+    s32 top_row;
+    s32 selected_entry;
+    s32 chosen_entry;
+    s8 columns;
+    s8 visible_rows;
+    s8 cursor_cell;
+    s8 scroll_step;
+    s8 scroll_state;
+    s8 pad_port;
+    s8 chosen_button;
     u8 unk317;
     u8 unk318;
     u8 unk319[3];
 
-    ~LibClass1723F0()
+    ~LibWidgetAggregate()
     {
     }
 
     /**
-     * @brief Update the aggregate index; the base does nothing.
-     * @param index Requested index.
+     * @brief Fill the visible rows with the entries from a scroll row on; the base has no rows.
+     * @param index First entry row shown.
      */
-    virtual void func_00412C10(s32 index);
+    virtual void refresh_rows(s32 index);
 
     /**
-     * @brief Update the aggregate float setting; the base does nothing.
-     * @param value Requested setting.
+     * @brief Lay the rows out from a scroll offset; the base has no rows.
+     * @param value Scroll offset of the first row.
      */
-    virtual void func_00412C20(float value);
+    virtual void arrange_rows(float value);
 
     /**
-     * @brief Read the aggregate float setting.
+     * @brief Report the width the selection markers take when they have none of their own.
      * @return Zero in the base.
      */
-    virtual float func_00412C30();
+    virtual float get_selected_width();
 
     /**
      * @brief Apply pad input to the selection, scrolling and paging, and count down the page repeat delays.
      * @return True when the selection or scroll position changed.
      */
-    virtual bool func_00413020();
+    virtual bool handle_list_input();
 
     /**
-     * @brief Read the result of a running selection.
+     * @brief Read the result of a running selection from the pad and record the chosen entry.
      * @return Positive when an entry was chosen, negative when the selection was cancelled, otherwise zero.
      */
-    s32 func_00413460();
+    s32 poll_choice();
 
     /**
-     * @brief Test whether the aggregate takes input this frame.
-     * @return Nonzero when it does.
+     * @brief Test whether the aggregate takes input this frame, and place the markers when it does.
+     * @return One when the cursor has arrived and no scroll is running, otherwise zero.
      */
-    u8 func_004135D0();
+    u8 ready_for_input();
+
+    /** @brief Run a pending row scroll and update the scroll indicator. */
+    void update_scroll();
 
     /**
-     * @brief Update the aggregate's indicators.
-     */
-    void func_00413750();
-
-    /**
-     * @brief Start a selection.
-     * @param first First entry index shown.
-     * @param selected Selected row.
+     * @brief Start a selection: set the entry count and position, refresh the rows and place the cursor and markers.
+     * @param first First row shown.
+     * @param selected Cell the cursor starts on.
      * @param count Number of entries.
      */
-    void func_004138E0(s32 first, s32 selected, s32 count);
+    void start_selection(s32 first, s32 selected, s32 count);
 
     /**
      * @brief Point the aggregate's list indicator at its scroll position, as a percentage.
      */
-    void func_00413BB0();
+    void update_indicator();
 
     /**
      * @brief Set the aggregate's entry count, grid shape and cell size, and take the widgets' current places as origins.
      * @param count Number of entries.
-     * @param per_page Cells per row.
-     * @param visible Rows shown at once.
-     * @param x Cell width.
-     * @param y Cell height.
-     * @param z Scroll timing.
+     * @param columns Cells per row.
+     * @param visible_rows Rows shown at once.
+     * @param column_width Distance between columns.
+     * @param row_height Distance between rows.
+     * @param scroll_frames Frames a one-row scroll takes.
      */
-    void func_00413C00(s32 count, s32 per_page, s32 visible, float x, float y, float z);
+    void configure_layout(s32 count, s32 columns, s32 visible_rows, float column_width, float row_height,
+                          float scroll_frames);
 };
 
 /** Widget container with a selection aggregate, with vtable D_172320 in main data. */
-class LibClass172320 : public LibContainer, public LibClass1723F0
+class LibAggregateContainer : public LibContainer, public LibWidgetAggregate
 {
 public:
-    LibClass172320();
+    LibAggregateContainer();
 
-    virtual ~LibClass172320();
+    virtual ~LibAggregateContainer();
 };
 
 /** Container owning up to 32 interface rows, with MAIN vtable at 0x1721F0. */
-class LibClass1721F0 : public LibClass172320
+class LibRowContainer : public LibAggregateContainer
 {
 public:
     /** @brief Initialize the container and set its transform type. */
-    LibClass1721F0();
+    LibRowContainer();
 
-    virtual ~LibClass1721F0();
+    virtual ~LibRowContainer();
 
     /** @brief Run the container state hook. */
-    virtual void func_00412C40();
+    virtual void update_state();
 
     /**
      * @brief Create the row for an index.
@@ -236,22 +224,22 @@ public:
     virtual void notify_cancel();
 
     /**
-     * @brief Update the aggregate index.
-     * @param index Requested index.
+     * @brief Fill the visible rows with the entries from a scroll row on, hiding rows past the last entry.
+     * @param index First entry row shown.
      */
-    virtual void func_00412C10(s32 index);
+    virtual void refresh_rows(s32 index);
 
     /**
-     * @brief Update the aggregate float setting.
-     * @param value Requested setting.
+     * @brief Arrange the rows downwards from a height, one row spacing apart.
+     * @param value Height of the first row before the 16-unit margin.
      */
-    virtual void func_00412C20(float value);
+    virtual void arrange_rows(float value);
 
     /**
-     * @brief Read the aggregate float setting.
-     * @return Current setting.
+     * @brief Report the selected row's width, which markers without one of their own take.
+     * @return The selected row's setting.
      */
-    virtual float func_00412C30();
+    virtual float get_selected_width();
 
     /**
      * @brief Show or hide every row and the six aggregate widgets.
@@ -288,25 +276,25 @@ public:
 };
 
 /** Container showing up to sixteen lines of text over a frame, with vtable D_174F70 in main data. */
-class LibClass174F70 : public LibContainer
+class LibTextLinesContainer : public LibContainer
 {
 public:
     /** @brief Initialize the lines, the frame widgets and the container. */
-    LibClass174F70()
+    LibTextLinesContainer()
     {
         set_type_id(0x6FF3);
     }
 
     /** @brief Run the container state hook. */
-    virtual void func_00412C40();
+    virtual void update_state();
 
-    virtual ~LibClass174F70();
+    virtual ~LibTextLinesContainer();
 
     /**
      * @brief Called by the state hook when the list closes; the base does nothing.
      * @param result Chosen item number, or zero when cancelled.
      */
-    virtual void func_004662A0(s32 result);
+    virtual void on_list_closed(s32 result);
 
     /**
      * @brief Add a line of text from a resource slot.
@@ -330,10 +318,10 @@ public:
      */
     s32 init(float x, float y, float width, float height, s32 capacity, u32 flags, u8 text_flag);
 
-    ItemCreationClass175030 unkf0;
-    LibClass1722E0 unk16c;
-    ItemCreationClass172600 unk1fc;
-    ItemCreationClass172870 unk250;
+    LibMovingWidget unkf0;
+    LibAggregateFrame unk16c;
+    LibSelectionBox unk1fc;
+    LibMarker unk250;
     LibTextWidget items[16];
     s32 item_capacity;
     s32 item_count;

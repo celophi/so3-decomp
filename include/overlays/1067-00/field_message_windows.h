@@ -19,10 +19,10 @@ public:
     virtual void build_packet(const void* matrix, void* context);
 
     /** @brief Cut the text short the first time the field asks for it, then run the window's states. */
-    virtual void func_00412C40();
+    virtual void update_state();
 
     /** @brief Destroy the window, then tell the receiver it closed. */
-    virtual void func_004619B0();
+    virtual void on_closed();
 
     /** @brief Start with no receiver. */
     FieldNotifyingMessageWindow()
@@ -52,10 +52,10 @@ public:
     virtual void build_packet(const void* matrix, void* context);
 
     /** @brief Rise into place, cut the text short the first time the field asks for it, then run the window's states. */
-    virtual void func_00412C40();
+    virtual void update_state();
 
     /** @brief Destroy the window, tell the receiver how it closed and stop its sounds. */
-    virtual void func_004619B0();
+    virtual void on_closed();
 
     /**
      * @brief Set the window up below its resting place, play its opening sound and load its text.

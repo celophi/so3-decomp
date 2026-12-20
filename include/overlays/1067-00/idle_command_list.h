@@ -58,7 +58,7 @@ public:
         move_flags = flags;
     }
 
-    // TODO: step_door_state shifts the motion number at the key's store, after the mode, which only building the key
+    // TODO: FieldDoor::update shifts the motion number at the key's store, after the mode, which only building the key
     // inside the constructor gives; I guessed this overload's shape.
     /**
      * @brief Store an animation key built from a motion number and a motion set, and its playback settings.

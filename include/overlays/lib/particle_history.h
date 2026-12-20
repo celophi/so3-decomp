@@ -134,7 +134,7 @@ typedef struct LibHistoryReceiver4984C0
      * @brief Copy selected group histories and extend the caller's VU0 bounds.
      * @param capacity Output-record count at which processing stops before the next group.
      * @param output Destination array of three-vector records.
-     * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+     * @param stamp Nonzero to write the particle size into the control records.
      */
     void func_004984C0(s32 capacity, LibHistoryOutput30* output, u32 stamp);
 
@@ -150,7 +150,7 @@ typedef struct LibHistoryReceiver4984C0
     {
         float value;
         u32 bits;
-    } unk28;
+    } particle_size;
     s32 index;
     float unk30;
     float decrement;
@@ -169,7 +169,7 @@ typedef struct LibHistoryReceiver492010
      * @brief Copy selected group histories and extend the caller's VU0 bounds.
      * @param capacity Output-record count at which processing stops before the next group.
      * @param output Destination array of three-vector records.
-     * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+     * @param stamp Nonzero to write the particle size into the control records.
      */
     void func_00492010(s32 capacity, LibHistoryOutput30* output, u32 stamp);
 
@@ -185,7 +185,7 @@ typedef struct LibHistoryReceiver492010
     {
         float value;
         u32 bits;
-    } unk28;
+    } particle_size;
     s32 index;
     float unk30;
     float decrement;
@@ -204,7 +204,7 @@ typedef struct LibHistoryReceiver48BAB0
      * @brief Copy selected group histories and extend the caller's VU0 bounds.
      * @param capacity Output-record count at which processing stops before the next group.
      * @param output Destination array of three-vector records.
-     * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+     * @param stamp Nonzero to write the particle size into the control records.
      */
     void func_0048BAB0(s32 capacity, LibHistoryOutput30* output, u32 stamp);
 
@@ -220,7 +220,7 @@ typedef struct LibHistoryReceiver48BAB0
     {
         float value;
         u32 bits;
-    } unk28;
+    } particle_size;
     s32 index;
     float unk30;
     float decrement;
@@ -247,7 +247,7 @@ typedef struct LibHistoryReceiver43EA10
      * @brief Copy selected group histories and extend the caller's VU0 bounds.
      * @param capacity Output-record count at which processing stops before the next group.
      * @param output Destination array of three-vector records.
-     * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+     * @param stamp Nonzero to write the particle size into the control records.
      */
     void func_0043EA10(s32 capacity, LibHistoryOutput30* output, u32 stamp);
 
@@ -295,7 +295,7 @@ typedef struct LibHistoryReceiver43EA10
     {
         float value;
         u32 bits;
-    } unk28;
+    } particle_size;
     s32 index;
     float unk30;
     float decrement;
@@ -314,7 +314,7 @@ typedef struct LibHistoryReceiver441C40
      * @brief Copy selected group histories and extend the caller's VU0 bounds.
      * @param capacity Output-record count at which processing stops before the next group.
      * @param output Destination array of three-vector records.
-     * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+     * @param stamp Nonzero to write the particle size into the control records.
      */
     void func_00441C40(s32 capacity, LibHistoryOutput30* output, u32 stamp);
 
@@ -330,7 +330,7 @@ typedef struct LibHistoryReceiver441C40
     {
         float value;
         u32 bits;
-    } unk28;
+    } particle_size;
     s32 index;
     float unk30;
     float decrement;
@@ -349,7 +349,7 @@ typedef struct LibHistoryReceiver48ECB0
      * @brief Copy selected group histories and extend the caller's VU0 bounds.
      * @param capacity Output-record count at which processing stops before the next group.
      * @param output Destination array of three-vector records.
-     * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+     * @param stamp Nonzero to write the particle size into the control records.
      */
     void func_0048ECB0(s32 capacity, LibHistoryOutput30* output, u32 stamp);
 
@@ -365,7 +365,7 @@ typedef struct LibHistoryReceiver48ECB0
     {
         float value;
         u32 bits;
-    } unk28;
+    } particle_size;
     s32 index;
     float unk30;
     float decrement;
@@ -384,7 +384,7 @@ typedef struct LibHistoryReceiver4952D0
      * @brief Copy selected group histories and extend the caller's VU0 bounds.
      * @param capacity Output-record count at which processing stops before the next group.
      * @param output Destination array of three-vector records.
-     * @param stamp Nonzero to copy the receiver's raw word at 0x28 into control records.
+     * @param stamp Nonzero to write the particle size into the control records.
      */
     void func_004952D0(s32 capacity, LibHistoryOutput30* output, u32 stamp);
 
@@ -400,7 +400,7 @@ typedef struct LibHistoryReceiver4952D0
     {
         float value;
         u32 bits;
-    } unk28;
+    } particle_size;
     s32 index;
     float unk30;
     float decrement;
@@ -524,7 +524,7 @@ typedef struct HistoryReceiver60
     {
         float value;
         u32 bits;
-    } unk28;
+    } particle_size;
     s32 index;
     float unk30;
     float decrement;
@@ -568,7 +568,7 @@ typedef struct HistoryReceiver90
     {
         float value;
         u32 bits;
-    } unk28;
+    } particle_size;
     s32 index;
     float unk30;
     float decrement;

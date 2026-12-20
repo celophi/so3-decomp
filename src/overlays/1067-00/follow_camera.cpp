@@ -9,6 +9,7 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/vector_inlines.h"
 #include "vu0.h"
+#include "overlays/1067-00/field_loader.h"
 
 /**
  * @brief Measure the vector's xyz length.
@@ -152,7 +153,7 @@ void FieldFollowMotion::select_target(s32 key, u32 option)
         return;
     }
 
-    FieldObject* found = static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->find_object_by_id(key, 2);
+    FieldObject* found = g_field_context_ref->context->object_manager->find_object_by_id(key, 2);
 
     if (found != 0)
     {
@@ -162,20 +163,18 @@ void FieldFollowMotion::select_target(s32 key, u32 option)
 }
 
 /**
- * @brief FieldFollowMotion's height target handler: stop following the object and ease the target height to a value.
- * @param object Follow motion.
+ * @brief Stop following the object and ease the target height to a value.
  * @param target Height to reach.
  * @param duration Frames the change takes.
  */
-void set_focus_height_target(u8* object, float target, float duration)
+void FieldFollowMotion::set_height_target(float target, float duration)
 {
-    FieldFollowMotion* motion = reinterpret_cast<FieldFollowMotion*>(object);
-    motion->height_rate = target - motion->target_position.y;
+    height_rate = target - target_position.y;
     float zero = 0.0f;
-    if (duration != zero) motion->height_rate = motion->height_rate / duration;
-    motion->height_end = target;
-    motion->height_time = duration;
-    motion->motion_flags = (motion->motion_flags & ~CAMERA_FOLLOWING_TARGET) | CAMERA_HEIGHT_EASING;
+    if (duration != zero) height_rate = height_rate / duration;
+    height_end = target;
+    height_time = duration;
+    motion_flags = (motion_flags & ~CAMERA_FOLLOWING_TARGET) | CAMERA_HEIGHT_EASING;
 }
 
 /**
@@ -230,7 +229,7 @@ static inline void field_add_target_offset(const void* offset, FieldActor* targe
     matrix_row_vector(matrix, 3).w = 1.0f;
     vu0_wait_microprogram();
     vu0_store_rows_vf8_vf10(&matrix);
-    func_00433730(&matrix, offset, &rotated);
+    lib_transform_vector(&matrix, offset, &rotated);
     *position += rotated;
 }
 
@@ -271,7 +270,7 @@ void FieldFollowMotion::move_to_target(u32 snap)
         field_target_position(target, &position);
     }
 
-    if ((u8)static_cast<FieldCamera*>(g_field_context_ref->context->camera)->mode == 3)
+    if ((u8)g_field_context_ref->context->camera->mode == 3)
     {
         field_add_target_offset(&target_offset, followed_actor, &position);
     }
@@ -295,7 +294,7 @@ void FieldFollowMotion::move_to_target(u32 snap)
 /** @brief Ease the height, follow the object, update the base motion, then move the attached transform there. */
 void FieldFollowMotion::update_motion()
 {
-    if (!field_list_window_open(g_field_context_ref) && attached_transform && !unk81_2)
+    if (!field_event_skip_prompt_open(g_field_context_ref) && attached_transform && !paused)
     {
         if (motion_flags & CAMERA_HEIGHT_EASING)
         {

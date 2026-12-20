@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/1067-00/target_shapes.h"
+#include "overlays/1067-00/rigid_body.h"
 #include "overlays/1067-00/event_actor.h"
 #include "overlays/1067-00/field_transition.h"
 #include "overlays/1067-00/idle_command_list.h"
@@ -17,6 +18,9 @@
 #include "vu0.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/label_widgets.h"
+#include "overlays/1067-00/item_panel.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/script_object.h"
 
 extern void* g_game_state;
 
@@ -85,16 +89,16 @@ static inline bool field_within_radius(float distance, float radius)
  * @param owner Owner containing a shape-record index.
  * @param data Shape-record arrays.
  */
-static inline void field_append_indexed_shapes(FieldWireframeSet* manager, FieldShapeOwner18* owner, FieldShapeData10* data)
+static inline void field_append_indexed_shapes(FieldWireframeSet* manager, FieldShapeDescriptor* owner, FieldShapeHeader* data)
 {
-    FieldShapeRecord20* records = data->records;
+    FieldShapeRecord* records = data->records;
 
     if (owner->record_index == -1)
     {
         return;
     }
 
-    FieldShapeRecord20* record = &records[owner->record_index];
+    FieldShapeRecord* record = &records[owner->record_index];
 
     for (;;)
     {
@@ -127,7 +131,7 @@ s32 create_action_prompt(s32 flag)
 {
     if (!flag || g_field_context_ref->context->action_prompt_active)
     {
-        if (!D_001B6428)
+        if (!g_action_prompt)
         {
             FieldActionPrompt* object = new(0) FieldActionPrompt;
 
@@ -261,17 +265,21 @@ void FieldWireframeShape::transform_vertices()
 
     for (s32 index = 0; index < vertex_count; index++)
     {
-        func_00433730(matrix, &vertices[index], &world_vertices[index]);
+        lib_transform_vector(matrix, &vertices[index], &world_vertices[index]);
     }
 }
 
+// TODO: This is this overlay's own copy of LibTransform's default slot, used only by the vtables in main data.
+// Defining it as a member here would make this unit emit LibTransform's vtables.
+
 /**
- * @brief Read the receiver's embedded transformation matrix.
- * @return Pointer to the stored matrix; no update is performed.
+ * @brief Read a transform's matrix as it stands, without updating it.
+ * @param transform Transform to read.
+ * @return The transform's matrix.
  */
-const FieldMatrix44* FieldModelMatrix90::field_get_transform_matrix() const
+const LibMatrix44Value* transform_get_transform_matrix(const LibTransform* transform)
 {
-    return &transform;
+    return &transform->transform;
 }
 
 /**
@@ -389,7 +397,7 @@ void FieldWireframeShape::build_round_shape(float radius)
  * @param line_color Packed line colour; the alpha byte is replaced while the shape fades in.
  * @param flag Nonzero to enlarge the shape by 5% and draw a sphere as a box.
  */
-void FieldWireframeShape::setup_shape(FieldShapeOwner18* owner, FieldShapeRecord20* shape_record, u32 line_color, s32 flag)
+void FieldWireframeShape::setup_shape(FieldShapeDescriptor* owner, FieldShapeRecord* shape_record, u32 line_color, s32 flag)
 {
     enlarged = flag;
     shape_owner = owner;
@@ -507,12 +515,12 @@ void FieldWireframeSet::transform_shapes()
 
             if (cull_enabled)
             {
-                FieldShapeOwner18* owner = item->shape_owner;
+                FieldShapeDescriptor* owner = item->shape_owner;
                 const void* matrix = owner->transform->get_transform_matrix();
                 FieldVec4A point(owner->bounding_sphere);
                 float radius = point.w;
                 point.w = 1.0f;
-                func_00433730(matrix, &point, &point);
+                lib_transform_vector(matrix, &point, &point);
 
                 if (!field_within_radius(field_length(field_difference(point, cull_sphere)), cull_sphere.w + radius))
                 {
@@ -634,7 +642,7 @@ void FieldWireframeSet::draw_shapes(ResidentPacket* packet)
     }
 }
 
-inline FieldClass150490::~FieldClass150490()
+inline FieldGsRegisterTransform::~FieldGsRegisterTransform()
 {
 }
 
@@ -684,7 +692,7 @@ FieldWireframeSet::~FieldWireframeSet()
  * @param owner Shape owner.
  * @param record First shape record.
  */
-void FieldWireframeSet::create_shapes_until_terminal(FieldShapeOwner18* owner, FieldShapeRecord20* record)
+void FieldWireframeSet::create_shapes_until_terminal(FieldShapeDescriptor* owner, FieldShapeRecord* record)
 {
     for (s32 i = 0;; i++)
     {
@@ -702,9 +710,9 @@ void FieldWireframeSet::create_shapes_until_terminal(FieldShapeOwner18* owner, F
  * @param owner Shape owner.
  * @param data Shape state and record arrays.
  */
-void FieldWireframeSet::create_indexed_shapes(FieldShapeOwner18* owner, FieldShapeData10* data)
+void FieldWireframeSet::create_indexed_shapes(FieldShapeDescriptor* owner, FieldShapeHeader* data)
 {
-    FieldShapeRecord20* records = data->records;
+    FieldShapeRecord* records = data->records;
     s16 start = owner->record_index;
 
     if (start == -1)
@@ -728,7 +736,7 @@ void FieldWireframeSet::create_indexed_shapes(FieldShapeOwner18* owner, FieldSha
  * @param owner First owner record.
  * @param data Shape state and record arrays.
  */
-void FieldWireframeSet::create_nested_shapes(FieldShapeOwner18* owner, FieldShapeData10* data)
+void FieldWireframeSet::create_nested_shapes(FieldShapeDescriptor* owner, FieldShapeHeader* data)
 {
     for (;;)
     {
@@ -737,7 +745,7 @@ void FieldWireframeSet::create_nested_shapes(FieldShapeOwner18* owner, FieldShap
             field_append_indexed_shapes(this, owner, data);
         }
 
-        FieldShapeOwner18* child = owner->children;
+        FieldShapeDescriptor* child = owner->children;
 
         if (child)
         {
@@ -745,7 +753,7 @@ void FieldWireframeSet::create_nested_shapes(FieldShapeOwner18* owner, FieldShap
             {
                 if (child->record_index != -1)
                 {
-                    FieldShapeRecord20* records = data->records;
+                    FieldShapeRecord* records = data->records;
                     s16 index = shape_owner_record_index(child);
 
                     if (index != -1)
@@ -756,7 +764,7 @@ void FieldWireframeSet::create_nested_shapes(FieldShapeOwner18* owner, FieldShap
 
                 if (child->children)
                 {
-                    FieldShapeOwner18* nested = shape_owner_children(child);
+                    FieldShapeDescriptor* nested = shape_owner_children(child);
 
                     for (;;)
                     {
@@ -802,7 +810,7 @@ void FieldWireframeSet::create_nested_shapes(FieldShapeOwner18* owner, FieldShap
  * @param owner Current shape.
  * @return The next shape in the array.
  */
-FieldShapeOwner18* shape_owner_next(FieldShapeOwner18* owner)
+FieldShapeDescriptor* shape_owner_next(FieldShapeDescriptor* owner)
 {
     return owner + 1;
 }
@@ -812,7 +820,7 @@ FieldShapeOwner18* shape_owner_next(FieldShapeOwner18* owner)
  * @param record Shape to test.
  * @return 1 for the last sibling, otherwise 0.
  */
-s32 shape_owner_is_last(const FieldShapeOwner18* record)
+s32 shape_owner_is_last(const FieldShapeDescriptor* record)
 {
     return record->is_last();
 }
@@ -822,7 +830,7 @@ s32 shape_owner_is_last(const FieldShapeOwner18* record)
  * @param record Shape to read.
  * @return The first child, or null.
  */
-FieldShapeOwner18* shape_owner_children(const FieldShapeOwner18* record)
+FieldShapeDescriptor* shape_owner_children(const FieldShapeDescriptor* record)
 {
     return record->children;
 }
@@ -832,7 +840,7 @@ FieldShapeOwner18* shape_owner_children(const FieldShapeOwner18* record)
  * @param record Shape to read.
  * @return The record index, or -1 when the shape has no records.
  */
-s16 shape_owner_record_index(const FieldShapeOwner18* record)
+s16 shape_owner_record_index(const FieldShapeDescriptor* record)
 {
     return record->record_index;
 }
@@ -842,7 +850,7 @@ s16 shape_owner_record_index(const FieldShapeOwner18* record)
  * @param owner Owner descriptor.
  * @param data Shape data and state entries.
  */
-void FieldWireframeSet::bind_shape_data(FieldShapeOwner18* owner, FieldShapeData10* data)
+void FieldWireframeSet::bind_shape_data(FieldShapeDescriptor* owner, FieldShapeHeader* data)
 {
     root_shape = owner;
     shape_data = data;
@@ -885,7 +893,7 @@ static inline void finish_action(FieldActionPrompt* action)
     drop_target(action);
     lib_object_detach_owner(action);
     action->release();
-    static_cast<FieldPlayerActor*>(g_field_context_ref->context->player)->skip_next_action = 1;
+    g_field_context_ref->context->player->skip_next_action = 1;
 }
 
 /** @brief Drop the target, release the prompt and make the player skip its next action. */
@@ -902,16 +910,16 @@ void FieldWireframeSet::release()
 }
 
 /**
- * @brief Show a count in the counter widget, when there is one.
+ * @brief Show a count in the first item count widget, when there is one.
  * @param count Count to show.
  */
-void FieldCountOwner34::show_counter(s32 count)
+void FieldActionPrompt::show_counter(s32 count)
 {
-    FieldCountTarget* target = counter;
+    LibNumberWidget* target = item_counts[0];
 
     if (target)
     {
-        target->value = count;
+        target->numeric_value = count;
         target->needs_redraw = 1;
     }
 }
@@ -963,7 +971,7 @@ static inline void clear_target(FieldActionPrompt* action)
  */
 static inline void set_visible(LibContainer* container, u8 visible)
 {
-    container->unkab = visible;
+    container->visible = visible;
 }
 
 /**
@@ -981,9 +989,9 @@ static inline void set_scale(FieldNamedActor* actor, const FieldVec4A& scale)
  * @param actor Actor to read.
  * @return First shape owner.
  */
-static inline FieldShapeOwner18* actor_shapes(const FieldNamedActor* actor)
+static inline FieldShapeDescriptor* actor_shapes(const FieldNamedActor* actor)
 {
-    return static_cast<FieldShapeOwner18*>(actor->shape_root);
+    return actor->shape_root;
 }
 
 /**
@@ -1051,7 +1059,7 @@ static inline u8 has_actor_flags(const FieldActor* actor, u32 mask)
 /** @brief Pick the object the player can act on, mark it, and run the action the player starts on it. */
 void FieldActionPrompt::update()
 {
-    if (reinterpret_cast<FieldDiscNoticeContext*>(g_field_context_ref->context)->field_is_disc_notice_shown())
+    if (g_field_context_ref->context->is_disc_notice_shown())
     {
         return;
     }
@@ -1062,7 +1070,7 @@ void FieldActionPrompt::update()
         sound_played = 1;
     }
 
-    if (!static_cast<FieldPlayerActor*>(g_field_context_ref->context->player)->can_act(1) || g_field_context_ref->context->action_prompt_disabled)
+    if (!g_field_context_ref->context->player->can_act(1) || g_field_context_ref->context->action_prompt_disabled)
     {
         g_field_context_ref->context->action_prompt_active = 0;
         finish_action(this);
@@ -1142,7 +1150,7 @@ void FieldActionPrompt::update()
         return;
     }
 
-    FieldPlayerActor* player = static_cast<FieldPlayerActor*>(g_field_context_ref->context->player);
+    FieldPlayerActor* player = g_field_context_ref->context->player;
 
     if (step)
     {
@@ -1168,7 +1176,7 @@ void FieldActionPrompt::update()
                 if (!skip_effect)
                 {
                     FieldPlayerTrailEffect* effect = new (0) FieldPlayerTrailEffect;
-                    static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->append_node(effect, -1);
+                    g_field_context_ref->context->effects->append_node(effect, -1);
                 }
             }
 
@@ -1246,7 +1254,7 @@ void FieldActionPrompt::update()
         return;
     }
 
-    if (reinterpret_cast<FieldInputState*>(g_field_context_ref->context->input)->button_masks[4] & 1)
+    if (g_field_context_ref->context->input->pressed[0] & 1)
     {
         FieldReturnTransition* transition = new (0) FieldReturnTransition;
 
@@ -1265,8 +1273,8 @@ void FieldActionPrompt::update()
 
     ItemCreationCategoryRecord* hammer = &static_cast<ResidentObject1B64F8*>(g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_HAMMER - 1];
     ItemCreationCategoryRecord* bomb = &static_cast<ResidentObject1B64F8*>(g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_BOMB - 1];
-    FieldObjectManager* objects = static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager);
-    ResidentContextScript* script = g_field_context_ref->context->script;
+    FieldObjectManager* objects = g_field_context_ref->context->object_manager;
+    FieldDisplayScript* script = g_field_context_ref->context->script;
     FieldVec4A position = player->position;
     float height = player->height;
     FieldNamedActor* actor = reinterpret_cast<FieldNamedActor*>(objects);
@@ -1390,8 +1398,8 @@ void FieldActionPrompt::update()
 
         sphere.set(*actor->get_position());
         sphere.w = 1.0f;
-        func_00433730(&matrix, &sphere, &sphere);
-        float angle = func_00142148(sphere.x, sphere.z);
+        lib_transform_vector(&matrix, &sphere, &sphere);
+        float angle = atan2f(sphere.x, sphere.z);
 
         if (!(angle <= 0.7853982f))
         {
@@ -1451,7 +1459,7 @@ void FieldActionPrompt::update()
             target_outline = new (0) FieldWireframeSet;
             target_outline->enlarge_shapes = 1;
             target_outline->visible = 1;
-            target_outline->bind_shape_data(actor_shapes(best), *reinterpret_cast<FieldShapeData10**>(
+            target_outline->bind_shape_data(actor_shapes(best), *reinterpret_cast<FieldShapeHeader**>(
                                                          static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object)->shape_channel));
             static_cast<LibUpdateList&>(*static_cast<FieldTransformList*>(g_field_context_ref->context->transform_list)).append_node(target_outline, -1);
         }
@@ -1471,24 +1479,24 @@ void FieldActionPrompt::update()
         step = 1;
         step_timer = 20.0f;
         g_field_context_ref->context->script->event_active = 1;
-        FieldPlayerActor* user = static_cast<FieldPlayerActor*>(g_field_context_ref->context->player);
+        FieldPlayerActor* user = g_field_context_ref->context->player;
         FieldStartAnimationCommand* command = new FieldStartAnimationCommand(user->motion_set | 0x2F0000, 1, 2.0f, 0.0f, -1.0f, 10.0f, 0);
         user->idle_commands->append_node(command, -1);
         command = new FieldStartAnimationCommand(user->motion_set | 0x300000, 0x100, 1.5f, 0.0f, -1.0f, 0.0f, 0);
         user->idle_commands->append_node(command, -1);
         start_queued_commands(static_cast<FieldIdleCommandList*>(user->idle_commands), 0);
-        ResidentContextScript* inventory = g_field_context_ref->context->script;
+        FieldDisplayScript* inventory = g_field_context_ref->context->script;
 
         if (!test_script_flag(inventory, FIELD_FLAG_PROMPT_COUNTER))
         {
             if (hammer->inventory_count > 0 && takes_hammer(this->target))
             {
-                show_number(item_counts[0], reinterpret_cast<FieldScriptCommandState*>(inventory)->game_flag_command(FIELD_ITEM_DISINTEGRATION_HAMMER, -1));
+                show_number(item_counts[0], inventory->game_flag_command(FIELD_ITEM_DISINTEGRATION_HAMMER, -1));
             }
 
             if (bomb->inventory_count > 0 && takes_bomb(this->target))
             {
-                show_number(item_counts[1], reinterpret_cast<FieldScriptCommandState*>(inventory)->game_flag_command(FIELD_ITEM_DISINTEGRATION_BOMB, -1));
+                show_number(item_counts[1], inventory->game_flag_command(FIELD_ITEM_DISINTEGRATION_BOMB, -1));
             }
         }
     }
@@ -1496,10 +1504,10 @@ void FieldActionPrompt::update()
 #pragma pop
 
 /**
- * @brief FieldRigidBody's is_active: the body is active when it has a transform and shapes and isn't hidden.
- * @return One when active, otherwise zero.
+ * @brief Report whether the body has a transform and shapes and isn't hidden.
+ * @return True when active.
  */
-s32 FieldRigidBodyActiveView::is_active() const
+bool FieldRigidBody::is_active()
 {
     if (!transform || !shape_root || is_hidden)
     {
@@ -1526,7 +1534,7 @@ void FieldActionPrompt::release()
         }
 
         released = 1;
-        D_001B6428 = 0;
+        g_action_prompt = 0;
     }
 }
 
@@ -1562,8 +1570,8 @@ void FieldActionPrompt::create_widgets()
     counter_mode = 0;
     hammer_enabled = 0;
     bomb_enabled = 0;
-    ResidentContextScript* script = g_field_context_ref->context->script;
-    ResidentHudSection1B4* section = (ResidentHudSection1B4*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldDisplayScript* script = g_field_context_ref->context->script;
+    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
     if (test_script_flag(script, FIELD_FLAG_PROMPT_COUNTER))
     {
@@ -1586,24 +1594,24 @@ void FieldActionPrompt::create_widgets()
     {
         if (item_panels[index])
         {
-            item_panels[index]->unk3d = 0;
+            item_panels[index]->enabled = 0;
         }
 
         if (item_labels[index])
         {
-            item_labels[index]->unk3d = 0;
+            item_labels[index]->enabled = 0;
         }
 
         if (item_counts[index])
         {
-            item_counts[index]->unk3d = 0;
+            item_counts[index]->enabled = 0;
         }
     }
 
     LibWidget* first_panel = item_panels[0];
-    first_panel->unk18.unk00 = 0.0f;
+    first_panel->rect.x = 0.0f;
     first_panel->needs_redraw = 1;
-    item_panels[0]->unk3d = 1;
+    item_panels[0]->enabled = 1;
 
     if (!item_labels[0])
     {
@@ -1612,7 +1620,7 @@ void FieldActionPrompt::create_widgets()
 
     if (!item_counts[0])
     {
-        item_counts[0] = new(0) LibObject174F20;
+        item_counts[0] = new(0) LibNumberWidget;
     }
 
     if (!test_script_flag(script, FIELD_FLAG_PROMPT_COUNTER))
@@ -1622,16 +1630,16 @@ void FieldActionPrompt::create_widgets()
 
         if (test_script_flag(script, FIELD_FLAG_PROMPT_HAMMER))
         {
-            LibUiRect16* position = &item_panels[0]->unk18;
+            LibUiRect* position = &item_panels[0]->rect;
 
             if (item_labels[0])
             {
-                if (lib_text_init_resource_rectangle(item_labels[0], text_slot, 0x20, 0, 16.0f + position->unk00, 8.0f + position->unk04, 352.0f, 48.0f))
+                if (lib_text_init_resource_rectangle(item_labels[0], text_slot, 0x20, 0, 16.0f + position->x, 8.0f + position->y, 352.0f, 48.0f))
                 {
                     LibDrawWidget* widget = item_labels[0];
                     widget->draw_scale = 0.8f;
                     widget->needs_redraw = 1;
-                    item_labels[0]->unk3d = 1;
+                    item_labels[0]->enabled = 1;
                 }
 
                 lib_container_attach_widget(container, item_labels[0]);
@@ -1639,11 +1647,11 @@ void FieldActionPrompt::create_widgets()
 
             if (item_counts[0])
             {
-                lib_numeric_widget_init_rectangle(item_counts[0], hammer->inventory_count, 0, 0, 92.0f + position->unk00, 8.0f + position->unk04, 0.0f, 0.0f);
+                lib_numeric_widget_init_rectangle(item_counts[0], hammer->inventory_count, 0, 0, 92.0f + position->x, 8.0f + position->y, 0.0f, 0.0f);
                 LibDrawWidget* widget = item_counts[0];
                 widget->horizontal_align = 0;
                 widget->needs_redraw = 1;
-                item_counts[0]->unk3d = 1;
+                item_counts[0]->enabled = 1;
                 lib_container_attach_widget(container, item_counts[0]);
             }
 
@@ -1651,7 +1659,7 @@ void FieldActionPrompt::create_widgets()
         }
         else
         {
-            item_panels[0]->unk3d = 0;
+            item_panels[0]->enabled = 0;
         }
 
         ItemCreationCategoryRecord* bomb = &((ResidentObject1B64F8*)g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_BOMB - 1];
@@ -1659,10 +1667,10 @@ void FieldActionPrompt::create_widgets()
         if (test_script_flag(script, FIELD_FLAG_PROMPT_BOMB))
         {
             LibWidget* second_panel = item_panels[1];
-            second_panel->unk18.unk00 = bomb_panel_x;
+            second_panel->rect.x = bomb_panel_x;
             second_panel->needs_redraw = 1;
-            item_panels[1]->unk3d = 1;
-            LibUiRect16* position = &item_panels[1]->unk18;
+            item_panels[1]->enabled = 1;
+            LibUiRect* position = &item_panels[1]->rect;
 
             if (!item_labels[1])
             {
@@ -1671,12 +1679,12 @@ void FieldActionPrompt::create_widgets()
 
             if (item_labels[1])
             {
-                if (lib_text_init_resource_rectangle(item_labels[1], text_slot, 0x21, 0, 16.0f + position->unk00, 8.0f + position->unk04, 352.0f, 48.0f))
+                if (lib_text_init_resource_rectangle(item_labels[1], text_slot, 0x21, 0, 16.0f + position->x, 8.0f + position->y, 352.0f, 48.0f))
                 {
                     LibDrawWidget* widget = item_labels[1];
                     widget->draw_scale = 0.9f;
                     widget->needs_redraw = 1;
-                    item_labels[1]->unk3d = 1;
+                    item_labels[1]->enabled = 1;
                 }
 
                 lib_container_attach_widget(container, item_labels[1]);
@@ -1684,39 +1692,39 @@ void FieldActionPrompt::create_widgets()
 
             if (!item_counts[1])
             {
-                item_counts[1] = new(0) LibObject174F20;
+                item_counts[1] = new(0) LibNumberWidget;
             }
 
             if (item_counts[1])
             {
-                lib_numeric_widget_init_rectangle(item_counts[1], bomb->inventory_count, 0, 0, 80.0f + position->unk00, 8.0f + position->unk04, 0.0f, 0.0f);
+                lib_numeric_widget_init_rectangle(item_counts[1], bomb->inventory_count, 0, 0, 80.0f + position->x, 8.0f + position->y, 0.0f, 0.0f);
                 LibDrawWidget* widget = item_counts[1];
                 widget->horizontal_align = 0;
                 widget->needs_redraw = 1;
-                item_counts[1]->unk3d = 1;
+                item_counts[1]->enabled = 1;
                 lib_container_attach_widget(container, item_counts[1]);
             }
         }
         else
         {
-            item_panels[1]->unk3d = 0;
+            item_panels[1]->enabled = 0;
         }
     }
     else
     {
         LibWidget* special_panel = item_panels[0];
-        special_panel->unk18.unk08 = 264.0f;
+        special_panel->rect.width = 264.0f;
         special_panel->needs_redraw = 1;
-        LibUiRect16* position = &item_panels[0]->unk18;
+        LibUiRect* position = &item_panels[0]->rect;
 
         if (item_labels[0])
         {
-            if (lib_text_init_resource_rectangle(item_labels[0], text_slot, 0x22, 0, 16.0f + position->unk00, 8.0f + position->unk04, 352.0f, 48.0f))
+            if (lib_text_init_resource_rectangle(item_labels[0], text_slot, 0x22, 0, 16.0f + position->x, 8.0f + position->y, 352.0f, 48.0f))
             {
                 LibDrawWidget* widget = item_labels[0];
                 widget->draw_scale = 0.8f;
                 widget->needs_redraw = 1;
-                item_labels[0]->unk3d = 1;
+                item_labels[0]->enabled = 1;
             }
 
             lib_container_attach_widget(container, item_labels[0]);
@@ -1724,11 +1732,11 @@ void FieldActionPrompt::create_widgets()
 
         if (item_counts[0])
         {
-            lib_numeric_widget_init_rectangle(item_counts[0], section->unk1b0, 0, 0, 208.0f + position->unk00, 8.0f + position->unk04, 0.0f, 0.0f);
+            lib_numeric_widget_init_rectangle(item_counts[0], section->fixed.item_drops_left, 0, 0, 208.0f + position->x, 8.0f + position->y, 0.0f, 0.0f);
             LibDrawWidget* widget = item_counts[0];
             widget->horizontal_align = 0;
             widget->needs_redraw = 1;
-            item_counts[0]->unk3d = 1;
+            item_counts[0]->enabled = 1;
             lib_container_attach_widget(container, item_counts[0]);
         }
     }
@@ -1783,7 +1791,7 @@ FieldActionPrompt::FieldActionPrompt()
         return;
     }
 
-    background_panel->unk3d = 1;
+    background_panel->enabled = 1;
     lib_container_attach_widget(container, background_panel);
 
     for (s32 i = 0; i < 2; i++)
@@ -1794,7 +1802,7 @@ FieldActionPrompt::FieldActionPrompt()
         {
             if (lib_panel_init_rectangle(item_panels[i], 0, 0.0f, 20.0f, i == 0 ? 132.0f : 120.0f, 40.0f, 88.0f))
             {
-                item_panels[i]->unk3d = 0;
+                item_panels[i]->enabled = 0;
             }
 
             lib_container_attach_widget(container, item_panels[i]);
@@ -1815,12 +1823,12 @@ FieldActionPrompt::FieldActionPrompt()
         }
     }
 
-    if (D_001B6428)
+    if (g_action_prompt)
     {
-        D_001B6428->release();
+        g_action_prompt->release();
     }
 
-    D_001B6428 = this;
+    g_action_prompt = this;
 }
 
 // TODO: This copy inlines its whole base chain down to LibLink, one level more than the unit's inline level.
@@ -1839,12 +1847,12 @@ LibListReceiver::~LibListReceiver()
 
 /**
  * @brief Copy the position and mark the transform dirty.
- * @param input New position.
+ * @param value New position.
  */
-void FieldOrientedTransformView::copy_translation(const FieldQword* input)
+void FieldOrientedTransform::copy_translation(const FieldQword* value)
 {
     transform_dirty = 1;
-    translation.packed = *input;
+    translation.packed = *value;
 }
 
 /**
@@ -1853,7 +1861,7 @@ void FieldOrientedTransformView::copy_translation(const FieldQword* input)
  * @param y Position y.
  * @param z Position z.
  */
-void FieldOrientedTransformView::set_translation(float x, float y, float z)
+void FieldOrientedTransform::set_translation(float x, float y, float z)
 {
     transform_dirty = 1;
     translation.floats[0] = x;
@@ -1869,7 +1877,7 @@ void FieldOrientedTransformView::set_translation(float x, float y, float z)
  * @param z Rotation z.
  * @param w Rotation w.
  */
-void FieldOrientedTransformView::set_orientation_components(float x, float y, float z, float w)
+void FieldOrientedTransform::set_orientation_components(float x, float y, float z, float w)
 {
     transform_dirty = 1;
     orientation.floats[0] = x;
@@ -1880,32 +1888,32 @@ void FieldOrientedTransformView::set_orientation_components(float x, float y, fl
 
 /**
  * @brief Copy the rotation and mark the transform dirty.
- * @param input New rotation.
+ * @param value New rotation.
  */
-void FieldOrientedTransformView::copy_orientation(const FieldQword* input)
+void FieldOrientedTransform::copy_orientation(const FieldQword* value)
 {
     transform_dirty = 1;
-    orientation.packed = *input;
+    orientation.packed = *value;
 }
 
 /**
  * @brief Convert Euler angles into the rotation and mark the transform dirty.
- * @param input Angles about x, y and z.
+ * @param angles Angles about x, y and z.
  */
-void FieldOrientedTransformView::convert_rotation(const float* input)
+void FieldOrientedTransform::convert_rotation(const float* angles)
 {
     transform_dirty = 1;
-    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(orientation.floats), input);
+    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(orientation.floats), angles);
 }
 
 /**
  * @brief Convert Euler angles into the rotation and mark the transform dirty.
- * @param input Angles about x, y and z.
+ * @param angles Angles about x, y and z.
  */
-void FieldOrientedTransformView::set_rotation_vector(const float* input)
+void FieldOrientedTransform::set_rotation_vector(const float* angles)
 {
     transform_dirty = 1;
-    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(orientation.floats), input);
+    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(orientation.floats), angles);
 }
 
 /**
@@ -1914,7 +1922,7 @@ void FieldOrientedTransformView::set_rotation_vector(const float* input)
  * @param y Angle about y.
  * @param z Angle about z.
  */
-void FieldOrientedTransformView::set_rotation(float x, float y, float z)
+void FieldOrientedTransform::set_rotation(float x, float y, float z)
 {
     float value[4];
     transform_dirty = 1;
@@ -1927,12 +1935,12 @@ void FieldOrientedTransformView::set_rotation(float x, float y, float z)
 
 /**
  * @brief Copy the scale and mark the transform dirty.
- * @param input New scale.
+ * @param value New scale.
  */
-void FieldOrientedTransformView::copy_scale(const FieldQword* input)
+void FieldOrientedTransform::copy_scale(const FieldQword* value)
 {
     transform_dirty = 1;
-    scale.packed = *input;
+    scale.packed = *value;
 }
 
 /**
@@ -1941,7 +1949,7 @@ void FieldOrientedTransformView::copy_scale(const FieldQword* input)
  * @param y Scale along y.
  * @param z Scale along z.
  */
-void FieldOrientedTransformView::set_scale(float x, float y, float z)
+void FieldOrientedTransform::set_scale(float x, float y, float z)
 {
     transform_dirty = 1;
     scale.floats[0] = x;
@@ -1954,94 +1962,99 @@ FieldClass1503A0::~FieldClass1503A0()
 {
 }
 
+// TODO: These are this overlay's own copies of LibTransformOwner's default slots, used only by the vtables in main
+// data. Defining them as members here would make this unit emit LibTransformOwner's vtables.
+
 /**
  * @brief Draw in the main list (bucket zero).
+ * @param owner Owner to update.
  */
-void FieldByteState60::set_default_draw_bucket()
+void transform_owner_set_default_draw_bucket(LibTransformOwner* owner)
 {
-    draw_bucket = 0;
+    owner->draw_bucket = 0;
 }
 
 /**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
+ * @brief Draw the owner; the base draws nothing.
+ * @param owner Owner; unused.
  */
-void func_001EE160(void* object)
+void transform_owner_render(LibTransformOwner* owner)
 {
 }
 
 /**
- * @brief Return zero for this receiver.
- * @param object Receiver of the call.
- * @return Zero.
+ * @brief Give the centre for Lib's oriented-box visibility test; the base has none.
+ * @param owner Owner; unused.
+ * @param output Receives the centre; unused.
+ * @return Zero, so the test is skipped.
  */
-s32 func_001EE170(void* object)
+s32 transform_owner_get_box_cull_center(LibTransformOwner* owner, void* output)
 {
     return 0;
 }
 
 /**
- * @brief Test whether a value is negative.
- * @param object Receiver of the call.
- * @param value Value to test.
- * @return True when value is negative, otherwise false.
+ * @brief Fade the owner as it nears the camera; the base doesn't fade.
+ * @param owner Owner; unused.
+ * @param value Camera-space depth.
+ * @return Whether the depth is negative.
  */
-bool func_001EE180(void* object, float value)
+bool transform_owner_set_fade_alpha(LibTransformOwner* owner, float value)
 {
     return value < 0.0f;
 }
 
 /**
- * @brief Return the address of g_default_bounding_sphere.
- * @return Address of the data.
+ * @brief Return the bounding sphere Lib culls against; the base has Lib's shared default.
+ * @return Bounding sphere.
  */
-void* get_default_bounding_sphere()
+const LibVector4* transform_owner_get_bounding_sphere()
 {
-    return g_default_bounding_sphere;
+    return reinterpret_cast<const LibVector4*>(g_default_bounding_sphere);
 }
 
 /**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
+ * @brief Default matrix handler; does nothing.
+ * @param owner Owner; unused.
  */
-void func_001EE1B0(void* object)
+void transform_owner_build_packet(LibTransformOwner* owner)
 {
 }
 
 /**
- * @brief Return zero for this receiver.
- * @param object Receiver of the call.
- * @return Zero.
+ * @brief Make a linked copy of the owner; the base can't be copied.
+ * @param owner Owner; unused.
+ * @return Null.
  */
-s32 func_001EE1C0(void* object)
+LibTransformOwner* transform_owner_clone(LibTransformOwner* owner)
 {
     return 0;
 }
 
 /**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
+ * @brief Unlink a copy and queue it for release; the base never has copies.
+ * @param owner Owner; unused.
  */
-void func_001EE1D0(void* object)
+void transform_owner_release_clone(LibTransformOwner* owner)
 {
 }
 
 /**
- * @brief Copy the position without marking the transform dirty.
- * @param input New position.
+ * @brief Copy the position.
+ * @param value New position.
  */
-void FieldOrientedTransformView::set_translation_vector(const FieldQword* input)
+void FieldPositionTransform::copy_translation(const FieldQword* value)
 {
-    translation.packed = *input;
+    translation.packed = *value;
 }
 
 /**
- * @brief Copy the position without marking the transform dirty.
- * @param input New position.
+ * @brief Copy the position.
+ * @param value New position.
  */
-void FieldOrientedTransformView::copy_position(const FieldQword* input)
+void FieldPositionTransform::set_translation_vector(const FieldQword* value)
 {
-    translation.packed = *input;
+    translation.packed = *value;
 }
 
 /**
@@ -2050,18 +2063,18 @@ void FieldOrientedTransformView::copy_position(const FieldQword* input)
  * @param y Position y.
  * @param z Position z.
  */
-void FieldPositionTransformView::set_translation(float x, float y, float z)
+void FieldPositionTransform::set_translation(float x, float y, float z)
 {
-    translation[0] = x;
-    translation[1] = y;
-    translation[2] = z;
-    translation[3] = 1.0f;
+    translation.floats[0] = x;
+    translation.floats[1] = y;
+    translation.floats[2] = z;
+    translation.floats[3] = 1.0f;
 }
 
 /**
  * @brief Add the object's GS register writes to a packet; this class adds none.
  * @param packet Packet to append to.
  */
-void FieldClass150490::add_gs_registers(ResidentPacket* packet)
+void FieldGsRegisterTransform::add_gs_registers(ResidentPacket* packet)
 {
 }

@@ -12,7 +12,7 @@ class EquipTooltipFrame : public LibWidget
         /** @brief Initialize the tooltip display and drawing storage. */
         EquipTooltipFrame()
         {
-            unk38 = 0x12;
+            kind = 0x12;
         }
 
         virtual ~EquipTooltipFrame();
@@ -37,7 +37,7 @@ class EquipFactorTooltip : public LibContainer
         virtual ~EquipFactorTooltip();
 
         /** @brief Update the tooltip text animation. */
-        virtual void func_00412C40();
+        virtual void update_state();
 
         EquipTooltipFrame frame;
         LibTextWidget factor_texts[8];
@@ -55,7 +55,7 @@ class EquipFactorTooltip : public LibContainer
  */
 static inline float lib_container_alpha(const LibContainer* container)
 {
-    return container->unkE0;
+    return container->alpha;
 }
 
 /**

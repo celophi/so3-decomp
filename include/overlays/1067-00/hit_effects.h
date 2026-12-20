@@ -3,9 +3,4 @@
 
 #include "types.h"
 
-struct FieldFlags1C;
-struct FieldNameEntry;
-struct FieldNameGroup;
-struct FieldNameOwner;
-
 #endif

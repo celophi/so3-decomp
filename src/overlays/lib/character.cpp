@@ -1025,7 +1025,7 @@ s32 lib_character_recalculate_stats(LibCharacterRecord* record, LibCharacterEqui
 
         for (s32 factor = 0; factor < 8; factor++)
         {
-            switch (func_0040D930(item, factor))
+            switch (lib_allocation_factor(item, factor))
             {
             case 0x194:
                 raise_effective_attack(record, character_effective_attack(record) + 5);
@@ -2125,7 +2125,7 @@ s32 func_00400350(void* object, const LibCharacterRecord* record, LibCharacterEq
     if (found != -1 && *level == (u8)(sum * 17))
     {
         s32 code = list->entries[found].code;
-        func_0040A370(equipment, id, code, 1);
+        lib_learn_new_symbology(equipment, id, code, 1);
         return code;
     }
 
@@ -2170,7 +2170,7 @@ s32 func_004005C0(void* object, const LibCharacterRecord* record, LibCharacterEq
     if (found != -1 && *level == (u8)(sum * 29 + 15))
     {
         s32 code = table->high_codes[found].code;
-        func_0040A5C0(equipment, id, code, 1);
+        lib_learn_symbology(equipment, id, code, 1);
         return code;
     }
 
@@ -2658,7 +2658,7 @@ s32 LibLevelUpReport::func_00401780(LibCharacterRecord* record, LibCharacterEqui
  * @param total Optional destination for the level's experience total.
  * @return Remaining experience, zero below level two, or 999999999 from level 256.
  */
-s32 func_004028C0(LibExperienceTable* table, s32 level, LibCharacterRecord* record, s32* total)
+s32 lib_experience_needed(LibExperienceTable* table, s32 level, LibCharacterRecord* record, s32* total)
 {
     u8 out_of_range = 0;
     s32 result;
@@ -2723,7 +2723,7 @@ LibExperienceTable::LibExperienceTable()
     for (s32 level = 1; level < 255; level++)
     {
         // TODO: This is level < 100 with a bias, like the level checks in
-        // func_004028C0; written plainly the bias folds away.
+        // lib_experience_needed; written plainly the bias folds away.
         if (level + 4328 < 4428)
         {
             total += ((level - 1) / 10 + 5) * (level * level + 1);
@@ -3140,7 +3140,7 @@ void LibCharacterRecord::func_00402B30(LibCharacterEquipment* equipment)
 
     if (table != 0)
     {
-        set_character_experience(this, func_004028C0(table, lib_character_base_level(this), this, 0));
+        set_character_experience(this, lib_experience_needed(table, lib_character_base_level(this), this, 0));
 
         if (!D_001B64A8)
         {
@@ -4230,7 +4230,7 @@ extern const char D_00501CA8[];
  * @param equipment Character equipment record to fill.
  * @param id Character ID; zero leaves the records cleared.
  */
-void func_004076D0(LibCharacterRecord* record, LibCharacterEquipment* equipment, s32 id)
+void lib_init_character(LibCharacterRecord* record, LibCharacterEquipment* equipment, s32 id)
 {
     s32 i;
 
@@ -4454,7 +4454,7 @@ u8 LibCharacterRecord::func_00407FC0(s32 index) const
 }
 
 /** Set each party member's aura bits from story flags 0x1C6 through 0x1CB. */
-void func_00408090(void)
+void lib_update_party_auras(void)
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
     u8* settings = (u8*)resident_find_entry(table, 1);
@@ -4817,7 +4817,7 @@ s32 func_004087A0(s32 record, s32 index)
  * @param remainder Optional destination for the remaining value.
  * @return Signed lookup result, or zero when the entry is unavailable.
  */
-s32 func_00408850(void* detail, s32 code, s32 index, s32* kind, s32* value, s32* result_index, s32* remainder)
+s32 lib_resolve_detail_entry(void* detail, s32 code, s32 index, s32* kind, s32* value, s32* result_index, s32* remainder)
 {
     LibCharacterEquipment* equipment = static_cast<LibCharacterEquipment*>(detail);
 
@@ -4995,7 +4995,7 @@ extern u8 D_001B619C[3];
  * @param mode Nonzero to skip the battle skill slot check.
  * @return 1 or -1 by the sign of the mastery, or zero when the entry is unavailable.
  */
-s32 LibCharacterEquipment::func_00408EA0(s32 code, s32 index, s32* kind, s32* value, s32* result_index, s32* remainder, s32 mode)
+s32 LibCharacterEquipment::get_skill_mastery(s32 code, s32 index, s32* kind, s32* value, s32* result_index, s32* remainder, s32 mode)
 {
     s32 sign = 0;
 
@@ -5108,7 +5108,7 @@ s32 LibCharacterEquipment::func_00408EA0(s32 code, s32 index, s32* kind, s32* va
                     if (skill > 0)
                     {
                         s32 skill_kind;
-                        func_00408850(this, code, skill - 1, &skill_kind, 0, 0, 0);
+                        lib_resolve_detail_entry(this, code, skill - 1, &skill_kind, 0, 0, 0);
 
                         if (skill_kind == combined)
                         {
@@ -5455,7 +5455,7 @@ s32 LibCharacterEquipment::func_00409DA0(s32 id, s32 code, s32 amount, s32 repla
  * @param level Level before learning; the new level is one more, at least one.
  * @return func_00409DA0's result, or -1 when the symbology already has mastery.
  */
-s32 func_0040A370(LibCharacterEquipment* equipment, s32 id, s32 code, s32 level)
+s32 lib_learn_new_symbology(LibCharacterEquipment* equipment, s32 id, s32 code, s32 level)
 {
     s32 index = func_0040AF10(id, code);
 
@@ -5499,7 +5499,7 @@ void func_0040A520(FieldRecord* entry, s32 list_id, s32 code, s32 first, s32 sec
  * @param code Symbology code.
  * @param level Level before learning; the new level is one more, at least one.
  */
-void func_0040A5C0(LibCharacterEquipment* equipment, s32 id, s32 code, s32 level)
+void lib_learn_symbology(LibCharacterEquipment* equipment, s32 id, s32 code, s32 level)
 {
     u32 i;
 
@@ -5720,5 +5720,5 @@ void func_0040AF80(void)
 }
 
 // TODO: the compiler emits its out-of-line copies of inline destructors with whatever inline depth is set here at
-// the end of the file. The list aggregate's copies (LibClass172320, LibClass1723F0) only match at depth one.
+// the end of the file. The list aggregate's copies (LibAggregateContainer, LibWidgetAggregate) only match at depth one.
 #pragma inline_depth(1)

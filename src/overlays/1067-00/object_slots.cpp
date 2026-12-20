@@ -9,7 +9,7 @@
  * @param value Scalar receiving the saved increment on each active call.
  * @return True when the active-update timer has expired.
  */
-bool FieldTimedValueState::field_update_timed_value(float* value)
+bool FieldTimedValueState::update(float* value)
 {
     if (updating)
     {
@@ -48,7 +48,7 @@ bool FieldTimedValueState::field_update_timed_value(float* value)
 /**
  * @brief Detach and release every occupied object slot.
  */
-void FieldObjectSlotOwner::field_clear_object_slots()
+void FieldObjectSlotOwner::clear_object_slots()
 {
     for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
     {
@@ -63,7 +63,7 @@ void FieldObjectSlotOwner::field_clear_object_slots()
 /**
  * @brief Register every occupied object slot with the Lib object list.
  */
-void FieldObjectSlotOwner::field_register_object_slots()
+void FieldObjectSlotOwner::register_object_slots()
 {
     for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
     {
@@ -80,7 +80,7 @@ void FieldObjectSlotOwner::field_register_object_slots()
  *
  * Keep the stored pointers and removal flags for later registration.
  */
-void FieldObjectSlotOwner::field_detach_object_slots()
+void FieldObjectSlotOwner::detach_object_slots()
 {
     for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
     {
@@ -97,7 +97,7 @@ void FieldObjectSlotOwner::field_detach_object_slots()
  * Marking a slot does not detach or release its object.
  * @param object Object to mark.
  */
-void FieldObjectSlotOwner::field_request_object_slot_removal(LibListObject* object)
+void FieldObjectSlotOwner::request_object_slot_removal(LibListObject* object)
 {
     for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
     {
@@ -116,7 +116,7 @@ void FieldObjectSlotOwner::field_request_object_slot_removal(LibListObject* obje
  * @param object Object to store and register.
  * @return True if a vacant slot was found; false when all slots are occupied.
  */
-bool FieldObjectSlotOwner::field_add_object_slot(LibListObject* object)
+bool FieldObjectSlotOwner::add_object_slot(LibListObject* object)
 {
     for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
     {

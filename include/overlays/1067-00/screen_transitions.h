@@ -8,16 +8,15 @@
 
 class FieldGsPacket;
 class FieldColorTransition;
-class LibCameraContext;
 class LibImageCapture;
 
 /**
  * @brief Report whether a screen transition is still running: strip and fan transitions run until their second
  * half is done, others until the elapsed time reaches the duration.
- * @param object Screen transition.
+ * @param transition Screen transition.
  * @return One while running, zero otherwise.
  */
-s32 is_transition_running(void* object);
+s32 is_transition_running(FieldColorTransition* transition);
 
 /* Lib.bin data, not owned by this overlay: GS register values passed to resident_packet_set_alpha_2. */
 extern u64 D_4ED330[];
@@ -128,6 +127,23 @@ public:
      */
     void add_drawing_state();
 
+    /**
+     * @brief Set the area the transition covers and its depth.
+     * @param area Area in screen pixels.
+     * @param area_depth Depth the transition draws at.
+     */
+    void set_area(const LibScreenRect& area, s32 area_depth)
+    {
+        const s32* source = &area.x;
+
+        for (s32 i = 0; i < 4; i++)
+        {
+            (&rect.x)[i] = source[i];
+        }
+
+        depth = area_depth;
+    }
+
     u8 unk94[4];
     u32 start_color;
     u32 end_color;
@@ -195,6 +211,13 @@ public:
      * @param arg Unused.
      */
     virtual void on_notify(void* arg);
+
+    /** @brief Free the capture buffer, which the loader gives up when memory runs out. */
+    void release_buffer()
+    {
+        delete buffer;
+        buffer = 0;
+    }
 
     /**
      * @brief Start the transition.

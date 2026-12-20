@@ -74,8 +74,8 @@ struct LibImageAnimation
      */
     void set_position(float x, float y)
     {
-        unk18 = x;
-        unk1c = y;
+        position_x = x;
+        position_y = y;
     }
 
     u32 unk00;
@@ -84,27 +84,27 @@ struct LibImageAnimation
     u32 frame_count;
     s32 index;
     float timer;
-    float unk18;
-    float unk1c;
-    float unk20;
-    float unk24;
-    float unk28;
-    float unk2c;
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3c;
-    float unk40;
-    float unk44;
-    float unk48;
-    float unk4c;
-    float unk50;
+    float position_x;
+    float position_y;
+    float pivot_x;
+    float pivot_y;
+    float scale_centre_x;
+    float scale_centre_y;
+    float scale_x;
+    float scale_y;
+    float rotation_centre_x;
+    float rotation_centre_y;
+    float rotation;
+    float red;
+    float green;
+    float blue;
+    float alpha;
     LibImageFormat format;
     s8 state;
     u8 active;
-    s8 unk5e;
+    s8 clut_offset;
     u8 unk5f;
-    u8 unk60;
+    u8 in_front;
     u8 unk61[3];
 };
 

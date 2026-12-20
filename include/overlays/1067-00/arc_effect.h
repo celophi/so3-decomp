@@ -5,268 +5,9 @@
 #include "overlays/1067-00/dust_effect.h"
 
 class FieldStreamEffect;
-struct FieldStreamArrayView;
-struct FieldEntry50;
-struct FieldStreamLengthView;
 struct FieldVec4A;
-struct FieldWord0C;
-struct FieldWord10;
-struct FieldWord14;
-struct FieldWord1C;
-struct FieldWord28;
 
-/**
- * @brief Report the cell features the emitters may fill in.
- * @param object Receiver of the call.
- * @return The mask 3.
- */
-int stream_feature_mask(void* object);
-
-/**
- * @brief Report how far the cells reach past their positions; image models add it to their bounds.
- * @param self Receiver.
- * @return Always self->value.
- */
-float stream_bounds_padding(const FieldStreamLengthView* self);
-
-/**
- * @brief Report whether the cells changed since the last pass.
- * @param object Receiver of the call.
- * @return Always one.
- */
-int stream_cells_changed(void* object);
-
-/**
- * @brief Address an indexed 0x50-byte record.
- * @param self Record collection.
- * @param index Record index.
- * @return Indexed record.
- */
-FieldEntry50* get_cell(FieldStreamArrayView* self, s32 index);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C1370(void* object);
-
-/**
- * @brief Report the value handed back with a claimed cell.
- * @param object Receiver of the call.
- * @return Always zero.
- */
-int stream_cell_value(void* object);
-
-/**
- * @brief Do nothing when an image model finishes a draw pass.
- * @param object Receiver of the call.
- */
-void stream_finish_pass(void* object);
-
-/**
- * @brief Report how far the cells reach past their positions; image models add it to their bounds.
- * @param object Receiver of the call.
- * @return Always 100.
- */
-float stream_batch_bounds_padding(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C15B0(void* object);
-
-/**
- * @brief Take a frame header and records without keeping them.
- * @param object Receiver of the call.
- */
-void stream_ignore_frames(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C15D0(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C15E0(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C15F0(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C1600(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver of the call.
- * @return The fixed value.
- */
-int func_002C1610(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C1620(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C1630(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C1640(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver of the call.
- * @return The fixed value.
- */
-int func_002C1650(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C1660(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C1670(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C1680(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C1690(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C16A0(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver of the call.
- * @return The fixed value.
- */
-int func_002C16B0(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C16C0(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver of the call.
- * @return The fixed value.
- */
-int func_002C16D0(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C16E0(void* object);
-
-/**
- * @brief Return the fixed float value 0.0f.
- * @param object Receiver of the call.
- * @return The fixed float value.
- */
-float func_002C16F0(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C1700(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C1710(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver of the call.
- * @return The fixed value.
- */
-int func_002C1720(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C1730(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver of the call.
- * @return The fixed value.
- */
-int func_002C1740(void* object);
-
-/**
- * @brief Perform no action for this receiver.
- * @param object Receiver of the call.
- */
-void func_002C1750(void* object);
-
-/**
- * @brief Return the fixed float value 0.0f.
- * @param object Receiver of the call.
- * @return The fixed float value.
- */
-float func_002C1760(void* object);
-
-/**
- * @brief Do nothing when the image model clears its image.
- * @param object Receiver of the call.
- */
-void stream_on_image_cleared(void* object);
-
-/**
- * @brief Report the cell features the emitters may fill in.
- * @param object Receiver of the call.
- * @return The mask 1.
- */
-int stream_array_feature_mask(void* object);
-
-/**
- * @brief Report how far the cells reach past their positions; image models add it to their bounds.
- * @param object Receiver of the call.
- * @return Always one.
- */
-float stream_array_bounds_padding(void* object);
-
-/** 80-byte stream cell with vtable D_15A220 in main data; its only virtual is the destructor. */
+/** 0x50-byte stream particle (vtable D_15A220 in main data): position, colour, brightness, travelled distance, speed, size and a lit flag. */
 class FieldStreamParticle : public FieldGridElement
 {
 public:
@@ -274,7 +15,16 @@ public:
 
     virtual ~FieldStreamParticle();
 
-    u8 unk04[0x4C];
+    u8 unk04[0xC];
+    FieldVec4A position;
+    FieldVec4A colour;
+    float brightness;
+    float distance;
+    float speed;
+    float size;
+    u8 lit : 1;
+    u8 unk40_1_7 : 7;
+    u8 unk41[0xF];
 };
 
 /** Grid of FieldStreamParticle stream cells with vtable D_15A230 in main data. */
@@ -286,6 +36,51 @@ public:
 
     /** @brief Release the cells, the bit set and the secondary elements. */
     virtual ~FieldStreamParticleArray();
+
+    /**
+     * @brief Address a cell.
+     * @param index Cell index.
+     * @return The cell.
+     */
+    void* row_at(s32 index);
+
+    /**
+     * @brief Address a cell's secondary element.
+     * @param row Cell index.
+     * @param column Element index, counted from the cell.
+     * @return The element.
+     */
+    void* cell_at(s32 row, s32 column);
+
+    /**
+     * @brief Get the live-cell bit set.
+     * @return The bit set.
+     */
+    FieldGridBitset* get_live_cells();
+
+    /**
+     * @brief Get the row count.
+     * @return Rows allocated.
+     */
+    s32 get_cell_count();
+
+    /**
+     * @brief Get the column count.
+     * @return Secondary elements per cell plus one.
+     */
+    s32 get_columns();
+
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 1.
+     */
+    u32 feature_mask();
+
+    /**
+     * @brief Report whether the cells are allocated.
+     * @return Nonzero once the cells exist.
+     */
+    s32 has_storage();
 
     /**
      * @brief Copy another grid's size and reallocate this grid to match.
@@ -305,6 +100,12 @@ public:
     FieldGridBitset* live_cells;
     u8* sub_elements;
     FieldGridSubElement* sub_element_storage;
+
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always one.
+     */
+    float bounds_padding();
 };
 
 /**
@@ -323,6 +124,230 @@ public:
     virtual ~FieldStreamParticleBatch()
     {
     }
+
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 3.
+     */
+    u32 feature_mask();
+
+    /** @brief Start the next batch at the first row. */
+    void reset_cursor();
+
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return The stream's travel length.
+     */
+    float bounds_padding() const;
+
+    /**
+     * @brief Report whether the cells changed since the last pass.
+     * @return Always one.
+     */
+    s32 cells_changed();
+
+    /**
+     * @brief Report the value handed back with a claimed cell.
+     * @return Always zero.
+     */
+    s32 cell_value();
+
+    /**
+     * @brief Do nothing when an image model finishes a draw pass.
+     */
+    void finish_pass();
+
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always 100.
+     */
+    float batch_bounds_padding();
+
+    /**
+     * @brief Take a frame header and records without keeping them.
+     * @param header Frame header supplied by the caller.
+     * @param records Frame records supplied by the caller.
+     */
+    void ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
+
+    /**
+     * @brief Do nothing when the image model clears its image.
+     */
+    void on_image_cleared();
+
+    /**
+     * @brief Ignore a request to step a secondary row out from its cell.
+     * @param cell Cell; unused.
+     * @param row First secondary element; unused.
+     * @param index Size flag; unused.
+     * @param position_step Position step; unused.
+     * @param angle_pair Starting angles; unused.
+     * @param axis_radii Axis radii; unused.
+     * @param angle_step Angle step; unused.
+     * @param radius_step Radius step; unused.
+     */
+    void position_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* position_step,
+                                const FieldVector4* angle_pair, const FieldVector4* axis_radii,
+                                const FieldVector4* angle_step, const FieldVector4* radius_step);
+
+    /**
+     * @brief Ignore a request to fill a secondary row from its cell.
+     * @param cell Cell; unused.
+     * @param row First secondary element; unused.
+     * @param index Unused.
+     * @param source Vector to copy; unused.
+     */
+    void fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source);
+
+    /**
+     * @brief Ignore a particle size; the bounds padding is fixed.
+     * @param value Particle size; unused.
+     */
+    void set_particle_size(float value);
+
+    /**
+     * @brief Ignore a trail colour mode; these cells draw no trails.
+     * @param value Trail colour mode; unused.
+     */
+    void set_trail_color_mode(u8 value);
+
+    /**
+     * @brief Report the trail colour mode of a grid without trails.
+     * @return Always zero.
+     */
+    u8 get_trail_color_mode();
+
+    /**
+     * @brief Ignore a trail alpha step; these cells draw no trails.
+     * @param value Alpha step; unused.
+     */
+    void set_trail_alpha_step(float value);
+
+    /**
+     * @brief Ignore a trail mode; these cells draw no trails.
+     * @param value Trail mode; unused.
+     */
+    void set_trail_mode(u8 value);
+
+    /**
+     * @brief Report the trail mode of a grid without trails.
+     * @return Always zero.
+     */
+    u8 get_trail_mode();
+
+    /**
+     * @brief Ignore a trail scale; these cells draw no trails.
+     * @param value Trail scale; unused.
+     */
+    void set_trail_scale(float value);
+
+    /**
+     * @brief Report the trail scale of a grid without trails.
+     * @return Always zero.
+     */
+    float get_trail_scale();
+
+    /**
+     * @brief Ignore a trail spacing; these cells draw no trails.
+     * @param value Trail spacing; unused.
+     */
+    void set_trail_spacing(float value);
+
+    /**
+     * @brief Ignore a primary emitter; this grid emits nothing.
+     * @param value Emitter; unused.
+     */
+    void set_primary_emitter(LibParticleEmitter* value);
+
+    /**
+     * @brief Report that the grid keeps no primary emitter.
+     * @return Always null.
+     */
+    LibParticleEmitter* get_primary_emitter() const;
+
+    /**
+     * @brief Ignore a primary emission count; this grid emits nothing.
+     * @param value Entry count; unused.
+     */
+    void set_primary_emission_count(u8 value);
+
+    /**
+     * @brief Ignore primary emission flags; this grid emits nothing.
+     * @param value FieldEmissionInputFlags bits; unused.
+     */
+    void set_primary_emission_flags(u8 value);
+
+    /**
+     * @brief Ignore a secondary emitter; this grid emits nothing.
+     * @param value Emitter; unused.
+     */
+    void set_secondary_emitter(LibParticleEmitter* value);
+
+    /**
+     * @brief Report that the grid keeps no secondary emitter.
+     * @return Always null.
+     */
+    LibParticleEmitter* get_secondary_emitter() const;
+
+    /**
+     * @brief Ignore a secondary emission count; this grid emits nothing.
+     * @param value Entry count; unused.
+     */
+    void set_secondary_emission_count(u8 value);
+
+    /**
+     * @brief Ignore a secondary emission interval; this grid emits nothing.
+     * @param value Interval in seconds; unused.
+     */
+    void set_secondary_emission_interval(float value);
+
+    /**
+     * @brief Ignore a secondary emission offset scale; this grid emits nothing.
+     * @param value Offset scale; unused.
+     */
+    void set_secondary_emission_scale(float value);
+
+    /**
+     * @brief Ignore secondary emission flags; this grid emits nothing.
+     * @param value FieldEmissionInputFlags bits; unused.
+     */
+    void set_secondary_emission_flags(u8 value);
+
+    /**
+     * @brief Ignore a light list; this grid keeps none.
+     * @param value Light list; unused.
+     */
+    void set_lights(FieldGridLightList* value);
+
+    /**
+     * @brief Report that the grid keeps no light list.
+     * @return Always null.
+     */
+    FieldGridLightList* get_lights();
+
+    /**
+     * @brief Ignore a collider list; this grid keeps none.
+     * @param value Collider list; unused.
+     */
+    void set_colliders(FieldGridColliderList* value);
+
+    /**
+     * @brief Report that the grid keeps no collider list.
+     * @return Always null.
+     */
+    FieldGridColliderList* get_colliders();
+
+    /**
+     * @brief Ignore an emission value; this grid emits nothing.
+     * @param value Emission value; unused.
+     */
+    void set_emission_value(float value);
+
+    /**
+     * @brief Report the emission value of a grid that emits nothing.
+     * @return Always zero.
+     */
+    float get_emission_value();
 
     s32 cursor;
     float length;
@@ -351,40 +376,35 @@ public:
 
     virtual ~FieldStreamParticles();
 
-    // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
+    /**
+     * @brief Move the live particles along their trails, copy each particle and its trail end into the output, grow the
+     *        vf26/vf27 bounds, brighten them up to their limit, and once they have travelled far enough fade them out and
+     *        retire the dark ones.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output FieldParticleOutput records.
+     * @return Entries used.
+     */
+    virtual s32 fill_batch(s32 capacity, void* output);
+
+    // TODO: Nothing in this class is named for these slots: its vtable points at bodies shared with other classes or
+    // under other names, so they are declared without definitions.
     virtual void func_slot0c();
-
-    virtual s32 func_slot18(s32 capacity, void* output);
-
-    virtual void* row_at(s32 index);
 
     virtual void func_slot20();
 
-    virtual void* cell_at(s32 row, s32 column);
+    virtual void after_rebuild();
 
-    virtual void func_slot28();
-
-    virtual void func_slot2c();
-
-    virtual FieldGridBitset* func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
+    virtual bool rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4c();
+    virtual void bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
 
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void resize(s32 rows, s32 columns);
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 };
 
 /**
@@ -406,6 +426,11 @@ public:
     virtual ~FieldStreamEffect();
 
     /**
+     * @brief Run one emission step; the stream emits from its own update.
+     */
+    virtual void emit_step();
+
+    /**
      * @brief Update the base; fill the whole tube with cells once, then start new cells at its entry on a timer, and
      *        boost or calm the grid as the script's grid effect flag changes.
      */
@@ -415,7 +440,7 @@ public:
      * @brief Set the image model to primitive kind 2 without blending, and turn its fog off.
      * @param target The image model.
      */
-    virtual void setup_model(LibObject1751A0* target);
+    virtual void setup_model(LibImageModel* target);
 
     /** @brief Create a 3000-cell, two-column grid in the resident heap with the stream's length, direction and colour. */
     virtual void create_grid();
@@ -454,94 +479,6 @@ public:
     float direction_x;
     u32 color;
     u8 flags;
-};
-
-struct FieldWord1C
-{
-    /**
-     * @brief Read the word at offset 0x1C.
-     * @return The stored word.
-     */
-    u32 get_stream_live_cells() const;
-
-    /**
-     * @brief Read the word at offset 0x1C.
-     * @return The stored word.
-     */
-    u32 get_capture_smoke_live_cells() const;
-
-    u8 pad[0x1C];
-    u32 value;
-};
-
-struct FieldWord0C
-{
-    /**
-     * @brief Read the word at offset 0x0C.
-     * @return The stored word.
-     */
-    u32 get_stream_row_count() const;
-
-    /**
-     * @brief Read the word at offset 0xC.
-     * @return The stored word.
-     */
-    u32 get_capture_smoke_row_count() const;
-
-    u8 pad[0xC];
-    u32 value;
-};
-
-struct FieldWord10
-{
-    /**
-     * @brief Read the word at offset 0x10.
-     * @return The stored word.
-     */
-    u32 get_stream_column_count() const;
-
-    /**
-     * @brief Read the word at offset 0x10.
-     * @return The stored word.
-     */
-    u32 get_capture_smoke_column_count() const;
-
-    u8 pad[0x10];
-    u32 value;
-};
-
-struct FieldWord14
-{
-    /**
-     * @brief Test the word at offset 0x14.
-     * @return True when the word is nonzero.
-     */
-    bool has_stream_storage() const;
-
-    /**
-     * @brief Test the word at offset 0x14.
-     * @return True when the word is nonzero.
-     */
-    bool has_capture_smoke_storage() const;
-
-    u8 pad[0x14];
-    u32 value;
-};
-
-struct FieldWord28
-{
-    /**
-     * @brief Clear the word at offset 0x28.
-     */
-    void reset_stream_cursor();
-
-    /**
-     * @brief Clear the word at offset 0x28.
-     */
-    void reset_fountain_cursor();
-
-    u8 pad[0x28];
-    u32 cursor;
 };
 
 #endif

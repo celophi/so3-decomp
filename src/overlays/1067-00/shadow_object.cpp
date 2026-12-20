@@ -14,6 +14,7 @@
 #include "overlays/lib/matrix.h"
 #include "overlays/lib/matrix_vu0.h"
 #include "overlays/lib/quaternion.h"
+#include "overlays/1067-00/field_loader.h"
 
 /** List object with its draw flags. */
 struct FieldFlagTarget : public FieldListObject
@@ -48,8 +49,6 @@ struct FieldReflectionPart {
     u8 pad0d[3];
 };
 
-struct FieldReflectionView { u8 pad[0xA4]; FieldReflectionPart* items; s32 count; };
-
 /** type_id values of the reflection's model copies. */
 enum
 {
@@ -61,7 +60,7 @@ enum
  * Reflection's copy of a shadow model, drawn only while the reflection is shown, with vtables D_150FE0 and D_151094 in
  * main data.
  */
-class FieldReflectionShadowModel : public LibClass1788B0
+class FieldReflectionShadowModel : public LibShadowModelCopy
 {
 public:
     /** @brief Mark the model as a reflection copy with no reflection yet. */
@@ -83,20 +82,21 @@ public:
     virtual void build_packet(const void* matrix, void* context);
 
     /**
-     * @brief Virtual slot 0x100.
-     * @param index Index.
-     * @param matrix Matrix.
-     * @param context Context.
-     * @param scale Scale.
+     * @brief Set this shadow model up for one of the caster's lights: the shadow plane, the light's shadow matrix, the
+     *        shadow's fade, then the packet.
+     * @param index Light number in the caster's shadow light list.
+     * @param matrix Camera.
+     * @param context Packet building context.
+     * @param scale Light weight scale.
      */
-    virtual void func_004C8860(s32 index, void* matrix, void* context, float scale);
+    virtual void build_light_shadow(s32 index, void* matrix, void* context, float scale);
 
     void* reflection;
     u8 unk874[0xC];
     LibMatrix44Value mirror_matrix;
 };
 
-// TODO: The original calls the LibClass1788B0 destructor here instead of inlining it like Lib does.
+// TODO: The original calls the LibShadowModelCopy destructor here instead of inlining it like Lib does.
 #pragma push
 #pragma dont_inline on
 /** @brief Destroy the model. */
@@ -110,7 +110,7 @@ FieldReflectionShadowModel::~FieldReflectionShadowModel()
  * @param output Unused.
  * @return Zero.
  */
-s32 LibClass1788B0::get_box_cull_center(void* output)
+s32 LibShadowModelCopy::get_box_cull_center(void* output)
 {
     return 0;
 }
@@ -119,7 +119,7 @@ s32 LibClass1788B0::get_box_cull_center(void* output)
  * @brief Return the before packet's size.
  * @return Eleven.
  */
-s32 LibClass1788B0::get_before_packet_size()
+s32 LibShadowModelCopy::get_before_packet_size()
 {
     return 11;
 }
@@ -128,7 +128,7 @@ s32 LibClass1788B0::get_before_packet_size()
  * @brief Return the after packet's size.
  * @return One.
  */
-s32 LibClass1788B0::get_after_packet_size()
+s32 LibShadowModelCopy::get_after_packet_size()
 {
     return 1;
 }
@@ -176,13 +176,13 @@ static inline float scaled(float scale, float value)
  * @param context Context.
  * @param scale Light weight scale.
  */
-void FieldReflectionShadowModel::func_004C8860(s32 index, void* matrix, void* context, float scale)
+void FieldReflectionShadowModel::build_light_shadow(s32 index, void* matrix, void* context, float scale)
 {
-    LibModel* caster = unk838;
+    LibModel* caster = this->caster;
     LibShadowLightList* lights = &caster->shadow_lights;
     FieldVec4B plane;
 
-    switch (unk823)
+    switch (plane_mode)
     {
     case 1:
     {
@@ -194,7 +194,7 @@ void FieldReflectionShadowModel::func_004C8860(s32 index, void* matrix, void* co
         plane.x = 0.0f;
         plane.y = 1.0f;
         plane.z = 0.0f;
-        float height = unk860;
+        float height = plane_offset;
         plane.w = -origin.y + height;
         break;
     }
@@ -205,8 +205,8 @@ void FieldReflectionShadowModel::func_004C8860(s32 index, void* matrix, void* co
             break;
         }
 
-        float spread = unk864;
-        float drop = unk868;
+        float spread = probe_spread;
+        float drop = probe_depth;
 
         FieldVec4B origin;
         FieldVec4B lowered;
@@ -267,9 +267,9 @@ void FieldReflectionShadowModel::func_004C8860(s32 index, void* matrix, void* co
             third.z = first.z - direction.x * spread;
         }
 
-        first.y = ground_height(&first, this, unk860);
-        second.y = ground_height(&second, this, unk860);
-        third.y = ground_height(&third, this, unk860);
+        first.y = ground_height(&first, this, plane_offset);
+        second.y = ground_height(&second, this, plane_offset);
+        third.y = ground_height(&third, this, plane_offset);
         func_004CC7A0(&plane.x, &first.x, &second.x, &third.x);
 
         if (plane.y < 0.0f)
@@ -287,28 +287,28 @@ void FieldReflectionShadowModel::func_004C8860(s32 index, void* matrix, void* co
     if (light->kind & 3)
     {
         FieldVec4B position = *reinterpret_cast<const FieldVec4B*>(&light->position);
-        position = func_004CF6C0(mirror_matrix, reinterpret_cast<const FieldVec4A&>(position));
+        position = lib_multiply_matrix_vector(mirror_matrix, reinterpret_cast<const FieldVec4A&>(position));
         lib_build_projective_shadow_matrix(&projection, (const FieldVec4A*)&position, (const FieldVec4A*)&plane);
     }
     else
     {
         FieldVec4B direction = *reinterpret_cast<const FieldVec4B*>(&light->direction);
-        direction = func_004CF6C0(mirror_matrix, reinterpret_cast<const FieldVec4A&>(direction));
+        direction = lib_multiply_matrix_vector(mirror_matrix, reinterpret_cast<const FieldVec4A&>(direction));
         lib_build_directional_shadow_matrix(&projection, (const FieldVec4A*)&direction, (const FieldVec4A*)&plane);
     }
 
-    func_004C94D0(this, reinterpret_cast<const unsigned __int128*>(&plane));
+    lib_shadow_copy_set_plane(this, reinterpret_cast<const unsigned __int128*>(&plane));
 
-    if (unk821 || unk822)
+    if (fades_with_weight || fades_with_distance)
     {
         LibVector4 color;
         *reinterpret_cast<unsigned __int128*>(&color) = *reinterpret_cast<const unsigned __int128*>(&base_color_factor);
         float alpha = 1.0f;
 
-        if (unk821)
+        if (fades_with_weight)
         {
             float weight = lights->weights[index] * scale;
-            float strength = unk82c;
+            float strength = this->strength;
             alpha = 0.01f * (weight * strength);
 
             if (alpha <= 0.0f)
@@ -317,7 +317,7 @@ void FieldReflectionShadowModel::func_004C8860(s32 index, void* matrix, void* co
             }
         }
 
-        if (unk822)
+        if (fades_with_distance)
         {
             FieldVec4B position;
             position.x = base_transform.m[0][3];
@@ -327,14 +327,14 @@ void FieldReflectionShadowModel::func_004C8860(s32 index, void* matrix, void* co
             float distance = plane.w + (plane.x * position.x + plane.y * position.y + plane.z * position.z);
             float length_squared = plane.x * plane.x + plane.y * plane.y + plane.z * plane.z;
 
-            if (!(distance <= 0.0f) && unk823 != 1)
+            if (!(distance <= 0.0f) && plane_mode != 1)
             {
                 alpha = 0.0f;
             }
             else
             {
                 float rate = ee_rsqrt_in_place(length_squared, 1.0f);
-                distance = 0.001f * scaled(unk830, -distance * rate);
+                distance = 0.001f * scaled(distance_fade, -distance * rate);
 
                 if (!(distance <= 1.0f))
                 {
@@ -356,7 +356,7 @@ void FieldReflectionShadowModel::func_004C8860(s32 index, void* matrix, void* co
 
     vu0_multiply_matrix_output_first(&transform, &projection, &transform);
     transform_dirty = 1;
-    unk66 = 1;
+    needs_clipping = 1;
     LibModel::build_packet(matrix, context);
 }
 
@@ -367,9 +367,9 @@ void FieldReflectionShadowModel::func_004C8860(s32 index, void* matrix, void* co
  */
 void FieldReflectionShadowModel::build_packet(const void* matrix, void* context)
 {
-    if (unk838->resource && static_cast<FieldReflectionObject*>(reflection)->update_reflection())
+    if (caster->resource && static_cast<FieldReflectionObject*>(reflection)->update_reflection())
     {
-        LibClass1788B0::build_packet(matrix, context);
+        LibShadowModelCopy::build_packet(matrix, context);
     }
 }
 
@@ -392,7 +392,7 @@ void FieldReflectionObject::apply_blend_mode(void* arg)
 
             if (model->type_id == REFLECTION_SHADOW_MODEL_TYPE)
             {
-                static_cast<LibClass1788B0*>(model)->unk834 = color.w;
+                static_cast<LibShadowModelCopy*>(model)->opacity = color.w;
             }
             else
             {
@@ -431,9 +431,9 @@ void FieldReflectionObject::set_models_visible(u8 enable)
 /**
  * @brief Show or hide every model part of a reflection.
  * @param object Reflection.
- * @param value True to show.
+ * @param value Nonzero to show.
  */
-void set_reflection_visible(FieldReflectionView* object, bool value)
+void set_reflection_visible(FieldReflectionObject* object, u8 value)
 {
     for (int i = 0; i < object->count; i++)
     {
@@ -557,7 +557,7 @@ s32 FieldReflectionObject::update_reflection()
                         bound->mirror_enabled = 1;
                         rotation.y *= -1.0f;
                         reinterpret_cast<FieldVec4B&>(position) =
-                            reinterpret_cast<const FieldPlaneOwner60*>(hit)->mirror_point(source_object->position);
+                            hit->mirror_point(source_object->position);
                     }
 
                     break;
@@ -809,7 +809,7 @@ void FieldReflectionObject::build_items(FieldObject* source)
                         return;
                     }
 
-                    copy->func_004C8720(static_cast<LibUpdateList*>(g_renderer), static_cast<LibClass1788B0*>(entry));
+                    copy->build_from(static_cast<LibUpdateList*>(g_renderer), static_cast<LibShadowModelCopy*>(entry));
                     copy->reflection = this;
                     items[i].state.copy_kind = 1;
                     model = copy;
@@ -830,7 +830,7 @@ void FieldReflectionObject::build_items(FieldObject* source)
                 }
 
                 model->unk797_0 = 1;
-                model->unk59d_0 = 1;
+                model->header_dirty = 1;
                 items[i].target = reinterpret_cast<FieldFlagTarget*>(model);
                 items[i].state.is_model = 1;
                 break;
@@ -904,11 +904,11 @@ void FieldReflectionObject::build_items(FieldObject* source)
                     for (s32 j = 0; j < count; j++)
                     {
                         if (items[j].handle && items[j].target &&
-                            items[j].handle == static_cast<LibClass1788B0*>(items[i].handle)->unk838)
+                            items[j].handle == static_cast<LibShadowModelCopy*>(items[i].handle)->caster)
                         {
                             LibModel* linked = reinterpret_cast<LibModel*>(items[j].target);
-                            reinterpret_cast<LibClass1788B0*>(items[i].target)->unk838 = linked;
-                            linked->unk790++;
+                            reinterpret_cast<LibShadowModelCopy*>(items[i].target)->caster = linked;
+                            linked->shadow_count++;
                             break;
                         }
                     }
@@ -918,11 +918,11 @@ void FieldReflectionObject::build_items(FieldObject* source)
                     for (s32 j = 0; j < count; j++)
                     {
                         if (items[j].handle && items[j].target &&
-                            items[j].handle == static_cast<LibClass173380*>(items[i].handle)->unk830)
+                            items[j].handle == static_cast<LibShadowModel*>(items[i].handle)->caster)
                         {
                             LibModel* linked = reinterpret_cast<LibModel*>(items[j].target);
-                            reinterpret_cast<LibClass173380*>(items[i].target)->unk830 = linked;
-                            linked->unk790++;
+                            reinterpret_cast<LibShadowModel*>(items[i].target)->caster = linked;
+                            linked->shadow_count++;
                             break;
                         }
                     }

@@ -149,9 +149,9 @@ void LibColorModel::update()
     {
         light_mask = source->light_mask;
         set_fog_enabled(source->fog_enabled);
-        unk59d_1 = source->unk59d_1;
-        unk59c = source->unk59c;
-        unk59d_0 = 1;
+        sets_alpha_bit = source->sets_alpha_bit;
+        dest_alpha_test = source->dest_alpha_test;
+        header_dirty = 1;
         copy_vector(&base_color_factor, &source->base_color_factor);
         copy_vector(&color_modulation, &source->color_modulation);
         copy_vector(&combined_color_factor, &source->combined_color_factor);
@@ -206,9 +206,9 @@ void LibColorModel::copy_color_state(const LibColorModel* source)
 {
     light_mask = source->light_mask;
     set_fog_enabled(source->fog_enabled);
-    unk59d_1 = source->unk59d_1;
-    unk59c = source->unk59c;
-    unk59d_0 = 1;
+    sets_alpha_bit = source->sets_alpha_bit;
+    dest_alpha_test = source->dest_alpha_test;
+    header_dirty = 1;
     copy_vector(&base_color_factor, &source->base_color_factor);
     copy_vector(&color_modulation, &source->color_modulation);
     copy_vector(&combined_color_factor, &source->combined_color_factor);
@@ -248,7 +248,7 @@ LibColorModel::LibColorModel()
     memset_guess(packet, 0, sizeof(LibModelPacket));
     set_vector(reinterpret_cast<LibVector4*>(&packet->unk10), 255.0f, 255.0f, 255.0f, 255.0f);
     set_vector(reinterpret_cast<LibVector4*>(&packet->unke0), 1.0f, 1.0f, 1.0f, 1.0f);
-    unk65 = 0;
+    build_pass = 0;
     packet->unk00[0] = 0;
     packet->unk00[1] = 0;
     packet->unk00[2] = 0;
@@ -266,12 +266,12 @@ LibColorModel::LibColorModel()
     set_vector(&base_color_factor, 1.0f, 1.0f, 1.0f, 1.0f);
     set_vector(&combined_color_factor, 1.0f, 1.0f, 1.0f, 1.0f);
     set_vector(&color_modulation, 1.0f, 1.0f, 1.0f, 1.0f);
-    unk59d_0 = 1;
+    header_dirty = 1;
     color_dirty = 1;
     fog_enabled = 0;
     light_mask = 0;
-    unk59c = 0;
-    unk59d_1 = D_001B6550;
+    dest_alpha_test = 0;
+    sets_alpha_bit = g_renderer_extra_enabled;
     original = 0;
     next_clone = 0;
 }

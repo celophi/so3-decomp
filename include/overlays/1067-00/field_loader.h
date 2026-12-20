@@ -71,7 +71,7 @@ public:
 class FieldGroundQuery
 {
 public:
-    virtual float ground_height_at(const FieldVec4B* position, LibClass172000* object) = 0;
+    virtual float ground_height_at(const FieldVec4B* position, LibSecondPassTransform* object) = 0;
 };
 
 class FieldContextResourceLoader;
@@ -120,12 +120,18 @@ public:
      * @param object Model whose attachment decides the search, or null.
      * @return The chosen height, or zero without a current object.
      */
-    virtual float ground_height_at(const FieldVec4B* position, LibClass172000* object);
+    virtual float ground_height_at(const FieldVec4B* position, LibSecondPassTransform* object);
 
     /**
      * @brief Delete the loader's worker thread.
      */
     void delete_worker_thread();
+
+    /**
+     * @brief Test whether the map window only shows the cells the player has explored.
+     * @return One when there is a map window and its map image shows only explored cells.
+     */
+    s32 map_window_shows_explored_cells();
 
     /**
      * @brief Load the base file record and store the result code.

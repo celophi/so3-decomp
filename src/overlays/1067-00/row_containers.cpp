@@ -10,15 +10,15 @@
 #include "overlays/lib/transitions.h"
 #include "overlays/lib/clip_region.h"
 
-/** Registry prefix containing the two 32-entry container lists. */
-struct FieldRegistry1B66A0
+/** Registry of the live text banners and fading row containers, 32 slots each. */
+struct FieldContainerRegistry
 {
     u8 unk00[0x20];
-    LibContainer* unk20[32];
-    LibContainer* unka0[32];
+    LibContainer* banners[32];
+    LibContainer* fading_rows[32];
 };
 
-extern FieldRegistry1B66A0* D_001B66A0;
+extern FieldContainerRegistry* g_container_registry;
 
 /** Alpha fade (0 to 128) mixed into a container; the two callbacks apply the alpha and the visibility. */
 class FieldAlphaFade
@@ -63,10 +63,10 @@ public:
 };
 
 /** Scrolling row container that can fade, registered in the second container registry list. */
-class FieldFadingRowContainer : public LibClass1721F0, public FieldAlphaFade
+class FieldFadingRowContainer : public LibRowContainer, public FieldAlphaFade
 {
 public:
-    /** @brief Initialize the row container and add it to the second registry list. */
+    /** @brief Initialize the row container and add it to the registry. */
     FieldFadingRowContainer();
 
     /** @brief Destroy the row container. */
@@ -97,9 +97,9 @@ public:
      * @brief Apply controller input to the selection and scrolling state.
      * @return True when the selection or scrolling state changes.
      */
-    virtual bool func_00413020();
+    virtual bool handle_list_input();
 
-    /** @brief Remove the container from the second registry list and queue it for release. */
+    /** @brief Remove the container from the registry and queue it for release. */
     virtual void destroy();
 
     u32 options;
@@ -117,7 +117,7 @@ enum
 class FieldTextBanner : public LibContainer, public FieldAlphaFade
 {
 public:
-    /** @brief Initialize the container and its panel, and add it to the first registry list. */
+    /** @brief Initialize the container and its panel, and add the banner to the registry. */
     FieldTextBanner();
 
     /** @brief Destroy the panel and the container. */
@@ -135,7 +135,7 @@ public:
      */
     virtual void set_fade_visible(u8 value);
 
-    /** @brief Remove the container from the first registry list and queue it for release. */
+    /** @brief Remove the banner from the registry and queue it for release. */
     virtual void destroy();
 
     /**
@@ -161,18 +161,9 @@ public:
     u32 unk190;
 };
 
-/**
- * @brief Set the movement target.
- * @param object Movement state.
- * @param x Horizontal coordinate.
- * @param y Vertical coordinate.
- * @param duration Movement duration.
- */
-void func_466E40(LibMovementState* object, float x, float y, float duration);
-
 // TODO: The base widget's destructor is out of line in other units but inlined here, so it is only inline in this unit.
 /** @brief Destroy the widget. */
-inline ItemCreationClass175110::~ItemCreationClass175110()
+inline LibImageWidget::~LibImageWidget()
 {
 }
 
@@ -200,7 +191,7 @@ FieldFadingRowContainer::~FieldFadingRowContainer()
  */
 void FieldFadingRowContainer::set_fade_visible(u8 value)
 {
-    unkab = value;
+    visible = value;
 }
 
 /**
@@ -209,7 +200,7 @@ void FieldFadingRowContainer::set_fade_visible(u8 value)
  */
 void FieldFadingRowContainer::set_fade_alpha(float value)
 {
-    unkE0 = value;
+    LibContainer::alpha = value;
     geometry_dirty = 1;
 }
 
@@ -273,43 +264,43 @@ s32 FieldAlphaFade::step_fade()
  * @brief Apply controller input to the selection and scrolling state.
  * @return True when the selection or scrolling state changes.
  */
-bool FieldFadingRowContainer::func_00413020()
+bool FieldFadingRowContainer::handle_list_input()
 {
     bool changed = false;
-    s32 selection = unk312;
+    s32 selection = cursor_cell;
     s32 row_step = 0;
-    u16 buttons = g_field_runtime->inputs[unk315].unk04;
+    u16 buttons = g_field_runtime->inputs[pad_port].repeated;
     s32 page_step = 0;
 
-    if (buttons & 0x10)
+    if (buttons & PAD_UP)
     {
-        if (selection < unk310)
+        if (selection < columns)
         {
             row_step--;
         }
         else
         {
-            selection -= unk310;
+            selection -= columns;
         }
     }
-    else if (buttons & 0x40)
+    else if (buttons & PAD_DOWN)
     {
-        if (selection >= unk310 * (unk311 - 1))
+        if (selection >= columns * (visible_rows - 1))
         {
             row_step++;
         }
         else
         {
-            selection += unk310;
+            selection += columns;
         }
     }
-    else if (buttons & 0x80)
+    else if (buttons & PAD_LEFT)
     {
-        if (unk310 > 1)
+        if (columns > 1)
         {
             if (selection == 0)
             {
-                selection = unk310 - 1;
+                selection = columns - 1;
                 row_step--;
             }
             else
@@ -318,14 +309,14 @@ bool FieldFadingRowContainer::func_00413020()
             }
         }
     }
-    else if (buttons & 0x20)
+    else if (buttons & PAD_RIGHT)
     {
-        if (unk310 > 1)
+        if (columns > 1)
         {
-            if (selection == unk310 * unk311 - 1)
+            if (selection == columns * visible_rows - 1)
             {
                 row_step++;
-                selection = unk310 * (unk311 - 1);
+                selection = columns * (visible_rows - 1);
             }
             else
             {
@@ -333,26 +324,26 @@ bool FieldFadingRowContainer::func_00413020()
             }
         }
     }
-    else if (buttons & 0x400)
+    else if (buttons & PAD_L1)
     {
-        if (unk304 > 0)
+        if (top_row > 0)
         {
             page_step--;
         }
         else
         {
-            selection %= unk310;
+            selection %= columns;
         }
     }
-    else if (buttons & 0x800)
+    else if (buttons & PAD_R1)
     {
-        if (unk304 < unk300)
+        if (top_row < max_scroll)
         {
             page_step++;
         }
         else
         {
-            selection = selection % unk310 + unk310 * (unk311 - 1);
+            selection = selection % columns + columns * (visible_rows - 1);
         }
     }
 
@@ -360,51 +351,49 @@ bool FieldFadingRowContainer::func_00413020()
     {
         bool wrapped = false;
 
-        if (row_step < 0 && unk304 <= 0)
+        if (row_step < 0 && top_row <= 0)
         {
-            unk304 = unk300;
-            selection = selection % unk310 + unk310 * (unk311 - 1);
+            top_row = max_scroll;
+            selection = selection % columns + columns * (visible_rows - 1);
             wrapped = true;
         }
-        else if (row_step > 0 && unk304 >= unk300)
+        else if (row_step > 0 && top_row >= max_scroll)
         {
-            unk304 = 0;
+            top_row = 0;
             wrapped = true;
-            selection %= unk310;
+            selection %= columns;
         }
 
         if (wrapped)
         {
-            func_00412C10(unk304);
-            (&static_cast<LibClass1723F0&>(*this))->func_00413BB0();
+            refresh_rows(top_row);
+            (&static_cast<LibWidgetAggregate&>(*this))->update_indicator();
             changed = true;
         }
     }
 
-    if (selection != unk312)
+    if (selection != cursor_cell)
     {
-        unk312 = selection;
+        cursor_cell = selection;
         float duration;
 
         if (row_step != 0)
         {
-            duration = unk2c8 / 60.0f;
+            duration = scroll_frames / 60.0f;
         }
         else
         {
             duration = 0.05f;
         }
 
-        func_466E40(&unk190,
-                     unk2cc + unk2c0 * (selection % unk310),
-                     unk2d0 + unk2c4 * (selection / unk310), duration);
+        list_cursor.set_move_target(cursor_origin_x + column_width * (selection % columns), cursor_origin_y + row_height * (selection / columns), duration);
         changed = true;
     }
 
-    if ((row_step < 0 && unk304 > 0) || (row_step > 0 && unk304 < unk300))
+    if ((row_step < 0 && top_row > 0) || (row_step > 0 && top_row < max_scroll))
     {
-        unk313 = row_step;
-        unk314 = 1;
+        scroll_step = row_step;
+        scroll_state = 1;
         changed = true;
     }
 
@@ -412,25 +401,25 @@ bool FieldFadingRowContainer::func_00413020()
     {
         if (page_step < 0)
         {
-            unk304 -= unk311;
+            top_row -= visible_rows;
 
-            if (unk304 < 0)
+            if (top_row < 0)
             {
-                unk304 = 0;
+                top_row = 0;
             }
         }
         else
         {
-            unk304 += unk311;
+            top_row += visible_rows;
 
-            if (unk304 > unk300)
+            if (top_row > max_scroll)
             {
-                unk304 = unk300;
+                top_row = max_scroll;
             }
         }
 
-        func_00412C10(unk304);
-        (&static_cast<LibClass1723F0&>(*this))->func_00413BB0();
+        refresh_rows(top_row);
+        (&static_cast<LibWidgetAggregate&>(*this))->update_indicator();
         changed = true;
     }
 
@@ -442,18 +431,18 @@ bool FieldFadingRowContainer::func_00413020()
     return changed;
 }
 
-/** @brief Remove the container from the second registry list and queue it for release. */
+/** @brief Remove the container from the registry and queue it for release. */
 void FieldFadingRowContainer::destroy()
 {
-    FieldRegistry1B66A0* registry = D_001B66A0;
+    FieldContainerRegistry* registry = g_container_registry;
 
     if (registry != 0)
     {
         for (s32 i = 0; i < 32; i++)
         {
-            if (registry->unka0[i] == this)
+            if (registry->fading_rows[i] == this)
             {
-                registry->unka0[i] = 0;
+                registry->fading_rows[i] = 0;
                 break;
             }
         }
@@ -464,24 +453,24 @@ void FieldFadingRowContainer::destroy()
 
 // TODO: Other units call this constructor; here it is inlined, so it is only inline in this unit.
 /** @brief Set the base type ID. */
-inline LibClass1721F0::LibClass1721F0()
+inline LibRowContainer::LibRowContainer()
 {
     set_type_id(0x6FF6);
 }
 
-/** @brief Initialize the row container and add it to the second registry list. */
+/** @brief Initialize the row container and add it to the registry. */
 FieldFadingRowContainer::FieldFadingRowContainer()
 {
     type_id = 0x4043;
-    FieldRegistry1B66A0* registry = D_001B66A0;
+    FieldContainerRegistry* registry = g_container_registry;
 
     if (registry != 0)
     {
         for (s32 i = 0; i < 32; i++)
         {
-            if (registry->unka0[i] == 0)
+            if (registry->fading_rows[i] == 0)
             {
-                registry->unka0[i] = this;
+                registry->fading_rows[i] = this;
                 break;
             }
         }
@@ -493,7 +482,7 @@ FieldFadingRowContainer::FieldFadingRowContainer()
 }
 
 /** @brief Destroy the aggregate and the container. */
-LibClass172320::~LibClass172320()
+LibAggregateContainer::~LibAggregateContainer()
 {
 }
 
@@ -503,7 +492,7 @@ LibListIndicator::~LibListIndicator()
 }
 
 /** @brief Initialize the container and the widget aggregate. */
-LibClass172320::LibClass172320()
+LibAggregateContainer::LibAggregateContainer()
 {
 }
 
@@ -516,7 +505,7 @@ LibClass172320::LibClass172320()
  */
 static inline void set_widget_x(LibWidget* widget, float x)
 {
-    widget->unk18.unk00 = x;
+    widget->rect.x = x;
     widget->needs_redraw = 1;
 }
 
@@ -550,18 +539,18 @@ void FieldTextBanner::fit_banner_to_text(LibTextWidget* text)
     }
 }
 
-/** @brief Remove the container from the first registry list and queue it for release. */
+/** @brief Remove the banner from the registry and queue it for release. */
 void FieldTextBanner::destroy()
 {
-    FieldRegistry1B66A0* registry = D_001B66A0;
+    FieldContainerRegistry* registry = g_container_registry;
 
     if (registry != 0)
     {
         for (s32 i = 0; i < 32; i++)
         {
-            if (registry->unk20[i] == this)
+            if (registry->banners[i] == this)
             {
-                registry->unk20[i] = 0;
+                registry->banners[i] = 0;
                 break;
             }
         }
@@ -570,19 +559,19 @@ void FieldTextBanner::destroy()
     LibCallbackTransform::destroy();
 }
 
-/** @brief Initialize the container and its panel, and add it to the first registry list. */
+/** @brief Initialize the container and its panel, and add the banner to the registry. */
 FieldTextBanner::FieldTextBanner()
 {
     type_id = 0x400E;
-    FieldRegistry1B66A0* registry = D_001B66A0;
+    FieldContainerRegistry* registry = g_container_registry;
 
     if (registry != 0)
     {
         for (s32 i = 0; i < 32; i++)
         {
-            if (registry->unk20[i] == 0)
+            if (registry->banners[i] == 0)
             {
-                registry->unk20[i] = this;
+                registry->banners[i] = this;
                 break;
             }
         }
@@ -610,14 +599,14 @@ s32 FieldTextBanner::init_banner(u32 value, s8 mode, s32 transform, float x, flo
         return 0;
     }
 
-    panel.unk3d = 1;
+    panel.enabled = 1;
     lib_container_attach_widget(this, &panel);
     unk190 = value;
     return 1;
 }
 
 /** Resource widget with vtable D_15B740 in main data, with a hook that can add to its packet. Partial. */
-class FieldHookedImageWidget : public ItemCreationClass175110
+class FieldHookedImageWidget : public LibImageWidget
 {
 public:
     /** @brief Destroy the resource widget. */
@@ -637,13 +626,13 @@ public:
 /** @brief Draw the resource image, then let the hook add to the packet. */
 void FieldHookedImageWidget::draw()
 {
-    if (unk3b)
+    if (packet_ready)
     {
         return;
     }
 
-    unk50.set_position(unk18.unk00, unk18.unk04);
-    unk50.unk50 = draw_alpha;
+    animation.set_position(rect.x, rect.y);
+    animation.alpha = draw_alpha;
     u64* start = reinterpret_cast<u64*>(unk40.dma_address);
     u64* cursor = start;
     packet_tag = start;
@@ -652,10 +641,10 @@ void FieldHookedImageWidget::draw()
     LibContainer* owner = container;
     LibCallbackTransform& transform = *owner;
 
-    func_004535B0(&unk50, &cursor, &transform.translation, transform.unka4 + unk34, owner->unkE0, 0);
-    draw_extra(&cursor, container->unka4 + unk34);
+    func_004535B0(&animation, &cursor, &transform.translation, transform.depth + depth_offset, owner->alpha, 0);
+    draw_extra(&cursor, container->depth + depth_offset);
     *packet_tag = DMA_TAG((reinterpret_cast<u32>(cursor) - reinterpret_cast<u32>(packet_tag) - LIB_DRAW_QWORD_SIZE) / LIB_DRAW_QWORD_SIZE, DMA_TAG_ID_END, 0);
-    unk3b = 1;
+    packet_ready = 1;
 }
 
 /**
@@ -673,7 +662,7 @@ void FieldHookedImageWidget::draw_extra(u64** cursor, u32 depth)
  * @param output Receives the texture layout.
  * @return One when the batch has been drawn, otherwise zero.
  */
-s32 FieldImageUploadBatch::unpack_entry(s32 index, FieldTextureLayout* output)
+s32 FieldImageUploadBatch::unpack_entry(s32 index, LibImageFormat* output)
 {
     if (!drawn)
     {
@@ -730,15 +719,9 @@ void FieldImageUploadBatch::render()
     for (s32 index = 0; index < packet_count; index++)
     {
         FieldCallback* completion = index == packet_count - 1 ? static_cast<FieldCallback*>(this) : 0;
-        func_4DC4F0(g_packet_queue, 3, 0, packet_addresses[index], 0, completion);
+        g_packet_queue->enqueue(LIB_PACKET_SEND_CHAIN, 0, reinterpret_cast<const void*>(packet_addresses[index]), 0, completion);
     }
 }
-
-struct LibRingPacket;
-
-LibRingPacket* func_004DB410(LibPacketRing* ring, const LibRingPacket* packet, u64 value);
-
-extern LibPacketRing* D_001B6644;
 
 /**
  * @brief Upload the loaded images' textures and palettes and build one DMA chain for each.
@@ -747,7 +730,7 @@ extern LibPacketRing* D_001B6644;
  */
 void FieldImageUploadBatch::build_packet(const void* matrix, void* context)
 {
-    unk63 = 0;
+    packet_built = 0;
     dma_pending = 0;
     s32 count = 0;
 
@@ -781,7 +764,7 @@ void FieldImageUploadBatch::build_packet(const void* matrix, void* context)
     {
         if (entries[index].image_buffer)
         {
-            FieldImageFile15B770* file = reinterpret_cast<FieldImageFile15B770*>(
+            FieldImageFile* file = reinterpret_cast<FieldImageFile*>(
                 (reinterpret_cast<u32>(entries[index].image_buffer) + 0x7F) & ~0x7F);
             s32 slot = index + 2;
             LibImageHeader* header = &file->header;
@@ -804,8 +787,8 @@ void FieldImageUploadBatch::build_packet(const void* matrix, void* context)
             }
 
             LibImagePalette* pixels = reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + image->pixel_offset);
-            u32 upload = reinterpret_cast<u32>(func_004DB410(
-                D_001B6644, reinterpret_cast<const LibRingPacket*>(pixels),
+            u32 upload = reinterpret_cast<u32>(lib_ring_push_packet(
+                g_texture_upload_ring, reinterpret_cast<const LibRingPacket*>(pixels),
                 (pixels->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)texture >> 6) << 32)));
             s32 blocks = (s32)(image->data_size + 15) / 16;
             *packet_cursor = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
@@ -823,12 +806,12 @@ void FieldImageUploadBatch::build_packet(const void* matrix, void* context)
                 s32 clut_slot = 0x3E - index;
                 LibImagePalette* palette =
                     reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + header->palette_offset);
-                u32 clut = g_texture_cache->func_004A6EA0(header, clut_slot, 1);
+                u32 clut = g_texture_cache->acquire_clut(header, clut_slot, 1);
 
                 if (clut)
                 {
-                    upload = reinterpret_cast<u32>(func_004DB410(
-                        D_001B6644, reinterpret_cast<const LibRingPacket*>(palette),
+                    upload = reinterpret_cast<u32>(lib_ring_push_packet(
+                        g_texture_upload_ring, reinterpret_cast<const LibRingPacket*>(palette),
                         (palette->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)clut >> 6) << 32)));
                     blocks = (header->palette_size + 15) / 16;
                     *packet_cursor = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
@@ -856,40 +839,46 @@ void FieldImageUploadBatch::build_packet(const void* matrix, void* context)
         g_texture_cache->stamp = 0;
     }
 
-    unk63 = 1;
+    packet_built = 1;
 }
 
+// TODO: The next four are this overlay's own copies of Lib's empty aggregate and container slots, used only by its
+// copy of the aggregate container vtable. The overlay's calls still link to Lib's members, so these can't take
+// the member names.
+
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Fill the visible rows with the entries from a scroll row on; the base has no rows.
+ * @param aggregate Aggregate; unused.
+ * @param index First entry row shown; unused.
  */
-void func_002D7FE0(void* object)
+void aggregate_refresh_rows(LibWidgetAggregate* aggregate, s32 index)
 {
 }
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Lay the rows out from a scroll offset; the base has no rows.
+ * @param aggregate Aggregate; unused.
+ * @param value Scroll offset of the first row; unused.
  */
-void func_002D7FF0(void* object)
+void aggregate_arrange_rows(LibWidgetAggregate* aggregate, float value)
 {
 }
 
 /**
- * @brief Return the default float value.
- * @param object Receiver to query.
- * @return Always zero.
+ * @brief Report the width the selection markers take when they have none of their own.
+ * @param aggregate Aggregate; unused.
+ * @return Zero in the base.
  */
-float func_002D8000(void* object)
+float aggregate_get_selected_width(LibWidgetAggregate* aggregate)
 {
     return 0.0f;
 }
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Run the default container state hook; the base does nothing.
+ * @param container Container; unused.
  */
-void func_002D8010(void* object)
+void container_update_state(LibContainer* container)
 {
 }
 
@@ -904,7 +893,7 @@ FieldTextBanner::~FieldTextBanner()
  */
 void FieldTextBanner::set_fade_visible(u8 value)
 {
-    unkab = value;
+    visible = value;
 }
 
 /**
@@ -913,7 +902,7 @@ void FieldTextBanner::set_fade_visible(u8 value)
  */
 void FieldTextBanner::set_fade_alpha(float value)
 {
-    unkE0 = value;
+    LibContainer::alpha = value;
     geometry_dirty = 1;
 }
 
@@ -933,7 +922,7 @@ FieldImageUploadBatch::~FieldImageUploadBatch()
     {
         if (entries[index].image_buffer != 0)
         {
-            FieldImageFile15B770* file = reinterpret_cast<FieldImageFile15B770*>(
+            FieldImageFile* file = reinterpret_cast<FieldImageFile*>(
                 (reinterpret_cast<u32>(entries[index].image_buffer) + 0x7F) & ~0x7F);
             const u32* key = reinterpret_cast<const u32*>(file->header.name);
             g_texture_cache->release_texture(key[0], key[1]);

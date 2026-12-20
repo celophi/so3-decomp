@@ -97,13 +97,13 @@ void LibClass178B70::build_packet(const void* matrix, void* context)
     tags[8] = 0;
     tags[9] = GS_REGISTER_TEXFLUSH;
     tags[10] = DMA_TAG_ID_END;
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Set the object's type ID after the base constructors. */
 LibClass178B70::LibClass178B70()
 {
-    unk65 = 0;
+    build_pass = 0;
     type_id = 0xB01;
 }
 
@@ -148,13 +148,13 @@ void LibClass178C00::build_packet(const void* matrix, void* context)
     u64* tags = reinterpret_cast<u64*>(reinterpret_cast<u32>(chain) | EE_UNCACHED_ACCELERATED);
     tags[0] = DMA_TAG(6, DMA_TAG_ID_REF, &static_cast<LibRenderer*>(owner)->draw_envs[0][layer - 1]);
     tags[2] = DMA_TAG(0x10, 0, &static_cast<LibRenderer*>(owner)->sprite_packets[layer - 1]);
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Set the object's type ID after the base constructors. */
 LibClass178C00::LibClass178C00()
 {
-    unk65 = 0;
+    build_pass = 0;
     type_id = 0xB00;
 }
 
@@ -533,7 +533,7 @@ void LibRenderer::func_004D0F80()
 }
 
 /** @brief Run the renderer's per-frame passes, then its light steps. */
-void LibClass178C90::update()
+void LibFramePassList::update()
 {
     renderer->func_004D0F80();
     renderer->update_lights();
@@ -550,7 +550,7 @@ void LibRenderer::func_slot3C()
  * @brief Run the renderer's light steps and hand the spot lights to the light list.
  * @param renderer Renderer.
  */
-void func_004D1320(LibRenderer* renderer)
+void lib_renderer_update_lights(LibRenderer* renderer)
 {
     renderer->update_lights();
 }
@@ -692,7 +692,7 @@ s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
                 continue;
             }
 
-            object->unk63 = 0;
+            object->packet_built = 0;
 
             if (object->draw_flags & 0x59)
             {
@@ -720,7 +720,7 @@ s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
                 continue;
             }
 
-            object->unk63 = 0;
+            object->packet_built = 0;
 
             if (object->draw_flags & 0x59)
             {
@@ -731,7 +731,7 @@ s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
             {
                 buckets[object->draw_bucket][counts[object->draw_bucket]++] = object;
             }
-            else if (object->unk66)
+            else if (object->needs_clipping)
             {
                 buckets[0][counts[0]] = object;
                 counts[0]++;
@@ -766,7 +766,7 @@ s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
 
         if (this->extra->enabled)
         {
-            this->extra->unk63 = 0;
+            this->extra->packet_built = 0;
             list[total++] = this->extra;
         }
 
@@ -784,7 +784,7 @@ s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
 
             if (layer == 0)
             {
-                this->unk4458->unk63 = 0;
+                this->unk4458->packet_built = 0;
                 list[total++] = this->unk4458;
             }
 
@@ -797,7 +797,7 @@ s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
 
             if (layer == 0)
             {
-                this->unk445c->unk63 = 0;
+                this->unk445c->packet_built = 0;
                 list[total++] = this->unk445c;
             }
 
@@ -849,7 +849,7 @@ s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
 
             if (layer == 0)
             {
-                this->unk4458->unk63 = 0;
+                this->unk4458->packet_built = 0;
                 list[total++] = this->unk4458;
             }
 
@@ -862,7 +862,7 @@ s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
 
             if (layer == 0)
             {
-                this->unk445c->unk63 = 0;
+                this->unk445c->packet_built = 0;
                 list[total++] = this->unk445c;
             }
 
@@ -897,23 +897,23 @@ s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
 
         if (this->extra->enabled)
         {
-            this->extra->unk63 = 0;
+            this->extra->packet_built = 0;
             list[total++] = this->extra;
         }
     }
 
     if (layer == 0)
     {
-        if (this->unk4464->unkaf && !this->unk4464->unkae)
+        if (this->blur_pass->enabled && !this->blur_pass->alpha_masked)
         {
-            this->unk4464->unk63 = 0;
-            list[total++] = this->unk4464;
+            this->blur_pass->packet_built = 0;
+            list[total++] = this->blur_pass;
         }
 
-        if ((this->unk4464->unkaf && this->unk4464->unkae) ||
-            (this->unk4468->unkaf && this->unk4468->unkae))
+        if ((this->blur_pass->enabled && this->blur_pass->alpha_masked) ||
+            (this->glow_pass->enabled && this->glow_pass->alpha_masked))
         {
-            this->unk4460->unk63 = 0;
+            this->unk4460->packet_built = 0;
             list[total++] = this->unk4460;
         }
     }
@@ -927,16 +927,16 @@ s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
 
     if (layer == 0)
     {
-        if (this->unk4464->unkaf && this->unk4464->unkae && counts[7] != 0)
+        if (this->blur_pass->enabled && this->blur_pass->alpha_masked && counts[7] != 0)
         {
-            this->unk4464->unk63 = 0;
-            list[total++] = this->unk4464;
+            this->blur_pass->packet_built = 0;
+            list[total++] = this->blur_pass;
         }
 
-        if (this->unk4468->unkaf)
+        if (this->glow_pass->enabled)
         {
-            this->unk4468->unk63 = 0;
-            list[total++] = this->unk4468;
+            this->glow_pass->packet_built = 0;
+            list[total++] = this->glow_pass;
         }
     }
 
@@ -944,7 +944,7 @@ s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
     {
         if (layer == 0)
         {
-            this->unk4458->unk63 = 0;
+            this->unk4458->packet_built = 0;
             list[total++] = this->unk4458;
         }
 
@@ -957,7 +957,7 @@ s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
 
         if (layer == 0)
         {
-            this->unk445c->unk63 = 0;
+            this->unk445c->packet_built = 0;
             list[total++] = this->unk445c;
         }
     }
@@ -1076,7 +1076,7 @@ void LibRenderer::func_004D2C70()
                         // LibTransformOwner** puts the index first.
                         s32 layer_count = layer_counts[layer];
                         *reinterpret_cast<LibTransformOwner**>(&buffers[buffer_index][total++ * 4]) = &unk5770[layer];
-                        unk5770[layer].unk63 = 0;
+                        unk5770[layer].packet_built = 0;
 
                         for (s32 k = 0; k < layer_count; k++)
                         {
@@ -1085,7 +1085,7 @@ void LibRenderer::func_004D2C70()
                         }
 
                         *reinterpret_cast<LibTransformOwner**>(&buffers[buffer_index][total++ * 4]) = &unk8770[layer];
-                        unk8770[layer].unk63 = 0;
+                        unk8770[layer].packet_built = 0;
                     }
                 }
             }
@@ -1175,7 +1175,7 @@ void LibRenderer::func_004D3290()
                         model->update_render_channels();
                     }
 
-                    model->draw_flags |= 0x10;
+                    model->draw_flags |= LIB_DRAW_CULLED;
                     kept--;
                     break;
                 }
@@ -1233,7 +1233,7 @@ void LibRenderer::func_004D3480()
             continue;
         }
 
-        if (!model->unk66)
+        if (!model->needs_clipping)
         {
             continue;
         }
@@ -1279,7 +1279,7 @@ void LibRenderer::func_004D3480()
             }
         }
 
-        model->draw_flags |= 0x10;
+        model->draw_flags |= LIB_DRAW_CULLED;
         kept--;
     }
 
@@ -1424,7 +1424,7 @@ void LibRenderer::func_004D3780()
             *reinterpret_cast<unsigned __int128*>(&model->unk70) = *reinterpret_cast<unsigned __int128*>(&model->translation);
             model->depth = model->translation.z;
             model->draw_flags &= 0xFFEF;
-            model->unk66 = 1;
+            model->needs_clipping = 1;
             reinterpret_cast<LibModel**>(this->unk7c)[count++] = model;
             continue;
         }
@@ -1547,7 +1547,7 @@ void LibRenderer::func_004D3780()
         const LibVector4* sphere = model->get_bounding_sphere();
         vu0_start_microprogram_b60_vf5(sphere);
         model->draw_bucket = 0;
-        model->unk66 = 0;
+        model->needs_clipping = 0;
         model->set_default_draw_bucket();
         // TODO: Never read; the game still loads it here.
         LibListSentinel* next = node->next;
@@ -1570,7 +1570,7 @@ void LibRenderer::func_004D3780()
 
         if (inside != 0)
         {
-            model->unk66 = 1;
+            model->needs_clipping = 1;
 
             if (keep_spheres)
             {
@@ -1590,7 +1590,7 @@ void LibRenderer::func_004D3780()
 
             model->draw_flags &= 0xFFEF;
             outside = vu0_read_vi2();
-            model->unk66 = outside;
+            model->needs_clipping = outside;
         }
 
         reinterpret_cast<LibModel**>(this->unk7c)[count++] = model;
@@ -1601,16 +1601,16 @@ void LibRenderer::func_004D3780()
 
             if (cull_depth <= fog.z)
             {
-                model->unk67 = 1;
+                model->in_fog = 1;
             }
             else
             {
-                model->unk67 = 0;
+                model->in_fog = 0;
             }
         }
         else
         {
-            model->unk67 = 0;
+            model->in_fog = 0;
         }
     }
 
@@ -1737,11 +1737,11 @@ void func_004D4010(void* object, s32 count, void** entries)
 
         vu0_start_microprogram_b60_vf5(entry->get_bounding_sphere());
         entry->draw_bucket = 0;
-        entry->unk66 = 0;
+        entry->needs_clipping = 0;
 
         if (vu0_read_vi2() == 0)
         {
-            entry->draw_flags &= ~0x10;
+            entry->draw_flags &= ~LIB_DRAW_CULLED;
         }
     }
 }
@@ -1795,7 +1795,7 @@ void LibRenderer::func_004D4560()
 
         if (main_packet != 0)
         {
-            g_packet_queue->func_004DC420(0);
+            g_packet_queue->set_enabled(0);
         }
     }
 
@@ -1806,7 +1806,7 @@ void LibRenderer::func_004D4560()
     {
         LibTransformOwner* object = reinterpret_cast<LibTransformOwner**>(cursor)[i];
 
-        if (object->unk65 == 1 && object->unk63 != 0)
+        if (object->build_pass == 1 && object->packet_built != 0)
         {
             bucket_packet = object;
             bucket_packet_busy = 1;
@@ -1847,7 +1847,7 @@ void LibRenderer::func_004D4700()
 
     for (s32 i = 0; i < count; i++)
     {
-        reinterpret_cast<LibTransformOwner**>(cursor)[i]->unk62 = 0;
+        reinterpret_cast<LibTransformOwner**>(cursor)[i]->packet_done = 0;
     }
 
     if (g_microcode_loader->unk06)
@@ -1866,7 +1866,7 @@ void LibRenderer::func_004D4700()
 
                 LibTransformOwner* object = reinterpret_cast<LibTransformOwner**>(cursor)[i];
 
-                if (object->unk65 == pass && !object->unk63)
+                if (object->build_pass == pass && !object->packet_built)
                 {
                     if (object->display_manager != 0)
                     {
@@ -1900,7 +1900,7 @@ void LibRenderer::func_004D4700()
         EnableDmac(D_001B6608->channel);
     }
 
-    func_004DBEE0(g_packet_queue, 0);
+    lib_packet_queue_sync(g_packet_queue, 0);
     resident_sync_gs_path(g_input_system, 0, 0);
 
     for (s32 pass = 0; pass < 2; pass++)
@@ -1909,7 +1909,7 @@ void LibRenderer::func_004D4700()
         {
             LibTransformOwner* object = reinterpret_cast<LibTransformOwner**>(cursor)[i];
 
-            if (object->unk65 != pass)
+            if (object->build_pass != pass)
             {
                 continue;
             }
@@ -1941,7 +1941,7 @@ void LibRenderer::func_004D4700()
                 }
             }
 
-            if (!object->unk63)
+            if (!object->packet_built)
             {
                 u8 flags = object->unk69;
                 object->build_packet(current, light_list);
@@ -1952,7 +1952,7 @@ void LibRenderer::func_004D4700()
                 }
             }
 
-            if (pass == 0 && object->unk63)
+            if (pass == 0 && object->packet_built)
             {
                 if (!timed)
                 {
@@ -1985,7 +1985,7 @@ void LibRenderer::begin_frame()
 
     func_004D99B0(D_001B65FC);
     manager->prepare_camera();
-    manager->func_004C8390();
+    manager->apply_screen_step();
     unk40cb = 0;
     unk40a0 = 0;
     unk408c = 0;
@@ -2021,13 +2021,13 @@ LibRenderer::~LibRenderer()
     unk4458->destroy();
     unk445c->destroy();
     unk4460->destroy();
-    unk4464->destroy();
-    unk4468->destroy();
+    blur_pass->destroy();
+    glow_pass->destroy();
     extra->destroy();
     delete[] unk7c;
 }
 
-LibClass178F30::~LibClass178F30()
+LibUpdateListObject::~LibUpdateListObject()
 {
 }
 
@@ -2084,8 +2084,8 @@ LibRenderer::LibRenderer(LibCameraContext* target)
     unk4458 = reinterpret_cast<LibRendererPass*>(new (0) LibClass174840(target));
     unk445c = reinterpret_cast<LibRendererPass*>(new (0) LibClass1747C0);
     unk4460 = reinterpret_cast<LibRendererPass*>(new (0) LibClass172750);
-    unk4464 = reinterpret_cast<LibRendererPass*>(new (0) LibClass1726C0);
-    unk4468 = reinterpret_cast<LibRendererPass*>(new (0) LibClass172630);
+    blur_pass = reinterpret_cast<LibRendererPass*>(new (0) LibBlurPass);
+    glow_pass = reinterpret_cast<LibRendererPass*>(new (0) LibGlowPass);
     extra = reinterpret_cast<LibRendererExtra*>(new (0) LibClass1727E0);
     unk43d4 = 0;
 
@@ -2126,7 +2126,7 @@ void LibClass178C00::destroy()
     LibTransformOwner::destroy();
 }
 
-LibClass178C90::~LibClass178C90()
+LibFramePassList::~LibFramePassList()
 {
 }
 
@@ -2134,7 +2134,7 @@ LibClass178C90::~LibClass178C90()
  * @brief Return the list kind.
  * @return Ten.
  */
-s32 LibClass178C90::get_default_list_kind()
+s32 LibFramePassList::get_default_list_kind()
 {
     return 10;
 }
@@ -2162,5 +2162,5 @@ inline u32 LibListReceiver::get_node_count() const
 
 void func_004D99B0(LibBusyObject* object);
 
-s32 func_004DBEE0(LibPacketQueue* queue, s32 flag);
+s32 lib_packet_queue_sync(LibPacketQueue* queue, s32 flag);
 

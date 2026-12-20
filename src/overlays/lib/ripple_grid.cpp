@@ -37,7 +37,7 @@
 #include "main/resource_queue.h"
 
 /** @brief Leave the element uninitialized. */
-inline LibClass173490Entry::LibClass173490Entry()
+inline LibVectorEntry::LibVectorEntry()
 {
 }
 
@@ -79,7 +79,7 @@ void LibClass173490::func_0042D9B0(const LibVector4* position, const LibVector4*
 
     if (func_0042DCE0(position, &cell, &x, &y))
     {
-        // TODO: The second cell array holds vectors here; LibClass173490Entry may really be a FieldVec4B.
+        // TODO: The second cell array holds vectors here; LibVectorEntry may really be a FieldVec4B.
         FieldVec4B* cells = reinterpret_cast<FieldVec4B*>(this->unk44);
         float weight;
 
@@ -158,10 +158,10 @@ s32 LibClass173490::func_0042DCE0(const LibVector4* position, s32* cell, float* 
  */
 void LibClass173490::func_slot10(LibEntryOutput* output, s32 index)
 {
-    LibClass173490Entry* values = output->values;
+    LibVectorEntry* values = output->values;
     u16* cells = static_cast<u16*>(output->records[index]);
     s32 count = output->count;
-    LibClass173490Entry* entries = unk40;
+    LibVectorEntry* entries = unk40;
 
     if (unk4c)
     {
@@ -206,26 +206,26 @@ s32 LibClass173490::func_slot1C(LibTransform* root)
     }
 
     unk3c = root;
-    LibClass174C20Header* header = reinterpret_cast<LibClass174C20Header*>(unk30);
+    LibWaterGridHeader* header = reinterpret_cast<LibWaterGridHeader*>(unk30);
     s32 depth = header->rows + 2;
     s32 width = header->columns + 2;
-    LibClass173490Entry* heights = unk40;
-    LibClass173490Entry* velocities = unk44;
+    LibVectorEntry* heights = unk40;
+    LibVectorEntry* velocities = unk44;
 
     if (header->random_drops)
     {
         s32 x = resident_random_below(width - 2) + 1;
         s32 y = resident_random_below(depth - 2) + 1;
         float* v = reinterpret_cast<float*>(velocities);
-        v[(x + y * width) * 4 + 0] += reinterpret_cast<LibClass174C20Header*>(unk30)->drop_strength * (0.02f * (resident_random_fraction() - 0.5f));
-        v[(x + y * width) * 4 + 1] += reinterpret_cast<LibClass174C20Header*>(unk30)->drop_strength * (0.02f * (resident_random_fraction() - 0.5f));
-        v[(x + y * width) * 4 + 2] += reinterpret_cast<LibClass174C20Header*>(unk30)->drop_strength * (0.02f * (resident_random_fraction() - 0.5f));
+        v[(x + y * width) * 4 + 0] += reinterpret_cast<LibWaterGridHeader*>(unk30)->drop_strength * (0.02f * (resident_random_fraction() - 0.5f));
+        v[(x + y * width) * 4 + 1] += reinterpret_cast<LibWaterGridHeader*>(unk30)->drop_strength * (0.02f * (resident_random_fraction() - 0.5f));
+        v[(x + y * width) * 4 + 2] += reinterpret_cast<LibWaterGridHeader*>(unk30)->drop_strength * (0.02f * (resident_random_fraction() - 0.5f));
     }
 
-    float step = reinterpret_cast<LibClass174C20Header*>(unk30)->speed * g_frame_seconds;
+    float step = reinterpret_cast<LibWaterGridHeader*>(unk30)->speed * g_frame_seconds;
     u32* mask = unk48;
 
-    if (reinterpret_cast<LibClass174C20Header*>(unk30)->unmasked)
+    if (reinterpret_cast<LibWaterGridHeader*>(unk30)->unmasked)
     {
         vu0_ripple_set_steps(step, 4.0f * step);
 
@@ -234,8 +234,8 @@ s32 LibClass173490::func_slot1C(LibTransform* root)
             for (s32 y = 1; y < depth - 1; y++)
             {
                 s32 cell = y * width + 1;
-                LibClass173490Entry* left = &heights[cell - 1];
-                LibClass173490Entry* velocity = &velocities[cell];
+                LibVectorEntry* left = &heights[cell - 1];
+                LibVectorEntry* velocity = &velocities[cell];
                 u32* weights = &mask[cell];
                 vu0_ripple_load_row(left);
                 s32 count = width - 2;
@@ -244,7 +244,7 @@ s32 LibClass173490::func_slot1C(LibTransform* root)
                 do
                 {
                     vu0_ripple_rotate(left);
-                    LibClass173490Entry* out = velocity;
+                    LibVectorEntry* out = velocity;
                     vu0_ripple_spread(out, left - width, left + width);
                     count--;
                     left++;
@@ -269,8 +269,8 @@ s32 LibClass173490::func_slot1C(LibTransform* root)
             for (s32 y = 1; y < depth - 1; y++)
             {
                 s32 cell = y * width + 1;
-                LibClass173490Entry* left = &heights[cell - 1];
-                LibClass173490Entry* velocity = &velocities[cell];
+                LibVectorEntry* left = &heights[cell - 1];
+                LibVectorEntry* velocity = &velocities[cell];
                 u32* weights = &mask[cell];
                 vu0_ripple_load_row(left);
                 s32 count = width - 2;
@@ -295,7 +295,7 @@ s32 LibClass173490::func_slot1C(LibTransform* root)
                         continue;
                     }
 
-                    LibClass173490Entry* out = velocity;
+                    LibVectorEntry* out = velocity;
                     vu0_ripple_spread_masked(out, left - width, left + width, weight);
                     left++;
                     velocity++;
@@ -322,8 +322,8 @@ s32 LibClass173490::func_slot1C(LibTransform* root)
             s32 count = width;
             s32 row = y * width;
             u32* weights = &mask[row];
-            LibClass173490Entry* height = &heights[row];
-            LibClass173490Entry* velocity = &velocities[row];
+            LibVectorEntry* height = &heights[row];
+            LibVectorEntry* velocity = &velocities[row];
 
             for (;;)
             {
@@ -387,13 +387,13 @@ void LibClass173490::clear_entries()
 
     s32 rows = unk30[1] + 2;
     s32 columns = unk30[0] + 2;
-    LibClass173490Entry zero;
+    LibVectorEntry zero;
     zero.x = 0.0f;
     zero.y = 0.0f;
     zero.z = 0.0f;
     zero.w = 0.0f;
-    LibClass173490Entry* first = unk40;
-    LibClass173490Entry* second = unk44;
+    LibVectorEntry* first = unk40;
+    LibVectorEntry* second = unk44;
 
     for (s32 y = 0; y < rows; y++)
     {
@@ -425,8 +425,8 @@ void LibClass173490::set_borrowed_data(void* value)
     unk48 = reinterpret_cast<u32*>(reinterpret_cast<u8*>(header) + 0x20);
     s32 count = columns * rows + 1;
     unk34 = unk48 + ((count + 2) & ~3);
-    unk44 = new (0) LibClass173490Entry[count];
-    unk40 = new (0) LibClass173490Entry[count];
+    unk44 = new (0) LibVectorEntry[count];
+    unk40 = new (0) LibVectorEntry[count];
 
     if (!unk40 || !unk44)
     {
@@ -450,7 +450,7 @@ LibClass173490::~LibClass173490()
 LibClass173490::LibClass173490()
 {
     unk19 = 1;
-    unk0f = 8;
+    kind = 8;
     unk40 = 0;
     unk44 = 0;
     unk3c = 0;
@@ -471,7 +471,7 @@ s32 LibClass1734B0::func_slot14()
  * @brief Use data the entry doesn't own.
  * @param value Borrowed data.
  */
-void LibClass1779F0::set_borrowed_data(void* value)
+void LibModelEntry::set_borrowed_data(void* value)
 {
     data = value;
     data_is_borrowed = 1;
@@ -483,7 +483,7 @@ void LibClass1779F0::set_borrowed_data(void* value)
  * @param size Receives the record's size.
  * @return Record, or null.
  */
-u8* LibClass1779F0::read_record(u32 index, u32* size)
+u8* LibModelEntry::read_record(u32 index, u32* size)
 {
     return 0;
 }

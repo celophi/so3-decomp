@@ -8,17 +8,17 @@
 class FieldCamera;
 struct FieldVec4A;
 class LibCamera;
-class LibClass1745F0;
+class LibVramCaptureList;
 class LibTransform;
 
 /**
  * @brief Queue a switch to the current scene's camera with a name.
- * @param object Field camera.
- * @param source Camera name, up to 16 characters.
+ * @param camera Field camera.
+ * @param name Camera name, up to 16 characters.
  * @param flags Switch options.
  * @return Always one.
  */
-s32 queue_named_camera_switch(void* object, const void* source, u32 flags);
+s32 queue_named_camera_switch(FieldCamera* camera, const char* name, u32 flags);
 
 class FieldVec4B;
 
@@ -115,7 +115,7 @@ public:
     FieldVec4A view_direction;
     FieldCameraMotion motion;
     FieldFollowMotion focus;
-    LibClass1745F0* depth_of_field;
+    LibVramCaptureList* depth_of_field;
     float focus_distance;
     LibCamera* active_camera;
     LibCamera* camera;
@@ -124,10 +124,10 @@ public:
     char next_camera_name[0x11];
     u32 next_flags;
     float next_duration;
-    float unk334;
-    float unk338;
-    float unk33c;
-    float unk340;
+    float aperture;
+    float aperture_goal;
+    float aperture_step;
+    float aperture_ticks;
     float near_depth;
     float far_depth;
     char depth_camera_name[0x11];

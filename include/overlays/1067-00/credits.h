@@ -7,7 +7,7 @@
 #include "overlays/1067-00/selection_widgets.h"
 
 class FieldPanelTransform;
-class ItemCreationClass1746A0;
+class LibScissorWidget;
 class LibCameraContext;
 class LibContainer;
 class LibDrawBuffer;
@@ -245,8 +245,8 @@ public:
     LibContainer* music_line_container;
     LibContainer* area_back_container;
     LibTextWidget* lines[FIELD_CREDITS_LINE_COUNT];
-    ItemCreationClass1746A0* area_clip_widget;
-    ItemCreationClass1746A0* clip_restore_widget;
+    LibScissorWidget* area_clip_widget;
+    LibScissorWidget* clip_restore_widget;
     FieldImageQuad* models[FIELD_CREDITS_MODEL_COUNT];
     LibClipRegion* area_clips[FIELD_CREDITS_MODEL_COUNT];
     LibClipRegion* screen_clips[FIELD_CREDITS_MODEL_COUNT];

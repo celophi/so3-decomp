@@ -1390,7 +1390,7 @@ void LibGridEmitterB0::func_0049E270(LibTransform* source)
 
     if (unkb4)
     {
-        static_cast<LibColliderList*>(unkb4)->func_0043CCE0(source);
+        static_cast<LibColliderList*>(unkb4)->run_against(source);
     }
 
     if (unkb0)
@@ -1651,7 +1651,7 @@ void LibGridEmitterB0::func_0049EB80(LibTransform* source)
 
     if (unkb4)
     {
-        static_cast<LibColliderList*>(unkb4)->func_0043CCE0(source);
+        static_cast<LibColliderList*>(unkb4)->run_against(source);
     }
 
     if (unkb0)
@@ -1706,7 +1706,7 @@ void LibClass177090::copy_settings(const LibClass173A40* source)
     // TODO: The copy marks its own storage borrowed by storing the same pointers back. I think this was
     // an inline setter given unkb0 and unkb4, but every helper form I tried loads them in the other order.
     u8* first = unkb0;
-    LibClass173490Entry* second = unkb4;
+    LibVectorEntry* second = unkb4;
     unkc9 = 1;
     unkb0 = first;
     unkb4 = second;
@@ -1777,7 +1777,7 @@ s32 LibClass177090::func_0049ED80(s32 capacity, LibGridParticleOutput20* output)
 
                 while (state == 0)
                 {
-                    LibClass173490Entry* arg = &unkb4[pc];
+                    LibVectorEntry* arg = &unkb4[pc];
 
                     switch (unkb0[pc])
                     {
@@ -2075,7 +2075,7 @@ s32 LibClass177090::func_0049ED80(s32 capacity, LibGridParticleOutput20* output)
                     LibVector4 local;
                     vu0_particle_point_through(position, unk60, &local);
 
-                    if (D_001B654C->height(&local, 0) <= local.y)
+                    if (g_particle_step_ground->height(&local, 0) <= local.y)
                     {
                         wait = 0;
                     }
@@ -2286,7 +2286,7 @@ void LibClass177090::func_004A02D0(LibTransform* source)
 
     if (unkbc)
     {
-        static_cast<LibColliderList*>(unkbc)->func_0043CCE0(source);
+        static_cast<LibColliderList*>(unkbc)->run_against(source);
     }
 
     if (unkb8)

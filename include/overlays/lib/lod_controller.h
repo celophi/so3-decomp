@@ -65,10 +65,10 @@ public:
 };
 
 /** Lib object whose update pass draws the renderer's frame, with vtable D_177940 in main data. */
-class LibClass177940 : public LibListObject
+class LibFrameDrawer : public LibListObject
 {
 public:
-    virtual ~LibClass177940();
+    virtual ~LibFrameDrawer();
 
     /**
      * @brief Report the list kind used when registration requests the default.
@@ -79,8 +79,10 @@ public:
     /** @brief Draw the renderer's frame and wait for its packets, between two calls on the resident sound. */
     virtual void update();
 
-    u32 frame_start_time;
+    s32 frame_start_line;
     LibRenderer* renderer;
 };
+
+extern LibFrameDrawer* g_frame_drawer;
 
 #endif

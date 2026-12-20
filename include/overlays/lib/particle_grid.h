@@ -179,7 +179,7 @@ void func_0043E220(LibGridEmitter* object, const LibGridEmitter* other);
 
 extern LibGridCollider* g_grid_collider;
 
-extern LibGridGround* D_001B654C;
+extern LibGridGround* g_particle_step_ground;
 
 /**
  * @brief Run a moving point through every collider in a list.
@@ -365,14 +365,14 @@ void* func_0043D980(void* object, s32 index);
  * Root of the grid element classes and the 0x30-byte cell of LibClass173E70, with vtable D_173F48 in main data; its
  * only virtual is the destructor.
  */
-class LibClass173F48 : public LibClass173A28
+class LibGridElement : public LibClass173A28
 {
 public:
-    LibClass173F48()
+    LibGridElement()
     {
     }
 
-    virtual ~LibClass173F48()
+    virtual ~LibGridElement()
     {
     }
 
@@ -382,25 +382,25 @@ public:
 };
 
 /** The 64-byte secondary row element, with vtable D_173F38 in main data. */
-class LibClass173F38 : public LibClass173F48
+class LibGridRowElement : public LibGridElement
 {
 public:
-    LibClass173F38();
+    LibGridRowElement();
 
-    virtual ~LibClass173F38();
+    virtual ~LibGridRowElement();
 
     LibGridFrameVector unk30;
 };
 
 /** The 0x60-byte common grid cell, with vtable D_174228 in main data. */
-class LibClass174228 : public LibClass173F48
+class LibCommonGridCell : public LibGridElement
 {
 public:
-    LibClass174228()
+    LibCommonGridCell()
     {
     }
 
-    virtual ~LibClass174228()
+    virtual ~LibCommonGridCell()
     {
     }
 
@@ -412,7 +412,7 @@ public:
 };
 
 /** 0x80-byte grid cell, with vtable D_174218 in main data. */
-class LibClass174218 : public LibClass174228
+class LibClass174218 : public LibCommonGridCell
 {
 public:
     LibClass174218()
@@ -488,7 +488,7 @@ public:
 };
 
 /** 0x90-byte grid cell of LibClass177340, with vtable D_177178 in main data. */
-class LibClass177178 : public LibClass174228
+class LibClass177178 : public LibCommonGridCell
 {
 public:
     LibClass177178();
@@ -499,7 +499,7 @@ public:
 };
 
 /** 0x60-byte grid cell of LibClass1771A0, with vtable D_177188 in main data. */
-class LibClass177188 : public LibClass173F48
+class LibClass177188 : public LibGridElement
 {
 public:
     LibClass177188();
@@ -546,14 +546,14 @@ class LibGridBase
          * @param buffer Buffer to fill.
          * @return Entries written; zero once the cells run out.
          */
-        virtual s32 func_slot18(s32 count, void* buffer) = 0;
+        virtual s32 fill_batch(s32 count, void* buffer) = 0;
 
         /**
          * @brief Return a cell.
          * @param index Cell index.
          * @return The cell.
          */
-        virtual LibClass174228* func_slot1c(s32 index) = 0;
+        virtual LibCommonGridCell* func_slot1c(s32 index) = 0;
 
         /**
          * @brief Return a value for a cell that image models hand back with it.
@@ -564,27 +564,28 @@ class LibGridBase
 
         virtual u8* func_slot24(s32 index, s32 flag) = 0;
 
-        virtual void func_slot28() = 0;
+        /** @brief Run after a rebuilt draw buffer has been sent. */
+        virtual void after_rebuild() = 0;
 
         /**
-         * @brief Report whether the cells changed since the last update.
-         * @return Nonzero when they did.
+         * @brief Report whether the draw buffers must be rebuilt every frame.
+         * @return Nonzero when they must.
          */
-        virtual s32 func_slot2c() = 0;
+        virtual s32 rebuilds_every_frame() = 0;
 
-        virtual LibGridBitset* func_slot30() = 0;
+        virtual LibGridBitset* get_live_cells() = 0;
 
         /**
          * @brief Report a size the image models scale their packet buffers by.
          * @return The size.
          */
-        virtual s32 func_slot34() = 0;
+        virtual s32 get_cell_count() = 0;
 
         /**
          * @brief Report a divisor the image models size their packet buffers with.
          * @return The divisor.
          */
-        virtual s32 func_slot38() = 0;
+        virtual s32 get_columns() = 0;
 
         virtual s32 func_slot3c();
 
@@ -597,22 +598,22 @@ class LibGridBase
          * @brief Report how far the cells reach past their positions.
          * @return The extra radius.
          */
-        virtual float func_slot48() = 0;
+        virtual float get_particle_size() = 0;
 
-        virtual void func_slot4c() = 0;
+        virtual void set_particle_size(float value) = 0;
 
         /**
          * @brief Take an image model's new image.
          * @param image Image entry.
          * @param pixels Data after the image entry's header.
          */
-        virtual void func_slot50(void* image, void* pixels) = 0;
+        virtual void bind_grid_frame_resource(void* image, void* pixels) = 0;
 
         /**
          * @brief Called with one when an image model clears its image.
          * @param value One.
          */
-        virtual void func_slot54(s32 value) = 0;
+        virtual void clear_grid_frame_resource(s32 value) = 0;
 
         /**
          * @brief Reallocate the grid for a cell count and row width.
@@ -980,12 +981,12 @@ class LibGridEmitter : public LibGridBase
         float unk3C;
         float secondary_emission_scale;
         float unk44;
-        LibClass173990* primary_emitter;
+        LibParticleEmitter* primary_emitter;
         u8 unk4C;
         u8 unk4D;
         u8 primary_emission_flags;
         u8 primary_emission_count;
-        LibClass173990* secondary_emitter;
+        LibParticleEmitter* secondary_emitter;
         u8 secondary_emission_flags;
         u8 secondary_emission_count;
         u8 unk56;
@@ -1174,10 +1175,10 @@ class LibClass173E70 : public LibClass173A40
         virtual ~LibClass173E70();
 
         /**
-         * @brief Report a selected cell.
-         * @return One.
+         * @brief Report the cell features the emitters may fill in.
+         * @return The mask 0x1.
          */
-        virtual s32 func_slot3C();
+        virtual u32 feature_mask();
 
         /**
          * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
@@ -1196,19 +1197,19 @@ class LibClass173E70 : public LibClass173A40
 
         virtual void func_slot24();
 
-        virtual void func_slot30();
+        virtual LibGridBitset* get_live_cells();
 
-        virtual void func_slot34();
+        virtual s32 get_cell_count();
 
-        virtual void func_slot38();
+        virtual s32 get_columns();
 
         virtual void func_slotC0();
 
-        LibClass173F48* unk14;
-        LibClass173F48* unk18;
+        LibGridElement* unk14;
+        LibGridElement* unk18;
         LibGridBitset* unk1c;
-        LibClass173F38* unk20;
-        LibClass173F38* unk24;
+        LibGridRowElement* unk20;
+        LibGridRowElement* unk24;
 };
 
 /** Partial grid with vtable D_173DA0 in main data. */
@@ -1251,21 +1252,21 @@ class LibClass173DA0 : public LibClass173E70
 
         virtual void func_slot20();
 
-        virtual void func_slot28();
+        virtual void after_rebuild();
 
-        virtual void func_slot2C();
+        virtual s32 rebuilds_every_frame();
 
         virtual void func_slot40();
 
         virtual void func_slot44();
 
-        virtual void func_slot48();
+        virtual float get_particle_size();
 
-        virtual void func_slot4C(float value);
+        virtual void set_particle_size(float value);
 
-        virtual void func_slot50();
+        virtual void bind_grid_frame_resource(void* header, void* records);
 
-        virtual void func_slot54();
+        virtual void clear_grid_frame_resource(s32 skip_playback);
 
         virtual void func_slot5C(u8 mode);
 
@@ -1323,7 +1324,7 @@ class LibClass173DA0 : public LibClass173E70
         float unk3c;
         u8 unk40[4];
         u32 unk44;
-        LibClass173990* unk48;
+        LibParticleEmitter* unk48;
         u8 unk4c;
         u8 unk4d;
         u8 unk4e;
@@ -1363,7 +1364,7 @@ public:
 
     virtual ~LibClass173CD0();
 
-    virtual void func_slot18();
+    virtual void fill_batch();
 
     /**
      * @brief Copy the active cells' two vectors into an output batch, growing the vf26/vf27 bounds by each position.

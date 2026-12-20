@@ -110,15 +110,15 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_00224D
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_00224DD0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __dt__14LibClass172320Fv);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __dt__21LibAggregateContainerFv);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __dt__14LibClass1722E0Fv);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __dt__17LibAggregateFrameFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_00225060);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_002250D0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __dt__23ItemCreationClass175030Fv);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __dt__15LibMovingWidgetFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_002251D0);
 
@@ -148,7 +148,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_002261
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_00226200);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __dt__14LibClass1723F0Fv);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __dt__18LibWidgetAggregateFv);
 
 void* func_002264B0(void* receiver)
 {
@@ -175,11 +175,11 @@ void* func_00226670(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __ct__23ItemCreationClass175030Fv);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __ct__15LibMovingWidgetFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __dt__16LibMovementStateFv);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __ct__14LibClass1722E0Fv);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", __ct__17LibAggregateFrameFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0021D990", func_002267F0);
 

@@ -2,15 +2,15 @@
 #include "overlays/cmc/cmc.h"
 #include "main/utility.h"
 
-extern FieldWindowRuntime* D_001B643C;
+extern FieldWindowRuntime* g_menu_runtime;
 
-void func_420D20(ItemCreationClass172870* object, u32 color);
+void func_420D20(LibMarker* object, u32 color);
 
 /**
- * @brief Return the stored resource source word.
- * @return Stored word.
+ * @brief Return the resource slot the window's widgets are created from.
+ * @return Resource slot.
  */
-u32 FieldMenuWindow::func_slot54()
+u32 FieldMenuWindow::get_resource_slot()
 {
     return resource_slot;
 }
@@ -19,7 +19,7 @@ u32 FieldMenuWindow::func_slot54()
  * @brief Request controller action 0x79 and hide the nested display.
  * @return One.
  */
-u8 TrophyNoDataWindow::func_slotb0()
+u8 TrophyNoDataWindow::on_confirm()
 {
     CardMenuController* controller = unka8;
 
@@ -33,7 +33,7 @@ u8 TrophyNoDataWindow::func_slotb0()
         }
     }
 
-    func_slot20(0);
+    set_visible(0);
     return 1;
 }
 
@@ -42,9 +42,9 @@ u8 TrophyNoDataWindow::func_slotb0()
  * @param associated Full resource source word.
  * @return One.
  */
-s32 TrophyNoDataWindow::func_slotf4(u32 associated)
+s32 TrophyNoDataWindow::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 56.0f, 200.0f, 13);
+    FieldMenuWindow::create_container(associated, 56.0f, 200.0f, 13);
     LibPanel* panel = new (0) LibPanel;
     unkac = new (0) LibTextWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 528.0f, 128.0f, 88.0f);
@@ -63,7 +63,7 @@ TrophyNoDataWindow::~TrophyNoDataWindow()
  * @brief Request controller action 0x79, hide the nested display, and select the second choice.
  * @return Two.
  */
-u8 TrophySkipConfirmWindow::func_slotb4()
+u8 TrophySkipConfirmWindow::on_cancel()
 {
     CardMenuController* controller = unka8;
 
@@ -77,7 +77,7 @@ u8 TrophySkipConfirmWindow::func_slotb4()
         }
     }
 
-    func_slot20(0);
+    set_visible(0);
     selector->set_selection(1);
     unkb0->set_tint(0x808080);
     unkb4->set_tint(0x288080);
@@ -89,7 +89,7 @@ u8 TrophySkipConfirmWindow::func_slotb4()
  * @brief Confirm the first choice, or behave like func_slotb4 for the second.
  * @return Zero while the selector is still moving, otherwise one.
  */
-u8 TrophySkipConfirmWindow::func_slotb0()
+u8 TrophySkipConfirmWindow::on_confirm()
 {
     if (selector->is_moving())
     {
@@ -98,7 +98,7 @@ u8 TrophySkipConfirmWindow::func_slotb0()
 
     if (selector->get_selection() == 0)
     {
-        func_slot24(1);
+        set_input_locked(1);
         set_state(0xFF, 0x40);
         unka8->unk54 = 0;
         ResidentCheckedRecord* record = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
@@ -125,7 +125,7 @@ u8 TrophySkipConfirmWindow::func_slotb0()
         }
     }
 
-    func_slot20(0);
+    set_visible(0);
     selector->set_selection(1);
     unkb0->set_tint(0x808080);
     unkb4->set_tint(0x288080);
@@ -134,16 +134,16 @@ u8 TrophySkipConfirmWindow::func_slotb0()
 }
 
 /**
- * @brief Store the window control byte.
- * @param value Control value.
+ * @brief Lock or unlock the window's input.
+ * @param value Nonzero to lock.
  */
-void FieldMenuWindow::func_slot24(u8 value)
+void FieldMenuWindow::set_input_locked(u8 value)
 {
     input_locked = value;
 }
 
 /** @brief Move the selector in direction two and recolour the choices. */
-void TrophySkipConfirmWindow::func_slot74()
+void TrophySkipConfirmWindow::on_right_repeat()
 {
     if (selector->move_selection(2) != 1)
     {
@@ -167,7 +167,7 @@ void TrophySkipConfirmWindow::func_slot74()
 }
 
 /** @brief Move the selector in direction three and recolour the choices. */
-void TrophySkipConfirmWindow::func_slot70()
+void TrophySkipConfirmWindow::on_left_repeat()
 {
     if (selector->move_selection(3) != 1)
     {
@@ -195,9 +195,9 @@ void TrophySkipConfirmWindow::func_slot70()
  * @param associated Full resource source word.
  * @return One.
  */
-s32 TrophySkipConfirmWindow::func_slotf4(u32 associated)
+s32 TrophySkipConfirmWindow::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 20.0f, 180.0f, 13);
+    FieldMenuWindow::create_container(associated, 20.0f, 180.0f, 13);
     LibPanel* panel = new (0) LibPanel;
     unkac = new (0) LibTextWidget;
     unkb0 = new (0) LibTextWidget;
@@ -230,14 +230,14 @@ TrophySkipConfirmWindow::~TrophySkipConfirmWindow()
 }
 
 /** @brief While this is the focused window, colour each choice by its record state and move the marker. */
-void TrophySlotSelectWindow::func_slot5c()
+void TrophySlotSelectWindow::update()
 {
-    if (D_001B643C->unk10->unk14->get_focus_window() != this)
+    if (g_menu_runtime->unk10->unk14->get_focus_window() != this)
     {
         return;
     }
 
-    if (func_slot28())
+    if (is_input_locked())
     {
         return;
     }
@@ -288,27 +288,31 @@ void TrophySlotSelectWindow::func_slot5c()
 }
 
 /**
- * @brief Read the window control byte.
- * @return Control value.
+ * @brief Return whether the window's input is locked.
+ * @return Nonzero while locked (a menu switch is pending).
  */
-u8 FieldMenuWindow::func_slot28()
+u8 FieldMenuWindow::is_input_locked()
 {
     return input_locked;
 }
 
+/**
+ * @brief Return the window with the input focus.
+ * @return Focus window.
+ */
 void* FieldMenuController::get_focus_window()
 {
     return focus;
 }
 
 /** @brief Move the child selector forward. */
-void TrophySlotSelectWindow::func_slot6c()
+void TrophySlotSelectWindow::on_down_repeat()
 {
     selector->move_selection(1);
 }
 
 /** @brief Move the child selector backward. */
-void TrophySlotSelectWindow::func_slot68()
+void TrophySlotSelectWindow::on_up_repeat()
 {
     selector->move_selection(0);
 }
@@ -317,7 +321,7 @@ void TrophySlotSelectWindow::func_slot68()
  * @brief Request the controller action, hide this window's nested display, and return status two.
  * @return Two.
  */
-u8 TrophySlotSelectWindow::func_slotb4()
+u8 TrophySlotSelectWindow::on_cancel()
 {
     CardMenuController* controller = unka8;
 
@@ -331,7 +335,7 @@ u8 TrophySlotSelectWindow::func_slotb4()
         }
     }
 
-    func_slot20(0);
+    set_visible(0);
     return 2;
 }
 
@@ -339,7 +343,7 @@ u8 TrophySlotSelectWindow::func_slotb4()
  * @brief Pick the selected record when its state is two, or request controller window 0x6C otherwise.
  * @return Zero while the selector is still moving, three when the record isn't ready, otherwise one.
  */
-u8 TrophySlotSelectWindow::func_slotb0()
+u8 TrophySlotSelectWindow::on_confirm()
 {
     if (selector->is_moving())
     {
@@ -367,7 +371,7 @@ u8 TrophySlotSelectWindow::func_slotb0()
         window->unkB9 = 1;
     }
 
-    func_slot20(0);
+    set_visible(0);
     return 1;
 }
 
@@ -376,16 +380,16 @@ u8 TrophySlotSelectWindow::func_slotb0()
  * @param associated Full resource source word.
  * @return Zero when the controller has no linked object, otherwise one.
  */
-s32 TrophySlotSelectWindow::func_slotf4(u32 associated)
+s32 TrophySlotSelectWindow::create_widgets(u32 associated)
 {
-    linked = reinterpret_cast<CardTask*>(unka8->func_slot60());
+    linked = reinterpret_cast<CardTask*>(unka8->get_card_task());
 
     if (linked == 0)
     {
         return 0;
     }
 
-    FieldMenuWindow::func_slot10(associated, 140.0f, 212.0f, 16);
+    FieldMenuWindow::create_container(associated, 140.0f, 212.0f, 16);
     LibPanel* panel = new (0) LibPanel;
     first_text = new (0) LibTextWidget;
     second_text = new (0) LibTextWidget;
@@ -409,7 +413,7 @@ s32 TrophySlotSelectWindow::func_slotf4(u32 associated)
  * @brief Return the linked memory card handler.
  * @return Handler pointer as a word.
  */
-s32 CardMenuController::func_slot60()
+s32 CardMenuController::get_card_task()
 {
     return reinterpret_cast<s32>(linked_object);
 }
@@ -423,7 +427,7 @@ TrophySlotSelectWindow::~TrophySlotSelectWindow()
  * @brief Request controller action 0x79 and hide the nested display.
  * @return One.
  */
-u8 TrophyCorruptWindow::func_slotb0()
+u8 TrophyCorruptWindow::on_confirm()
 {
     CardMenuController* controller = unka8;
 
@@ -437,7 +441,7 @@ u8 TrophyCorruptWindow::func_slotb0()
         }
     }
 
-    func_slot20(0);
+    set_visible(0);
     return 1;
 }
 
@@ -446,9 +450,9 @@ u8 TrophyCorruptWindow::func_slotb0()
  * @param associated Full resource source word.
  * @return One.
  */
-s32 TrophyCorruptWindow::func_slotf4(u32 associated)
+s32 TrophyCorruptWindow::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 78.0f, 180.0f, 13);
+    FieldMenuWindow::create_container(associated, 78.0f, 180.0f, 13);
     LibPanel* panel = new (0) LibPanel;
     unkac = new (0) LibTextWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 486.0f, 164.0f, 88.0f);
@@ -467,7 +471,7 @@ TrophyCorruptWindow::~TrophyCorruptWindow()
  * @brief Request controller action 0x79 and hide the nested display once the selector stops.
  * @return Zero while the selector is still moving, otherwise one.
  */
-u8 TrophyNoDataConfirmWindow::func_slotb4()
+u8 TrophyNoDataConfirmWindow::on_cancel()
 {
     if (selector->is_moving())
     {
@@ -482,7 +486,7 @@ u8 TrophyNoDataConfirmWindow::func_slotb4()
         controller->dispatch_window_request();
     }
 
-    func_slot20(0);
+    set_visible(0);
     return 1;
 }
 
@@ -490,7 +494,7 @@ u8 TrophyNoDataConfirmWindow::func_slotb4()
  * @brief Confirm the first choice, or request controller action 0x79 for the second.
  * @return Zero while the selector is still moving, otherwise one.
  */
-u8 TrophyNoDataConfirmWindow::func_slotb0()
+u8 TrophyNoDataConfirmWindow::on_confirm()
 {
     if (selector->is_moving())
     {
@@ -499,7 +503,7 @@ u8 TrophyNoDataConfirmWindow::func_slotb0()
 
     if (selector->get_selection() == 0)
     {
-        func_slot24(1);
+        set_input_locked(1);
         set_state(0xFF, 0x40);
         unka8->unk54 = 0;
         ResidentCheckedRecord* record = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
@@ -522,12 +526,12 @@ u8 TrophyNoDataConfirmWindow::func_slotb0()
         }
     }
 
-    func_slot20(0);
+    set_visible(0);
     return 1;
 }
 
 /** @brief Move the selector in direction two and recolour the choices. */
-void TrophyNoDataConfirmWindow::func_slot74()
+void TrophyNoDataConfirmWindow::on_right_repeat()
 {
     if (selector->move_selection(2) != 1)
     {
@@ -551,7 +555,7 @@ void TrophyNoDataConfirmWindow::func_slot74()
 }
 
 /** @brief Move the selector in direction three and recolour the choices. */
-void TrophyNoDataConfirmWindow::func_slot70()
+void TrophyNoDataConfirmWindow::on_left_repeat()
 {
     if (selector->move_selection(3) != 1)
     {
@@ -579,9 +583,9 @@ void TrophyNoDataConfirmWindow::func_slot70()
  * @param associated Full resource source word.
  * @return One.
  */
-s32 TrophyNoDataConfirmWindow::func_slotf4(u32 associated)
+s32 TrophyNoDataConfirmWindow::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 52.0f, 158.0f, 13);
+    FieldMenuWindow::create_container(associated, 52.0f, 158.0f, 13);
     LibPanel* panel = new (0) LibPanel;
     unkac = new (0) LibTextWidget;
     unkb0 = new (0) LibTextWidget;
@@ -619,7 +623,7 @@ TrophyNoDataConfirmWindow::~TrophyNoDataConfirmWindow()
  * @brief Request controller action 0x79 and hide the nested display.
  * @return One.
  */
-u8 TrophyLoadFailedWindow::func_slotb0()
+u8 TrophyLoadFailedWindow::on_confirm()
 {
     CardMenuController* controller = unka8;
 
@@ -633,7 +637,7 @@ u8 TrophyLoadFailedWindow::func_slotb0()
         }
     }
 
-    func_slot20(0);
+    set_visible(0);
     return 1;
 }
 
@@ -642,9 +646,9 @@ u8 TrophyLoadFailedWindow::func_slotb0()
  * @param associated Full resource source word.
  * @return One.
  */
-s32 TrophyLoadFailedWindow::func_slotf4(u32 associated)
+s32 TrophyLoadFailedWindow::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 98.0f, 208.0f, 13);
+    FieldMenuWindow::create_container(associated, 98.0f, 208.0f, 13);
     LibPanel* panel = new (0) LibPanel;
     unkac = new (0) LibTextWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 444.0f, 112.0f, 88.0f);
@@ -663,9 +667,9 @@ TrophyLoadFailedWindow::~TrophyLoadFailedWindow()
  * @brief Set bit 6 of the checked record's byte 0x25, lock the window, and run the controller's closing step.
  * @return One.
  */
-u8 TrophyLoadedWindow::func_slotb0()
+u8 TrophyLoadedWindow::on_confirm()
 {
-    func_slot24(1);
+    set_input_locked(1);
     set_state(0xFF, 0x40);
     unka8->unk54 = 0;
     ResidentCheckedRecord* record = reinterpret_cast<ResidentCheckedRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
@@ -676,7 +680,7 @@ u8 TrophyLoadedWindow::func_slotb0()
     }
 
     unka8->func_003583B0();
-    func_slot20(0);
+    set_visible(0);
     return 1;
 }
 
@@ -685,9 +689,9 @@ u8 TrophyLoadedWindow::func_slotb0()
  * @param associated Full resource source word.
  * @return One.
  */
-s32 TrophyLoadedWindow::func_slotf4(u32 associated)
+s32 TrophyLoadedWindow::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 98.0f, 208.0f, 13);
+    FieldMenuWindow::create_container(associated, 98.0f, 208.0f, 13);
     LibPanel* panel = new (0) LibPanel;
     unkac = new (0) LibTextWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 444.0f, 112.0f, 88.0f);
@@ -703,9 +707,9 @@ TrophyLoadedWindow::~TrophyLoadedWindow()
 }
 
 /** @brief Once this is the focused window and the linked object has finished, hide the window and request the follow-up window its result codes select. */
-void TrophyCheckingWindow::func_slot5c()
+void TrophyCheckingWindow::update()
 {
-    if (D_001B643C->unk10->unk14->get_focus_window() == this)
+    if (g_menu_runtime->unk10->unk14->get_focus_window() == this)
     {
         CardTask* result = unkac;
 
@@ -713,7 +717,7 @@ void TrophyCheckingWindow::func_slot5c()
         {
             s32 first = result->unk30;
             s32 second = result->unk4c;
-            func_slot20(0);
+            set_visible(0);
 
             if (first < 0)
             {
@@ -757,16 +761,16 @@ void TrophyCheckingWindow::func_slot5c()
  * @param associated Full resource source word.
  * @return Zero when the controller has no linked object, otherwise one.
  */
-s32 TrophyCheckingWindow::func_slotf4(u32 associated)
+s32 TrophyCheckingWindow::create_widgets(u32 associated)
 {
-    unkac = reinterpret_cast<CardTask*>(unka8->func_slot60());
+    unkac = reinterpret_cast<CardTask*>(unka8->get_card_task());
 
     if (unkac == 0)
     {
         return 0;
     }
 
-    FieldMenuWindow::func_slot10(associated, 100.0f, 202.0f, 13);
+    FieldMenuWindow::create_container(associated, 100.0f, 202.0f, 13);
     LibPanel* panel = new (0) LibPanel;
     unkb0 = new (0) LibTextWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 440.0f, 164.0f, 88.0f);
@@ -785,7 +789,7 @@ TrophyCheckingWindow::~TrophyCheckingWindow()
  * @brief Request controller action 0x79 and hide the nested display.
  * @return One.
  */
-u8 TrophyNoCardWindow::func_slotb4()
+u8 TrophyNoCardWindow::on_cancel()
 {
     CardMenuController* controller = unka8;
 
@@ -799,7 +803,7 @@ u8 TrophyNoCardWindow::func_slotb4()
         }
     }
 
-    func_slot20(0);
+    set_visible(0);
     return 1;
 }
 
@@ -807,7 +811,7 @@ u8 TrophyNoCardWindow::func_slotb4()
  * @brief Request controller action 0x79 and hide the nested display.
  * @return One.
  */
-u8 TrophyNoCardWindow::func_slotb0()
+u8 TrophyNoCardWindow::on_confirm()
 {
     CardMenuController* controller = unka8;
 
@@ -821,7 +825,7 @@ u8 TrophyNoCardWindow::func_slotb0()
         }
     }
 
-    func_slot20(0);
+    set_visible(0);
     return 1;
 }
 
@@ -830,9 +834,9 @@ u8 TrophyNoCardWindow::func_slotb0()
  * @param associated Full resource source word.
  * @return Zero when either widget couldn't be allocated, otherwise one.
  */
-s32 TrophyNoCardWindow::func_slotf4(u32 associated)
+s32 TrophyNoCardWindow::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 52.0f, 208.0f, 14);
+    FieldMenuWindow::create_container(associated, 52.0f, 208.0f, 14);
     LibPanel* panel = new (0) LibPanel;
     unkac = new (0) LibTextWidget;
 
@@ -853,15 +857,27 @@ TrophyNoCardWindow::~TrophyNoCardWindow()
 {
 }
 
-void FieldMenuWindow::func_slot60(s32 text_key)
+/**
+ * @brief Show a help line; the base window does nothing.
+ * @param text_key Message key or relative index.
+ */
+void FieldMenuWindow::show_help(s32 text_key)
 {
 }
 
+/**
+ * @brief Return the window that shows help lines.
+ * @return Help window.
+ */
 void* FieldMenuController::get_help_window()
 {
     return help;
 }
 
+/**
+ * @brief Give a window the input focus.
+ * @param value Window that receives the button hooks.
+ */
 void FieldMenuController::set_focus_window(void* value)
 {
     focus = value;

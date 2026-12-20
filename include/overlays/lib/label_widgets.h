@@ -8,13 +8,11 @@
 #include "overlays/lib/model_base.h"
 #include "overlays/lib/ui_object.h"
 
-class ItemCreationClass1746A0;
+class LibScissorWidget;
 class LibCallbackTransform;
 class LibContainer;
 struct LibTextExtent;
 struct LibTextWidget;
-
-typedef ItemCreationClass1746A0 LibClass1746A0;
 
 /** Text extent kept at a text widget's offset 0xE8. */
 typedef struct LibTextExtent
@@ -25,7 +23,7 @@ typedef struct LibTextExtent
     float height;
 } LibTextExtent;
 
-void func_00412C40(void* object);
+void update_state(void* object);
 
 /**
  * @brief Detach the transform receiver from its parent container when attached.
@@ -39,7 +37,7 @@ void lib_callback_transform_detach(LibCallbackTransform* object);
  * @param code Unused initialization argument.
  * @return True when drawing storage was allocated.
  */
-bool lib_scissor_init_reset(ItemCreationClass1746A0* object, s32 code);
+bool lib_scissor_init_reset(LibScissorWidget* object, s32 code);
 
 /**
  * @brief Initialize clipping rectangle geometry and drawing storage.
@@ -50,7 +48,7 @@ bool lib_scissor_init_reset(ItemCreationClass1746A0* object, s32 code);
  * @param height Drawing height.
  * @return True when drawing storage was allocated.
  */
-bool lib_scissor_init_rectangle(ItemCreationClass1746A0* object, float x, float y, float width, float height);
+bool lib_scissor_init_rectangle(LibScissorWidget* object, float x, float y, float width, float height);
 
 /**
  * @brief Attach a widget to the container.
@@ -91,11 +89,11 @@ s32 lib_container_init(LibContainer* object, s32 code, float x, float y, s32 fir
 LibTextExtent* lib_text_measure_bounds(LibTextWidget* object);
 
 /** Clipping widget with resident vtable at 0x1746A0. */
-class ItemCreationClass1746A0 : public LibWidget
+class LibScissorWidget : public LibWidget
 {
 public:
     /** @brief Initialize the widget storage and select kind 4. */
-    inline ItemCreationClass1746A0();
+    inline LibScissorWidget();
 
     /**
      * @brief Initialize clipping rectangle geometry and drawing storage.
@@ -104,15 +102,15 @@ public:
      * @param width Drawing width.
      * @param height Drawing height.
      */
-    inline ItemCreationClass1746A0(float x, float y, float width, float height);
+    inline LibScissorWidget(float x, float y, float width, float height);
 
     /**
      * @brief Initialize storage that restores the runtime clipping bounds.
      * @param code Initialization code passed to the resident routine.
      */
-    inline ItemCreationClass1746A0(s32 code);
+    inline LibScissorWidget(s32 code);
 
-    virtual ~ItemCreationClass1746A0();
+    virtual ~LibScissorWidget();
 
     /** @brief Write the widget clipping bounds into its drawing packet. */
     virtual void draw();
@@ -129,9 +127,9 @@ public:
  * @param width Drawing width.
  * @param height Drawing height.
  */
-inline ItemCreationClass1746A0::ItemCreationClass1746A0(float x, float y, float width, float height)
+inline LibScissorWidget::LibScissorWidget(float x, float y, float width, float height)
 {
-    unk38 = 4;
+    kind = 4;
     lib_scissor_init_rectangle(this, x, y, width, height);
 }
 
@@ -139,9 +137,9 @@ inline ItemCreationClass1746A0::ItemCreationClass1746A0(float x, float y, float 
  * @brief Initialize storage that restores the runtime clipping bounds.
  * @param code Initialization code passed to the resident routine.
  */
-inline ItemCreationClass1746A0::ItemCreationClass1746A0(s32 code)
+inline LibScissorWidget::LibScissorWidget(s32 code)
 {
-    unk38 = 4;
+    kind = 4;
     lib_scissor_init_reset(this, code);
 }
 
@@ -156,7 +154,7 @@ static inline float field_rate(const FieldRuntime* runtime)
 }
 
 /** Partial transform and secondary interface, constructed by func_0044B2D0. */
-class LibCallbackTransform : public LibClass172000, public LibDmaCallbacks
+class LibCallbackTransform : public LibSecondPassTransform, public LibDmaCallbacks
 {
 public:
     /** @brief Initialize the transform and callback interface. */
@@ -183,17 +181,17 @@ public:
      * @param second Second state value.
      * @param third Third state value.
      */
-    virtual void func_0044B100(bool first, bool second, bool third);
+    virtual void update_and_draw(bool first, bool second, bool third);
 
     /**
      * @brief Set the transform codes and its third coordinate.
      * @param code Transform code.
-     * @param first First byte value.
+     * @param bucket Default draw bucket.
      * @param z Third coordinate.
      * @param second Word value.
      * @param third Second byte value.
      */
-    void set_codes_and_z(s32 code, u32 first, float z, u32 second, u32 third);
+    void set_codes_and_z(s32 code, u32 bucket, float z, u32 second, u32 third);
 
     /**
      * @brief Move the transform in x and y, keeping its z, and mark its geometry for rebuilding.
@@ -216,13 +214,13 @@ public:
     void* unk94;
     u8 unk98[8];
     s32 unka0;
-    u32 unka4;
-    u8 unka8;
+    u32 depth;
+    u8 default_draw_bucket;
     u8 unka9;
     u8 unkaa;
-    u8 unkab;
-    u8 unkac;
-    u8 unkad;
+    u8 visible;
+    u8 updates_enabled;
+    u8 draws_enabled;
     u8 geometry_dirty;
     u8 unkaf;
 };

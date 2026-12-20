@@ -18,7 +18,7 @@
 s32 func_0044A5E0(void* object);
 
 /** List object that keeps up to five VRAM captures and their positions, with vtable D_1745F0 in main data. */
-class LibClass1745F0 : public LibListObject
+class LibVramCaptureList : public LibListObject
 {
 public:
     /**
@@ -26,10 +26,10 @@ public:
      * @param display Display the captures read from.
      * @param unk78 Object whose transform the update reads.
      */
-    LibClass1745F0(LibCameraContext* display, void* unk78);
+    LibVramCaptureList(LibCameraContext* display, void* unk78);
 
     /** @brief Destroy the captures, then the list object. */
-    virtual ~LibClass1745F0();
+    virtual ~LibVramCaptureList();
 
     /**
      * @brief Return the fixed list kind 14.
@@ -85,7 +85,7 @@ public:
     /** @brief Start as a type 0x800 object with draw flag 0x400. */
     LibClass174570()
     {
-        unk65 = 1;
+        build_pass = 1;
         type_id = 0x800;
         draw_flags = 0x400;
     }

@@ -8,24 +8,9 @@
 class FieldMoviePlayer;
 class FieldMovieSlot;
 class FieldChangeMovie;
-struct FieldObject157020;
 struct FieldVec4A;
 class LibMoviePlayer;
 struct ResidentHeap;
-
-/**
- * @brief Report the default signed category.
- * @param object Callback receiver.
- * @return Always 4.
- */
-s32 func_0028E130(FieldObject157020* object);
-
-/**
- * @brief Return the fixed value 4.
- * @param object Receiver or first argument; unused.
- * @return Always 4.
- */
-s32 func_0028E090(void* object);
 
 /** Script movie played on a quad placed in the scene, with vtable D_157020 in main data. */
 class FieldMovieSlot : public FieldListObject
@@ -35,6 +20,15 @@ public:
     FieldMovieSlot();
 
     virtual ~FieldMovieSlot();
+
+    /** @brief Detach the object and add it to the resident release queue. */
+    virtual void release();
+
+    /**
+     * @brief Report this slot's default list kind.
+     * @return Always 4.
+     */
+    virtual s32 get_default_list_kind();
 
     /** @brief Start the queued movie once the music and resources allow it, and tear everything down after it ends. */
     virtual void update();
@@ -145,6 +139,12 @@ public:
     }
 
     virtual ~FieldMoviePlayer();
+
+    /**
+     * @brief Report this player's default list kind.
+     * @return Always 4.
+     */
+    virtual s32 get_default_list_kind();
 
     /**
      * @brief Build the next frame's packet at the player's screen position, fading its colour in.

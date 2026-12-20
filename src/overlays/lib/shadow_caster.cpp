@@ -40,24 +40,25 @@
 #include "main/resource_queue.h"
 
 /** @brief Leave the element uninitialized. */
-inline LibClass173490Entry::LibClass173490Entry()
+inline LibVectorEntry::LibVectorEntry()
 {
 }
 
-/** LibClass173380 that LibClass173380::build_packet creates, with vtable D_173270 in main data. */
-class LibClass173270 : public LibClass173380
+/** Extra shadow a LibShadowModel keeps for each light past its first (type LIB_SHADOW_LIGHT_MODEL_TYPE), with vtable
+ * D_173270 in main data. */
+class LibShadowLightModel : public LibShadowModel
 {
 public:
     /** @brief Start with no light and no lifetime. */
-    LibClass173270()
+    LibShadowLightModel()
     {
         lifetime = 0;
         light_index = -1;
-        set_type_id(0x121);
+        set_type_id(LIB_SHADOW_LIGHT_MODEL_TYPE);
     }
 
     /** @brief Destroy the model. */
-    virtual ~LibClass173270();
+    virtual ~LibShadowLightModel();
 
     /** @brief Detach from the owner and destroy as a plain transform owner, keeping the child objects. */
     virtual void destroy();
@@ -99,12 +100,12 @@ public:
 };
 
 /** @brief Destroy the model. */
-LibClass173270::~LibClass173270()
+LibShadowLightModel::~LibShadowLightModel()
 {
 }
 
 /** @brief Detach from the owner and destroy as a plain transform owner, keeping the child objects. */
-void LibClass173270::destroy()
+void LibShadowLightModel::destroy()
 {
     owner = 0;
     LibTransformOwner::destroy();
@@ -115,7 +116,7 @@ void LibClass173270::destroy()
  * @param output Unused.
  * @return Zero.
  */
-s32 LibClass173380::get_box_cull_center(void* output)
+s32 LibShadowModel::get_box_cull_center(void* output)
 {
     return 0;
 }
@@ -124,7 +125,7 @@ s32 LibClass173380::get_box_cull_center(void* output)
  * @brief Slot 0x44 of the second vtable; its purpose is unknown.
  * @return 128.
  */
-s32 LibClass173380::func_slot44()
+s32 LibShadowModel::func_slot44()
 {
     return 128;
 }
@@ -160,51 +161,51 @@ void LibBlendTransform::set_blend_mode(u8 mode)
  * @brief Mark the transfer done without finishing the packet.
  * @param channel DMA channel number.
  */
-void LibClass173270::complete_dma(u32 channel)
+void LibShadowLightModel::complete_dma(u32 channel)
 {
     dma_pending = 0;
-    unk62 = 1;
+    packet_done = 1;
 }
 
 /** @brief Queue the model's DMA as LibModel does. */
-void LibClass173270::render()
+void LibShadowLightModel::render()
 {
     LibModel::render();
 }
 
 /**
- * @brief Store unk820.
- * @param value 16-byte aligned value to store.
+ * @brief Set the shadow plane.
+ * @param value 16-byte aligned plane (normal in xyz, offset in w).
  */
-void LibClass173380::func_0042ABE0(const LibVector4* value)
+void LibShadowModel::set_shadow_plane(const LibVector4* value)
 {
-    copy_vector(&unk820, value);
+    copy_vector(&shadow_plane, value);
 }
 
 /**
- * @brief Return LibModel's bounding sphere with the radius scaled by unk848.
+ * @brief Return LibModel's bounding sphere with the radius scaled by sphere_radius_scale.
  * @return Bounding sphere (centre in xyz, radius in w).
  */
-const LibVector4* LibClass173380::get_bounding_sphere()
+const LibVector4* LibShadowModel::get_bounding_sphere()
 {
     LibVector4 sphere;
     copy_vector(&sphere, LibModel::get_bounding_sphere());
-    sphere.w *= unk848;
+    sphere.w *= sphere_radius_scale;
     copy_vector(&bounding_sphere, &sphere);
     return &bounding_sphere;
 }
 
-/** @brief Finish the packet, or mark the transfer done when unk838 is set. */
-void LibClass173380::func_slot4C()
+/** @brief Finish the packet, or for an LOD child just mark the transfer done. */
+void LibShadowModel::func_slot4C()
 {
-    if (!unk838)
+    if (!is_lod_child)
     {
         lib_finish_packet(this);
     }
     else
     {
         dma_pending = 0;
-        unk62 = 1;
+        packet_done = 1;
     }
 }
 
@@ -214,33 +215,33 @@ void LibClass173380::func_slot4C()
  * @param source Model to copy.
  * @return Nonzero on success.
  */
-s32 LibClass173380::build_from(LibUpdateList* links, LibClass173380* source)
+s32 LibShadowModel::build_from(LibUpdateList* links, LibShadowModel* source)
 {
     if (!LibModel::build_from(links, source))
     {
         return 0;
     }
 
-    LibModel* shared = source->unk830;
-    unk830 = shared;
-    shared->unk790++;
-    unk836 = source->unk836;
-    unk837 = source->unk837;
-    unk835 = source->unk835;
-    unk834 = source->unk834;
-    unk848 = source->unk848;
-    copy_vector(&unk820, &source->unk820);
-    unk854 = source->unk854;
-    unk858 = source->unk858;
-    unk838 = source->unk838;
+    LibModel* shared = source->caster;
+    caster = shared;
+    shared->shadow_count++;
+    fades_with_weight = source->fades_with_weight;
+    fades_with_distance = source->fades_with_distance;
+    max_lights = source->max_lights;
+    plane_mode = source->plane_mode;
+    sphere_radius_scale = source->sphere_radius_scale;
+    copy_vector(&shadow_plane, &source->shadow_plane);
+    strength = source->strength;
+    distance_fade = source->distance_fade;
+    is_lod_child = source->is_lod_child;
     unk83a = source->unk83a;
     unk839 = source->unk839;
-    unk83c = source->unk83c;
-    unk84c = source->unk84c;
-    unk850 = source->unk850;
-    unk844 = source->unk844;
-    unk85c = source->unk85c;
-    unk83e = source->unk83e;
+    default_draw_bucket = source->default_draw_bucket;
+    steep_light_limit = source->steep_light_limit;
+    plane_distance = source->plane_distance;
+    ground_offset = source->ground_offset;
+    color = source->color;
+    writes_shadow_alpha = source->writes_shadow_alpha;
     built_from_source = 1;
     return 1;
 }
@@ -251,7 +252,7 @@ s32 LibClass173380::build_from(LibUpdateList* links, LibClass173380* source)
 #pragma opt_rotateloops off
 
 /** @brief Update the objects in the model's own list, then the model. */
-void LibClass173380::update()
+void LibShadowModel::update()
 {
     LibListSentinel* node = objects.sentinel.next;
 
@@ -266,7 +267,7 @@ void LibClass173380::update()
 #pragma pop
 
 /** @brief Destroy the child objects, then destroy the model through its base. */
-void LibClass173380::destroy()
+void LibShadowModel::destroy()
 {
     for (s32 i = 0; i < 3; i++)
     {
@@ -280,20 +281,20 @@ void LibClass173380::destroy()
     LibModelBase::destroy();
 }
 
-/** @brief Use the draw bucket stored at unk83c. */
-void LibClass173380::set_default_draw_bucket()
+/** @brief Use the default draw bucket. */
+void LibShadowModel::set_default_draw_bucket()
 {
-    draw_bucket = unk83c;
+    draw_bucket = default_draw_bucket;
 }
 
 /** @brief Build LibModel's packets, then this model's own unless it was built from another one. */
-void LibClass173380::build_packets()
+void LibShadowModel::build_packets()
 {
     LibModel::build_packets();
 
     if (!built_from_source)
     {
-        func_0042B000();
+        use_plain_strips();
     }
 }
 
@@ -319,7 +320,7 @@ static inline LibModelPart* lib_model_record_part(LibModel* model, LibMeshPartRe
  * @brief Make the model's flagged parts draw textured triangle strips with three registers, blended and fogged as
  *        the model is.
  */
-void LibModel::func_0042AEC0()
+void LibModel::use_blended_strips()
 {
     func_004D5C10(resource);
     LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(lib_resource_active_payload(resource));
@@ -344,7 +345,7 @@ void LibModel::func_0042AEC0()
 /**
  * @brief Make the model's flagged parts draw textured triangle strips with four registers.
  */
-void LibModel::func_0042B000()
+void LibModel::use_plain_strips()
 {
     func_004D5C10(resource);
     LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(lib_resource_active_payload(resource));
@@ -414,7 +415,7 @@ static inline s64 lib_shadow_y(s32 bottom, s32 top)
  * @param model Shadow model.
  * @param matrix Camera.
  */
-void func_0042B110(LibClass173380* model, const void* matrix)
+void lib_shadow_finish_packet(LibShadowModel* model, const void* matrix)
 {
     LibVramAllocator* allocator;
     LibCameraContext* display;
@@ -513,9 +514,9 @@ void func_0042B110(LibClass173380* model, const void* matrix)
     opacity = ee_min(opacity, 1.0f);
     opacity = ee_max(opacity, 0.0f);
     u32 alpha = (u32)(128.0f * opacity) << 24;
-    u32 color = model->unk85c;
+    u32 color = model->color;
 
-    if (model->fog_enabled && model->unk67)
+    if (model->fog_enabled && model->in_fog)
     {
         const LibCamera* camera = static_cast<const LibCamera*>(matrix);
         float offset;
@@ -526,21 +527,21 @@ void func_0042B110(LibClass173380* model, const void* matrix)
         float amount = (1.0f / 255.0f) * (offset + reciprocal_scale / position->z);
         amount = ee_min(amount, 1.0f);
         amount = ee_max(amount, 0.0f);
-        u32 red = (u32)((float)(model->unk85c & 0xFF) * amount + (float)(fog & 0xFF) * (1.0f - amount));
-        u32 green = (u32)((float)((model->unk85c >> 8) & 0xFF) * amount + (float)((fog >> 8) & 0xFF) * (1.0f - amount));
-        u32 blue = (u32)((float)((model->unk85c >> 16) & 0xFF) * amount + (float)((fog >> 16) & 0xFF) * (1.0f - amount));
+        u32 red = (u32)((float)(model->color & 0xFF) * amount + (float)(fog & 0xFF) * (1.0f - amount));
+        u32 green = (u32)((float)((model->color >> 8) & 0xFF) * amount + (float)((fog >> 8) & 0xFF) * (1.0f - amount));
+        u32 blue = (u32)((float)((model->color >> 16) & 0xFF) * amount + (float)((fog >> 16) & 0xFF) * (1.0f - amount));
         color = blue << 16 | (red | green << 8);
     }
 
     color |= alpha;
 
-    if (model->unk793 || (model->uses_payload_override && model->packet_set == 1 && model->unk795))
+    if (model->rebuild_frames || (model->uses_payload_override && model->packet_set == 1 && model->override_rebuild))
     {
         s32 strips = area->width / 64;
         s32 left = (0x800 - area->width / 2) * 16;
         s32 top = (0x800 - area->height / 2) * 16;
 
-        if (model->unk59c)
+        if (model->dest_alpha_test)
         {
             tail[0] = DMA_TAG(6, DMA_TAG_ID_CNT, 0);
             tail += 2;
@@ -584,7 +585,7 @@ void func_0042B110(LibClass173380* model, const void* matrix)
         tail[1] = GS_REGISTER_RGBAQ;
         tail += 2;
 
-        if (model->unk59c)
+        if (model->dest_alpha_test)
         {
             tail[0] = 0x3C000;
             tail[1] = GS_REGISTER_TEST_1;
@@ -736,15 +737,15 @@ void func_0042B110(LibClass173380* model, const void* matrix)
         tail[0] = 0x3C000;
         tail[1] = GS_REGISTER_TEST_1;
         tail += 2;
-        tail[0] = model->unk59d_1;
+        tail[0] = model->sets_alpha_bit;
         tail[1] = GS_REGISTER_FBA_1;
         tail += 2;
 
-        if (!model->unk838)
+        if (!model->is_lod_child)
         {
             tail = lib_shadow_strips(tail, strips, left, top, area);
 
-            if (model->unk83e)
+            if (model->writes_shadow_alpha)
             {
                 tail[0] = DMA_TAG(7, DMA_TAG_ID_CNT, 0);
                 tail += 2;
@@ -844,11 +845,11 @@ void func_0042B110(LibClass173380* model, const void* matrix)
 
         if (model->packet_set == 1)
         {
-            model->unk795 = 0;
+            model->override_rebuild = 0;
         }
-        else if (model->unk793)
+        else if (model->rebuild_frames)
         {
-            model->unk793--;
+            model->rebuild_frames--;
         }
     }
     else
@@ -883,9 +884,9 @@ void func_0042B110(LibClass173380* model, const void* matrix)
  * @brief Render the children slot by slot (each attached model's child in that slot, then this model's own), then
  *        the attached models, then this model.
  */
-void LibClass173380::render()
+void LibShadowModel::render()
 {
-    if (unk838)
+    if (is_lod_child)
     {
         LibModel::render();
     }
@@ -901,9 +902,9 @@ void LibClass173380::render()
 
                 while (&objects.sentinel != node)
                 {
-                    LibTransformOwner* child = static_cast<LibClass173380*>(node)->children[i];
+                    LibTransformOwner* child = static_cast<LibShadowModel*>(node)->children[i];
 
-                    if (child && child->unk63)
+                    if (child && child->packet_built)
                     {
                         child->render();
                     }
@@ -911,7 +912,7 @@ void LibClass173380::render()
                     node = node->next;
                 }
 
-                if (children[i]->unk63)
+                if (children[i]->packet_built)
                 {
                     children[i]->render();
                 }
@@ -924,7 +925,7 @@ void LibClass173380::render()
         {
             LibTransformOwner* object = static_cast<LibTransformOwner*>(node);
 
-            if (object->unk63)
+            if (object->packet_built)
             {
                 object->render();
             }
@@ -932,7 +933,7 @@ void LibClass173380::render()
             node = node->next;
         }
 
-        if (unk83d)
+        if (shown_for_children)
         {
             LibModel::complete_dma(0);
         }
@@ -948,13 +949,13 @@ void LibClass173380::render()
  * @brief Extra quadwords to reserve in the draw packet.
  * @return 256.
  */
-s32 LibClass173380::get_extra_packet_size()
+s32 LibShadowModel::get_extra_packet_size()
 {
     return 256;
 }
 
 /** Ground the shadows fall on, or null for none. */
-extern LibShadowGround* D_001B651C;
+extern LibShadowGround* g_shadow_caster_ground;
 
 /**
  * @brief Set the shadow model up for one of the caster's lights: the shadow plane (a plane under the caster when the
@@ -964,9 +965,9 @@ extern LibShadowGround* D_001B651C;
  * @param context Packet building context.
  * @param weight Light weight.
  */
-void LibClass173380::func_0042C5C0(s32 index, const void* matrix, void* context, float weight)
+void LibShadowModel::build_light_shadow(s32 index, const void* matrix, void* context, float weight)
 {
-    LibModel* caster = unk830;
+    LibModel* caster = this->caster;
     LibShadowLightList* lights = &caster->shadow_lights;
 
     if (index >= caster->shadow_lights.count)
@@ -974,7 +975,7 @@ void LibClass173380::func_0042C5C0(s32 index, const void* matrix, void* context,
         return;
     }
 
-    if (unk834 > 0 && D_001B651C)
+    if (plane_mode > 0 && g_shadow_caster_ground)
     {
         FieldVec4B origin;
         FieldVec4B projected;
@@ -1008,11 +1009,11 @@ void LibClass173380::func_0042C5C0(s32 index, const void* matrix, void* context,
             direction.set(*reinterpret_cast<const FieldVec4B*>(&light->direction));
         }
 
-        if (direction.y < unk84c)
+        if (direction.y < steep_light_limit)
         {
             // TODO: Only the parent update is wanted here; keeping the unused matrix keeps the game's branch shape.
             const LibMatrix44Value* parent = lib_get_parent_matrix(this);
-            float distance = (this->unk850 * this->unk70.z) / static_cast<const LibCamera*>(matrix)->projection_distance;
+            float distance = (this->plane_distance * this->unk70.z) / static_cast<const LibCamera*>(matrix)->projection_distance;
             *reinterpret_cast<unsigned __int128*>(&zero) = 0;
             eye.x = origin.x + direction.x * distance;
             eye.y = origin.y + direction.y * distance;
@@ -1034,49 +1035,49 @@ void LibClass173380::func_0042C5C0(s32 index, const void* matrix, void* context,
             forward.x += eye.x;
             forward.y += eye.y;
             forward.z += eye.z;
-            func_004CC7A0(&this->unk820.x, &eye.x, &right.x, &forward.x);
+            func_004CC7A0(&this->shadow_plane.x, &eye.x, &right.x, &forward.x);
         }
         else
         {
             origin.y -= height;
-            this->unk820.x = 0.0f;
-            this->unk820.y = -1.0f;
-            this->unk820.z = 0.0f;
-            this->unk820.w = D_001B651C->get_height(&origin, this);
+            this->shadow_plane.x = 0.0f;
+            this->shadow_plane.y = -1.0f;
+            this->shadow_plane.z = 0.0f;
+            this->shadow_plane.w = g_shadow_caster_ground->get_height(&origin, this);
 
             if (light->kind & 3)
             {
-                lib_build_projective_shadow_matrix(&shadow, (const FieldVec4A*)position, (const FieldVec4A*)&this->unk820);
+                lib_build_projective_shadow_matrix(&shadow, (const FieldVec4A*)position, (const FieldVec4A*)&this->shadow_plane);
             }
             else
             {
-                lib_build_directional_shadow_matrix(&shadow, (const FieldVec4A*)&direction, (const FieldVec4A*)&this->unk820);
+                lib_build_directional_shadow_matrix(&shadow, (const FieldVec4A*)&direction, (const FieldVec4A*)&this->shadow_plane);
             }
 
             vu0_dot_matrix_rows(&shadow, &origin, &projected);
             // TODO: The game divides by w here and never uses the result.
             float inverse = 1.0f / projected.w;
             vu0_divide_by_w(&projected, &projected);
-            float ground = D_001B651C->get_height(&projected, this);
+            float ground = g_shadow_caster_ground->get_height(&projected, this);
 
-            if (ground < this->unk820.w)
+            if (ground < this->shadow_plane.w)
             {
-                ground = this->unk820.w;
+                ground = this->shadow_plane.w;
             }
 
-            this->unk820.w = ground + this->unk844;
+            this->shadow_plane.w = ground + this->ground_offset;
         }
     }
 
-    if (this->unk836 || this->unk837)
+    if (this->fades_with_weight || this->fades_with_distance)
     {
         LibVector4 color;
         *reinterpret_cast<unsigned __int128*>(&color) = *reinterpret_cast<const unsigned __int128*>(&this->base_color_factor);
         float alpha = 1.0f;
 
-        if (this->unk836)
+        if (this->fades_with_weight)
         {
-            alpha = 0.01f * (this->unk854 * (lights->weights[index] * weight));
+            alpha = 0.01f * (this->strength * (lights->weights[index] * weight));
 
             if (alpha <= 0.0f)
             {
@@ -1084,7 +1085,7 @@ void LibClass173380::func_0042C5C0(s32 index, const void* matrix, void* context,
             }
         }
 
-        if (this->unk837)
+        if (this->fades_with_distance)
         {
             FieldVec4B position;
             position.x = matrix_row(&this->transform, 0)->w;
@@ -1092,10 +1093,10 @@ void LibClass173380::func_0042C5C0(s32 index, const void* matrix, void* context,
             position.z = matrix_row(&this->transform, 2)->w;
             position.w = 1.0f;
             // TODO: The game multiplies by the squared length here, not one over the length; harmless for a unit normal.
-            float fade = this->unk820.w + (this->unk820.x * position.x + this->unk820.y * position.y + this->unk820.z * position.z);
+            float fade = this->shadow_plane.w + (this->shadow_plane.x * position.x + this->shadow_plane.y * position.y + this->shadow_plane.z * position.z);
             fade = 0.001f *
-                   (this->unk858 *
-                    (-fade * ee_rsqrt_in_place(this->unk820.x * this->unk820.x + this->unk820.y * this->unk820.y + this->unk820.z * this->unk820.z, 1.0f)));
+                   (this->distance_fade *
+                    (-fade * ee_rsqrt_in_place(this->shadow_plane.x * this->shadow_plane.x + this->shadow_plane.y * this->shadow_plane.y + this->shadow_plane.z * this->shadow_plane.z, 1.0f)));
 
             if (!(fade <= 1.0f))
             {
@@ -1113,9 +1114,9 @@ void LibClass173380::func_0042C5C0(s32 index, const void* matrix, void* context,
         this->update_combined_color_factor();
     }
 
-    func_0042CC80(index, matrix, context);
-    this->unk83d = 0;
-    this->unk66 = 1;
+    build_light_packet(index, matrix, context);
+    this->shown_for_children = 0;
+    this->needs_clipping = 1;
 }
 
 /** Partial view of the shadow model's draw packet. */
@@ -1144,7 +1145,7 @@ typedef struct LibShadowPacketHeader
  * @param model Shadow model.
  * @param matrix Camera.
  */
-void func_0042B110(LibClass173380* model, const void* matrix);
+void lib_shadow_finish_packet(LibShadowModel* model, const void* matrix);
 
 /**
  * @brief Build the shadow model's packet for one of the caster's lights: the light's shadow matrix times the model's
@@ -1153,10 +1154,10 @@ void func_0042B110(LibClass173380* model, const void* matrix);
  * @param matrix Camera.
  * @param context Packet building context; unused.
  */
-void LibClass173380::func_0042CC80(s32 index, const void* matrix, void* context)
+void LibShadowModel::build_light_packet(s32 index, const void* matrix, void* context)
 {
     LibShadowPacketHeader* header = (LibShadowPacketHeader*)((u32)&draw_packet | EE_UNCACHED_ACCELERATED);
-    LibModel* caster = unk830;
+    LibModel* caster = this->caster;
     LibShadowLightList* lights = &caster->shadow_lights;
 
     if (index >= caster->shadow_lights.count)
@@ -1194,7 +1195,7 @@ void LibClass173380::func_0042CC80(s32 index, const void* matrix, void* context)
         direction.w = 1.0f;
         header->light_direction = *(unsigned __int128*)&direction;
         const FieldVec4A* light_direction = (const FieldVec4A*)&light->direction;
-        lib_build_directional_shadow_matrix(&shadow, light_direction, (const FieldVec4A*)&unk820);
+        lib_build_directional_shadow_matrix(&shadow, light_direction, (const FieldVec4A*)&shadow_plane);
     }
     else
     {
@@ -1206,7 +1207,7 @@ void LibClass173380::func_0042CC80(s32 index, const void* matrix, void* context)
         position.w = 1.0f;
         header->light_position = *(unsigned __int128*)&position;
         const FieldVec4A* light_position = (const FieldVec4A*)&light->position;
-        lib_build_projective_shadow_matrix(&shadow, light_position, (const FieldVec4A*)&unk820);
+        lib_build_projective_shadow_matrix(&shadow, light_position, (const FieldVec4A*)&shadow_plane);
     }
 
     vu0_multiply_matrix(&shadow, &shadow, &transform);
@@ -1243,7 +1244,7 @@ void LibClass173380::func_0042CC80(s32 index, const void* matrix, void* context)
 
         if (this->packet == 0)
         {
-            this->unk63 = 0;
+            this->packet_built = 0;
             return;
         }
 
@@ -1259,7 +1260,7 @@ void LibClass173380::func_0042CC80(s32 index, const void* matrix, void* context)
 
             if (this->packet == 0)
             {
-                this->unk63 = 0;
+                this->packet_built = 0;
                 return;
             }
         }
@@ -1267,9 +1268,9 @@ void LibClass173380::func_0042CC80(s32 index, const void* matrix, void* context)
 
     this->payload = reinterpret_cast<u8*>(mesh);
 
-    if (this->unk59d_0)
+    if (this->header_dirty)
     {
-        func_004A7AC0(static_cast<const LibCamera*>(matrix));
+        refresh_packet_header(static_cast<const LibCamera*>(matrix));
     }
 
     u64 tex0 = ((u64)((g_vram_allocator->allocations[30] >> 5) & 0x3FFF) << 37) | 0x2C00000;
@@ -1277,41 +1278,41 @@ void LibClass173380::func_0042CC80(s32 index, const void* matrix, void* context)
     header->tex0_1_register = GS_REGISTER_TEX2_1;
     header->tex0_2 = tex0 | ((u64)1 << 56);
     header->tex0_2_register = GS_REGISTER_TEX2_1;
-    func_0042B110(this, matrix);
+    lib_shadow_finish_packet(this, matrix);
     ee_sync();
-    this->unk63 = 1;
+    this->packet_built = 1;
 }
 
 /** Most lights a shadow model draws shadows for. */
-extern u8 D_001B61BC;
+extern u8 g_shadow_caster_light_limit;
 
 /** Frames a shadow model's extra child lives without being chosen again. */
 extern s32 D_001B61B8;
 
 /**
- * @brief Pick the caster's strongest lights (up to unk835), keep one child shadow model per extra light, and build
+ * @brief Pick the caster's strongest lights (up to max_lights), keep one child shadow model per extra light, and build
  *        the shadows of this model, its children and the models in its own list.
  * @param matrix Camera.
  * @param context Packet building context.
  */
-void LibClass173380::build_packet(const void* matrix, void* context)
+void LibShadowModel::build_packet(const void* matrix, void* context)
 {
     if (resource == 0)
     {
         return;
     }
 
-    if (unk830 == 0)
+    if (caster == 0)
     {
         return;
     }
 
-    if (!unk830->unk63)
+    if (!caster->packet_built)
     {
-        unk830->func_004A59D0(context);
+        caster->func_004A59D0(context);
     }
 
-    LibModel* caster = unk830;
+    LibModel* caster = this->caster;
     s32 count = caster->shadow_lights.count;
     LibShadowLightList* lights = &caster->shadow_lights;
 
@@ -1320,15 +1321,15 @@ void LibClass173380::build_packet(const void* matrix, void* context)
         return;
     }
 
-    s32 limit = unk835;
+    s32 limit = max_lights;
 
-    if (D_001B61BC < limit)
+    if (g_shadow_caster_light_limit < limit)
     {
-        limit = D_001B61BC;
+        limit = g_shadow_caster_light_limit;
     }
 
     s32 visible = 0;
-    float total = unk840;
+    float total = opacity;
     s8 order[4];
 
     for (s32 i = 0; i < count; i++)
@@ -1380,20 +1381,20 @@ void LibClass173380::build_packet(const void* matrix, void* context)
     {
         if (children[i])
         {
-            static_cast<LibClass173270*>(children[i])->light_index = -1;
+            static_cast<LibShadowLightModel*>(children[i])->light_index = -1;
 
-            if (static_cast<LibClass173270*>(children[i])->expire())
+            if (static_cast<LibShadowLightModel*>(children[i])->expire())
             {
-                LibClass173380* child = static_cast<LibClass173380*>(children[i]);
+                LibShadowModel* child = static_cast<LibShadowModel*>(children[i]);
 
-                if (child->unk830)
+                if (child->caster)
                 {
-                    if (child->unk830->unk790)
+                    if (child->caster->shadow_count)
                     {
-                        child->unk830->unk790--;
+                        child->caster->shadow_count--;
                     }
 
-                    child->unk830 = 0;
+                    child->caster = 0;
                 }
 
                 children[i]->destroy();
@@ -1426,7 +1427,7 @@ void LibClass173380::build_packet(const void* matrix, void* context)
         {
             if (children[i - 1] == 0)
             {
-                LibClass173270* child = new (0) LibClass173270;
+                LibShadowLightModel* child = new (0) LibShadowLightModel;
 
                 if (child)
                 {
@@ -1444,15 +1445,15 @@ void LibClass173380::build_packet(const void* matrix, void* context)
 
             if (children[i - 1])
             {
-                static_cast<LibClass173270*>(children[i - 1])->lifetime = D_001B61B8;
-                static_cast<LibClass173270*>(children[i - 1])->set_light_index(order[i]);
+                static_cast<LibShadowLightModel*>(children[i - 1])->lifetime = D_001B61B8;
+                static_cast<LibShadowLightModel*>(children[i - 1])->set_light_index(order[i]);
             }
         }
     }
 
-    unk83b = order[0];
+    strongest_light = order[0];
 
-    if (unk838)
+    if (is_lod_child)
     {
         return;
     }
@@ -1461,8 +1462,8 @@ void LibClass173380::build_packet(const void* matrix, void* context)
 
     for (LibListSentinel* node = objects.sentinel.next; !at_list_end(&objects.sentinel, node); node = node->next)
     {
-        LibClass173380* object = static_cast<LibClass173380*>(node);
-        object->unk63 = 0;
+        LibShadowModel* object = static_cast<LibShadowModel*>(node);
+        object->packet_built = 0;
         object->build_packet(matrix, context);
     }
 
@@ -1473,30 +1474,30 @@ void LibClass173380::build_packet(const void* matrix, void* context)
             continue;
         }
 
-        s32 index = static_cast<LibClass173270*>(children[i])->light_index;
-        children[i]->unk63 = 0;
+        s32 index = static_cast<LibShadowLightModel*>(children[i])->light_index;
+        children[i]->packet_built = 0;
 
         if (index >= 0)
         {
             for (LibListSentinel* node = objects.sentinel.next; !at_list_end(&objects.sentinel, node); node = node->next)
             {
-                LibClass173380* object = static_cast<LibClass173380*>(node);
+                LibShadowModel* object = static_cast<LibShadowModel*>(node);
 
                 if (object->children[i])
                 {
-                    object->children[i]->unk63 = 0;
+                    object->children[i]->packet_built = 0;
 
-                    if (static_cast<LibClass173380*>(object->children[i])->unk830->shadow_lights.count)
+                    if (static_cast<LibShadowModel*>(object->children[i])->caster->shadow_lights.count)
                     {
-                        s32 object_index = static_cast<LibClass173270*>(object->children[i])->light_index;
+                        s32 object_index = static_cast<LibShadowLightModel*>(object->children[i])->light_index;
 
                         if (object_index >= 0)
                         {
-                            object->children[i]->unk62 = 0;
+                            object->children[i]->packet_done = 0;
                             object->children[i]->update_transform_matrix();
-                            static_cast<LibClass173380*>(object->children[i])->func_0042C5C0(object_index, matrix, context, total);
+                            static_cast<LibShadowModel*>(object->children[i])->build_light_shadow(object_index, matrix, context, total);
 
-                            if (object->children[i]->unk63)
+                            if (object->children[i]->packet_built)
                             {
                                 drawn = true;
                             }
@@ -1505,11 +1506,11 @@ void LibClass173380::build_packet(const void* matrix, void* context)
                 }
             }
 
-            children[i]->unk62 = 0;
+            children[i]->packet_done = 0;
             children[i]->update_transform_matrix();
-            static_cast<LibClass173380*>(children[i])->func_0042C5C0(index, matrix, context, total);
+            static_cast<LibShadowModel*>(children[i])->build_light_shadow(index, matrix, context, total);
 
-            if (children[i]->unk63)
+            if (children[i]->packet_built)
             {
                 drawn = true;
             }
@@ -1518,11 +1519,11 @@ void LibClass173380::build_packet(const void* matrix, void* context)
         {
             for (LibListSentinel* node = objects.sentinel.next; !at_list_end(&objects.sentinel, node); node = node->next)
             {
-                LibClass173380* object = static_cast<LibClass173380*>(node);
+                LibShadowModel* object = static_cast<LibShadowModel*>(node);
 
                 if (object->children[i])
                 {
-                    object->children[i]->unk63 = 0;
+                    object->children[i]->packet_built = 0;
                 }
             }
         }
@@ -1530,46 +1531,46 @@ void LibClass173380::build_packet(const void* matrix, void* context)
 
     for (LibListSentinel* node = objects.sentinel.next; !at_list_end(&objects.sentinel, node); node = node->next)
     {
-        LibClass173380* object = static_cast<LibClass173380*>(node);
-        object->unk63 = 0;
-        object->unk62 = 0;
+        LibShadowModel* object = static_cast<LibShadowModel*>(node);
+        object->packet_built = 0;
+        object->packet_done = 0;
         object->update_transform_matrix();
-        object->func_0042C5C0(object->unk83b, matrix, context, total);
+        object->build_light_shadow(object->strongest_light, matrix, context, total);
 
-        if (!drawn && object->unk63)
+        if (!drawn && object->packet_built)
         {
             drawn = true;
         }
     }
 
-    func_0042C5C0(order[0], matrix, context, total);
+    build_light_shadow(order[0], matrix, context, total);
 
-    if (drawn && !unk63)
+    if (drawn && !packet_built)
     {
-        unk63 = 1;
-        unk83d = 1;
+        packet_built = 1;
+        shown_for_children = 1;
     }
 }
 
 /** @brief Construct the model with its default settings. */
-LibClass173380::LibClass173380()
+LibShadowModel::LibShadowModel()
 {
-    set_type_id(0x120);
-    unk83d = 0;
-    unk830 = 0;
-    unk844 = 10.0f;
-    unk820.x = 0.0f;
-    unk820.y = 1.0f;
-    unk820.z = 0.0f;
-    unk820.w = -3.0f;
-    unk835 = 4;
+    set_type_id(LIB_SHADOW_MODEL_TYPE);
+    shown_for_children = 0;
+    caster = 0;
+    ground_offset = 10.0f;
+    shadow_plane.x = 0.0f;
+    shadow_plane.y = 1.0f;
+    shadow_plane.z = 0.0f;
+    shadow_plane.w = -3.0f;
+    max_lights = 4;
     built_from_source = 0;
-    unk836 = 0;
-    unk837 = 1;
-    unk854 = 100.0f;
-    unk858 = 50.0f;
-    unk83b = 0;
-    unk848 = 2.0f;
+    fades_with_weight = 0;
+    fades_with_distance = 1;
+    strength = 100.0f;
+    distance_fade = 50.0f;
+    strongest_light = 0;
+    sphere_radius_scale = 2.0f;
     children[0] = 0;
     children[1] = 0;
     children[2] = 0;
@@ -1579,15 +1580,15 @@ LibClass173380::LibClass173380()
     unk868[1] = 0;
     unk870[0] = 0;
     unk870[1] = 0;
-    unk85c = 0;
-    unk838 = 0;
+    color = 0;
+    is_lod_child = 0;
     unk83a = 1;
-    unk840 = 1.0f;
-    unk67 = 0;
-    unk84c = 0.2f;
-    unk850 = 480.0f;
-    unk83c = 4;
-    unk83e = 0;
+    opacity = 1.0f;
+    in_fog = 0;
+    steep_light_limit = 0.2f;
+    plane_distance = 480.0f;
+    default_draw_bucket = 4;
+    writes_shadow_alpha = 0;
     unk839 = 0;
 }
 

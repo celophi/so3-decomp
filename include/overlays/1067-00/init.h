@@ -16,8 +16,8 @@ typedef struct FieldModuleObject
 
 extern FieldModuleObject g_field_module;
 
-/** @brief Run the empty module initialization callback. */
-void func_0032A880(void);
+/** @brief Do nothing; mwOverlayInit runs this first from the module's static-initializer table. */
+void initialize_statics(void);
 
 /** @brief Register the module object and install its dispatch table. */
 void register_module(void);

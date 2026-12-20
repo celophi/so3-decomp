@@ -22,6 +22,7 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/item_allocation.h"
 #include "overlays/1067-00/retained_field.h"
+#include "overlays/1067-00/menu_camera.h"
 
 typedef struct FieldVariableCommandScript
 {
@@ -33,7 +34,12 @@ typedef struct FieldVariableCommandScript
      */
     s32 add_marker_overlay();
 
-    s32 func_002771B0();
+    /**
+     * @brief Lock or unlock the script's messages as the first variable says; locked message windows ignore page
+     *        presses and text speed changes.
+     * @return Always 1.
+     */
+    s32 set_locked_messages();
 
     s32 set_fixed_frame_step();
 
@@ -48,8 +54,8 @@ typedef struct FieldVariableCommandScript
     u8 unk18[0x410];
     s32 first_variable;
     u8 unk42c[0x171];
-    u8 unk59d_0 : 1;
-    u8 unk59d_1 : 1;
+    u8 halted : 1;
+    u8 locked_messages : 1;
     u8 unk59d_2_7 : 6;
 } FieldVariableCommandScript;
 
@@ -160,7 +166,7 @@ static inline u16 sealed_record_halfword(LibSealedRecord* record)
  * @brief Copy the low ten bits of the settings' sealed halfword into the first ten script variables.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::load_sealed_variables()
+s32 FieldScript::load_sealed_variables()
 {
     u16 bits = sealed_record_halfword(&reinterpret_cast<LibSystemSettings*>(
         resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS))->sealed_record);
@@ -185,7 +191,7 @@ s32 FieldScriptCommandState::load_sealed_variables()
  *        passes its checksum.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::store_sealed_variables()
+s32 FieldScript::store_sealed_variables()
 {
     u16 bits = 0;
 
@@ -211,13 +217,13 @@ s32 FieldScriptCommandState::store_sealed_variables()
 }
 
 /**
- * @brief Set the first flag of the field's menu camera.
+ * @brief Make the field menu switch the map mode to 1 while it is open, restoring it when the menu closes.
  * @param object Script state; unused.
  * @return Always 1.
  */
-s32 func_00276DF0(void* object)
+s32 override_menu_map_mode(void* object)
 {
-    g_field_context_ref->context->menu_camera->unk52_0 = 1;
+    g_field_context_ref->context->menu_camera->override_map_mode = 1;
     return 1;
 }
 
@@ -254,7 +260,7 @@ static inline ItemCreationAllocationRecord* inventory_allocation(ResidentObject1
  * @brief Report whether a party member without a stat limit has an equipped item with factor 0xA1 or 0xA2.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::has_factor_item_equipped()
+s32 FieldScript::has_factor_item_equipped()
 {
     result = 0;
     void* table = resident_get_entry_table(resident_get_system());
@@ -288,13 +294,13 @@ s32 FieldScriptCommandState::has_factor_item_equipped()
 
             for (s32 factor = 0; factor < 8; factor++)
             {
-                if (func_0040D930(item, factor) == 0xA2)
+                if (lib_allocation_factor(item, factor) == 0xA2)
                 {
                     result = 2;
                     return 1;
                 }
 
-                if (func_0040D930(item, factor) == 0xA1)
+                if (lib_allocation_factor(item, factor) == 0xA1)
                 {
                     result = 1;
                 }
@@ -328,13 +334,13 @@ s32 open_save_prompt(void* object)
 }
 
 /**
- * @brief Set the script's message flag that show_message turns into message window flag 0x8000 from the first
- *        variable.
+ * @brief Lock or unlock the script's messages as the first variable says; locked message windows ignore page
+ *        presses and text speed changes.
  * @return Always 1.
  */
-s32 FieldVariableCommandScript::func_002771B0()
+s32 FieldVariableCommandScript::set_locked_messages()
 {
-    unk59d_1 = first_variable != 0;
+    locked_messages = first_variable != 0;
     return 1;
 }
 
@@ -343,9 +349,9 @@ s32 FieldVariableCommandScript::func_002771B0()
  * @param object Script state; unused.
  * @return Always 1.
  */
-s32 func_002771E0(void* object)
+s32 set_preset_flag_runs(void* object)
 {
-    FieldNameSection* section = (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
     s32 i = D_307294.first;
     s32 end = i + D_307294.count;
@@ -372,7 +378,12 @@ s32 func_002771E0(void* object)
     return 1;
 }
 
-s32 func_00277320(void* object)
+/**
+ * @brief Field script subcommand 4, which does nothing in this build.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 unused_subcommand_4(void* object)
 {
     return 1;
 }
@@ -399,10 +410,10 @@ static inline void set_checked_difficulty(LibSystemSettings* settings, u8 diffic
  * @brief Change the difficulty for a script, keeping the original in script variable 18 until it's restored.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::change_difficulty()
+s32 FieldScript::change_difficulty()
 {
     s32 value = variables[0];
-    FieldNameSection* section = (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
     LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(
         resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
 
@@ -436,7 +447,7 @@ s32 FieldScriptCommandState::change_difficulty()
  *        character state.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::assign_party_slots()
+s32 FieldScript::assign_party_slots()
 {
     u32* slots = variables;
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
@@ -453,7 +464,7 @@ s32 FieldScriptCommandState::assign_party_slots()
         }
     }
 
-    reinterpret_cast<FieldScript*>(this)->refresh_field_character_state();
+    refresh_field_character_state();
     return 1;
 }
 
@@ -462,7 +473,7 @@ s32 FieldScriptCommandState::assign_party_slots()
  * @param object Script state; unused.
  * @return Always 1.
  */
-s32 func_002775C0(void* object)
+s32 exit_program(void* object)
 {
     g_update_list->append_node(new (0) FieldProgramExit, -1);
     return 1;
@@ -478,12 +489,22 @@ s32 FieldVariableCommandScript::set_fixed_frame_step()
     return 1;
 }
 
-s32 func_00277630(void* object)
+/**
+ * @brief Field script subcommand 12, which does nothing in this build.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 unused_subcommand_12(void* object)
 {
     return 1;
 }
 
-s32 func_00277640(void* object)
+/**
+ * @brief Field script subcommand 11, which does nothing in this build.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 unused_subcommand_11(void* object)
 {
     return 1;
 }
@@ -569,7 +590,7 @@ static inline FieldVec4A& effect_matrix_row(FieldFountainEffect* effect, s32 row
  * @brief Add a FieldFountainEffect effect placed, rotated and set up from the script's float arguments.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::add_rotated_effect()
+s32 FieldScript::add_rotated_effect()
 {
     FieldFountainEffect* effect = new FieldFountainEffect;
 
@@ -612,7 +633,7 @@ s32 FieldScriptCommandState::add_rotated_effect()
     vu0_wait_microprogram();
     vu0_store_rows_vf8_vf10(&effect->rotation_row0);
     effect->settings = settings;
-    static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->append_node(effect, -1);
+    g_field_context_ref->context->effects->append_node(effect, -1);
     return 1;
 }
 
@@ -676,7 +697,7 @@ s32 FieldStreamVariables::add_stream()
     position.y = this->position[1];
     position.z = this->position[2];
     panel->setup_placement(x, y, count, z, &position, angle, color);
-    static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->append_node(panel, -1);
+    g_field_context_ref->context->effects->append_node(panel, -1);
     return 1;
 }
 
@@ -698,7 +719,12 @@ s32 add_footstep_dust(void* object)
     return 1;
 }
 
-s32 func_00277CA0(void* object)
+/**
+ * @brief Field script subcommand 3, which does nothing in this build.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 unused_subcommand_3(void* object)
 {
     return 1;
 }
@@ -758,10 +784,10 @@ static inline void start_list_effect(FieldPrecipitationEffect* effect, s32 count
  * @brief Restart the field's key-0 grid effect from the script's float arguments.
  * @return Zero, with the wait at 0x14 set to 1, when the effect has no grid, otherwise 1.
  */
-s32 FieldScriptCommandState::restart_grid_effect()
+s32 FieldScript::restart_grid_effect()
 {
     FieldPrecipitationEffect* effect =
-        static_cast<FieldPrecipitationEffect*>(static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->find_object(0, 0));
+        static_cast<FieldPrecipitationEffect*>(g_field_context_ref->context->effects->find_object(0, 0));
 
     if (effect)
     {
@@ -798,7 +824,7 @@ s32 FieldScriptCommandState::restart_grid_effect()
  * @brief Add four grid effects per count in the script's first argument, each starting 30 frames after the last.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::add_grid_effects()
+s32 FieldScript::add_grid_effects()
 {
     FieldScriptStackWord* args = reinterpret_cast<FieldScriptStackWord*>(variables);
     s32 total = static_cast<s32>(args[0].number) * 4;
@@ -827,7 +853,7 @@ s32 FieldScriptCommandState::add_grid_effects()
         start_list_effect(effect, 1, args[1].number, args[2].number, args[9].number, args[3].number, args[10].number,
                           (variables[4] & 2) != 0, target);
         effect->start_delay = 30.0f * i;
-        static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->append_node(effect, -1);
+        g_field_context_ref->context->effects->append_node(effect, -1);
     }
 
     return 1;
@@ -838,7 +864,7 @@ s32 FieldScriptCommandState::add_grid_effects()
  * @param count Argument count (unused).
  * @return The command's result, or 1 for a command number past the table.
  */
-s32 FieldDisplayScript::func_slot0A0(u32 count)
+s32 FieldDisplayScript::run_subcommand(u32 count)
 {
     u32 command = *current;
 

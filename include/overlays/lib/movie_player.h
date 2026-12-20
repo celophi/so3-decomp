@@ -144,7 +144,7 @@ struct LibMovieState
     void func_004191A0();
 
     /** @brief Set the playback state up for a frame size. */
-    void func_00419330(s32 width, s32 height);
+    void allocate_frames(s32 width, s32 height);
 
     u8 unk80E0[0x20];
 };
@@ -349,12 +349,12 @@ public:
      * @brief Replace the decoder's state, deleting the old one.
      * @param state New state.
      */
-    void func_00416450(LibMovieState* state);
+    void replace_state(LibMovieState* state);
 
     /**
      * @brief Delete the decoder's state.
      */
-    void func_004164B0();
+    void delete_state();
 
     /**
      * @brief Read how many pictures the decoder has produced since it was reset.

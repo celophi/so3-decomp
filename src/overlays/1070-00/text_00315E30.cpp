@@ -34,7 +34,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003164
 /**
  * @brief Detach and release every occupied object slot.
  */
-void FieldObjectSlotOwner::field_clear_object_slots()
+void FieldObjectSlotOwner::clear_object_slots()
 {
     for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
     {
@@ -49,7 +49,7 @@ void FieldObjectSlotOwner::field_clear_object_slots()
 /**
  * @brief Register every occupied object slot with the Lib object list.
  */
-void FieldObjectSlotOwner::field_register_object_slots()
+void FieldObjectSlotOwner::register_object_slots()
 {
     for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
     {
@@ -66,7 +66,7 @@ void FieldObjectSlotOwner::field_register_object_slots()
  *
  * Keep the stored pointers and removal flags for later registration.
  */
-void FieldObjectSlotOwner::field_detach_object_slots()
+void FieldObjectSlotOwner::detach_object_slots()
 {
     for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
     {
@@ -96,7 +96,7 @@ void field_request_object_slot_removal(FieldMarkedObjectSlots* object, void* tar
  * @param object Object to store and register.
  * @return True if a vacant slot was found; false when all slots are occupied.
  */
-bool FieldObjectSlotOwner::field_add_object_slot(LibListObject* object)
+bool FieldObjectSlotOwner::add_object_slot(LibListObject* object)
 {
     for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
     {
@@ -397,7 +397,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031A7
  * @param side Sideways offset of the look-at point.
  * @param height Vertical offset of the look-at point, inverted before use.
  */
-void func_0031A8C0(FieldStatus14* object, float distance, float pitch, float yaw, float side, float height)
+void func_0031A8C0(FieldStatusModelWindow* object, float distance, float pitch, float yaw, float side, float height)
 {
     if (object->display)
     {

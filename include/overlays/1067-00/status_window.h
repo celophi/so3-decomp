@@ -10,7 +10,6 @@ class LibListObject;
 class LibScene;
 class LibTransform;
 
-typedef FieldStatusModelWindow FieldStatus14;
 
 /** FieldStatusModelWindow::status: the steps from requesting the model resources to releasing the model. */
 enum FieldModelWindowStatus
@@ -27,30 +26,6 @@ enum FieldModelWindowStatus
 };
 
 /**
- * @brief Orbit the preview camera around the window's model and aim it at an offset point.
- * @param object Model window containing the camera and its look-at transform.
- * @param distance Distance from the model centre along the view direction.
- * @param pitch Vertical view angle, inverted before use.
- * @param yaw Horizontal view angle.
- * @param side Sideways offset of the look-at point.
- * @param height Vertical offset of the look-at point, inverted before use.
- */
-void orbit_model_camera(FieldStatus14* object, float distance, float pitch, float yaw, float side, float height);
-
-/**
- * @brief Build the window's model scenes and animations from the loaded resources.
- * @param object Model window whose resources finished loading.
- * @return One on success, or zero when an object couldn't be created.
- */
-s32 build_model_scenes(FieldStatus14* object);
-
-/**
- * @brief Decode the next block of the window's loaded model resources.
- * @param object Model window whose resources are being decoded.
- */
-void decode_next_block(FieldStatus14* object);
-
-/**
  * Model preview window: loads a model and up to four animations from one or two resources, builds their scenes and
  * shows them through its own camera orbiting the model.
  */
@@ -61,6 +36,74 @@ public:
     FieldStatusModelWindow();
 
     virtual ~FieldStatusModelWindow();
+
+    /**
+     * @brief Decode the next block of the window's loaded model resources.
+     */
+    void decode_next_block();
+
+    /**
+     * @brief Build the window's model scenes and animations from the loaded resources.
+     * @return One on success, or zero when an object couldn't be created.
+     */
+    s32 build_scenes();
+
+    /**
+     * @brief Allocate an aligned buffer and request a model resource for an idle window.
+     * @param key Resident resource key.
+     * @return One when the request is accepted, or zero when busy, allocation fails or submission fails.
+     */
+    s32 request_resource(s32 key);
+
+    /**
+     * @brief Allocate aligned buffers and request two model resources for an idle window.
+     * @param first_key Resident resource key of the first resource.
+     * @param second_key Resident resource key of the second resource.
+     * @return One when both requests are accepted, or zero when busy, an allocation fails or a submission fails.
+     */
+    s32 request_resources(s32 first_key, s32 second_key);
+
+    /**
+     * @brief Cancel pending model requests or restore and release an attached preview camera.
+     */
+    void cancel_request();
+
+    /**
+     * @brief Return whether the model window is idle.
+     * @return Nonzero when no model is loading, shown or being released.
+     */
+    s32 is_idle() const;
+
+    /**
+     * @brief Orbit the preview camera around the window's model and aim it at an offset point.
+     * @param distance Distance from the model centre along the view direction.
+     * @param pitch Vertical view angle, inverted before use.
+     * @param yaw Horizontal view angle.
+     * @param side Sideways offset of the look-at point.
+     * @param height Vertical offset of the look-at point, inverted before use.
+     */
+    void orbit_camera(float distance, float pitch, float yaw, float side, float height);
+
+    /**
+     * @brief Replace the model preview camera with a copy of the source camera.
+     * @param source Camera supplying the view and projection state.
+     */
+    void replace_camera(void* source);
+
+    /**
+     * @brief Attach the window's preview camera to the resident display manager.
+     */
+    void attach_display();
+
+    /**
+     * @brief Start orbiting the preview camera around the window's model.
+     * @param speed Orbit speed in radians per second.
+     * @param distance Camera distance from the model.
+     * @param pitch Vertical view angle.
+     * @param side Sideways offset of the look-at point.
+     * @param height Vertical offset of the look-at point.
+     */
+    void start_orbit(float speed, float distance, float pitch, float side, float height);
 
     /** @brief Release the window resources. */
     virtual void release();

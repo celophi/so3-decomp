@@ -3,7 +3,7 @@
 
 #include "overlays/lib/moving_widget.h"
 
-inline ItemCreationClass175030::~ItemCreationClass175030()
+inline LibMovingWidget::~LibMovingWidget()
 {
 }
 

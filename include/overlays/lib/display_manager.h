@@ -55,7 +55,7 @@ public:
     /**
      * @brief Step the manager's current camera with Lib's two camera work buffers when the step is enabled.
      */
-    void func_004C8390();
+    void apply_screen_step();
 
     LibCameraContext* effect_display;
     LibListObject* current_display;
@@ -66,11 +66,11 @@ public:
 };
 
 /** Update list that is also a list object (vtables D_00178F30 and D_00178F68 in main data); only its destructor is known. */
-class LibClass178F30 : public LibUpdateList, public LibListObject
+class LibUpdateListObject : public LibUpdateList, public LibListObject
 {
 public:
     /** @brief Start with nothing displayed and object kind bit 2 set. */
-    inline LibClass178F30();
+    inline LibUpdateListObject();
 
     /**
      * @brief Return the list kind.
@@ -81,7 +81,7 @@ public:
     /** @brief Update the display list. */
     virtual void update();
 
-    virtual ~LibClass178F30();
+    virtual ~LibUpdateListObject();
 
     LibCameraContext* effect_display;
     LibListObject* current_display;

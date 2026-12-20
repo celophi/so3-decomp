@@ -22,6 +22,15 @@ public:
     }
 
     /**
+     * @brief Get the list's sentinel as the links the listed objects chain from.
+     * @return List head; iteration ends when it comes back to it.
+     */
+    FieldListLinks* list_head()
+    {
+        return reinterpret_cast<FieldListLinks*>(&sentinel);
+    }
+
+    /**
      * @brief Report this object's default list kind.
      * @return The class's default list kind.
      */
@@ -43,7 +52,7 @@ public:
      * @param list Loader list.
      * @param load_kind Load kind's low byte, or -1 to include every loader.
      */
-    void field_request_loader_removal(s16 load_kind);
+    void request_loader_removal(s16 load_kind);
 
     /**
      * @brief Prepend a node using its default list kind.

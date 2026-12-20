@@ -690,7 +690,7 @@ public:
     /**
      * @brief Copy both pads' held, pressed and repeated buttons into the runtime, or clear them while time is stopped.
      */
-    void func_00464E40();
+    void read_pads();
 
     /**
      * @brief Turn a button glyph code into the glyph of the pad button the player has mapped to it.
@@ -705,15 +705,6 @@ public:
      * @return Chunk, or null when the list is shorter.
      */
     LibResourceChunkHeader* func_004650B0(s32 index);
-
-    /**
-     * @brief Count the 0x401E control codes in a keyed text and copy their four-byte arguments.
-     * @param slot Resource slot index.
-     * @param key Key of the text in the slot's index.
-     * @param arguments Receives four bytes per code, or null.
-     * @return Number of 0x401E codes.
-     */
-    s32 func_00465100(s32 slot, s32 key, u8* arguments);
 
     /**
      * @brief Look a key up in a resource slot's sorted index by halving steps.
@@ -770,9 +761,9 @@ public:
     float rate;
     struct Input
     {
-        u16 unk00;
-        u16 unk02;
-        u16 unk04;
+        u16 held;
+        u16 pressed;
+        u16 repeated;
     } inputs[2];
     u16 unk5fc;
     u8 unk5fe;
@@ -781,5 +772,15 @@ public:
     u8 release_queued;
     u8 unk602[2];
 };
+
+/**
+ * @brief Count a keyed text's sound cues (its 0x401E control codes) and copy their four-byte arguments.
+ * @param runtime Field runtime holding the text's resource slot.
+ * @param slot Resource slot index.
+ * @param key Key of the text in the slot's index.
+ * @param arguments Receives four bytes per cue, or null.
+ * @return Number of sound cues.
+ */
+s32 lib_count_sound_cues(FieldRuntime* runtime, u32 slot, s32 key, u8* arguments);
 
 #endif

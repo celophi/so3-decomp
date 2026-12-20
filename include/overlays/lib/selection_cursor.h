@@ -27,7 +27,7 @@ public:
      * @param second Second value.
      * @param third Third value.
      */
-    virtual void func_0044B100(bool first, bool second, bool third);
+    virtual void update_and_draw(bool first, bool second, bool third);
 
     /**
      * @brief Finish the cursor's drawing packet.

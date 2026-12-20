@@ -4,12 +4,9 @@
 #include "types.h"
 #include "overlays/1067-00/field_object.h"
 
-struct FieldFlagTarget;
 struct FieldReflectionPart;
-struct FieldPlaneOwner60;
 struct FieldVec4A;
 struct FieldVec4B;
-class LibClass1788B0;
 
 /**
  * Mirror image of a field object in the map's reflective floors and walls, with vtable D_1511F0 in main data. It
@@ -82,20 +79,6 @@ public:
     u8 updated : 1;
     u8 unkad_1_7 : 7;
     u8 unkae[2];
-};
-
-/** View of a FieldPlaneShapeNode's mirror plane: normal in x, y and z, distance in w. */
-struct FieldPlaneOwner60
-{
-    /**
-     * @brief Mirror a point in the owner's plane.
-     * @param point Point to mirror.
-     * @return The mirrored point, with w = 1.
-     */
-    FieldVec4B mirror_point(const FieldVec4A& point) const;
-
-    u8 unk00[0x60];
-    FieldVec4A plane;
 };
 
 #endif

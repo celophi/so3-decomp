@@ -130,7 +130,7 @@ FieldSavePrompt::~FieldSavePrompt()
 void FieldSavePrompt::update()
 {
     ResidentContext* context = g_field_context_ref->context;
-    FieldScript* script = reinterpret_cast<FieldScript*>(context->script);
+    FieldScript* script = context->script;
     FieldScriptRecord* record;
 
     switch (step)
@@ -168,7 +168,7 @@ void FieldSavePrompt::update()
         break;
 
     case SAVE_PROMPT_ASK:
-        record = reinterpret_cast<FieldScriptCommandState*>(script)->find_resource_record(0);
+        record = script->find_resource_record(0);
 
         if (record != 0)
         {
@@ -220,7 +220,7 @@ void FieldSavePrompt::update()
         break;
 
     case SAVE_PROMPT_ASK_RETRY:
-        record = reinterpret_cast<FieldScriptCommandState*>(script)->find_resource_record(1);
+        record = script->find_resource_record(1);
 
         if (record != 0)
         {
@@ -271,7 +271,7 @@ FieldSavePrompt::FieldSavePrompt()
 {
     step = 0;
     card_task = 0;
-    reinterpret_cast<FieldScriptContext*>(g_field_context_ref->context->script)->variables[0] = 0;
+    g_field_context_ref->context->script->variables[0] = 0;
 }
 
 /** @brief Destroy the object. */
@@ -296,13 +296,13 @@ void FieldCreditsScene::update()
     case 0:
     {
         g_program_running = false;
-        FieldDiscNotice* owner = static_cast<FieldDiscNotice*>(g_field_context_ref->context->disc_notice);
+        FieldDiscNotice* owner = g_field_context_ref->context->disc_notice;
         owner->suppressed = 1;
         owner->hidden = 1;
 
         if (g_field_context_ref->context->loader->map_window != 0)
         {
-            field_map_release_texts(reinterpret_cast<FieldMapWindowTexts*>(g_field_context_ref->context->loader->map_window));
+            g_field_context_ref->context->loader->map_window->release_texts();
         }
 
         step++;
@@ -341,12 +341,12 @@ void FieldCreditsScene::update()
     case 0x11:
         rebuild_field_display(g_field_context_ref->context, 0, 0x7F000000);
         create_screen_text_drawer(g_field_context_ref->context->loader);
-        static_cast<FieldDiscNotice*>(g_field_context_ref->context->disc_notice)->suppressed = false;
+        g_field_context_ref->context->disc_notice->suppressed = false;
         step++;
         break;
     case 0x12:
         g_program_running = 1;
-        reinterpret_cast<FieldScriptContext*>(g_field_context_ref->context->script)->variables[0] = 1;
+        g_field_context_ref->context->script->variables[0] = 1;
         g_field_context_ref->context->state_flags.credits_active = false;
         lib_object_detach_owner(this);
         release();
@@ -361,7 +361,7 @@ void FieldCreditsScene::update()
 /** @brief Clear the credits object and the step, clear script variable 0 and mark the credits active. */
 FieldCreditsScene::FieldCreditsScene()
 {
-    reinterpret_cast<FieldScriptContext*>(g_field_context_ref->context->script)->variables[0] = 0;
+    g_field_context_ref->context->script->variables[0] = 0;
     g_field_context_ref->context->state_flags.credits_active = 1;
     credits = 0;
     step = 0;
@@ -534,7 +534,7 @@ void FieldCredits::scroll()
             }
             else
             {
-                lines[i]->set_position(lines[i]->unk18.unk00, line_y[i]);
+                lines[i]->set_position(lines[i]->rect.x, line_y[i]);
             }
         }
     }
@@ -714,7 +714,7 @@ void add_line_row(FieldCredits* object, s32 count, const s32* keys)
             float base = object->widescreen ? 480.0f : 404.0f;
             object->lines[i]->set_position(x - 0.5f * bounds->width, 18.0f + (base - 0.5f * bounds->height));
             lib_container_attach_widget(object->music_line_container, object->lines[i]);
-            object->line_y[i] = object->lines[i]->unk18.unk04;
+            object->line_y[i] = object->lines[i]->rect.y;
         }
 
         s32 i = object->claim_line();
@@ -726,7 +726,7 @@ void add_line_row(FieldCredits* object, s32 count, const s32* keys)
         float base = object->widescreen ? 480.0f : 404.0f;
         object->lines[i]->set_position(x - 0.5f * bounds->width, 18.0f + (raise + base - 0.5f * bounds->height));
         lib_container_attach_widget(object->line_container, object->lines[i]);
-        object->line_y[i] = object->lines[i]->unk18.unk04;
+        object->line_y[i] = object->lines[i]->rect.y;
         x += spacing;
     }
 }
@@ -753,7 +753,7 @@ void FieldCredits::add_title(s32 key, s32 tinted)
             float base = widescreen ? 480.0f : 404.0f;
             lines[i]->set_position(center_x - 12.0f - bounds->width, 20.0f + (base - 0.5f * bounds->height));
             lib_container_attach_widget(music_line_container, lines[i]);
-            line_y[i] = lines[i]->unk18.unk04;
+            line_y[i] = lines[i]->rect.y;
         }
 
         {
@@ -767,7 +767,7 @@ void FieldCredits::add_title(s32 key, s32 tinted)
             lines[i]->set_position(center_x - 12.0f - bounds->width,
                                            60.0f + (base - 0.5f * bounds->height) - 12.0f * (1.0f / zoom));
             lib_container_attach_widget(music_line_container, lines[i]);
-            line_y[i] = lines[i]->unk18.unk04;
+            line_y[i] = lines[i]->rect.y;
         }
 
         s32 i = claim_line();
@@ -782,7 +782,7 @@ void FieldCredits::add_title(s32 key, s32 tinted)
         float next = x + bounds->width + 8.0f * zoom;
         lines[i]->set_position(x, y);
         lib_container_attach_widget(music_line_container, lines[i]);
-        line_y[i] = lines[i]->unk18.unk04;
+        line_y[i] = lines[i]->rect.y;
 
         if (tinted)
         {
@@ -795,7 +795,7 @@ void FieldCredits::add_title(s32 key, s32 tinted)
             float base = widescreen ? 480.0f : 404.0f;
             lines[i]->set_position(next, 40.0f + (base - 0.5f * bounds->height) - 6.0f * (1.0f / zoom));
             lib_container_attach_widget(music_line_container, lines[i]);
-            line_y[i] = lines[i]->unk18.unk04;
+            line_y[i] = lines[i]->rect.y;
         }
     }
 
@@ -810,7 +810,7 @@ void FieldCredits::add_title(s32 key, s32 tinted)
         lines[i]->set_position(raise + (center_x - 12.0f - bounds->width),
                                        20.0f + (raise + base - 0.5f * bounds->height));
         lib_container_attach_widget(line_container, lines[i]);
-        line_y[i] = lines[i]->unk18.unk04;
+        line_y[i] = lines[i]->rect.y;
     }
 
     {
@@ -824,7 +824,7 @@ void FieldCredits::add_title(s32 key, s32 tinted)
         lines[i]->set_position(raise + (center_x - 12.0f - bounds->width),
                                        60.0f + (raise + base - 0.5f * bounds->height) - 12.0f * (1.0f / zoom));
         lib_container_attach_widget(line_container, lines[i]);
-        line_y[i] = lines[i]->unk18.unk04;
+        line_y[i] = lines[i]->rect.y;
     }
 
     s32 i = claim_line();
@@ -839,7 +839,7 @@ void FieldCredits::add_title(s32 key, s32 tinted)
     float next = x + bounds->width + 8.0f * zoom;
     lines[i]->set_position(x, y);
     lib_container_attach_widget(line_container, lines[i]);
-    line_y[i] = lines[i]->unk18.unk04;
+    line_y[i] = lines[i]->rect.y;
 
     if (tinted)
     {
@@ -852,7 +852,7 @@ void FieldCredits::add_title(s32 key, s32 tinted)
         float base = widescreen ? 480.0f : 404.0f;
         lines[i]->set_position(next, 40.0f + (raise + base - 0.5f * bounds->height) - 6.0f * (1.0f / zoom));
         lib_container_attach_widget(line_container, lines[i]);
-        line_y[i] = lines[i]->unk18.unk04;
+        line_y[i] = lines[i]->rect.y;
     }
 }
 
@@ -880,7 +880,7 @@ void FieldCredits::add_heading(s32 key, s32 small, s32 tinted)
             float base = widescreen ? 480.0f : 404.0f;
             lines[i]->set_position(center_x - 12.0f - bounds->width, 20.0f + (base - 0.5f * bounds->height));
             lib_container_attach_widget(music_line_container, lines[i]);
-            line_y[i] = lines[i]->unk18.unk04;
+            line_y[i] = lines[i]->rect.y;
         }
 
         s32 i = claim_line();
@@ -895,7 +895,7 @@ void FieldCredits::add_heading(s32 key, s32 small, s32 tinted)
         float next = 8.0f * zoom + (x + bounds->width);
         lines[i]->set_position(x, y);
         lib_container_attach_widget(music_line_container, lines[i]);
-        line_y[i] = lines[i]->unk18.unk04;
+        line_y[i] = lines[i]->rect.y;
 
         if (tinted)
         {
@@ -908,7 +908,7 @@ void FieldCredits::add_heading(s32 key, s32 small, s32 tinted)
             float base = widescreen ? 480.0f : 404.0f;
             lines[i]->set_position(next, 20.0f + (base - 0.5f * bounds->height));
             lib_container_attach_widget(music_line_container, lines[i]);
-            line_y[i] = lines[i]->unk18.unk04;
+            line_y[i] = lines[i]->rect.y;
         }
     }
 
@@ -924,7 +924,7 @@ void FieldCredits::add_heading(s32 key, s32 small, s32 tinted)
         lines[i]->set_position(raise + (center_x - 12.0f - bounds->width),
                                        20.0f + (raise + base - 0.5f * bounds->height));
         lib_container_attach_widget(line_container, lines[i]);
-        line_y[i] = lines[i]->unk18.unk04;
+        line_y[i] = lines[i]->rect.y;
     }
 
     s32 i = claim_line();
@@ -939,7 +939,7 @@ void FieldCredits::add_heading(s32 key, s32 small, s32 tinted)
     float next = 8.0f * zoom + (x + bounds->width);
     lines[i]->set_position(x, y);
     lib_container_attach_widget(line_container, lines[i]);
-    line_y[i] = lines[i]->unk18.unk04;
+    line_y[i] = lines[i]->rect.y;
 
     if (tinted)
     {
@@ -952,7 +952,7 @@ void FieldCredits::add_heading(s32 key, s32 small, s32 tinted)
         float base = widescreen ? 480.0f : 404.0f;
         lines[i]->set_position(next, 20.0f + (raise + base - 0.5f * bounds->height));
         lib_container_attach_widget(line_container, lines[i]);
-        line_y[i] = lines[i]->unk18.unk04;
+        line_y[i] = lines[i]->rect.y;
     }
 }
 
@@ -978,7 +978,7 @@ void FieldCredits::add_raised_line(s32 key, u8 small)
         float base = widescreen ? 480.0f : 404.0f;
         lines[i]->set_position(center_x - 0.5f * bounds->width, 20.0f + (base - 0.5f * bounds->height));
         lib_container_attach_widget(music_line_container, lines[i]);
-        line_y[i] = lines[i]->unk18.unk04;
+        line_y[i] = lines[i]->rect.y;
     }
 
     s32 i = claim_line();
@@ -990,7 +990,7 @@ void FieldCredits::add_raised_line(s32 key, u8 small)
     float base = widescreen ? 480.0f : 404.0f;
     lines[i]->set_position(raise + (center_x - 0.5f * bounds->width), raise + (20.0f + (base - 0.5f * bounds->height)));
     lib_container_attach_widget(line_container, lines[i]);
-    line_y[i] = lines[i]->unk18.unk04;
+    line_y[i] = lines[i]->rect.y;
 }
 
 /**
@@ -1073,8 +1073,8 @@ void FieldCredits::add_name(s32 key, s32 column, s32 count, float delay, s32 sty
             fades[i].duration = 0.5f;
             fades[i].drift = 0.15625f;
             LibTextWidget* line = lines[i];
-            fades[i].x = line->unk18.unk00;
-            fades[i].y = line->unk18.unk04;
+            fades[i].x = line->rect.x;
+            fades[i].y = line->rect.y;
         }
 
         s32 i = claim_line();
@@ -1103,8 +1103,8 @@ void FieldCredits::add_name(s32 key, s32 column, s32 count, float delay, s32 sty
         fades[i].duration = 0.5f;
         fades[i].drift = 0.15625f;
         LibTextWidget* line = lines[i];
-        fades[i].x = line->unk18.unk00;
-        fades[i].y = line->unk18.unk04;
+        fades[i].x = line->rect.x;
+        fades[i].y = line->rect.y;
     }
 
     float music_scale = music_version == 1 ? 0.8f : 1.0f;
@@ -1158,8 +1158,8 @@ void FieldCredits::add_name(s32 key, s32 column, s32 count, float delay, s32 sty
         fades[i].duration = 0.5f;
         fades[i].drift = 0.15625f;
         LibTextWidget* line = lines[i];
-        fades[i].x = line->unk18.unk00;
-        fades[i].y = line->unk18.unk04;
+        fades[i].x = line->rect.x;
+        fades[i].y = line->rect.y;
     }
 
     s32 i = claim_line();
@@ -1188,8 +1188,8 @@ void FieldCredits::add_name(s32 key, s32 column, s32 count, float delay, s32 sty
     fades[i].duration = 0.5f;
     fades[i].drift = 0.15625f;
     LibTextWidget* line = lines[i];
-    fades[i].x = line->unk18.unk00;
-    fades[i].y = line->unk18.unk04;
+    fades[i].x = line->rect.x;
+    fades[i].y = line->rect.y;
 }
 
 /**
@@ -1592,8 +1592,8 @@ void FieldCredits::update()
                     area_back_container = new (0) LibContainer(7, 0.0f, 0.0f, 0.0f);
                     lib_queue_display_object(g_field_runtime, area_container);
                     lib_queue_display_object(g_field_runtime, area_back_container);
-                    area_clip_widget = new (0) ItemCreationClass1746A0(0.0f, 45.0f, 640.0f, 358.0f);
-                    clip_restore_widget = new (0) ItemCreationClass1746A0(1);
+                    area_clip_widget = new (0) LibScissorWidget(0.0f, 45.0f, 640.0f, 358.0f);
+                    clip_restore_widget = new (0) LibScissorWidget(1);
                     lib_container_attach_widget(area_container, area_clip_widget);
                     lib_container_attach_widget(area_back_container, clip_restore_widget);
                 }
@@ -1888,7 +1888,7 @@ void FieldPanelTransform::build_packet(const void* matrix, void* context)
         return;
     }
 
-    if (!(panel->unk3d && panel->visible))
+    if (!(panel->enabled && panel->visible))
     {
         return;
     }
@@ -1901,7 +1901,7 @@ void FieldPanelTransform::build_packet(const void* matrix, void* context)
         return;
     }
 
-    if (!(container->unkab && container->unkad))
+    if (!(container->visible && container->draws_enabled))
     {
         return;
     }
@@ -1918,10 +1918,10 @@ void FieldPanelTransform::build_packet(const void* matrix, void* context)
         direct = vif + 1;
         LibPanelDrawArgs args;
         args.position = &container->translation;
-        args.rect = panel->transition_state == 0 ? &panel->unk18 : &panel->unk50;
-        args.address = container->unka4 + panel->unk34;
+        args.rect = panel->transition_state == 0 ? &panel->rect : &panel->transition_rect;
+        args.depth = container->depth + panel->depth_offset;
         args.colors = panel->colors;
-        args.alpha = container->unkE0 * panel->draw_alpha / 128.0f;
+        args.alpha = container->alpha * panel->draw_alpha / 128.0f;
         args.unk84 = panel->unk84;
         args.unk8b = panel->unk8b;
         args.unk8a = panel->unk8a;
@@ -1929,7 +1929,7 @@ void FieldPanelTransform::build_packet(const void* matrix, void* context)
         resident_packet_align_cursor(packet, end);
         quadwords = resident_packet_end_unmask_path3(packet);
         *direct = VIF_DIRECTHL(quadwords - 2);
-        unk63 = 1;
+        packet_built = 1;
     }
 }
 
@@ -1979,7 +1979,7 @@ FieldPanelTransform::~FieldPanelTransform()
 /** @brief Set up the transform with draw flag 0x400 and type 0x6FF9, with no packet and no panel. */
 FieldPanelTransform::FieldPanelTransform()
 {
-    unk65 = 0;
+    build_pass = 0;
     set_draw_flags(LIB_DRAW_FLAG_0400);
     set_type_id(0x6FF9);
     packet = 0;

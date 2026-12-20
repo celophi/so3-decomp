@@ -9,18 +9,11 @@
 class FieldShapeEntry;
 class FieldTextUnderline;
 class FieldSteppedGridSelector;
-struct FieldMenuManager;
+class FieldMenuManager;
 struct FieldCoordinateNode;
 struct FieldCoordinateSelection;
-struct FieldSelectionWidgetView;
-struct FieldUnderlineRectView;
-struct FieldGridUnderline;
-struct FieldGridSizeView;
 struct FieldGridSelector;
-struct FieldGridSelectorView;
-struct FieldGridLayoutView;
 struct FieldCoordinateNodes;
-struct FieldSelectionIndexView;
 class LibTransformOwner;
 
 static const float CURSOR_PARK_POSITION = -128.0f;
@@ -85,35 +78,10 @@ struct LibTransformOwner* bind_entry_transform(struct FieldShapeEntry* entry, co
 s32 select_coordinate_node(FieldCoordinateSelection* object, s32 index, s32 direct);
 
 /**
- * @brief Select an entry and jump the selection widget onto it.
- * @param object Selection widget.
- * @param index Entry to select.
- */
-void set_selection(FieldSelectionWidgetView* object, u16 index);
-
-/**
  * @brief Move the underline under its target text.
  * @param object Underline to move.
  */
-void update_text_underline(FieldTextUnderlineView* object);
-
-/**
- * @brief Clear the grid layout, start the cursor at a position and queue it for display.
- * @param object Grid to initialize.
- * @param x Cursor's horizontal position.
- * @param y Cursor's vertical position.
- */
-void init_grid_selector(FieldGridLayoutView* object, float x, float y);
-
-/**
- * @brief Place the underline at a position with a width, when it has a target.
- * @param object Underline to place.
- * @param x Horizontal position.
- * @param y Vertical position.
- * @param width Underline width; zero leaves it alone.
- * @return One when placed, otherwise zero.
- */
-s32 place_underline(FieldUnderlineRectView* object, float x, float y, float width);
+void update_text_underline(FieldTextUnderline* marker);
 
 /**
  * @brief Recompute the selected entry from the cursor index and the scroll.
@@ -141,68 +109,11 @@ void glide_to_grid_cell(FieldGridSelector* object);
 void select_grid_cell(FieldGridSelector* object, u8 index);
 
 /**
- * @brief Set the grid's cell spacing.
- * @param object Grid to update.
- * @param x Horizontal spacing.
- * @param y Vertical spacing.
- */
-void set_grid_spacing(FieldGridSizeView* object, float x, float y);
-
-/**
- * @brief Set the grid's origin.
- * @param object Grid to update.
- * @param x Horizontal origin.
- * @param y Vertical origin.
- */
-void set_grid_origin(FieldGridSelectorView* object, float x, float y);
-
-/**
- * @brief Jump the cursor to the current grid cell.
- * @param object Grid to update.
- * @return Always 1.
- */
-s32 snap_grid_to_cell(FieldGridSelectorView* object);
-
-/**
- * @brief Place the grid's origin at an offset from the cursor, select a cell when positive, and jump to it.
- * @param object Grid to update.
- * @param index Cell to select; zero or less keeps the current one.
- * @param offset_x Horizontal offset from the cursor.
- * @param offset_y Vertical offset from the cursor.
- * @return Always 1.
- */
-s32 position_grid(FieldGridSelectorView* object, s16 index, float offset_x, float offset_y);
-
-/**
  * @brief Show or hide the grid's cursor.
  * @param object Grid to update.
  * @param visible Nonzero to show it.
  */
 void set_grid_visible(FieldGridSelector* object, u32 visible);
-
-/**
- * @brief Set the grid's columns and rows and its last cell index.
- * @param object Grid to update.
- * @param width Column count.
- * @param height Row count.
- */
-void set_grid_dimensions(FieldGridSizeView* object, u8 width, u8 height);
-
-/**
- * @brief Set the grid's origin and jump the cursor there.
- * @param object Grid to update.
- * @param x Horizontal origin.
- * @param y Vertical origin.
- * @return Always 1.
- */
-s32 snap_grid_to(FieldGridSelectorView* object, float x, float y);
-
-/**
- * @brief Read the selection widget's selected entry.
- * @param object Selection widget.
- * @return Selected entry.
- */
-u16 get_selection(FieldSelectionIndexView* object);
 
 /**
  * @brief Start one of the menu's eight sounds.
@@ -220,33 +131,8 @@ struct FieldCoordinateNode
     FieldCoordinateNode* next;
 };
 
-/** Partial view of a FieldSelectionWidget for reading its selected entry. */
-struct FieldSelectionIndexView
-{
-    u8 unk00[0x75];
-    u8 unk75;
-    u8 unk76[0x1A];
-    u16 selected;
-};
-
-/** Partial view of a FieldGridSelector for setting its size and spacing. */
-struct FieldGridSizeView
-{
-    u8 unk00[0xAE];
-    u8 unkAE;
-    u8 unkAF[0x31];
-    float unkE0;
-    u8 unkE4[0xC];
-    u8 width;
-    u8 height;
-    u8 unkF2[0xA];
-    float x_spacing;
-    float y_spacing;
-    u8 unk104[8];
-    s16 last_index;
-};
 /** Field selection widget with primary vtable at 0x153130. */
-class FieldSelectionWidget : public ItemCreationClass175030
+class FieldSelectionWidget : public LibMovingWidget
 {
 public:
     /** @brief Initialize the Field selection widget. */
@@ -336,6 +222,34 @@ struct FieldGridSelector : public LibSelectionCursor
     s32 position_grid(s16 index, float offset_x, float offset_y);
 
     /**
+     * @brief Set the grid's origin.
+     * @param x Horizontal origin.
+     * @param y Vertical origin.
+     */
+    void set_grid_origin(float x, float y);
+
+    /**
+     * @brief Set the grid's origin and jump the cursor there.
+     * @param x Horizontal origin.
+     * @param y Vertical origin.
+     * @return Always 1.
+     */
+    s32 snap_grid_to(float x, float y);
+
+    /**
+     * @brief Jump the cursor to the current grid cell.
+     * @return Always 1.
+     */
+    s32 snap_grid_to_cell();
+
+    /**
+     * @brief Clear the grid layout, start the cursor at a position and queue it for display.
+     * @param x Cursor's horizontal position.
+     * @param y Cursor's vertical position.
+     */
+    void init_grid_selector(float x, float y);
+
+    /**
      * @brief Dispatch a direction to the grid selection handler.
      * @param direction FieldSelectionDirection to move in.
      * @return The FieldGridMoveResult of the move.
@@ -366,7 +280,8 @@ struct FieldGridSelector : public LibSelectionCursor
     float y_spacing;
     float offset_x;
     float offset_y;
-    u8 unk10c[4];
+    s16 last_index;
+    s16 unk10e;
     s16 row_count;
     s16 index;
     s16 selected;

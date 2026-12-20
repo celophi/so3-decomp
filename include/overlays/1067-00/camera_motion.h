@@ -5,20 +5,10 @@
 #include "overlays/1067-00/camera_commands.h"
 
 class FieldCameraMotion;
-struct FieldCameraHeightView;
-struct FieldMotion4;
 struct FieldVec4A;
 struct FieldVec4B;
 class LibCamera;
 class LibLookAtTransform;
-
-/**
- * @brief Ease the camera offset's height to a target over a duration.
- * @param object Camera motion.
- * @param target Height to reach, or FLT_MAX for the followed camera's height.
- * @param duration Time the change takes.
- */
-void set_height_target(FieldCameraHeightView* object, float target, float duration);
 
 /**
  * @brief Start the camera motion's screen offset, or with a zero x stop it and clear the offsets and velocities.
@@ -141,6 +131,13 @@ public:
     virtual bool is_busy() const;
 
     /**
+     * @brief Ease the camera offset's height to a target over a duration.
+     * @param target Height to reach, or FLT_MAX for the followed height.
+     * @param duration Time the change takes.
+     */
+    virtual void set_height_target(float target, float duration);
+
+    /**
      * @brief Restore the saved scale, view offsets, field of view and offset, clear the motion flags, turn back to the
      * saved yaw and place the camera at the field camera's position plus its rotated offset.
      */
@@ -148,6 +145,43 @@ public:
 
     /** @brief Save the scale, view offsets, field of view, offset and yaw for restore_saved_view. */
     void save_view();
+
+    /**
+     * @brief Create the motion's zoom curve unless it already has one.
+     * @return One when the motion has the curve, zero when it could not be allocated.
+     */
+    s32 create_zoom_curve();
+
+    /** @brief Delete the motion's zoom curve and clear its ready flag. */
+    void delete_zoom_curve();
+
+    /**
+     * @brief Ease the camera's range to a target, or set it at once.
+     * @param target Range to reach, or zero for the camera's distance to the field camera's centre.
+     * @param duration Time the change takes; zero sets the range at once.
+     */
+    void set_range_target(float target, float duration);
+
+    /**
+     * @brief Ease the camera's zoom to a target over a duration, or set it at once.
+     * @param target Zoom to reach.
+     * @param duration Time the change takes; zero sets the zoom at once.
+     */
+    void set_zoom_target(float target, float duration);
+
+    /**
+     * @brief Turn the camera's roll towards a target by the shorter way: at once with no duration, otherwise over it.
+     * @param target Angle to reach.
+     * @param duration Time the turn takes; zero applies it at once.
+     */
+    void set_roll_target(float target, float duration);
+
+    /**
+     * @brief Ease the camera's near fog from its current value to a target.
+     * @param target Near fog fraction to reach.
+     * @param duration Time the change takes; zero or less jumps there on the next update.
+     */
+    void set_fog_target(float target, float duration);
 
     /**
      * @brief Aim a camera controller over a duration.

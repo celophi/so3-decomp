@@ -5,7 +5,7 @@
 #include "overlays/lib/tracks.h"
 
 struct LibAnimation;
-class LibClass173180;
+class LibTrackRoot;
 
 /** Saved 12-byte animation entry descriptor used while its channel is replaced. */
 struct FieldSavedChannelEntry
@@ -14,7 +14,7 @@ struct FieldSavedChannelEntry
     s16 type;
     u8 kind;
     u8 flags;
-    LibClass173180* channel;
+    LibTrackRoot* channel;
 };
 
 /**

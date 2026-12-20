@@ -10,7 +10,7 @@
 #include "overlays/lib/model_base.h"
 
 /** Transform owner with an intrusive list and DMA notification interface. */
-class LibClass178FC0 : public LibClass172000, public LibUpdateList, public LibDmaCallbacks
+class LibClass178FC0 : public LibSecondPassTransform, public LibUpdateList, public LibDmaCallbacks
 {
 public:
     /** @brief Start with type ID 0x200 and no packet buffer. */
@@ -40,14 +40,14 @@ public:
     virtual void on_packet_complete(u32 value);
 
     /** @brief Forget the packet buffer without deleting it. */
-    void func_004E13D0();
+    void forget_packet_buffer();
 
     /**
      * @brief Allocate the packet buffer.
      * @param size Size in quadwords.
      * @return One on success, zero when the allocation failed.
      */
-    s32 func_004E10B0(s32 size);
+    s32 allocate_packet_buffer(s32 size);
 
     const class LibCamera* camera;
     void* context;

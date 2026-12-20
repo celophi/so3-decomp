@@ -621,15 +621,15 @@ static inline void set_vector(LibVector4* vector, float x, float y, float z, flo
  * 16-byte vector that Lib keeps its constructors and identity setter out of line for: LibClass173490's grid arrays
  * and a light's colour, position and direction.
  */
-struct LibClass173490Entry
+struct LibVectorEntry
 {
-    inline LibClass173490Entry();
+    inline LibVectorEntry();
 
     /**
      * @brief Set all four components to one value.
      * @param value Value for every component.
      */
-    inline LibClass173490Entry(float value);
+    inline LibVectorEntry(float value);
 
     /**
      * @brief Set the four components.
@@ -638,7 +638,7 @@ struct LibClass173490Entry
      * @param pz Third component.
      * @param pw Fourth component.
      */
-    LibClass173490Entry(float px, float py, float pz, float pw)
+    LibVectorEntry(float px, float py, float pz, float pw)
     {
         x = px;
         y = py;
@@ -651,7 +651,7 @@ struct LibClass173490Entry
      * @param other Element to copy.
      * @return This element.
      */
-    LibClass173490Entry& operator=(const LibClass173490Entry& other)
+    LibVectorEntry& operator=(const LibVectorEntry& other)
     {
         *(unsigned __int128*)this = *(const unsigned __int128*)&other;
         return *this;
@@ -671,7 +671,7 @@ struct LibClass173490Entry
  * @param destination Vector receiving the copy.
  * @param source Vector to copy.
  */
-static inline void copy_vector(LibClass173490Entry* destination, const LibClass173490Entry* source)
+static inline void copy_vector(LibVectorEntry* destination, const LibVectorEntry* source)
 {
     *(unsigned __int128*)destination = *(const unsigned __int128*)source;
 }
@@ -681,7 +681,7 @@ static inline void copy_vector(LibClass173490Entry* destination, const LibClass1
  * @param destination Vector receiving the copy.
  * @param source Vector to copy.
  */
-static inline void copy_vector(LibClass173490Entry* destination, const LibVector4* source)
+static inline void copy_vector(LibVectorEntry* destination, const LibVector4* source)
 {
     *(unsigned __int128*)destination = *(const unsigned __int128*)source;
 }
@@ -691,7 +691,7 @@ static inline void copy_vector(LibClass173490Entry* destination, const LibVector
  * @param destination Vector receiving the copy.
  * @param source Vector to copy.
  */
-static inline void copy_vector(LibVector4* destination, const LibClass173490Entry* source)
+static inline void copy_vector(LibVector4* destination, const LibVectorEntry* source)
 {
     *(unsigned __int128*)destination = *(const unsigned __int128*)source;
 }

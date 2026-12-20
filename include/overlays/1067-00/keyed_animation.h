@@ -11,21 +11,7 @@ class FieldAnimatedActor;
 struct FieldVec4A;
 struct FieldVec4B;
 struct LibAnimation;
-class LibClass173180;
-
-/** Partial receiver with three aligned 128-bit slots and a ready byte at offset 0x50. */
-typedef struct FieldVectorSlots50
-{
-    void set_translation_vector(const unsigned __int128* value);
-
-    void set_scale_vector(const unsigned __int128* value);
-
-    void set_orientation(const unsigned __int128* value);
-
-    u8 unk00[0x20];
-    unsigned __int128 slots[3];
-    u8 ready;
-} FieldVectorSlots50;
+class LibTrackRoot;
 
 /** Per-variant animation key family mappings. */
 extern const s16* const g_motion_variant_families[];
@@ -135,7 +121,7 @@ public:
     FieldAnimatedActor* actor;
     LibOrientedTransform* root_bone;
     LibTransformOwner* largest_mesh;
-    LibClass173180* channel;
+    LibTrackRoot* channel;
     float frame;
     float start_frame;
     float end_frame;
@@ -200,6 +186,13 @@ public:
      * @return The selected node's vector.
      */
     FieldVec4B advance_selected(void* arg, float step);
+
+    /**
+     * @brief Find the listed motion with a key; the out-of-line copy of find.
+     * @param key Key to find.
+     * @return The first matching motion, or null if none matches.
+     */
+    FieldMotionNode* find_by_key(u32 key);
 
     /**
      * @brief Find the listed node with a key.

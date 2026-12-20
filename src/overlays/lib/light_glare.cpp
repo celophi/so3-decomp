@@ -1109,7 +1109,7 @@ void LibClass172960::build_packet(const void* matrix, void* context)
     }
 
     LibMatrix44Value screen;
-    screen = func_004CF7C0(camera->projection_matrix, camera->view_matrix);
+    screen = lib_multiply_matrices(camera->projection_matrix, camera->view_matrix);
     ee_transpose_matrix(&screen, &screen);
     FieldVec4B camera_position;
     camera_position.x = matrix_row(&camera->transform, 0)->w;
@@ -1125,7 +1125,7 @@ void LibClass172960::build_packet(const void* matrix, void* context)
     LibMatrix44Value inverse;
     const LibMatrix44Value* camera_matrix = &camera->transform;
     inverse = func_004CF0B0(*camera_matrix);
-    FieldVec4B view(0.0f, 0.0f, camera->unk244, 1.0f);
+    FieldVec4B view(0.0f, 0.0f, camera->focus_distance, 1.0f);
     view = func_004CF830(view, inverse);
     FieldVec4B to_object;
     axis = camera_position + view - position;
@@ -1246,7 +1246,7 @@ void LibClass172960::build_packet(const void* matrix, void* context)
             break;
         }
 
-        LibClass1728C0* builder = static_cast<LibClass1728C0*>(node);
+        LibPacketBuilder* builder = static_cast<LibPacketBuilder*>(node);
         FieldVec4B point;
         point = position + axis * builder->axis_offset;
         vu0_start_microprogram_vf5(&point);
@@ -1272,7 +1272,7 @@ void LibClass172960::build_packet(const void* matrix, void* context)
     packet_quadwords = resident_packet_end_unmask_path3(packet);
     *direct = VIF_DIRECTHL(packet_quadwords - 2);
     packet_address = resident_packet_get_address(packet);
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Allocate a packet big enough for every builder in the list, plus 20 quadwords. */
@@ -1288,7 +1288,7 @@ void LibClass172960::allocate_packet()
             break;
         }
 
-        size += static_cast<LibClass1728C0*>(node)->func_00424860();
+        size += static_cast<LibPacketBuilder*>(node)->func_00424860();
         node = node->next;
     }
 
@@ -1340,7 +1340,7 @@ LibClass172960::~LibClass172960()
 /** @brief Initialize the transform with an empty builder list and no packet. */
 LibClass172960::LibClass172960() : packet(0)
 {
-    unk65 = 0;
+    build_pass = 0;
     unk230 = 0xFFFFFF;
     unk23c = 0;
     unk23d = 0;

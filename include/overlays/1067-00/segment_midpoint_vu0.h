@@ -6,7 +6,7 @@
  * @param first Aligned first point.
  * @param second Aligned second point.
  * @param scale Aligned scale, overwritten with the result (0.5 in each component gives the midpoint).
- * @see vadd/vmul in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00240240 in 1067-00.
+ * @see vadd/vmul in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldRigidBody::record_box_sphere_contact in 1067-00.
  */
 static inline void vu0_scale_sum_xyz(const void* first, const void* second, void* scale)
 {
@@ -28,7 +28,7 @@ static inline void vu0_scale_sum_xyz(const void* first, const void* second, void
  * @param scale Aligned scale (0.5 in each component for the midpoint), overwritten with the result less the centre.
  * @param centre Aligned centre.
  * @param middle Aligned destination for the scaled sum.
- * @see vadd/vmul/vsub in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00240CB0 in 1067-00.
+ * @see vadd/vmul/vsub in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldRigidBody::record_target_sphere_box_contacts in 1067-00.
  */
 static inline void vu0_scale_sum_from_xyz(const void* first, const void* second, void* scale, const void* centre,
                                           void* middle)

@@ -1,25 +1,10 @@
 #include "include_asm.h"
 #include "overlays/1067-00/record_selection.h"
+#include "overlays/1067-00/menu_manager.h"
+#include "overlays/1067-00/menu_runtime.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 
-/** Partial menu state holding the party slot to start on. */
-typedef struct FieldSourceContext
-{
-    u8 pad[0x62];
-    u8 selected_slot;
-} FieldSourceContext;
-
-/** Partial menu runtime with the character and equipment records. */
-typedef struct FieldRecordSource
-{
-    u8 pad[4];
-    FieldRecord* records;
-    void* equipment;
-    u8 pad0c[4];
-    FieldSourceContext* context;
-} FieldRecordSource;
-
-extern FieldRecordSource* D_001B643C;
+extern FieldMenuRuntime* g_menu_runtime;
 
 /**
  * @brief Find the character record with a character id.
@@ -121,8 +106,8 @@ void advance_selection(FieldRecordSelection* selection, s32 forward)
 s32 select_nonzero_entries(FieldRecordSelection* selection)
 {
     s32 index;
-    selection->records = D_001B643C->records;
-    selection->equipment = D_001B643C->equipment;
+    selection->records = reinterpret_cast<FieldRecord*>(g_menu_runtime->characters);
+    selection->equipment = g_menu_runtime->equipment;
 
     if (selection->records == 0 || selection->equipment == 0)
     {
@@ -142,7 +127,7 @@ s32 select_nonzero_entries(FieldRecordSelection* selection)
         }
     }
 
-    selection->current = D_001B643C->context->selected_slot;
+    selection->current = g_menu_runtime->manager->selected_character;
     return 1;
 }
 

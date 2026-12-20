@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1067-00/field_transition.h"
+#include "overlays/1067-00/height_map_object.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/lib/model.h"
 #include "overlays/lib/scene.h"
@@ -18,6 +19,7 @@
 #include "overlays/1067-00/named_actor.h"
 #include "overlays/1067-00/script_field_commands.h"
 #include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/script_object.h"
 
 enum
 {
@@ -36,44 +38,16 @@ extern const char g_shadow_name_prefix[];
 /** "PBDEL", the name prefix of entries whose draw flag follows the actor. */
 extern const char g_pbdel_name_prefix[];
 
-struct FieldSceneHolder
-{
-    u8 unk00[0x7C];
-    void* scene;
-};
-
-struct FieldSceneNodeHeader
-{
-    u8 unk00[0x6C];
-    u16 type;
-};
-
-/** Scene entry found by name, with its position, rotation and scale vectors. */
-struct FieldSceneEntryPose
-{
-    u8 unk00[0x20];
-    FieldVec4A position;
-    FieldVec4A rotation;
-    FieldVec4A scale;
-};
-
 /**
- * @brief Return the field context's current object.
- * @return The current object.
+ * @brief Return the field context's current map object.
+ * @return The current map object.
  */
-static inline FieldActor* current_field_object()
+static inline FieldMapObject* current_map_object()
 {
-    return static_cast<FieldActor*>(g_field_context_ref->context->loader->current_object);
+    return static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);
 }
 
 void wake_body(void* object);
-
-/** A rigid body's root shape as far as its bounding sphere. */
-struct FieldShapeRootSphere
-{
-    u8 unk00[0x10];
-    FieldVec4B sphere;
-};
 
 FieldLightingTask::~FieldLightingTask()
 {
@@ -307,25 +281,25 @@ void FieldNamedActor::finish_breaking()
         FieldActorBurstEffect* effect = new (0) FieldActorBurstEffect;
 
         effect->centre = *get_position();
-        effect->radius = 0.25f * static_cast<FieldShapeRootSphere*>(shape_root)->sphere.w;
-        static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->append_node(effect, -1);
+        effect->radius = 0.25f * shape_root->bounding_sphere.w;
+        g_field_context_ref->context->effects->append_node(effect, -1);
     }
 
-    ResidentContextScript* script = g_field_context_ref->context->script;
+    FieldDisplayScript* script = g_field_context_ref->context->script;
 
     if ((settings & NAMED_ACTOR_DROPS_ITEM) && test_script_flag(script, FIELD_FLAG_PROMPT_COUNTER))
     {
-        ResidentHudSection1B4* section =
-            (ResidentHudSection1B4*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+        FieldRuntimeValues* section =
+            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
-        if ((s32)section->unk1b0 > 0 &&
-            reinterpret_cast<FieldItemPanel*>(g_field_context_ref->context->item_panel)->spawn_item_drop(get_position()))
+        if (section->fixed.item_drops_left > 0 &&
+            g_field_context_ref->context->item_panel->spawn_item_drop(get_position()))
         {
-            section->unk1b0--;
+            section->fixed.item_drops_left--;
 
-            if (D_001B6428 != 0)
+            if (g_action_prompt != 0)
             {
-                reinterpret_cast<FieldCountOwner34*>(D_001B6428)->show_counter(section->unk1b0);
+                g_action_prompt->show_counter(section->fixed.item_drops_left);
             }
         }
     }
@@ -437,9 +411,9 @@ void FieldNamedActor::turn_lighting_off()
     g_update_list->append_node(lighting_task, -1);
     lighting_on = 0;
 
-    if (D_001B645C != 0)
+    if (g_shared_camera_image != 0)
     {
-        D_001B645C->release_reference();
+        g_shared_camera_image->release_reference();
     }
 }
 
@@ -461,38 +435,32 @@ void FieldNamedActor::turn_lighting_on()
     g_update_list->append_node(lighting_task, -1);
     lighting_on = 1;
 
-    if (D_001B645C != 0)
+    if (g_shared_camera_image != 0)
     {
-        D_001B645C->acquire_image_reference();
+        g_shared_camera_image->acquire_image_reference();
     }
 }
 
-/**
- * @brief Run the actor's wake script, when it has one.
- * @param object Named actor.
- */
-void run_wake_script(void* object)
+/** @brief Run the actor's wake script, when it has one. */
+void FieldNamedActor::run_wake_script()
 {
-    FieldNamedActor* actor = static_cast<FieldNamedActor*>(object);
-
-    if (actor->wake_script != 0)
+    if (wake_script != 0)
     {
-        reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)
-            ->select_packet(actor->wake_script, (actor->object_id << 16) | 0x203);
+        g_field_context_ref->context->script
+            ->select_packet(wake_script, (object_id << 16) | 0x203);
     }
 }
 
 /**
- * @brief FieldNamedActor's water entry handler: start grey particle cells at the point, when the particle effect exists.
- * @param object Actor; unused.
+ * @brief Start grey particle cells where the actor entered the water, when the particle effect exists.
  * @param position Point the actor entered the water.
- * @param strength Strength of the cells.
+ * @param level Strength of the cells.
  */
-void named_actor_on_water_entry(void* object, void* position, float strength)
+void FieldNamedActor::on_water_entry(const FieldVec4A* position, float level)
 {
     if (g_field_class_155f30 != 0)
     {
-        static_cast<FieldParticleEffect*>(g_field_class_155f30)->claim_grey_cells(static_cast<const LibVector4*>(position), 1, strength);
+        static_cast<FieldParticleEffect*>(g_field_class_155f30)->claim_grey_cells(reinterpret_cast<const LibVector4*>(position), 1, level);
     }
 }
 
@@ -509,7 +477,7 @@ void FieldNamedActor::on_splash(const FieldVec4A* position, const FieldVec4A* im
         g_spark_effect->burst(position, impulse);
     }
 
-    if (find_node_by_key(reinterpret_cast<FieldSoundIdList*>(g_field_context_ref->context->sounds), sound_id) != 0)
+    if (find_sound_by_id(g_field_context_ref->context->sounds, sound_id) != 0)
     {
         return;
     }
@@ -543,7 +511,7 @@ void FieldNamedActor::on_splash(const FieldVec4A* position, const FieldVec4A* im
         }
 
         sound->place_sound(sound_id, position, pitch, volume, 0, 0);
-        reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
+        g_field_context_ref->context->sounds->append_node(sound, -1);
     }
 }
 
@@ -620,7 +588,7 @@ void FieldNamedActor::start_break_fade(float duration)
         if (sound != 0)
         {
             sound->place_sound(-1, get_position(), 0x25A, 0x7F, ((g_random_seed = 1664525L * g_random_seed + 1013904223L) & 0x7FF) - 0x400, 0);
-            reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
+            g_field_context_ref->context->sounds->append_node(sound, -1);
         }
     }
     else
@@ -666,40 +634,40 @@ void break_named_actor(FieldRigidBody* object, u32 flags)
     actor->broken = 1;
     actor->apply_blend_mode((void*)1);
 
-    FieldPairAt08* pair = static_cast<FieldPairAt08*>(actor->shape_root);
+    FieldShapeDescriptor* pair = actor->shape_root;
 
     if (pair != 0)
     {
-        pair->shape_mask_0 = 0;
-        pair->shape_mask_1 = 0;
+        pair->shape_masks[0] = 0;
+        pair->shape_masks[1] = 0;
     }
 }
 
 /**
- * @brief Restore the two bytes the actor saved from its root shape, when it has one.
+ * @brief Restore the shape masks the actor saved from its root shape, when it has one.
  * @param target Root shape.
- * @param first Byte for offset 8.
- * @param second Byte for offset 9.
+ * @param first First mask.
+ * @param second Second mask.
  */
-static inline void set_pair_bytes(FieldPairAt08* target, s8 first, s8 second)
+static inline void set_shape_masks(FieldShapeDescriptor* target, s8 first, s8 second)
 {
     if (target != 0)
     {
-        target->shape_mask_0 = first;
-        target->shape_mask_1 = second;
+        target->shape_masks[0] = first;
+        target->shape_masks[1] = second;
     }
 }
 
 /**
- * @brief Restore the two bytes the actor saved from its root shape, when it has one.
+ * @brief Restore the shape masks the actor saved from its root shape, when it has one.
  * @param owner Actor; unused.
  * @param target Root shape.
- * @param first Byte for offset 8.
- * @param second Byte for offset 9.
+ * @param first First mask.
+ * @param second Second mask.
  */
-void restore_shape_bytes(void* owner, FieldPairAt08* target, s8 first, s8 second)
+void restore_shape_masks(void* owner, FieldShapeDescriptor* target, s8 first, s8 second)
 {
-    set_pair_bytes(target, first, second);
+    set_shape_masks(target, first, second);
 }
 
 /**
@@ -712,12 +680,12 @@ void FieldNamedActor::start_breaking()
     break_stage = NAMED_ACTOR_BREAKING;
     break_timer = 40.0f;
 
-    FieldPairAt08* pair = static_cast<FieldPairAt08*>(shape_root);
+    FieldShapeDescriptor* pair = shape_root;
 
     if (pair != 0)
     {
-        pair->shape_mask_0 = 0;
-        pair->shape_mask_1 = 0;
+        pair->shape_masks[0] = 0;
+        pair->shape_masks[1] = 0;
     }
 
     turn_lighting_on();
@@ -769,7 +737,7 @@ static inline void set_flag_and_notify(FieldNamedActor* actor)
 
     if (actor->break_script != 0)
     {
-        reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)
+        g_field_context_ref->context->script
             ->select_packet(actor->break_script, (actor->object_id << 16) | 0x203);
     }
 }
@@ -948,7 +916,7 @@ void FieldNamedActor::update()
  * @param object Field object.
  * @return Its scene.
  */
-inline void* field_object_scene(const FieldSceneHolder* object)
+inline void* field_object_scene(const FieldObject* object)
 {
     return object->scene;
 }
@@ -958,7 +926,7 @@ inline void* field_object_scene(const FieldSceneHolder* object)
  * @param context Loader.
  * @return The current field object.
  */
-inline void* loader_current_object(const ResidentContextLoader* context)
+inline void* loader_current_object(const FieldLoader* context)
 {
     return context->current_object;
 }
@@ -968,7 +936,7 @@ inline void* loader_current_object(const ResidentContextLoader* context)
  * @param ref Holder of the current field context.
  * @return The loader.
  */
-inline ResidentContextLoader* field_context_loader(ResidentContextRef* ref)
+inline FieldLoader* field_context_loader(ResidentContextRef* ref)
 {
     return ref->context->loader;
 }
@@ -978,9 +946,9 @@ inline ResidentContextLoader* field_context_loader(ResidentContextRef* ref)
  * @param object Scene node.
  * @return Its type; models are SCENE_MODEL_TYPE.
  */
-inline s32 scene_node_type(const FieldSceneNodeHeader* object)
+inline s32 scene_node_type(const LibTransformOwner* object)
 {
-    return object->type;
+    return object->type_id;
 }
 
 // TODO: The search inlines itself twice before calling itself, which only inline_depth(2) reproduces.
@@ -994,13 +962,13 @@ inline s32 scene_node_type(const FieldSceneNodeHeader* object)
  */
 inline void* find_first_model_node(void* object, void* node)
 {
-    if (scene_node_type(static_cast<const FieldSceneNodeHeader*>(node)) == SCENE_MODEL_TYPE)
+    if (scene_node_type(static_cast<const LibTransformOwner*>(node)) == SCENE_MODEL_TYPE)
     {
         return node;
     }
 
     LibScene* scene = static_cast<LibScene*>(
-        field_object_scene(static_cast<const FieldSceneHolder*>(loader_current_object(field_context_loader(g_field_context_ref)))));
+        field_object_scene(static_cast<const FieldObject*>(loader_current_object(field_context_loader(g_field_context_ref)))));
     s32 index = lib_find_entry_index(scene, node);
     s32 count = lib_get_entry_child_count(scene, index);
 
@@ -1146,7 +1114,7 @@ void FieldNamedActor::reset_to_initial_pose(s32 clear_commands)
 
     start_color_fade(0.0f, FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f), 0);
     apply_color_factor(reinterpret_cast<FieldNamedActorModels*>(this), &FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f));
-    set_pair_bytes(static_cast<FieldPairAt08*>(shape_root), saved_shape_mask_0, saved_shape_mask_1);
+    set_shape_masks(shape_root, saved_shape_mask_0, saved_shape_mask_1);
 
     if (lighting_on)
     {
@@ -1164,7 +1132,7 @@ void FieldNamedActor::reset_to_initial_pose(s32 clear_commands)
     awake_draw_flag = 0;
     set_model_draw_flag(transform);
     static_cast<LibTransformOwner*>(transform)->update_transform_matrix();
-    func_00433730(*reinterpret_cast<void**>(transform_matrix), &unk44c[4], get_position());
+    lib_transform_vector(transform_matrix, &local_centre, get_position());
     model_flag_cleared = 0;
     set_model_hidden(transform, 1, false);
 }
@@ -1187,7 +1155,7 @@ void FieldNamedActor::bind_source(void* transform_owner, void* root, void* shape
 
     FieldRigidBody::bind_source(transform_owner, root, shape_data, body_friction);
     reinterpret_cast<FieldMapShapeChannel*>(static_cast<FieldActor*>(g_field_context_ref->context->loader->current_object)->shape_channel)
-        ->add_transform_attachment(static_cast<FieldShapeOwner18*>(shape_root));
+        ->add_transform_attachment(shape_root);
 
     if (!initial_pose_saved)
     {
@@ -1204,7 +1172,7 @@ void FieldNamedActor::bind_source(void* transform_owner, void* root, void* shape
  */
 s32 FieldNamedActor::reload()
 {
-    FieldActor* current = current_field_object();
+    FieldMapObject* current = current_map_object();
 
     if (current == 0)
     {
@@ -1216,9 +1184,9 @@ s32 FieldNamedActor::reload()
         return 0;
     }
 
-    FieldSceneEntryPose* entry =
-        static_cast<FieldSceneEntryPose*>(lib_find_named_entry(static_cast<LibEntryManager*>(current->scene), name));
-    FieldShapeTreeRecord* record = find_name_record(reinterpret_cast<FieldNameGroup24BE00**>(current->shape_channel));
+    LibOrientedTransform* entry =
+        static_cast<LibOrientedTransform*>(lib_find_named_entry(static_cast<LibEntryManager*>(current->scene), name));
+    FieldShapeDescriptor* record = find_name_record(reinterpret_cast<FieldShapeAttributes**>(current->shape_channel));
 
     if (entry == 0 || record == 0)
     {
@@ -1235,12 +1203,12 @@ s32 FieldNamedActor::reload()
     {
         position.y += BROKEN_ACTOR_LIFT;
 
-        FieldPairAt08* pair = static_cast<FieldPairAt08*>(shape_root);
+        FieldShapeDescriptor* pair = shape_root;
 
         if (pair != 0)
         {
-            pair->shape_mask_0 = 0;
-            pair->shape_mask_1 = 0;
+            pair->shape_masks[0] = 0;
+            pair->shape_masks[1] = 0;
         }
     }
 
@@ -1253,22 +1221,15 @@ s32 FieldNamedActor::reload()
     return 1;
 }
 
-/** Word at offset 0x1E0 of the current field object, whose bit 7 makes its named actors drop items. */
-struct FieldObjectFlags1E0
-{
-    u8 unk00[0x1E0];
-    u32 flags;
-};
-
 /**
  * @brief Find the named transform in the current field object's entries.
  * @param current Current field object.
  * @param name Entry name.
  * @return The transform, or null.
  */
-static inline FieldSceneEntryPose* find_named_transform(FieldActor* current, const char* name)
+static inline LibOrientedTransform* find_named_transform(FieldMapObject* current, const char* name)
 {
-    return static_cast<FieldSceneEntryPose*>(lib_find_named_entry(static_cast<LibEntryManager*>(current->scene), name));
+    return static_cast<LibOrientedTransform*>(lib_find_named_entry(static_cast<LibEntryManager*>(current->scene), name));
 }
 
 /**
@@ -1284,25 +1245,25 @@ s32 FieldNamedActor::bind_scene_entry(const char* name, float body_friction, u32
 {
     strncpy_guess(this->name, name, 0x10);
     this->name[16] = 0;
-    FieldActor* current = current_field_object();
-    FieldSceneEntryPose* entry = find_named_transform(current, this->name);
-    FieldShapeTreeRecord* record = find_name_record(reinterpret_cast<FieldNameGroup24BE00**>(current->shape_channel));
+    FieldMapObject* current = current_map_object();
+    LibOrientedTransform* entry = find_named_transform(current, this->name);
+    FieldShapeDescriptor* record = find_name_record(reinterpret_cast<FieldShapeAttributes**>(current->shape_channel));
 
     if (entry == 0 || record == 0)
     {
         return 0;
     }
 
-    position = entry->position;
-    rotation = entry->rotation;
-    scale = entry->scale;
-    bind_source(entry, record, *reinterpret_cast<void**>(current_field_object()->shape_channel), body_friction);
+    position = reinterpret_cast<const FieldVec4A&>(entry->translation);
+    rotation = reinterpret_cast<const FieldVec4A&>(entry->orientation);
+    scale = reinterpret_cast<const FieldVec4A&>(entry->scale);
+    bind_source(entry, record, *reinterpret_cast<void**>(current_map_object()->shape_channel), body_friction);
     initial_lifetime = lifetime;
     this->lifetime = lifetime;
-    settings |= (reinterpret_cast<FieldObjectFlags1E0*>(current)->flags & 0x80) ? NAMED_ACTOR_DROPS_ITEM : 0;
-    reinterpret_cast<FieldNamedActorSettingsView*>(this)->apply_settings(settings);
-    saved_shape_mask_0 = static_cast<FieldShapeTreeRecord*>(shape_root)->shape_mask_0;
-    saved_shape_mask_1 = static_cast<FieldShapeTreeRecord*>(shape_root)->shape_mask_1;
+    settings |= (current->map_flags & MAP_FLAG_NAMED_ACTORS_DROP_ITEMS) ? NAMED_ACTOR_DROPS_ITEM : 0;
+    apply_settings(settings);
+    saved_shape_mask_0 = shape_root->shape_masks[0];
+    saved_shape_mask_1 = shape_root->shape_masks[1];
     return 1;
 }
 
@@ -1323,8 +1284,8 @@ FieldVec4B FieldNamedActor::world_bounding_sphere()
     sphere.y = transform->base_transform.m[1][3];
     sphere.z = transform->base_transform.m[2][3];
     sphere.w = 1.0f;
-    sphere += static_cast<FieldShapeRootSphere*>(shape_root)->sphere;
-    sphere.w = static_cast<FieldShapeRootSphere*>(shape_root)->sphere.w;
+    sphere += shape_root->bounding_sphere;
+    sphere.w = shape_root->bounding_sphere.w;
     return sphere;
 }
 

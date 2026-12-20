@@ -5,6 +5,7 @@
 #include "overlays/1067-00/field_script.h"
 #include "overlays/lib/item_allocation.h"
 #include "overlays/lib/game_state.h"
+#include "overlays/lib/code_widgets.h"
 
 enum
 {
@@ -147,7 +148,7 @@ static inline s32 transaction_sale_price(ShopTransaction* transaction, s16 ident
         return 0;
     }
 
-    u32 price = func_0040D760(allocation);
+    u32 price = lib_allocation_price(allocation);
     u16 item_code = sold_definition_index(allocation) + 1;
 
     if (item_code == ITEM_POMELLO_JUICE)
@@ -190,7 +191,7 @@ s32 shop_sell_item(ShopTransaction* transaction, s16 identifier)
     u16 checksum = record->checksum;
     u32 fol;
 
-    if (checksum != lib_compute_checksum(record->checksum_seed, record->unk26, (u8*)&record->checksum - record->unk26))
+    if (checksum != lib_compute_checksum(record->checksum_seed, record->checksummed, (u8*)&record->checksum - record->checksummed))
     {
         fol = 0;
     }
@@ -221,7 +222,7 @@ void shop_complete_purchase(ShopTransaction* transaction)
             for (s32 count = 0; count < quantity; count++)
             {
                 u8 creator = item->inventor_id;
-                reinterpret_cast<LibGameState*>(g_game_state)->func_0040CC70(item->catalog_index + 1, 0, creator, 0, true);
+                reinterpret_cast<LibGameState*>(g_game_state)->create_item(item->catalog_index + 1, 0, creator, 0, true);
             }
 
             if (!D_001B64F0[item->catalog_index].unlimited_stock)
@@ -235,7 +236,7 @@ void shop_complete_purchase(ShopTransaction* transaction)
     u16 checksum = record->checksum;
     u32 fol;
 
-    if (checksum != lib_compute_checksum(record->checksum_seed, record->unk26, (u8*)&record->checksum - record->unk26))
+    if (checksum != lib_compute_checksum(record->checksum_seed, record->checksummed, (u8*)&record->checksum - record->checksummed))
     {
         fol = 0;
     }
@@ -403,7 +404,7 @@ s32 shop_get_sale_price(ShopTransaction* transaction, s16 identifier)
         return 0;
     }
 
-    u32 price = func_0040D760(allocation);
+    u32 price = lib_allocation_price(allocation);
     u16 item_code = allocation->definition_index() + 1;
 
     if (item_code == ITEM_POMELLO_JUICE)
@@ -477,7 +478,7 @@ s32 shop_get_buy_price(ShopTransaction* transaction, u32 code)
         return 0;
     }
 
-    u32 price = func_414130(item);
+    u32 price = lib_item_catalog_price(item);
 
     if (item_code == ITEM_POMELLO_JUICE)
     {

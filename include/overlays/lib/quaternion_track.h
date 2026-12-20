@@ -42,10 +42,10 @@ void func_004297F0(void* object, u8 mode);
  * Root of Lib's keyframe tracks, with vtable D_173180 in main data. Unlike Boot's copy, the root declares the whole
  * interface, so the float, vector and curve families share it; values travel as untyped pointers.
  */
-class LibClass173180
+class LibTrackRoot
 {
 public:
-    virtual ~LibClass173180()
+    virtual ~LibTrackRoot()
     {
     }
 

@@ -13,34 +13,7 @@
 #include "angle.h"
 #include "overlays/1067-00/camera_motion.h"
 #include "overlays/1067-00/field_settings.h"
-
-/** Camera the motion drives, viewed for its near fog. */
-struct FieldState544
-{
-    u8 pad[0x544];
-    float near_fog;
-};
-
-/** Field camera viewed for the centre its range is measured from. */
-struct FieldCameraCenterView
-{
-    u8 pad[0x260];
-    FieldVec4A center;
-};
-
-/** Camera motion viewed for its height easing: the offset's height and the followed camera's. */
-struct FieldCameraHeightView
-{
-    u8 pad00[0x70];
-    u32 flags;
-    float duration;
-    float change;
-    float target;
-    u8 pad80[0x74];
-    float current;
-    u8 padF8[0xC];
-    float fallback;
-};
+#include "overlays/1067-00/field_loader.h"
 
 /** @brief Reset the base motion, then the scale, the turn state and the motion flags. */
 void FieldCameraMotion::reset_motion()
@@ -62,7 +35,7 @@ void FieldCameraMotion::reset_motion()
  * @brief Create the motion's zoom curve unless it already has one.
  * @return One when the motion has the curve, zero when it could not be allocated.
  */
-s32 FieldMotionF0::create_eased_value()
+s32 FieldCameraMotion::create_zoom_curve()
 {
     if (!zoom_curve)
     {
@@ -80,11 +53,11 @@ s32 FieldMotionF0::create_eased_value()
 /**
  * @brief Delete the motion's zoom curve and clear its ready flag.
  */
-void FieldMotionF0::delete_eased_value()
+void FieldCameraMotion::delete_zoom_curve()
 {
     delete zoom_curve;
     zoom_curve = 0;
-    curve_active = 0;
+    zoom_curve_ready = 0;
 }
 
 /**
@@ -92,22 +65,22 @@ void FieldMotionF0::delete_eased_value()
  * @param target Near fog fraction to reach.
  * @param duration Time the change takes; zero or less jumps there on the next update.
  */
-void FieldMotionF0::set_fog_target(float target, float duration)
+void FieldCameraMotion::set_fog_target(float target, float duration)
 {
-    start = source->near_fog;
-    this->target = target;
-    this->duration = duration;
+    near_fog = static_cast<LibCamera*>(attached_transform)->near_fog_fraction;
+    near_fog_end = target;
+    near_fog_time = duration;
 
     if (duration > 0.0f)
     {
-        step = (this->target - start) / this->duration;
+        near_fog_rate = (near_fog_end - near_fog) / near_fog_time;
     }
     else
     {
-        step = this->target - start;
+        near_fog_rate = near_fog_end - near_fog;
     }
 
-    flags |= CAMERA_FOG_EASING;
+    motion_flags |= CAMERA_FOG_EASING;
 }
 
 /**
@@ -122,7 +95,7 @@ void start_screen_offset(FieldCameraMotion* motion, float x, float y)
     {
         motion->swaying = 0;
         motion->sway_offset = FieldVec4A(0.0f);
-        FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+        FieldCamera* camera = g_field_context_ref->context->camera;
         camera->focus.sway_offset = FieldVec4A(0.0f);
         motion->sway_target = FieldVec4A(0.0f);
         motion->sway_velocity = FieldVec4A(0.0f);
@@ -141,36 +114,36 @@ void start_screen_offset(FieldCameraMotion* motion, float x, float y)
  * @param target Range to reach, or zero for the camera's distance to the field camera's centre.
  * @param duration Time the change takes; zero sets the range at once.
  */
-void FieldMotionRange::set_range_target(float target, float duration)
+void FieldCameraMotion::set_range_target(float target, float duration)
 {
     if (target == 0.0f)
     {
         FieldVec4A measured;
         FieldVec4A delta;
         FieldVec4A length;
-        const FieldVec4A& center = static_cast<FieldCameraCenterView*>(g_field_context_ref->context->camera)->center;
-        delta = position;
+        const FieldVec4A& center = g_field_context_ref->context->camera->focus.current_position;
+        delta = current_position;
         delta.x -= center.x;
         delta.y -= center.y;
         delta.z -= center.z;
         measured = delta;
         vu0_length_xyz(&length, &measured);
-        this->target = length.x;
+        range_target = length.x;
     }
     else
     {
-        this->target = target;
+        range_target = target;
     }
 
     if (duration == 0.0f)
     {
-        start = this->target;
+        range = range_target;
     }
     else
     {
-        this->duration = duration;
-        step = (this->target - start) / this->duration;
-        flags |= CAMERA_RANGE_EASING;
+        range_time = duration;
+        range_rate = (range_target - range) / range_time;
+        motion_flags |= CAMERA_RANGE_EASING;
     }
 }
 
@@ -193,10 +166,10 @@ void FieldCameraMotion::restore_saved_view()
     FieldVec4B axis(0.0f, 1.0f, 0.0f, rotation.y);
     lib_quaternion_from_axis_angle(&quaternion, reinterpret_cast<LibVector4*>(&axis));
     orientation = reinterpret_cast<FieldVec4A&>(quaternion);
-    yaw_matrix = func_004CE930(quaternion);
-    const FieldFollowMotion& camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera)->focus;
+    yaw_matrix = lib_quaternion_to_matrix(quaternion);
+    const FieldFollowMotion& camera = g_field_context_ref->context->camera->focus;
     offset.w = 1.0f;
-    func_00433730(&yaw_matrix, &offset, &point);
+    lib_transform_vector(&yaw_matrix, &offset, &point);
     const FieldVec4A& origin = camera.current_position;
     point += origin;
     attached_transform->set_translation_vector(reinterpret_cast<LibVector4*>(&point));
@@ -256,28 +229,27 @@ void FieldMotion2::set_distance_target(float target, float duration)
 
 /**
  * @brief Ease the camera offset's height to a target over a duration.
- * @param object Camera motion.
- * @param target Height to reach, or FLT_MAX for the followed camera's height.
+ * @param target Height to reach, or FLT_MAX for the followed height.
  * @param duration Time the change takes.
  */
-void set_height_target(FieldCameraHeightView* object, float target, float duration)
+void FieldCameraMotion::set_height_target(float target, float duration)
 {
     if (target == 3.402823466e+38f)
     {
-        target = object->fallback;
+        target = follow_offset.y;
     }
 
-    object->change = target - object->current;
+    height_rate = target - offset.y;
     float zero = 0.0f;
 
     if (duration != zero)
     {
-        object->change /= duration;
+        height_rate /= duration;
     }
 
-    object->target = target;
-    object->duration = duration;
-    object->flags |= CAMERA_HEIGHT_EASING;
+    height_end = target;
+    height_time = duration;
+    motion_flags |= CAMERA_HEIGHT_EASING;
 }
 
 /**
@@ -285,22 +257,22 @@ void set_height_target(FieldCameraHeightView* object, float target, float durati
  * @param target Zoom to reach.
  * @param duration Time the change takes; zero sets the zoom at once.
  */
-void FieldMotionC8::set_zoom_target(float target, float duration)
+void FieldCameraMotion::set_zoom_target(float target, float duration)
 {
     float zero = 0.0f;
 
     if (duration != zero)
     {
-        this->duration = duration;
-        this->target = target;
-        change = (target - current) / duration;
-        flags |= CAMERA_ZOOM_EASING;
+        zoom_time = duration;
+        zoom_end = target;
+        zoom_rate = (target - zoom) / duration;
+        motion_flags |= CAMERA_ZOOM_EASING;
     }
     else
     {
-        current = target;
-        previous = target;
-        flags &= ~static_cast<u32>(CAMERA_ZOOM_EASING);
+        zoom = target;
+        zoom_goal = target;
+        motion_flags &= ~static_cast<u32>(CAMERA_ZOOM_EASING);
     }
 }
 
@@ -326,12 +298,12 @@ static inline void wrap_half_turn(float& angle)
  * @param target Angle to reach.
  * @param duration Time the turn takes; zero applies it at once.
  */
-void FieldMotionAngle::set_angle_target(float target, float duration)
+void FieldCameraMotion::set_roll_target(float target, float duration)
 {
-    this->duration = duration;
-    wrap_half_turn(current);
-    wrap_half_turn(previous);
-    float delta = target - current;
+    roll_time = duration;
+    wrap_half_turn(roll);
+    wrap_half_turn(roll_goal);
+    float delta = target - roll;
     wrap_half_turn(delta);
 
     if (delta == 0.0f)
@@ -341,7 +313,7 @@ void FieldMotionAngle::set_angle_target(float target, float duration)
 
     if (duration == 0.0f)
     {
-        current = previous = delta + current;
+        roll = roll_goal = delta + roll;
         return;
     }
 
@@ -349,11 +321,11 @@ void FieldMotionAngle::set_angle_target(float target, float duration)
 
     if (duration != zero)
     {
-        change = delta / duration;
+        roll_rate = delta / duration;
     }
 
-    this->target = delta + current;
-    flags |= CAMERA_ROLL_EASING;
+    roll_end = delta + roll;
+    motion_flags |= CAMERA_ROLL_EASING;
 }
 
 /**
@@ -424,16 +396,16 @@ void FieldCameraMotion::update_placement()
     axis.z = 0.0f;
     lib_quaternion_from_axis_angle(&quaternion, &axis);
     turn_start = reinterpret_cast<FieldVec4A&>(quaternion);
-    yaw_matrix = func_004CE930(quaternion);
+    yaw_matrix = lib_quaternion_to_matrix(quaternion);
     turn_progress = 1.0f;
     motion_flags &= ~(CAMERA_TURN_EASING | CAMERA_AIM_TURN);
     orientation = reinterpret_cast<FieldVec4A&>(quaternion);
-    FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+    FieldCamera* camera = g_field_context_ref->context->camera;
     reinterpret_cast<FieldVec4A&>(origin) = camera->focus.target_position;
     camera->focus.current_position = reinterpret_cast<FieldVec4A&>(origin);
     this->offset.w = 1.0f;
     const FieldVec4A& offset = reinterpret_cast<const FieldVec4A&>(this->offset);
-    field_store_vector(current_position, origin = field_offset_point(func_004CF6C0(yaw_matrix, offset), origin));
+    field_store_vector(current_position, origin = field_offset_point(lib_multiply_matrix_vector(yaw_matrix, offset), origin));
     target_position = reinterpret_cast<FieldVec4A&>(origin);
 }
 
@@ -478,7 +450,7 @@ void FieldCameraMotion::aim_controller(void* source, float duration)
  */
 void FieldCameraMotion::follow_transform(void* source, u32 flags)
 {
-    if (unk81_2)
+    if (paused)
     {
         return;
     }
@@ -504,7 +476,7 @@ void FieldCameraMotion::follow_transform(void* source, u32 flags)
     FieldVec4A measured;
     FieldVec4A delta;
     FieldVec4A length;
-    const FieldVec4A& center = static_cast<FieldCameraCenterView*>(g_field_context_ref->context->camera)->center;
+    const FieldVec4A& center = g_field_context_ref->context->camera->focus.current_position;
     delta = current_position;
     delta.x -= center.x;
     delta.y -= center.y;
@@ -592,10 +564,10 @@ void FieldCameraMotion::set_yaw(float angle, float duration)
     FieldVec4B point;
     FieldVec4B axis(0.0f, 1.0f, 0.0f, rotation.y);
     lib_quaternion_from_axis_angle(&quaternion, reinterpret_cast<LibVector4*>(&axis));
-    yaw_matrix = func_004CE930(quaternion);
+    yaw_matrix = lib_quaternion_to_matrix(quaternion);
     offset.w = 1.0f;
-    func_00433730(&yaw_matrix, &offset, &point);
-    const FieldVec4A& origin = static_cast<FieldCamera*>(g_field_context_ref->context->camera)->focus.target_position;
+    lib_transform_vector(&yaw_matrix, &offset, &point);
+    const FieldVec4A& origin = g_field_context_ref->context->camera->focus.target_position;
     field_store_vector(target_position, point += origin);
     current_position = reinterpret_cast<FieldVec4A&>(point);
 }
@@ -634,10 +606,10 @@ void turn_yaw(FieldCameraMotion* object, float angle, float duration)
     FieldVec4B point;
     FieldVec4B axis(0.0f, 1.0f, 0.0f, object->rotation.y);
     lib_quaternion_from_axis_angle(&quaternion, reinterpret_cast<LibVector4*>(&axis));
-    object->yaw_matrix = func_004CE930(quaternion);
+    object->yaw_matrix = lib_quaternion_to_matrix(quaternion);
     object->offset.w = 1.0f;
-    func_00433730(&object->yaw_matrix, &object->offset, &point);
-    const FieldVec4A& origin = static_cast<FieldCamera*>(g_field_context_ref->context->camera)->focus.target_position;
+    lib_transform_vector(&object->yaw_matrix, &object->offset, &point);
+    const FieldVec4A& origin = g_field_context_ref->context->camera->focus.target_position;
     field_store_vector(object->target_position, point += origin);
     object->current_position = reinterpret_cast<FieldVec4A&>(point);
 }
@@ -700,7 +672,7 @@ void FieldCameraMotion::move_behind_target(FieldActor* target, FieldVec4B* posit
         vu0_store_rows_vf8_vf10(&matrix);
     }
 
-    func_00433730(&matrix, &target_offset, &offset);
+    lib_transform_vector(&matrix, &target_offset, &offset);
     *position += offset;
 
     float turn = measure_look_at_target(reinterpret_cast<LibLookAtTransform*>(attached_transform));
@@ -709,7 +681,7 @@ void FieldCameraMotion::move_behind_target(FieldActor* target, FieldVec4B* posit
     quaternion_from_axis_angle(&quaternion, FieldVec4B(0.0f, 1.0f, 0.0f, turn));
     orientation = reinterpret_cast<FieldVec4A&>(quaternion);
     turn_start = reinterpret_cast<FieldVec4A&>(quaternion);
-    yaw_matrix = func_004CE930(quaternion);
+    yaw_matrix = lib_quaternion_to_matrix(quaternion);
     turn_progress = 1.0f;
 }
 
@@ -794,19 +766,19 @@ void FieldCameraMotion::update_motion()
         }
     }
 
-    if (field_list_window_open(g_field_context_ref))
+    if (field_event_skip_prompt_open(g_field_context_ref))
     {
         return;
     }
 
-    if (!static_cast<FieldCamera*>(g_field_context_ref->context->camera)->focus.attached_transform)
+    if (!g_field_context_ref->context->camera->focus.attached_transform)
     {
         return;
     }
 
     FieldVec4B previous = reinterpret_cast<const FieldVec4B&>(orientation);
 
-    if (unk81_2)
+    if (paused)
     {
         return;
     }
@@ -971,7 +943,7 @@ void FieldCameraMotion::update_motion()
         }
     }
 
-    FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+    FieldCamera* camera = g_field_context_ref->context->camera;
     FieldFollowMotion* focus = &camera->focus;
 
     switch (camera->mode)
@@ -983,7 +955,7 @@ void FieldCameraMotion::update_motion()
         quaternion_from_axis_angle(&rotation, FieldVec4B(0.0f, 1.0f, 0.0f, turn));
         orientation = reinterpret_cast<const FieldVec4A&>(rotation);
         turn_start = reinterpret_cast<const FieldVec4A&>(rotation);
-        yaw_matrix = func_004CE930(rotation);
+        yaw_matrix = lib_quaternion_to_matrix(rotation);
         turn_progress = 1.0f;
         break;
     }
@@ -992,9 +964,9 @@ void FieldCameraMotion::update_motion()
     {
         this->offset.w = 1.0f;
         FieldVec4B point = this->offset;
-        func_00433730(&yaw_matrix, &point, &point);
-        D_001B6288 = 0x80;
-        D_001B628C = 0xFF;
+        lib_transform_vector(&yaw_matrix, &point, &point);
+        g_shape_test_mask = 0x80;
+        g_second_shape_test_mask = 0xFF;
         FieldShapedObject* scene = static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object);
 
         if (scene && focus)
@@ -1007,7 +979,7 @@ void FieldCameraMotion::update_motion()
                 origin.w = 1.0f;
                 FieldVec4B end = point + origin;
                 end.w = 1.0f;
-                u8 hit = func_0045BD20(channel, &origin, &end);
+                u8 hit = collision_hits_segment(channel, &origin, &end);
 
                 if (hit)
                 {
@@ -1027,11 +999,11 @@ void FieldCameraMotion::update_motion()
                         end.w = 1.0f;
                         end.y -= back;
                         end.z -= back;
-                        func_00433730(&yaw_matrix, &end, &end);
+                        lib_transform_vector(&yaw_matrix, &end, &end);
                         const FieldVec4A& centre = focus->target_position;
                         FieldVec4B probe = add_point(end, centre);
                         probe.w = 1.0f;
-                        hit = func_0045BD20(channel, &origin, &probe);
+                        hit = collision_hits_segment(channel, &origin, &probe);
                     }
 
                     if (back != 0.0f)
@@ -1069,9 +1041,9 @@ void FieldCameraMotion::update_motion()
         vu0_start_microprogram_2d0_vf1_vf4(&before);
         vu0_wait_microprogram();
         vu0_store_vf1_vf4(&before);
-        after = func_004CF7C0(before, after);
+        after = lib_multiply_matrices(before, after);
         FieldVec4B axis(1.0f, 0.0f, 0.0f, 1.0f);
-        func_00433730(&after, &axis, &axis);
+        lib_transform_vector(&after, &axis, &axis);
         float angle = axis.x != 0.0f ? atanf(axis.z / axis.x) : 0.0f;
 
         if (angle > 0.07f)
@@ -1089,7 +1061,7 @@ void FieldCameraMotion::update_motion()
             angle = -angle;
         }
 
-        reinterpret_cast<FieldMotionAngle*>(this)->set_angle_target(10.0f * angle, 30.0f);
+        set_roll_target(10.0f * angle, 30.0f);
     }
 
     if (swaying)
@@ -1110,7 +1082,7 @@ void FieldCameraMotion::update_motion()
                 sway_target.x = 0.01f * resident_random_range(-range, range);
                 sway_target.y = 0.01f * resident_random_range(-range, range);
                 sway_target.z = 0.0f;
-                func_00433730(&matrix, &sway_target, &sway_target);
+                lib_transform_vector(&matrix, &sway_target, &sway_target);
             }
             else
             {
@@ -1159,9 +1131,9 @@ void FieldCameraMotion::update_motion()
         view->width_scale = zoom;
     }
 
-    if (!has_depth_of_field(static_cast<FieldCamera*>(g_field_context_ref->context->camera)))
+    if (!has_depth_of_field(g_field_context_ref->context->camera))
     {
-        view->unk244 = this->range;
+        view->focus_distance = this->range;
     }
 }
 

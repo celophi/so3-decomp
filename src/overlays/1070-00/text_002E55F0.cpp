@@ -388,7 +388,7 @@ void func_002EBA70(void* object)
  * @param index Slot index, from 0 through 2.
  * @return The stored buffer size.
  */
-s32 FieldBufferSlots::field_get_buffer_slot_size(s32 index) const
+s32 FieldBufferSlots::get_buffer_slot_size(s32 index) const
 {
     return buffer_sizes[index];
 }
@@ -398,7 +398,7 @@ s32 FieldBufferSlots::field_get_buffer_slot_size(s32 index) const
  * @param index Slot index, from 0 through 2.
  * @return The stored aligned buffer pointer.
  */
-void* FieldBufferSlots::field_get_aligned_buffer_slot(s32 index) const
+void* FieldBufferSlots::get_aligned_buffer_slot(s32 index) const
 {
     return aligned_buffers[index];
 }
@@ -410,7 +410,7 @@ void* FieldBufferSlots::field_get_aligned_buffer_slot(s32 index) const
  * @param index Slot index from zero to two.
  * @return One when attached, or zero when rejected.
  */
-u8 FieldBufferSlots::field_attach_buffer_slot(void* allocation, s32 size, s32 index)
+u8 FieldBufferSlots::attach_buffer_slot(void* allocation, s32 size, s32 index)
 {
     if (index < 0)
     {
@@ -483,7 +483,7 @@ FieldResourceRecord* field_find_resource_record(const FieldBufferSlots* object, 
  * @param size Allocation size to store.
  * @return One if the allocation was installed, otherwise zero.
  */
-u8 FieldBufferSlots::field_attach_resource_chain(void* allocation, s32 size)
+u8 FieldBufferSlots::attach_resource_chain(void* allocation, s32 size)
 {
     block_chain_size = size;
 
@@ -519,7 +519,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EBC
  * @param index Table index, from 0 through 63.
  * @return One if the allocation was installed, otherwise zero.
  */
-u8 FieldBufferSlots::field_attach_allocation(void* allocation, u8 index)
+u8 FieldBufferSlots::attach_allocation(void* allocation, u8 index)
 {
     if (allocation == 0)
     {
@@ -573,21 +573,21 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EC6
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EC7B0);
 
-/**
- * @brief Detach and dispose of every node's occluder.
- */
-void FieldOccluder::release_occluders()
+/** @brief Drop every listed occluder's renderer occluder, keeping the nodes so it can be rebuilt. */
+void FieldOccluderList::release_occluders()
 {
-    FieldOccluder* current = this;
+    FieldListLinks* link = list_head();
 
     for (;;)
     {
-        current = current->get_next();
+        link = link->next;
 
-        if (this == current)
+        if (list_head() == link)
         {
             break;
         }
+
+        FieldOccluder* current = static_cast<FieldOccluder*>(link);
 
         if (current->occluder == 0)
         {
@@ -601,19 +601,19 @@ void FieldOccluder::release_occluders()
 }
 
 /**
- * @brief Detach and release every node with the given id.
+ * @brief Detach and release every listed occluder with the given id.
  * @param id Id to remove.
  */
-void FieldOccluder::release_by_id(s32 id)
+void FieldOccluderList::release_by_id(s32 id)
 {
     FieldOccluder* node;
-    FieldOccluder* current = get_next();
+    FieldOccluder* current = static_cast<FieldOccluder*>(list_head()->next);
 
     for (;;)
     {
         node = current;
 
-        if (current == 0 || this == current)
+        if (current == 0 || list_head() == current)
         {
             break;
         }

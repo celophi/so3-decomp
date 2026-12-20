@@ -79,7 +79,7 @@ public:
 };
 
 /** Widget that uploads an image resource's texture and palette and draws a frame of it; resident table 0x15B240. */
-struct ItemCreationOptionResourceDisplay : public ItemCreationClass175110
+struct ItemCreationOptionResourceDisplay : public LibImageWidget
 {
     /** @brief Initialize the resource widget and clear its trailing state. */
     ItemCreationOptionResourceDisplay()
@@ -114,7 +114,7 @@ struct ItemCreationOptionResourceDisplay : public ItemCreationClass175110
     virtual ~ItemCreationOptionResourceDisplay();
 
     /** @brief Mark the widget for redraw and refresh its base drawing state. */
-    virtual void func_00413D20();
+    virtual void update_widget();
 
     /** @brief Upload the image's texture and palette, then draw the animation frame from them once. */
     virtual void draw();
@@ -123,12 +123,7 @@ struct ItemCreationOptionResourceDisplay : public ItemCreationClass175110
     u8 image_slot;
     u8 unkd1[0x37];
     FieldResourceRecord* resource_record;
-    u16 texture_base;
-    u16 clut_base;
-    u8 buffer_width;
-    u8 pixel_format;
-    u8 width_log2;
-    u8 height_log2;
+    LibImageFormat loaded_format;
     u8 image_changed;
     u8 unk115[3];
     u32 unk118;

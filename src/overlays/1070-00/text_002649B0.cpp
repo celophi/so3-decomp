@@ -129,7 +129,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002651
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265240);
 
-void FieldSharedCameraImageRef::release_reference()
+void FieldSharedCameraImage::release_reference()
 {
     users--;
 
@@ -148,7 +148,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002654
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002655C0);
 
-void FieldSharedCameraImageRef::field_held_object_release()
+void FieldSharedCameraImage::release_held_object()
 {
     if (image != 0)
     {
@@ -175,7 +175,7 @@ void FieldParticleEffect::claim_grey_cells(const LibVector4* position, s32 count
 {
     for (s32 i = 0; i < count; i++)
     {
-        LibClass174228* cell;
+        LibCommonGridCell* cell;
         s32 index = 0;
 
         if (image_model->claim_cell(position, &cell, &index) != -1)
@@ -321,7 +321,7 @@ s32 func_002679D0(void* object)
     return 4;
 }
 
-void FieldSharedCameraImageRef::reset_image()
+void FieldSharedCameraImage::reset_image()
 {
     if (image != 0)
     {
@@ -1890,7 +1890,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026F7
  * @brief Combine the actor's motion set with the halfword and word key fragments.
  * @return The combined packed key.
  */
-u32 FieldPackedKeySource::animation_key() const
+u32 FieldMotionKeyCallback::animation_key()
 {
     return (move_state << 19) | (((u32)*next_table << 16) | actor->motion_set);
 }
@@ -1943,13 +1943,20 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __dt__18Fie
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00270F50);
 
-bool FieldAnimatedActorStartView::start()
+/**
+ * @brief Run the base reload, then mark the actor started with its reload state cleared.
+ * @return Zero when the base reload fails, otherwise one.
+ */
+s32 FieldAnimatedActor::reload()
 {
-    if (!reinterpret_cast<FieldActor*>(this)->FieldActor::reload()) { return false; }
+    if (!FieldActor::reload())
+    {
+        return 0;
+    }
 
     motions_pending = 1;
     next_load_index = 0;
-    return true;
+    return 1;
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00271230);
@@ -2078,8 +2085,8 @@ float FieldActor::get_heading()
     vu0_wait_microprogram();
     vu0_store_rows_vf8_vf10(&matrix);
     FieldVec4B forward(1.0f, 0.0f, 0.0f, 1.0f);
-    func_00433730(&matrix, &forward, &forward);
-    return func_00142148(forward.z, forward.x);
+    lib_transform_vector(&matrix, &forward, &forward);
+    return atan2f(forward.z, forward.x);
 }
 
 /**
@@ -2138,7 +2145,7 @@ void FieldActor::face_direction(const FieldVec4B* vector, float duration)
     {
         turn_duration = 0.0f;
         rotation = turn_target;
-        func_002040E0(this, 2.0f);
+        set_physics_delay(this, 2.0f);
     }
     else
     {

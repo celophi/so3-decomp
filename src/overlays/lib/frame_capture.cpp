@@ -123,7 +123,7 @@ void LibClass174840::build_packet(const void* matrix, void* context)
 
     if (!unk9c)
     {
-        unk63 = 0;
+        packet_built = 0;
         return;
     }
 
@@ -202,7 +202,7 @@ void LibClass174840::build_packet(const void* matrix, void* context)
         if (address < 2)
         {
             g_texture_cache->stamp = 0;
-            unk63 = 0;
+            packet_built = 0;
             return;
         }
     }
@@ -367,7 +367,7 @@ void LibClass174840::build_packet(const void* matrix, void* context)
     qwc = resident_packet_end_unmask_path3(packet);
     *tag = VIF_DIRECTHL(qwc - 2);
     unk9c = 0;
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Delete the packet and destroy the object. */
@@ -385,7 +385,7 @@ LibClass174840::LibClass174840(void* unk94)
     this->unk94 = unk94;
     unk9c = 0;
     unk9d = 0;
-    unk65 = 0;
+    build_pass = 0;
     type_id = 0x900;
     draw_flags = 0x400;
     unka8 = 0;
@@ -429,11 +429,11 @@ void LibTransformOwner::func_0044D090()
     this->LibTransformOwner::destroy();
 }
 
-/** TEX0_1 value LibClass1748D0 draws with. */
+/** TEX0_1 value LibPacketTransform draws with. */
 extern u64 D_001B6560;
 
 // TODO: The resource widget's destructor inlines its base's, which other modules keep out of line, so the base
 // destructor is only inline in this unit.
-inline ItemCreationClass175110::~ItemCreationClass175110()
+inline LibImageWidget::~LibImageWidget()
 {
 }

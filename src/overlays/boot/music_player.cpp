@@ -214,7 +214,7 @@ void BootNeedleMeter::build_packet(const void* matrix, void* context)
     resident_packet_add_line(packet, right_tip_x, right_tip_y, right_tail_x, right_tail_y, 0xFFFFFF, 0x80A0FFA0);
     resident_packet_add_line(packet, left_tip_x, left_tip_y, left_tail_x, left_tail_y, 0xFFFFFF, 0x80FFD0D0);
     resident_packet_add_line(packet, peak_tip_x, peak_tip_y, peak_tail_x, peak_tail_y, 0xFFFFFF, 0x801010FF);
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Release the packet and destroy the transform. */
@@ -942,7 +942,7 @@ void BootMusicPlayer::update()
         lib_text_set_resource(name_text, g_boot_program.messages, g_music_track_sounds[track] + BOOT_MUSIC_TRACK_NAME_MESSAGE_OFFSET, 0);
         lib_text_set_resource(mode_text, g_boot_program.messages, play_mode + BOOT_MUSIC_PLAY_MODE_MESSAGE_BASE, 0);
 
-        if ((resident_sound_is_music_playing(g_sound, -1) != 0 && (g_sound->music_disabled ? 1 : g_sound->unk3bc) > 0) || next_track_delay > 0.0f)
+        if ((resident_sound_is_music_playing(g_sound, -1) != 0 && (g_sound->music_disabled ? 1 : g_sound->music_progress) > 0) || next_track_delay > 0.0f)
         {
             samples_played += (float)BOOT_MUSIC_SAMPLE_RATE * g_frame_ticks / BOOT_MUSIC_FRAME_RATE;
 
@@ -1394,7 +1394,7 @@ s32 BootMusicPlayer::get_default_list_kind()
 BootNeedleMeter::BootNeedleMeter()
 {
     set_type_id(0x4001);
-    unk65 = 1;
+    build_pass = 1;
     set_draw_flags(LIB_DRAW_FLAG_0400);
     packet = new (0) LibPacketBuffer(0x800);
     levels[0] = 0.0f;

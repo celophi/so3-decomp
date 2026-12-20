@@ -59,8 +59,8 @@ typedef struct LibModelPacketHeader
 static inline u32 lib_model_test_register(const LibColorModel* model, const LibCamera* camera)
 {
     u32 test = camera->test;
-    u32 date = model->unk59c != 0 ? 0x4000 : 0;
-    u32 datm = model->unk59c == 2 ? 0x8000 : 0;
+    u32 date = model->dest_alpha_test != 0 ? 0x4000 : 0;
+    u32 datm = model->dest_alpha_test == 2 ? 0x8000 : 0;
 
     return datm | (date | (test & ~0xC000));
 }

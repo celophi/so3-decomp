@@ -30,12 +30,12 @@ public:
 };
 
 /** Partially known 8-byte buffer entry; the signed value is at offset 6. */
-struct LibClass3F5B80Entry
+struct LibBattleFile
 {
-    u32 unk00;
-    u8 unk04;
+    u32 buffer;
+    u8 owns_buffer;
     u8 unk05;
-    s16 unk06;
+    s16 file_key;
 };
 
 /** Encoded copies of three values, at a random place in the owner's storage. */
@@ -109,17 +109,17 @@ public:
     u8* decoy;
 };
 
-/** Partially known 0x680-byte backing buffer for LibClass3F5B80. */
-struct LibClass3F5B80Buffer
+/** Partially known 0x680-byte backing buffer for LibBattleSetup. */
+struct LibBattleSetupData
 {
-    LibClass3F5B80Entry entries[0x1A];
+    LibBattleFile entries[0x1A];
     s32 unk0D0;
     s32 unk0D4;
     s32 unk0D8;
     u32 unk0DC;
     u8 unk0E0[3][0xC4];
     u8 unk32C[3][0x114];
-    s16 unk668;
+    s16 music;
     s16 unk66A;
     s16 unk66C;
     u8 unk66E;
@@ -143,11 +143,11 @@ struct LibClass3F5B80Buffer
  * buffer inside the object (pointer at offset 0x790), clears 0x680 bytes of it
  * and fills its entry table. No destructor is known.
  */
-class LibClass3F5B80
+class LibBattleSetup
 {
 public:
     /** @brief Initialize the buffer and its entry table. */
-    LibClass3F5B80();
+    LibBattleSetup();
 
     /**
      * @brief Set the battle up: store the settings, copy (or, for a preset battle, rebuild) the three party records,
@@ -158,18 +158,18 @@ public:
      * @param area Area; 0x32 sometimes becomes 0x34.
      * @param flags Option bits.
      */
-    void func_003F4EB0(s32 id, s32 kind, s32 area, u8 flags);
+    void prepare(s32 id, s32 kind, s32 area, u8 flags);
 
     /**
      * @brief Build a party slot's record at its level and learn the codes of its row.
      * @param slot Party slot, from zero through two, or -1.
-     * @param output Record func_004076D0 fills.
+     * @param output Record lib_init_character fills.
      * @param equipment Character equipment record.
      */
     void func_003F45F0(s32 slot, struct LibResourceRecordC4* output, struct LibCharacterEquipment* equipment);
 
     /** @brief Pick a new aligned buffer and reset it as the constructor does. */
-    void func_003F5AC0();
+    void reset();
 
     /**
      * @brief Store the halfword at 0x66C, using 1000 for values outside 0 to 999.
@@ -209,27 +209,27 @@ public:
      * @param index Entry index.
      * @return The state byte, or zero when the index is invalid.
      */
-    u8 func_003F4AD0(s32 index);
+    u8 file_buffer_owned(s32 index);
 
     /**
      * @brief Read an entry's first word when the index is in range.
      * @param index Entry index.
      * @return The word, or zero when the index is invalid.
      */
-    u32 func_003F4B10(s32 index);
+    u32 get_file_buffer(s32 index);
 
     /**
      * @brief Read the 16-bit value of a buffer entry.
      * @param index Entry index, valid below 0x1A.
      * @return The entry's signed halfword, or -1 for an invalid index.
      */
-    s32 func_003F4B50(s32 index);
+    s32 get_file_key(s32 index);
 
     /**
      * @brief Store a halfword value in the backing buffer, mapping -1 to 0x37.
      * @param value Value to store.
      */
-    void func_003F4B90(s32 value);
+    void set_music(s32 value);
 
     /**
      * @brief Store two values in an entry when the index is in range.
@@ -237,10 +237,10 @@ public:
      * @param value Word value.
      * @param state Byte value.
      */
-    void func_003F4BC0(s32 index, u32 value, u8 state);
+    void set_file_buffer(s32 index, u32 value, u8 state);
 
     u8 unk00[0x790];
-    LibClass3F5B80Buffer* buffer;
+    LibBattleSetupData* buffer;
 };
 
 #endif

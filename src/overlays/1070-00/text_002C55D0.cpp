@@ -41,13 +41,14 @@ void func_002CE8E0(void* object);
 #include "overlays/lib/model_entries.h"
 #include "overlays/1067-00/point_velocity_vu0.h"
 #include "overlays/1067-00/menu_runtime.h"
+#include "overlays/1067-00/script_sound_commands.h"
 
 void func_4815A0(void);
 
 void func_481620(void);
 
-extern void* D_001B66A0;
-extern void* D_001B6694;
+extern void* g_container_registry;
+extern void* g_screen_overlay_depth;
 
 void func_002D7D00(void* object);
 
@@ -186,9 +187,9 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C85
  * @param point Aligned point.
  * @param velocity Aligned vector receiving the velocity.
  */
-void FieldRigidBodyVelocity::point_velocity(const LibVector4* point, LibVector4* velocity) const
+void FieldRigidBody::point_velocity(const FieldVec4A* point, FieldVec4A* velocity) const
 {
-    vu0_point_velocity(velocity, point, &centre, &angular_velocity, &linear_velocity);
+    vu0_point_velocity(velocity, point, &world_centre, &angular_velocity, &linear_velocity);
     velocity->w = 1.0f;
 }
 
@@ -487,16 +488,16 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CDA
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CDB10);
 
-bool FieldDiscNoticeContext::field_is_disc_notice_shown()
+bool ResidentContext::is_disc_notice_shown()
 {
-    FieldDiscNoticeFlags* target = this->disc_notice;
+    FieldDiscNotice* notice = disc_notice;
 
-    if (target == 0)
+    if (notice == 0)
     {
         return false;
     }
 
-    return target->first || target->second;
+    return notice->read_notice_shown || notice->flag_notice_shown;
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CDBA0);
@@ -822,7 +823,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D4E
 void func_002D4E80(void* object)
 {
     func_002D7D00(object);
-    func_002D7EA0(D_001B66A0, object);
+    func_002D7EA0(g_container_registry, object);
 }
 
 void func_002D4EB0(void)
@@ -839,7 +840,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D4E
 void func_002D4F30(void* object)
 {
     func_002D70E0(object);
-    func_002D7E50(D_001B6694, object);
+    func_002D7E50(g_screen_overlay_depth, object);
 }
 
 struct ResetVector90_002C55D0 { u8 pad[0x90]; FieldVec4B value; };

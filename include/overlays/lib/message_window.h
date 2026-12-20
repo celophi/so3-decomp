@@ -8,7 +8,7 @@
 class LibMessageWindow;
 
 /** Multiline text of a message window, passing its control codes on to the window. MAIN vtable at 0x174EB0. */
-class LibMessageWindowText : public LibObject174D90
+class LibMessageWindowText : public LibMultilineText
 {
 public:
     inline LibMessageWindowText();
@@ -17,34 +17,34 @@ public:
     {
     }
 
-    /** @brief Flag the restart for the window. */
-    virtual void func_0045F600();
+    /** @brief Flag the text restart for the window's on_text_restart hook. */
+    virtual void notify_restart();
 
-    /** @brief Flag the end of the text for the window. */
-    virtual void func_0045F610();
+    /** @brief Flag the end of the text for the window's on_text_end hook. */
+    virtual void notify_end();
 
     /**
-     * @brief Pass a three-value control code to the window.
+     * @brief Pass the voice code's values to the window's on_voice_code hook.
      * @param first First value.
      * @param second Second value.
      * @param third Third value.
      */
-    virtual void func_0045F620(s16 first, s16 second, u32 third);
+    virtual void notify_voice_code(s16 first, s16 second, u32 third);
 
     /**
-     * @brief Pass a one-value control code to the window.
+     * @brief Pass the event code's value to the window's on_event_code hook.
      * @param value Control value.
      */
-    virtual void func_0045F630(u32 value);
+    virtual void notify_event_code(u32 value);
 
     /**
-     * @brief Pass a one-value control code to the window and set its flag byte at 0x1064.
+     * @brief Pass the waiting event code's value to the window's on_event_wait_code hook and set its flag byte at 0x1064.
      * @param value Control value.
      */
-    virtual void func_0045F640(u32 value);
+    virtual void notify_event_wait_code(u32 value);
 
-    /** @brief Flag a control code for the window and set its flag byte at 0x1064. */
-    virtual void func_0045F650();
+    /** @brief Flag a page wait for the window's on_page_wait hook and set its flag byte at 0x1064. */
+    virtual void notify_page_wait();
 
     LibMessageWindow* owner;
 };
@@ -62,49 +62,49 @@ public:
      * @param second Nonzero to update the widgets.
      * @param third Nonzero to draw the widgets.
      */
-    virtual void func_0044B100(bool first, bool second, bool third);
+    virtual void update_and_draw(bool first, bool second, bool third);
 
     virtual ~LibMessageWindow();
 
-    virtual void func_00412C40();
+    virtual void update_state();
 
     /** @brief Hook run when the text restarts; the base window does nothing. */
-    virtual void func_00461960();
+    virtual void on_text_restart();
 
     /** @brief Hook run at the end of the text; the base window does nothing. */
-    virtual void func_00461970();
+    virtual void on_text_end();
 
     /**
-     * @brief Hook for a text control code with three values; the base window does nothing.
+     * @brief Hook for the voice code (0x401E) in the text; the base window does nothing.
      * @param first First value.
      * @param second Second value.
      * @param third Third value.
      */
-    virtual void func_00461980(s16 first, s16 second, u32 third);
+    virtual void on_voice_code(s16 first, s16 second, u32 third);
 
-    /** @brief Hook for the event flagged at 0x105F; the base window does nothing. */
-    virtual void func_00461990();
+    /** @brief Hook run when the text has finished and mode bit 0x80000 holds the window open; does nothing here. */
+    virtual void on_text_held();
 
-    /** @brief Hook for the event flagged at 0x1060; the base window does nothing. */
-    virtual void func_004619A0();
+    /** @brief Hook run when mode bit 0x100000 holds the window before it closes; the base window does nothing. */
+    virtual void on_close_held();
 
-    /** @brief Window hook at slot 0xC8; the base window does nothing. */
-    virtual void func_004619B0();
-
-    /**
-     * @brief Hook for a text control code with one value; the base window does nothing.
-     * @param value Control value.
-     */
-    virtual void func_004619C0(u32 value);
+    /** @brief Hook run once the window has finished closing; the base window does nothing. */
+    virtual void on_closed();
 
     /**
-     * @brief Hook for a second text control code with one value; the base window does nothing.
+     * @brief Hook for the event code (0x4014) in the text; the base window does nothing.
      * @param value Control value.
      */
-    virtual void func_004619D0(u32 value);
+    virtual void on_event_code(u32 value);
 
-    /** @brief Hook for a text control code; the base window does nothing. */
-    virtual void func_004619E0();
+    /**
+     * @brief Hook for the event code that also waits for the page (0x4015); the base window does nothing.
+     * @param value Control value.
+     */
+    virtual void on_event_wait_code(u32 value);
+
+    /** @brief Hook run when the text stops to wait for the page to be turned; the base window does nothing. */
+    virtual void on_page_wait();
 
     /**
      * @brief Advance from state 4 or 6 to the next state.
@@ -120,7 +120,7 @@ public:
      * @param flag Resource state flag.
      * @return One when the text was loaded, otherwise zero.
      */
-    s32 func_00461BA0(u32 source, s32 key, u32 mode, u32 flag);
+    s32 reload_text(u32 source, s32 key, u32 mode, u32 flag);
 
     /**
      * @brief Set the message window up at a position and size: its frame, cursor, two clipping widgets and its text,
@@ -151,10 +151,10 @@ public:
         return false;
     }
 
-    LibClass1722E0 frame;
-    LibClass175170 unk180;
-    ItemCreationClass1746A0 unka18;
-    ItemCreationClass1746A0 unka6c;
+    LibAggregateFrame frame;
+    LibPageWaitIcon wait_icon;
+    LibScissorWidget unka18;
+    LibScissorWidget unka6c;
     LibMessageWindowText text;
     u32 source;
     s32 key;

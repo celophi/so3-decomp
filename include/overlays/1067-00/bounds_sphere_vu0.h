@@ -7,7 +7,7 @@
  * @param min Aligned box minimum.
  * @param max Aligned box maximum.
  * @param scale Aligned vector whose x scales the sum and difference of the corners (0.5 for the centre).
- * @see vrsqrt in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0024CA20 in 1067-00.
+ * @see vrsqrt in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); FieldBoxBounds::set_box in 1067-00.
  */
 static inline void vu0_bounds_sphere(void* sphere, const void* min, const void* max, const void* scale)
 {

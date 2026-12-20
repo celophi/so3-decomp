@@ -79,7 +79,7 @@ void LibClass178FC0::update()
  * @param size Size in quadwords.
  * @return One on success, zero when the allocation failed.
  */
-s32 LibClass178FC0::func_004E10B0(s32 size)
+s32 LibClass178FC0::allocate_packet_buffer(s32 size)
 {
     unk114 = new (0) LibPacketBuffer(size);
 
@@ -122,7 +122,7 @@ void LibClass178FC0::build_packet(const void* matrix, void* context)
     func_004D99B0(D_001B65FC);
     const LibMatrix44Value& view = camera->view_matrix;
     LibMatrix44Value screen;
-    screen = func_004CF7C0(camera->projection_matrix, view);
+    screen = lib_multiply_matrices(camera->projection_matrix, view);
     vu0_start_microprogram_1f0_vf5_vf8(&screen);
     LibListSentinel* node = &sentinel;
     const LibCameraPacket5C0* packet = &camera->unk5c0;
@@ -141,7 +141,7 @@ void LibClass178FC0::build_packet(const void* matrix, void* context)
         static_cast<LibPacketListNode*>(node)->write_packet(unk114);
     }
 
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /** @brief Delete the packet buffer. */
@@ -151,7 +151,7 @@ LibClass178FC0::~LibClass178FC0()
 }
 
 /** @brief Forget the packet buffer without deleting it. */
-void LibClass178FC0::func_004E13D0()
+void LibClass178FC0::forget_packet_buffer()
 {
     unk114 = 0;
 }

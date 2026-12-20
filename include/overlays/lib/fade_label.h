@@ -7,19 +7,19 @@
 #include "overlays/lib/text_widget.h"
 
 /** Container with a quad frame and a text line that fade in, wait and fade out; vtable D_1746D0 in main data. */
-class LibClass1746D0 : public LibContainer
+class LibFadeLabel : public LibContainer
 {
 public:
     /** @brief Start with an empty frame and text. */
-    LibClass1746D0()
+    LibFadeLabel()
     {
         type_id = 0x6FF4;
     }
 
-    virtual ~LibClass1746D0();
+    virtual ~LibFadeLabel();
 
     /** @brief Run the show, wait and fade-out steps. */
-    virtual void func_00412C40();
+    virtual void update_state();
 
     /**
      * @brief Set up the frame and the text and attach them.
@@ -31,7 +31,7 @@ public:
      */
     s32 init(u32 flags, s32 color, u32 slot, s32 key);
 
-    LibClass174790 frame;
+    LibGrowQuadWidget frame;
     LibTextWidget text;
     float timer;
     s32 state;

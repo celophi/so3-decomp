@@ -49,44 +49,44 @@ public:
     virtual ~InventoryItemInstanceList();
 
     /** @brief Release the detail container and base window contents. */
-    virtual void func_slot0c();
+    virtual void destroy_window();
 
     /** @brief Update the category rows and selected item preview. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /** @brief Perform no work for the window hook at slot 0x68. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** @brief Perform no work for the window hook at slot 0x6C. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Restore the category display or its parent.
      * @return Always two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Toggle the selected item preview.
      * @return Always zero.
      */
-    virtual u8 func_slotb8();
+    virtual u8 on_triangle();
 
     /**
      * @brief Create the category list and item preview displays.
      * @param associated Full resource source word.
      * @return Always one.
      */
-    virtual s32 func_slot104(u32 associated);
+    virtual s32 create_list_widgets(u32 associated);
 
     /**
      * @brief Set the paired display flags and update auxiliary displays.
      * @param value Low byte stored in each paired display flag.
      * @param alternate Auxiliary flag value; its full value selects the height.
      */
-    virtual void func_slot10c(u32 value, u32 alternate);
+    virtual void set_list_visible(u32 value, u32 alternate);
 
     /**
      * @brief Refresh the visible record rows.
@@ -100,10 +100,10 @@ public:
      */
     virtual void set_scroll_position(float start);
 
-    struct LibObject172410* unk138[6];
+    struct LibItemCodeWidget* unk138[6];
     struct ItemCreationOptionResourceDisplay* unk150[6];
-    struct LibObject172440* unk168[8];
-    struct ItemCreationClass172870* unk188;
+    struct LibDetailCodeWidget* unk168[8];
+    struct LibMarker* unk188;
     struct LibPanel* unk18c;
     LibTextWidget* preview_switch_label;
     LibTextWidget* action_controls_label;
@@ -111,7 +111,7 @@ public:
     u8 unk19c[4];
     LibTextWidget* unk1a0;
     LibTextWidget* unk1a4;
-    struct LibObject172410* unk1a8;
+    struct LibItemCodeWidget* unk1a8;
     LibContainer* detail_container;
     u8 preview_mode;
     u8 unk1b1[3];
@@ -145,59 +145,59 @@ public:
     virtual ~StartInventingDialog();
 
     /** @brief Move the selector backward and refresh its two display colors and target. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** @brief Move the selector forward and refresh its two display colors and target. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /**
      * @brief Apply the selected values.
      * @return Always one.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Restore the selection display.
      * @return Always two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
-    virtual u8 func_slotb8();
+    virtual u8 on_triangle();
 
-    virtual u8 func_slotbc();
+    virtual u8 on_square();
 
-    virtual s32 func_slotc0();
+    virtual s32 on_l1();
 
-    virtual s32 func_slotc4();
+    virtual s32 on_r1();
 
-    virtual s32 func_slotc8();
+    virtual s32 on_l2();
 
-    virtual s32 func_slotcc();
+    virtual s32 on_r2();
 
-    virtual s32 func_slotd0();
+    virtual s32 on_l1_repeat();
 
-    virtual s32 func_slotd4();
+    virtual s32 on_r1_repeat();
 
-    virtual s32 func_slotd8();
+    virtual s32 on_l2_repeat();
 
-    virtual s32 func_slotdc();
+    virtual s32 on_r2_repeat();
 
-    virtual void func_slote0();
+    virtual void on_start();
 
-    virtual void func_slote4();
+    virtual void on_select();
 
-    virtual u8 func_slote8();
+    virtual u8 uses_direction_presses();
 
-    virtual void func_slotec(u8 value);
+    virtual void set_direction_presses(u8 value);
 
-    virtual void func_slotf0();
+    virtual void reserved_slot();
 
     /**
      * @brief Create and attach the selection window displays.
      * @param associated Full resource source word.
      * @return Always one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     ItemCreationSelectedDisplayState* selection_state;
     LibTextWidget* yes_label;
@@ -219,46 +219,46 @@ public:
 
     virtual ~InventorInformationWindow();
 
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
-    virtual u8 func_slotb8();
+    virtual u8 on_triangle();
 
-    virtual u8 func_slotbc();
+    virtual u8 on_square();
 
-    virtual s32 func_slotc0();
+    virtual s32 on_l1();
 
-    virtual s32 func_slotc4();
+    virtual s32 on_r1();
 
-    virtual s32 func_slotc8();
+    virtual s32 on_l2();
 
-    virtual s32 func_slotcc();
+    virtual s32 on_r2();
 
-    virtual s32 func_slotd0();
+    virtual s32 on_l1_repeat();
 
-    virtual s32 func_slotd4();
+    virtual s32 on_r1_repeat();
 
-    virtual s32 func_slotd8();
+    virtual s32 on_l2_repeat();
 
-    virtual s32 func_slotdc();
+    virtual s32 on_r2_repeat();
 
-    virtual void func_slote0();
+    virtual void on_start();
 
-    virtual void func_slote4();
+    virtual void on_select();
 
-    virtual u8 func_slote8();
+    virtual u8 uses_direction_presses();
 
-    virtual void func_slotec(u8 value);
+    virtual void set_direction_presses(u8 value);
 
-    virtual void func_slotf0();
+    virtual void reserved_slot();
 
     /**
      * @brief Create and attach the detail window displays.
      * @param associated Full resource source word.
      * @return One when the displays are created; zero when no state is attached.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     /** @brief Refresh the selected inventor portrait, name and numeric talents. */
     void func_00358850();
@@ -268,7 +268,7 @@ public:
     LibStringLabel* name_text_display;
     LibTextWidget* name_message_display;
     LibTextWidget* skill_labels[9];
-    LibObject174F20* talent_displays[9];
+    LibNumberWidget* talent_displays[9];
     u8 toggle_state;
     u8 inventor_option_code;
     u16 skill_mask;
@@ -277,7 +277,7 @@ public:
 struct LibWidget;
 struct LibPanel;
 struct LibTextWidget;
-struct LibObject174F20;
+struct LibNumberWidget;
 struct ItemCreationOptionResourceDisplay;
 
 /** @brief Control-help window for item creation and active development. */
@@ -288,7 +288,7 @@ public:
     ItemCreationControlHelp();
 
     /** @brief Refresh both checked numeric displays. */
-    virtual void func_slot5c();
+    virtual void update();
 
     virtual ~ItemCreationControlHelp();
 
@@ -296,50 +296,50 @@ public:
      * @brief Run the default window action.
      * @return Always one.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Run the default alternate action.
      * @return Always zero.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
-    virtual u8 func_slotb8();
+    virtual u8 on_triangle();
 
-    virtual u8 func_slotbc();
+    virtual u8 on_square();
 
-    virtual s32 func_slotc0();
+    virtual s32 on_l1();
 
-    virtual s32 func_slotc4();
+    virtual s32 on_r1();
 
-    virtual s32 func_slotc8();
+    virtual s32 on_l2();
 
-    virtual s32 func_slotcc();
+    virtual s32 on_r2();
 
-    virtual s32 func_slotd0();
+    virtual s32 on_l1_repeat();
 
-    virtual s32 func_slotd4();
+    virtual s32 on_r1_repeat();
 
-    virtual s32 func_slotd8();
+    virtual s32 on_l2_repeat();
 
-    virtual s32 func_slotdc();
+    virtual s32 on_r2_repeat();
 
-    virtual void func_slote0();
+    virtual void on_start();
 
-    virtual void func_slote4();
+    virtual void on_select();
 
-    virtual u8 func_slote8();
+    virtual u8 uses_direction_presses();
 
-    virtual void func_slotec(u8 value);
+    virtual void set_direction_presses(u8 value);
 
-    virtual void func_slotf0();
+    virtual void reserved_slot();
 
     /**
      * @brief Create and attach the resource window displays.
      * @param associated Full resource source word.
      * @return Always one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     /**
      * @brief Select the visible resource widgets and the panel size.
@@ -358,15 +358,15 @@ public:
     LibTextWidget* unkc4;
     LibTextWidget* unkc8;
     ItemCreationOptionResourceDisplay* unkcc;
-    LibObject174F20* unkd0;
+    LibNumberWidget* unkd0;
     ItemCreationOptionResourceDisplay* unkd4;
-    LibObject174F20* unkd8;
+    LibNumberWidget* unkd8;
     float panel_width;
     float unke0;
     float unke4;
 };
 
-class ItemCreationClass1746A0;
+class LibScissorWidget;
 
 /** @brief Item-creation title and scrolling status-message banner. */
 class ItemCreationStatusBanner : public FieldMenuWindow
@@ -381,20 +381,20 @@ public:
     virtual ~ItemCreationStatusBanner();
 
     /** @brief Hold, then advance and wrap the horizontal status message. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Set a status message and reset its scroll.
      * @param text_key Absolute text key or signed relative index.
      */
-    virtual void func_slot60(s32 text_key);
+    virtual void show_help(s32 text_key);
 
     /**
      * @brief Create the message window widgets.
      * @param associated Full resource source word.
      * @return One on success, or zero for missing widgets.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     LibTextWidget* heading_text;
     LibTextWidget* message_text;
@@ -407,8 +407,8 @@ public:
     float message_start_x;
     float message_frame_x;
     float message_frame_width;
-    ItemCreationClass1746A0* message_frame;
-    ItemCreationClass1746A0* unkd0;
+    LibScissorWidget* message_frame;
+    LibScissorWidget* unkd0;
 };
 
 struct ItemCreationOptionResourceDisplay;
@@ -429,7 +429,7 @@ public:
      * @param associated Full resource source word.
      * @return Always one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     ItemCreationOptionResourceDisplay* left_display;
     ItemCreationOptionResourceDisplay* middle_display;
@@ -458,29 +458,29 @@ public:
     virtual ~ItemCreationMainMenu();
 
     /** @brief Move the selector in the first direction and refresh its labels. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** @brief Move the selector in the second direction and refresh its labels. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /**
      * @brief Confirm the current choice.
      * @return Action status.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Restore the prior display.
      * @return Action status.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the choice labels and field selection widgets.
      * @param associated Full resource source word.
      * @return Always one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     ItemCreationSelectedDisplayState* selection_state;
     FieldGridSelector* choice_selector;
@@ -506,29 +506,29 @@ public:
      * @param value Unused first argument.
      * @param alternate Marker visibility and depth mode.
      */
-    virtual void func_slot10c(u32 value, u32 alternate);
+    virtual void set_list_visible(u32 value, u32 alternate);
 
     /** @brief Refresh the item-type list's selection cursor. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Open the selected item type's instance list.
      * @return One on activation, three on rejection, or zero when unavailable.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Return to the item-group window or restore its parent selection.
      * @return Always two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the item-type list widgets and initialize its selection.
      * @param associated Full resource source word.
      * @return Always one.
      */
-    virtual s32 func_slot104(u32 associated);
+    virtual s32 create_list_widgets(u32 associated);
 
     /**
      * @brief Refresh twelve item-type rows beginning at the list index.
@@ -550,9 +550,9 @@ public:
     virtual void func_slot11c(u16 reset, u8 mode);
 
     LibTextWidget* unk138[12];
-    LibObject174F20* unk168[12];
+    LibNumberWidget* unk168[12];
     LibPanel* unk198;
-    ItemCreationClass1746A0* unk19c;
+    LibScissorWidget* unk19c;
     ItemCreationSelectedDisplayState* unk1a0;
     u32 unk1a4;
     ItemCreationClass187A60 unk1a8;
@@ -578,34 +578,34 @@ public:
     PlanItemGroupWindow(ItemCreationSelectedDisplayState* state);
 
     /** @brief Restore the group selector opacity and request its redraw. */
-    virtual void func_slot64();
+    virtual void on_focus_returned();
 
     virtual ~PlanItemGroupWindow();
 
     /** @brief Refresh the previous mode selection. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** @brief Refresh the next mode selection. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /**
      * @brief Open the related list.
      * @return Zero for an inactive selector; otherwise one.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Restore the prior item pair and parent window.
      * @return Always two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the mode display widgets.
      * @param associated Full resource source word.
      * @return Setup status.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     ItemCreationSelectedDisplayState* unka8;
     FieldSelectionWidget* unkac;
@@ -623,9 +623,9 @@ public:
     s16 unk10c;
     u8 unk10e[2];
     LibTextWidget* unk110[3];
-    LibObject172410* unk11c[3];
+    LibItemCodeWidget* unk11c[3];
     LibTextWidget* unk128[6];
-    LibObject174F20* unk140[3];
+    LibNumberWidget* unk140[3];
     u8 unk14c;
     u8 unk14d[3];
     InventoryItemTypeList* unk150;
@@ -642,16 +642,16 @@ public:
     InventionPolicyWindow(ItemCreationSelectedDisplayState* state);
 
     /** @brief Move to the previous invention choice and refresh its text and marker. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** @brief Move to the next invention choice and refresh its text and marker. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /**
      * @brief Handle the confirmed invention choice.
      * @return Action status.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     virtual ~InventionPolicyWindow();
 
@@ -659,14 +659,14 @@ public:
      * @brief Reset the choices and return to the parent when enabled.
      * @return Always two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the two choice displays and their selection widgets.
      * @param associated Full resource source word.
      * @return Zero without a parent, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     AssignedInventorGrid* unka8;
     u8 unkac;
@@ -697,29 +697,29 @@ public:
     virtual ~CreationSkillWindow();
 
     /** @brief Refresh the option display for the first selection direction. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /** @brief Refresh the option display for the second selection direction. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /**
      * @brief Confirm the selected creation skill.
      * @return Action status.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Reset the skill selection and handle the return mode.
      * @return Always two.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Create the eight creation-skill labels and their selection widgets.
      * @param associated Full resource source word.
      * @return Zero without a parent, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     ItemCreationSelectedDisplayState* selection_state;
     AssignedInventorGrid* unkac;
@@ -750,7 +750,7 @@ public:
      * @param associated Full resource source word.
      * @return Always one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     ItemCreationSelectedDisplayState* selection_state;
     u8 unkac;
@@ -777,7 +777,7 @@ public:
      * @param associated Full resource source word.
      * @return Zero without selection state, otherwise one.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     ItemCreationSelectedDisplayState* selection_state;
 };
@@ -793,62 +793,62 @@ public:
     virtual ~AssignedInventorGrid();
 
     /** @brief Refresh the assigned-inventor displays. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /** Call the virtual at 0xa0. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** Call the virtual at 0xa4. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /** Call the virtual at 0xa8. */
-    virtual void func_slot70();
+    virtual void on_left_repeat();
 
     /** Call the virtual at 0xac. */
-    virtual void func_slot74();
+    virtual void on_right_repeat();
 
     /**
      * @brief Toggle information for the selected inventor.
      * @return One when available, or zero for a non-inventor cell or missing state.
      */
-    virtual u8 func_slotb8();
+    virtual u8 on_triangle();
 
     /**
      * @brief Restore the active selection or leave item selection.
      * @return Two when handled; zero when inactive.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /** @brief Move the marker left or wrap within its row. */
-    virtual void func_slota8();
+    virtual void on_left();
 
     /** @brief Move the marker right or wrap within its row. */
-    virtual void func_slotac();
+    virtual void on_right();
 
     /** @brief Move the marker up or enter the related window. */
-    virtual void func_slota0();
+    virtual void on_up();
 
     /** @brief Move the marker down or enter the related window. */
-    virtual void func_slota4();
+    virtual void on_down();
 
     /**
      * @brief Open the selected line's skill or policy window, or begin an inventor swap.
      * @return Action status.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Apply the three selected components.
      * @return Action status.
      */
-    virtual u8 func_slotbc();
+    virtual u8 on_square();
 
     /**
      * @brief Create the selection displays.
      * @param associated Full resource source word.
      * @return Initialization status.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     ItemCreationSelectedDisplayState* unka8;
     FieldGridSelector* unkac;
@@ -863,7 +863,7 @@ public:
     u8 unk191[3];
     LibTextWidget* unk194[3];
     LibTextWidget* unk1a0[3];
-    LibObject174F20* unk1ac[3];
+    LibNumberWidget* unk1ac[3];
     LibTextWidget* unk1b8[3];
     LibTextWidget* unk1c4[3];
     LibTextWidget* unk1d0[3];
@@ -892,38 +892,38 @@ public:
     virtual ~WorkshopExpansionWindow();
 
     /** @brief Refresh the checked-record value display, using zero for an invalid checksum. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /** @brief Move the grid in direction zero and refresh its selected entry. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** @brief Move the grid in direction one and refresh its selected entry. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /** @brief Empty callback. */
-    virtual void func_slot70();
+    virtual void on_left_repeat();
 
     /** @brief Empty callback. */
-    virtual void func_slot74();
+    virtual void on_right_repeat();
 
     /**
      * @brief Handle the callback at native slot 0xb0.
      * @return Callback result.
      */
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
     /**
      * @brief Handle the callback at native slot 0xb4.
      * @return Callback result.
      */
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
     /**
      * @brief Construct the panel widgets.
      * @param associated Full resource source word.
      * @return One on success, zero without an active state.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     ItemCreationSelectedDisplayState* unka8;
     u8 workshop_id;
@@ -934,14 +934,14 @@ public:
     u8 unkda[2];
     FieldGridSelector* unkdc;
     FieldGridUnderline* unke0;
-    LibObject174F20* unke4;
+    LibNumberWidget* unke4;
     LibTextWidget* unke8[9];
     u8 unk10c;
     u8 unk10d;
     u8 unk10e[2];
     u32 additional_line_costs[3];
     LibTextWidget* unk11c;
-    LibObject174F20* unk120;
+    LibNumberWidget* unk120;
 };
 
 /** @brief Overview of development teams and available inventors. */
@@ -955,14 +955,14 @@ public:
     virtual ~DevelopmentTeamsWindow();
 
     /** @brief Refresh the three option labels. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /**
      * @brief Construct the assigned and available option displays.
      * @param associated Full resource source word.
      * @return One when the selection state is present, otherwise zero.
      */
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     struct ItemCreationOptionResourceDisplay* unka8[9];
     struct ItemCreationOptionResourceDisplay* unkcc[14];
@@ -983,7 +983,7 @@ public:
     /** @brief Initialize the window storage through its Field base. */
     AvailableInventorGrid()
     {
-        func_slotec(1);
+        set_direction_presses(1);
         unka8 = 0;
         unkac = 0;
         unkb0 = 0;
@@ -1002,39 +1002,39 @@ public:
      * @brief Toggle information for the selected available inventor.
      * @return One when a state is attached, zero otherwise.
      */
-    virtual u8 func_slotb8();
+    virtual u8 on_triangle();
 
     /** @brief Release the resource and destroy the window through its Field base. */
     virtual ~AvailableInventorGrid();
 
     /** Empty callback at native slot 0x5c. */
-    virtual void func_slot5c();
+    virtual void update();
 
     /** Call the virtual at 0xa0. */
-    virtual void func_slot68();
+    virtual void on_up_repeat();
 
     /** Call the virtual at 0xa4. */
-    virtual void func_slot6c();
+    virtual void on_down_repeat();
 
     /** Call the virtual at 0xa8. */
-    virtual void func_slot70();
+    virtual void on_left_repeat();
 
     /** Call the virtual at 0xac. */
-    virtual void func_slot74();
+    virtual void on_right_repeat();
 
-    virtual void func_slota0();
+    virtual void on_up();
 
-    virtual void func_slota4();
+    virtual void on_down();
 
-    virtual void func_slota8();
+    virtual void on_left();
 
-    virtual void func_slotac();
+    virtual void on_right();
 
-    virtual u8 func_slotb0();
+    virtual u8 on_confirm();
 
-    virtual u8 func_slotb4();
+    virtual u8 on_cancel();
 
-    virtual s32 func_slotf4(u32 associated);
+    virtual s32 create_widgets(u32 associated);
 
     ItemCreationSelectedDisplayState* unka8;
     FieldGridSelector* unkac;

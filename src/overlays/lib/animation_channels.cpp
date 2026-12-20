@@ -60,7 +60,7 @@ void func_004B3D80(LibAnimation* object, const void* target)
  */
 void lib_animation_read_channel_pose(LibAnimation* object, LibAnimationTarget* target)
 {
-    LibClass173180* channel = lib_animation_find_channel_inline(object, target, LIB_ANIMATION_KIND_TRANSLATION, 0);
+    LibTrackRoot* channel = lib_animation_find_channel_inline(object, target, LIB_ANIMATION_KIND_TRANSLATION, 0);
 
     if (channel)
     {
@@ -184,7 +184,7 @@ void lib_animation_read_channel_pose(LibAnimation* object, LibAnimationTarget* t
  * @param mode Nonzero to stop at the first entry that returns a nonzero status.
  * @return Status of the last applied entry, or 0 when the animation has no entries.
  */
-s32 func_004B43C0(LibAnimation* object, float frame, s32 mode)
+s32 lib_animation_apply(LibAnimation* object, float frame, s32 mode)
 {
     s32 status;
     u8 restarting;
@@ -328,7 +328,7 @@ extern LibAnimationScene* D_001B664C;
  * @param mode Nonzero to stop at the first entry that returns a nonzero status.
  * @return Status of the last applied entry, or 0 when nothing was applied.
  */
-s32 func_004B46E0(LibAnimation* object, LibAnimationTarget* target, float frame, s32 mode)
+s32 lib_animation_apply_target(LibAnimation* object, LibAnimationTarget* target, float frame, s32 mode)
 {
     if (object->entries == 0)
     {
@@ -438,7 +438,7 @@ static inline void lib_set_float3(float* output, float x, float y, float z)
  */
 static inline void lib_set_entry_y(void* object, float y)
 {
-    LibClass173490Entry vector;
+    LibVectorEntry vector;
     func_00479090(&vector, func_004BD370(object));
     vector.y = y;
     func_004BD360(object, reinterpret_cast<const unsigned __int128*>(&vector));
@@ -457,7 +457,7 @@ static inline void lib_light_list_set_ambient_channel(LibLightList* lights, s32 
         value = 0.0f;
     }
 
-    func_004BD3C0(&lights->unk310.x, channel, value);
+    func_004BD3C0(&lights->ambient.x, channel, value);
 }
 
 /**
@@ -1021,7 +1021,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
     }
     case 27:
     {
-        LibClass173180* channel = entry->channel;
+        LibTrackRoot* channel = entry->channel;
         LibAimRecord* record = reinterpret_cast<LibAimRecord*>(channel);
 
         if (!record->target)
@@ -1073,11 +1073,11 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
 
         if ((entry->flags & 0xF) == 0)
         {
-            sub->unk2f0 = rounded;
+            sub->texture_offset_x = rounded;
             break;
         }
 
-        sub->unk2f4 = rounded;
+        sub->texture_offset_y = rounded;
         break;
     }
     case 31:
@@ -1108,11 +1108,11 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
 
         if ((entry->flags & 0xF) == 0)
         {
-            sub->unk2f0 = rounded;
+            sub->texture_offset_x = rounded;
             break;
         }
 
-        sub->unk2f4 = rounded;
+        sub->texture_offset_y = rounded;
         break;
     }
     case 32:
@@ -1143,11 +1143,11 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
 
         if ((entry->flags & 0xF) == 0)
         {
-            sub->unk2f0 = rounded;
+            sub->texture_offset_x = rounded;
             break;
         }
 
-        sub->unk2f4 = rounded;
+        sub->texture_offset_y = rounded;
         break;
     }
     case 33:
@@ -1238,7 +1238,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
 
         if (static_cast<LibTransform*>(target)->type_id == 0x500)
         {
-            LibColorModel* model = static_cast<LibClass173990*>(target)->source;
+            LibColorModel* model = static_cast<LibParticleEmitter*>(target)->source;
             value.w = model->color_modulation.w;
             func_00479090(&model->color_modulation, &value);
             model->update_combined_color_factor();
@@ -1273,7 +1273,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
 
         if (static_cast<LibTransform*>(target)->type_id == 0x500)
         {
-            LibColorModel* model = static_cast<LibClass173990*>(target)->source;
+            LibColorModel* model = static_cast<LibParticleEmitter*>(target)->source;
             value.w = model->color_modulation.w;
             func_00479090(&model->color_modulation, &value);
             model->update_combined_color_factor();
@@ -1308,7 +1308,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
 
         if (static_cast<LibTransform*>(target)->type_id == 0x500)
         {
-            LibColorModel* model = static_cast<LibClass173990*>(target)->source;
+            LibColorModel* model = static_cast<LibParticleEmitter*>(target)->source;
             value.w = model->color_modulation.w;
             func_00479090(&model->color_modulation, &value);
             model->update_combined_color_factor();
@@ -1345,7 +1345,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
 
         if (static_cast<LibTransform*>(target)->type_id == 0x500)
         {
-            LibColorModel* model = static_cast<LibClass173990*>(target)->source;
+            LibColorModel* model = static_cast<LibParticleEmitter*>(target)->source;
             color = *static_cast<const FieldVec4A*>(func_004BD3D0(model));
             (&color.x)[entry->flags & 0xF] = value;
             func_00479090(&model->color_modulation, &color);
@@ -1384,7 +1384,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
 
         if (static_cast<LibTransform*>(target)->type_id == 0x500)
         {
-            LibColorModel* model = static_cast<LibClass173990*>(target)->source;
+            LibColorModel* model = static_cast<LibParticleEmitter*>(target)->source;
             color = *static_cast<const FieldVec4A*>(func_004BD3D0(model));
             (&color.x)[entry->flags & 0xF] = value;
             func_00479090(&model->color_modulation, &color);
@@ -1410,7 +1410,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
 
         if (static_cast<LibTransform*>(target)->type_id == 0x500)
         {
-            LibColorModel* model = static_cast<LibClass173990*>(target)->source;
+            LibColorModel* model = static_cast<LibParticleEmitter*>(target)->source;
             color = *static_cast<const FieldVec4A*>(func_004BD3D0(model));
             color.w = value;
             func_00479090(&model->color_modulation, &color);
@@ -1449,7 +1449,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
 
         if (static_cast<LibTransform*>(target)->type_id == 0x500)
         {
-            LibColorModel* model = static_cast<LibClass173990*>(target)->source;
+            LibColorModel* model = static_cast<LibParticleEmitter*>(target)->source;
             color = *static_cast<const FieldVec4A*>(func_004BD3D0(model));
             color.w = value;
             func_00479090(&model->color_modulation, &color);
@@ -1488,7 +1488,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
 
         if (static_cast<LibTransform*>(target)->type_id == 0x500)
         {
-            LibColorModel* model = static_cast<LibClass173990*>(target)->source;
+            LibColorModel* model = static_cast<LibParticleEmitter*>(target)->source;
             color = *static_cast<const FieldVec4A*>(func_004BD3D0(model));
             color.w = value;
             func_00479090(&model->color_modulation, &color);
@@ -2182,7 +2182,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         {
             if (!sub->state)
             {
-                reinterpret_cast<LibClass1779F0*>(sub)->func_004BD380(1);
+                reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
                 sub->state = 0;
             }
         }
@@ -2223,7 +2223,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         {
             if (!sub->state)
             {
-                reinterpret_cast<LibClass1779F0*>(sub)->func_004BD380(1);
+                reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
                 sub->state = 0;
             }
         }
@@ -2264,7 +2264,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         {
             if (!sub->state)
             {
-                reinterpret_cast<LibClass1779F0*>(sub)->func_004BD380(1);
+                reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
                 sub->state = 0;
             }
         }
@@ -2291,7 +2291,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         if (sub->weights.x != 1.0f || sub->weights.y != 1.0f || sub->weights.z != 1.0f ||
             sub->weights.w != 1.0f)
         {
-            reinterpret_cast<LibClass1779F0*>(sub)->func_004BD380(1);
+            reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
             sub->state = 0;
         }
         else
@@ -2330,7 +2330,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         if (sub->weights.x != 1.0f || sub->weights.y != 1.0f || sub->weights.z != 1.0f ||
             sub->weights.w != 1.0f)
         {
-            reinterpret_cast<LibClass1779F0*>(sub)->func_004BD380(1);
+            reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
             sub->state = 0;
         }
         else
@@ -2369,7 +2369,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         if (sub->weights.x != 1.0f || sub->weights.y != 1.0f || sub->weights.z != 1.0f ||
             sub->weights.w != 1.0f)
         {
-            reinterpret_cast<LibClass1779F0*>(sub)->func_004BD380(1);
+            reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
             sub->state = 0;
         }
         else
@@ -2409,7 +2409,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         if (sub->weights.x != 1.0f || sub->weights.y != 1.0f || sub->weights.z != 1.0f ||
             sub->weights.w != 1.0f)
         {
-            reinterpret_cast<LibClass1779F0*>(sub)->func_004BD380(1);
+            reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
             sub->state = 0;
         }
         else
@@ -2449,7 +2449,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         if (sub->weights.x != 1.0f || sub->weights.y != 1.0f || sub->weights.z != 1.0f ||
             sub->weights.w != 1.0f)
         {
-            reinterpret_cast<LibClass1779F0*>(sub)->func_004BD380(1);
+            reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
             sub->state = 0;
         }
         else
@@ -2476,7 +2476,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         if (sub->weights.x != 1.0f || sub->weights.y != 1.0f || sub->weights.z != 1.0f ||
             sub->weights.w != 1.0f)
         {
-            reinterpret_cast<LibClass1779F0*>(sub)->func_004BD380(1);
+            reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
             sub->state = 0;
         }
         else
@@ -2516,7 +2516,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         if (sub->weights.x != 1.0f || sub->weights.y != 1.0f || sub->weights.z != 1.0f ||
             sub->weights.w != 1.0f)
         {
-            reinterpret_cast<LibClass1779F0*>(sub)->func_004BD380(1);
+            reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
             sub->state = 0;
         }
         else
@@ -2556,7 +2556,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         if (sub->weights.x != 1.0f || sub->weights.y != 1.0f || sub->weights.z != 1.0f ||
             sub->weights.w != 1.0f)
         {
-            reinterpret_cast<LibClass1779F0*>(sub)->func_004BD380(1);
+            reinterpret_cast<LibModelEntry*>(sub)->func_004BD380(1);
             sub->state = 0;
         }
         else
@@ -2648,7 +2648,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
             }
         }
 
-        LibGridBase* reference = static_cast<LibClass173990*>(target)->source->reference;
+        LibGridBase* reference = static_cast<LibParticleEmitter*>(target)->source->reference;
 
         if (reference)
         {
@@ -2674,7 +2674,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
             }
         }
 
-        LibGridBase* reference = static_cast<LibClass173990*>(target)->source->reference;
+        LibGridBase* reference = static_cast<LibParticleEmitter*>(target)->source->reference;
 
         if (reference)
         {
@@ -7298,7 +7298,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
     }
     case 310:
     {
-        LibClass1734D0* occluder = static_cast<LibClass1734D0*>(target);
+        LibOccluder* occluder = static_cast<LibOccluder*>(target);
         LibFloatTrackBase* track = static_cast<LibFloatTrackBase*>(entry->channel);
         float value = track->sample(frame);
         s32 cycles = track->get_cycle_count();
@@ -7315,12 +7315,12 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         }
 
         occluder->half_width = value;
-        func_00431020(occluder);
+        lib_occluder_update_corners(occluder);
         break;
     }
     case 311:
     {
-        LibClass1734D0* occluder = static_cast<LibClass1734D0*>(target);
+        LibOccluder* occluder = static_cast<LibOccluder*>(target);
         LibFloatTrackBase* track = static_cast<LibFloatTrackBase*>(entry->channel);
         float value = track->sample(frame);
         s32 cycles = track->get_cycle_count();
@@ -7337,12 +7337,12 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         }
 
         occluder->half_width = value;
-        func_00431020(occluder);
+        lib_occluder_update_corners(occluder);
         break;
     }
     case 312:
     {
-        LibClass1734D0* occluder = static_cast<LibClass1734D0*>(target);
+        LibOccluder* occluder = static_cast<LibOccluder*>(target);
         LibFloatTrackBase* track = static_cast<LibFloatTrackBase*>(entry->channel);
         float value = track->sample(frame);
         s32 cycles = track->get_cycle_count();
@@ -7359,12 +7359,12 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         }
 
         occluder->half_depth = value;
-        func_00431020(occluder);
+        lib_occluder_update_corners(occluder);
         break;
     }
     case 313:
     {
-        LibClass1734D0* occluder = static_cast<LibClass1734D0*>(target);
+        LibOccluder* occluder = static_cast<LibOccluder*>(target);
         LibFloatTrackBase* track = static_cast<LibFloatTrackBase*>(entry->channel);
         float value = track->sample(frame);
         s32 cycles = track->get_cycle_count();
@@ -7381,7 +7381,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         }
 
         occluder->half_depth = value;
-        func_00431020(occluder);
+        lib_occluder_update_corners(occluder);
         break;
     }
     case 314:

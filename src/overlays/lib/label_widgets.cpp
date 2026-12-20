@@ -36,11 +36,11 @@
 #include "overlays/lib/fade_label.h"
 
 /** @brief Release the drawing storage and the widget base. */
-inline LibClass174790::~LibClass174790()
+inline LibGrowQuadWidget::~LibGrowQuadWidget()
 {
 }
 
-/** Packed frame colors that LibClass1746D0::init picks from. */
+/** Packed frame colors that LibFadeLabel::init picks from. */
 extern const u32 D_004ED130[];
 
 #pragma inline_depth(7)
@@ -51,30 +51,30 @@ LibCallbackTransform::~LibCallbackTransform()
 }
 
 /** @brief Run the default transform state hook. */
-void LibCallbackTransform::func_0044B100(bool first, bool second, bool third)
+void LibCallbackTransform::update_and_draw(bool first, bool second, bool third)
 {
 }
 
 /**
  * @brief Set transform codes and the third coordinate while preserving x and y.
  * @param code Transform code.
- * @param first First byte value.
+ * @param bucket Default draw bucket.
  * @param z Third coordinate.
  * @param second Word value.
  * @param third Second byte value.
  */
-void LibCallbackTransform::set_codes_and_z(s32 code, u32 first, float z, u32 second, u32 third)
+void LibCallbackTransform::set_codes_and_z(s32 code, u32 bucket, float z, u32 second, u32 third)
 {
     if (code != 0)
     {
         z = (float)(code * 16);
-        first = 9;
+        bucket = 9;
         second = 0xFFFFFE - code * 16;
     }
 
     unka0 = code;
-    unka8 = first;
-    unka4 = second;
+    default_draw_bucket = bucket;
+    depth = second;
 
     if (code >= 13 && code < 21)
     {
@@ -132,7 +132,7 @@ void lib_callback_transform_detach(LibCallbackTransform* object)
 
 /**
  * @brief Unless the transform is queued for release, work out the three flags from the field runtime's switches and
- *        the transform's own, and pass them to func_0044B100.
+ *        the transform's own, and pass them to update_and_draw.
  * @param matrix Unused.
  * @param context Unused.
  */
@@ -146,7 +146,7 @@ void LibCallbackTransform::build_packet(const void* matrix, void* context)
     FieldRuntime* runtime = g_field_runtime;
     bool third = false;
 
-    if (runtime->unk600 && unkad)
+    if (runtime->unk600 && draws_enabled)
     {
         third = true;
     }
@@ -155,17 +155,17 @@ void LibCallbackTransform::build_packet(const void* matrix, void* context)
 
     if (first)
     {
-        first = unkab != 0;
+        first = visible != 0;
     }
 
     bool second = runtime->unk5ff != 0;
 
     if (second)
     {
-        second = unkac != 0;
+        second = updates_enabled != 0;
     }
 
-    func_0044B100(first, second, third);
+    update_and_draw(first, second, third);
 }
 
 /** @brief Initialize transform flags and drawing modes after the base receivers. */
@@ -175,9 +175,9 @@ LibCallbackTransform::LibCallbackTransform()
     unk94 = 0;
     unkaf = 0;
     geometry_dirty = 1;
-    unkad = 1;
-    unkac = 1;
-    unkab = 1;
+    draws_enabled = 1;
+    updates_enabled = 1;
+    visible = 1;
     unkaa = 2;
 }
 
@@ -186,9 +186,9 @@ LibCallbackTransform::LibCallbackTransform()
 #define GIF_TAG_NLOOP(count) ((u64)(count))
 
 /** @brief Write the widget clipping bounds into its drawing packet. */
-void ItemCreationClass1746A0::draw()
+void LibScissorWidget::draw()
 {
-    if (unk3b)
+    if (packet_ready)
     {
         return;
     }
@@ -208,7 +208,7 @@ void ItemCreationClass1746A0::draw()
         FieldRuntime* runtime = g_field_runtime;
         const LibVector4* origin = &container->translation;
 
-        float left = origin->x + unk18.unk00;
+        float left = origin->x + rect.x;
         float scale_x = runtime->screen_scale_x / 16.0f;
         x0 = left * scale_x;
 
@@ -217,14 +217,14 @@ void ItemCreationClass1746A0::draw()
             x0 = 0;
         }
 
-        x1 = scale_x * (left + unk18.unk08);
+        x1 = scale_x * (left + rect.width);
 
         if (x1 > runtime->unk52c)
         {
             x1 = runtime->unk52c;
         }
 
-        float top = origin->y + unk18.unk04;
+        float top = origin->y + rect.y;
         float scale_y = runtime->screen_scale_y / 16.0f;
         y0 = top * scale_y;
 
@@ -233,7 +233,7 @@ void ItemCreationClass1746A0::draw()
             y0 = 0;
         }
 
-        y1 = scale_y * (top + unk18.unk0c);
+        y1 = scale_y * (top + rect.height);
 
         if (y1 > runtime->unk530)
         {
@@ -252,7 +252,7 @@ void ItemCreationClass1746A0::draw()
     cursor[5] = GS_REGISTER_SCISSOR_2;
     cursor += 6;
     *packet_tag = DMA_TAG((reinterpret_cast<u32>(cursor) - reinterpret_cast<u32>(packet_tag) - LIB_DRAW_QWORD_SIZE) / LIB_DRAW_QWORD_SIZE, DMA_TAG_ID_END, 0);
-    unk3b = 1;
+    packet_ready = 1;
 }
 
 /**
@@ -261,7 +261,7 @@ void ItemCreationClass1746A0::draw()
  * @param code Retained initialization argument; this routine does not use it.
  * @return True when the six-entry drawing storage was allocated.
  */
-bool lib_scissor_init_reset(ItemCreationClass1746A0* object, s32 code)
+bool lib_scissor_init_reset(LibScissorWidget* object, s32 code)
 {
     object->unk50 = 1;
     object->needs_redraw = 1;
@@ -273,7 +273,7 @@ bool lib_scissor_init_reset(ItemCreationClass1746A0* object, s32 code)
     }
     else
     {
-        object->unk39 = 1;
+        object->active = 1;
         success = true;
     }
 
@@ -289,12 +289,12 @@ bool lib_scissor_init_reset(ItemCreationClass1746A0* object, s32 code)
  * @param height Rectangle height.
  * @return True when the six-entry drawing storage was allocated.
  */
-bool lib_scissor_init_rectangle(ItemCreationClass1746A0* object, float x, float y, float width, float height)
+bool lib_scissor_init_rectangle(LibScissorWidget* object, float x, float y, float width, float height)
 {
-    object->unk18.unk00 = x;
-    object->unk18.unk04 = y;
-    object->unk18.unk08 = width;
-    object->unk18.unk0c = height;
+    object->rect.x = x;
+    object->rect.y = y;
+    object->rect.width = width;
+    object->rect.height = height;
     object->unk50 = 0;
     object->needs_redraw = 1;
     bool success;
@@ -305,7 +305,7 @@ bool lib_scissor_init_rectangle(ItemCreationClass1746A0* object, float x, float 
     }
     else
     {
-        object->unk39 = 1;
+        object->active = 1;
         success = true;
     }
 
@@ -313,12 +313,12 @@ bool lib_scissor_init_rectangle(ItemCreationClass1746A0* object, float x, float 
 }
 
 /** @brief Destroy the text, the frame and the container. */
-LibClass1746D0::~LibClass1746D0()
+LibFadeLabel::~LibFadeLabel()
 {
 }
 
 /** @brief Run the show, wait and fade-out steps. */
-void LibClass1746D0::func_00412C40()
+void LibFadeLabel::update_state()
 {
     switch (state)
     {
@@ -335,7 +335,7 @@ void LibClass1746D0::func_00412C40()
 
         if (timer <= 0.0f)
         {
-            text.unk3d = 1;
+            text.enabled = 1;
             text.draw_alpha = 0.0f;
             text.needs_redraw = 1;
             state++;
@@ -376,15 +376,15 @@ void LibClass1746D0::func_00412C40()
         break;
     case 5:
     {
-        float alpha = unkE0;
-        alpha -= 4.266667f * field_rate(g_field_runtime);
+        float faded = alpha;
+        faded -= 4.266667f * field_rate(g_field_runtime);
 
-        if (alpha <= 0.0f)
+        if (faded <= 0.0f)
         {
             destroy();
         }
 
-        unkE0 = alpha;
+        alpha = faded;
         geometry_dirty = 1;
         break;
     }
@@ -400,7 +400,7 @@ void LibClass1746D0::func_00412C40()
  * @param key Text key.
  * @return 1 on success, 0 when the text or frame can't be set up.
  */
-s32 LibClass1746D0::init(u32 flags, s32 color, u32 slot, s32 key)
+s32 LibFadeLabel::init(u32 flags, s32 color, u32 slot, s32 key)
 {
     lib_container_init(this, 2, 0.0f, 0.0f, 0, 0.0f, 0);
 
@@ -409,7 +409,7 @@ s32 LibClass1746D0::init(u32 flags, s32 color, u32 slot, s32 key)
         return 0;
     }
 
-    text.unk3d = 0;
+    text.enabled = 0;
     LibTextExtent* bounds = lib_text_measure_bounds(&text);
     float text_x = 40.0f;
     float width = text_x + bounds->width;
@@ -437,8 +437,8 @@ s32 LibClass1746D0::init(u32 flags, s32 color, u32 slot, s32 key)
 
     float frame_y = text_y + bounds->height;
 
-    text.unk18.unk00 = text_x;
-    text.unk18.unk04 = text_y;
+    text.rect.x = text_x;
+    text.rect.y = text_y;
     text.needs_redraw = 1;
 
     if (!frame.init(D_004ED130[color], flags & 1, frame_x, frame_y, width))
@@ -473,7 +473,7 @@ struct LibQuadPoint
  */
 static inline float lib_quad_container_alpha(const LibContainer* container)
 {
-    return container->unkE0;
+    return container->alpha;
 }
 
 /**
@@ -489,15 +489,15 @@ static inline u64 lib_quad_xyz(s32 x, s32 y, s32 z)
 }
 
 /** @brief Write the quad into the drawing packet; with no color, just mark it for drawing again. */
-void LibClass174790::draw()
+void LibGrowQuadWidget::draw()
 {
     if (color == 0)
     {
-        unk3b = 0;
+        packet_ready = 0;
         return;
     }
 
-    if (!unk3b)
+    if (!packet_ready)
     {
         LibQuadPoint points[4];
         float left;
@@ -512,10 +512,10 @@ void LibClass174790::draw()
         LibCallbackTransform& transform = *owner;
         FieldRuntime* runtime = g_field_runtime;
         width_scale = scale_x;
-        left = transform.translation.x + unk18.unk00;
+        left = transform.translation.x + rect.x;
         screen_scale_x = runtime->screen_scale_x;
         screen_offset_x = runtime->screen_offset_x;
-        top = transform.translation.y + unk18.unk04;
+        top = transform.translation.y + rect.y;
         height_scale = scale_y;
         screen_scale_y = runtime->screen_scale_y;
         screen_offset_y = runtime->screen_offset_y;
@@ -529,7 +529,7 @@ void LibClass174790::draw()
         }
 
         u32 tint = color;
-        s32 depth = container->unka4;
+        s32 depth = container->depth;
         float alpha = (draw_alpha * lib_quad_container_alpha(container)) / 128.0f;
         u64* cursor = reinterpret_cast<u64*>(storage.dma_address);
         packet = packet_tag = cursor;
@@ -548,12 +548,12 @@ void LibClass174790::draw()
         cursor[11] = faint;
         cursor[12] = lib_quad_xyz(points[3].x, points[3].y, depth);
         cursor[13] = 0;
-        unk3b = 1;
+        packet_ready = 1;
     }
 }
 
 /** @brief Advance the grow-in animation and request a redraw. */
-void LibClass174790::func_00413D20()
+void LibGrowQuadWidget::update_widget()
 {
     switch (state)
     {
@@ -625,10 +625,10 @@ void LibClass174790::func_00413D20()
  * @param width Extra width added to the quad.
  * @return One on success, or zero if the storage couldn't be allocated.
  */
-s32 LibClass174790::init(u32 color, u32 mirrored, float x, float y, float width)
+s32 LibGrowQuadWidget::init(u32 color, u32 mirrored, float x, float y, float width)
 {
-    unk18.unk00 = x;
-    unk18.unk04 = y;
+    rect.x = x;
+    rect.y = y;
     this->color = color;
 
     if (!lib_allocate_drawing_storage(&storage, 14))
@@ -660,12 +660,12 @@ s32 LibClass174790::init(u32 color, u32 mirrored, float x, float y, float width)
     scale_y = 2.24f;
     speed = 0.07f;
     state = 0;
-    unk39 = 1;
+    active = 1;
     return 1;
 }
 
 // TODO: The resource widget's destructor inlines its base's, which other modules keep out of line, so the base
 // destructor is only inline in this unit.
-inline ItemCreationClass175110::~ItemCreationClass175110()
+inline LibImageWidget::~LibImageWidget()
 {
 }

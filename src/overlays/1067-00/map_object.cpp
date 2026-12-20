@@ -2,8 +2,6 @@
 #include "overlays/1067-00/shape_channel.h"
 #include "overlays/1067-00/map_object.h"
 
-void func_45B0E0(void*, void*, bool);
-
 /** @brief Delete the optional channel and destroy the inherited field object. */
 FieldShapedObject::~FieldShapedObject()
 {
@@ -96,15 +94,15 @@ s32 FieldShapedObject::load_resource(s32 key)
 
 /**
  * @brief Set the flag of a shape record of a shaped object's channel, when the object has shape data.
- * @param object FieldShapedObject, viewed through its shape channel and shape data.
- * @param record_id Record identifier.
+ * @param object Shaped object.
+ * @param id Record identifier.
  * @param enabled New flag value.
  */
-void set_shape_record_flag(FieldCallbackState* object, void* record_id, u32 enabled)
+void set_shape_record_flag(FieldShapedObject* object, s32 id, u32 enabled)
 {
-    if (object->active)
+    if (object->shape_data)
     {
-        func_45B0E0(object->target, record_id, enabled != 0);
+        object->shape_channel->func_0045B0E0(id, enabled != 0);
     }
 }
 
@@ -127,8 +125,8 @@ void FieldShapedObject::bind_shape_channel()
     {
         FieldBoundShapeChannel* channel = static_cast<FieldBoundShapeChannel*>(shape_channel);
         channel->bind_transform(transform);
-        func_0045B210(channel, shape_data);
-        func_0045B110(channel, static_cast<LibScene*>(scene));
+        bind_shape_resource(channel, shape_data);
+        bind_shape_transforms(channel, static_cast<LibScene*>(scene));
         fit_channel_spheres(channel);
         height = 2.0f * channel->volume.bounds.half_size.y;
         radius = channel->volume.spheres[0].w;

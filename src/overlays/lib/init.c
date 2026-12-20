@@ -16,7 +16,7 @@ void __construct_array(void* array, void* constructor, void* destructor, u32 siz
 
 void __register_global_object(void* object, void* destructor, void* registration);
 
-void __ct__19LibClass173490EntryFv(void);
+void __ct__14LibVectorEntryFv(void);
 
 void __dt__15LibPacketBufferFv(void);
 
@@ -80,11 +80,11 @@ void func_00507570(void)
     D_00508230[7] = 1e30f;
 }
 
-/** @brief Construct the two 512-entry LibClass173490Entry pools. */
+/** @brief Construct the two 512-entry LibVectorEntry pools. */
 void func_005075C0(void)
 {
-    __construct_array(D_00508250, __ct__19LibClass173490EntryFv, 0, 0x10, 0x200);
-    __construct_array(D_0050A250, __ct__19LibClass173490EntryFv, 0, 0x10, 0x200);
+    __construct_array(D_00508250, __ct__14LibVectorEntryFv, 0, 0x10, 0x200);
+    __construct_array(D_0050A250, __ct__14LibVectorEntryFv, 0, 0x10, 0x200);
 }
 
 void func_00507620(void* object)

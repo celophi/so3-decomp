@@ -8,43 +8,6 @@ class FieldBufferSlots;
 class FieldKeyedResourceLoader;
 class FieldResourceRequestHandler;
 
-/** Partial 28-byte record reset by func_001E5690 and reset_requests. */
-typedef struct FieldSlotRecord1C
-{
-    u8 unk00[4];
-    u32 unk04;
-    u8 unk08_0 : 1;
-    u8 unk08_1_7 : 7;
-    u8 unk09[3];
-    s32 unk0c;
-    u32 unk10;
-    u8 unk14;
-    u8 unk15;
-    u8 unk16_0 : 1;
-    u8 unk16_1 : 1;
-    u8 unk16_2 : 1;
-    u8 unk16_3_7 : 5;
-    u8 unk17[5];
-} FieldSlotRecord1C;
-
-/** Partial receiver owning a counted array of 28-byte records at offset 0x1C. */
-typedef struct FieldSlotRecordOwner1C
-{
-    u8 unk00[0x14];
-    u8 unk14;
-    u8 unk15[7];
-    FieldSlotRecord1C* unk1c;
-    u32 unk20;
-    s32 unk24;
-    u8 unk28[5];
-    u8 unk2d;
-    u8 unk2e;
-    u8 unk2f;
-    u8 unk30[8];
-    s32 unk38;
-    s32 unk3c;
-} FieldSlotRecordOwner1C;
-
 enum
 {
     FIELD_REQUEST_MODE_OVERLAY = 1,
@@ -128,7 +91,7 @@ public:
      * @param kind Resource kind stored in the request.
      * @return Appended request, or null when the array is full.
      */
-    FieldResourceRequest* field_append_resource_request(s32 file_key, u8 kind);
+    FieldResourceRequest* append_resource_request(s32 file_key, u8 kind);
 
     FieldResourceRequest* requests;
     FieldCallback* completion_callback;
@@ -285,14 +248,14 @@ public:
      *        retain the completed loader for the menu.
      * @return Created loader, or null when allocation fails.
      */
-    FieldKeyedResourceLoader* field_start_keyed_resource_request(s32 file_key, u8 mode);
+    FieldKeyedResourceLoader* start_keyed_resource_request(s32 file_key, u8 mode);
 
     /**
      * @brief Store the file key and mode for the request that follows the overlay request.
      * @param file_key Next file key; zero leaves no request queued.
      * @param mode Mode passed to the next keyed request.
      */
-    void field_set_next_resource_request(u32 file_key, u8 mode);
+    void set_next_resource_request(u32 file_key, u8 mode);
 
     s32 file_key;
     u8 request_completed;

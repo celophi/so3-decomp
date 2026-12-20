@@ -44,7 +44,7 @@ struct LibFieldPointer634
     void* unk634;
 };
 
-LibMatrix44Value func_004CF7C0(const LibMatrix44Value& left, const LibMatrix44Value& right);
+LibMatrix44Value lib_multiply_matrices(const LibMatrix44Value& left, const LibMatrix44Value& right);
 
 /**
  * @brief Hand the camera's view-projection matrix to the VU0 microprogram at 0x1F0.
@@ -52,14 +52,14 @@ LibMatrix44Value func_004CF7C0(const LibMatrix44Value& left, const LibMatrix44Va
  */
 void lib_load_camera_screen_matrix(const LibCamera* camera)
 {
-    LibMatrix44Value matrix = func_004CF7C0(camera->projection_matrix, camera->view_matrix);
+    LibMatrix44Value matrix = lib_multiply_matrices(camera->projection_matrix, camera->view_matrix);
     vu0_start_microprogram_1f0_vf5_vf8(&matrix);
 }
 
-/** @brief Initialize the transform subclass. */
-LibClass172000::LibClass172000()
+/** @brief Build in the second pass. */
+LibSecondPassTransform::LibSecondPassTransform()
 {
-    unk65 = 1;
+    build_pass = 1;
 }
 
 /** @brief Start at the origin. */
@@ -496,7 +496,7 @@ void LibModelBase::set_fog_enabled(u8 enabled)
         }
 
         fog_enabled = enabled;
-        unk59d_0 = 1;
+        header_dirty = 1;
     }
 }
 

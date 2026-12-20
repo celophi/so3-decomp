@@ -4,6 +4,7 @@
 #include "types.h"
 
 class FieldMenuDisplay;
+class LibCamera;
 class LibCameraContext;
 
 /** The 640x224 display the field menus draw on, plus what the field had before it was swapped in. */
@@ -11,7 +12,7 @@ class FieldMenuDisplay
 {
 public:
     LibCameraContext* display;
-    u32 field_camera;
+    LibCamera* field_camera;
     u8 mode_done;
     u8 menu_display_ready;
     u32 saved_heap;

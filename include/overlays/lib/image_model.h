@@ -105,14 +105,14 @@ struct LibImageSet
 };
 
 /** Partial 0xAF0-byte image model, with vtable D_1751A0 in main data. */
-class LibObject1751A0 : public LibColorModel, public DmaSubmission, public LibRenderResource, public LibClass173A28
+class LibImageModel : public LibColorModel, public DmaSubmission, public LibRenderResource, public LibClass173A28
 {
 public:
     /** @brief Start without an image, with an open bounding box and two texture upload records. */
-    LibObject1751A0();
+    LibImageModel();
 
     /** @brief Let go of the shared object, unregister the image and free the buffers. */
-    virtual ~LibObject1751A0();
+    virtual ~LibImageModel();
 
     /**
      * @brief Report the model's list kind.
@@ -180,7 +180,7 @@ public:
      * @brief Copy another model's image state.
      * @param source Model to copy.
      */
-    virtual void copy_image_state(LibObject1751A0* source);
+    virtual void copy_image_state(LibImageModel* source);
 
     /**
      * @brief Return the image record while an image is set.
@@ -230,7 +230,7 @@ public:
      * @param value Receives the grid's value for the cell when not null.
      * @return The cell index, or -1 when every cell is used.
      */
-    s32 claim_cell(const LibVector4* position, LibClass174228** cell, s32* value);
+    s32 claim_cell(const LibVector4* position, LibCommonGridCell** cell, s32* value);
 
     /**
      * @brief Take the next phase of a shared counter that cycles through a period.
@@ -339,28 +339,28 @@ public:
     u8* unka90[2];
     s32 unka98[2];
     float diagonal;
-    float unkaa4;
+    float bounds_padding;
     float unkaa8;
     s32 unkaac;
     s32 unkab0[2];
     s32 next_cell;
-    float unkabc;
+    float culled_grace_time;
     float unkac0;
     float unkac4;
     float unkac8;
     u32 unkacc;
     s32 user_count;
-    LibObject1751A0* source;
+    LibImageModel* source;
     u8 phase;
     u8 phase_period;
     u8 unkada[2];
     u8 holds_reference;
     u8 unkadd;
     u8 unkade;
-    u8 unkadf;
-    u8 unkae0;
+    u8 pauses_when_culled;
+    u8 blend_bucket;
     u8 kind;
-    u8 unkae2;
+    u8 blended;
     u8 unkae3;
     u8 unkae4;
     u8 registered;

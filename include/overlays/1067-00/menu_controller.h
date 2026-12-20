@@ -7,25 +7,6 @@
 
 class FieldMenuController;
 
-/** View of a menu controller's focus window, help window and menu argument, for the non-virtual accessors. */
-typedef struct FieldObject153E20
-{
-    void set_focus_window(void* value);
-
-    void set_help_window(void* value);
-
-    void* get_help_window() const;
-
-    void func_00263CA0(s8 value);
-
-    s8 func_00263CB0() const;
-
-    u8 unk00[0x20];
-    void* focus;
-    void* help;
-    s8 menu_argument;
-} FieldObject153E20;
-
 /** Node of a FieldCountedList; the list's head node holds no value. */
 typedef struct FieldListNode
 {
@@ -47,7 +28,7 @@ typedef struct FieldCountedList
      * @brief Append a value at the tail of the list.
      * @param value Value to append.
      */
-    void func_00264460(void* value);
+    void append_window(void* value);
 
     /**
      * @brief Delete every node after the head node and reset the count.
@@ -59,7 +40,7 @@ typedef struct FieldCountedList
      * @param node Node to remove.
      * @return One when the node was found, otherwise zero.
      */
-    s32 func_002644F0(FieldListNode* node);
+    s32 remove_window_node(FieldListNode* node);
 
     /**
      * @brief Delete every node after the head node and reset the count.
@@ -69,7 +50,7 @@ typedef struct FieldCountedList
     /**
      * @brief Delete every node after the head node and reset the count.
      */
-    void func_00264580();
+    void clear_windows();
 
     /**
      * @brief Remove the first value from the list.
@@ -84,14 +65,14 @@ typedef struct FieldCountedList
      * @param after Node to search after, or null to search from the start.
      * @return The matching node, or null.
      */
-    FieldListNode* func_00264600(void* value, FieldListNode* after);
+    FieldListNode* find_window(void* value, FieldListNode* after);
 
     /**
      * @brief Remove the first value from the list.
      * @param value Receives the removed value.
      * @return One when a value was removed, otherwise zero.
      */
-    s32 func_00264650(void** value);
+    s32 pop_window(void** value);
 
     /**
      * @brief Delete every node after the head node and reset the count.
@@ -108,7 +89,7 @@ typedef struct FieldCountedList
     /**
      * @brief Delete every node after the head node and reset the count.
      */
-    void func_002CF300();
+    void clear_unused_list_2();
 
     /**
      * @brief Delete every node after the head node and reset the count.
@@ -118,7 +99,7 @@ typedef struct FieldCountedList
     /**
      * @brief Delete every node after the head node and reset the count.
      */
-    void func_002CF600();
+    void clear_unused_list_1();
 
     /**
      * @brief Delete every node after the head node and reset the count.
@@ -228,92 +209,6 @@ typedef struct FieldCountedList
     s32 count;
 } FieldCountedList;
 
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00263CC0(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00263CD0(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00263CE0(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00263CF0(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00263D00(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00263D10(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00263D20(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00263D30(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00263D40(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00263D50(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00263D60(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00263D70(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00263E80(void* object);
-
 /** List of a menu controller's windows. */
 class FieldMenuWindowList : public FieldCountedList
 {
@@ -337,14 +232,14 @@ public:
 
     virtual ~FieldMenuController();
 
-    /** @brief Release the cursor and every window (through func_slot5c). */
+    /** @brief Release the cursor and every window through destroy_menu. */
     virtual void release();
 
     /**
      * @brief Create the shared cursor grid and the cursor parker, and queue the parker for updates.
      * @return One on success, or zero when an allocation or the parker's cursor fails.
      */
-    virtual u8 func_00264110();
+    virtual u8 setup();
 
     /**
      * @brief Add a window to the menu.
@@ -364,7 +259,7 @@ public:
      * @brief Delete every window of the menu.
      * @return Always one.
      */
-    virtual s32 func_00264080();
+    virtual s32 delete_children();
 
     /**
      * @brief Give a window the input focus.
@@ -394,13 +289,13 @@ public:
      * @brief Store the argument the menu was opened with.
      * @param value Menu argument.
      */
-    virtual void func_00263CA0(s8 value);
+    virtual void set_menu_argument(s8 value);
 
     /**
      * @brief Return the argument the menu was opened with.
      * @return Menu argument, -128 when none was given.
      */
-    virtual s8 func_00263CB0();
+    virtual s8 get_menu_argument();
 
     /**
      * @brief Return the loaded resource slot.
@@ -409,7 +304,7 @@ public:
     virtual u32 get_resource_slot();
 
     /** @brief Park the cursor once it stops moving, then update every window once they are ready. */
-    virtual void func_00263E90();
+    virtual void update_windows();
 
     /**
      * @brief Report whether window setup finished.
@@ -434,25 +329,25 @@ public:
      * @brief Show or hide every widget of every window.
      * @param flag Visibility flag.
      */
-    virtual void func_00263E20(u32 flag);
+    virtual void set_windows_visible(u32 flag);
 
     /** @brief Destroy the cursor grid, release the cursor parker and destroy every window. */
-    virtual void func_slot5c();
+    virtual void destroy_menu();
 
     /**
      * @brief Default receiver hook.
      * @return Zero.
      */
-    virtual s32 func_slot60();
+    virtual s32 get_card_task();
 
     /**
      * @brief Default receiver hook.
      * @return Zero.
      */
-    virtual s32 func_slot64();
+    virtual s32 get_save_data();
 
     /** @brief Default receiver hook. */
-    virtual void func_slot68();
+    virtual void unused_slot_68();
 
     /**
      * @brief Return the receiver's selection object.
@@ -461,34 +356,34 @@ public:
     virtual FieldRecordSelection* selected_records();
 
     /** @brief Default receiver hook. */
-    virtual void func_slot70();
+    virtual void unused_slot_70();
 
     /** @brief Default receiver hook. */
-    virtual void func_slot74();
+    virtual void unused_slot_74();
 
     /** @brief Default receiver hook. */
-    virtual void func_slot78();
+    virtual void unused_slot_78();
 
     /**
      * @brief Default receiver hook.
      * @return Zero.
      */
-    virtual s32 func_slot7c();
+    virtual s32 unused_slot_7c();
 
     /**
      * @brief Default receiver hook.
      * @return Zero.
      */
-    virtual s32 func_slot80();
+    virtual s32 unused_slot_80();
 
     /**
      * @brief Default receiver hook.
      * @return Zero.
      */
-    virtual s32 func_slot84();
+    virtual s32 unused_slot_84();
 
     /** @brief Default receiver hook. */
-    virtual void func_slot88();
+    virtual void unused_slot_88();
 
     /**
      * @brief Destroy every window of the menu.
@@ -502,7 +397,7 @@ public:
     s8 menu_argument;
     u8 park_cursor;
     u8 unk2a[2];
-    void* cursor_grid;
+    struct FieldGridSelector* cursor_grid;
     class FieldCursorParker* cursor_parker;
 };
 

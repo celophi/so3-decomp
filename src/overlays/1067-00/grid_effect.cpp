@@ -4,12 +4,19 @@
 #include "main/resident_data.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/1067-00/grid_effect.h"
+#include "overlays/1067-00/field_loader.h"
 
 void FieldGrid::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
 {
 }
 
-void FieldGrid::func_002729B0()
+/**
+ * @brief Do nothing: a plain grid has no trail samples to write.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output Trail sample records.
+ * @param stamp Nonzero to write the particle size into the control records.
+ */
+void FieldGrid::fill_trail_samples(s32 capacity, void* output, u32 stamp)
 {
 }
 
@@ -43,7 +50,7 @@ void FieldEffect::release_model_and_grid()
 {
     if (image_model != 0)
     {
-        func_0046B3F0(image_model);
+        lib_image_model_release(image_model);
 
         if (image_model != 0)
         {
@@ -60,7 +67,7 @@ void FieldEffect::release_model_and_grid()
 }
 
 // TODO: The game keeps its own copy of the Lib model's destroy here, next to the first field model handlers.
-void LibObject1751A0::destroy()
+void LibImageModel::destroy()
 {
     release_textures();
     LibColorModel::destroy();
@@ -76,7 +83,7 @@ void FieldEffect::clear_cells()
 {
     if (particle_grid != 0)
     {
-        particle_grid->func_slot30()->clear();
+        particle_grid->get_live_cells()->clear();
     }
 }
 
@@ -95,7 +102,11 @@ void FieldEffect::set_hidden(s32 hidden)
     }
 }
 
-s32 FieldGrid::selected_cell()
+/**
+ * @brief Report the cell features the emitters may fill in: every one.
+ * @return The mask -1.
+ */
+u32 FieldGrid::feature_mask()
 {
     return -1;
 }
@@ -105,7 +116,7 @@ FieldParticleEffect::~FieldParticleEffect()
 {
 }
 
-void FieldEffect::setup_model(LibObject1751A0* target)
+void FieldEffect::setup_model(LibImageModel* target)
 {
 }
 
@@ -154,13 +165,13 @@ FieldEffectList::~FieldEffectList()
 /** @brief Make every listed effect create its model again on its next update. */
 void FieldEffectList::reset_objects()
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (list_head() == node)
         {
             break;
         }
@@ -172,13 +183,13 @@ void FieldEffectList::reset_objects()
 /** @brief Retire every listed effect's grid cells. */
 void FieldEffectList::clear_objects()
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (list_head() == node)
         {
             break;
         }
@@ -192,11 +203,11 @@ void FieldEffectList::clear_objects()
  */
 void FieldEffectList::release_objects()
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel)->next;
+    FieldListLinks* node = list_head()->next;
 
     for (;;)
     {
-        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (list_head() == node)
         {
             break;
         }
@@ -221,13 +232,13 @@ void FieldEffectList::release_objects()
  */
 void FieldEffectList::set_objects_hidden(s32 hidden)
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (list_head() == node)
         {
             break;
         }
@@ -248,7 +259,7 @@ FieldEffect* FieldEffectList::find_object(u32 key, FieldEffect* after)
 
     if (after == 0)
     {
-        node = reinterpret_cast<FieldListLinks*>(&sentinel);
+        node = list_head();
     }
     else
     {
@@ -259,7 +270,7 @@ FieldEffect* FieldEffectList::find_object(u32 key, FieldEffect* after)
     {
         node = node->next;
 
-        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (list_head() == node)
         {
             break;
         }
@@ -294,7 +305,7 @@ s32 FieldEffect::has_set_bits()
 {
     if (particle_grid != 0)
     {
-        FieldGridBitset* live_cells = particle_grid->func_slot30();
+        FieldGridBitset* live_cells = particle_grid->get_live_cells();
         s32 words = live_cells->words;
         u64* word = live_cells->bits;
 
@@ -346,10 +357,10 @@ void FieldEffect::update()
  * @brief Create the grid and an image model drawing it, add the model to the renderer and set it up.
  * @return The image model.
  */
-LibObject1751A0* FieldEffect::create_model()
+LibImageModel* FieldEffect::create_model()
 {
     create_grid();
-    image_model = new (0) LibObject1751A0;
+    image_model = new (0) LibImageModel;
     func_0046B480(image_model, reinterpret_cast<LibGridBase*>(particle_grid));
     static_cast<LibRenderer*>(g_renderer)->append_node(image_model, -1);
     setup_model(image_model);

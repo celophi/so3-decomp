@@ -9,7 +9,7 @@
 struct FieldShapeResource;
 class FieldMapShapeChannel;
 class FieldActor;
-struct FieldShapeOwner18;
+struct FieldShapeDescriptor;
 struct FieldVec4A;
 struct FieldVec4B;
 class LibTransform;
@@ -24,7 +24,7 @@ class LibTransform;
 u8 test_transform_attachments(struct FieldMapShapeChannel* object, struct FieldShapeResource* other, struct FieldVec4A* point);
 
 /** Shape record currently selected by the attribute predicate. */
-extern struct FieldShapeRecord20* D_001B656C;
+extern struct FieldShapeRecord* g_shape_test_records;
 
 /**
  * @brief Build the rotation that faces a direction.
@@ -35,7 +35,7 @@ extern struct FieldShapeRecord20* D_001B656C;
  */
 void rotation_facing_direction(void* object, const void* direction, float* rotation, float z_angle);
 
-extern FieldShapeRecord20* D_001B6438;
+extern FieldShapeRecord* g_hit_shape_records;
 
 /** Bits of FieldActor::actor_flags. */
 enum FieldActorFlags
@@ -78,9 +78,9 @@ enum FieldActorFlags
 struct FieldActorContact
 {
     u32 unk00;
-    FieldShapeOwner18* owner;
+    FieldShapeDescriptor* owner;
     void* other_owner;
-    FieldShapeRecord20* record;
+    FieldShapeRecord* record;
     void* other_record;
     struct LibTransformOwner* unk14;
     struct LibTransformOwner* unk18;
@@ -204,8 +204,8 @@ public:
     /** @brief Default handler that performs no work. */
     virtual void step_physics();
 
-    /** @brief Clear the in-event flag. */
-    virtual void clear_event_flag();
+    /** @brief End the actor's event: clear ACTOR_FLAG_IN_EVENT. */
+    virtual void end_event();
 
     /**
      * @brief Default scalar-setting handler.

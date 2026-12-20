@@ -10,11 +10,9 @@ class FieldLightingTask;
 class FieldNamedActor;
 struct FieldSceneHolder;
 struct FieldSceneNodeHeader;
-struct FieldShapeOwner18;
+struct FieldShapeDescriptor;
 struct FieldVec4A;
 struct FieldVec4B;
-struct ResidentContextLoader;
-struct ResidentContextScript;
 
 /** Setting bits a script gives a named actor when it binds it to a scene entry. */
 enum
@@ -47,28 +45,6 @@ enum
     NAMED_ACTOR_BROKEN = 6,
     NAMED_ACTOR_EXPIRING = 7
 };
-
-/** Partial object receiving a byte flag at offset 0x3C and a signed count at offset 0xFC. */
-typedef struct FieldCountTarget
-{
-    u8 unk00[0x3C];
-    u8 needs_redraw;
-    u8 unk3d[0xBF];
-    s32 value;
-} FieldCountTarget;
-
-/** Partial receiver holding an optional FieldCountTarget at offset 0x34. */
-typedef struct FieldCountOwner34
-{
-    /**
-     * @brief Show a count in the counter widget, when there is one.
-     * @param count Count to show.
-     */
-    void show_counter(s32 count);
-
-    u8 unk00[0x34];
-    FieldCountTarget* counter;
-} FieldCountOwner34;
 
 /** FieldNamedActor as its model colour helpers see it: the transform, the blend mode and the state bits. */
 typedef struct FieldNamedActorModels
@@ -111,54 +87,20 @@ typedef struct FieldNamedActorModels
     u8 unk590_4_7 : 4;
 } FieldNamedActorModels;
 
-/** FieldNamedActorBase as its settings setter sees it: the rigid body's state bits and the settings. */
-typedef struct FieldNamedActorSettingsView
-{
-    /**
-     * @brief Store the named actor settings and set the body state bits they ask for.
-     * @param mask Settings, NAMED_ACTOR_ bits.
-     */
-    void apply_settings(u32 mask);
-
-    u8 unk00[0x4B5];
-    u8 asleep : 1;
-    u8 neighbours_woken : 1;
-    u8 wakes_neighbours : 1;
-    u8 collided : 1;
-    u8 in_water : 1;
-    u8 unk4b5_5 : 1;
-    u8 held : 1;
-    u8 moving_contacts : 1;
-    u8 ignore_player : 1;
-    u8 unk4b6_1 : 1;
-    u8 ignore_map_shapes : 1;
-    u8 unk4b6_3_7 : 5;
-    u8 unk4b7[9];
-    u32 settings;
-} FieldNamedActorSettingsView;
-
 /**
  * @brief Test one of the script's packed runtime flags.
  * @param object Field script.
  * @param key Flag number; only its low halfword is used.
  * @return Nonzero when the flag is set.
  */
-s32 test_script_flag(ResidentContextScript* object, s32 key);
-
-/**
- * @brief FieldNamedActor's water entry handler: start grey particle cells at the point, when the particle effect exists.
- * @param object Actor; unused.
- * @param position Point the actor entered the water.
- * @param strength Strength of the cells.
- */
-void named_actor_on_water_entry(void* object, void* position, float strength);
+s32 test_script_flag(FieldScript* script, s32 key);
 
 /**
  * @brief Get the field context's loader.
  * @param ref Holder of the current field context.
  * @return The loader.
  */
-ResidentContextLoader* field_context_loader(ResidentContextRef* ref);
+FieldLoader* field_context_loader(ResidentContextRef* ref);
 
 /**
  * @brief Get a field object's scene.
@@ -172,7 +114,7 @@ void* field_object_scene(const FieldSceneHolder* object);
  * @param context Loader.
  * @return The current field object.
  */
-void* loader_current_object(const ResidentContextLoader* context);
+void* loader_current_object(const FieldLoader* context);
 
 /**
  * @brief Get a scene node's type.
@@ -190,15 +132,6 @@ s32 scene_node_type(const FieldSceneNodeHeader* object);
 void* find_first_model_node(void* object, void* node);
 
 
-/** Record group the current field object keeps at offset 0xA8; its records start at offset 0x30. */
-struct FieldNameGroup24BE00
-{
-    u8 unk00[2];
-    s16 count;
-    u8 unk04[4];
-    const u8* names;
-};
-
 /** Rigid body bound by name to a scene entry, with vtable 0x15AC40. */
 class FieldNamedActorBase : public FieldRigidBody
 {
@@ -214,20 +147,20 @@ public:
     virtual ~FieldNamedActorBase();
 
     /**
-     * @brief Find the record whose name matches the actor's name.
-     * @param group_ptr Pointer to the record group.
-     * @return Matching record, or null when none matches.
+     * @brief Find the shape whose name matches the actor's name.
+     * @param group_ptr Pointer to the shape tree.
+     * @return Matching shape, or null when none matches.
      */
-    FieldShapeTreeRecord* find_name_record(FieldNameGroup24BE00** group_ptr)
+    FieldShapeDescriptor* find_name_record(FieldShapeAttributes** group_ptr)
     {
-        FieldShapeTreeRecord* entry;
-        FieldNameGroup24BE00* group = *group_ptr;
-        entry = (FieldShapeTreeRecord*)((u8*)group + 0x30);
+        FieldShapeDescriptor* entry;
+        FieldShapeAttributes* group = *group_ptr;
+        entry = reinterpret_cast<FieldShapeDescriptor*>(group + 1);
         char buffer[17];
 
-        for (s32 index = 0; index < group->count; index++, entry++)
+        for (s32 index = 0; index < group->prefix.shape_count; index++, entry++)
         {
-            const char* source = (const char*)(group->names + entry->name_index * 0x14 + 4);
+            const char* source = group->prefix.entries[entry->entry_index].name.text;
             strncpy_guess(buffer, source, 16);
             buffer[16] = 0;
 
@@ -254,6 +187,12 @@ public:
      * @param strength Impact strength.
      */
     void play_hit_sound(const FieldVec4A* position, float strength);
+
+    /**
+     * @brief Store the named actor settings and set the body state bits they ask for.
+     * @param mask Settings, NAMED_ACTOR_ bits.
+     */
+    void apply_settings(u32 mask);
 
     u32 settings;
     char name[17];
@@ -329,6 +268,22 @@ public:
     virtual void on_splash(const FieldVec4A* position, const FieldVec4A* impulse, u32 sound_id);
 
     /**
+     * @brief Start grey particle cells where the actor entered the water, when the particle effect exists.
+     * @param position Point the actor entered the water.
+     * @param level Strength of the cells.
+     */
+    virtual void on_water_entry(const FieldVec4A* position, float level);
+
+    /**
+     * @brief Set or clear the asleep flag, running the wake script when the actor wakes.
+     * @param value New flag value.
+     */
+    virtual void set_asleep(u8 value);
+
+    /** @brief Run the actor's wake script, when it has one. */
+    void run_wake_script();
+
+    /**
      * @brief While the current field object is fading in, bind the named scene entry, reset the motion and run the
      * base handler.
      * @return Zero when there is no current object or it is not fading in, otherwise one.
@@ -379,7 +334,7 @@ public:
      */
     FieldVec4A* get_position()
     {
-        return reinterpret_cast<FieldVec4A*>(unk44c + 0x14);
+        return reinterpret_cast<FieldVec4A*>(&world_centre);
     }
 
     /**

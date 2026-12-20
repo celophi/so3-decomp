@@ -193,7 +193,7 @@ s32 LibMovieStream::func_004144F0()
                 {
                     started = 0;
                 }
-                else if (sound->unk38 >= 0)
+                else if (sound->current_music >= 0)
                 {
                     started = 0;
                 }
@@ -1049,7 +1049,7 @@ void LibMovieDecoder::func_004162F0(s32 width, s32 height)
  * @brief Replace the decoder's state, deleting the old one.
  * @param state New state.
  */
-void LibMovieDecoder::func_00416450(LibMovieState* state)
+void LibMovieDecoder::replace_state(LibMovieState* state)
 {
     delete this->state;
     this->state = state;
@@ -1058,7 +1058,7 @@ void LibMovieDecoder::func_00416450(LibMovieState* state)
 /**
  * @brief Delete the decoder's state.
  */
-void LibMovieDecoder::func_004164B0()
+void LibMovieDecoder::delete_state()
 {
     delete state;
     state = 0;
@@ -1904,7 +1904,7 @@ LibMovieState::~LibMovieState()
  * @param width Frame width in pixels.
  * @param height Frame height in pixels.
  */
-void LibMovieState::func_00419330(s32 width, s32 height)
+void LibMovieState::allocate_frames(s32 width, s32 height)
 {
     for (s32 i = 0; i < LIB_MOVIE_FRAME_COUNT; i++)
     {
@@ -2100,10 +2100,10 @@ void LibMoviePlayer::update()
         return;
     }
 
-    if (unk63)
+    if (packet_built)
     {
         // TODO: the wait reloads the flag every pass, which only volatile gives me so far.
-        while (!*(volatile u8*)&unk62)
+        while (!*(volatile u8*)&packet_done)
         {
         }
     }
@@ -2112,5 +2112,5 @@ void LibMoviePlayer::update()
 }
 
 // TODO: the compiler emits its out-of-line copies of inline destructors with whatever inline depth is set here at
-// the end of the file. The list aggregate's copies (LibClass172320, LibClass1723F0) only match at depth one.
+// the end of the file. The list aggregate's copies (LibAggregateContainer, LibWidgetAggregate) only match at depth one.
 #pragma inline_depth(1)

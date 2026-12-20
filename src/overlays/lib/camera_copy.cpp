@@ -51,7 +51,7 @@
 
 // TODO: The resource widget's destructor inlines its base's, which other modules keep out of line, so the base
 // destructor is only inline in this unit.
-inline ItemCreationClass175110::~ItemCreationClass175110()
+inline LibImageWidget::~LibImageWidget()
 {
 }
 
@@ -59,13 +59,13 @@ inline ItemCreationClass175110::~ItemCreationClass175110()
  * @brief Report the list kind.
  * @return Nine.
  */
-s32 LibClass174D70::get_default_list_kind()
+s32 LibCameraCopier::get_default_list_kind()
 {
     return 9;
 }
 
 /** @brief Copy the first display manager's camera transform (flag 0x1), fog (0x2) and view (0x4) to the others. */
-void LibClass174D70::update()
+void LibCameraCopier::update()
 {
     LibCamera* source = static_cast<LibCamera*>(managers[0]->current_display);
 
@@ -109,13 +109,13 @@ void LibClass174D70::update()
 }
 
 /** @brief Free the buffer and detach. */
-LibClass174D70::~LibClass174D70()
+LibCameraCopier::~LibCameraCopier()
 {
     delete[] unk3c;
 }
 
 /** @brief Start with no objects and flag 0x1 set. */
-LibClass174D70::LibClass174D70()
+LibCameraCopier::LibCameraCopier()
 {
     count = 0;
     flags = 1;

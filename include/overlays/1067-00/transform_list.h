@@ -13,9 +13,9 @@ public:
     {
         type_id = 0x4100;
 
-        func_004E13D0();
+        forget_packet_buffer();
 
-        func_004E10B0(0x1000);
+        allocate_packet_buffer(0x1000);
     }
 
     /** @brief Remove every object from the list. */

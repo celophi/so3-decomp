@@ -16,6 +16,7 @@
 #include "overlays/1067-00/script_object.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/menu_camera.h"
 
 /** Scene resource the main menu's invention info item loads. */
 enum
@@ -51,7 +52,7 @@ void FieldInventionInfoEnter::update()
     resident_get_entry_table(resident_get_system());
     FieldReleaseRings* rings;
     ResidentContext* context = g_field_context_ref->context;
-    rings = static_cast<FieldReleaseRings*>(context->release_rings);
+    rings = context->release_rings;
 
     switch (state)
     {
@@ -61,24 +62,24 @@ void FieldInventionInfoEnter::update()
             break;
         }
 
-        if (!D_001B6460)
+        if (!g_saved_field_state)
         {
-            static_cast<FieldLoaderManager*>(context->loader_manager)->release_all_requests();
-            D_001B6460 = new FieldSavedState;
+            context->loader_manager->release_all_requests();
+            g_saved_field_state = new FieldSavedState;
             resident_remove_entry(resident_get_entry_table(resident_get_system()), 5);
-            reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->stop_or_suspend_sounds();
+            g_field_context_ref->context->sounds->stop_or_suspend_sounds();
 
             {
-                FieldUpdateList* saved = &D_001B6460->list0;
-                FieldUpdateList* source = reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds);
+                FieldUpdateList* saved = &g_saved_field_state->list0;
+                FieldUpdateList* source = g_field_context_ref->context->sounds;
                 FieldListLinks* current;
-                FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&source->sentinel)->next;
+                FieldListLinks* node = source->list_head()->next;
 
                 for (;;)
                 {
                     current = node;
 
-                    if (reinterpret_cast<FieldListLinks*>(&source->sentinel) == node)
+                    if (source->list_head() == node)
                     {
                         break;
                     }
@@ -90,16 +91,16 @@ void FieldInventionInfoEnter::update()
             }
 
             {
-                FieldUpdateList* saved = &D_001B6460->list5;
-                FieldUpdateList* source = static_cast<FieldLoaderManager*>(g_field_context_ref->context->loader_manager);
+                FieldUpdateList* saved = &g_saved_field_state->list5;
+                FieldUpdateList* source = g_field_context_ref->context->loader_manager;
                 FieldListLinks* current;
-                FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&source->sentinel)->next;
+                FieldListLinks* node = source->list_head()->next;
 
                 for (;;)
                 {
                     current = node;
 
-                    if (reinterpret_cast<FieldListLinks*>(&source->sentinel) == node)
+                    if (source->list_head() == node)
                     {
                         break;
                     }
@@ -111,9 +112,9 @@ void FieldInventionInfoEnter::update()
             }
 
             void* previous_heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
-            D_001B6464 = new (0) FieldCameraMotion;
+            g_saved_camera_motion = new (0) FieldCameraMotion;
             resident_exchange_allocation_heap(previous_heap);
-            copy_motion(D_001B6464, &static_cast<FieldCamera*>(g_field_context_ref->context->camera)->motion);
+            copy_motion(g_saved_camera_motion, &g_field_context_ref->context->camera->motion);
             state_saved = true;
         }
         else
@@ -128,36 +129,36 @@ void FieldInventionInfoEnter::update()
         state++;
         break;
     case 2:
-        reinterpret_cast<FieldSoundList*>(context->sounds)->stop_or_suspend_sounds();
+        context->sounds->stop_or_suspend_sounds();
         state++;
         break;
     case 3:
     {
-        ResidentContextSounds* music = context->sounds;
-        music_track = music->music_track;
-        switch_music_track(reinterpret_cast<FieldSoundList*>(music), -1, 60, 0);
+        FieldSoundList* music = context->sounds;
+        music_track = music->music;
+        switch_music_track(music, -1, 60, 0);
         state++;
         break;
     }
     case 4:
-        reinterpret_cast<FieldScript*>(context->script)->destroy_attachments();
+        context->script->destroy_attachments();
         state++;
         break;
     case 6:
-        reinterpret_cast<FieldDisplayScript*>(context->script)->stop_voices(-1, 1);
+        context->script->stop_voices(-1, 1);
         state++;
         break;
     case 8:
-        static_cast<FieldObjectManager*>(context->object_manager)->release_character_shadows();
+        context->object_manager->release_character_shadows();
         state++;
         break;
     case 0xA:
-        static_cast<FieldEffectList*>(context->effects)->release_objects();
+        context->effects->release_objects();
         state++;
         break;
     case 0xC:
     {
-        FieldCamera* camera = static_cast<FieldCamera*>(context->camera);
+        FieldCamera* camera = context->camera;
 
         if (camera->depth_of_field)
         {
@@ -171,11 +172,11 @@ void FieldInventionInfoEnter::update()
     }
     case 0xE:
     {
-        FieldSharedCameraImageRef* held = D_001B645C;
+        FieldSharedCameraImage* held = g_shared_camera_image;
 
         if (held)
         {
-            held->field_held_object_release();
+            held->release_held_object();
             held->users = 0;
         }
 
@@ -193,7 +194,7 @@ void FieldInventionInfoEnter::update()
         break;
     }
     case 0x12:
-        if (reinterpret_cast<FieldSoundList*>(context->sounds)->any_sound_playing())
+        if (context->sounds->any_sound_playing())
         {
             break;
         }
@@ -220,16 +221,16 @@ void FieldInventionInfoEnter::update()
         state++;
         break;
     case 0x1A:
-        reinterpret_cast<FieldOccluder*>(context->occluders)->release_occluders();
+        context->occluders->release_occluders();
         state++;
         break;
     case 0x1C:
-        release_resource_buffers(reinterpret_cast<FieldLoader*>(context->loader), 0, 0);
+        release_resource_buffers(context->loader, 0, 0);
         state++;
         break;
     case 0x1E:
-        static_cast<LibRenderer*>(g_renderer)->unk4464->unkaf = 0;
-        static_cast<LibRenderer*>(g_renderer)->unk4468->unkaf = 0;
+        static_cast<LibRenderer*>(g_renderer)->blur_pass->enabled = 0;
+        static_cast<LibRenderer*>(g_renderer)->glow_pass->enabled = 0;
         state++;
         break;
     case 0x20:
@@ -237,16 +238,16 @@ void FieldInventionInfoEnter::update()
         state++;
         break;
     case 0x22:
-        func_00428B90(1);
-        func_004288C0(1);
+        release_link_shapes(1);
+        release_link_colliders(1);
         state++;
         break;
     case 0x24:
         state++;
         break;
     case 0x28:
-        D_001B6460->take_object_lists();
-        D_001B6460->unk8cc = g_field_context_ref->context->battle_options;
+        g_saved_field_state->take_object_lists();
+        g_saved_field_state->battle_options = g_field_context_ref->context->battle_options;
         state++;
         break;
     case 0x2A:
@@ -256,18 +257,20 @@ void FieldInventionInfoEnter::update()
             break;
         }
 
-        static_cast<FieldLoaderManager*>(context->loader_manager)->release_all_requests();
-        FieldObject* head = static_cast<FieldObject*>(g_field_context_ref->context->object_manager);
-        FieldObject* object = head;
+        context->loader_manager->release_all_requests();
+        FieldListLinks* head = g_field_context_ref->context->object_manager->list_head();
+        FieldListLinks* link = head;
 
         for (;;)
         {
-            object = static_cast<FieldObject*>(object->next);
+            link = link->next;
 
-            if (!object || head == object)
+            if (!link || head == link)
             {
                 break;
             }
+
+            FieldObject* object = static_cast<FieldObject*>(link);
 
             if (object->object_id)
             {
@@ -275,25 +278,25 @@ void FieldInventionInfoEnter::update()
             }
         }
 
-        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->load_script(0, 0, 0);
-        static_cast<FieldPlayerActor*>(g_field_context_ref->context->player)->keep_outline = true;
-        ResidentContextMenuCamera* menu_camera = g_field_context_ref->context->menu_camera;
+        g_field_context_ref->context->script->load_script(0, 0, 0);
+        g_field_context_ref->context->player->keep_shadow_mode = true;
+        FieldMenuCamera* menu_camera = g_field_context_ref->context->menu_camera;
         menu_camera->keep_menu_active = false;
-        menu_camera->fog_cleared = true;
+        menu_camera->screen_passes_cleared = true;
 
-        if (menu_camera->preview)
+        if (menu_camera->menu)
         {
-            field_close_menu_without_fade(menu_camera->preview);
+            field_close_menu_without_fade(menu_camera->menu);
         }
 
         state++;
         break;
     }
     case 0x2C:
-        if (!reinterpret_cast<FieldDisplayScript*>(context->script)->effects.transition
-            || is_transition_running(reinterpret_cast<FieldDisplayScript*>(context->script)->effects.transition))
+        if (!context->script->effects.transition
+            || is_transition_running(context->script->effects.transition))
         {
-            start_screen_transition(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script), 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
+            start_screen_transition(g_field_context_ref->context->script, 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
         }
 
         if (g_field_context_ref->context->state_flags.menu_active)
@@ -303,21 +306,21 @@ void FieldInventionInfoEnter::update()
 
         {
             FieldVec4A position(0.0f, 0.0f, 0.0f, 0.0f);
-            (reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader))->start_scene(loader, &position, 0, 0.0f);
+            (g_field_context_ref->context->loader)->start_scene(loader, &position, 0, 0.0f);
         }
 
         state++;
         break;
     case 0x2E:
     {
-        if (context->loader->load_flags & 1)
+        if (context->loader->is_loading)
         {
             break;
         }
 
         loader->request_removal();
         FieldInventionInfoWait* wait = new (0) FieldInventionInfoWait;
-        wait->set_source(reinterpret_cast<FieldObject1573A0Source*>(D_001B6460));
+        wait->set_saved_state(g_saved_field_state);
         wait->music_track = music_track;
         g_update_list->append_node(wait, -1);
         g_field_context_ref->context->is_suspended = false;
@@ -349,9 +352,9 @@ FieldInventionInfoEnter::FieldInventionInfoEnter()
     change_done = false;
     state = 0;
     map_index = g_field_context_ref->context->loader->map_index;
-    static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->queue_object_releases(1);
+    g_field_context_ref->context->object_manager->queue_object_releases(1);
     g_field_context_ref->context->is_suspended = 1;
-    static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->field_request_loader_removal(-1);
+    g_field_context_ref->context->loader_list->request_loader_removal(-1);
     loader = new FieldInventionInfoLoader;
     created = loader;
 
@@ -379,8 +382,8 @@ FieldInventionInfoEnter::FieldInventionInfoEnter()
 
     created->request_capacity = 3;
     loader->queue_field_requests(INVENTION_INFO_SCENE, 2);
-    static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->insert(loader);
-    ResidentContextMenuCamera* menu_camera = g_field_context_ref->context->menu_camera;
+    g_field_context_ref->context->loader_list->insert(loader);
+    FieldMenuCamera* menu_camera = g_field_context_ref->context->menu_camera;
     menu_camera->keep_menu_active = 1;
     menu_camera->invention_info_open = 1;
 }

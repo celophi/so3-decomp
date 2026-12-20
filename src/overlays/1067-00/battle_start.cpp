@@ -23,6 +23,9 @@
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/transitions.h"
 #include "overlays/1067-00/field_loader_storage.h"
+#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/particle_effects.h"
 
 #define FIELD_BATTLE_HEAP_SIZE 0x100000
 
@@ -92,37 +95,37 @@ static inline u32 battle_resource_size()
 }
 
 /**
- * @brief Choose whether the transition also runs its held glare, creating the glare when it does.
- * @param transition Screen transition.
- * @param mode One to use the glare.
+ * @brief Set the warp's style; style 1 also runs the expanding rings, creating them when the warp has none.
+ * @param transition Screen warp.
+ * @param mode Style to set.
  */
-static inline void set_transition_mode(LibClass172120* transition, u8 mode)
+static inline void set_transition_mode(LibScreenWarp* transition, u8 mode)
 {
-    transition->unkf9 = mode;
+    transition->style = mode;
 
-    if (transition->unkf9 == 1 && !transition->held)
+    if (transition->style == 1 && !transition->held)
     {
-        LibClass172080* glare = new (0) LibClass172080;
+        LibExpandingRings* rings = new (0) LibExpandingRings;
 
-        if (glare)
+        if (rings)
         {
-            transition->held = glare;
+            transition->held = rings;
         }
     }
 }
 
 /**
- * @brief Set how far the transition and its held glare advance each frame.
+ * @brief Set how far the warp and its rings advance each frame.
  * @param transition Screen transition.
  * @param step Frame ticks.
  */
-static inline void set_transition_step(LibClass172120* transition, float step)
+static inline void set_transition_step(LibScreenWarp* transition, float step)
 {
-    transition->unke8 = step;
+    transition->frame_step = step;
 
     if (transition->held)
     {
-        static_cast<LibClass172080*>(transition->held)->unk2b8 = step;
+        static_cast<LibExpandingRings*>(transition->held)->frame_step = step;
     }
 }
 
@@ -156,21 +159,7 @@ static inline void reset_storage(FieldLoaderStorage* storage, bool reset_setup)
 
     if (reset_setup)
     {
-        storage->battle_setup.func_003F5AC0();
-    }
-}
-
-/**
- * @brief Append a position while there is room.
- * @param storage Resident entry 6.
- * @param position Position to append.
- */
-static inline void add_position(FieldLoaderStorage* storage, const FieldVec4A& position)
-{
-    if (storage->position_count < 0x100)
-    {
-        storage->positions[storage->position_count] = position;
-        storage->position_count++;
+        storage->battle_setup.reset();
     }
 }
 
@@ -190,7 +179,7 @@ static inline bool has_battle_mode(const FieldBattleResourcePreloader* preloader
 }
 
 /**
- * @brief Build the LibClass3F5B80 option bits from the field context's word at offset 0xD0.
+ * @brief Build the LibBattleSetup option bits from the field context's word at offset 0xD0.
  * @return Bits 0, 1, 2, 4 and 3 for context bits 1, 2, 3, 4 and 5.
  */
 static inline u8 settings_option_flags()
@@ -258,8 +247,8 @@ void FieldBattleStart::update()
 
     if (!buffers_created)
     {
-        FieldBattleResourcePreloader* preloader = static_cast<FieldBattleResourcePreloader*>(g_field_context_ref->context->battle_preloader);
-        void* block = func_00433880(FIELD_BATTLE_HEAP_SIZE, 0x80);
+        FieldBattleResourcePreloader* preloader = g_field_context_ref->context->battle_preloader;
+        void* block = lib_allocate_highest(FIELD_BATTLE_HEAP_SIZE, 0x80);
 
         if (!block && preloader)
         {
@@ -270,22 +259,22 @@ void FieldBattleStart::update()
                     break;
                 }
 
-                block = func_00433880(FIELD_BATTLE_HEAP_SIZE, 0x80);
+                block = lib_allocate_highest(FIELD_BATTLE_HEAP_SIZE, 0x80);
             } while (!block);
         }
 
         if (!block)
         {
-            block = func_00433880(FIELD_BATTLE_HEAP_SIZE, 0x80);
+            block = lib_allocate_highest(FIELD_BATTLE_HEAP_SIZE, 0x80);
         }
 
         if (block)
         {
-            saved->unk8b8 = reinterpret_cast<u32>(block);
+            saved->battle_heap_block = reinterpret_cast<u32>(block);
             ResidentHeap* heap = g_field_context_ref->context->battle_heap;
             resident_heap_set_range(heap, reinterpret_cast<void*>(align16(static_cast<u8*>(block) + 0x20) - 0x20), FIELD_BATTLE_HEAP_SIZE);
             resident_exchange_allocation_heap(heap);
-            transition = new (0) LibClass172120;
+            transition = new (0) LibScreenWarp;
             transition->unk9c = new (0) u8[transition->unk100 * transition->unkfc + 0x80];
 
             if (preloader && (preloader->current_request >= 4 || preloader->request_state == FIELD_REQUEST_COMPLETE))
@@ -340,23 +329,23 @@ void FieldBattleStart::update()
     }
 
     ResidentContext* context = g_field_context_ref->context;
-    FieldLoaderManager* manager = static_cast<FieldLoaderManager*>(context->loader_manager);
+    FieldLoaderManager* manager = context->loader_manager;
     ResidentScriptedBattle* info = &context->scripted_battle;
 
     switch (step)
     {
     case 1:
     {
-        func_00428B90(1);
-        func_004288C0(1);
+        release_link_shapes(1);
+        release_link_colliders(1);
         resident_sound_free_read_ahead(g_sound);
-        reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->stop_or_suspend_sounds();
-        reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)->destroy_attachments();
-        reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)->stop_voices(-1, 1);
-        static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->release_character_shadows();
-        static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->release_objects();
+        g_field_context_ref->context->sounds->stop_or_suspend_sounds();
+        g_field_context_ref->context->script->destroy_attachments();
+        g_field_context_ref->context->script->stop_voices(-1, 1);
+        g_field_context_ref->context->object_manager->release_character_shadows();
+        g_field_context_ref->context->effects->release_objects();
         field_controllers_release_resources(g_field_context_ref->context->controllers);
-        FieldCamera* field_camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+        FieldCamera* field_camera = g_field_context_ref->context->camera;
 
         if (field_camera->depth_of_field)
         {
@@ -365,15 +354,15 @@ void FieldBattleStart::update()
             field_camera->depth_of_field = 0;
         }
 
-        FieldSharedCameraImageRef* held = D_001B645C;
+        FieldSharedCameraImage* held = g_shared_camera_image;
 
         if (held)
         {
-            held->field_held_object_release();
+            held->release_held_object();
             held->users = 0;
         }
 
-        static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->queue_object_releases(0);
+        g_field_context_ref->context->object_manager->queue_object_releases(0);
         FieldChangeRequest* change = new FieldChangeRequest(-1, (info->resource_index != -1 ? 2 : 0) | 1);
         g_update_list->append_node(change, -1);
         change->done_callback = this;
@@ -381,7 +370,7 @@ void FieldBattleStart::update()
         break;
     }
     case 3:
-        if (reinterpret_cast<FieldSoundList*>(context->sounds)->any_sound_playing())
+        if (context->sounds->any_sound_playing())
         {
             return;
         }
@@ -391,38 +380,38 @@ void FieldBattleStart::update()
             return;
         }
 
-        if (rings_pending(static_cast<FieldReleaseRings*>(g_field_context_ref->context->release_rings)))
+        if (rings_pending(g_field_context_ref->context->release_rings))
         {
             return;
         }
 
-        release_resource_buffers(reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader), 0, 0);
+        release_resource_buffers(g_field_context_ref->context->loader, 0, 0);
 
         if (info->resource_index != -1)
         {
-            reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->release_nodes();
-            static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->release_nodes();
-            static_cast<FieldEventShapeList*>(g_field_context_ref->context->event_shapes)->release_nodes();
+            g_field_context_ref->context->sounds->release_nodes();
+            g_field_context_ref->context->effects->release_nodes();
+            g_field_context_ref->context->event_shapes->release_nodes();
             g_field_context_ref->context->controllers->release_nodes();
             g_field_context_ref->context->occluders->release_nodes();
             saved->list4.release_nodes();
-            g_field_context_ref->context->object_slots->field_clear_object_slots();
-            static_cast<FieldListLinks*>(g_field_context_ref->context->object_manager)->field_release_objects(1);
+            g_field_context_ref->context->object_slots->clear_object_slots();
+            g_field_context_ref->context->object_manager->list_head()->release_objects(1);
         }
         else
         {
             manager->release_all_requests();
-            reinterpret_cast<FieldOccluder*>(g_field_context_ref->context->occluders)->release_occluders();
+            g_field_context_ref->context->occluders->release_occluders();
             saved->take_object_lists();
         }
 
         {
-            static_cast<LibRenderer*>(g_renderer)->unk4464->unkaf = 0;
-            static_cast<LibRenderer*>(g_renderer)->unk4468->unkaf = 0;
+            static_cast<LibRenderer*>(g_renderer)->blur_pass->enabled = 0;
+            static_cast<LibRenderer*>(g_renderer)->glow_pass->enabled = 0;
             LibRendererExtra* extra = static_cast<LibRenderer*>(g_renderer)->extra;
             extra->enabled = 0;
             extra->display = 0;
-            D_001B6550 = 0;
+            g_renderer_extra_enabled = 0;
         }
 
         step++;
@@ -443,31 +432,31 @@ void FieldBattleStart::update()
         }
 
         resident_clear_resource_requests(g_resource_queue);
-        FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+        FieldCamera* camera = g_field_context_ref->context->camera;
         FieldLoaderStorage* storage = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(directory, 6));
         reset_storage(storage, (flags & BATTLE_FLAG_KEEP_SETUP) ? false : true);
         storage->transition = transition;
-        FieldBattleResourcePreloader* preloader = static_cast<FieldBattleResourcePreloader*>(g_field_context_ref->context->battle_preloader);
-        u32 buffer = reinterpret_cast<u32>(func_00433880(aligned_resource_size(FIELD_BATTLE_RESOURCE_DATA), 0));
+        FieldBattleResourcePreloader* preloader = g_field_context_ref->context->battle_preloader;
+        u32 buffer = reinterpret_cast<u32>(lib_allocate_highest(aligned_resource_size(FIELD_BATTLE_RESOURCE_DATA), 0));
         u32 source = reinterpret_cast<u32>(resource_buffer);
         source = source ? source : preloader->requests->buffer_base;
         FlushCache(0);
         u32 data = source + aligned_resource_size(FIELD_BATTLE_RESOURCE_MAIN);
         memcpy_guess(reinterpret_cast<void*>(buffer), reinterpret_cast<const void*>(data), aligned_resource_size(FIELD_BATTLE_RESOURCE_DATA));
         u32 options = flags >> 8;
-        LibClass3F5B80* setup = &storage->battle_setup;
+        LibBattleSetup* setup = &storage->battle_setup;
 
         if (!(flags & BATTLE_FLAG_KEEP_SETUP))
         {
-            setup->func_003F5AC0();
+            setup->reset();
 
             if (preloader && has_battle_mode(preloader))
             {
                 setup->buffer->unk66A = preloader->battle_mode;
             }
 
-            setup->func_003F4EB0(id, formation, level, settings_option_flags());
-            setup->func_003F4B90(g_field_context_ref->context->battle_music);
+            setup->prepare(id, formation, level, settings_option_flags());
+            setup->set_music(g_field_context_ref->context->battle_music);
             options |= (g_field_context_ref->context->battle_options & 0x40) ? 0x400 : 0;
             options |= (g_field_context_ref->context->battle_options & 0x80) ? 0x200 : 0;
             options |= (g_field_context_ref->context->battle_options & 0x100) ? 0x800 : 0;
@@ -476,7 +465,7 @@ void FieldBattleStart::update()
 
         setup->buffer->unk0DC = options;
         setup->buffer->unk66E = flags;
-        setup->func_003F4BC0(0, buffer, 1);
+        setup->set_file_buffer(0, buffer, 1);
 
         if (preloader)
         {
@@ -484,12 +473,12 @@ void FieldBattleStart::update()
             {
                 if (preloader->requests[i].read_complete)
                 {
-                    setup->func_003F4BC0(i, preloader->requests[i].buffer_base, owns_buffer(preloader->requests[i]));
+                    setup->set_file_buffer(i, preloader->requests[i].buffer_base, owns_buffer(preloader->requests[i]));
                     preloader->requests[i].release_when_done = false;
                 }
                 else
                 {
-                    setup->func_003F4BC0(i, 0, 0);
+                    setup->set_file_buffer(i, 0, 0);
                     preloader->requests[i].release_when_done = true;
 
                     if (preloader->requests[i].release_buffer())
@@ -505,14 +494,14 @@ void FieldBattleStart::update()
         if (info->resource_index != -1)
         {
             saved->resource_index = info->resource_index;
-            FieldActor* player = static_cast<FieldActor*>(g_field_context_ref->context->player);
+            FieldActor* player = g_field_context_ref->context->player;
             player->set_position(reinterpret_cast<const FieldVec4A*>(&info->player_x));
             update_heading(player, TWO_PI * info->player_degrees / 360.0f, 0.0f);
             FieldCameraMotion* motion = &camera->motion;
             motion->set_yaw(TWO_PI * info->camera_degrees / 360.0f, 0.0f);
             camera->view_direction_set = 0;
             index = info->resource_index;
-            saved->script.event_mode = 0;
+            saved->script.event_active = 0;
             saved->battle_music = -1;
             storage->state = 3;
         }
@@ -521,8 +510,8 @@ void FieldBattleStart::update()
             storage->state = 2;
         }
 
-        saved->unk8c8 = flags;
-        saved->unk8cc = g_field_context_ref->context->battle_options;
+        saved->battle_flags = flags;
+        saved->battle_options = g_field_context_ref->context->battle_options;
         FieldVec4A position(0.0f, 0.0f, 0.0f, 0.0f);
 
         if ((s32)resident_get_resource_size(g_resource_archive, g_field_resources[index].file_key) > 0x800)
@@ -530,17 +519,17 @@ void FieldBattleStart::update()
             position.x = g_field_resources[index].file_key;
             position.y = aligned_resource_size(g_field_resources[index].file_key);
             position.z = 0.0f;
-            add_position(storage, position);
+            storage->add_position(position);
         }
 
         position.x = g_field_resources[index].file_key + 1;
         position.y = (g_field_resources[index].byte_count + 0x7FF) & ~0x7FF;
         position.z = 1.0f;
-        add_position(storage, position);
+        storage->add_position(position);
         position.x = field_auxiliary_file_key(index, 0);
         position.y = aligned_resource_size(field_auxiliary_file_key(index, 0));
         position.z = 2.0f;
-        add_position(storage, position);
+        storage->add_position(position);
         g_field_context_ref->context->battle_program = reinterpret_cast<void*>(source);
         bool counted = true;
 
@@ -610,11 +599,11 @@ FieldBattleStart::~FieldBattleStart()
  */
 static inline void fade_field_music(s16 track, u32 flags)
 {
-    ResidentContextSounds* music = g_field_context_ref->context->sounds;
+    FieldSoundList* music = g_field_context_ref->context->sounds;
 
-    if (music->music_track != -1 && track != music->music_track && !(flags & BATTLE_FLAG_KEEP_MUSIC))
+    if (music->music != -1 && track != music->music && !(flags & BATTLE_FLAG_KEEP_MUSIC))
     {
-        switch_music_track(reinterpret_cast<FieldSoundList*>(music), -1, 180, 0);
+        switch_music_track(music, -1, 180, 0);
     }
 }
 
@@ -654,11 +643,11 @@ FieldBattleStart::FieldBattleStart(const LibVector4* position, s32 id, u8 format
 
     if (info->resource_index != -1)
     {
-        reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->load_script(0, 0, 0);
+        g_field_context_ref->context->script->load_script(0, 0, 0);
     }
 
     s32 i;
-    FieldDisplayScript* field = reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
+    FieldDisplayScript* field = g_field_context_ref->context->script;
 
     for (i = 0; i < 8; i++)
     {
@@ -671,14 +660,13 @@ FieldBattleStart::FieldBattleStart(const LibVector4* position, s32 id, u8 format
 
     if (field->texture_transition)
     {
-        field->texture_transition->release();
+        field->texture_transition->destroy();
         field->texture_transition = 0;
     }
 
     FieldSavedState* saved = new FieldSavedState;
-    saved->context74 = g_field_context_ref->context->battle_heap;
-    FieldBattleResourcePreloader* preloader =
-        static_cast<FieldBattleResourcePreloader*>(g_field_context_ref->context->battle_preloader);
+    saved->battle_heap = g_field_context_ref->context->battle_heap;
+    FieldBattleResourcePreloader* preloader = g_field_context_ref->context->battle_preloader;
 
     if (!preloader)
     {
@@ -700,25 +688,25 @@ FieldBattleStart::FieldBattleStart(const LibVector4* position, s32 id, u8 format
 
     move_level(g_field_context_ref->context->sounds, 100.0f, 10.0f);
     s16 track = g_field_context_ref->context->battle_music == -1 ? 0x37 : g_field_context_ref->context->battle_music;
-    ResidentContextSounds* music = g_field_context_ref->context->sounds;
+    FieldSoundList* music = g_field_context_ref->context->sounds;
 
     switch (info->music)
     {
     case -2:
         fade_field_music(track, flags);
-        music->default_track = -1;
+        music->previous_music = -1;
         break;
     case -1:
-        if (music->music_track >= 0)
+        if (music->music >= 0)
         {
             resident_sound_flush_command_18(g_sound);
         }
 
-        music->previous_track = music->music_track;
+        music->pending_music = music->music;
         fade_field_music(track, flags);
         break;
     default:
-        music->default_track = info->music;
+        music->previous_music = info->music;
         fade_field_music(track, flags);
         break;
     }

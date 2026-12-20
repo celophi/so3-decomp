@@ -101,14 +101,6 @@ struct LibImageSequenceEntry
     u32 duration;
 };
 
-/** Fixed prefix followed by entry_count image-sequence entries. */
-struct LibImageSequenceHeader
-{
-    u16 entry_count;
-    u16 playback_mode;
-    u32 duration;
-};
-
 LibRenderDataRecord* func_00448910(u32 first_key, u32 second_key);
 
 void lib_normalize_vector3(float* value);
@@ -590,8 +582,8 @@ void LibTextureScrollChannel::prepare_packets(LibTransform* owner, u32 program_a
         reflection.x = scale_dot * normal.x - view.x;
         reflection.y = scale_dot * normal.y - view.y;
         reflection.z = scale_dot * normal.z - view.z;
-        float u = 0.5f - 0.1591554433f * func_00142148(ee_abs(reflection.z), reflection.x);
-        float v = 0.5f - 0.1591554433f * func_00142148(reflection.y, reflection.z);
+        float u = 0.5f - 0.1591554433f * atan2f(ee_abs(reflection.z), reflection.x);
+        float v = 0.5f - 0.1591554433f * atan2f(reflection.y, reflection.z);
         x_offset = scale * (u * (s32)(unk14 - unk0c));
         y_offset = scale * (v * (s32)(unk18 - unk10));
     }
@@ -798,7 +790,7 @@ void lib_clear_vram(void)
 void lib_set_color_fade_area(const LibScreenRect* rect, s32 depth)
 {
     D_0050CD40 = *rect;
-    D_001B6694 = depth;
+    g_screen_overlay_depth = depth;
 }
 
 /** @brief Rebuild Lib's frame packet, which resets the context-2 drawing state, and send it. */
@@ -873,7 +865,7 @@ s16 func_004D8C20(const void* colors, s32 slot)
     sceGsSetDefLoadImage(&upload->image, (g_vram_allocator->allocations[index] >> 5) & 0x3FFF, 1, 0, 0, 0, 16, 16);
     upload->colors = colors;
     FlushCache(0);
-    g_packet_queue->func_004DC4F0(1, 1, upload, 0, 0);
+    g_packet_queue->enqueue(LIB_PACKET_LOAD_IMAGE, LIB_PACKET_FREE_RECORD, upload, 0, 0);
     return index;
 }
 
@@ -916,7 +908,7 @@ s32 func_004D8D20(u8* image, s32 slot)
                              (palette->trxreg >> 32) & 0xFFF);
         upload->colors = palette->colors;
         FlushCache(0);
-        g_packet_queue->func_004DC4F0(1, 1, upload, 0, 0);
+        g_packet_queue->enqueue(LIB_PACKET_LOAD_IMAGE, LIB_PACKET_FREE_RECORD, upload, 0, 0);
     }
 
     s32 width = info->width;
@@ -978,7 +970,7 @@ s32 func_004D8D20(u8* image, s32 slot)
                          height);
     upload->colors = pixels + 0x80;
     FlushCache(0);
-    g_packet_queue->func_004DC4F0(1, 1, upload, 0, 0);
+    g_packet_queue->enqueue(LIB_PACKET_LOAD_IMAGE, LIB_PACKET_FREE_RECORD, upload, 0, 0);
     return index | palette_index << 16;
 }
 

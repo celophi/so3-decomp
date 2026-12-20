@@ -249,7 +249,7 @@ void LibPooledQuaternionTrack::on_set_single_key(const FieldVec4A* value, float 
 }
 
 /** @brief Leave the element uninitialized. */
-inline LibClass173490Entry::LibClass173490Entry()
+inline LibVectorEntry::LibVectorEntry()
 {
 }
 
@@ -743,7 +743,7 @@ void quaternion_track_pool_free(LibTrackPool<LibPooledQuaternionTrack>* pool, Li
  * @param key Sort key.
  * @return Zero.
  */
-bool LibClass173180::append_key(const void* value, const void* in_tangent, const void* out_tangent, float key)
+bool LibTrackRoot::append_key(const void* value, const void* in_tangent, const void* out_tangent, float key)
 {
     return 0;
 }
@@ -757,7 +757,7 @@ bool LibClass173180::append_key(const void* value, const void* in_tangent, const
  * @param out_tangent Outgoing tangent.
  * @return Zero.
  */
-bool LibClass173180::replace_key(s32 index, float key, const void* value, const void* in_tangent, const void* out_tangent)
+bool LibTrackRoot::replace_key(s32 index, float key, const void* value, const void* in_tangent, const void* out_tangent)
 {
     return 0;
 }
@@ -771,7 +771,7 @@ bool LibClass173180::replace_key(s32 index, float key, const void* value, const 
  * @param out_tangent Outgoing tangent.
  * @return Zero.
  */
-s32 LibClass173180::insert_key(s32 index, float key, const void* value, const void* in_tangent, const void* out_tangent)
+s32 LibTrackRoot::insert_key(s32 index, float key, const void* value, const void* in_tangent, const void* out_tangent)
 {
     return 0;
 }
@@ -785,7 +785,7 @@ s32 LibClass173180::insert_key(s32 index, float key, const void* value, const vo
  * @param second Receives the second auxiliary value.
  * @return Zero.
  */
-s32 LibClass173180::read_key(s32 index, float* key, void* value, void* first, void* second) const
+s32 LibTrackRoot::read_key(s32 index, float* key, void* value, void* first, void* second) const
 {
     return 0;
 }
@@ -797,17 +797,17 @@ s32 LibClass173180::read_key(s32 index, float* key, void* value, void* first, vo
  * @param out_tangent Outgoing tangent.
  * @param key Sort key.
  */
-void LibClass173180::set_single_key(const void* value, const void* in_tangent, const void* out_tangent, float key)
+void LibTrackRoot::set_single_key(const void* value, const void* in_tangent, const void* out_tangent, float key)
 {
 }
 
 /** @brief Do nothing; the root caches no sample. */
-void LibClass173180::reset_keys()
+void LibTrackRoot::reset_keys()
 {
 }
 
 /** @brief Delete the track through its virtual destructor. */
-void LibClass173180::release()
+void LibTrackRoot::release()
 {
     delete this;
 }

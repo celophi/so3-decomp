@@ -10,7 +10,7 @@
 #include "overlays/lib/heap_probe.h"
 
 /** 0x5C-byte zeroed record stored in the resident entry table under key 0x9525090, which lib frees again. */
-struct FieldEntry291B80
+struct FieldBlockEntry
 {
     u8 unk00[0x5C];
 };
@@ -21,8 +21,8 @@ struct FieldEntry291B80
  */
 u32 create_field_block_entry()
 {
-    FieldEntry291B80* entry = ::new (0) FieldEntry291B80;
-    memset_guess(entry, 0, sizeof(FieldEntry291B80));
+    FieldBlockEntry* entry = ::new (0) FieldBlockEntry;
+    memset_guess(entry, 0, sizeof(FieldBlockEntry));
     return resident_store_entry(resident_get_entry_table(resident_get_system()), entry, 0x9525090);
 }
 
@@ -76,9 +76,9 @@ void FieldInventionInfoLoader::update_requests(s32 cancel_request)
             }
         }
 
-        func_00433AA0();
+        lib_settle_c_heap();
         FlushCache(0);
-        void* buffer = func_00433880(requests[current_request].byte_capacity + 0x80, 0);
+        void* buffer = lib_allocate_highest(requests[current_request].byte_capacity + 0x80, 0);
         FieldSceneResourceRequest* record = &requests[current_request];
         record->buffer_base = (u32)buffer;
         record->borrows_buffer = 0;
@@ -101,7 +101,7 @@ void FieldInventionInfoLoader::update_requests(s32 cancel_request)
 /**
  * @brief Start the request for the current record when its buffer address is nonzero.
  */
-void FieldSceneResourceLoader::func_00291E60()
+void FieldSceneResourceLoader::start_current_read_copy2()
 {
     FieldSceneResourceRequest* record = &requests[current_request];
 
@@ -123,7 +123,7 @@ void FieldSceneResourceLoader::func_00291E60()
 /**
  * @brief Advance the current request and skip marked records after it finishes.
  */
-void FieldSceneResourceLoader::func_00291FD0()
+void FieldSceneResourceLoader::advance_requests_copy2()
 {
     if (!request_ready())
     {
@@ -178,7 +178,7 @@ extern void* __vt__24FieldSceneResourceLoader[];
  * @param flags Positive to free the storage.
  * @return The loader.
  */
-FieldSceneResourceLoader* FieldSceneResourceLoader::func_00292170(s16 flags)
+FieldSceneResourceLoader* FieldSceneResourceLoader::deleting_destructor_copy(s16 flags)
 {
     if (this != 0)
     {
@@ -208,7 +208,7 @@ FieldSceneResourceLoader* FieldSceneResourceLoader::func_00292170(s16 flags)
  * @brief Advance record requests or handle a requested cancellation.
  * @param cancel_request One requests cancellation; zero advances reads.
  */
-void FieldSceneResourceLoader::func_00292260(s32 cancel_request)
+void FieldSceneResourceLoader::update_requests_copy2(s32 cancel_request)
 {
     switch (request_state)
     {
@@ -217,7 +217,7 @@ void FieldSceneResourceLoader::func_00292260(s32 cancel_request)
         {
             FlushCache(0);
             FieldSceneResourceRequest* record = &requests[current_request];
-            void* buffer = field_allocate_scene_buffer((record->byte_capacity + 0x7FF) & ~0x7FF, 1);
+            void* buffer = allocate_scene_buffer((record->byte_capacity + 0x7FF) & ~0x7FF, 1);
 
             if (buffer)
             {
@@ -337,7 +337,7 @@ void FieldSceneResourceLoader::func_00292260(s32 cancel_request)
  * @brief Finish or cancel pending records.
  * @return One if a buffer was present before cleanup, two if a buffer remains pending, otherwise zero.
  */
-s32 FieldSceneResourceLoader::func_00292770()
+s32 FieldSceneResourceLoader::poll_request_release_copy2()
 {
     s32 result = 0;
     FieldSceneResourceRequest* records = requests;
@@ -420,7 +420,7 @@ s32 FieldSceneResourceLoader::func_00292770()
  * queue the object immediately through release.
  * @return One after queuing the loader for removal, otherwise zero.
  */
-s32 FieldSceneResourceLoader::func_00292A20()
+s32 FieldSceneResourceLoader::request_removal_copy()
 {
     switch (request_state)
     {
@@ -461,25 +461,25 @@ s32 FieldSceneResourceLoader::func_00292A20()
 /**
  * @brief Release resources in every allocated request slot.
  */
-void FieldLateNodes::func_00292B60()
+void FieldSceneResourceLoader::release_requests_copy3()
 {
-    for (int i = 0; i < count; i++)
+    for (s32 index = 0; index < request_capacity; index++)
     {
-        FieldLateNode20* node = &nodes[i];
-        node->unk00();
+        requests[index].release_buffer();
     }
 }
 
 // TODO: An unreferenced second copy of FieldSceneResourceLoader::on_notify; nothing here calls it.
 /**
  * @brief Flush the cache once and mark the request callback ready.
+ * @param arg Callback argument; unused.
  */
-void FieldLateFlag30::func_00292BE0()
+void FieldSceneResourceLoader::on_notify_copy3(void* arg)
 {
-    if (!unk30_1)
+    if (!callback_ready)
     {
         FlushCache(0);
-        unk30_1 = 1;
+        callback_ready = 1;
     }
 }
 
@@ -499,8 +499,8 @@ void* FieldListObject::allocate_loader_buffer(u32 size, s32 mode)
 
         if (mode)
         {
-            func_00433AA0();
-            result = func_00433880(size, 128);
+            lib_settle_c_heap();
+            result = lib_allocate_highest(size, 128);
         }
         else
         {

@@ -4,9 +4,9 @@
 #include "overlays/lib/label_widgets.h"
 
 /** @brief Initialize the widget storage and select kind 4. */
-inline ItemCreationClass1746A0::ItemCreationClass1746A0()
+inline LibScissorWidget::LibScissorWidget()
 {
-    unk38 = 4;
+    kind = 4;
 }
 
 #endif

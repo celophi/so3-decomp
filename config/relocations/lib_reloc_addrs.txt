@@ -54,14 +54,14 @@ rom:0x33410 reloc:MIPS_HI16 symbol:__vt__14LibMoviePlayer addend:0x74
 rom:0x33418 reloc:MIPS_LO16 symbol:__vt__14LibMoviePlayer addend:0x74
 rom:0x335A0 reloc:MIPS_HI16 symbol:__vt__14LibMoviePlayer addend:0x74
 rom:0x335C8 reloc:MIPS_LO16 symbol:__vt__14LibMoviePlayer addend:0x74
-rom:0x36720 reloc:MIPS_HI16 symbol:__vt__14LibClass172630 addend:0x74
-rom:0x36728 reloc:MIPS_LO16 symbol:__vt__14LibClass172630 addend:0x74
-rom:0x3684C reloc:MIPS_HI16 symbol:__vt__14LibClass172630 addend:0x74
-rom:0x3688C reloc:MIPS_LO16 symbol:__vt__14LibClass172630 addend:0x74
-rom:0x37DE0 reloc:MIPS_HI16 symbol:__vt__14LibClass1726C0 addend:0x74
-rom:0x37DE8 reloc:MIPS_LO16 symbol:__vt__14LibClass1726C0 addend:0x74
-rom:0x37F0C reloc:MIPS_HI16 symbol:__vt__14LibClass1726C0 addend:0x74
-rom:0x37F4C reloc:MIPS_LO16 symbol:__vt__14LibClass1726C0 addend:0x74
+rom:0x36720 reloc:MIPS_HI16 symbol:__vt__11LibGlowPass addend:0x74
+rom:0x36728 reloc:MIPS_LO16 symbol:__vt__11LibGlowPass addend:0x74
+rom:0x3684C reloc:MIPS_HI16 symbol:__vt__11LibGlowPass addend:0x74
+rom:0x3688C reloc:MIPS_LO16 symbol:__vt__11LibGlowPass addend:0x74
+rom:0x37DE0 reloc:MIPS_HI16 symbol:__vt__11LibBlurPass addend:0x74
+rom:0x37DE8 reloc:MIPS_LO16 symbol:__vt__11LibBlurPass addend:0x74
+rom:0x37F0C reloc:MIPS_HI16 symbol:__vt__11LibBlurPass addend:0x74
+rom:0x37F4C reloc:MIPS_LO16 symbol:__vt__11LibBlurPass addend:0x74
 rom:0x386B0 reloc:MIPS_HI16 symbol:__vt__14LibClass172750 addend:0x74
 rom:0x386B8 reloc:MIPS_LO16 symbol:__vt__14LibClass172750 addend:0x74
 rom:0x387DC reloc:MIPS_HI16 symbol:__vt__14LibClass172750 addend:0x74
@@ -83,16 +83,16 @@ rom:0x42CA8 reloc:MIPS_LO16 symbol:__vt__14LibClass173080 addend:0x38
 
 // Packet-stride increment, not the low half of an uncached address.
 rom:0xF1FA8 reloc:MIPS_NONE symbol:0x90
-rom:0x440C8 reloc:MIPS_HI16 symbol:__vt__14LibClass173270 addend:0xB4
-rom:0x440D0 reloc:MIPS_LO16 symbol:__vt__14LibClass173270 addend:0xB4
-rom:0x440E4 reloc:MIPS_HI16 symbol:__vt__14LibClass173380 addend:0xB4
-rom:0x440EC reloc:MIPS_LO16 symbol:__vt__14LibClass173380 addend:0xB4
-rom:0x46B18 reloc:MIPS_HI16 symbol:__vt__14LibClass173270 addend:0xB4
-rom:0x46B20 reloc:MIPS_LO16 symbol:__vt__14LibClass173270 addend:0xB4
-rom:0x46F08 reloc:MIPS_HI16 symbol:__vt__14LibClass173380 addend:0xB4
-rom:0x46F10 reloc:MIPS_LO16 symbol:__vt__14LibClass173380 addend:0xB4
-rom:0x46FC8 reloc:MIPS_HI16 symbol:__vt__14LibClass173380 addend:0xB4
-rom:0x46FD0 reloc:MIPS_LO16 symbol:__vt__14LibClass173380 addend:0xB4
+rom:0x440C8 reloc:MIPS_HI16 symbol:__vt__19LibShadowLightModel addend:0xB4
+rom:0x440D0 reloc:MIPS_LO16 symbol:__vt__19LibShadowLightModel addend:0xB4
+rom:0x440E4 reloc:MIPS_HI16 symbol:__vt__14LibShadowModel addend:0xB4
+rom:0x440EC reloc:MIPS_LO16 symbol:__vt__14LibShadowModel addend:0xB4
+rom:0x46B18 reloc:MIPS_HI16 symbol:__vt__19LibShadowLightModel addend:0xB4
+rom:0x46B20 reloc:MIPS_LO16 symbol:__vt__19LibShadowLightModel addend:0xB4
+rom:0x46F08 reloc:MIPS_HI16 symbol:__vt__14LibShadowModel addend:0xB4
+rom:0x46F10 reloc:MIPS_LO16 symbol:__vt__14LibShadowModel addend:0xB4
+rom:0x46FC8 reloc:MIPS_HI16 symbol:__vt__14LibShadowModel addend:0xB4
+rom:0x46FD0 reloc:MIPS_LO16 symbol:__vt__14LibShadowModel addend:0xB4
 rom:0xC1BF8 reloc:MIPS_HI16 symbol:__vt__8LibModel addend:0xB4
 rom:0xC1C00 reloc:MIPS_LO16 symbol:__vt__8LibModel addend:0xB4
 rom:0xC1D80 reloc:MIPS_HI16 symbol:__vt__8LibModel addend:0xB4
@@ -101,7 +101,7 @@ rom:0x8AF48 reloc:MIPS_HI16 symbol:__vt__14LibClass175430 addend:0xB4
 rom:0x8AF50 reloc:MIPS_LO16 symbol:__vt__14LibClass175430 addend:0xB4
 rom:0x92D70 reloc:MIPS_HI16 symbol:__vt__14LibClass175430 addend:0xB4
 rom:0x92D78 reloc:MIPS_LO16 symbol:__vt__14LibClass175430 addend:0xB4
-// func_004DC200 sets the scratchpad bit of a DMA address (0x80000000) and reads LibImageUpload::pixels (+0x60);
+// start_next sets the scratchpad bit of a DMA address (0x80000000) and reads LibImageUpload::pixels (+0x60);
 // neither is the address 0x80000060.
 rom:0xF5A08 reloc:MIPS_NONE symbol:0x8000
 rom:0xF5A50 reloc:MIPS_NONE symbol:0x60
@@ -110,7 +110,7 @@ rom:0x7A498 reloc:MIPS_NONE symbol:0x8
 rom:0x7A8D0 reloc:MIPS_NONE symbol:0x8
 rom:0x120B54 reloc:MIPS_HI16 symbol:__vt__14LibClass173080 addend:0x38
 rom:0x120B7C reloc:MIPS_LO16 symbol:__vt__14LibClass173080 addend:0x38
-// LibClass173050::update inlines func_00428C80, whose D_00507CD0[count - 1] folds the -4 into the address.
+// LibLinkNodeArray::update inlines forget_link_shape, whose D_00507CD0[count - 1] folds the -4 into the address.
 rom:0x4129C reloc:MIPS_HI16 symbol:D_00507CD0 addend:-0x4
 rom:0x412A4 reloc:MIPS_LO16 symbol:D_00507CD0 addend:-0x4
 rom:0x44974 reloc:MIPS_HI16 symbol:D_6E0 addend:0x10

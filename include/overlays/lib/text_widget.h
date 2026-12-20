@@ -34,7 +34,7 @@ void lib_text_set_resource(LibTextWidget* object, s32 slot, u32 key, u8 flag);
 
 void lib_text_init_rectangle(LibTextWidget* object, float x, float y, float width, float height);
 
-/** One glyph's drawing state in a LibClass178780 batch. */
+/** One glyph's drawing state in a LibGlyphBatch batch. */
 struct LibGlyphDraw6C : public LibDrawState64
 {
     /** @brief Initialize the drawing state and clear both trailing words. */
@@ -45,16 +45,16 @@ struct LibGlyphDraw6C : public LibDrawState64
 };
 
 /** 0x30-byte batch of glyph drawing states a text widget keeps at unkfc, with vtable D_178780 in main data. */
-class LibClass178780 : public LibListObject
+class LibGlyphBatch : public LibListObject
 {
 public:
     /** @brief Start without storage or glyphs. */
-    LibClass178780() : glyphs(0)
+    LibGlyphBatch() : glyphs(0)
     {
     }
 
     /** @brief Free the glyphs and the drawing storage. */
-    virtual ~LibClass178780();
+    virtual ~LibGlyphBatch();
 
     /**
      * @brief Allocate drawing storage and glyph states for a glyph count.
@@ -76,7 +76,7 @@ struct LibTextWidget : public LibDrawWidget
     /** @brief Initialize the text widget with an empty rectangle. */
     LibTextWidget()
     {
-        unk38 = 11;
+        kind = 11;
         lib_text_init_rectangle(this, 0.0f, 0.0f, 0.0f, 0.0f);
     }
 
@@ -92,7 +92,7 @@ struct LibTextWidget : public LibDrawWidget
      */
     LibTextWidget(s32 slot, s32 key, u8 flag, float x, float y, float width, float height)
     {
-        unk38 = 11;
+        kind = 11;
         lib_text_init_resource_rectangle(this, slot, key, flag, x, y, width, height);
     }
 
@@ -108,7 +108,7 @@ struct LibTextWidget : public LibDrawWidget
      */
     LibTextWidget(float x, float y, float width, float height, s32 slot, u32 key, u8 flag)
     {
-        unk38 = 11;
+        kind = 11;
         init_resource_rectangle(x, y, width, height, slot, key, flag);
     }
 
@@ -116,7 +116,7 @@ struct LibTextWidget : public LibDrawWidget
     virtual ~LibTextWidget();
 
     /** @brief Refresh the text widget drawing state. */
-    virtual void func_00413D20();
+    virtual void update_widget();
 
     /** @brief Draw the text widget. */
     virtual void draw();

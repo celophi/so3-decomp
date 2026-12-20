@@ -3,6 +3,7 @@
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/music_loader.h"
 #include "overlays/1067-00/resource_loader_list.h"
+#include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
 
 /**
@@ -46,22 +47,22 @@ void FieldMusicLoader::update_requests(s32 cancel_request)
             current_request++;
         }
 
-        func_00433AA0();
+        lib_settle_c_heap();
         FlushCache(0);
         u32 size = requests[current_request].byte_capacity + 0x80;
-        void* buffer = func_00433880(size, 0);
+        void* buffer = lib_allocate_highest(size, 0);
 
         if (buffer == 0)
         {
             FieldResourceLoaderList* manager = static_cast<FieldResourceLoaderList*>(owner);
-            FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&manager->sentinel);
+            FieldListLinks* node = manager->list_head();
             u8 busy = 0;
 
             for (;;)
             {
                 node = node->next;
 
-                if (reinterpret_cast<FieldListLinks*>(&manager->sentinel) == node)
+                if (manager->list_head() == node)
                 {
                     break;
                 }
@@ -79,7 +80,7 @@ void FieldMusicLoader::update_requests(s32 cancel_request)
                 return;
             }
 
-            buffer = func_00433880(size, 0);
+            buffer = lib_allocate_highest(size, 0);
 
             if (buffer == 0)
             {

@@ -7,14 +7,6 @@
 #include "overlays/1067-00/resource_loader_list.h"
 
 class FieldChangeRequest;
-struct FieldList27B5F0;
-struct FieldObject1530A0;
-
-/**
- * @brief Detach this object and add it to the resident object queue.
- * @param object Object to detach and queue.
- */
-void release_change_request(FieldObject1530A0* object);
 
 
 /**
@@ -23,6 +15,13 @@ void release_change_request(FieldObject1530A0* object);
  * @return One if either word is nonzero, or zero if the nested state is absent or both words are zero.
  */
 s32 field_movie_active(const ResidentContextRef* object);
+
+/**
+ * @brief Test whether the current map's image only shows the cells the player has explored.
+ * @param object Holder of the field context.
+ * @return One when there is a map window and its image is flagged FIELD_MAP_IMAGE_EXPLORED_CELLS.
+ */
+s32 field_map_keeps_explored_cells(const ResidentContextRef* object);
 
 /** FieldChangeRequest flags, one per bit. */
 enum FieldChangeFlags
@@ -65,6 +64,9 @@ public:
     FieldChangeRequest(s32 resource_index, s32 flags);
 
     virtual ~FieldChangeRequest();
+
+    /** @brief Detach the object and add it to the resident release queue. */
+    virtual void release();
 
     /**
      * @brief Wait for the queued deletes and releases, the start delay and the sound list; then hand over to the

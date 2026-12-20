@@ -72,26 +72,26 @@ public:
      */
     void func_004C9E80(LibVector4* out, const LibVector4* point);
 
-    LibClass173490Entry color;
-    LibClass173490Entry tinted_color;
-    LibClass173490Entry position;
-    LibClass173490Entry direction;
+    LibVectorEntry color;
+    LibVectorEntry tinted_color;
+    LibVectorEntry position;
+    LibVectorEntry direction;
     float cone_angle;
     float packed_intensity;
-    float unk268;
+    float range;
     float unk26c;
     float unk270;
     float unk274;
     float unk278;
-    float unk27c;
-    float unk280;
+    float cutoff_distance;
+    float cutoff_attenuation;
     float unk284;
     u8 unk288;
     u8 unk289;
     u8 unk28a;
-    u8 unk28b;
+    u8 falloff;
     u8 unk28c;
-    u8 unk28d;
+    u8 has_cutoff;
     u8 unk28e;
     u8 enabled;
     u8 unk290;

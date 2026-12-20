@@ -28,7 +28,7 @@ void FieldBoundingSphere::apply_transform(const FieldMatrix44* matrix)
         return;
     }
 
-    func_00433730(matrix, &center, &world_center);
+    lib_transform_vector(matrix, &center, &world_center);
     transformed = 1;
 }
 
@@ -179,10 +179,10 @@ void FieldBoundingBox::apply_transform(const FieldMatrix44* matrix)
 
     for (i = 0; i < 8; i++)
     {
-        func_004336E0(&corners[i], &world_corners[i]);
+        lib_transform_vector_loaded(&corners[i], &world_corners[i]);
     }
 
-    func_004336E0(&center, &world_center);
+    lib_transform_vector_loaded(&center, &world_center);
     transformed = 1;
 }
 
@@ -235,7 +235,7 @@ void FieldBoundingBox::build_from_record(FieldShapeExtentRecord* source, const F
 
         for (s32 i = 0; i < 8; i++)
         {
-            func_004336E0(&corners[i], &corners[i]);
+            lib_transform_vector_loaded(&corners[i], &corners[i]);
         }
     }
 }

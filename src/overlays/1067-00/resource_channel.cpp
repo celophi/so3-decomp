@@ -4,8 +4,8 @@
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "main/decode.h"
 
-/** Resource blob header; the blob's byte size is its second word. */
-struct FieldResourceBlob155560
+/** Header of a shape resource blob; size is the whole blob in bytes. */
+struct FieldShapeBlobHeader
 {
     u32 unk00;
     u32 size;
@@ -36,14 +36,14 @@ void FieldBlobShapeChannel::copy_channel(FieldShapeChannel* other)
 
     source_blob = data;
 
-    FieldResourceBlob155560* blob = reinterpret_cast<FieldResourceBlob155560*>(RESIDENT_ALIGN_RESOURCE(data));
+    FieldShapeBlobHeader* blob = reinterpret_cast<FieldShapeBlobHeader*>(RESIDENT_ALIGN_RESOURCE(data));
 
     blob_copy = static_cast<u8*>(memalign(RESIDENT_RESOURCE_ALIGNMENT, blob->size));
 
     if (blob_copy)
     {
         memcpy_guess(reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)), blob, blob->size);
-        func_0045B210(this, reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)));
+        bind_shape_resource(this, reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)));
     }
 }
 
@@ -56,7 +56,7 @@ s32 FieldBlobShapeChannel::bind_blob(u8* data)
 {
     source_blob = data;
 
-    FieldResourceBlob155560* blob = reinterpret_cast<FieldResourceBlob155560*>(RESIDENT_ALIGN_RESOURCE(data));
+    FieldShapeBlobHeader* blob = reinterpret_cast<FieldShapeBlobHeader*>(RESIDENT_ALIGN_RESOURCE(data));
 
     blob_copy = static_cast<u8*>(memalign(RESIDENT_RESOURCE_ALIGNMENT, blob->size));
 
@@ -66,5 +66,5 @@ s32 FieldBlobShapeChannel::bind_blob(u8* data)
     }
 
     memcpy_guess(reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)), blob, blob->size);
-    return func_0045B210(this, reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)));
+    return bind_shape_resource(this, reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)));
 }

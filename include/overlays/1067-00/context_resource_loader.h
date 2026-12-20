@@ -30,7 +30,7 @@ public:
     /** @brief Initialize the controller state. */
     FieldController()
     {
-        unk1C_0 = 0;
+        started = 0;
         unk18 = 0;
     }
 
@@ -68,7 +68,7 @@ public:
 
     u8 unk14[4];
     s32 unk18;
-    u8 unk1C_0 : 1;
+    u8 started : 1;
     u8 unk1C_1_7 : 7;
 };
 
@@ -89,7 +89,7 @@ public:
      */
     static void operator delete(void* object)
     {
-        func_004DB570(object);
+        lib_free(object);
     }
 
     FieldControllerList()
@@ -162,7 +162,7 @@ public:
      * @param kind Resource kind stored in the request.
      * @return Appended request, or null when the request array is full.
      */
-    FieldSceneResourceRequest* field_append_file_request(s32 file_key, s32 kind);
+    FieldSceneResourceRequest* append_file_request(s32 file_key, s32 kind);
 
     /**
      * @brief Append an already loaded resource when a request slot remains.
@@ -170,7 +170,7 @@ public:
      * @param kind Resource kind stored in the request.
      * @param release_buffer Low bit selects whether to free the buffer when releasing the request.
      */
-    void field_append_loaded_resource(u32 buffer_address, u8 kind, u32 release_buffer);
+    void append_loaded_resource(u32 buffer_address, u8 kind, u32 release_buffer);
 
     u8 unk34[4];
     void* preload_area;

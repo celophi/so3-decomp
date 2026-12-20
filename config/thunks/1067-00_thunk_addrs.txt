@@ -47,7 +47,7 @@
 // FieldMapAnimationList (vtable D_151260); kept copy ends animation_entries.
 @20@__dt__21FieldMapAnimationListFv = 0x00207AE0;
 // FieldLoader (vtable D_153CD0); kept copies end field_loader.
-@20@ground_height_at__11FieldLoaderFPC10FieldVec4BP14LibClass172000 = 0x00260770;
+@20@ground_height_at__11FieldLoaderFPC10FieldVec4BP22LibSecondPassTransform = 0x00260770;
 @24@on_notify__11FieldLoaderFPv = 0x00260780;
 // field_loader also has second copies of the resource preloader's and scene loader's members. Their
 // destructors bring the two classes' vtables, so later copies of these thunks follow 153CD0's.
@@ -61,8 +61,8 @@ __dt__24FieldSceneResourceLoaderFv = 0x0025EF40;
 // FieldSoundList (vtable D_1557B0); kept copies end field_sounds.
 @20@append_node__14FieldSoundListFPvi = 0x0027D360;
 @20@__dt__14FieldSoundListFv = 0x0027D370;
-// FieldClass1599E0 (vtable D_1599E0); kept copy ends packet_drawer.
-@144@on_packet_complete__16FieldClass1599E0FUi = 0x002BC500;
+// FieldPacketDrawerTransform (vtable D_1599E0); kept copy ends packet_drawer.
+@144@on_packet_complete__26FieldPacketDrawerTransformFUi = 0x002BC500;
 // FieldDiscChangeScreen (vtable D_15BBB0); kept copies end status_camera.
 @144@complete_dma__21FieldDiscChangeScreenFUi = 0x003010A0;
 @144@submit_dma__21FieldDiscChangeScreenFUi = 0x003010B0;
@@ -71,8 +71,8 @@ __dt__24FieldSceneResourceLoaderFv = 0x0025EF40;
 @144@submit_dma__19FieldPanelTransformFUi = 0x002F9C80;
 // FieldImageUploadBatch (vtable D_15B770); kept copy ends row_containers.
 @144@on_notify__21FieldImageUploadBatchFPv = 0x002D8300;
-// LibClass172320 (vtable D_15B590); kept copy ends row_containers.
-@32@__dt__14LibClass172320Fv = 0x002D8350;
+// LibAggregateContainer (vtable D_15B590); kept copy ends row_containers.
+@32@__dt__21LibAggregateContainerFv = 0x002D8350;
 // FieldTextBanner (vtable D_15B670); kept copies end row_containers.
 @32@destroy__15FieldTextBannerFv = 0x002D8310;
 @32@__dt__15FieldTextBannerFv = 0x002D8320;
@@ -81,10 +81,10 @@ __dt__24FieldSceneResourceLoaderFv = 0x0025EF40;
 // FieldFadingRowContainer (vtable D_15B300); kept copies end row_containers.
 @32@destroy__23FieldFadingRowContainerFv = 0x002D8380;
 @32@__dt__23FieldFadingRowContainerFv = 0x002D83A0;
-@240@func_00413020__23FieldFadingRowContainerFv = 0x002D83B0;
-@240@func_00412C30__14LibClass1721F0Fv = 0x002D83C0;
-@240@func_00412C20__14LibClass1721F0Ff = 0x002D83D0;
-@240@func_00412C10__14LibClass1721F0Fi = 0x002D83E0;
+@240@handle_list_input__23FieldFadingRowContainerFv = 0x002D83B0;
+@240@get_selected_width__15LibRowContainerFv = 0x002D83C0;
+@240@arrange_rows__15LibRowContainerFf = 0x002D83D0;
+@240@refresh_rows__15LibRowContainerFi = 0x002D83E0;
 @1200@set_fade_visible__23FieldFadingRowContainerFUc = 0x002D83F0;
 @1200@set_fade_alpha__23FieldFadingRowContainerFf = 0x002D8400;
 // FieldMapWindow (vtable D_153730); kept copy ends field_map.
@@ -104,7 +104,7 @@ __dt__24FieldSceneResourceLoaderFv = 0x0025EF40;
 @176@__dt__17FieldGridSelectorFv = 0x23D350;
 // Lib keeps the cursor destructor's thunk; the copy emitted with 0x23BCC0 is dropped.
 @176@__dt__18LibSelectionCursorFv = 0x4675F0;
-// FieldClass152560 (LibImageCapture's inherited thunks, kept in screen_transitions).
+// FieldScreenStrip (LibImageCapture's inherited thunks, kept in screen_transitions).
 @144@complete_dma__15LibImageCaptureFUi = 0x22B460;
 @144@submit_dma__15LibImageCaptureFUi = 0x22B470;
 // FieldColorTransition and FieldTextureTransition (vtables D_152600, D_1524C0); kept copies end screen_transitions.
@@ -116,16 +116,16 @@ __dt__24FieldSceneResourceLoaderFv = 0x0025EF40;
 // FieldScriptLabel (vtable D_150C40) and its inherited LibContainer thunks, kept at the end of script_field_commands.
 @32@render__12LibContainerFv = 0x001FF220;
 @176@on_packet_complete__12LibContainerFUi = 0x001FF230;
-@32@func_0044B100__12LibContainerFbbb = 0x001FF240;
+@32@update_and_draw__12LibContainerFbbb = 0x001FF240;
 // Later copies of the same thunks for FieldFadingRowContainer at the end of row_containers; its vtable uses the ones above.
 @32@render__12LibContainerFv = 0x002D8360;
 @176@on_packet_complete__12LibContainerFUi = 0x002D8370;
-@32@func_0044B100__12LibContainerFbbb = 0x002D8390;
+@32@update_and_draw__12LibContainerFbbb = 0x002D8390;
 // A later copy of the scene loader thunk, left at the end of retained_resource_loader by FieldInventionInfoLoader's vtable.
 @24@on_notify__24FieldSceneResourceLoaderFPv = 0x00292D10;
 @32@__dt__16FieldScriptLabelFv = 0x001FF250;
-// LibClass1746D0's thunk, kept in Lib (the field label inlines its destructor).
-@32@__dt__14LibClass1746D0Fv = 0x0044BF50;
+// LibFadeLabel's thunk, kept in Lib (the field label inlines its destructor).
+@32@__dt__12LibFadeLabelFv = 0x0044BF50;
 // FieldScriptChoiceWindow (vtable D_151B40); kept copies end script_windows.
 @32@render__23FieldScriptChoiceWindowFv = 0x00212530;
 @32@build_packet__23FieldScriptChoiceWindowFPCvPv = 0x00212540;
@@ -134,7 +134,7 @@ __dt__24FieldSceneResourceLoaderFv = 0x0025EF40;
 @32@__dt__20FieldEventSkipWindowFv = 0x00291B70;
 // FieldScriptMessageWindow (vtable D_151C60) and LibMessageWindow's shared thunk; kept copies end script_windows.
 @32@render__24FieldScriptMessageWindowFv = 0x002124F0;
-@32@func_0044B100__16LibMessageWindowFbbb = 0x00212500;
+@32@update_and_draw__16LibMessageWindowFbbb = 0x00212500;
 @32@build_packet__24FieldScriptMessageWindowFPCvPv = 0x00212510;
 @32@__dt__24FieldScriptMessageWindowFv = 0x00212520;
 // FieldEasedValue (vtable D_1573D0); kept copy ends eased_value, its dtor is in camera_motion.
@@ -142,12 +142,12 @@ __dt__24FieldSceneResourceLoaderFv = 0x0025EF40;
 // FieldInventionInfoWait (vtable D_1573A0); kept copy ends button_wait.
 @20@on_notify__22FieldInventionInfoWaitFPv = 0x00293490;
 // FieldMainMenu (vtable D_154AD0, FieldMenuController part at +0x10); kept copies end menu_windows.
-@4@func_slot5c__13FieldMainMenuFv = 0x0026ED50;
+@4@destroy_menu__13FieldMainMenuFv = 0x0026ED50;
 @4@init_windows__13FieldMainMenuFv = 0x0026ED60;
 @4@on_resource_loaded__13FieldMainMenuFPv = 0x0026ED70;
 @4@windows_ready__13FieldMainMenuFv = 0x0026ED80;
 @4@get_resource_slot__13FieldMainMenuFv = 0x0026ED90;
-@4@func_00264110__13FieldMainMenuFv = 0x0026EDA0;
+@4@setup__13FieldMainMenuFv = 0x0026EDA0;
 @4@release__13FieldMainMenuFv = 0x0026EDB0;
 @4@__dt__13FieldMainMenuFv = 0x0026EDC0;
 // FieldAttachedMessageWindow (vtable D_153FD0, LibCallbackTransform part at +0x20); kept copies end menu_windows.
@@ -179,10 +179,10 @@ __dt__24FieldSceneResourceLoaderFv = 0x0025EF40;
 @124@on_notify__20FieldIdleCommandListFPv = 0x002006F0;
 @124@animation_key__20FieldIdleCommandListFv = 0x00200700;
 // FieldScaledImageModel (vtable D_155000); kept copies end sprite_grid_effect.
-@1440@complete_dma__15LibObject1751A0FUi = 0x00276470;
-@1440@submit_dma__15LibObject1751A0FUi = 0x00276480;
-@1444@resolve_offset__15LibObject1751A0FPCUi = 0x00276490;
-@1444@get_data__15LibObject1751A0Fv = 0x002764A0;
+@1440@complete_dma__13LibImageModelFUi = 0x00276470;
+@1440@submit_dma__13LibImageModelFUi = 0x00276480;
+@1444@resolve_offset__13LibImageModelFPCUi = 0x00276490;
+@1444@get_data__13LibImageModelFv = 0x002764A0;
 @1444@__dt__21FieldScaledImageModelFv = 0x002764B0;
 @1452@__dt__21FieldScaledImageModelFv = 0x002764C0;
 // SkillStatusAttachment (vtable D_159F20); kept copy ends skill_status.

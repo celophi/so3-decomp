@@ -47,7 +47,7 @@ s32 FieldFootPlacement::update(s32 probe_ground)
 
     float sink = 0.0f;
     FieldCameraShake* tremor = static_cast<FieldCameraShake*>(
-        find_attached_object(reinterpret_cast<FieldScript*>(g_field_context_ref->context->script), 5));
+        find_attached_object(g_field_context_ref->context->script, 5));
 
     if (tremor)
     {
@@ -115,7 +115,7 @@ s32 FieldFootPlacement::update(s32 probe_ground)
         }
     }
 
-    if (reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->event_mode)
+    if (g_field_context_ref->context->script->event_active)
     {
         return 0;
     }
@@ -124,9 +124,9 @@ s32 FieldFootPlacement::update(s32 probe_ground)
     {
         holding_step = 0;
         FieldVec4B probe = FieldVec4A(foot_position.x, ground_height, foot_position.z, 1.0f);
-        FieldLoader* scene = reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader);
-        D_001B6288 = actor->actor_kind == 0 ? 2 : 1;
-        D_001B628C = 0xFF;
+        FieldLoader* scene = g_field_context_ref->context->loader;
+        g_shape_test_mask = actor->actor_kind == 0 ? 2 : 1;
+        g_second_shape_test_mask = 0xFF;
         ground_height = scene->nearest_ground_height(reinterpret_cast<const FieldVec4A*>(&probe));
 
         if (field_surface_flag(actor, 4) && actor->slope < -0.3f && ground_height < foot_position.y - 8.0f)
@@ -162,7 +162,7 @@ s32 FieldFootPlacement::update(s32 probe_ground)
 
             if (channel)
             {
-                float length = node->animation->unk64;
+                float length = node->animation->length;
                 float time = node->frame;
                 float weight;
                 float cycles = (s32)(time / length);

@@ -71,14 +71,14 @@ segments:
         name: cstatus
         linker_section: .rodata.00351570
         rodata_anchors:
-          - {function: func_slotf4__16StatusNameWindowFPv, offset: 0x0, size: 0x30}
+          - {function: create_widgets__16StatusNameWindowFPv, offset: 0x0, size: 0x30}
         linker_section_order: .rodata
       - start: 0x9220
         type: .rodata
         name: cstatus
         linker_section: .rodata.003515A0
         rodata_anchors:
-          - {function: func_slotf4__21StatusCharacterWindowFUi, offset: 0x0, size: 0x28}
+          - {function: create_widgets__21StatusCharacterWindowFUi, offset: 0x0, size: 0x28}
         linker_section_order: .rodata
       - [0x9248, rodatabin, data_003515C8]
   - [0x9280]

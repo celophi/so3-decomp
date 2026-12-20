@@ -126,7 +126,7 @@ public:
      * @param second Second update flag.
      * @param third Third update flag.
      */
-    virtual void func_0044B100(bool first, bool second, bool third);
+    virtual void update_and_draw(bool first, bool second, bool third);
 
     /** @brief Prepare the container storage. */
     virtual void render();
@@ -138,7 +138,7 @@ public:
     virtual void on_packet_complete(u32 value);
 
     /** @brief Run the default container state hook. */
-    virtual void func_00412C40();
+    virtual void update_state();
 
     /**
      * @brief Unlink a widget from the container and clear its owner.
@@ -155,7 +155,7 @@ public:
 
     LibStorageBlock0C unkD0;
     u8 unkDC[4];
-    float unkE0;
+    float alpha;
     u8 unkE4[0xC];
 };
 
@@ -165,11 +165,11 @@ struct LibPanel : public LibWidget
     /** @brief Initialize widget state and select kind 1. */
     LibPanel()
     {
-        unk50.unk0c = 0.0f;
-        unk50.unk08 = 0.0f;
-        unk50.unk04 = 0.0f;
-        unk50.unk00 = 0.0f;
-        unk38 = 1;
+        transition_rect.height = 0.0f;
+        transition_rect.width = 0.0f;
+        transition_rect.y = 0.0f;
+        transition_rect.x = 0.0f;
+        kind = 1;
         unk60 = 0;
     }
 
@@ -184,11 +184,11 @@ struct LibPanel : public LibWidget
      */
     LibPanel(s32 mode, float x, float y, float width, float height, float extra)
     {
-        unk50.unk0c = 0.0f;
-        unk50.unk08 = 0.0f;
-        unk50.unk04 = 0.0f;
-        unk50.unk00 = 0.0f;
-        unk38 = 1;
+        transition_rect.height = 0.0f;
+        transition_rect.width = 0.0f;
+        transition_rect.y = 0.0f;
+        transition_rect.x = 0.0f;
+        kind = 1;
         lib_panel_init_rectangle(this, mode, x, y, width, height, extra);
     }
 
@@ -199,14 +199,14 @@ struct LibPanel : public LibWidget
     }
 
     /** @brief Refresh the panel drawing state. */
-    virtual void func_00413D20();
+    virtual void update_widget();
 
     /** @brief Draw the panel. */
     virtual void draw();
 
     LibStorageBlock0C unk40;
     u8 unk4c[4];
-    LibUiRect16 unk50;
+    LibUiRect transition_rect;
     void* unk60;
     u32 colors[4];
     float centre_x;
@@ -236,8 +236,8 @@ struct LibPanel : public LibWidget
 struct LibPanelDrawArgs
 {
     const LibVector4* position;
-    const LibUiRect16* rect;
-    u32 address;
+    const LibUiRect* rect;
+    u32 depth;
     u32* colors;
     float alpha;
     float unk84;
@@ -261,7 +261,7 @@ u8* func_004C4B90(LibPanel* panel, u8* packet, const LibPanelDrawArgs* args);
  */
 static inline float container_alpha(const LibContainer* container)
 {
-    return container->unkE0;
+    return container->alpha;
 }
 
 #endif

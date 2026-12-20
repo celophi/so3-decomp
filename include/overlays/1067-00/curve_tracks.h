@@ -6,630 +6,15 @@
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/vector_curve.h"
 
-struct FieldScalarTrackRate;
 struct FieldVec4A;
 struct FieldVec4B;
-class LibClass173180;
-
-/** Partial receiver with a signed halfword at offset 0x3A. */
-typedef struct FieldHalfword3A
-{
-    s16 field_quaternion_track_get_key_capacity() const;
-
-    u8 unk00[0x3A];
-    s16 unk3a;
-} FieldHalfword3A;
-
-/** Partial receiver containing sequence state at offset 0x10. */
-typedef struct FieldSequenceState10
-{
-    void field_scalar_track_set_before_mode(u8 mode);
-
-    void field_scalar_track_set_after_mode(u8 mode);
-
-    s32 field_scalar_track_get_cycle_count();
-
-    s16 field_scalar_track_get_key_count();
-
-    s16 field_scalar_track_get_key_capacity();
-
-    void* field_scalar_track_get_keys();
-
-    void field_packed_track_set_before_mode(u8 mode);
-
-    void field_packed_track_reset();
-
-    void field_packed_track_set_after_mode(u8 mode);
-
-    s32 field_packed_track_get_cycle_count();
-
-    s16 field_packed_track_get_key_count();
-
-    s16 field_packed_track_get_key_capacity();
-
-    void* field_packed_track_get_keys();
-
-    /**
-     * @brief Allocate storage for the requested keyframe count.
-     * @param count Requested keyframe count.
-     */
-    void field_scalar_track_allocate_keys(s32 count);
-
-    /**
-     * @brief Return the default floating-point value.
-     * @return Always 0.0f.
-     */
-    float field_scalar_track_get_zero_value();
-
-    /**
-     * @brief Wrap a key into the stored key range.
-     * @param key Key to wrap.
-     * @return The key less a whole number of key spans.
-     */
-    float field_scalar_track_wrap_key(float key) const;
-
-    /**
-     * @brief Return the span between the first and last keys.
-     * @return Last key minus first key, or zero with fewer than two entries.
-     */
-    float field_scalar_track_get_span() const;
-
-    /**
-     * @brief Test whether the track contains the supplied key.
-     * @param key Key to find.
-     * @return One when the key exists, otherwise zero.
-     */
-    s32 field_scalar_track_has_key_at(float key) const;
-
-    /**
-     * @brief Bind an external keyframe array.
-     * @param count Keyframe count.
-     * @param entries External keyframe storage.
-     */
-    void field_scalar_track_attach_keys(s32 count, void* entries);
-
-    /**
-     * @brief Allocate storage for the requested keyframe count.
-     * @param count Requested keyframe count.
-     */
-    void field_packed_track_allocate_keys(s32 count);
-
-    /**
-     * @brief Bind an external keyframe array.
-     * @param count Keyframe count.
-     * @param entries External keyframe storage.
-     */
-    void field_packed_track_attach_keys(s32 count, void* entries);
-
-    /**
-     * @brief Test whether the track contains the supplied key.
-     * @param key Key to find.
-     * @return One when the key exists, otherwise zero.
-     */
-    s32 field_packed_track_has_key_at(float key) const;
-
-    /**
-     * @brief Return the span between the first and last keys.
-     * @return Last key minus first key, or zero with fewer than two entries.
-     */
-    float field_packed_track_get_span() const;
-
-    /**
-     * @brief Wrap a key into the stored key range.
-     * @param key Key to wrap.
-     * @return The key less a whole number of key spans.
-     */
-    float field_packed_track_wrap_key(float key) const;
-
-    u8 unk00[4];
-    void* keys;
-    u8 unk08[0x8];
-    LibTrackState state;
-} FieldSequenceState10;
-
-/** Partial receiver containing sequence state at offset 0x20. */
-typedef struct FieldSequenceState20
-{
-    void field_vector_track_set_before_mode(u8 mode);
-
-    void field_vector_track_set_after_mode(u8 mode);
-
-    s32 field_vector_track_get_cycle_count();
-
-    s16 field_vector_track_get_key_count();
-
-    s16 field_vector_track_get_key_capacity();
-
-    void* field_vector_track_get_keys();
-
-    /**
-     * @brief Bind an external keyframe array.
-     * @param count Keyframe count.
-     * @param entries External keyframe storage.
-     */
-    void field_vector_track_attach_keys(s32 count, void* entries);
-
-    /**
-     * @brief Test whether the track contains the supplied key.
-     * @param key Key to find.
-     * @return One when the key exists, otherwise zero.
-     */
-    s32 field_vector_track_has_key_at(float key) const;
-
-    /**
-     * @brief Return the span between the first and last keys.
-     * @return Last key minus first key, or zero with fewer than two entries.
-     */
-    float field_vector_track_get_span() const;
-
-    /**
-     * @brief Wrap a key into the stored key range.
-     * @param key Key to wrap.
-     * @return The key less a whole number of key spans.
-     */
-    float field_vector_track_wrap_key(float key) const;
-
-    /**
-     * @brief Allocate storage for the requested keyframe count.
-     * @param count Requested keyframe count.
-     */
-    void field_vector_track_allocate_keys(s32 count);
-
-    u8 unk00[4];
-    void* keys;
-    u8 unk08[0x18];
-    LibTrackState state;
-} FieldSequenceState20;
-
-/** Partial receiver containing sequence state at offset 0x40. */
-typedef struct FieldSequenceState40
-{
-    void field_hermite_vector_track_set_before_mode(u8 mode);
-
-    void field_hermite_vector_track_set_after_mode(u8 mode);
-
-    s32 field_hermite_vector_track_get_cycle_count();
-
-    s16 field_hermite_vector_track_get_key_count();
-
-    s16 field_hermite_vector_track_get_key_capacity();
-
-    void* field_hermite_vector_track_get_keys();
-
-    void field_wide_key_track_set_before_mode(u8 mode);
-
-    void field_wide_key_track_reset();
-
-    void field_wide_key_track_set_after_mode(u8 mode);
-
-    s32 field_wide_key_track_get_cycle_count();
-
-    s16 field_wide_key_track_get_key_count();
-
-    s16 field_wide_key_track_get_key_capacity();
-
-    void* field_wide_key_track_get_keys();
-
-    /**
-     * @brief Return the difference between the endpoint vectors.
-     * @param output Receives the difference; unchanged when there are no entries.
-     */
-    void field_hermite_vector_track_get_total_change(FieldVec4B* output) const;
-
-    /**
-     * @brief Bind an external keyframe array.
-     * @param count Keyframe count.
-     * @param entries External keyframe storage.
-     */
-    void field_hermite_vector_track_attach_keys(s32 count, void* entries);
-
-    /**
-     * @brief Test whether the track contains the supplied key.
-     * @param key Key to find.
-     * @return One when the key exists, otherwise zero.
-     */
-    s32 field_hermite_vector_track_has_key_at(float key) const;
-
-    /**
-     * @brief Return the span between the first and last keys.
-     * @return Last key minus first key, or zero with fewer than two entries.
-     */
-    float field_hermite_vector_track_get_span() const;
-
-    /**
-     * @brief Wrap a key into the stored key range.
-     * @param key Key to wrap.
-     * @return The key less a whole number of key spans.
-     */
-    float field_hermite_vector_track_wrap_key(float key) const;
-
-    /**
-     * @brief Allocate storage for the requested keyframe count.
-     * @param count Requested keyframe count.
-     */
-    void field_hermite_vector_track_allocate_keys(s32 count);
-
-    /**
-     * @brief Allocate storage for the requested keyframe count.
-     * @param count Requested keyframe count.
-     */
-    void field_wide_key_track_allocate_keys(s32 count);
-
-    /**
-     * @brief Bind an external keyframe array.
-     * @param count Keyframe count.
-     * @param entries External keyframe storage.
-     */
-    void field_wide_key_track_attach_keys(s32 count, void* entries);
-
-    /**
-     * @brief Test whether the track contains the supplied key.
-     * @param key Key to find.
-     * @return One when the key exists, otherwise zero.
-     */
-    s32 field_wide_key_track_has_key_at(float key) const;
-
-    /**
-     * @brief Return the span between the first and last keys.
-     * @return Last key minus first key, or zero with fewer than two entries.
-     */
-    float field_wide_key_track_get_span() const;
-
-    /**
-     * @brief Wrap a key into the stored key range.
-     * @param key Key to wrap.
-     * @return The key less a whole number of key spans.
-     */
-    float field_wide_key_track_wrap_key(float key) const;
-
-    u8 unk00[4];
-    void* keys;
-    u8 unk08[0x38];
-    LibTrackState state;
-} FieldSequenceState40;
-
-/** Partial receiver containing sequence state at offset 0x30. */
-typedef struct FieldSequenceState30
-{
-    s32 field_quaternion_track_get_cycle_count();
-
-    s16 field_quaternion_track_get_key_count();
-
-    void* field_quaternion_track_get_keys();
-
-    s32 field_key_first_track_get_cycle_count();
-
-    s16 field_key_first_track_get_key_count();
-
-    s16 field_key_first_track_get_key_capacity();
-
-    void* field_key_first_track_get_keys();
-
-    /**
-     * @brief Wrap a key into the stored key range.
-     * @param key Key to wrap.
-     * @return The key less a whole number of key spans.
-     */
-    float field_quaternion_track_wrap_key(float key) const;
-
-    /**
-     * @brief Return the span between the first and last keys.
-     * @return Last key minus first key, or zero with fewer than two entries.
-     */
-    float field_quaternion_track_get_span() const;
-
-    /**
-     * @brief Test whether the track contains the supplied key.
-     * @param key Key to find.
-     * @return One when the key exists, otherwise zero.
-     */
-    s32 field_quaternion_track_has_key_at(float key) const;
-
-    /**
-     * @brief Bind an external keyframe array.
-     * @param count Keyframe count.
-     * @param entries External keyframe storage.
-     */
-    void field_quaternion_track_attach_keys(s32 count, void* entries);
-
-    /**
-     * @brief Allocate storage for the requested keyframe count.
-     * @param count Requested keyframe count.
-     */
-    void field_quaternion_track_allocate_keys(s32 count);
-
-    /**
-     * @brief Allocate storage for the requested keyframe count.
-     * @param count Requested keyframe count.
-     */
-    void field_key_first_track_allocate_keys(s32 count);
-
-    /**
-     * @brief Wrap a key into the stored key range.
-     * @param key Key to wrap.
-     * @return The key less a whole number of key spans.
-     */
-    float field_key_first_track_wrap_key(float key) const;
-
-    /**
-     * @brief Return the span between the first and last keys.
-     * @return Last key minus first key, or zero with fewer than two entries.
-     */
-    float field_key_first_track_get_span() const;
-
-    /**
-     * @brief Test whether the track contains the supplied key.
-     * @param key Key to find.
-     * @return One when the key exists, otherwise zero.
-     */
-    s32 field_key_first_track_has_key_at(float key) const;
-
-    /**
-     * @brief Bind an external keyframe array.
-     * @param count Keyframe count.
-     * @param entries External keyframe storage.
-     */
-    void field_key_first_track_attach_keys(s32 count, void* entries);
-
-    u8 unk00[4];
-    void* keys;
-    u8 unk08[0x28];
-    LibTrackState state;
-} FieldSequenceState30;
-
-/** Four words reset together by several sequence callbacks. */
-typedef struct FieldResetWords00
-{
-    void field_quaternion_track_get_zero_value();
-
-    void field_vector_track_get_zero_value();
-
-    void field_hermite_vector_track_get_zero_value();
-
-    void field_wide_key_track_get_zero_value();
-
-    void field_key_first_track_get_zero_value();
-
-    void field_packed_track_get_zero_value();
-
-    u32 words[4];
-} FieldResetWords00;
-
-/** Partial receiver with a value array and signed selector. */
-typedef struct FieldScalarTrackSamples
-{
-    void field_scalar_track_get_total_change(float* output);
-
-    u8 unk00[4];
-    float* values;
-    u8 unk08[0x10];
-    s16 index;
-} FieldScalarTrackSamples;
-/** Partial sequence receiver containing a vector at offset 0xA0. */
-typedef struct FieldVectorTrackRate
-{
-    void field_vector_track_get_rate(FieldVec4B* output);
-
-    u8 unk00[0xA0];
-    FieldVec4A rate;
-} FieldVectorTrackRate;
-
-/** Partial sequence receiver containing a vector at offset 0xC0. */
-typedef struct FieldHermiteVectorTrackRate
-{
-    void field_hermite_vector_track_get_rate(FieldVec4B* output);
-
-    u8 unk00[0xC0];
-    FieldVec4A rate;
-} FieldHermiteVectorTrackRate;
+class LibTrackRoot;
 
 /**
  * @brief Release a vector channel's owned entry array and clear its array pointer.
  * @param channel Vector channel.
  */
-void free_channel_keys(LibClass173180* channel);
-
-/**
- * @brief Clear the entry array pointer, counters and flags, and set both nibbles and the three halfword indices to their initial values.
- * @param object Receiver to reset.
- */
-void field_quaternion_track_reset(LibSlerpQuaternionTrackBase* object);
-
-/**
- * @brief Copy the receiver's float at offset 0x4C to an output location.
- * @param object Receiver containing the float.
- * @param output Destination for the value.
- */
-void field_scalar_track_get_rate(const FieldScalarTrackRate* object, float* output);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_hermite_vector_track_append_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_hermite_vector_track_set_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_hermite_vector_track_insert_key_impl(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void field_hermite_vector_track_add_key_impl(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void field_scalar_track_add_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_scalar_track_insert_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_scalar_track_set_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_scalar_track_append_key_impl(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void field_vector_track_add_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_vector_track_insert_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_vector_track_set_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_vector_track_append_key_impl(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void field_quaternion_track_add_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_quaternion_track_insert_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_quaternion_track_set_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_quaternion_track_append_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_wide_key_track_append_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_wide_key_track_set_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_wide_key_track_insert_key_impl(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void field_wide_key_track_add_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_key_first_track_append_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_key_first_track_set_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_key_first_track_insert_key_impl(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void field_key_first_track_add_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_packed_track_append_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_packed_track_set_key_impl(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 field_packed_track_insert_key_impl(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void field_packed_track_add_key_impl(void* object);
+void free_channel_keys(LibTrackRoot* channel);
 
 /**
  * Partial keyframe class sharing vtable D_177C70 with the resident library.
@@ -958,13 +343,13 @@ public:
      * @brief Set the lower mode nibble.
      * @param mode Mode value.
      */
-    virtual void set_before_mode(s32 mode);
+    virtual void set_before_mode(u8 mode);
 
     /**
      * @brief Set the upper mode nibble.
      * @param mode Mode value.
      */
-    virtual void set_after_mode(s32 mode);
+    virtual void set_after_mode(u8 mode);
 
     /**
      * @brief Report how many whole key spans the last evaluated key was past the first key.
@@ -983,9 +368,10 @@ public:
     virtual s32 append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key);
 
     /**
-     * @brief Run the default track hook.
+     * @brief Append a keyframe from an unpacked record; the base ignores it.
+     * @param record Keyframe record in the track's own layout.
      */
-    virtual void func_001DF220();
+    virtual void append_key_record(const void* record);
 
     /**
      * @brief Replace an indexed vector keyframe.
@@ -1184,19 +570,7 @@ public:
     /**
      * @brief Release owned keyframe storage and clear the keyframe pointer.
      */
-    void field_hermite_vector_track_free_keys();
-
-    /** @brief Forward a vector set with a key to slot 0x68. */
-    s32 field_hermite_vector_track_append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key);
-
-    /** @brief Forward an indexed vector set with a key to slot 0x6C. */
-    s32 field_hermite_vector_track_set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second);
-
-    /** @brief Forward an indexed vector set with a key to slot 0x70. */
-    s32 field_hermite_vector_track_insert_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second);
-
-    /** @brief Forward a vector set with a key to slot 0x74. */
-    void field_hermite_vector_track_add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key);
+    void free_keys();
 
     void* keys;
     u8 unk08[8];
@@ -1388,13 +762,13 @@ public:
      * @brief Set the lower mode nibble.
      * @param mode Mode value.
      */
-    virtual void set_before_mode(s32 mode);
+    virtual void set_before_mode(u8 mode);
 
     /**
      * @brief Set the upper mode nibble.
      * @param mode Mode value.
      */
-    virtual void set_after_mode(s32 mode);
+    virtual void set_after_mode(u8 mode);
 
     /**
      * @brief Report how many whole key spans the last evaluated key was past the first key.
@@ -1411,9 +785,10 @@ public:
     virtual s32 append_key(const FieldVec4A* value, float key);
 
     /**
-     * @brief Run the default track hook.
+     * @brief Append a keyframe from an unpacked record; the base ignores it.
+     * @param record Keyframe record in the track's own layout.
      */
-    virtual void func_001DF220();
+    virtual void append_key_record(const void* record);
 
     /**
      * @brief Replace an indexed vector keyframe.
@@ -1577,19 +952,7 @@ public:
     /**
      * @brief Release owned keyframe storage and clear the keyframe pointer.
      */
-    void field_vector_track_free_keys();
-
-    /** @brief Forward a vector set with a key to slot 0x74. */
-    void field_vector_track_add_key(const FieldVec4A* value, float key);
-
-    /** @brief Forward an indexed vector insertion to slot 0x70. */
-    s32 field_vector_track_insert_key(s32 index, float key, const FieldVec4A* value);
-
-    /** @brief Forward an indexed vector replacement to slot 0x6C. */
-    s32 field_vector_track_set_key(s32 index, float key, const FieldVec4A* value);
-
-    /** @brief Forward a vector set with a key to slot 0x68. */
-    s32 field_vector_track_append_key(const FieldVec4A* value, float key);
+    void free_keys();
 
     void* keys;
     u8 unk08[8];
@@ -1761,9 +1124,10 @@ public:
     virtual s32 append_key(const FieldVec4A* value, float key);
 
     /**
-     * @brief Run the default track hook.
+     * @brief Append a keyframe from an unpacked record; the base ignores it.
+     * @param record Keyframe record in the track's own layout.
      */
-    virtual void func_001DF220();
+    virtual void append_key_record(const void* record);
 
     /**
      * @brief Replace an indexed vector keyframe.
@@ -1859,6 +1223,7 @@ public:
     // Slots 0x5C-0x64 in vtable order; only their positions are known.
     virtual void* get_keys();
 
+    /** @brief Reset the sequence: no keys, both end modes cycling, the search indices cleared. */
     virtual void reset();
 
     virtual s16 get_key_capacity();
@@ -1906,18 +1271,6 @@ public:
 
     // Pure virtual slot 0x84; only its position is known.
     virtual void return_to_pool() = 0;
-
-    /** @brief Forward a vector set with a key to slot 0x74. */
-    void field_quaternion_track_add_key(const FieldVec4A* value, float key);
-
-    /** @brief Forward an indexed vector insertion to slot 0x70. */
-    s32 field_quaternion_track_insert_key(s32 index, float key, const FieldVec4A* value);
-
-    /** @brief Forward an indexed vector replacement to slot 0x6C. */
-    s32 field_quaternion_track_set_key(s32 index, float key, const FieldVec4A* value);
-
-    /** @brief Forward a vector set with a key to slot 0x68. */
-    s32 field_quaternion_track_append_key(const FieldVec4A* value, float key);
 
     void* keys;
     u8 unk08[8];
@@ -2015,13 +1368,13 @@ public:
      * @brief Set the lower mode nibble.
      * @param mode Mode value.
      */
-    virtual void set_before_mode(s32 mode);
+    virtual void set_before_mode(u8 mode);
 
     /**
      * @brief Set the upper mode nibble.
      * @param mode Mode value.
      */
-    virtual void set_after_mode(s32 mode);
+    virtual void set_after_mode(u8 mode);
 
     /**
      * @brief Report how many whole key spans the last evaluated key was past the first key.
@@ -2040,9 +1393,10 @@ public:
     virtual s32 append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key);
 
     /**
-     * @brief Run the default track hook.
+     * @brief Append a keyframe from an unpacked record; the base ignores it.
+     * @param record Keyframe record in the track's own layout.
      */
-    virtual void func_001DF220();
+    virtual void append_key_record(const void* record);
 
     /**
      * @brief Replace an indexed vector keyframe.
@@ -2195,19 +1549,7 @@ public:
     /**
      * @brief Release owned keyframe storage and clear the keyframe pointer.
      */
-    void field_wide_key_track_free_keys();
-
-    /** @brief Forward a vector set with a key to slot 0x68. */
-    s32 field_wide_key_track_append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key);
-
-    /** @brief Forward an indexed vector replacement to slot 0x6C. */
-    s32 field_wide_key_track_set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second);
-
-    /** @brief Forward an indexed vector insertion to slot 0x70. */
-    s32 field_wide_key_track_insert_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second);
-
-    /** @brief Forward a vector set with a key to slot 0x74. */
-    void field_wide_key_track_add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key);
+    void free_keys();
 
     void* keys;
     u8 unk08[0x38];
@@ -2247,13 +1589,13 @@ public:
      * @brief Set the lower mode nibble.
      * @param mode Mode value.
      */
-    virtual void set_before_mode(s32 mode);
+    virtual void set_before_mode(u8 mode);
 
     /**
      * @brief Set the upper mode nibble.
      * @param mode Mode value.
      */
-    virtual void set_after_mode(s32 mode);
+    virtual void set_after_mode(u8 mode);
 
     /**
      * @brief Report how many whole key spans the last evaluated key was past the first key.
@@ -2272,9 +1614,10 @@ public:
     virtual s32 append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key);
 
     /**
-     * @brief Run the default track hook.
+     * @brief Append a keyframe from an unpacked record; the base ignores it.
+     * @param record Keyframe record in the track's own layout.
      */
-    virtual void func_001DF220();
+    virtual void append_key_record(const void* record);
 
     /**
      * @brief Replace an indexed vector keyframe.
@@ -2427,19 +1770,7 @@ public:
     /**
      * @brief Release owned keyframe storage and clear the keyframe pointer.
      */
-    void field_packed_track_free_keys();
-
-    /** @brief Forward a vector set with a key to slot 0x68. */
-    s32 field_packed_track_append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key);
-
-    /** @brief Forward an indexed vector replacement to slot 0x6C. */
-    s32 field_packed_track_set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second);
-
-    /** @brief Forward an indexed vector insertion to slot 0x70. */
-    s32 field_packed_track_insert_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second);
-
-    /** @brief Forward a vector set with a key to slot 0x74. */
-    void field_packed_track_add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key);
+    void free_keys();
 
     void* keys;
     u8 unk08[0x8];
@@ -2503,9 +1834,10 @@ public:
     virtual s32 append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key);
 
     /**
-     * @brief Run the default track hook.
+     * @brief Append a keyframe from an unpacked record; the base ignores it.
+     * @param record Keyframe record in the track's own layout.
      */
-    virtual void func_001DF220();
+    virtual void append_key_record(const void* record);
 
     /**
      * @brief Replace an indexed vector keyframe.
@@ -2607,6 +1939,7 @@ public:
     // Slots 0x5C-0x64 in vtable order; only their positions are known.
     virtual void* get_keys();
 
+    /** @brief Reset the sequence: no keys, both end modes cycling, the search indices cleared. */
     virtual void reset();
 
     virtual s16 get_key_capacity();
@@ -2658,19 +1991,7 @@ public:
     /**
      * @brief Release owned keyframe storage and clear the keyframe pointer.
      */
-    void field_key_first_track_free_keys();
-
-    /** @brief Forward a vector set with a key to slot 0x68. */
-    s32 field_key_first_track_append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key);
-
-    /** @brief Forward an indexed vector replacement to slot 0x6C. */
-    s32 field_key_first_track_set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second);
-
-    /** @brief Forward an indexed vector insertion to slot 0x70. */
-    s32 field_key_first_track_insert_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second);
-
-    /** @brief Forward a vector set with a key to slot 0x74. */
-    void field_key_first_track_add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key);
+    void free_keys();
 
     void* keys;
     u8 unk08[0x28];
@@ -2727,13 +2048,13 @@ public:
      * @brief Set the lower mode nibble.
      * @param mode Mode value.
      */
-    virtual void set_before_mode(s32 mode);
+    virtual void set_before_mode(u8 mode);
 
     /**
      * @brief Set the upper mode nibble.
      * @param mode Mode value.
      */
-    virtual void set_after_mode(s32 mode);
+    virtual void set_after_mode(u8 mode);
 
     /**
      * @brief Report how many whole key spans the last evaluated key was past the first key.
@@ -2749,8 +2070,11 @@ public:
      */
     virtual s32 append_key(const float* value, float key);
 
-    /** @brief Run the default track hook. */
-    virtual void func_001DF220();
+    /**
+     * @brief Append a keyframe from an unpacked record; the base ignores it.
+     * @param record Keyframe record in the track's own layout.
+     */
+    virtual void append_key_record(const void* record);
 
     /**
      * @brief Replace an indexed keyframe.
@@ -2910,19 +2234,7 @@ public:
     /**
      * @brief Release owned keyframe storage and clear the keyframe pointer.
      */
-    void field_scalar_track_free_keys();
-
-    /** @brief Forward a keyframe with a key to slot 0x74. */
-    void field_scalar_track_add_key(const float* value, float key);
-
-    /** @brief Forward an indexed keyframe insertion to slot 0x70. */
-    s32 field_scalar_track_insert_key(s32 index, float key, const float* value);
-
-    /** @brief Forward an indexed keyframe replacement to slot 0x6C. */
-    s32 field_scalar_track_set_key(s32 index, float key, const float* value);
-
-    /** @brief Forward a keyframe with a key to slot 0x68. */
-    s32 field_scalar_track_append_key(const float* value, float key);
+    void free_keys();
 
     FieldScalarKey* keys;
     FieldScalarKey single_key;

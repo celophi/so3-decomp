@@ -18,7 +18,7 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0023D9F0", func_0023DF
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0023D9F0", func_0023DFD0);
 
 /** @brief Release the buffer's allocation. */
-LibClass173070::~LibClass173070()
+LibLinkNode::~LibLinkNode()
 {
     if (links)
     {

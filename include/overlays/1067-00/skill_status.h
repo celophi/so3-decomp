@@ -3,7 +3,4 @@
 
 #include "types.h"
 
-struct SkillStatusFadeView;
-struct SkillStatusTextView;
-
 #endif

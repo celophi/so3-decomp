@@ -70,6 +70,39 @@ public:
      */
     void release_queued(s32 limited);
 
+    /**
+     * @brief Test whether either ring still holds queued objects.
+     * @return Whether an entry remains.
+     */
+    bool has_pending() const
+    {
+        s32 next = delete_read + 1;
+
+        if (next >= RELEASE_RING_SIZE)
+        {
+            next = 0;
+        }
+
+        if (delete_write != next)
+        {
+            return true;
+        }
+
+        next = release_read + 1;
+
+        if (next >= RELEASE_RING_SIZE)
+        {
+            next = 0;
+        }
+
+        if (release_write != next)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
     s32 delete_write;
     s32 delete_read;
     s32 delete_count;

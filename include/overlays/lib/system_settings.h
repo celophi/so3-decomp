@@ -99,14 +99,14 @@ bool lib_trophy_record_decode(void* record);
 void func_004587C0(LibSystemSettings* settings);
 
 /**
- * @brief Store an entry of the settings' 10 by 10 byte grid, limited to 0 through 70, when the settings checksum is
- *        valid, and reseal the checksum.
+ * @brief Store one character's relationship value toward another in the settings' 10 by 10 grid, limited to 0
+ *        through 70, when the settings checksum is valid, and reseal the checksum.
  * @param settings System settings.
- * @param row Row, 1 through 10.
- * @param column Column, 1 through 10.
+ * @param row Character ID, 1 through 10.
+ * @param column The other character's ID, 1 through 10.
  * @param value Value to store.
  */
-void func_004577A0(LibSystemSettings* settings, s32 row, s32 column, s32 value);
+void lib_set_relationship(LibSystemSettings* settings, s32 row, s32 column, s32 value);
 
 struct LibResourceRecord114
 {

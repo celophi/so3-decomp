@@ -129,7 +129,7 @@ struct LibSlerpQuaternionTrackKey
  * Key storage for rotation tracks with plain (key, quaternion) keys, with vtable D_177B50 in main data; Lib's copy of
  * Boot's BootSlerpQuaternionTrackBase. Its keys aren't stored at this level.
  */
-class LibSlerpQuaternionTrackBase : public LibClass173180
+class LibSlerpQuaternionTrackBase : public LibTrackRoot
 {
 public:
     /** @brief Release the keyframe storage. */
@@ -371,7 +371,7 @@ struct LibFloatTrackKey
 };
 
 /** Key storage for tracks of single float values, with vtable D_178130 in main data; keys aren't stored at this level. */
-class LibFloatTrackBase : public LibClass173180
+class LibFloatTrackBase : public LibTrackRoot
 {
 public:
     /** @brief Clear the pooled flag and reset the sequence. */
@@ -761,7 +761,7 @@ struct LibVectorTrackKey
 };
 
 /** Key storage for tracks of xyz vectors whose w holds the key, with vtable D_179570 in main data; Lib's copy of Boot's BootVectorTrackBase. */
-class LibVectorTrackBase : public LibClass173180
+class LibVectorTrackBase : public LibTrackRoot
 {
     public:
         /** @brief Clear the pooled flag and reset the key state. */
@@ -960,7 +960,7 @@ struct LibQuaternionCurveTrackKey : public LibQuaternionCurveTrackKeyValue
 };
 
 /** Key storage for rotation curve tracks, with vtable D_1744E0 in main data; Lib's copy of Boot's BootQuaternionCurveTrackBase. */
-class LibQuaternionCurveTrackBase : public LibClass173180
+class LibQuaternionCurveTrackBase : public LibTrackRoot
 {
     public:
         /** @brief Clear the pooled flag and reset the key state. */
@@ -1208,7 +1208,7 @@ struct LibVectorCurveTrackKey : public LibVectorTrackKey
 };
 
 /** Key storage for vector tracks whose keys carry two tangents. */
-class LibVectorCurveTrackBase : public LibClass173180
+class LibVectorCurveTrackBase : public LibTrackRoot
 {
 public:
     /** @brief Release the keyframe storage. */
@@ -1472,7 +1472,7 @@ struct LibFloatCurveTrackKey
 };
 
 /** Key storage for float tracks whose keys carry a value and two tangents, with vtable D_177DC0 in main data. */
-class LibFloatCurveTrackBase : public LibClass173180
+class LibFloatCurveTrackBase : public LibTrackRoot
 {
 public:
     /** @brief Clear the pooled flag and reset the sequence. */
@@ -1744,7 +1744,7 @@ struct LibFloatQuaternionKeyRecord
 };
 
 /** Key storage for rotation tracks with full float quaternions, with vtable D_177E50 in main data. */
-class LibFloatQuaternionTrackBase : public LibClass173180
+class LibFloatQuaternionTrackBase : public LibTrackRoot
 {
 public:
     /** @brief Clear the pooled flag and reset the sequence. */
@@ -1985,7 +1985,7 @@ struct LibQuaternionTrackKey
 };
 
 /** Key storage for rotation tracks with quaternions packed as three halfwords, with vtable D_1731E0 in main data. */
-class LibQuaternionTrackBase : public LibClass173180
+class LibQuaternionTrackBase : public LibTrackRoot
 {
 public:
     /** @brief Release the keyframe storage. */

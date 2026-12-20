@@ -14,13 +14,6 @@ void field_hermite_vector_track_pool_free(FieldTrackPool<FieldPooledHermiteVecto
 
 void field_vector_track_pool_free(FieldTrackPool<FieldPooledVectorTrack>* pool, FieldPooledVectorTrack* track);
 
-/** Partial receiver with a float at offset 0x4C. */
-struct FieldScalarTrackRate
-{
-    u8 pad[0x4C];
-    float value;
-};
-
 #include "overlays/lib/vector_inlines.h"
 
 /** 32-byte keyframe of FieldQuaternionTrackBase: a key and a value at offset 0x10. */
@@ -122,88 +115,88 @@ static inline FieldVec4B track_vector_scaled(float scale, const FieldVec4B& vect
 
 /**
  * @brief Return a FieldHermiteVectorTrackBase keyframe.
- * @param object Sequence receiver.
+ * @param object Track.
  * @param index Entry index.
  * @return Entry.
  */
-static inline const FieldHermiteVectorKey* entry_1595D0(const FieldSequenceState40* object, s32 index)
+static inline const FieldHermiteVectorKey* track_entry(const FieldHermiteVectorTrackBase* object, s32 index)
 {
     return &static_cast<const FieldHermiteVectorKey*>(object->keys)[index];
 }
 
 /**
  * @brief Return a FieldVectorTrackBase keyframe.
- * @param object Sequence receiver.
+ * @param object Track.
  * @param index Entry index.
  * @return Entry.
  */
-static inline const FieldVectorKey* entry_159780(const FieldSequenceState20* object, s32 index)
+static inline const FieldVectorKey* track_entry(const FieldVectorTrackBase* object, s32 index)
 {
     return &static_cast<const FieldVectorKey*>(object->keys)[index];
 }
 
 /**
  * @brief Return a FieldQuaternionTrackBase keyframe.
- * @param object Sequence receiver.
+ * @param object Track.
  * @param index Entry index.
  * @return Entry.
  */
-static inline const FieldQuaternionKey* entry_159810(const FieldSequenceState30* object, s32 index)
+static inline const FieldQuaternionKey* track_entry(const FieldQuaternionTrackBase* object, s32 index)
 {
     return &static_cast<const FieldQuaternionKey*>(object->keys)[index];
 }
 
 /**
  * @brief Return a FieldWideKeyTrackBase keyframe.
- * @param object Sequence receiver.
+ * @param object Track.
  * @param index Entry index.
  * @return Entry.
  */
-static inline const FieldWideKey* entry_1598A0(const FieldSequenceState40* object, s32 index)
+static inline const FieldWideKey* track_entry(const FieldWideKeyTrackBase* object, s32 index)
 {
     return &static_cast<const FieldWideKey*>(object->keys)[index];
 }
 
 /**
  * @brief Return a FieldKeyFirstTrackBase keyframe.
- * @param object Sequence receiver.
+ * @param object Track.
  * @param index Entry index.
  * @return Entry.
  */
-static inline const FieldKeyFirstKey* entry_159660(const FieldSequenceState30* object, s32 index)
+static inline const FieldKeyFirstKey* track_entry(const FieldKeyFirstTrackBase* object, s32 index)
 {
     return &static_cast<const FieldKeyFirstKey*>(object->keys)[index];
 }
 
 /**
  * @brief Return a FieldPackedTrackBase keyframe.
- * @param object Sequence receiver.
+ * @param object Track.
  * @param index Entry index.
  * @return Entry.
  */
-static inline const FieldPackedKey* entry_159540(const FieldSequenceState10* object, s32 index)
+static inline const FieldPackedKey* track_entry(const FieldPackedTrackBase* object, s32 index)
 {
     return &static_cast<const FieldPackedKey*>(object->keys)[index];
 }
 
 /**
  * @brief Return a FieldPackedTrackBase keyframe's key.
- * @param object Sequence receiver.
+ * @param object Track.
  * @param index Entry index.
  * @return Key as a float.
  */
-static inline float key_159540(const FieldSequenceState10* object, s32 index)
+static inline float track_entry_key(const FieldPackedTrackBase* object, s32 index)
 {
-    return entry_159540(object, index)->key;
+    return track_entry(object, index)->key;
 }
 
 /**
  * @brief Return a FieldScalarTrackBase keyframe.
- * @param object Sequence receiver.
+ * @param object Track.
  * @param index Entry index.
  * @return Entry.
  */
-static inline const FieldScalarKey* entry_1596F0(const FieldSequenceState10* object, s32 index)
+static inline const FieldScalarKey* track_entry(const FieldScalarTrackBase* object, s32 index)
 {
     return &static_cast<const FieldScalarKey*>(object->keys)[index];
 }
@@ -860,7 +853,7 @@ void FieldPooledHermiteVectorTrack::release_track()
 
 void FieldPooledHermiteVectorTrack::return_to_pool()
 {
-    field_hermite_vector_track_free_keys();
+    free_keys();
     field_hermite_vector_track_pool_free(g_vector_curve_track_pool, this);
 }
 
@@ -886,7 +879,7 @@ void FieldPooledVectorTrack::release_track()
 
 void FieldPooledVectorTrack::return_to_pool()
 {
-    field_vector_track_free_keys();
+    free_keys();
     field_vector_track_pool_free(g_vector_track_pool, this);
 }
 
@@ -1001,7 +994,7 @@ void FieldVectorTrack::get_total_change(FieldVec4B* output) const
     }
 }
 
-void FieldVectorTrackRate::field_vector_track_get_rate(FieldVec4B* output)
+void FieldVectorTrack::get_rate(FieldVec4B* output) const
 {
     *output = rate;
 }
@@ -1012,19 +1005,17 @@ void FieldScalarTrack::reset()
     FieldScalarTrackBase::reset();
 }
 
-void FieldScalarTrackSamples::field_scalar_track_get_total_change(float* output)
+void FieldScalarTrack::get_total_change(float* output) const
 {
-    float* values = this->values;
-
-    if (values != 0)
+    if (keys != 0)
     {
-        *output = values[2 * index - 1] - values[1];
+        *output = keys[state.key_count - 1].value - keys[0].value;
     }
 }
 
-void field_scalar_track_get_rate(const FieldScalarTrackRate* object, float* output)
+void FieldScalarTrack::get_rate(float* output) const
 {
-    *output = object->value;
+    *output = rate;
 }
 
 FieldQuaternionHistory::FieldQuaternionHistory()
@@ -1283,7 +1274,7 @@ void FieldHermiteVectorTrack::add_zero_key()
     add_key(&zero, &zero, &zero, 0.0f);
 }
 
-void FieldHermiteVectorTrackRate::field_hermite_vector_track_get_rate(FieldVec4B* output)
+void FieldHermiteVectorTrack::get_rate(FieldVec4B* output) const
 {
     *output = rate;
 }
@@ -1292,11 +1283,11 @@ void FieldHermiteVectorTrackRate::field_hermite_vector_track_get_rate(FieldVec4B
  * @brief Return the difference between the endpoint vectors.
  * @param output Receives the difference; unchanged when there are no entries.
  */
-void FieldSequenceState40::field_hermite_vector_track_get_total_change(FieldVec4B* output) const
+void FieldHermiteVectorTrackBase::get_total_change(FieldVec4B* output) const
 {
     if (keys != 0)
     {
-        *output = sequence_difference(entry_1595D0(this, state.key_count - 1)->value, entry_1595D0(this, 0)->value);
+        *output = sequence_difference(track_entry(this, state.key_count - 1)->value, track_entry(this, 0)->value);
     }
 }
 
@@ -1349,13 +1340,13 @@ void FieldScalarHistoryState::clear_samples()
 
 FieldWideKeyTrackBase::~FieldWideKeyTrackBase()
 {
-    field_wide_key_track_free_keys();
+    free_keys();
 }
 
 /**
  * @brief Release owned keyframe storage and clear the keyframe pointer.
  */
-void FieldWideKeyTrackBase::field_wide_key_track_free_keys()
+void FieldWideKeyTrackBase::free_keys()
 {
     if (!state.external_keys)
     {
@@ -1369,7 +1360,7 @@ void FieldWideKeyTrackBase::field_wide_key_track_free_keys()
 FieldQuaternionTrackBase::~FieldQuaternionTrackBase()
 {
     // TODO: the key release lives in another unit and is typed for Lib's slerp track, which this class mirrors.
-    free_channel_keys(reinterpret_cast<LibClass173180*>(this));
+    free_channel_keys(reinterpret_cast<LibTrackRoot*>(this));
 }
 
 void FieldQuaternionTrackBase::set_before_mode(s32 mode)
@@ -1384,22 +1375,31 @@ void FieldQuaternionTrackBase::set_after_mode(s32 mode)
     state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-s32 FieldSequenceState30::field_quaternion_track_get_cycle_count()
+/**
+ * @brief Report how many whole key spans the last evaluated key was past the first key.
+ * @return Cycle count, negative before the first key.
+ */
+s32 FieldQuaternionTrackBase::get_cycle_count() const
 {
     return state.cycle_count;
 }
 
-s16 FieldSequenceState30::field_quaternion_track_get_key_count()
+/**
+ * @brief Return the stored keyframe count.
+ * @return Keyframe count.
+ */
+s16 FieldQuaternionTrackBase::get_key_count() const
 {
     return state.key_count;
 }
 
-void FieldResetWords00::field_quaternion_track_get_zero_value()
+/**
+ * @brief Return the zero vector.
+ * @return Zero vector.
+ */
+FieldVec4A FieldQuaternionTrackBase::get_zero_value() const
 {
-    words[0] = 0;
-    words[1] = 0;
-    words[2] = 0;
-    words[3] = 0;
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
 /**
@@ -1412,7 +1412,7 @@ void FieldQuaternionTrackBase::evaluate_to(float key, FieldVec4B* output) const
     *output = evaluate(key);
 }
 
-void* FieldSequenceState30::field_quaternion_track_get_keys()
+void* FieldQuaternionTrackBase::get_keys()
 {
     return keys;
 }
@@ -1521,7 +1521,7 @@ u8 FieldVectorTrackBase::find_segment(float key, s32* lower, s32* upper)
 
 FieldVectorTrackBase::~FieldVectorTrackBase()
 {
-    field_vector_track_free_keys();
+    free_keys();
 }
 
 void FieldVectorTrackBase::reset()
@@ -1544,38 +1544,54 @@ void FieldVectorTrackBase::reset()
  * @param count Keyframe count.
  * @param entries External keyframe storage.
  */
-void FieldSequenceState20::field_vector_track_attach_keys(s32 count, void* entries)
+void FieldVectorTrackBase::attach_keys(s32 count, void* entries)
 {
     state.external_keys = 1;
     keys = entries;
     state.key_capacity = count;
     state.key_count = count;
-    state.span = entry_159780(this, count - 1)->value.w - entry_159780(this, 0)->value.w;
+    state.span = track_entry(this, count - 1)->value.w - track_entry(this, 0)->value.w;
 }
 
-void FieldSequenceState20::field_vector_track_set_before_mode(u8 mode)
+/**
+ * @brief Set the lower mode nibble.
+ * @param mode Mode value.
+ */
+void FieldVectorTrackBase::set_before_mode(u8 mode)
 {
     state.before_mode = mode;
     state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-void FieldSequenceState20::field_vector_track_set_after_mode(u8 mode)
+/**
+ * @brief Set the upper mode nibble.
+ * @param mode Mode value.
+ */
+void FieldVectorTrackBase::set_after_mode(u8 mode)
 {
     state.after_mode = mode;
     state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-s32 FieldSequenceState20::field_vector_track_get_cycle_count()
+/**
+ * @brief Report how many whole key spans the last evaluated key was past the first key.
+ * @return Cycle count, negative before the first key.
+ */
+s32 FieldVectorTrackBase::get_cycle_count() const
 {
     return state.cycle_count;
 }
 
-s16 FieldSequenceState20::field_vector_track_get_key_count()
+/**
+ * @brief Return the stored keyframe count.
+ * @return Keyframe count.
+ */
+s16 FieldVectorTrackBase::get_key_count() const
 {
     return state.key_count;
 }
 
-s16 FieldSequenceState20::field_vector_track_get_key_capacity()
+s16 FieldVectorTrackBase::get_key_capacity()
 {
     return state.key_capacity;
 }
@@ -1585,14 +1601,14 @@ s16 FieldSequenceState20::field_vector_track_get_key_capacity()
  * @param key Key to find.
  * @return One when the key exists, otherwise zero.
  */
-s32 FieldSequenceState20::field_vector_track_has_key_at(float key) const
+s32 FieldVectorTrackBase::has_key_at(float key) const
 {
     s16 count = state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
     {
-        if (key == entry_159780(this, index)->value.w)
+        if (key == track_entry(this, index)->value.w)
         {
             return 1;
         }
@@ -1601,26 +1617,27 @@ s32 FieldSequenceState20::field_vector_track_has_key_at(float key) const
     return 0;
 }
 
-void FieldResetWords00::field_vector_track_get_zero_value()
+/**
+ * @brief Return the zero vector.
+ * @return Zero vector.
+ */
+FieldVec4A FieldVectorTrackBase::get_zero_value() const
 {
-    words[0] = 0;
-    words[1] = 0;
-    words[2] = 0;
-    words[3] = 0;
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
 /**
  * @brief Return the span between the first and last keys.
  * @return Last key minus first key, or zero with fewer than two entries.
  */
-float FieldSequenceState20::field_vector_track_get_span() const
+float FieldVectorTrackBase::get_span() const
 {
     if (state.key_count < 2)
     {
         return 0.0f;
     }
 
-    return entry_159780(this, state.key_count - 1)->value.w - entry_159780(this, 0)->value.w;
+    return track_entry(this, state.key_count - 1)->value.w - track_entry(this, 0)->value.w;
 }
 
 /**
@@ -1659,10 +1676,10 @@ void FieldVectorTrackBase::evaluate_to(float key, FieldVec4B* output)
  * @param key Key to wrap.
  * @return The key less a whole number of key spans.
  */
-float FieldSequenceState20::field_vector_track_wrap_key(float key) const
+float FieldVectorTrackBase::wrap_key(float key) const
 {
-    float first = entry_159780(this, 0)->value.w;
-    float range = entry_159780(this, state.key_count - 1)->value.w - first;
+    float first = track_entry(this, 0)->value.w;
+    float range = track_entry(this, state.key_count - 1)->value.w - first;
     float position = (key - first) / range;
     s32 spans;
 
@@ -1681,7 +1698,7 @@ float FieldSequenceState20::field_vector_track_wrap_key(float key) const
     return key;
 }
 
-void* FieldSequenceState20::field_vector_track_get_keys()
+void* FieldVectorTrackBase::get_keys()
 {
     return keys;
 }
@@ -1689,7 +1706,7 @@ void* FieldSequenceState20::field_vector_track_get_keys()
 /**
  * @brief Release owned keyframe storage and clear the keyframe pointer.
  */
-void FieldVectorTrackBase::field_vector_track_free_keys()
+void FieldVectorTrackBase::free_keys()
 {
     if (!state.external_keys)
     {
@@ -1701,7 +1718,7 @@ void FieldVectorTrackBase::field_vector_track_free_keys()
 
 FieldScalarTrackBase::~FieldScalarTrackBase()
 {
-    field_scalar_track_free_keys();
+    free_keys();
 }
 
 void FieldScalarTrackBase::reset()
@@ -1723,7 +1740,7 @@ void FieldScalarTrackBase::reset()
  * @brief Allocate storage for the requested keyframe count.
  * @param count Requested keyframe count.
  */
-void FieldSequenceState10::field_scalar_track_allocate_keys(s32 count)
+void FieldScalarTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldScalarKey*>(keys);
@@ -1736,34 +1753,54 @@ void FieldSequenceState10::field_scalar_track_allocate_keys(s32 count)
     }
 }
 
-void FieldSequenceState10::field_scalar_track_set_before_mode(u8 mode)
+/**
+ * @brief Set the lower mode nibble.
+ * @param mode Mode value.
+ */
+void FieldScalarTrackBase::set_before_mode(u8 mode)
 {
     state.before_mode = mode;
     state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-void FieldSequenceState10::field_scalar_track_set_after_mode(u8 mode)
+/**
+ * @brief Set the upper mode nibble.
+ * @param mode Mode value.
+ */
+void FieldScalarTrackBase::set_after_mode(u8 mode)
 {
     state.after_mode = mode;
     state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-s32 FieldSequenceState10::field_scalar_track_get_cycle_count()
+/**
+ * @brief Report how many whole key spans the last evaluated key was past the first key.
+ * @return Cycle count, negative before the first key.
+ */
+s32 FieldScalarTrackBase::get_cycle_count() const
 {
     return state.cycle_count;
 }
 
-s16 FieldSequenceState10::field_scalar_track_get_key_count()
+/**
+ * @brief Return the stored keyframe count.
+ * @return Keyframe count.
+ */
+s16 FieldScalarTrackBase::get_key_count() const
 {
     return state.key_count;
 }
 
-s16 FieldSequenceState10::field_scalar_track_get_key_capacity()
+s16 FieldScalarTrackBase::get_key_capacity()
 {
     return state.key_capacity;
 }
 
-float FieldSequenceState10::field_scalar_track_get_zero_value()
+/**
+ * @brief Return zero.
+ * @return Zero.
+ */
+float FieldScalarTrackBase::get_zero_value() const
 {
     return 0.0f;
 }
@@ -1778,7 +1815,7 @@ void FieldScalarTrackBase::evaluate_to(float key, float* output)
     *output = evaluate(key);
 }
 
-void* FieldSequenceState10::field_scalar_track_get_keys()
+void* FieldScalarTrackBase::get_keys()
 {
     return keys;
 }
@@ -1786,7 +1823,7 @@ void* FieldSequenceState10::field_scalar_track_get_keys()
 /**
  * @brief Release owned keyframe storage and clear the keyframe pointer.
  */
-void FieldScalarTrackBase::field_scalar_track_free_keys()
+void FieldScalarTrackBase::free_keys()
 {
     if (!state.external_keys)
     {
@@ -1798,13 +1835,13 @@ void FieldScalarTrackBase::field_scalar_track_free_keys()
 
 FieldKeyFirstTrackBase::~FieldKeyFirstTrackBase()
 {
-    field_key_first_track_free_keys();
+    free_keys();
 }
 
 /**
  * @brief Release owned keyframe storage and clear the keyframe pointer.
  */
-void FieldKeyFirstTrackBase::field_key_first_track_free_keys()
+void FieldKeyFirstTrackBase::free_keys()
 {
     if (!state.external_keys)
     {
@@ -1816,7 +1853,7 @@ void FieldKeyFirstTrackBase::field_key_first_track_free_keys()
 
 FieldHermiteVectorTrackBase::~FieldHermiteVectorTrackBase()
 {
-    field_hermite_vector_track_free_keys();
+    free_keys();
 }
 
 void FieldHermiteVectorTrackBase::reset()
@@ -1839,58 +1876,87 @@ void FieldHermiteVectorTrackBase::reset()
  * @param count Keyframe count.
  * @param entries External keyframe storage.
  */
-void FieldSequenceState40::field_hermite_vector_track_attach_keys(s32 count, void* entries)
+void FieldHermiteVectorTrackBase::attach_keys(s32 count, void* entries)
 {
     state.external_keys = 1;
     keys = entries;
     state.key_capacity = count;
     state.key_count = count;
-    state.span = entry_1595D0(this, count - 1)->value.w - entry_1595D0(this, 0)->value.w;
+    state.span = track_entry(this, count - 1)->value.w - track_entry(this, 0)->value.w;
 }
 
-void FieldSequenceState40::field_hermite_vector_track_set_before_mode(u8 mode)
+/**
+ * @brief Set the lower mode nibble.
+ * @param mode Mode value.
+ */
+void FieldHermiteVectorTrackBase::set_before_mode(u8 mode)
 {
     state.before_mode = mode;
     state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-void FieldSequenceState40::field_hermite_vector_track_set_after_mode(u8 mode)
+/**
+ * @brief Set the upper mode nibble.
+ * @param mode Mode value.
+ */
+void FieldHermiteVectorTrackBase::set_after_mode(u8 mode)
 {
     state.after_mode = mode;
     state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-s32 FieldSequenceState40::field_hermite_vector_track_get_cycle_count()
+/**
+ * @brief Report how many whole key spans the last evaluated key was past the first key.
+ * @return Cycle count, negative before the first key.
+ */
+s32 FieldHermiteVectorTrackBase::get_cycle_count() const
 {
     return state.cycle_count;
 }
 
-s16 FieldSequenceState40::field_hermite_vector_track_get_key_count()
+/**
+ * @brief Return the stored keyframe count.
+ * @return Keyframe count.
+ */
+s16 FieldHermiteVectorTrackBase::get_key_count() const
 {
     return state.key_count;
 }
 
-s16 FieldSequenceState40::field_hermite_vector_track_get_key_capacity()
+s16 FieldHermiteVectorTrackBase::get_key_capacity()
 {
     return state.key_capacity;
 }
 
-s32 field_hermite_vector_track_append_key_impl(void* object)
+/**
+ * @brief Handle a vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldHermiteVectorTrackBase::append_key_impl(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
     return 0;
 }
 
-s32 field_hermite_vector_track_set_key_impl(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldHermiteVectorTrackBase::set_key_impl(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return 0;
 }
 
-s32 field_hermite_vector_track_insert_key_impl(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldHermiteVectorTrackBase::insert_key_impl(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return 0;
 }
 
-void field_hermite_vector_track_add_key_impl(void* object)
+/** @brief Handle a vector set with a key; the base implementation ignores it. */
+void FieldHermiteVectorTrackBase::add_key_impl(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
 }
 
@@ -1899,14 +1965,14 @@ void field_hermite_vector_track_add_key_impl(void* object)
  * @param key Key to find.
  * @return One when the key exists, otherwise zero.
  */
-s32 FieldSequenceState40::field_hermite_vector_track_has_key_at(float key) const
+s32 FieldHermiteVectorTrackBase::has_key_at(float key) const
 {
     s16 count = state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
     {
-        if (key == entry_1595D0(this, index)->value.w)
+        if (key == track_entry(this, index)->value.w)
         {
             return 1;
         }
@@ -1915,26 +1981,27 @@ s32 FieldSequenceState40::field_hermite_vector_track_has_key_at(float key) const
     return 0;
 }
 
-void FieldResetWords00::field_hermite_vector_track_get_zero_value()
+/**
+ * @brief Return the zero vector.
+ * @return Zero vector.
+ */
+FieldVec4A FieldHermiteVectorTrackBase::get_zero_value() const
 {
-    words[0] = 0;
-    words[1] = 0;
-    words[2] = 0;
-    words[3] = 0;
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
 /**
  * @brief Return the span between the first and last keys.
  * @return Last key minus first key, or zero with fewer than two entries.
  */
-float FieldSequenceState40::field_hermite_vector_track_get_span() const
+float FieldHermiteVectorTrackBase::get_span() const
 {
     if (state.key_count < 2)
     {
         return 0.0f;
     }
 
-    return entry_1595D0(this, state.key_count - 1)->value.w - entry_1595D0(this, 0)->value.w;
+    return track_entry(this, state.key_count - 1)->value.w - track_entry(this, 0)->value.w;
 }
 
 /**
@@ -1973,10 +2040,10 @@ void FieldHermiteVectorTrackBase::evaluate_to(float key, FieldVec4B* output)
  * @param key Key to wrap.
  * @return The key less a whole number of key spans.
  */
-float FieldSequenceState40::field_hermite_vector_track_wrap_key(float key) const
+float FieldHermiteVectorTrackBase::wrap_key(float key) const
 {
-    float first = entry_1595D0(this, 0)->value.w;
-    float range = entry_1595D0(this, state.key_count - 1)->value.w - first;
+    float first = track_entry(this, 0)->value.w;
+    float range = track_entry(this, state.key_count - 1)->value.w - first;
     float position = (key - first) / range;
     s32 spans;
 
@@ -1995,7 +2062,7 @@ float FieldSequenceState40::field_hermite_vector_track_wrap_key(float key) const
     return key;
 }
 
-void* FieldSequenceState40::field_hermite_vector_track_get_keys()
+void* FieldHermiteVectorTrackBase::get_keys()
 {
     return keys;
 }
@@ -2003,7 +2070,7 @@ void* FieldSequenceState40::field_hermite_vector_track_get_keys()
 /**
  * @brief Release owned keyframe storage and clear the keyframe pointer.
  */
-void FieldHermiteVectorTrackBase::field_hermite_vector_track_free_keys()
+void FieldHermiteVectorTrackBase::free_keys()
 {
     if (!state.external_keys)
     {
@@ -2015,13 +2082,13 @@ void FieldHermiteVectorTrackBase::field_hermite_vector_track_free_keys()
 
 FieldPackedTrackBase::~FieldPackedTrackBase()
 {
-    field_packed_track_free_keys();
+    free_keys();
 }
 
 /**
  * @brief Release owned keyframe storage and clear the keyframe pointer.
  */
-void FieldPackedTrackBase::field_packed_track_free_keys()
+void FieldPackedTrackBase::free_keys()
 {
     if (!state.external_keys)
     {
@@ -2070,7 +2137,7 @@ FieldHermiteTrackBase::FieldHermiteTrackBase()
  * @brief Allocate storage for the requested keyframe count.
  * @param count Requested keyframe count.
  */
-void FieldSequenceState40::field_hermite_vector_track_allocate_keys(s32 count)
+void FieldHermiteVectorTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldHermiteVectorKey*>(keys);
@@ -2100,10 +2167,10 @@ FieldKeyFirstTrackBase::FieldKeyFirstTrackBase()
  * @param key Key to wrap.
  * @return The key less a whole number of key spans.
  */
-float FieldSequenceState10::field_scalar_track_wrap_key(float key) const
+float FieldScalarTrackBase::wrap_key(float key) const
 {
-    float first = entry_1596F0(this, 0)->key;
-    float range = entry_1596F0(this, state.key_count - 1)->key - first;
+    float first = track_entry(this, 0)->key;
+    float range = track_entry(this, state.key_count - 1)->key - first;
     float position = (key - first) / range;
     s32 spans;
 
@@ -2147,14 +2214,14 @@ float FieldScalarTrackBase::find_value(float key)
  * @brief Return the span between the first and last keys.
  * @return Last key minus first key, or zero with fewer than two entries.
  */
-float FieldSequenceState10::field_scalar_track_get_span() const
+float FieldScalarTrackBase::get_span() const
 {
     if (state.key_count < 2)
     {
         return 0.0f;
     }
 
-    return entry_1596F0(this, state.key_count - 1)->key - entry_1596F0(this, 0)->key;
+    return track_entry(this, state.key_count - 1)->key - track_entry(this, 0)->key;
 }
 
 /**
@@ -2162,14 +2229,14 @@ float FieldSequenceState10::field_scalar_track_get_span() const
  * @param key Key to find.
  * @return One when the key exists, otherwise zero.
  */
-s32 FieldSequenceState10::field_scalar_track_has_key_at(float key) const
+s32 FieldScalarTrackBase::has_key_at(float key) const
 {
     s16 count = state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
     {
-        if (key == entry_1596F0(this, index)->key)
+        if (key == track_entry(this, index)->key)
         {
             return 1;
         }
@@ -2178,45 +2245,79 @@ s32 FieldSequenceState10::field_scalar_track_has_key_at(float key) const
     return 0;
 }
 
-/** @brief Forward a keyframe with a key to slot 0x74. */
-void FieldScalarTrackBase::field_scalar_track_add_key(const float* value, float key)
+/**
+ * @brief Add a keyframe through the track implementation.
+ * @param value Keyframe value.
+ * @param key Sort key.
+ */
+void FieldScalarTrackBase::add_key(const float* value, float key)
 {
     add_key_impl(value, key);
 }
 
-void field_scalar_track_add_key_impl(void* object)
+/** @brief Handle a keyframe with a key; the base implementation ignores it. */
+void FieldScalarTrackBase::add_key_impl(const float* value, float key)
 {
 }
 
-/** @brief Forward an indexed keyframe insertion to slot 0x70. */
-s32 FieldScalarTrackBase::field_scalar_track_insert_key(s32 index, float key, const float* value)
+/**
+ * @brief Insert an indexed keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @return Insertion status.
+ */
+s32 FieldScalarTrackBase::insert_key(s32 index, float key, const float* value)
 {
     return insert_key_impl(index, key, value);
 }
 
-s32 field_scalar_track_insert_key_impl(void* object)
+/**
+ * @brief Handle an indexed keyframe with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldScalarTrackBase::insert_key_impl(s32 index, float key, const float* value)
 {
     return 0;
 }
 
-/** @brief Forward an indexed keyframe replacement to slot 0x6C. */
-s32 FieldScalarTrackBase::field_scalar_track_set_key(s32 index, float key, const float* value)
+/**
+ * @brief Replace an indexed keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @return Replacement status.
+ */
+s32 FieldScalarTrackBase::set_key(s32 index, float key, const float* value)
 {
     return set_key_impl(index, key, value);
 }
 
-s32 field_scalar_track_set_key_impl(void* object)
+/**
+ * @brief Handle an indexed keyframe with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldScalarTrackBase::set_key_impl(s32 index, float key, const float* value)
 {
     return 0;
 }
 
-/** @brief Forward a keyframe with a key to slot 0x68. */
-s32 FieldScalarTrackBase::field_scalar_track_append_key(const float* value, float key)
+/**
+ * @brief Append a keyframe.
+ * @param value Keyframe value.
+ * @param key Sort key.
+ * @return Append status.
+ */
+s32 FieldScalarTrackBase::append_key(const float* value, float key)
 {
     return append_key_impl(value, key);
 }
 
-s32 field_scalar_track_append_key_impl(void* object)
+/**
+ * @brief Handle a keyframe with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldScalarTrackBase::append_key_impl(const float* value, float key)
 {
     return 0;
 }
@@ -2226,13 +2327,13 @@ s32 field_scalar_track_append_key_impl(void* object)
  * @param count Keyframe count.
  * @param entries External keyframe storage.
  */
-void FieldSequenceState10::field_scalar_track_attach_keys(s32 count, void* entries)
+void FieldScalarTrackBase::attach_keys(s32 count, void* entries)
 {
     state.external_keys = 1;
-    keys = entries;
+    keys = static_cast<FieldScalarKey*>(entries);
     state.key_capacity = count;
     state.key_count = count;
-    state.span = entry_1596F0(this, count - 1)->key - entry_1596F0(this, 0)->key;
+    state.span = track_entry(this, count - 1)->key - track_entry(this, 0)->key;
 }
 
 FieldScalarTrackBase::FieldScalarTrackBase()
@@ -2241,45 +2342,79 @@ FieldScalarTrackBase::FieldScalarTrackBase()
     reset();
 }
 
-/** @brief Forward a vector set with a key to slot 0x74. */
-void FieldVectorTrackBase::field_vector_track_add_key(const FieldVec4A* value, float key)
+/**
+ * @brief Add a vector keyframe through the track implementation.
+ * @param value Keyframe value.
+ * @param key Sort key.
+ */
+void FieldVectorTrackBase::add_key(const FieldVec4A* value, float key)
 {
     add_key_impl(value, key);
 }
 
-void field_vector_track_add_key_impl(void* object)
+/** @brief Handle a vector set with a key; the base implementation ignores it. */
+void FieldVectorTrackBase::add_key_impl(const FieldVec4A* value, float key)
 {
 }
 
-/** @brief Forward an indexed vector insertion to slot 0x70. */
-s32 FieldVectorTrackBase::field_vector_track_insert_key(s32 index, float key, const FieldVec4A* value)
+/**
+ * @brief Insert an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @return Insertion status.
+ */
+s32 FieldVectorTrackBase::insert_key(s32 index, float key, const FieldVec4A* value)
 {
     return insert_key_impl(index, key, value);
 }
 
-s32 field_vector_track_insert_key_impl(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldVectorTrackBase::insert_key_impl(s32 index, float key, const FieldVec4A* value)
 {
     return 0;
 }
 
-/** @brief Forward an indexed vector replacement to slot 0x6C. */
-s32 FieldVectorTrackBase::field_vector_track_set_key(s32 index, float key, const FieldVec4A* value)
+/**
+ * @brief Replace an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @return Replacement status.
+ */
+s32 FieldVectorTrackBase::set_key(s32 index, float key, const FieldVec4A* value)
 {
     return set_key_impl(index, key, value);
 }
 
-s32 field_vector_track_set_key_impl(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldVectorTrackBase::set_key_impl(s32 index, float key, const FieldVec4A* value)
 {
     return 0;
 }
 
-/** @brief Forward a vector set with a key to slot 0x68. */
-s32 FieldVectorTrackBase::field_vector_track_append_key(const FieldVec4A* value, float key)
+/**
+ * @brief Append a vector keyframe.
+ * @param value Keyframe value.
+ * @param key Sort key.
+ * @return Append status.
+ */
+s32 FieldVectorTrackBase::append_key(const FieldVec4A* value, float key)
 {
     return append_key_impl(value, key);
 }
 
-s32 field_vector_track_append_key_impl(void* object)
+/**
+ * @brief Handle a vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldVectorTrackBase::append_key_impl(const FieldVec4A* value, float key)
 {
     return 0;
 }
@@ -2288,7 +2423,7 @@ s32 field_vector_track_append_key_impl(void* object)
  * @brief Allocate storage for the requested keyframe count.
  * @param count Requested keyframe count.
  */
-void FieldSequenceState20::field_vector_track_allocate_keys(s32 count)
+void FieldVectorTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldVectorKey*>(keys);
@@ -2312,10 +2447,10 @@ FieldVectorTrackBase::FieldVectorTrackBase()
  * @param key Key to wrap.
  * @return The key less a whole number of key spans.
  */
-float FieldSequenceState30::field_quaternion_track_wrap_key(float key) const
+float FieldQuaternionTrackBase::wrap_key(float key) const
 {
-    float first = entry_159810(this, 0)->key;
-    float range = entry_159810(this, state.key_count - 1)->key - first;
+    float first = track_entry(this, 0)->key;
+    float range = track_entry(this, state.key_count - 1)->key - first;
     float position = (key - first) / range;
     s32 spans;
 
@@ -2359,14 +2494,14 @@ FieldVec4A FieldQuaternionTrackBase::find_value(float key)
  * @brief Return the span between the first and last keys.
  * @return Last key minus first key, or zero with fewer than two entries.
  */
-float FieldSequenceState30::field_quaternion_track_get_span() const
+float FieldQuaternionTrackBase::get_span() const
 {
     if (state.key_count < 2)
     {
         return 0.0f;
     }
 
-    return entry_159810(this, state.key_count - 1)->key - entry_159810(this, 0)->key;
+    return track_entry(this, state.key_count - 1)->key - track_entry(this, 0)->key;
 }
 
 /**
@@ -2374,14 +2509,14 @@ float FieldSequenceState30::field_quaternion_track_get_span() const
  * @param key Key to find.
  * @return One when the key exists, otherwise zero.
  */
-s32 FieldSequenceState30::field_quaternion_track_has_key_at(float key) const
+s32 FieldQuaternionTrackBase::has_key_at(float key) const
 {
     s16 count = state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
     {
-        if (key == entry_159810(this, index)->key)
+        if (key == track_entry(this, index)->key)
         {
             return 1;
         }
@@ -2390,45 +2525,79 @@ s32 FieldSequenceState30::field_quaternion_track_has_key_at(float key) const
     return 0;
 }
 
-/** @brief Forward a vector set with a key to slot 0x74. */
-void FieldQuaternionTrackBase::field_quaternion_track_add_key(const FieldVec4A* value, float key)
+/**
+ * @brief Add a vector keyframe through the track implementation.
+ * @param value Keyframe value.
+ * @param key Sort key.
+ */
+void FieldQuaternionTrackBase::add_key(const FieldVec4A* value, float key)
 {
     add_key_impl(value, key);
 }
 
-void field_quaternion_track_add_key_impl(void* object)
+/** @brief Handle a vector set with a key; the base implementation ignores it. */
+void FieldQuaternionTrackBase::add_key_impl(const FieldVec4A* value, float key)
 {
 }
 
-/** @brief Forward an indexed vector insertion to slot 0x70. */
-s32 FieldQuaternionTrackBase::field_quaternion_track_insert_key(s32 index, float key, const FieldVec4A* value)
+/**
+ * @brief Insert an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @return Insertion status.
+ */
+s32 FieldQuaternionTrackBase::insert_key(s32 index, float key, const FieldVec4A* value)
 {
     return insert_key_impl(index, key, value);
 }
 
-s32 field_quaternion_track_insert_key_impl(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldQuaternionTrackBase::insert_key_impl(s32 index, float key, const FieldVec4A* value)
 {
     return 0;
 }
 
-/** @brief Forward an indexed vector replacement to slot 0x6C. */
-s32 FieldQuaternionTrackBase::field_quaternion_track_set_key(s32 index, float key, const FieldVec4A* value)
+/**
+ * @brief Replace an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @return Replacement status.
+ */
+s32 FieldQuaternionTrackBase::set_key(s32 index, float key, const FieldVec4A* value)
 {
     return set_key_impl(index, key, value);
 }
 
-s32 field_quaternion_track_set_key_impl(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldQuaternionTrackBase::set_key_impl(s32 index, float key, const FieldVec4A* value)
 {
     return 0;
 }
 
-/** @brief Forward a vector set with a key to slot 0x68. */
-s32 FieldQuaternionTrackBase::field_quaternion_track_append_key(const FieldVec4A* value, float key)
+/**
+ * @brief Append a vector keyframe.
+ * @param value Keyframe value.
+ * @param key Sort key.
+ * @return Append status.
+ */
+s32 FieldQuaternionTrackBase::append_key(const FieldVec4A* value, float key)
 {
     return append_key_impl(value, key);
 }
 
-s32 field_quaternion_track_append_key_impl(void* object)
+/**
+ * @brief Handle a vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldQuaternionTrackBase::append_key_impl(const FieldVec4A* value, float key)
 {
     return 0;
 }
@@ -2438,20 +2607,20 @@ s32 field_quaternion_track_append_key_impl(void* object)
  * @param count Keyframe count.
  * @param entries External keyframe storage.
  */
-void FieldSequenceState30::field_quaternion_track_attach_keys(s32 count, void* entries)
+void FieldQuaternionTrackBase::attach_keys(s32 count, void* entries)
 {
     state.external_keys = 1;
     keys = entries;
     state.key_capacity = count;
     state.key_count = count;
-    state.span = entry_159810(this, count - 1)->key - entry_159810(this, 0)->key;
+    state.span = track_entry(this, count - 1)->key - track_entry(this, 0)->key;
 }
 
 /**
  * @brief Allocate storage for the requested keyframe count.
  * @param count Requested keyframe count.
  */
-void FieldSequenceState30::field_quaternion_track_allocate_keys(s32 count)
+void FieldQuaternionTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldQuaternionKey*>(keys);
@@ -2935,7 +3104,11 @@ void FieldVectorTrack::add_zero_key()
     set_before_mode(1);
 }
 
-void FieldSequenceState10::field_packed_track_set_before_mode(u8 mode)
+/**
+ * @brief Set the lower mode nibble.
+ * @param mode Mode value.
+ */
+void FieldPackedTrackBase::set_before_mode(u8 mode)
 {
     state.before_mode = mode;
     state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
@@ -2947,7 +3120,11 @@ void FieldKeyFirstTrackBase::set_before_mode(s32 mode)
     state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-void FieldSequenceState40::field_wide_key_track_set_before_mode(u8 mode)
+/**
+ * @brief Set the lower mode nibble.
+ * @param mode Mode value.
+ */
+void FieldWideKeyTrackBase::set_before_mode(u8 mode)
 {
     state.before_mode = mode;
     state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
@@ -3007,7 +3184,7 @@ void FieldScalarHistoryState::func_002BAE80()
 {
 }
 
-void FieldSequenceState40::field_wide_key_track_reset()
+void FieldWideKeyTrackBase::reset()
 {
     keys = 0;
     state.before_mode = LIB_TRACK_END_CYCLE;
@@ -3026,7 +3203,7 @@ void FieldSequenceState40::field_wide_key_track_reset()
  * @brief Allocate storage for the requested keyframe count.
  * @param count Requested keyframe count.
  */
-void FieldSequenceState40::field_wide_key_track_allocate_keys(s32 count)
+void FieldWideKeyTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldWideKey*>(keys);
@@ -3044,75 +3221,129 @@ void FieldSequenceState40::field_wide_key_track_allocate_keys(s32 count)
  * @param count Keyframe count.
  * @param entries External keyframe storage.
  */
-void FieldSequenceState40::field_wide_key_track_attach_keys(s32 count, void* entries)
+void FieldWideKeyTrackBase::attach_keys(s32 count, void* entries)
 {
     state.external_keys = 1;
     keys = entries;
     state.key_capacity = count;
     state.key_count = count;
-    state.span = entry_1598A0(this, count - 1)->key - entry_1598A0(this, 0)->key;
+    state.span = track_entry(this, count - 1)->key - track_entry(this, 0)->key;
 }
 
-void FieldSequenceState40::field_wide_key_track_set_after_mode(u8 mode)
+/**
+ * @brief Set the upper mode nibble.
+ * @param mode Mode value.
+ */
+void FieldWideKeyTrackBase::set_after_mode(u8 mode)
 {
     state.after_mode = mode;
     state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-s32 FieldSequenceState40::field_wide_key_track_get_cycle_count()
+/**
+ * @brief Report how many whole key spans the last evaluated key was past the first key.
+ * @return Cycle count, negative before the first key.
+ */
+s32 FieldWideKeyTrackBase::get_cycle_count() const
 {
     return state.cycle_count;
 }
 
-s16 FieldSequenceState40::field_wide_key_track_get_key_count()
+/**
+ * @brief Return the stored keyframe count.
+ * @return Keyframe count.
+ */
+s16 FieldWideKeyTrackBase::get_key_count() const
 {
     return state.key_count;
 }
 
-s16 FieldSequenceState40::field_wide_key_track_get_key_capacity()
+s16 FieldWideKeyTrackBase::get_key_capacity()
 {
     return state.key_capacity;
 }
 
-s32 field_wide_key_track_append_key_impl(void* object)
+/**
+ * @brief Handle a vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldWideKeyTrackBase::append_key_impl(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
     return 0;
 }
 
-/** @brief Forward a vector set with a key to slot 0x68. */
-s32 FieldWideKeyTrackBase::field_wide_key_track_append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
+/**
+ * @brief Append a vector keyframe.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @param key Sort key.
+ * @return Append status.
+ */
+s32 FieldWideKeyTrackBase::append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
     return append_key_impl(value, first, second, key);
 }
 
-s32 field_wide_key_track_set_key_impl(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldWideKeyTrackBase::set_key_impl(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return 0;
 }
 
-/** @brief Forward an indexed vector replacement to slot 0x6C. */
-s32 FieldWideKeyTrackBase::field_wide_key_track_set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
+/**
+ * @brief Replace an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @return Replacement status.
+ */
+s32 FieldWideKeyTrackBase::set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return set_key_impl(index, key, value, first, second);
 }
 
-s32 field_wide_key_track_insert_key_impl(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldWideKeyTrackBase::insert_key_impl(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return 0;
 }
 
-/** @brief Forward an indexed vector insertion to slot 0x70. */
-s32 FieldWideKeyTrackBase::field_wide_key_track_insert_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
+/**
+ * @brief Insert an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @return Insertion status.
+ */
+s32 FieldWideKeyTrackBase::insert_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return insert_key_impl(index, key, value, first, second);
 }
 
-void field_wide_key_track_add_key_impl(void* object)
+/** @brief Handle a vector set with a key; the base implementation ignores it. */
+void FieldWideKeyTrackBase::add_key_impl(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
 }
 
-/** @brief Forward a vector set with a key to slot 0x74. */
-void FieldWideKeyTrackBase::field_wide_key_track_add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
+/**
+ * @brief Add a vector keyframe through the track implementation.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @param key Sort key.
+ */
+void FieldWideKeyTrackBase::add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
     add_key_impl(value, first, second, key);
 }
@@ -3122,14 +3353,14 @@ void FieldWideKeyTrackBase::field_wide_key_track_add_key(const FieldVec4A* value
  * @param key Key to find.
  * @return One when the key exists, otherwise zero.
  */
-s32 FieldSequenceState40::field_wide_key_track_has_key_at(float key) const
+s32 FieldWideKeyTrackBase::has_key_at(float key) const
 {
     s16 count = state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
     {
-        if (key == entry_1598A0(this, index)->key)
+        if (key == track_entry(this, index)->key)
         {
             return 1;
         }
@@ -3138,26 +3369,27 @@ s32 FieldSequenceState40::field_wide_key_track_has_key_at(float key) const
     return 0;
 }
 
-void FieldResetWords00::field_wide_key_track_get_zero_value()
+/**
+ * @brief Return the zero vector.
+ * @return Zero vector.
+ */
+FieldVec4A FieldWideKeyTrackBase::get_zero_value() const
 {
-    words[0] = 0;
-    words[1] = 0;
-    words[2] = 0;
-    words[3] = 0;
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
 /**
  * @brief Return the span between the first and last keys.
  * @return Last key minus first key, or zero with fewer than two entries.
  */
-float FieldSequenceState40::field_wide_key_track_get_span() const
+float FieldWideKeyTrackBase::get_span() const
 {
     if (state.key_count < 2)
     {
         return 0.0f;
     }
 
-    return entry_1598A0(this, state.key_count - 1)->key - entry_1598A0(this, 0)->key;
+    return track_entry(this, state.key_count - 1)->key - track_entry(this, 0)->key;
 }
 
 /**
@@ -3196,10 +3428,10 @@ void FieldWideKeyTrackBase::evaluate_to(float key, FieldVec4B* output) const
  * @param key Key to wrap.
  * @return The key less a whole number of key spans.
  */
-float FieldSequenceState40::field_wide_key_track_wrap_key(float key) const
+float FieldWideKeyTrackBase::wrap_key(float key) const
 {
-    float first = entry_1598A0(this, 0)->key;
-    float range = entry_1598A0(this, state.key_count - 1)->key - first;
+    float first = track_entry(this, 0)->key;
+    float range = track_entry(this, state.key_count - 1)->key - first;
     float position = (key - first) / range;
     s32 spans;
 
@@ -3218,7 +3450,7 @@ float FieldSequenceState40::field_wide_key_track_wrap_key(float key) const
     return key;
 }
 
-void* FieldSequenceState40::field_wide_key_track_get_keys()
+void* FieldWideKeyTrackBase::get_keys()
 {
     return keys;
 }
@@ -3324,152 +3556,8 @@ u8 FieldScalarTrackBase::find_segment(float key, s32* lower, s32* upper)
     return 0;
 }
 
-void field_key_first_track_reset(LibSlerpQuaternionTrackBase* object)
-{
-    object->key_array = 0;
-    object->state.before_mode = LIB_TRACK_END_CYCLE;
-    object->state.after_mode = LIB_TRACK_END_CYCLE;
-    object->state.key_capacity = 0;
-    object->state.key_count = 0;
-    object->state.search_index = -1;
-    object->state.cycle_count = 0;
-    object->state.segment_lower = -1;
-    object->state.segment_upper = -1;
-    object->state.extends_segment = 0;
-    object->state.external_keys = 0;
-}
-
-/**
- * @brief Allocate storage for the requested keyframe count.
- * @param count Requested keyframe count.
- */
-void FieldSequenceState30::field_key_first_track_allocate_keys(s32 count)
-{
-    state.external_keys = 0;
-    delete[] static_cast<FieldKeyFirstKey*>(keys);
-    keys = new (0) FieldKeyFirstKey[count];
-    state.key_capacity = count;
-
-    if (!keys)
-    {
-        state.key_capacity = 0;
-    }
-}
-
-void FieldKeyFirstTrackBase::set_after_mode(s32 mode)
-{
-    state.after_mode = mode;
-    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
-}
-
-s32 FieldSequenceState30::field_key_first_track_get_cycle_count()
-{
-    return state.cycle_count;
-}
-
-s16 FieldSequenceState30::field_key_first_track_get_key_count()
-{
-    return state.key_count;
-}
-
-s16 FieldSequenceState30::field_key_first_track_get_key_capacity()
-{
-    return state.key_capacity;
-}
-
-s32 field_key_first_track_append_key_impl(void* object)
-{
-    return 0;
-}
-
-/** @brief Forward a vector set with a key to slot 0x68. */
-s32 FieldKeyFirstTrackBase::field_key_first_track_append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
-{
-    return append_key_impl(value, first, second, key);
-}
-
-s32 field_key_first_track_set_key_impl(void* object)
-{
-    return 0;
-}
-
-/** @brief Forward an indexed vector replacement to slot 0x6C. */
-s32 FieldKeyFirstTrackBase::field_key_first_track_set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
-{
-    return set_key_impl(index, key, value, first, second);
-}
-
-s32 field_key_first_track_insert_key_impl(void* object)
-{
-    return 0;
-}
-
-/** @brief Forward an indexed vector insertion to slot 0x70. */
-s32 FieldKeyFirstTrackBase::field_key_first_track_insert_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
-{
-    return insert_key_impl(index, key, value, first, second);
-}
-
-void field_key_first_track_add_key_impl(void* object)
-{
-}
-
-/** @brief Forward a vector set with a key to slot 0x74. */
-void FieldKeyFirstTrackBase::field_key_first_track_add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
-{
-    add_key_impl(value, first, second, key);
-}
-
-void FieldResetWords00::field_key_first_track_get_zero_value()
-{
-    words[0] = 0;
-    words[1] = 0;
-    words[2] = 0;
-    words[3] = 0;
-}
-
-/**
- * @brief Evaluate the track at a key.
- * @param key Evaluation key.
- * @param output Receives the evaluated vector.
- */
-void FieldKeyFirstTrackBase::evaluate_to(float key, FieldVec4B* output) const
-{
-    *output = evaluate(key);
-}
-
-void* FieldSequenceState30::field_key_first_track_get_keys()
-{
-    return keys;
-}
-
-/** @brief Forward a vector set with a key to slot 0x68. */
-s32 FieldHermiteVectorTrackBase::field_hermite_vector_track_append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
-{
-    return append_key_impl(value, first, second, key);
-}
-
-/** @brief Forward an indexed vector set with a key to slot 0x6C. */
-s32 FieldHermiteVectorTrackBase::field_hermite_vector_track_set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first,
-                                                                    const FieldVec4A* second)
-{
-    return set_key_impl(index, key, value, first, second);
-}
-
-/** @brief Forward an indexed vector set with a key to slot 0x70. */
-s32 FieldHermiteVectorTrackBase::field_hermite_vector_track_insert_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first,
-                                                                       const FieldVec4A* second)
-{
-    return insert_key_impl(index, key, value, first, second);
-}
-
-/** @brief Forward a vector set with a key to slot 0x74. */
-void FieldHermiteVectorTrackBase::field_hermite_vector_track_add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
-{
-    add_key_impl(value, first, second, key);
-}
-
-void FieldSequenceState10::field_packed_track_reset()
+/** @brief Reset the sequence: no keys, both end modes cycling, the search indices cleared. */
+void FieldKeyFirstTrackBase::reset()
 {
     keys = 0;
     state.before_mode = LIB_TRACK_END_CYCLE;
@@ -3488,7 +3576,232 @@ void FieldSequenceState10::field_packed_track_reset()
  * @brief Allocate storage for the requested keyframe count.
  * @param count Requested keyframe count.
  */
-void FieldSequenceState10::field_packed_track_allocate_keys(s32 count)
+void FieldKeyFirstTrackBase::allocate_keys(s32 count)
+{
+    state.external_keys = 0;
+    delete[] static_cast<FieldKeyFirstKey*>(keys);
+    keys = new (0) FieldKeyFirstKey[count];
+    state.key_capacity = count;
+
+    if (!keys)
+    {
+        state.key_capacity = 0;
+    }
+}
+
+void FieldKeyFirstTrackBase::set_after_mode(s32 mode)
+{
+    state.after_mode = mode;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
+}
+
+/**
+ * @brief Report how many whole key spans the last evaluated key was past the first key.
+ * @return Cycle count, negative before the first key.
+ */
+s32 FieldKeyFirstTrackBase::get_cycle_count() const
+{
+    return state.cycle_count;
+}
+
+/**
+ * @brief Return the stored keyframe count.
+ * @return Keyframe count.
+ */
+s16 FieldKeyFirstTrackBase::get_key_count() const
+{
+    return state.key_count;
+}
+
+s16 FieldKeyFirstTrackBase::get_key_capacity()
+{
+    return state.key_capacity;
+}
+
+/**
+ * @brief Handle a vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldKeyFirstTrackBase::append_key_impl(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
+{
+    return 0;
+}
+
+/**
+ * @brief Append a vector keyframe.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @param key Sort key.
+ * @return Append status.
+ */
+s32 FieldKeyFirstTrackBase::append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
+{
+    return append_key_impl(value, first, second, key);
+}
+
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldKeyFirstTrackBase::set_key_impl(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
+{
+    return 0;
+}
+
+/**
+ * @brief Replace an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @return Replacement status.
+ */
+s32 FieldKeyFirstTrackBase::set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
+{
+    return set_key_impl(index, key, value, first, second);
+}
+
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldKeyFirstTrackBase::insert_key_impl(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
+{
+    return 0;
+}
+
+/**
+ * @brief Insert an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @return Insertion status.
+ */
+s32 FieldKeyFirstTrackBase::insert_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
+{
+    return insert_key_impl(index, key, value, first, second);
+}
+
+/** @brief Handle a vector set with a key; the base implementation ignores it. */
+void FieldKeyFirstTrackBase::add_key_impl(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
+{
+}
+
+/**
+ * @brief Add a vector keyframe through the track implementation.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @param key Sort key.
+ */
+void FieldKeyFirstTrackBase::add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
+{
+    add_key_impl(value, first, second, key);
+}
+
+/**
+ * @brief Return the zero vector.
+ * @return Zero vector.
+ */
+FieldVec4A FieldKeyFirstTrackBase::get_zero_value() const
+{
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
+
+/**
+ * @brief Evaluate the track at a key.
+ * @param key Evaluation key.
+ * @param output Receives the evaluated vector.
+ */
+void FieldKeyFirstTrackBase::evaluate_to(float key, FieldVec4B* output) const
+{
+    *output = evaluate(key);
+}
+
+void* FieldKeyFirstTrackBase::get_keys()
+{
+    return keys;
+}
+
+/**
+ * @brief Append a vector keyframe.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @param key Sort key.
+ * @return Append status.
+ */
+s32 FieldHermiteVectorTrackBase::append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
+{
+    return append_key_impl(value, first, second, key);
+}
+
+/**
+ * @brief Replace an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @return Replacement status.
+ */
+s32 FieldHermiteVectorTrackBase::set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first,
+                                                                    const FieldVec4A* second)
+{
+    return set_key_impl(index, key, value, first, second);
+}
+
+/**
+ * @brief Insert an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @return Insertion status.
+ */
+s32 FieldHermiteVectorTrackBase::insert_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first,
+                                                                       const FieldVec4A* second)
+{
+    return insert_key_impl(index, key, value, first, second);
+}
+
+/**
+ * @brief Add a vector keyframe through the track implementation.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @param key Sort key.
+ */
+void FieldHermiteVectorTrackBase::add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
+{
+    add_key_impl(value, first, second, key);
+}
+
+void FieldPackedTrackBase::reset()
+{
+    keys = 0;
+    state.before_mode = LIB_TRACK_END_CYCLE;
+    state.after_mode = LIB_TRACK_END_CYCLE;
+    state.key_capacity = 0;
+    state.key_count = 0;
+    state.search_index = -1;
+    state.cycle_count = 0;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.extends_segment = 0;
+    state.external_keys = 0;
+}
+
+/**
+ * @brief Allocate storage for the requested keyframe count.
+ * @param count Requested keyframe count.
+ */
+void FieldPackedTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldPackedKey*>(keys);
@@ -3506,75 +3819,129 @@ void FieldSequenceState10::field_packed_track_allocate_keys(s32 count)
  * @param count Keyframe count.
  * @param entries External keyframe storage.
  */
-void FieldSequenceState10::field_packed_track_attach_keys(s32 count, void* entries)
+void FieldPackedTrackBase::attach_keys(s32 count, void* entries)
 {
     state.external_keys = 1;
     keys = entries;
     state.key_capacity = count;
     state.key_count = count;
-    state.span = key_159540(this, count - 1) - key_159540(this, 0);
+    state.span = track_entry_key(this, count - 1) - track_entry_key(this, 0);
 }
 
-void FieldSequenceState10::field_packed_track_set_after_mode(u8 mode)
+/**
+ * @brief Set the upper mode nibble.
+ * @param mode Mode value.
+ */
+void FieldPackedTrackBase::set_after_mode(u8 mode)
 {
     state.after_mode = mode;
     state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-s32 FieldSequenceState10::field_packed_track_get_cycle_count()
+/**
+ * @brief Report how many whole key spans the last evaluated key was past the first key.
+ * @return Cycle count, negative before the first key.
+ */
+s32 FieldPackedTrackBase::get_cycle_count() const
 {
     return state.cycle_count;
 }
 
-s16 FieldSequenceState10::field_packed_track_get_key_count()
+/**
+ * @brief Return the stored keyframe count.
+ * @return Keyframe count.
+ */
+s16 FieldPackedTrackBase::get_key_count() const
 {
     return state.key_count;
 }
 
-s16 FieldSequenceState10::field_packed_track_get_key_capacity()
+s16 FieldPackedTrackBase::get_key_capacity()
 {
     return state.key_capacity;
 }
 
-s32 field_packed_track_append_key_impl(void* object)
+/**
+ * @brief Handle a vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldPackedTrackBase::append_key_impl(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
     return 0;
 }
 
-/** @brief Forward a vector set with a key to slot 0x68. */
-s32 FieldPackedTrackBase::field_packed_track_append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
+/**
+ * @brief Append a vector keyframe.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @param key Sort key.
+ * @return Append status.
+ */
+s32 FieldPackedTrackBase::append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
     return append_key_impl(value, first, second, key);
 }
 
-s32 field_packed_track_set_key_impl(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldPackedTrackBase::set_key_impl(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return 0;
 }
 
-/** @brief Forward an indexed vector replacement to slot 0x6C. */
-s32 FieldPackedTrackBase::field_packed_track_set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
+/**
+ * @brief Replace an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @return Replacement status.
+ */
+s32 FieldPackedTrackBase::set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return set_key_impl(index, key, value, first, second);
 }
 
-s32 field_packed_track_insert_key_impl(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldPackedTrackBase::insert_key_impl(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return 0;
 }
 
-/** @brief Forward an indexed vector insertion to slot 0x70. */
-s32 FieldPackedTrackBase::field_packed_track_insert_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
+/**
+ * @brief Insert an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @return Insertion status.
+ */
+s32 FieldPackedTrackBase::insert_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return insert_key_impl(index, key, value, first, second);
 }
 
-void field_packed_track_add_key_impl(void* object)
+/** @brief Handle a vector set with a key; the base implementation ignores it. */
+void FieldPackedTrackBase::add_key_impl(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
 }
 
-/** @brief Forward a vector set with a key to slot 0x74. */
-void FieldPackedTrackBase::field_packed_track_add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
+/**
+ * @brief Add a vector keyframe through the track implementation.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @param key Sort key.
+ */
+void FieldPackedTrackBase::add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
     add_key_impl(value, first, second, key);
 }
@@ -3584,14 +3951,14 @@ void FieldPackedTrackBase::field_packed_track_add_key(const FieldVec4A* value, c
  * @param key Key to find.
  * @return One when the key exists, otherwise zero.
  */
-s32 FieldSequenceState10::field_packed_track_has_key_at(float key) const
+s32 FieldPackedTrackBase::has_key_at(float key) const
 {
     s16 count = state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
     {
-        if (key == key_159540(this, index))
+        if (key == track_entry_key(this, index))
         {
             return 1;
         }
@@ -3600,26 +3967,27 @@ s32 FieldSequenceState10::field_packed_track_has_key_at(float key) const
     return 0;
 }
 
-void FieldResetWords00::field_packed_track_get_zero_value()
+/**
+ * @brief Return the zero vector.
+ * @return Zero vector.
+ */
+FieldVec4A FieldPackedTrackBase::get_zero_value() const
 {
-    words[0] = 0;
-    words[1] = 0;
-    words[2] = 0;
-    words[3] = 0;
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
 /**
  * @brief Return the span between the first and last keys.
  * @return Last key minus first key, or zero with fewer than two entries.
  */
-float FieldSequenceState10::field_packed_track_get_span() const
+float FieldPackedTrackBase::get_span() const
 {
     if (state.key_count < 2)
     {
         return 0.0f;
     }
 
-    return key_159540(this, state.key_count - 1) - key_159540(this, 0);
+    return track_entry_key(this, state.key_count - 1) - track_entry_key(this, 0);
 }
 
 /**
@@ -3681,10 +4049,10 @@ void FieldPackedTrackBase::evaluate_to(float key, FieldVec4B* output) const
  * @param key Key to wrap.
  * @return The key less a whole number of key spans.
  */
-float FieldSequenceState10::field_packed_track_wrap_key(float key) const
+float FieldPackedTrackBase::wrap_key(float key) const
 {
-    float first = key_159540(this, 0);
-    float range = key_159540(this, state.key_count - 1) - first;
+    float first = track_entry_key(this, 0);
+    float range = track_entry_key(this, state.key_count - 1) - first;
     float position = (key - first) / range;
     s32 spans;
 
@@ -3703,7 +4071,7 @@ float FieldSequenceState10::field_packed_track_wrap_key(float key) const
     return key;
 }
 
-void* FieldSequenceState10::field_packed_track_get_keys()
+void* FieldPackedTrackBase::get_keys()
 {
     return keys;
 }
@@ -3713,10 +4081,10 @@ void* FieldSequenceState10::field_packed_track_get_keys()
  * @param key Key to wrap.
  * @return The key less a whole number of key spans.
  */
-float FieldSequenceState30::field_key_first_track_wrap_key(float key) const
+float FieldKeyFirstTrackBase::wrap_key(float key) const
 {
-    float first = entry_159660(this, 0)->key;
-    float range = entry_159660(this, state.key_count - 1)->key - first;
+    float first = track_entry(this, 0)->key;
+    float range = track_entry(this, state.key_count - 1)->key - first;
     float position = (key - first) / range;
     s32 spans;
 
@@ -3760,14 +4128,14 @@ FieldVec4A FieldKeyFirstTrackBase::find_value(float key)
  * @brief Return the span between the first and last keys.
  * @return Last key minus first key, or zero with fewer than two entries.
  */
-float FieldSequenceState30::field_key_first_track_get_span() const
+float FieldKeyFirstTrackBase::get_span() const
 {
     if (state.key_count < 2)
     {
         return 0.0f;
     }
 
-    return entry_159660(this, state.key_count - 1)->key - entry_159660(this, 0)->key;
+    return track_entry(this, state.key_count - 1)->key - track_entry(this, 0)->key;
 }
 
 /**
@@ -3775,14 +4143,14 @@ float FieldSequenceState30::field_key_first_track_get_span() const
  * @param key Key to find.
  * @return One when the key exists, otherwise zero.
  */
-s32 FieldSequenceState30::field_key_first_track_has_key_at(float key) const
+s32 FieldKeyFirstTrackBase::has_key_at(float key) const
 {
     s16 count = state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
     {
-        if (key == entry_159660(this, index)->key)
+        if (key == track_entry(this, index)->key)
         {
             return 1;
         }
@@ -3796,13 +4164,13 @@ s32 FieldSequenceState30::field_key_first_track_has_key_at(float key) const
  * @param count Keyframe count.
  * @param entries External keyframe storage.
  */
-void FieldSequenceState30::field_key_first_track_attach_keys(s32 count, void* entries)
+void FieldKeyFirstTrackBase::attach_keys(s32 count, void* entries)
 {
     state.external_keys = 1;
     keys = entries;
     state.key_capacity = count;
     state.key_count = count;
-    state.span = entry_159660(this, count - 1)->key - entry_159660(this, 0)->key;
+    state.span = track_entry(this, count - 1)->key - track_entry(this, 0)->key;
 }
 
 FieldKeyFirstKey::FieldKeyFirstKey()

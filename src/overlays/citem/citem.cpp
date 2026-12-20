@@ -23,6 +23,7 @@
 #include "overlays/1067-00/window_model.h"
 #include "overlays/1067-00/resource_widgets.h"
 #include "overlays/1067-00/item_use.h"
+#include "overlays/1067-00/field_runtime.h"
 
 #define MODEL_TURN_STEP 0.008726646f
 #define MODEL_TURN_LIMIT 0.5235988f
@@ -426,28 +427,21 @@ static inline u32 character_flags(ItemCharacterStats* record)
     return value ^ ITEM_STAT_WORD_XOR_KEY;
 }
 
-/** Observed prefix of the resident entry-four block containing 3072 flags. */
-class ItemFlagBlock
+/**
+ * @brief Read one runtime flag as a full-word truth value.
+ * @param values Runtime values.
+ * @param bit Nonnegative flag index.
+ * @return One when set, or zero when clear or beyond the flags.
+ */
+static inline s32 runtime_flag_set(const FieldRuntimeValues* values, s32 bit)
 {
-    public:
-        /**
-         * @brief Read one flag as a full-word truth value.
-         * @param bit Nonnegative flag index.
-         * @return One when set, or zero when clear or beyond the flag block.
-         */
-        s32 is_set(s32 bit) const
-        {
-            if (bit >= 3072)
-            {
-                return false;
-            }
+    if (bit >= 3072)
+    {
+        return false;
+    }
 
-            return (flags[bit / 8] & (1 << (bit % 8))) != 0;
-        }
-
-        u32 unk00;
-        u8 flags[384];
-};
+    return (values->flags[bit / 8] & (1 << (bit % 8))) != 0;
+}
 
 /** Partial display settings used to frame the details model. */
 struct ItemDisplaySettings
@@ -534,7 +528,7 @@ struct ItemGaugePacket
 };
 
 extern ResidentObject1B64F8* g_game_state;
-extern ItemMenuRef* D_001B643C;
+extern ItemMenuRef* g_menu_runtime;
 extern u16 g_item_valuable_models[];
 extern LibVector4 g_default_bounding_sphere;
 extern u64 D_004ED330[];
@@ -555,7 +549,7 @@ static inline void set_item_window_message(ItemHelpWindow* window, s16 key)
 {
     if (window != 0)
     {
-        window->func_slot60(key);
+        window->show_help(key);
     }
 }
 
@@ -684,10 +678,10 @@ static inline ItemCoordinateNode* allocate_coordinate_node(void)
  */
 static inline void set_text_bounds(LibTextWidget* display, float x, float y, float width, float height)
 {
-    display->unk18.unk00 = x;
-    display->unk18.unk04 = y;
-    display->unk18.unk08 = width;
-    display->unk18.unk0c = height;
+    display->rect.x = x;
+    display->rect.y = y;
+    display->rect.width = width;
+    display->rect.height = height;
     display->needs_redraw = 1;
 }
 
@@ -771,9 +765,9 @@ static inline u16 item_allocation_value(ItemCreationAllocationRecord* record)
  */
 static inline void set_display_brightness(ItemCreationOptionResourceDisplay* object, float value)
 {
-    object->unk50.unk44 = value;
-    object->unk50.unk48 = value;
-    object->unk50.unk4c = value;
+    object->animation.red = value;
+    object->animation.green = value;
+    object->animation.blue = value;
     object->needs_redraw = 1;
 }
 
@@ -832,10 +826,10 @@ static inline s32 character_intelligence(const ItemCharacterStats& character)
  */
 static inline void set_widget_rectangle(LibWidget* object, float x, float y, float width, float height)
 {
-    object->unk18.unk00 = x;
-    object->unk18.unk04 = y;
-    object->unk18.unk08 = width;
-    object->unk18.unk0c = height;
+    object->rect.x = x;
+    object->rect.y = y;
+    object->rect.width = width;
+    object->rect.height = height;
     object->needs_redraw = 1;
 }
 
@@ -855,7 +849,7 @@ static inline void append_selector_position(ItemCoordinateSelector* selector, fl
  * @param widget Numeric widget.
  * @param value Value to show.
  */
-static inline void set_numeric_value(LibObject174F20* widget, s32 value)
+static inline void set_numeric_value(LibNumberWidget* widget, s32 value)
 {
     widget->numeric_value = value;
     widget->needs_redraw = 1;
@@ -907,323 +901,333 @@ static inline u8 item_definition_unsellable(const ItemCreationCategoryDefinition
 }
 
 /**
- * @brief Store the window control byte.
- * @param value Control value.
+ * @brief Lock or unlock the window's input.
+ * @param value Nonzero to lock.
  */
-void FieldMenuWindow::func_slot24(u8 value)
+void FieldMenuWindow::set_input_locked(u8 value)
 {
     input_locked = value;
 }
 
 /**
- * @brief Read the window control byte.
- * @return Control value.
+ * @brief Return whether the window's input is locked.
+ * @return Nonzero while locked (a menu switch is pending).
  */
-u8 FieldMenuWindow::func_slot28()
+u8 FieldMenuWindow::is_input_locked()
 {
     return input_locked;
 }
 
 /**
- * @brief Store the byte state code.
- * @param value State code.
+ * @brief Store the menu to switch to.
+ * @param value FieldMenuId, or zero for none.
  */
-void FieldMenuWindow::func_slot2c(u8 value)
+void FieldMenuWindow::set_next_menu(u8 value)
 {
     next_menu = value;
 }
 
 /**
- * @brief Read the byte state code.
- * @return State code.
+ * @brief Return the menu the window asks to switch to.
+ * @return FieldMenuId, or zero for none.
  */
-u8 FieldMenuWindow::func_slot30()
+u8 FieldMenuWindow::get_next_menu()
 {
     return next_menu;
 }
 
 /**
- * @brief Store the halfword state flags.
- * @param value State flags.
+ * @brief Store the argument for the next menu.
+ * @param value Menu argument.
  */
-void FieldMenuWindow::func_slot34(u16 value)
+void FieldMenuWindow::set_menu_argument(u16 value)
 {
     menu_argument = value;
 }
 
 /**
- * @brief Read the halfword state flags.
- * @return State flags.
+ * @brief Return the argument for the next menu.
+ * @return Menu argument, or a FieldMenuArgument value.
  */
-u16 FieldMenuWindow::func_slot38()
+u16 FieldMenuWindow::get_menu_argument()
 {
     return menu_argument;
 }
 
 /**
- * @brief Store the alternate window pointer.
- * @param associated Pointer to store.
+ * @brief Store the next window.
+ * @param window Next window.
  */
-void FieldMenuWindow::func_slot48(void* associated)
+void FieldMenuWindow::set_next_window(void* window)
 {
-    next_window = associated;
+    next_window = window;
 }
 
 /**
- * @brief Return the alternate window pointer.
- * @return Stored pointer.
+ * @brief Return the next window.
+ * @return Next window, or null.
  */
-void* FieldMenuWindow::func_slot4c()
+void* FieldMenuWindow::get_next_window()
 {
     return next_window;
 }
 
 /**
- * @brief Store the resource source word.
- * @param value Word to store.
+ * @brief Store the resource slot the window's widgets are created from.
+ * @param value Resource slot.
  */
-void FieldMenuWindow::func_slot50(u32 value)
+void FieldMenuWindow::set_resource_slot(u32 value)
 {
     resource_slot = value;
 }
 
 /**
- * @brief Return the resource source word.
- * @return Stored word.
+ * @brief Return the resource slot the window's widgets are created from.
+ * @return Resource slot.
  */
-u32 FieldMenuWindow::func_slot54()
+u32 FieldMenuWindow::get_resource_slot()
 {
     return resource_slot;
 }
 
 /**
- * @brief Return the nested widget container.
- * @return Stored container.
+ * @brief Return the window's container.
+ * @return Container holding the window's widgets.
  */
-LibContainer* FieldMenuWindow::func_slot58()
+LibContainer* FieldMenuWindow::get_container()
 {
     return window_container;
 }
 
 /**
- * @brief Default window hook; does nothing.
- * @param text_key Unused.
+ * @brief Show a help line; the base window does nothing.
+ * @param text_key Message key or relative index.
  */
-void FieldMenuWindow::func_slot60(s32 text_key)
+void FieldMenuWindow::show_help(s32 text_key)
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slot64()
+/** @brief React to a child window handing the input back; the base window does nothing. */
+void FieldMenuWindow::on_focus_returned()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slot68()
+/** @brief Handle up on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_up_repeat()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slot6c()
+/** @brief Handle down on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_down_repeat()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slot78()
+/** @brief Handle the configured confirm button while it is held; the base window ignores it. */
+void FieldMenuWindow::on_confirm_held()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slot7c()
+/** @brief Handle the configured cancel button while it is held; the base window ignores it. */
+void FieldMenuWindow::on_cancel_held()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slot80()
+/** @brief Handle the button bound to triangle by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_triangle_held()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slot84()
+/** @brief Handle the button bound to square by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_square_held()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slot88()
+/** @brief Handle the button bound to L1 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_l1_held()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slot8c()
+/** @brief Handle the button bound to R1 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_r1_held()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slot90()
+/** @brief Handle the button bound to L2 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_l2_held()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slot94()
+/** @brief Handle the button bound to R2 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_r2_held()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slot98()
+/** @brief Handle Start while it is held; the base window ignores it. */
+void FieldMenuWindow::on_start_held()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slot9c()
+/** @brief Handle Select while it is held; the base window ignores it. */
+void FieldMenuWindow::on_select_held()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slota0()
+/** @brief Handle a single up press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_up()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slota4()
+/** @brief Handle a single down press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_down()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slota8()
+/** @brief Handle a single left press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_left()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slotac()
+/** @brief Handle a single right press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_right()
 {
 }
 
 /**
- * @brief Default window hook.
- * @return Zero.
+ * @brief Handle a press of the button bound to triangle by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldMenuWindow::func_slotb8()
+u8 FieldMenuWindow::on_triangle()
 {
     return 0;
 }
 
 /**
- * @brief Default window hook.
- * @return Zero.
+ * @brief Handle a press of the button bound to square by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldMenuWindow::func_slotbc()
+u8 FieldMenuWindow::on_square()
 {
     return 0;
 }
 
 /**
- * @brief Default window hook.
- * @return Zero.
+ * @brief Handle a press of the button bound to L1 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldMenuWindow::func_slotc0()
+s32 FieldMenuWindow::on_l1()
 {
     return 0;
 }
 
 /**
- * @brief Default window hook.
- * @return Zero.
+ * @brief Handle a press of the button bound to R1 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldMenuWindow::func_slotc4()
+s32 FieldMenuWindow::on_r1()
 {
     return 0;
 }
 
 /**
- * @brief Default window hook.
- * @return Zero.
+ * @brief Handle a press of the button bound to L2 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldMenuWindow::func_slotc8()
+s32 FieldMenuWindow::on_l2()
 {
     return 0;
 }
 
 /**
- * @brief Default window hook.
- * @return Zero.
+ * @brief Handle a press of the button bound to R2 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldMenuWindow::func_slotcc()
+s32 FieldMenuWindow::on_r2()
 {
     return 0;
 }
 
 /**
- * @brief Default window hook.
- * @return Zero.
+ * @brief Handle the button bound to L1 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldMenuWindow::func_slotd0()
+s32 FieldMenuWindow::on_l1_repeat()
 {
     return 0;
 }
 
 /**
- * @brief Default window hook.
- * @return Zero.
+ * @brief Handle the button bound to R1 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldMenuWindow::func_slotd4()
+s32 FieldMenuWindow::on_r1_repeat()
 {
     return 0;
 }
 
 /**
- * @brief Default window hook.
- * @return Zero.
+ * @brief Handle the button bound to L2 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldMenuWindow::func_slotd8()
+s32 FieldMenuWindow::on_l2_repeat()
 {
     return 0;
 }
 
 /**
- * @brief Default window hook.
- * @return Zero.
+ * @brief Handle the button bound to R2 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldMenuWindow::func_slotdc()
+s32 FieldMenuWindow::on_r2_repeat()
 {
     return 0;
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slote0()
+/** @brief Handle a press of Start; the base window ignores it. */
+void FieldMenuWindow::on_start()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slote4()
+/** @brief Handle a press of Select; the base window ignores it. */
+void FieldMenuWindow::on_select()
 {
 }
 
 /**
- * @brief Read the second window control byte.
- * @return Control value.
+ * @brief Report whether single direction presses go to the on_up to on_right handlers.
+ * @return Nonzero when they do.
  */
-u8 FieldMenuWindow::func_slote8()
+u8 FieldMenuWindow::uses_direction_presses()
 {
     return direction_presses;
 }
 
 /**
- * @brief Store the second window control byte.
- * @param value Control value.
+ * @brief Choose whether single direction presses go to the on_up to on_right handlers.
+ * @param value Nonzero to send them there.
  */
-void FieldMenuWindow::func_slotec(u8 value)
+void FieldMenuWindow::set_direction_presses(u8 value)
 {
     direction_presses = value;
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slotf0()
+/** @brief Unused hook; no window overrides or calls it. */
+void FieldMenuWindow::reserved_slot()
 {
 }
 
 /**
- * @brief Return the focused window.
- * @return Window that receives input.
+ * @brief Return the window with the input focus.
+ * @return Focus window.
  */
 void* FieldMenuController::get_focus_window()
 {
@@ -1231,9 +1235,9 @@ void* FieldMenuController::get_focus_window()
 }
 
 /** @brief Send grid direction two and recolor Yes and No for the new cursor. */
-void ItemDropConfirmWindow::func_slot74()
+void ItemDropConfirmWindow::on_right_repeat()
 {
-    if (!func_slot28())
+    if (!is_input_locked())
     {
         if (grid->process_direction(2) != 1)
         {
@@ -1252,9 +1256,9 @@ void ItemDropConfirmWindow::func_slot74()
 }
 
 /** @brief Send grid direction three and recolor Yes and No for the new cursor. */
-void ItemDropConfirmWindow::func_slot70()
+void ItemDropConfirmWindow::on_left_repeat()
 {
-    if (!func_slot28())
+    if (!is_input_locked())
     {
         if (grid->process_direction(3) != 1)
         {
@@ -1273,8 +1277,8 @@ void ItemDropConfirmWindow::func_slot70()
 }
 
 /**
- * @brief Give a window the focus.
- * @param value Window that receives input.
+ * @brief Give a window the input focus.
+ * @param value Window that receives the button hooks.
  */
 void FieldMenuController::set_focus_window(void* value)
 {
@@ -1287,14 +1291,14 @@ void FieldMenuController::set_focus_window(void* value)
  * @param second Mark the packet changed.
  * @param third Allow drawing.
  */
-void ItemHpMpGauge::func_0044B100(bool first, bool second, bool third)
+void ItemHpMpGauge::update_and_draw(bool first, bool second, bool third)
 {
     if (queued_for_release != 0)
     {
         return;
     }
 
-    unk63 = 0;
+    packet_built = 0;
 
     if (!first)
     {
@@ -1317,7 +1321,7 @@ void ItemHpMpGauge::func_0044B100(bool first, bool second, bool third)
         draw_packet(0, ItemHpMpGaugeDrawer::draw_depth, 128.0f);
     }
 
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /**
@@ -1398,8 +1402,8 @@ void ItemHpMpGaugeDrawer::build_packet()
             s32 left = (s32)(origin.x + parent_container->translation.x);
             s32 top = (s32)(parent_container->translation.y + y);
             s32 depth = draw_depth + 4;
-            s32 width = (s32)unk0c;
-            s32 height = (s32)unk10;
+            s32 width = (s32)bar_width;
+            s32 height = (s32)bar_height;
             FieldRuntime* runtime = g_field_runtime;
             float scale_x = runtime->screen_scale_x;
             float scale_y = runtime->screen_scale_y;
@@ -1563,12 +1567,12 @@ u32 ItemController::get_resource_slot()
  * @param associated Resource source word.
  * @return One.
  */
-s32 ItemControlHelpWindow::func_slotf4(u32 associated)
+s32 ItemControlHelpWindow::create_widgets(u32 associated)
 {
     LibPanel* panel;
     this->width = 192.0f;
     this->height = 104.0f;
-    FieldMenuWindow::func_slot14(associated, 0, 9, 0x578, 16.0f, 360.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 0x578, 16.0f, 360.0f, 0.0f);
     panel = allocate_panel();
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, this->width, this->height, 88.0f);
     lib_container_attach_widget(this->window_container, panel);
@@ -1595,9 +1599,9 @@ s32 ItemControlHelpWindow::func_slotf4(u32 associated)
 }
 
 /** @brief Pulse the comparison colors and compare each member's ATK, DEF and INT with the item equipped. */
-void ItemEquipWindow::func_slot5c()
+void ItemEquipWindow::update()
 {
-    ItemController* owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
 
     pulse_level += pulse_step;
 
@@ -1735,9 +1739,9 @@ void ItemEquipWindow::func_slot5c()
  * @brief Switch between the two accessory slots for an accessory.
  * @return One when the selected item is an accessory, otherwise zero.
  */
-s32 ItemEquipWindow::func_slotc0()
+s32 ItemEquipWindow::on_l1()
 {
-    ItemController* controller = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* controller = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
     ItemCreationAllocationRecord* allocation = controller->selected_allocation;
 
     if (allocation != 0)
@@ -1769,13 +1773,13 @@ s32 ItemEquipWindow::func_slotc0()
  * @brief Same as func_slotc0.
  * @return Its result.
  */
-s32 ItemEquipWindow::func_slotc4()
+s32 ItemEquipWindow::on_r1()
 {
-    return func_slotc0();
+    return on_l1();
 }
 
 /** @brief Move the selector back one member, wrapping to the eighth. */
-void ItemEquipWindow::func_slot70()
+void ItemEquipWindow::on_left_repeat()
 {
     ItemCoordinateSelector* selector = this->selector;
     s32 index;
@@ -1796,7 +1800,7 @@ void ItemEquipWindow::func_slot70()
 }
 
 /** @brief Move the selector forward one member, wrapping after the eighth. */
-void ItemEquipWindow::func_slot74()
+void ItemEquipWindow::on_right_repeat()
 {
     ItemCoordinateSelector* selector = this->selector;
     s32 index;
@@ -1817,7 +1821,7 @@ void ItemEquipWindow::func_slot74()
 }
 
 /** @brief Move the selector from the front row to the back row. */
-void ItemEquipWindow::func_slot6c()
+void ItemEquipWindow::on_down_repeat()
 {
     ItemCoordinateSelector* selector = this->selector;
     s32 index;
@@ -1846,7 +1850,7 @@ void ItemEquipWindow::func_slot6c()
 }
 
 /** @brief Move the selector from the back row to the front row. */
-void ItemEquipWindow::func_slot68()
+void ItemEquipWindow::on_up_repeat()
 {
     ItemCoordinateSelector* selector = this->selector;
     s32 index;
@@ -1884,26 +1888,26 @@ void ItemEquipWindow::func_slot68()
  * @brief Close the window and return to the instance list, or to the type list when none remain.
  * @return Two.
  */
-u8 ItemEquipWindow::func_slotb4()
+u8 ItemEquipWindow::on_cancel()
 {
     ItemCreationAllocationRecord* records[100];
-    ItemController* controller = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* controller = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
 
     if (lib_collect_unequipped_allocations(g_game_state, records, controller->selected_item_type) == 0)
     {
         controller->remove_child(this);
-        controller->remove_child(this->func_slot44());
-        FieldMenuWindow* associated = (FieldMenuWindow*)this->func_slot44();
-        ItemTypeListWindow* list = static_cast<ItemTypeListWindow*>(associated->func_slot44());
+        controller->remove_child(this->get_parent_window());
+        FieldMenuWindow* associated = (FieldMenuWindow*)this->get_parent_window();
+        ItemTypeListWindow* list = static_cast<ItemTypeListWindow*>(associated->get_parent_window());
         list->rebuild_list(0, -1);
-        list->func_slot10c(1, 1);
-        D_001B643C->callbacks->state->set_focus_window(list);
+        list->set_list_visible(1, 1);
+        g_menu_runtime->callbacks->state->set_focus_window(list);
     }
     else
     {
         controller->remove_child(this);
-        ItemInstanceListWindow* associated = static_cast<ItemInstanceListWindow*>(this->func_slot44());
-        associated->detail_container->unkab = 1;
+        ItemInstanceListWindow* associated = static_cast<ItemInstanceListWindow*>(this->get_parent_window());
+        associated->detail_container->visible = 1;
         controller->set_focus_window(associated);
     }
 
@@ -1914,9 +1918,9 @@ u8 ItemEquipWindow::func_slotb4()
  * @brief Equip the selected item on the selected member and recalculate their statistics.
  * @return Three when nobody is selected or the item can't be equipped, otherwise zero.
  */
-u8 ItemEquipWindow::func_slotb0()
+u8 ItemEquipWindow::on_confirm()
 {
-    ItemController* owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
     s8 slot;
     ItemCharacterStats* character;
     ItemCharacterEquipment* equipment;
@@ -1976,7 +1980,7 @@ u8 ItemEquipWindow::func_slotb0()
         return 3;
     }
 
-    static_cast<ItemInstanceListWindow*>(func_slot44())->refresh_instances(0);
+    static_cast<ItemInstanceListWindow*>(get_parent_window())->refresh_instances(0);
     return 0;
 }
 
@@ -1985,7 +1989,7 @@ ItemEquipWindow::~ItemEquipWindow()
 {
     if (message_changed != 0)
     {
-        ItemController* controller = static_cast<ItemController*>(D_001B643C->callbacks->state);
+        ItemController* controller = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
         set_item_window_message(controller->help_window, controller->selected_category + ITEM_MSG_CATEGORY_HELP_BASE);
     }
 }
@@ -1995,14 +1999,14 @@ ItemEquipWindow::~ItemEquipWindow()
  * @param associated Resource source word.
  * @return Zero when the selector couldn't be allocated, otherwise one.
  */
-s32 ItemEquipWindow::func_slotf4(u32 associated)
+s32 ItemEquipWindow::create_widgets(u32 associated)
 {
     s32 source = associated;
-    ItemController* owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
     this->party = owner->selected_records();
     this->x = 12.0f;
     this->y = 216.0f;
-    FieldMenuWindow::func_slot10(source, this->x, this->y, 15);
+    FieldMenuWindow::create_container(source, this->x, this->y, 15);
     this->selector = new (0) ItemCoordinateSelector;
 
     if (this->selector == 0)
@@ -2068,8 +2072,8 @@ s32 ItemEquipWindow::func_slotf4(u32 associated)
 
             this->portraits[row] = new (0) ItemCreationOptionResourceDisplay;
             u8 character = slot;
-            void* resource = field_get_aligned_allocation(D_001B643C->resources, character);
-            FieldResourceRecord* record = field_find_resource_record(D_001B643C->resources, 4);
+            void* resource = field_get_aligned_allocation(g_menu_runtime->resources, character);
+            FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 4);
             this->portraits[row]->image_buffer = resource;
             this->portraits[row]->image_slot = character;
 
@@ -2077,20 +2081,20 @@ s32 ItemEquipWindow::func_slotf4(u32 associated)
             {
                 this->portraits[row]->init_image_display(14.0f + panel_x, 48.0f + panel_y, record);
                 ItemCreationOptionResourceDisplay* portrait = this->portraits[row];
-                portrait->unk50.unk34 = 0.8f;
-                portrait->unk50.unk30 = 0.8f;
+                portrait->animation.scale_y = 0.8f;
+                portrait->animation.scale_x = 0.8f;
                 portrait->needs_redraw = 1;
             }
             else
             {
                 this->portraits[row]->init_image_display(14.0f + panel_x, 12.0f + panel_y, record);
                 ItemCreationOptionResourceDisplay* portrait = this->portraits[row];
-                portrait->unk50.unk34 = 0.65f;
-                portrait->unk50.unk30 = 0.65f;
+                portrait->animation.scale_y = 0.65f;
+                portrait->animation.scale_x = 0.65f;
                 portrait->needs_redraw = 1;
             }
 
-            this->portraits[row]->unk34 = 3;
+            this->portraits[row]->depth_offset = 3;
             this->portraits[row]->visible = 0;
             lib_container_attach_widget(this->window_container, this->portraits[row]);
             LibTextWidget* atk_label = new (0) LibTextWidget;
@@ -2169,7 +2173,7 @@ s32 ItemEquipWindow::func_slotf4(u32 associated)
 
     select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(this->selector), 0, 1);
     this->selector->visible = 0;
-    this->window_container->LibCallbackTransform::unkab = 0;
+    this->window_container->LibCallbackTransform::visible = 0;
     ItemCreationAllocationRecord* allocation = owner->selected_allocation;
 
     if (allocation != 0)
@@ -2197,12 +2201,12 @@ s32 ItemEquipWindow::func_slotf4(u32 associated)
 }
 
 /** @brief Destroy the resource display base. */
-ItemCreationClass175110::~ItemCreationClass175110()
+LibImageWidget::~LibImageWidget()
 {
 }
 
 /** @brief Destroy the movement storage and intrusive widget base. */
-inline ItemCreationClass175030::~ItemCreationClass175030()
+inline LibMovingWidget::~LibMovingWidget()
 {
 }
 
@@ -2216,11 +2220,11 @@ FieldRecordSelection* ItemController::selected_records()
 }
 
 /** @brief Update the gauges and refresh each member's HP, MP, status badges and name color. */
-void ItemUseWindow::func_slot5c()
+void ItemUseWindow::update()
 {
     for (ItemListNode* node = gauges.head->next; node != 0; node = node->next)
     {
-        static_cast<ItemHpMpGauge*>(node->value)->func_0044B100(1, 1, 1);
+        static_cast<ItemHpMpGauge*>(node->value)->update_and_draw(1, 1, 1);
     }
 
     for (s32 row = 0; row < 8; ++row)
@@ -2233,22 +2237,22 @@ void ItemUseWindow::func_slot5c()
             lib_character_recalculate_stats(reinterpret_cast<LibCharacterRecord*>(character),
                                             reinterpret_cast<LibCharacterEquipment*>(&static_cast<ItemCharacterEquipment*>(party->equipment)[index]), 0, -1);
             u32 hp = character_hp(character);
-            LibObject174F20* hp_display = hp_values[row];
+            LibNumberWidget* hp_display = hp_values[row];
             hp_display->numeric_value = hp;
             hp_display->needs_redraw = 1;
             u32 mp = character_mp(character);
-            LibObject174F20* mp_display = mp_values[row];
+            LibNumberWidget* mp_display = mp_values[row];
             mp_display->numeric_value = mp;
             mp_display->needs_redraw = 1;
 
             if (row < 3)
             {
                 u32 max_hp = character_max_hp(character);
-                LibObject174F20* max_hp_display = max_hp_values[row];
+                LibNumberWidget* max_hp_display = max_hp_values[row];
                 max_hp_display->numeric_value = max_hp;
                 max_hp_display->needs_redraw = 1;
                 u32 max_mp = character_max_mp(character);
-                LibObject174F20* max_mp_display = max_mp_values[row];
+                LibNumberWidget* max_mp_display = max_mp_values[row];
                 max_mp_display->numeric_value = max_mp;
                 max_mp_display->needs_redraw = 1;
             }
@@ -2286,7 +2290,7 @@ void ItemUseWindow::func_slot5c()
 }
 
 /** @brief Move the selector back one member, wrapping to the eighth. */
-void ItemUseWindow::func_slot70()
+void ItemUseWindow::on_left_repeat()
 {
     ItemCoordinateSelector* selector = this->selector;
     s32 index;
@@ -2307,7 +2311,7 @@ void ItemUseWindow::func_slot70()
 }
 
 /** @brief Move the selector forward one member, wrapping after the eighth. */
-void ItemUseWindow::func_slot74()
+void ItemUseWindow::on_right_repeat()
 {
     ItemCoordinateSelector* selector = this->selector;
     s32 index;
@@ -2328,7 +2332,7 @@ void ItemUseWindow::func_slot74()
 }
 
 /** @brief Move the selector from the front row to the back row. */
-void ItemUseWindow::func_slot6c()
+void ItemUseWindow::on_down_repeat()
 {
     ItemCoordinateSelector* selector = this->selector;
     s32 index;
@@ -2357,7 +2361,7 @@ void ItemUseWindow::func_slot6c()
 }
 
 /** @brief Move the selector from the back row to the front row. */
-void ItemUseWindow::func_slot68()
+void ItemUseWindow::on_up_repeat()
 {
     ItemCoordinateSelector* selector = this->selector;
     s32 index;
@@ -2395,26 +2399,26 @@ void ItemUseWindow::func_slot68()
  * @brief Close the window and return to the instance list, or to the type list when none remain.
  * @return Two.
  */
-u8 ItemUseWindow::func_slotb4()
+u8 ItemUseWindow::on_cancel()
 {
     ItemCreationAllocationRecord* records[100];
-    ItemController* controller = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* controller = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
 
     if (lib_collect_unequipped_allocations(g_game_state, records, controller->selected_item_type) == 0)
     {
         controller->remove_child(this);
-        controller->remove_child(func_slot44());
-        FieldMenuWindow* associated = static_cast<FieldMenuWindow*>(func_slot44());
-        ItemTypeListWindow* list = static_cast<ItemTypeListWindow*>(associated->func_slot44());
+        controller->remove_child(get_parent_window());
+        FieldMenuWindow* associated = static_cast<FieldMenuWindow*>(get_parent_window());
+        ItemTypeListWindow* list = static_cast<ItemTypeListWindow*>(associated->get_parent_window());
         list->rebuild_list(0, -1);
-        list->func_slot10c(1, 1);
-        D_001B643C->callbacks->state->set_focus_window(list);
+        list->set_list_visible(1, 1);
+        g_menu_runtime->callbacks->state->set_focus_window(list);
     }
     else
     {
         controller->remove_child(this);
-        ItemInstanceListWindow* associated = static_cast<ItemInstanceListWindow*>(func_slot44());
-        associated->detail_container->unkab = 1;
+        ItemInstanceListWindow* associated = static_cast<ItemInstanceListWindow*>(get_parent_window());
+        associated->detail_container->visible = 1;
         controller->set_focus_window(associated);
     }
 
@@ -2425,9 +2429,9 @@ u8 ItemUseWindow::func_slotb4()
  * @brief Use the selected item on the selected member.
  * @return Three when it can't be used, otherwise zero.
  */
-u8 ItemUseWindow::func_slotb0()
+u8 ItemUseWindow::on_confirm()
 {
-    ItemController* owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
     s32 selected = selector->selected;
     s8 slot = party->slots[static_cast<s16>(selected)];
 
@@ -2452,7 +2456,7 @@ u8 ItemUseWindow::func_slotb0()
         return 3;
     }
 
-    static_cast<ItemInstanceListWindow*>(func_slot44())->refresh_instances(0);
+    static_cast<ItemInstanceListWindow*>(get_parent_window())->refresh_instances(0);
     return 0;
 }
 
@@ -2461,14 +2465,14 @@ u8 ItemUseWindow::func_slotb0()
  * @param associated Resource source word.
  * @return Zero when the selector couldn't be allocated, otherwise one.
  */
-s32 ItemUseWindow::func_slotf4(u32 associated)
+s32 ItemUseWindow::create_widgets(u32 associated)
 {
     s32 source = associated;
-    ItemController* owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
     this->party = owner->selected_records();
     this->x = 12.0f;
     this->y = 216.0f;
-    FieldMenuWindow::func_slot10(source, this->x, this->y, 15);
+    FieldMenuWindow::create_container(source, this->x, this->y, 15);
     this->selector = new (0) ItemCoordinateSelector;
 
     if (this->selector == 0)
@@ -2553,7 +2557,7 @@ s32 ItemUseWindow::func_slotf4(u32 associated)
                 }
             }
 
-            this->hp_values[row] = new (0) LibObject174F20;
+            this->hp_values[row] = new (0) LibNumberWidget;
 
             if (row < 3)
             {
@@ -2583,14 +2587,14 @@ s32 ItemUseWindow::func_slotf4(u32 associated)
                 separator->init_resource_rectangle(60.0f + value_x, hp_y, 0.0f, 0.0f, source, ITEM_MSG_HP_MP_SEPARATOR, 0);
                 separator->set_scale(0.8f, 0.8f);
                 lib_container_attach_widget(this->window_container, separator);
-                this->max_hp_values[row] = new (0) LibObject174F20;
+                this->max_hp_values[row] = new (0) LibNumberWidget;
                 lib_numeric_widget_init_rectangle(this->max_hp_values[row], 0, 1, 0, 61.0f + value_x, hp_y, value_width, value_height);
                 this->max_hp_values[row]->set_scale(0.8f, 0.8f);
                 set_numeric_value(this->max_hp_values[row], character_max_hp(&reinterpret_cast<ItemCharacterStats*>(this->party->records)[index]));
                 lib_container_attach_widget(this->window_container, this->max_hp_values[row]);
             }
 
-            this->mp_values[row] = new (0) LibObject174F20;
+            this->mp_values[row] = new (0) LibNumberWidget;
 
             if (row < 3)
             {
@@ -2613,7 +2617,7 @@ s32 ItemUseWindow::func_slotf4(u32 associated)
                 separator->init_resource_rectangle(60.0f + value_x, column_width, 0.0f, 0.0f, source, ITEM_MSG_HP_MP_SEPARATOR, 0);
                 separator->set_scale(0.8f, 0.8f);
                 lib_container_attach_widget(this->window_container, separator);
-                this->max_mp_values[row] = new (0) LibObject174F20;
+                this->max_mp_values[row] = new (0) LibNumberWidget;
                 lib_numeric_widget_init_rectangle(this->max_mp_values[row], 1, 0, 0, 61.0f + value_x, column_width, value_width, 0.0f);
                 this->max_mp_values[row]->set_scale(0.8f, 0.8f);
                 set_numeric_value(this->max_mp_values[row], character_max_mp(&reinterpret_cast<ItemCharacterStats*>(this->party->records)[index]));
@@ -2622,8 +2626,8 @@ s32 ItemUseWindow::func_slotf4(u32 associated)
 
             this->portraits[row] = new (0) ItemCreationOptionResourceDisplay;
             u8 character = slot;
-            void* resource = field_get_aligned_allocation(D_001B643C->resources, character);
-            FieldResourceRecord* record = field_find_resource_record(D_001B643C->resources, 4);
+            void* resource = field_get_aligned_allocation(g_menu_runtime->resources, character);
+            FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 4);
             this->portraits[row]->image_buffer = resource;
             this->portraits[row]->image_slot = character;
 
@@ -2632,8 +2636,8 @@ s32 ItemUseWindow::func_slotf4(u32 associated)
                 portrait_x = 14.0f + panel_x;
                 this->portraits[row]->init_image_display(portrait_x, 48.0f + panel_y, record);
                 ItemCreationOptionResourceDisplay* portrait = this->portraits[row];
-                portrait->unk50.unk34 = 0.8f;
-                portrait->unk50.unk30 = 0.8f;
+                portrait->animation.scale_y = 0.8f;
+                portrait->animation.scale_x = 0.8f;
                 portrait->needs_redraw = 1;
             }
             else
@@ -2641,31 +2645,31 @@ s32 ItemUseWindow::func_slotf4(u32 associated)
                 portrait_x = 14.0f + panel_x;
                 this->portraits[row]->init_image_display(portrait_x, 12.0f + panel_y, record);
                 ItemCreationOptionResourceDisplay* portrait = this->portraits[row];
-                portrait->unk50.unk34 = 0.65f;
-                portrait->unk50.unk30 = 0.65f;
+                portrait->animation.scale_y = 0.65f;
+                portrait->animation.scale_x = 0.65f;
                 portrait->needs_redraw = 1;
             }
 
             lib_container_attach_widget(this->window_container, this->portraits[row]);
-            resource = field_get_aligned_allocation(D_001B643C->resources, 0);
-            record = field_find_resource_record(D_001B643C->resources, 40);
+            resource = field_get_aligned_allocation(g_menu_runtime->resources, 0);
+            record = field_find_resource_record(g_menu_runtime->resources, 40);
             this->status_badges[row][0] = new (0) ItemCreationOptionResourceDisplay;
             this->status_badges[row][0]->image_buffer = resource;
             this->status_badges[row][0]->image_slot = 0;
             ItemCreationOptionResourceDisplay* badge = this->status_badges[row][0];
-            badge->unk50.unk34 = 0.8f;
-            badge->unk50.unk30 = 0.8f;
+            badge->animation.scale_y = 0.8f;
+            badge->animation.scale_x = 0.8f;
             badge->needs_redraw = 1;
             this->status_badges[row][0]->init_image_display(badge_x, badge_y, record);
             this->status_badges[row][0]->visible = 0;
             lib_container_attach_widget(this->window_container, this->status_badges[row][0]);
-            record = field_find_resource_record(D_001B643C->resources, 39);
+            record = field_find_resource_record(g_menu_runtime->resources, 39);
             this->status_badges[row][1] = new (0) ItemCreationOptionResourceDisplay;
             this->status_badges[row][1]->image_buffer = resource;
             this->status_badges[row][1]->image_slot = 0;
             badge = this->status_badges[row][1];
-            badge->unk50.unk34 = 0.8f;
-            badge->unk50.unk30 = 0.8f;
+            badge->animation.scale_y = 0.8f;
+            badge->animation.scale_x = 0.8f;
             badge->needs_redraw = 1;
 
             if (row < 3)
@@ -2679,13 +2683,13 @@ s32 ItemUseWindow::func_slotf4(u32 associated)
 
             this->status_badges[row][1]->visible = 0;
             lib_container_attach_widget(this->window_container, this->status_badges[row][1]);
-            record = field_find_resource_record(D_001B643C->resources, 38);
+            record = field_find_resource_record(g_menu_runtime->resources, 38);
             this->status_badges[row][2] = new (0) ItemCreationOptionResourceDisplay;
             this->status_badges[row][2]->image_buffer = resource;
             this->status_badges[row][2]->image_slot = 0;
             badge = this->status_badges[row][2];
-            badge->unk50.unk34 = 0.8f;
-            badge->unk50.unk30 = 0.8f;
+            badge->animation.scale_y = 0.8f;
+            badge->animation.scale_x = 0.8f;
             badge->needs_redraw = 1;
 
             if (row < 3)
@@ -2699,8 +2703,8 @@ s32 ItemUseWindow::func_slotf4(u32 associated)
 
             this->status_badges[row][2]->visible = 0;
             lib_container_attach_widget(this->window_container, this->status_badges[row][2]);
-            resource = field_get_aligned_allocation(D_001B643C->resources, (u8)(slot + 0x30));
-            record = field_find_resource_record(D_001B643C->resources, 4);
+            resource = field_get_aligned_allocation(g_menu_runtime->resources, (u8)(slot + 0x30));
+            record = field_find_resource_record(g_menu_runtime->resources, 4);
             this->status_badges[row][3] = new (0) ItemCreationOptionResourceDisplay;
             this->status_badges[row][3]->image_buffer = resource;
             this->status_badges[row][3]->image_slot = 0;
@@ -2709,16 +2713,16 @@ s32 ItemUseWindow::func_slotf4(u32 associated)
             {
                 this->status_badges[row][3]->init_image_display(portrait_x, 48.0f + panel_y, record);
                 badge = this->status_badges[row][3];
-                badge->unk50.unk34 = 0.8f;
-                badge->unk50.unk30 = 0.8f;
+                badge->animation.scale_y = 0.8f;
+                badge->animation.scale_x = 0.8f;
                 badge->needs_redraw = 1;
             }
             else
             {
                 this->status_badges[row][3]->init_image_display(portrait_x, 12.0f + panel_y, record);
                 badge = this->status_badges[row][3];
-                badge->unk50.unk34 = 0.65f;
-                badge->unk50.unk30 = 0.65f;
+                badge->animation.scale_y = 0.65f;
+                badge->animation.scale_x = 0.65f;
                 badge->needs_redraw = 1;
             }
 
@@ -2726,7 +2730,7 @@ s32 ItemUseWindow::func_slotf4(u32 associated)
             lib_container_attach_widget(this->window_container, this->status_badges[row][3]);
             ItemHpMpGauge* gauge = new (0) ItemHpMpGauge;
             gauge->character_id = slot;
-            gauge->characters = D_001B643C->characters;
+            gauge->characters = g_menu_runtime->characters;
             LibCameraContext* context = g_display;
             gauge->FieldPacketBuilder::screen_left = 0x800 - context->display_area.width / 2;
             gauge->FieldPacketBuilder::screen_top = 0x800 - context->display_area.height / 2;
@@ -2745,15 +2749,15 @@ s32 ItemUseWindow::func_slotf4(u32 associated)
                 gauge->origin.x = 20.0f + value_x;
                 gauge->origin.y = 32.0f + hp_row_y;
                 gauge->row_spacing = 25.0f;
-                gauge->FieldPacketBuilder::unk0c = 80.0f;
-                gauge->FieldPacketBuilder::unk10 = 5.0f;
+                gauge->FieldPacketBuilder::bar_width = 80.0f;
+                gauge->FieldPacketBuilder::bar_height = 5.0f;
             }
 
             gauge->allocate_packet(0x80);
             gauge->FieldPacketBuilder::parent_container = this->window_container;
             lib_queue_display_object(g_field_runtime, gauge);
             this->gauges.append(gauge);
-            gauge->LibCallbackTransform::unkab = 0;
+            gauge->LibCallbackTransform::visible = 0;
         }
         else
         {
@@ -2787,11 +2791,11 @@ s32 ItemUseWindow::func_slotf4(u32 associated)
 
     select_coordinate_node(reinterpret_cast<FieldCoordinateSelection*>(this->selector), 0, 1);
     this->selector->visible = 0;
-    this->window_container->LibCallbackTransform::unkab = 0;
+    this->window_container->LibCallbackTransform::visible = 0;
 
     for (ItemListNode* node = this->gauges.head->next; node != 0; node = node->next)
     {
-        static_cast<LibCallbackTransform*>(node->value)->unkab = 0;
+        static_cast<LibCallbackTransform*>(node->value)->visible = 0;
     }
 
     if (owner->selected_allocation != 0)
@@ -2804,14 +2808,14 @@ s32 ItemUseWindow::func_slotf4(u32 associated)
 }
 
 /** @brief Release the gauges and the window's widgets. */
-void ItemUseWindow::func_slot0c()
+void ItemUseWindow::destroy_window()
 {
     for (ItemListNode* node = this->gauges.head->next; node != 0; node = node->next)
     {
         static_cast<LibListObject*>(node->value)->destroy();
     }
 
-    FieldMenuWindow::func_slot0c();
+    FieldMenuWindow::destroy_window();
 }
 
 /** @brief Detach and queue the gauge for release. */
@@ -2827,7 +2831,7 @@ ItemUseWindow::~ItemUseWindow()
 {
     if (message_changed != 0)
     {
-        ItemController* controller = static_cast<ItemController*>(D_001B643C->callbacks->state);
+        ItemController* controller = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
         set_item_window_message(controller->help_window, controller->selected_category + ITEM_MSG_CATEGORY_HELP_BASE);
     }
 }
@@ -2836,7 +2840,7 @@ ItemUseWindow::~ItemUseWindow()
  * @brief Open the equip or use window for the highlighted item.
  * @return Zero while the details are shown, three when the item can't be used, otherwise one.
  */
-u8 ItemInstanceListWindow::func_slotb0()
+u8 ItemInstanceListWindow::on_confirm()
 {
     if (details_shown != 0)
     {
@@ -2844,7 +2848,7 @@ u8 ItemInstanceListWindow::func_slotb0()
     }
 
     ItemCreationAllocationRecord* records[99];
-    ItemController* owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
     s32 count = lib_collect_unequipped_allocations(g_game_state, records, (u16)owner->selected_item_type);
     s32 selected = selected_index;
 
@@ -2859,13 +2863,13 @@ u8 ItemInstanceListWindow::func_slotb0()
         case ITEM_CATEGORY_ACCESSORIES:
         {
             ItemEquipWindow* window = new (0) ItemEquipWindow;
-            window->func_slotf4(owner->get_resource_slot());
-            window->func_slot40(this);
+            window->create_widgets(owner->get_resource_slot());
+            window->set_parent_window(this);
             window->selector->visible = 1;
-            window->window_container->unkab = 1;
+            window->window_container->visible = 1;
             owner->add_child(window);
             owner->set_focus_window(window);
-            detail_container->unkab = 0;
+            detail_container->visible = 0;
             break;
         }
         case ITEM_CATEGORY_USABLE:
@@ -2881,19 +2885,19 @@ u8 ItemInstanceListWindow::func_slotb0()
             }
 
             ItemUseWindow* window = new (0) ItemUseWindow;
-            window->func_slotf4(owner->get_resource_slot());
-            window->func_slot40(this);
+            window->create_widgets(owner->get_resource_slot());
+            window->set_parent_window(this);
             window->selector->visible = 1;
-            window->window_container->unkab = 1;
+            window->window_container->visible = 1;
 
             for (ItemListNode* node = window->gauges.head->next; node != 0; node = node->next)
             {
-                static_cast<LibCallbackTransform*>(node->value)->unkab = 1;
+                static_cast<LibCallbackTransform*>(node->value)->visible = 1;
             }
 
             owner->add_child(window);
             owner->set_focus_window(window);
-            detail_container->unkab = 0;
+            detail_container->visible = 0;
             break;
         }
         }
@@ -2903,31 +2907,31 @@ u8 ItemInstanceListWindow::func_slotb0()
 }
 
 /** @brief Process list input, show the highlighted item's factors, and close the details once their model is released. */
-void ItemInstanceListWindow::func_slot5c()
+void ItemInstanceListWindow::update()
 {
-    if (D_001B643C->callbacks->state->get_focus_window() == this && details_shown == 0)
+    if (g_menu_runtime->callbacks->state->get_focus_window() == this && details_shown == 0)
     {
-        FieldMenuListWindow::func_slot5c();
+        FieldMenuListWindow::update();
     }
     else if (details_shown == 0)
     {
         poll_list_choice(&static_cast<FieldMenuListState&>(*this));
     }
 
-    if (D_001B643C->callbacks->state->get_focus_window() == this)
+    if (g_menu_runtime->callbacks->state->get_focus_window() == this)
     {
-        ItemCreationClass175030* display = static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor);
+        LibMovingWidget* display = static_cast<LibMovingWidget*>(FieldMenuListState::list_cursor);
         display->alpha = 128.0f;
         display->needs_redraw = 1;
     }
     else
     {
-        ItemCreationClass175030* display = static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor);
+        LibMovingWidget* display = static_cast<LibMovingWidget*>(FieldMenuListState::list_cursor);
         display->alpha = 64.0f;
         display->needs_redraw = 1;
     }
 
-    ItemController* owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
     ItemCreationAllocationRecord* records[99];
 
     u32 item_type = owner->selected_item_type;
@@ -2943,12 +2947,12 @@ void ItemInstanceListWindow::func_slot5c()
 
             for (s32 index = 0; index < 8; index++)
             {
-                u16 factor = func_0040D930(records[selected], index);
+                u16 factor = lib_allocation_factor(records[selected], index);
 
                 // Factor 700 marks an empty slot, like zero.
                 if (factor != 0 && factor != 700)
                 {
-                    LibObject172440* factor_widget = factors[shown];
+                    LibDetailCodeWidget* factor_widget = factors[shown];
                     factor_widget->unkfc = factor;
                     factor_widget->needs_redraw = 1;
                     factors[shown]->visible = 1;
@@ -2961,13 +2965,13 @@ void ItemInstanceListWindow::func_slot5c()
                 factors[shown]->visible = 0;
             }
 
-            LibObject172410* row = item_rows[cursor_cell];
+            LibItemCodeWidget* row = item_rows[cursor_cell];
             set_selection_marker(row, row->tint);
             u8 modification;
             ItemCreationAllocationRecord* record = records[selected];
             modification = record->modification_number;
             u16 identifier = record->definition_index();
-            LibObject172410* name = selected_item;
+            LibItemCodeWidget* name = selected_item;
             name->unkfc = identifier + 1;
             name->unkfe = modification;
             name->needs_redraw = 1;
@@ -3009,20 +3013,20 @@ void ItemInstanceListWindow::func_slot5c()
 
         FieldMenuListState::list_cursor->visible = 0;
         FieldMenuListState::scroll_indicator->visible = 0;
-        ItemCreationClass172870* marker = divider;
-        marker->unk18.unk04 = 66.0f;
+        LibMarker* marker = divider;
+        marker->rect.y = 66.0f;
         marker->needs_redraw = 1;
         set_selection_marker(0, ITEM_COLOR_NORMAL);
 
-        if (closing_details != 0 && is_model_idle(model) != 0)
+        if (closing_details != 0 && model->is_idle() != 0)
         {
             details_shown = 0;
             closing_details = 0;
             details_prompt->visible = 1;
             lib_text_set_resource(details_prompt, owner->get_resource_slot(), ITEM_MSG_DROP_DETAILS_PROMPT, 0);
             LibTextWidget* text = action_prompt;
-            text->unk18.unk00 = 448.0f;
-            text->unk18.unk04 = 330.0f;
+            text->rect.x = 448.0f;
+            text->rect.y = 330.0f;
             text->needs_redraw = 1;
             lib_text_set_resource(action_prompt, owner->get_resource_slot(), ITEM_MSG_BACK_USE_PROMPT, 0);
 
@@ -3034,11 +3038,11 @@ void ItemInstanceListWindow::func_slot5c()
 
             if (owner->selected_category == ITEM_CATEGORY_VALUABLES)
             {
-                field_queue_window_removal(reinterpret_cast<FieldWindowRemovalContext*>(D_001B643C->callbacks), this);
-                ItemTypeListWindow* list = static_cast<ItemTypeListWindow*>(func_slot44());
+                field_queue_window_removal(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->callbacks), this);
+                ItemTypeListWindow* list = static_cast<ItemTypeListWindow*>(get_parent_window());
                 list->rebuild_list(0, -1);
-                list->func_slot10c(1, 1);
-                D_001B643C->callbacks->state->set_focus_window(list);
+                list->set_list_visible(1, 1);
+                g_menu_runtime->callbacks->state->set_focus_window(list);
                 details_shown = 1;
             }
         }
@@ -3058,8 +3062,8 @@ void ItemInstanceListWindow::func_slot5c()
 
         FieldMenuListState::list_cursor->visible = 1;
         FieldMenuListState::scroll_indicator->visible = 1;
-        ItemCreationClass172870* marker = divider;
-        marker->unk18.unk04 = 160.0f;
+        LibMarker* marker = divider;
+        marker->rect.y = 160.0f;
         marker->needs_redraw = 1;
     }
 }
@@ -3257,56 +3261,56 @@ s32 item_compare_sort_order(const ItemListNode* left, const ItemListNode* right,
  * @param associated Loaded resource slot.
  * @return One.
  */
-s32 ItemInstanceListWindow::func_slot104(u32 associated)
+s32 ItemInstanceListWindow::create_list_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot14(associated, 0, 9, 2400, 20.0f, 83.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 2400, 20.0f, 83.0f, 0.0f);
     FieldMenuListNavigator::marker_tracks = 1;
     detail_container = new (0) LibContainer;
     lib_container_init(detail_container, 14, 20.0f, 83.0f, 0, 0.0f, 0);
     lib_queue_display_object(g_field_runtime, detail_container);
-    LibClass1746A0* clip = new (0) LibClass1746A0;
-    LibClass1746A0* reset = new (0) LibClass1746A0;
+    LibScissorWidget* clip = new (0) LibScissorWidget;
+    LibScissorWidget* reset = new (0) LibScissorWidget;
     panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 590.0f, 370.0f, 88.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, panel);
     lib_panel_init_transform(panel, 1500.0f);
     lib_scissor_init_rectangle(clip, 16.0f, 16.0f, 600.0f, 140.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, clip);
-    void* allocation = field_get_aligned_allocation(D_001B643C->resources, 14);
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 14);
 
     for (s32 index = 0; index < 6; index++)
     {
-        FieldResourceRecord* record = field_find_resource_record(D_001B643C->resources, 60);
+        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 60);
         factor_marks[index] = new (0) ItemCreationOptionResourceDisplay;
         factor_marks[index]->image_buffer = allocation;
         factor_marks[index]->image_slot = 14;
         float y = 16.0f + 28.0f * static_cast<float>(index);
         factor_marks[index]->init_image_display(30.0f, y, record);
         ItemCreationOptionResourceDisplay* mark = factor_marks[index];
-        mark->unk50.unk34 = 0.95f;
-        mark->unk50.unk30 = 0.95f;
+        mark->animation.scale_y = 0.95f;
+        mark->animation.scale_x = 0.95f;
         mark->needs_redraw = 1;
-        factor_marks[index]->unk3d = 0;
+        factor_marks[index]->enabled = 0;
         lib_container_attach_widget(FieldMenuWindow::window_container, factor_marks[index]);
-        item_rows[index] = new (0) LibObject172410;
+        item_rows[index] = new (0) LibItemCodeWidget;
         lib_item_code_init_rectangle(item_rows[index], 60.0f, y, 323.99997f, 21.599998f, 100, 0, 0);
         item_rows[index]->set_scale(0.9f, 0.9f);
-        LibObject172410* text = item_rows[index];
+        LibItemCodeWidget* text = item_rows[index];
         text->unkfa = 1;
         text->needs_redraw = 1;
         text = item_rows[index];
         text->unk88 = -1.0f;
         text->needs_redraw = 1;
-        item_rows[index]->unk3d = 0;
+        item_rows[index]->enabled = 0;
         lib_container_attach_widget(FieldMenuWindow::window_container, item_rows[index]);
     }
 
     lib_scissor_init_reset(reset, 1);
     lib_container_attach_widget(FieldMenuWindow::window_container, reset);
-    divider = new (0) ItemCreationClass172870;
+    divider = new (0) LibMarker;
     lib_marker_init_rectangle(divider, 24.0f, 160.0f, 550.0f, 4.0f);
-    ItemCreationClass172870* marker = divider;
-    marker->unk50 = 0xDC6464;
+    LibMarker* marker = divider;
+    marker->fill_color = 0xDC6464;
     marker->needs_redraw = 1;
     lib_container_attach_widget(FieldMenuWindow::window_container, divider);
     FieldRuntime* runtime = g_field_runtime;
@@ -3316,9 +3320,9 @@ s32 ItemInstanceListWindow::func_slot104(u32 associated)
 
     for (index = 0; index < 8; index++)
     {
-        factors[index] = new (0) LibObject172440;
+        factors[index] = new (0) LibDetailCodeWidget;
         lib_detail_code_init_rectangle(factors[index], 0, 1, 0, 24.0f, static_cast<float>(175 + 22 * index), 0.0f, 0.0f);
-        LibObject172440* text = factors[index];
+        LibDetailCodeWidget* text = factors[index];
         text->draw_scale = 0.8f;
         text->draw_scale_y = 0.8f;
         text->needs_redraw = 1;
@@ -3326,7 +3330,7 @@ s32 ItemInstanceListWindow::func_slot104(u32 associated)
         lib_container_attach_widget(detail_container, factors[index]);
     }
 
-    ItemController* owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
     category_label = new (0) LibTextWidget;
     category_label->init_resource_rectangle(16.0f, 12.0f, 0.0f, 0.0f, associated, owner->selected_category + ITEM_MSG_CATEGORY_NAME_BASE, 0);
     LibTextWidget* text = category_label;
@@ -3336,9 +3340,9 @@ s32 ItemInstanceListWindow::func_slot104(u32 associated)
     category_label->set_tint(ITEM_COLOR_HEADING);
     category_label->visible = 0;
     lib_container_attach_widget(FieldMenuWindow::window_container, category_label);
-    selected_item = new (0) LibObject172410;
+    selected_item = new (0) LibItemCodeWidget;
     lib_item_code_init_rectangle(selected_item, 24.0f, 34.0f, 561.6f, 31.199999f, 0, 0, 0);
-    LibObject172410* code = selected_item;
+    LibItemCodeWidget* code = selected_item;
     code->unkfc = owner->selected_item_type;
     code->unkfe = 0;
     code->needs_redraw = 1;
@@ -3386,20 +3390,20 @@ s32 ItemInstanceListWindow::func_slot104(u32 associated)
     lib_container_attach_widget(detail_container, action_prompt);
     FieldMenuListNavigator::cursor_origin_x = 28.0f;
     FieldMenuListNavigator::cursor_origin_y = 28.0f;
-    FieldMenuListState::list_cursor = new (0) LibClass175030;
-    lib_moving_widget_init_position(static_cast<LibClass175030*>(FieldMenuListState::list_cursor), 28.0f, 28.0f);
+    FieldMenuListState::list_cursor = new (0) LibMovingWidget;
+    lib_moving_widget_init_position(static_cast<LibMovingWidget*>(FieldMenuListState::list_cursor), 28.0f, 28.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListState::list_cursor);
     FieldMenuListState::list_cursor->visible = 0;
-    FieldMenuListState::scroll_indicator = new (0) LibClass1725D0;
-    lib_list_indicator_init(static_cast<LibClass1725D0*>(FieldMenuListState::scroll_indicator), 558.0f, 14.0f, 140.0f, 10.0f, 0.0f);
+    FieldMenuListState::scroll_indicator = new (0) LibListIndicator;
+    lib_list_indicator_init(static_cast<LibListIndicator*>(FieldMenuListState::scroll_indicator), 558.0f, 14.0f, 140.0f, 10.0f, 0.0f);
     FieldMenuListState::scroll_indicator->visible = 0;
     lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListState::scroll_indicator);
     configure_list_layout(&static_cast<FieldMenuListState&>(*this), 1, 6, 378, 28);
     FieldMenuListNavigator::enabled_directions = 3;
     input_active = 0;
     refresh_pending = 0;
-    func_slot110(1);
-    func_slot10c(1, 1);
+    set_input_active(1);
+    set_list_visible(1, 1);
     refresh_instances(1);
     return 1;
 }
@@ -3411,7 +3415,7 @@ s32 ItemInstanceListWindow::func_slot104(u32 associated)
 void ItemInstanceListWindow::refresh_instances(s32 reset)
 {
     list_entry_count = 0;
-    ItemController* owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
 
     u32 item_type = owner->selected_item_type;
 
@@ -3422,18 +3426,18 @@ void ItemInstanceListWindow::refresh_instances(s32 reset)
         if (model == 0)
         {
             model = new (0) FieldStatusModelWindow;
-            field_request_model_resource(model, key);
+            model->request_resource(key);
             model->animating = 1;
-            field_replace_model_camera(model, D_001B643C->field_camera);
-            field_attach_model_display(model);
+            model->replace_camera(g_menu_runtime->field_camera);
+            model->attach_display();
 
             if (reinterpret_cast<ItemDisplaySettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->widescreen != 0)
             {
-                start_model_orbit(reinterpret_cast<FieldFloatState5C*>(model), 0.5235988f, 600.0f, 0.34906584f, 120.0f, 35.0f);
+                model->start_orbit(0.5235988f, 600.0f, 0.34906584f, 120.0f, 35.0f);
             }
             else
             {
-                start_model_orbit(reinterpret_cast<FieldFloatState5C*>(model), 0.5235988f, 500.0f, 0.34906584f, 90.0f, 50.0f);
+                model->start_orbit(0.5235988f, 500.0f, 0.34906584f, 90.0f, 50.0f);
             }
 
             g_update_list->append_node(model, -1);
@@ -3443,14 +3447,14 @@ void ItemInstanceListWindow::refresh_instances(s32 reset)
         details_prompt->visible = 0;
         lib_text_set_resource(details_prompt, owner->get_resource_slot(), ITEM_MSG_DROP_DETAILS_PROMPT, 0);
         LibTextWidget* prompt = action_prompt;
-        prompt->unk18.unk00 = 518.0f;
+        prompt->rect.x = 518.0f;
         prompt->needs_redraw = 1;
         lib_text_set_resource(action_prompt, owner->get_resource_slot(), ITEM_MSG_DETAILS_BACK_PROMPT, 0);
         selected_item->visible = 0;
-        FieldMenuListState::list_cursor->unk3d = 0;
-        FieldMenuListState::scroll_indicator->unk3d = 0;
+        FieldMenuListState::list_cursor->enabled = 0;
+        FieldMenuListState::scroll_indicator->enabled = 0;
         LibWidget* marker = divider;
-        marker->unk18.unk04 = 66.0f;
+        marker->rect.y = 66.0f;
         marker->needs_redraw = 1;
     }
     else
@@ -3503,17 +3507,17 @@ void ItemInstanceListWindow::refresh_instances(s32 reset)
  * @brief Close the window and return to the instance list.
  * @return Zero while input is blocked, otherwise two.
  */
-u8 ItemDropConfirmWindow::func_slotb4()
+u8 ItemDropConfirmWindow::on_cancel()
 {
-    if (func_slot28())
+    if (is_input_locked())
     {
         return 0;
     }
 
-    ItemController* owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
     owner->remove_child(this);
-    ItemInstanceListWindow* window = static_cast<ItemInstanceListWindow*>(func_slot44());
-    window->detail_container->unkab = 1;
+    ItemInstanceListWindow* window = static_cast<ItemInstanceListWindow*>(get_parent_window());
+    window->detail_container->visible = 1;
     owner->set_focus_window(window);
     return 2;
 }
@@ -3522,19 +3526,19 @@ u8 ItemDropConfirmWindow::func_slotb4()
  * @brief Drop the selected item on Yes, then return to the instance list or the type list.
  * @return Zero while input is blocked, the back result when No is selected, otherwise one.
  */
-u8 ItemDropConfirmWindow::func_slotb0()
+u8 ItemDropConfirmWindow::on_confirm()
 {
-    if (func_slot28())
+    if (is_input_locked())
     {
         return 0;
     }
 
     if (grid != 0 && grid->selected != 0)
     {
-        return func_slotb4();
+        return on_cancel();
     }
 
-    ItemController* owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
     func_0040C9F0(g_game_state, lib_allocation_get_identifier(owner->selected_allocation));
     ItemCreationAllocationRecord* records[99];
     u16 identifier = owner->selected_allocation->definition_index();
@@ -3542,17 +3546,17 @@ u8 ItemDropConfirmWindow::func_slotb0()
     if (lib_collect_unequipped_allocations(g_game_state, records, identifier + 1) == 0)
     {
         owner->remove_child(this);
-        owner->remove_child(func_slot44());
-        ItemTypeListWindow* list = static_cast<ItemTypeListWindow*>(static_cast<ItemInstanceListWindow*>(func_slot44())->func_slot44());
+        owner->remove_child(get_parent_window());
+        ItemTypeListWindow* list = static_cast<ItemTypeListWindow*>(static_cast<ItemInstanceListWindow*>(get_parent_window())->get_parent_window());
         list->rebuild_list(0, -1);
-        list->func_slot10c(1, 1);
-        D_001B643C->callbacks->state->set_focus_window(list);
+        list->set_list_visible(1, 1);
+        g_menu_runtime->callbacks->state->set_focus_window(list);
     }
     else
     {
         owner->remove_child(this);
-        ItemInstanceListWindow* window = static_cast<ItemInstanceListWindow*>(func_slot44());
-        window->detail_container->unkab = 1;
+        ItemInstanceListWindow* window = static_cast<ItemInstanceListWindow*>(get_parent_window());
+        window->detail_container->visible = 1;
         window->refresh_instances(0);
         owner->set_focus_window(window);
     }
@@ -3566,11 +3570,11 @@ ItemDropConfirmWindow::~ItemDropConfirmWindow()
 }
 
 /** @brief Enable the Yes/No grid while this is the focused window. */
-void ItemDropConfirmWindow::func_slot5c()
+void ItemDropConfirmWindow::update()
 {
-    void* active = D_001B643C->callbacks->state->get_focus_window();
+    void* active = g_menu_runtime->callbacks->state->get_focus_window();
     set_grid_visible(this->grid, active == this);
-    D_001B643C->callbacks->state->get_focus_window();
+    g_menu_runtime->callbacks->state->get_focus_window();
 }
 
 /**
@@ -3578,13 +3582,13 @@ void ItemDropConfirmWindow::func_slot5c()
  * @param associated Resource source word.
  * @return One.
  */
-s32 ItemDropConfirmWindow::func_slotf4(u32 associated)
+s32 ItemDropConfirmWindow::create_widgets(u32 associated)
 {
     LibPanel* panel;
     LibTextWidget* text;
     FieldGridSelector* grid;
     LibWidgetColors4C5590 colors;
-    FieldMenuWindow::func_slot10(associated, 145.0f, 170.0f, 13);
+    FieldMenuWindow::create_container(associated, 145.0f, 170.0f, 13);
     panel = allocate_panel();
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 350.0f, 176.0f, 88.0f);
     lib_container_attach_widget(this->window_container, panel);
@@ -3611,11 +3615,11 @@ s32 ItemDropConfirmWindow::func_slotf4(u32 associated)
     lib_container_attach_widget(this->window_container, this->no_text);
     grid = new (0) FieldGridSelector;
     this->grid = grid;
-    set_grid_dimensions((FieldGridSizeView*)this->grid, 2, 1);
-    set_grid_spacing((FieldGridSizeView*)this->grid, 80.0f, 0.0f);
+    this->grid->set_grid_dimensions(2, 1);
+    this->grid->set_grid_spacing(80.0f, 0.0f);
     this->grid->layout = 0;
-    position_grid((FieldGridSelectorView*)this->grid, 1, 265.0f, 302.0f);
-    this->grid->unkad = 0;
+    this->grid->position_grid(1, 265.0f, 302.0f);
+    this->grid->draws_enabled = 0;
     grids.append(this->grid);
 
     if (this->grid->selected != 0)
@@ -3636,7 +3640,7 @@ s32 ItemDropConfirmWindow::func_slotf4(u32 associated)
  * @brief Ask whether to drop the highlighted item.
  * @return Zero while the details are shown, three for an item that can't be dropped, otherwise one.
  */
-u8 ItemInstanceListWindow::func_slotbc()
+u8 ItemInstanceListWindow::on_square()
 {
     if (details_shown != 0)
     {
@@ -3644,7 +3648,7 @@ u8 ItemInstanceListWindow::func_slotbc()
     }
 
     ItemCreationAllocationRecord* records[99];
-    ItemController* owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
     s32 count = lib_collect_unequipped_allocations(g_game_state, records, (u16)owner->selected_item_type);
     s32 selected = selected_index;
 
@@ -3656,8 +3660,8 @@ u8 ItemInstanceListWindow::func_slotbc()
         if (item_definition_unsellable(&D_001B64F0[identifier]) == 0)
         {
             ItemDropConfirmWindow* window = new (0) ItemDropConfirmWindow;
-            window->func_slotf4(owner->get_resource_slot());
-            window->func_slot40(this);
+            window->create_widgets(owner->get_resource_slot());
+            window->set_parent_window(this);
             owner->add_child(window);
             owner->set_focus_window(window);
         }
@@ -3680,14 +3684,14 @@ ItemInstanceListWindow::~ItemInstanceListWindow()
 }
 
 /** @brief Release the detail container and the window's widgets. */
-void ItemInstanceListWindow::func_slot0c()
+void ItemInstanceListWindow::destroy_window()
 {
     detail_container->destroy();
-    FieldMenuWindow::func_slot0c();
+    FieldMenuWindow::destroy_window();
 }
 
 /** @brief Turn the details model back, down to zero. */
-void ItemInstanceListWindow::func_slot6c()
+void ItemInstanceListWindow::on_down_repeat()
 {
     if (this->details_shown != 0)
     {
@@ -3709,7 +3713,7 @@ void ItemInstanceListWindow::func_slot6c()
 }
 
 /** @brief Turn the details model, up to thirty degrees. */
-void ItemInstanceListWindow::func_slot68()
+void ItemInstanceListWindow::on_up_repeat()
 {
     if (this->details_shown != 0)
     {
@@ -3735,7 +3739,7 @@ void ItemInstanceListWindow::func_slot68()
  * @param rows Visibility of each item row and its factor marks.
  * @param cursor Nonzero shows the cursor and indicator at full brightness; zero hides them and dims the cursor.
  */
-void ItemInstanceListWindow::func_slot10c(u32 value, u32 alternate)
+void ItemInstanceListWindow::set_list_visible(u32 value, u32 alternate)
 {
     item_rows[0]->visible = value;
     factor_marks[0]->visible = value;
@@ -3761,13 +3765,13 @@ void ItemInstanceListWindow::func_slot10c(u32 value, u32 alternate)
 
         if (alternate != 0)
         {
-            LibClass175030* control = static_cast<LibClass175030*>(FieldMenuListNavigator::list_cursor);
+            LibMovingWidget* control = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
             control->LibMovementState::alpha = 128.0f;
             control->needs_redraw = 1;
         }
         else
         {
-            LibClass175030* control = static_cast<LibClass175030*>(FieldMenuListNavigator::list_cursor);
+            LibMovingWidget* control = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
             control->LibMovementState::alpha = 64.0f;
             control->needs_redraw = 1;
         }
@@ -3785,7 +3789,7 @@ void ItemInstanceListWindow::func_slot10c(u32 value, u32 alternate)
  */
 void ItemInstanceListWindow::set_scroll_position(float offset)
 {
-    ItemController* controller = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* controller = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
 
     if (controller->selected_category != ITEM_CATEGORY_VALUABLES)
     {
@@ -3796,10 +3800,10 @@ void ItemInstanceListWindow::set_scroll_position(float offset)
         do
         {
             LibWidget* screen = item_rows[row];
-            screen->unk18.unk04 = y;
+            screen->rect.y = y;
             screen->needs_redraw = 1;
             screen = factor_marks[row];
-            screen->unk18.unk04 = y;
+            screen->rect.y = y;
             screen->needs_redraw = 1;
             y += 28.0f;
             row++;
@@ -3814,7 +3818,7 @@ void ItemInstanceListWindow::set_scroll_position(float offset)
 void ItemInstanceListWindow::refresh_rows(s32 start)
 {
     ItemCreationAllocationRecord* records[99];
-    ItemController* owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
 
     if (owner->selected_category != ITEM_CATEGORY_VALUABLES)
     {
@@ -3827,7 +3831,7 @@ void ItemInstanceListWindow::refresh_rows(s32 start)
         {
             if (records[start + index] != 0)
             {
-                LibObject172410* row = item_rows[index];
+                LibItemCodeWidget* row = item_rows[index];
                 u8 modification = records[start + index]->modification_number;
                 s32 factor_count = 0;
                 s32 slot;
@@ -3839,7 +3843,7 @@ void ItemInstanceListWindow::refresh_rows(s32 start)
 
                 for (slot = 0; slot < 8; slot++)
                 {
-                    u16 factor = func_0040D930(records[start + index], slot);
+                    u16 factor = lib_allocation_factor(records[start + index], slot);
 
                     // Factor 700 marks an empty slot, like zero.
                     if (factor != 0 && factor != 700)
@@ -3848,16 +3852,16 @@ void ItemInstanceListWindow::refresh_rows(s32 start)
                     }
                 }
 
-                allocation = field_get_aligned_allocation(D_001B643C->resources, 14);
-                record = field_find_resource_record(D_001B643C->resources, factor_count + 60);
+                allocation = field_get_aligned_allocation(g_menu_runtime->resources, 14);
+                record = field_find_resource_record(g_menu_runtime->resources, factor_count + 60);
                 replace_image(factor_marks[index], allocation, record, 14);
-                item_rows[index]->unk3d = 1;
-                factor_marks[index]->unk3d = 1;
+                item_rows[index]->enabled = 1;
+                factor_marks[index]->enabled = 1;
             }
             else
             {
-                item_rows[index]->unk3d = 0;
-                factor_marks[index]->unk3d = 0;
+                item_rows[index]->enabled = 0;
+                factor_marks[index]->enabled = 0;
             }
         }
     }
@@ -3867,9 +3871,9 @@ void ItemInstanceListWindow::refresh_rows(s32 start)
  * @brief Show or hide the details for the highlighted item.
  * @return Zero.
  */
-u8 ItemInstanceListWindow::func_slotb8()
+u8 ItemInstanceListWindow::on_triangle()
 {
-    ItemController* owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
 
     if (owner->selected_category == ITEM_CATEGORY_VALUABLES)
     {
@@ -3878,7 +3882,7 @@ u8 ItemInstanceListWindow::func_slotb8()
 
     if (details_shown != 0)
     {
-        field_cancel_model_request(model);
+        model->cancel_request();
         closing_details = 1;
         resident_sound_play(g_sound, 2, 0, 0, 0x7F, 0x40, 0);
     }
@@ -3896,18 +3900,18 @@ u8 ItemInstanceListWindow::func_slotb8()
             if (model == 0)
             {
                 model = new (0) FieldStatusModelWindow;
-                field_request_model_resource(model, key);
+                model->request_resource(key);
                 model->animating = 1;
-                field_replace_model_camera(model, D_001B643C->field_camera);
-                field_attach_model_display(model);
+                model->replace_camera(g_menu_runtime->field_camera);
+                model->attach_display();
 
                 if (reinterpret_cast<ItemDisplaySettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->widescreen != 0)
                 {
-                    start_model_orbit(reinterpret_cast<FieldFloatState5C*>(model), 0.5235988f, 600.0f, 0.34906584f, 120.0f, 35.0f);
+                    model->start_orbit(0.5235988f, 600.0f, 0.34906584f, 120.0f, 35.0f);
                 }
                 else
                 {
-                    start_model_orbit(reinterpret_cast<FieldFloatState5C*>(model), 0.5235988f, 500.0f, 0.34906584f, 90.0f, 50.0f);
+                    model->start_orbit(0.5235988f, 500.0f, 0.34906584f, 90.0f, 50.0f);
                 }
 
                 g_update_list->append_node(model, -1);
@@ -3917,8 +3921,8 @@ u8 ItemInstanceListWindow::func_slotb8()
             details_prompt->visible = 0;
             lib_text_set_resource(details_prompt, owner->get_resource_slot(), ITEM_MSG_DROP_DETAILS_PROMPT, 0);
             LibTextWidget* text = action_prompt;
-            text->unk18.unk00 = 425.0f;
-            text->unk18.unk04 = 337.0f;
+            text->rect.x = 425.0f;
+            text->rect.y = 337.0f;
             text->needs_redraw = 1;
             lib_text_set_resource(action_prompt, owner->get_resource_slot(), ITEM_MSG_SWITCH_BACK_PROMPT, 0);
             resident_sound_play(g_sound, 1, 0, 0, 0x7F, 0x40, 0);
@@ -3932,25 +3936,25 @@ u8 ItemInstanceListWindow::func_slotb8()
  * @brief Close the details, or return to the type list.
  * @return Two.
  */
-u8 ItemInstanceListWindow::func_slotb4()
+u8 ItemInstanceListWindow::on_cancel()
 {
     if (details_shown != 0)
     {
         if (model != 0)
         {
-            field_cancel_model_request(model);
+            model->cancel_request();
             closing_details = 1;
         }
 
         return 2;
     }
 
-    ItemController* owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+    ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
     owner->remove_child(this);
-    ItemTypeListWindow* list = static_cast<ItemTypeListWindow*>(func_slot44());
+    ItemTypeListWindow* list = static_cast<ItemTypeListWindow*>(get_parent_window());
     list->rebuild_list(0, -1);
-    list->func_slot10c(1, 1);
-    D_001B643C->callbacks->state->set_focus_window(list);
+    list->set_list_visible(1, 1);
+    g_menu_runtime->callbacks->state->set_focus_window(list);
     return 2;
 }
 
@@ -3958,7 +3962,7 @@ u8 ItemInstanceListWindow::func_slotb4()
  * @brief Open the instance list for the highlighted item type.
  * @return Three for an empty list, zero without a controller or for Valuables, otherwise one.
  */
-u8 ItemTypeListWindow::func_slotb0()
+u8 ItemTypeListWindow::on_confirm()
 {
     if (list_entry_count == 0)
     {
@@ -3971,14 +3975,14 @@ u8 ItemTypeListWindow::func_slotb0()
     }
 
     ItemInstanceListWindow* window = new (0) ItemInstanceListWindow;
-    window->func_slot104(controller->get_resource_slot());
-    window->func_slot40(this);
+    window->create_list_widgets(controller->get_resource_slot());
+    window->set_parent_window(this);
     controller->add_child(window);
     controller->set_focus_window(window);
 
     if (FieldMenuListNavigator::list_cursor != 0)
     {
-        LibClass175030* selector = static_cast<LibClass175030*>(FieldMenuListNavigator::list_cursor);
+        LibMovingWidget* selector = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
         selector->LibMovementState::alpha = 64.0f;
         selector->needs_redraw = 1;
     }
@@ -3997,13 +4001,13 @@ u8 ItemTypeListWindow::func_slotb0()
  * @param associated Resource source word.
  * @return One.
  */
-s32 ItemTypeListWindow::func_slot104(u32 associated)
+s32 ItemTypeListWindow::create_list_widgets(u32 associated)
 {
     FieldMenuListNavigator::pad30[0] = 1;
     FieldMenuListNavigator::marker_tracks = 1;
-    FieldMenuWindow::func_slot14(associated, 0, 9, 0x708, 216.0f, 72.0f, 0.0f);
-    LibClass1746A0* clip = new (0) LibClass1746A0;
-    LibClass1746A0* reset = new (0) LibClass1746A0;
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 0x708, 216.0f, 72.0f, 0.0f);
+    LibScissorWidget* clip = new (0) LibScissorWidget;
+    LibScissorWidget* reset = new (0) LibScissorWidget;
     lib_scissor_init_rectangle(clip, 18.0f, 14.0f, 378.0f, 366.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, clip);
 
@@ -4011,7 +4015,7 @@ s32 ItemTypeListWindow::func_slot104(u32 associated)
     {
         row_texts[index] = new (0) LibTextWidget;
         separators[index] = new (0) LibTextWidget;
-        counts[index] = new (0) LibObject174F20;
+        counts[index] = new (0) LibNumberWidget;
         float y = 16.0f + 28.0f * (float)index;
         reinterpret_cast<LibTextWidget*>(row_texts[index])->init_resource_rectangle(22.0f, y, 0.0f, 0.0f, associated, ITEM_MSG_ITEM_NAME_BASE, 0);
         separators[index]->init_resource_rectangle(326.0f, y - 4.0f, 0.0f, 0.0f, associated, ITEM_MSG_SEPARATOR, 1);
@@ -4030,18 +4034,18 @@ s32 ItemTypeListWindow::func_slot104(u32 associated)
     lib_container_attach_widget(FieldMenuWindow::window_container, reset);
     FieldMenuListNavigator::cursor_origin_x = 20.0f;
     FieldMenuListNavigator::cursor_origin_y = 28.0f;
-    FieldMenuListNavigator::list_cursor = new (0) LibClass175030;
-    lib_moving_widget_init_position(static_cast<LibClass175030*>(FieldMenuListNavigator::list_cursor), 20.0f, 28.0f);
+    FieldMenuListNavigator::list_cursor = new (0) LibMovingWidget;
+    lib_moving_widget_init_position(static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor), 20.0f, 28.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListNavigator::list_cursor);
     FieldMenuListNavigator::list_cursor->visible = 0;
-    FieldMenuListNavigator::scroll_indicator = new (0) LibClass1725D0;
-    lib_list_indicator_init(static_cast<LibClass1725D0*>(FieldMenuListNavigator::scroll_indicator), 376.0f, 16.0f, 362.0f, 10.0f, 0.0f);
+    FieldMenuListNavigator::scroll_indicator = new (0) LibListIndicator;
+    lib_list_indicator_init(static_cast<LibListIndicator*>(FieldMenuListNavigator::scroll_indicator), 376.0f, 16.0f, 362.0f, 10.0f, 0.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListNavigator::scroll_indicator);
     configure_list_layout(&static_cast<FieldMenuListState&>(*this), 1, 13, 378, 28);
     FieldMenuListNavigator::enabled_directions = 3;
     input_active = 0;
     refresh_pending = 0;
-    func_slot10c(1, 0);
+    set_list_visible(1, 0);
     rebuild_list(1, 0);
     return 1;
 }
@@ -4052,11 +4056,11 @@ void LibMovementState::on_arrived()
 }
 
 /** @brief Process list input, publish the highlighted item type and move the row marker. */
-void ItemTypeListWindow::func_slot5c()
+void ItemTypeListWindow::update()
 {
-    if (D_001B643C->callbacks->state->get_focus_window() == this)
+    if (g_menu_runtime->callbacks->state->get_focus_window() == this)
     {
-        FieldMenuListWindow::func_slot5c();
+        FieldMenuListWindow::update();
 
         if (FieldMenuListNavigator::list_category == ITEM_CATEGORY_VALUABLES)
         {
@@ -4131,20 +4135,20 @@ void ItemTypeListWindow::refresh_rows(s32 start)
 
                 if (entry >= 0)
                 {
-                    lib_text_set_resource(reinterpret_cast<LibTextWidget*>(row_texts[index]), func_slot54(), entry + ITEM_MSG_VALUABLE_NAME_BASE, 0);
+                    lib_text_set_resource(reinterpret_cast<LibTextWidget*>(row_texts[index]), get_resource_slot(), entry + ITEM_MSG_VALUABLE_NAME_BASE, 0);
                     static_cast<LibDrawWidget*>(row_texts[index])->set_tint(ITEM_COLOR_NORMAL);
-                    LibObject174F20* numeric = counts[index];
+                    LibNumberWidget* numeric = counts[index];
                     numeric->numeric_value = 1;
                     numeric->needs_redraw = 1;
-                    row_texts[index]->unk3d = 1;
-                    counts[index]->unk3d = 1;
-                    separators[index]->unk3d = 1;
+                    row_texts[index]->enabled = 1;
+                    counts[index]->enabled = 1;
+                    separators[index]->enabled = 1;
                 }
                 else
                 {
-                    row_texts[index]->unk3d = 0;
-                    counts[index]->unk3d = 0;
-                    separators[index]->unk3d = 0;
+                    row_texts[index]->enabled = 0;
+                    counts[index]->enabled = 0;
+                    separators[index]->enabled = 0;
                 }
             }
         }
@@ -4173,22 +4177,22 @@ void ItemTypeListWindow::refresh_rows(s32 start)
                             static_cast<LibDrawWidget*>(row_texts[index])->set_tint(ITEM_COLOR_NORMAL);
                         }
 
-                        lib_text_set_resource(reinterpret_cast<LibTextWidget*>(row_texts[index]), func_slot54(), text_key, 0);
-                        LibObject174F20* numeric = counts[index];
+                        lib_text_set_resource(reinterpret_cast<LibTextWidget*>(row_texts[index]), get_resource_slot(), text_key, 0);
+                        LibNumberWidget* numeric = counts[index];
                         numeric->numeric_value = record->inventory_count;
                         numeric->needs_redraw = 1;
-                        row_texts[index]->unk3d = 1;
-                        counts[index]->unk3d = 1;
-                        separators[index]->unk3d = 1;
+                        row_texts[index]->enabled = 1;
+                        counts[index]->enabled = 1;
+                        separators[index]->enabled = 1;
                     }
 
                     node = node->next;
                 }
                 else
                 {
-                    row_texts[index]->unk3d = 0;
-                    counts[index]->unk3d = 0;
-                    separators[index]->unk3d = 0;
+                    row_texts[index]->enabled = 0;
+                    counts[index]->enabled = 0;
+                    separators[index]->enabled = 0;
                 }
             }
         }
@@ -4201,10 +4205,10 @@ ItemTypeListWindow::~ItemTypeListWindow()
 }
 
 /**
- * @brief Set the list flag.
- * @param value Flag value to store.
+ * @brief Turn the list's input handling on or off.
+ * @param value Nonzero to take input.
  */
-void FieldMenuListWindow::func_slot110(u8 value)
+void FieldMenuListWindow::set_input_active(u8 value)
 {
     input_active = value;
 }
@@ -4213,7 +4217,7 @@ void FieldMenuListWindow::func_slot110(u8 value)
  * @brief Toggle sorting and refresh the visible rows.
  * @return Zero for Valuables, otherwise one.
  */
-u8 ItemTypeListWindow::func_slotbc()
+u8 ItemTypeListWindow::on_square()
 {
     if (this->FieldMenuListNavigator::list_category == ITEM_CATEGORY_VALUABLES)
     {
@@ -4239,12 +4243,12 @@ u8 ItemTypeListWindow::func_slotbc()
  * @brief Hide the cursor and return to the category window.
  * @return Two.
  */
-u8 ItemTypeListWindow::func_slotb4()
+u8 ItemTypeListWindow::on_cancel()
 {
-    this->func_slot10c(0, 0);
-    FieldMenuWindow* associated = static_cast<FieldMenuWindow*>(this->func_slot44());
-    associated->func_slot64();
-    D_001B643C->callbacks->state->set_focus_window(associated);
+    this->set_list_visible(0, 0);
+    FieldMenuWindow* associated = static_cast<FieldMenuWindow*>(this->get_parent_window());
+    associated->on_focus_returned();
+    g_menu_runtime->callbacks->state->set_focus_window(associated);
     return 2;
 }
 
@@ -4253,7 +4257,7 @@ u8 ItemTypeListWindow::func_slotb4()
  * @param unused Unused.
  * @param cursor Nonzero shows the cursor at full brightness; zero hides it and dims it.
  */
-void ItemTypeListWindow::func_slot10c(u32 unused, u32 cursor)
+void ItemTypeListWindow::set_list_visible(u32 unused, u32 cursor)
 {
     if (FieldMenuListNavigator::list_cursor != 0)
     {
@@ -4261,13 +4265,13 @@ void ItemTypeListWindow::func_slot10c(u32 unused, u32 cursor)
 
         if (cursor != 0)
         {
-            LibClass175030* control = static_cast<LibClass175030*>(FieldMenuListNavigator::list_cursor);
+            LibMovingWidget* control = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
             control->LibMovementState::alpha = 128.0f;
             control->needs_redraw = 1;
         }
         else
         {
-            LibClass175030* control = static_cast<LibClass175030*>(FieldMenuListNavigator::list_cursor);
+            LibMovingWidget* control = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
             control->LibMovementState::alpha = 64.0f;
             control->needs_redraw = 1;
         }
@@ -4286,16 +4290,16 @@ void ItemTypeListWindow::set_scroll_position(float start)
     for (index = 0; index < 14; index++)
     {
         LibWidget* slot = row_texts[index];
-        slot->unk18.unk00 = 24.0f;
-        slot->unk18.unk04 = value;
+        slot->rect.x = 24.0f;
+        slot->rect.y = value;
         slot->needs_redraw = 1;
         slot = separators[index];
-        slot->unk18.unk00 = 326.0f;
-        slot->unk18.unk04 = value;
+        slot->rect.x = 326.0f;
+        slot->rect.y = value;
         slot->needs_redraw = 1;
         slot = counts[index];
-        slot->unk18.unk00 = 334.0f;
-        slot->unk18.unk04 = value;
+        slot->rect.x = 334.0f;
+        slot->rect.y = value;
         slot->needs_redraw = 1;
         value += 28.0f;
     }
@@ -4306,10 +4310,10 @@ void ItemTypeListWindow::set_scroll_position(float start)
  * @param associated Resource source word.
  * @return One.
  */
-s32 ItemListPanel::func_slotf4(u32 associated)
+s32 ItemListPanel::create_widgets(u32 associated)
 {
     LibPanel* panel;
-    FieldMenuWindow::func_slot14(associated, 0, 9, 0x578, 204.0f, 72.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 0x578, 204.0f, 72.0f, 0.0f);
     panel = allocate_panel();
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 412.0f, 396.0f, 88.0f);
     lib_container_attach_widget(this->window_container, panel);
@@ -4322,7 +4326,7 @@ ItemListPanel::~ItemListPanel()
 }
 
 /** @brief Restore the selector brightness. */
-void ItemCategoryWindow::func_slot64()
+void ItemCategoryWindow::on_focus_returned()
 {
     set_selector_brightness(selector, 128.0f);
 }
@@ -4331,7 +4335,7 @@ void ItemCategoryWindow::func_slot64()
  * @brief Handle Back by setting window state one with flag 0x80.
  * @return Two.
  */
-u8 ItemCategoryWindow::func_slotb4()
+u8 ItemCategoryWindow::on_cancel()
 {
     this->set_state(1, 0x80);
     return 2;
@@ -4341,7 +4345,7 @@ u8 ItemCategoryWindow::func_slotb4()
  * @brief Enter the type list for the highlighted category.
  * @return Zero while the selector is missing or idle, otherwise one.
  */
-u8 ItemCategoryWindow::func_slotb0()
+u8 ItemCategoryWindow::on_confirm()
 {
     if (selector == 0)
     {
@@ -4358,8 +4362,8 @@ u8 ItemCategoryWindow::func_slotb0()
     set_selector_brightness(selector, 64.0f);
 
     u16 selected = selector->get_selection();
-    type_list->func_slot10c(1, 1);
-    type_list->func_slot110(1);
+    type_list->set_list_visible(1, 1);
+    type_list->set_input_active(1);
 
     if (selected == ITEM_CATEGORY_VALUABLES)
     {
@@ -4375,7 +4379,7 @@ u8 ItemCategoryWindow::func_slotb0()
 
         if (control_help != 0)
         {
-            owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+            owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
             lib_text_set_resource(control_help->prompts[0], owner->get_resource_slot(), ITEM_MSG_SORT_PROMPT, 0);
             lib_text_set_resource(control_help->prompts[1], owner->get_resource_slot(), ITEM_MSG_BACK_PROMPT, 0);
             lib_text_set_resource(control_help->prompts[2], owner->get_resource_slot(), ITEM_MSG_SELECT_PROMPT, 0);
@@ -4383,17 +4387,17 @@ u8 ItemCategoryWindow::func_slotb0()
         }
     }
 
-    if (D_001B643C->runtime != 0)
+    if (g_menu_runtime->runtime != 0)
     {
-        D_001B643C->runtime->unk9a = 1;
+        g_menu_runtime->runtime->unk9a = 1;
     }
 
-    D_001B643C->callbacks->state->set_focus_window(type_list);
+    g_menu_runtime->callbacks->state->set_focus_window(type_list);
     return 1;
 }
 
 /** @brief Move down a category, then update the highlight, the help line and the type list. */
-void ItemCategoryWindow::func_slot6c()
+void ItemCategoryWindow::on_down_repeat()
 {
     if (selector != 0 && selector->move_selection(1) != 1)
     {
@@ -4421,12 +4425,12 @@ void ItemCategoryWindow::func_slot6c()
         s16 key = selected + ITEM_MSG_CATEGORY_HELP_BASE;
         set_item_window_message(controller->help_window, key);
         type_list->rebuild_list(1, selector->get_selection());
-        type_list->func_slot10c(1, 0);
+        type_list->set_list_visible(1, 0);
     }
 }
 
 /** @brief Move up a category, then update the highlight, the help line and the type list. */
-void ItemCategoryWindow::func_slot68()
+void ItemCategoryWindow::on_up_repeat()
 {
     if (selector != 0 && selector->move_selection(0) != 1)
     {
@@ -4454,16 +4458,16 @@ void ItemCategoryWindow::func_slot68()
         s16 key = selected + ITEM_MSG_CATEGORY_HELP_BASE;
         set_item_window_message(controller->help_window, key);
         type_list->rebuild_list(1, selector->get_selection());
-        type_list->func_slot10c(1, 0);
+        type_list->set_list_visible(1, 0);
     }
 }
 
 /** @brief Publish the highlighted category and hide the Sort prompt while this window is focused. */
-void ItemCategoryWindow::func_slot5c()
+void ItemCategoryWindow::update()
 {
-    if (D_001B643C->callbacks->state->get_focus_window() == this)
+    if (g_menu_runtime->callbacks->state->get_focus_window() == this)
     {
-        ItemController* owner = static_cast<ItemController*>(D_001B643C->callbacks->state);
+        ItemController* owner = static_cast<ItemController*>(g_menu_runtime->callbacks->state);
         owner->selected_category = selector->get_selection();
 
         if (owner->control_help_window != 0)
@@ -4478,16 +4482,16 @@ void ItemCategoryWindow::func_slot5c()
  * @param associated Resource source word.
  * @return Zero when the type list window is missing, otherwise one.
  */
-s32 ItemCategoryWindow::func_slotf4(u32 associated)
+s32 ItemCategoryWindow::create_widgets(u32 associated)
 {
-    type_list = static_cast<ItemTypeListWindow*>(func_slot4c());
+    type_list = static_cast<ItemTypeListWindow*>(get_next_window());
 
     if (type_list == 0)
     {
         return 0;
     }
 
-    FieldMenuWindow::func_slot14(associated, 0, 9, 0x708, 16.0f, 72.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 0x708, 16.0f, 72.0f, 0.0f);
     LibPanel* panel = allocate_panel();
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 192.0f, 288.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -4505,8 +4509,8 @@ s32 ItemCategoryWindow::func_slotf4(u32 associated)
         texts.append(label);
 
         ItemCreationOptionResourceDisplay* icon = new (0) ItemCreationOptionResourceDisplay;
-        void* allocation = field_get_aligned_allocation(D_001B643C->resources, 14);
-        FieldResourceRecord* record = field_find_resource_record(D_001B643C->resources, index + 50);
+        void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 14);
+        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, index + 50);
         icon->image_buffer = allocation;
         icon->image_slot = 14;
         icon->init_image_display(16.0f, y, record);
@@ -4552,13 +4556,13 @@ ItemCategoryWindow::~ItemCategoryWindow()
 }
 
 /** @brief Hold the help line at its start for 120 frames, then scroll it left and wrap. */
-void ItemHelpWindow::func_slot5c()
+void ItemHelpWindow::update()
 {
     LibTextWidget* display = this->text_display;
-    float x = display->unk18.unk00;
-    float y = display->unk18.unk04;
-    float width = display->unk18.unk08;
-    float height = display->unk18.unk0c;
+    float x = display->rect.x;
+    float y = display->rect.y;
+    float width = display->rect.width;
+    float height = display->rect.height;
 
     if (this->scrolling == 0)
     {
@@ -4589,13 +4593,13 @@ void ItemHelpWindow::func_slot5c()
  * @brief Show a help line and restart its hold, for keys in this overlay's help range.
  * @param text_key Message key; only keys 7020 through 7034 are accepted.
  */
-void ItemHelpWindow::func_slot60(s32 text_key)
+void ItemHelpWindow::show_help(s32 text_key)
 {
     if (text_key >= ITEM_MSG_CATEGORY_HELP_BASE && text_key < ITEM_MSG_HELP_END)
     {
         scrolling = 0;
         delay_frames = 0;
-        lib_text_set_resource(text_display, func_slot54(), text_key, 1);
+        lib_text_set_resource(text_display, get_resource_slot(), text_key, 1);
         scroll_extent = (s32)lib_text_measure_bounds(text_display)->width + 6;
     }
 }
@@ -4605,9 +4609,9 @@ void ItemHelpWindow::func_slot60(s32 text_key)
  * @param associated Resource source word.
  * @return Zero when a widget couldn't be allocated, otherwise one.
  */
-s32 ItemHelpWindow::func_slotf4(u32 associated)
+s32 ItemHelpWindow::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot14(associated, 0, 9, 0x578, 16.0f, 16.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 0x578, 16.0f, 16.0f, 0.0f);
 
     LibTextWidget* label = new (0) LibTextWidget;
     label->init_resource_rectangle(16.0f, 6.0f, 0.0f, 0.0f, associated, ITEM_MSG_TITLE, 0);
@@ -4621,8 +4625,8 @@ s32 ItemHelpWindow::func_slotf4(u32 associated)
     texts.append(caption);
 
     text_display = new (0) LibTextWidget;
-    LibClass1746A0* clip = new (0) LibClass1746A0;
-    LibClass1746A0* reset = new (0) LibClass1746A0;
+    LibScissorWidget* clip = new (0) LibScissorWidget;
+    LibScissorWidget* reset = new (0) LibScissorWidget;
 
     if (text_display == 0 || clip == 0 || reset == 0)
     {
@@ -4646,7 +4650,7 @@ s32 ItemHelpWindow::func_slotf4(u32 associated)
     lib_container_attach_widget(window_container, reset);
     scissors.append(reset);
 
-    func_slot60(ITEM_MSG_CATEGORY_HELP_BASE);
+    show_help(ITEM_MSG_CATEGORY_HELP_BASE);
     return 1;
 }
 
@@ -4660,14 +4664,14 @@ ItemHelpWindow::~ItemHelpWindow()
  * @param associated Resource source word.
  * @return One.
  */
-s32 ItemResourceWindow::func_slotf4(u32 associated)
+s32 ItemResourceWindow::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot14(associated, 0, 9, 0x4B0, 16.0f, 16.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 0x4B0, 16.0f, 16.0f, 0.0f);
     left_tile = new (0) ItemCreationOptionResourceDisplay;
     middle_tile = new (0) ItemCreationOptionResourceDisplay;
     right_tile = new (0) ItemCreationOptionResourceDisplay;
 
-    void* allocation = field_get_aligned_allocation(D_001B643C->resources, 11);
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 11);
     left_tile->image_buffer = allocation;
     middle_tile->image_buffer = allocation;
     right_tile->image_buffer = allocation;
@@ -4675,9 +4679,9 @@ s32 ItemResourceWindow::func_slotf4(u32 associated)
     middle_tile->image_slot = 11;
     right_tile->image_slot = 11;
 
-    left_tile->init_image_display(0.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 5));
-    middle_tile->init_image_display(256.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 6));
-    right_tile->init_image_display(512.0f, 0.0f, field_find_resource_record(D_001B643C->resources, 7));
+    left_tile->init_image_display(0.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 5));
+    middle_tile->init_image_display(256.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 6));
+    right_tile->init_image_display(512.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 7));
 
     lib_container_attach_widget(window_container, left_tile);
     lib_container_attach_widget(window_container, middle_tile);
@@ -4691,7 +4695,7 @@ ItemResourceWindow::~ItemResourceWindow()
 }
 
 /** @brief Release the loaded resources, detach the controller, and queue its receiver. */
-void ItemController::func_slot5c()
+void ItemController::destroy_menu()
 {
     if (resource_slot != 0)
     {
@@ -4700,7 +4704,7 @@ void ItemController::func_slot5c()
 
     lib_object_detach_owner(&static_cast<FieldMenuController&>(*this));
     release();
-    field_queue_allocation_release(D_001B643C->resources, 14);
+    field_queue_allocation_release(g_menu_runtime->resources, 14);
 }
 
 /**
@@ -4709,15 +4713,15 @@ void ItemController::func_slot5c()
  */
 s32 ItemController::init_windows()
 {
-    ItemFlagBlock* flag_block = reinterpret_cast<ItemFlagBlock*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    FieldRuntimeValues* values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
 
-    if (flag_block != 0)
+    if (values != 0)
     {
         valuable_count = 0;
 
         for (s32 index = 0; index < ITEM_VALUABLE_COUNT; index++)
         {
-            bool owned = flag_block->is_set(index + ITEM_VALUABLE_FIRST_FLAG);
+            bool owned = runtime_flag_set(values, index + ITEM_VALUABLE_FIRST_FLAG);
 
             if (owned == true)
             {
@@ -4734,22 +4738,22 @@ s32 ItemController::init_windows()
         type_list_window = new (0) ItemTypeListWindow(this);
         control_help_window = new (0) ItemControlHelpWindow;
         list_panel = new (0) ItemListPanel;
-        resource_window->func_slotf4(resource_slot);
+        resource_window->create_widgets(resource_slot);
         FieldMenuController::add_child(resource_window);
-        resource_window->func_slot40(0);
-        help_window->func_slotf4(resource_slot);
+        resource_window->set_parent_window(0);
+        help_window->create_widgets(resource_slot);
         FieldMenuController::add_child(help_window);
         help = help_window;
-        help_window->func_slot40(resource_window);
-        category_window->func_slot48(type_list_window);
-        category_window->func_slotf4(resource_slot);
+        help_window->set_parent_window(resource_window);
+        category_window->set_next_window(type_list_window);
+        category_window->create_widgets(resource_slot);
         FieldMenuController::add_child(category_window);
-        list_panel->func_slotf4(resource_slot);
+        list_panel->create_widgets(resource_slot);
         FieldMenuController::add_child(list_panel);
-        type_list_window->func_slot40(category_window);
-        type_list_window->func_slot104(resource_slot);
+        type_list_window->set_parent_window(category_window);
+        type_list_window->create_list_widgets(resource_slot);
         FieldMenuController::add_child(type_list_window);
-        control_help_window->func_slotf4(resource_slot);
+        control_help_window->create_widgets(resource_slot);
         FieldMenuController::add_child(control_help_window);
         focus = category_window;
     }
@@ -4794,7 +4798,7 @@ s32 ItemController::on_resource_loaded(void* buffer)
  * @brief Allocate and populate a missing party selection.
  * @return One after creating and populating the selection; otherwise zero.
  */
-u8 ItemController::func_00264110()
+u8 ItemController::setup()
 {
     u8 created = create_record_selection(this);
 
@@ -5109,10 +5113,10 @@ s32 ItemHpMpGauge::get_default_list_kind()
     return 14;
 }
 
-/** @brief Restore the saved transform state. */
+/** @brief Draw in the default bucket. */
 void ItemHpMpGauge::set_default_draw_bucket()
 {
-    draw_bucket = unka8;
+    draw_bucket = default_draw_bucket;
 }
 
 /** @brief Destroy the window. */
@@ -5120,42 +5124,44 @@ ItemControlHelpWindow::~ItemControlHelpWindow()
 {
 }
 
-/** @brief Default window update; does nothing. */
-void FieldMenuWindow::func_slot5c()
+/** @brief Run the window's per-frame work; the base window does nothing. */
+void FieldMenuWindow::update()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slot70()
+/** @brief Handle left on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_left_repeat()
 {
 }
 
-/** @brief Default window hook; does nothing. */
-void FieldMenuWindow::func_slot74()
+/** @brief Handle right on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_right_repeat()
 {
 }
 
 /**
- * @brief Default confirm handler.
- * @return Zero.
+ * @brief Handle a press of the configured confirm button.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldMenuWindow::func_slotb0()
+u8 FieldMenuWindow::on_confirm()
 {
     return 0;
 }
 
 /**
- * @brief Default back handler.
- * @return Zero.
+ * @brief Handle a press of the configured cancel button.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldMenuWindow::func_slotb4()
+u8 FieldMenuWindow::on_cancel()
 {
     return 0;
 }
 
 /**
- * @brief Store the pointer at offset 0x24.
- * @param value Pointer to store.
+ * @brief Register the window that shows help lines.
+ * @param value Help window.
  */
 void FieldMenuController::set_help_window(void* value)
 {
@@ -5163,8 +5169,8 @@ void FieldMenuController::set_help_window(void* value)
 }
 
 /**
- * @brief Return the pointer at offset 0x24.
- * @return Stored pointer.
+ * @brief Return the window that shows help lines.
+ * @return Help window.
  */
 void* FieldMenuController::get_help_window()
 {
@@ -5172,19 +5178,19 @@ void* FieldMenuController::get_help_window()
 }
 
 /**
- * @brief Store the signed byte at offset 0x28.
- * @param value Byte to store.
+ * @brief Store the argument the menu was opened with.
+ * @param value Menu argument.
  */
-void FieldMenuController::func_00263CA0(s8 value)
+void FieldMenuController::set_menu_argument(s8 value)
 {
     menu_argument = value;
 }
 
 /**
- * @brief Return the signed byte at offset 0x28.
- * @return Stored byte.
+ * @brief Return the argument the menu was opened with.
+ * @return Menu argument, -128 when none was given.
  */
-s8 FieldMenuController::func_00263CB0()
+s8 FieldMenuController::get_menu_argument()
 {
     return menu_argument;
 }
@@ -5193,7 +5199,7 @@ s8 FieldMenuController::func_00263CB0()
  * @brief Default receiver hook.
  * @return Zero.
  */
-s32 FieldMenuController::func_slot60()
+s32 FieldMenuController::get_card_task()
 {
     return 0;
 }
@@ -5202,28 +5208,28 @@ s32 FieldMenuController::func_slot60()
  * @brief Default receiver hook.
  * @return Zero.
  */
-s32 FieldMenuController::func_slot64()
+s32 FieldMenuController::get_save_data()
 {
     return 0;
 }
 
-/** @brief Default receiver hook; does nothing. */
-void FieldMenuController::func_slot68()
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_68()
 {
 }
 
-/** @brief Default receiver hook; does nothing. */
-void FieldMenuController::func_slot70()
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_70()
 {
 }
 
-/** @brief Default receiver hook; does nothing. */
-void FieldMenuController::func_slot74()
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_74()
 {
 }
 
-/** @brief Default receiver hook; does nothing. */
-void FieldMenuController::func_slot78()
+/** @brief Default receiver hook. */
+void FieldMenuController::unused_slot_78()
 {
 }
 
@@ -5231,16 +5237,7 @@ void FieldMenuController::func_slot78()
  * @brief Default receiver hook.
  * @return Zero.
  */
-s32 FieldMenuController::func_slot7c()
-{
-    return 0;
-}
-
-/**
- * @brief Default receiver hook.
- * @return Zero.
- */
-s32 FieldMenuController::func_slot80()
+s32 FieldMenuController::unused_slot_7c()
 {
     return 0;
 }
@@ -5249,7 +5246,16 @@ s32 FieldMenuController::func_slot80()
  * @brief Default receiver hook.
  * @return Zero.
  */
-s32 FieldMenuController::func_slot84()
+s32 FieldMenuController::unused_slot_80()
+{
+    return 0;
+}
+
+/**
+ * @brief Default receiver hook.
+ * @return Zero.
+ */
+s32 FieldMenuController::unused_slot_84()
 {
     return 0;
 }

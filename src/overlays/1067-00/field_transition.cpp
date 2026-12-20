@@ -49,14 +49,14 @@ void FieldReturnTransition::update()
     if (timer < 50.0f && !fade_started)
     {
         fade_started = 1;
-        start_screen_transition((FieldDisplayScript*)g_field_context_ref->context->script, 0, 0, 0x80000000, 0, 0, 0, 30.0f, 0.0f,
+        start_screen_transition(g_field_context_ref->context->script, 0, 0, 0x80000000, 0, 0, 0, 30.0f, 0.0f,
                       0.0f);
     }
 
     if (timer <= 0.0f)
     {
         start_camera_shake(g_field_context_ref->context->script, 0.0f, 0.0f, 0.0f, 0.0f);
-        FieldCallback* callback = static_cast<FieldCallback*>(g_field_context_ref->context->transition_callback);
+        FieldCallback* callback = g_field_context_ref->context->transition_callback;
 
         if (callback)
         {
@@ -73,11 +73,11 @@ void FieldReturnTransition::update()
 
         lib_object_detach_owner(this);
         release();
-        static_cast<FieldListLinks*>(g_field_context_ref->context->object_manager)->field_reset_object_states();
-        start_screen_transition((FieldDisplayScript*)g_field_context_ref->context->script, 0, 0x80000000, 0, 0, 0, 0, 20.0f, 0.0f,
+        g_field_context_ref->context->object_manager->list_head()->reset_object_states();
+        start_screen_transition(g_field_context_ref->context->script, 0, 0x80000000, 0, 0, 0, 0, 20.0f, 0.0f,
                       0.0f);
 
-        FieldAnimatedActor* actor = static_cast<FieldAnimatedActor*>(g_field_context_ref->context->player);
+        FieldAnimatedActor* actor = g_field_context_ref->context->player;
 
         if (actor->has_actor_flags(ACTOR_FLAG_ON_EDGE))
         {
@@ -85,7 +85,7 @@ void FieldReturnTransition::update()
         }
 
         static_cast<FieldPlayerActor*>(actor)->reset_state(1);
-        FieldDisplayScript* display = (FieldDisplayScript*)g_field_context_ref->context->script;
+        FieldDisplayScript* display = g_field_context_ref->context->script;
         actor->set_position(&display->return_position);
         set_rotation_and_facing(actor, (const FieldVector2624*)&display->return_rotation, 0.0f);
 
@@ -99,16 +99,16 @@ void FieldReturnTransition::update()
         actor->set_move_state(0);
         actor->fall_speed = 0.0f;
 
-        FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+        FieldCamera* camera = g_field_context_ref->context->camera;
         camera->reset_to_default(1);
-        FieldVec4A axis(0.0f, ((FieldDisplayScript*)g_field_context_ref->context->script)->return_camera_heading, 0.0f, 1.0f);
+        FieldVec4A axis(0.0f, (g_field_context_ref->context->script)->return_camera_heading, 0.0f, 1.0f);
         camera->motion.set_rotation(axis);
         queue_named_camera_switch(camera, D_31AD40, 3);
         camera->focus.move_to_target(1);
         camera->motion.update_placement();
         camera->mode = saved_camera_mode;
-        static_cast<FieldEffectList*>(g_field_context_ref->context->effects)->clear_objects();
-        static_cast<FieldUpdateList&>(*(FieldDisplayScript*)g_field_context_ref->context->script).release_nodes();
+        g_field_context_ref->context->effects->clear_objects();
+        static_cast<FieldUpdateList&>(*g_field_context_ref->context->script).release_nodes();
         g_field_context_ref->context->script->event_active = 0;
         g_field_context_ref->context->transition_active = 0;
         create_action_prompt(1);
@@ -149,8 +149,8 @@ s32 start_timed_transition(FieldReturnTransition* object, s32 effect, const Fiel
     object->timer = delay;
     g_field_context_ref->context->script->event_active = 1;
     g_field_context_ref->context->transition_active = 1;
-    object->saved_camera_mode = static_cast<FieldCamera*>(g_field_context_ref->context->camera)->mode;
-    static_cast<FieldCamera*>(g_field_context_ref->context->camera)->mode = 1;
-    static_cast<FieldAnimatedActor*>(g_field_context_ref->context->player)->actor_flags |= ACTOR_FLAG_NO_COLLISION;
+    object->saved_camera_mode = g_field_context_ref->context->camera->mode;
+    g_field_context_ref->context->camera->mode = 1;
+    g_field_context_ref->context->player->actor_flags |= ACTOR_FLAG_NO_COLLISION;
     return 1;
 }

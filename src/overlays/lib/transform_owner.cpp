@@ -95,9 +95,9 @@ const LibMatrix44Value* LibTransformOwner::get_transform_matrix()
 void lib_finish_packet(LibTransformOwner* object)
 {
     object->dma_pending = 0;
-    object->unk62 = 1;
+    object->packet_done = 1;
 
-    if (object->unk65 == 0)
+    if (object->build_pass == 0)
     {
         LibRenderer* renderer = static_cast<LibRenderer*>(g_renderer);
 
@@ -105,7 +105,7 @@ void lib_finish_packet(LibTransformOwner* object)
         {
             renderer->main_packet_busy = 0;
             renderer->packet_ticks = TIMER0_COUNT - renderer->packet_start_time;
-            g_packet_queue->func_004DC420(1);
+            g_packet_queue->set_enabled(1);
             renderer->main_packet = 0;
         }
     }

@@ -73,19 +73,19 @@ class LibClass177750 : public LibClass173A40
 
         virtual void func_slot24();
 
-        virtual void func_slot30();
+        virtual LibGridBitset* get_live_cells();
 
-        virtual void func_slot34();
+        virtual s32 get_cell_count();
 
-        virtual void func_slot38();
+        virtual s32 get_columns();
 
         virtual void func_slotC0();
 
         LibClass1741F8* unk14;
         LibClass1741F8* unk18;
         LibGridBitset* unk1c;
-        LibClass173F38* unk20;
-        LibClass173F38* unk24;
+        LibGridRowElement* unk20;
+        LibGridRowElement* unk24;
 };
 
 /** Partial grid that drives linked emitters, with vtable D_176FC0 in main data. */
@@ -122,21 +122,21 @@ class LibClass176FC0 : public LibClass177750
 
         virtual void func_slot20();
 
-        virtual void func_slot28();
+        virtual void after_rebuild();
 
-        virtual void func_slot2C();
+        virtual s32 rebuilds_every_frame();
 
         virtual void func_slot40();
 
         virtual void func_slot44();
 
-        virtual void func_slot48();
+        virtual float get_particle_size();
 
-        virtual void func_slot4C(float value);
+        virtual void set_particle_size(float value);
 
-        virtual void func_slot50();
+        virtual void bind_grid_frame_resource(void* header, void* records);
 
-        virtual void func_slot54();
+        virtual void clear_grid_frame_resource(s32 skip_playback);
 
         virtual void func_slot5C(u8 mode);
 
@@ -194,7 +194,7 @@ class LibClass176FC0 : public LibClass177750
         float unk3c;
         u8 unk40[4];
         u32 unk44;
-        LibClass173990* unk48;
+        LibParticleEmitter* unk48;
         u8 unk4c;
         u8 unk4d;
         u8 unk4e;
@@ -241,7 +241,7 @@ class LibClass177090 : public LibClass176FC0
          */
         virtual void copy_settings(const LibClass173A40* source);
 
-        virtual void func_slot18();
+        virtual void fill_batch();
 
     /**
      * @brief Run each live particle's script and step it (force field, colliders, swirl, color jitter, trails) into
@@ -260,7 +260,7 @@ class LibClass177090 : public LibClass176FC0
     void func_004A02D0(LibTransform* source);
 
         u8* unkb0;
-        LibClass173490Entry* unkb4;
+        LibVectorEntry* unkb4;
         void* unkb8;
         void* unkbc;
         u32 unkc0;

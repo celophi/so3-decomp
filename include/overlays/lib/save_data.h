@@ -338,7 +338,7 @@ struct LibSystemSettings
     u32 encoded_fol;
     u32 unk38;
     u32 unk3C;
-    u8 unk40[LIB_SETTINGS_GRID_SIZE][LIB_SETTINGS_GRID_SIZE];
+    u8 relationships[LIB_SETTINGS_GRID_SIZE][LIB_SETTINGS_GRID_SIZE];
     u16 checksum;
     u16 key;
     LibFactorCounts factor_counts;

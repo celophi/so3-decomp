@@ -6,7 +6,6 @@
 
 class FieldProxyActor;
 struct FieldVec4A;
-class LibClass173990;
 class LibTransform;
 
 /** Actor that drives a named node of the current map's scene: it moves, shows, colours and animates the node. */

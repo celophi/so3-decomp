@@ -8,20 +8,6 @@
 #include "overlays/1067-00/script_windows.h"
 #include "overlays/1067-00/timed_command_list.h"
 
-struct FieldActorKeyCommandView;
-struct FieldSetBreakFlagCommandView;
-struct FieldSetFaceCellCommandView;
-struct FieldMoveFaceCoordinatesCommandView;
-struct FieldSetRightFootCommandView;
-struct FieldSetLeftFootCommandView;
-struct FieldSoundIdCommandView;
-struct FieldFollowObjectCommandView;
-struct FieldFadeLightIntensityCommandView;
-struct FieldSelectMotionSetCommandView;
-struct FieldLookAtCommandView;
-struct FieldJumpCommandView;
-struct FieldDoorCommandView;
-struct FieldSetTrackRepeatModeCommandView;
 class FieldIdleCommandList;
 class FieldAnimatedActor;
 class FieldActor;
@@ -30,56 +16,25 @@ class FieldEnemyActor;
 class FieldRigidBody;
 class FieldProxyActor;
 class FieldLightActor;
-struct FieldWaitFlagCommandView;
-struct FieldFloatState28F00;
-struct FieldSetMoveSpeedCommandView;
-struct FieldCharacterReflectionView;
-struct FieldCharacterMotionView;
-struct FieldActorLaunchView;
-struct FieldCharacterSpeedView;
-struct FieldSoundSourceView;
 struct FieldFaceBlendState;
-struct FieldEntrySoundView;
 struct FieldVec4A;
 struct FieldVec4B;
-struct LibBlendSubTarget;
+class LibTextureScrollChannel;
+class LibImageSequenceChannel;
 class LibModel;
 struct LibMorphTarget;
 
-/** Partial receiver with a bit flag at byte offset 0x4B5. */
-typedef struct FieldFlags4B5
-{
-    /**
-     * @brief Set or clear a rigid body's asleep flag; callers pass zero to wake the body.
-     * @param value New flag value.
-     */
-    void set_asleep(u8 value);
-
-    u8 unk00[0x4B5];
-    u8 asleep : 1;
-    u8 rest : 7;
-} FieldFlags4B5;
-
-/** Partial object that shows one cell of a sheet: the cell index at 0x48 and a pointer to the cell count at 0x54. */
-typedef struct FieldCellTarget
-{
-    u8 unk00[0x48];
-    u32 cell;
-    u8 unk4c[8];
-    const u16* limit;
-} FieldCellTarget;
-
-/** Partial target whose vector at offset 0x40 func_0028F710 sets. */
-typedef struct FieldBlendTarget28F710
+/** Partial target whose vector at offset 0x40 FieldFaceBlendState::move_coordinates sets. */
+typedef struct FieldFaceOffsetNode
 {
     u8 unk00[0x10];
-    FieldObject* unk10;
+    FieldObject* object;
     u8 unk14[4];
-    u8 unk18;
+    u8 shown;
     u8 unk19[0x27];
-    FieldVec4B unk40;
-    s32 unk50;
-} FieldBlendTarget28F710;
+    FieldVec4B offset;
+    s32 hide_state;
+} FieldFaceOffsetNode;
 
 /** Eye modes of FieldFaceBlendState; the blinking modes 1 to 7 blink more often the higher they are. */
 enum EyeBlendModes
@@ -90,7 +45,7 @@ enum EyeBlendModes
 };
 
 /**
- * 0x80-byte blend state an actor keeps at offset 0x584, whose mode and rates func_0028F8F0 sets. unk40[i] holds the
+ * 0x80-byte blend state an actor keeps at offset 0x584, whose mode and rates FieldFaceBlendState::set_mode_and_rates sets. unk40[i] holds the
  * current coordinates (x, y) and the frames left (w); unk60[i] holds the per-frame rates (x, y) and the goals (z, w).
  */
 typedef struct FieldFaceBlendState
@@ -128,19 +83,20 @@ typedef struct FieldFaceBlendState
 
     FieldAnimatedActor* actor;
     struct LibMorphTarget* morph;
-    FieldCellTarget* cells;
+    LibImageSequenceChannel* cells;
     LibModel* model;
-    FieldBlendTarget28F710* unk10;
-    struct LibBlendSubTarget* unk14;
-    struct LibBlendSubTarget* unk18;
-    FieldCellTarget* child;
+    FieldFaceOffsetNode* offset_node;
+    LibTextureScrollChannel* second_pair_target;
+    LibTextureScrollChannel* first_pair_target;
+    LibImageSequenceChannel* child;
     u32 value;
     float blink_timer;
     float blink_rate;
     float eyelid_goal;
     float eyelid_weight;
     u8 mode;
-    u8 unk35[2];
+    u8 blink_frame;
+    u8 eye_channel_kind;
     u8 eye_row;
     u8 unk38[8];
     FieldVec4A coordinates[2];
@@ -215,9 +171,9 @@ void queue_idle_animation(FieldAnimatedActor* actor);
  * @param object Receiver containing the float and optional attachment.
  * @param value Float to store.
  */
-void set_move_speed(FieldCharacterSpeedView* object, float value);
+void set_move_speed(FieldCharacterActor* object, float value);
 
-void set_shadow_target_flags(FieldCharacterReflectionView* object, bool value);
+void set_shadow_target_flags(FieldCharacterActor* object, bool value);
 
 /**
  * @brief Launch an actor into the air unless it is already airborne.
@@ -226,7 +182,7 @@ void set_shadow_target_flags(FieldCharacterReflectionView* object, bool value);
  * @param fall_speed Starting vertical speed.
  * @param forward_speed Speed along the heading.
  */
-void launch_actor(FieldActorLaunchView* object, float heading, float fall_speed, float forward_speed);
+void launch_actor(FieldActor* object, float heading, float fall_speed, float forward_speed);
 
 /**
  * @brief Unless flags bit 0x4 (keep the key table) is set, go back to the default (or alternate idle) key table and
@@ -234,7 +190,7 @@ void launch_actor(FieldActorLaunchView* object, float heading, float fall_speed,
  * @param object Actor to reset.
  * @param flags Track update bits.
  */
-void reset_key_table(FieldCharacterMotionView* object, u8 flags);
+void reset_key_table(FieldCharacterActor* object, u8 flags);
 
 /**
  * @brief Give a named actor a break flag: break it at once when the flag is already set, otherwise put it back intact.
@@ -294,21 +250,13 @@ s32 close_door_near_actor(void* context, s32 selector, u32 value);
 s32 drive_nearest_door(void* context, s32 selector, u32 value);
 
 /**
- * @brief Set a float immediately or start a timed change toward it.
- * @param object Receiver with current and target float values.
- * @param target Value to store or move toward.
- * @param duration Time divisor; zero stores the value immediately.
+ * @brief Make the actor's light look at an object, or stop it.
+ * @param actor Light actor.
+ * @param node Object to look at, or null to stop.
+ * @param offset Offset from the object.
+ * @return Zero when the actor has no light to aim, otherwise one.
  */
-void set_light_intensity(FieldFloatState28F00* object, float target, float duration);
-
-/**
- * @brief Follow a list node with an attached transform offset by the data, or release the transform.
- * @param actor Actor to update.
- * @param node List node to follow, or null to release the attached transform.
- * @param data Sixteen-byte offset, also kept in the actor.
- * @return Zero when the actor has no target for a new transform, otherwise 1.
- */
-s32 light_look_at_object(FieldLightActor* actor, FieldObject* node, const void* data);
+s32 light_look_at_object(FieldLightActor* actor, FieldObject* node, const FieldVec4A* offset);
 
 /**
  * @brief Set up an object sound: its id, sound and play values, and the object and named entry to play it from.
@@ -321,27 +269,27 @@ s32 light_look_at_object(FieldLightActor* actor, FieldObject* node, const void* 
  * @param low Value passed as the low half of the play request.
  * @param value Value passed with the play request.
  */
-void setup_object_sound(FieldEntrySoundView* object, u32 id, const FieldSoundSourceView* source, const void* name, u32 sound,
+void setup_object_sound(FieldSoundObject* object, u32 id, const FieldObject* source, const void* name, u32 sound,
                    u32 volume, u32 low, u32 value);
 
 /**
  * @brief Change the volume and two other voice settings of the sound with an id, five updates from now.
- * @param context Field sound list.
+ * @param list Field sound list.
  * @param id Sound id.
  * @param volume New volume.
  * @param command1 Argument of voice command 1.
  * @param command5 Argument of voice command 5.
  * @param argument Second argument of all three commands.
  */
-void change_sound_by_id(void* context, s32 id, u32 volume, u32 command1, u32 command5, u32 argument);
+void change_sound_by_id(FieldSoundList* list, s32 id, u32 volume, u32 command1, u32 command5, u32 argument);
 
 /**
  * @brief Stop the sound with an id.
- * @param context Field sound list.
+ * @param list Field sound list.
  * @param id Sound id.
  * @param mode Stop mode.
  */
-void stop_sound_by_id(void* context, s32 id, u32 mode);
+void stop_sound_by_id(FieldSoundList* list, s32 id, u32 mode);
 
 /** Queued command appending a copied list of keys to the actor's motion track. */
 class FieldAppendTrackKeysCommand : public FieldCommandNode
@@ -608,29 +556,29 @@ public:
     u32 mask;
 };
 
-/** Queued command storing a float for the selected target. */
-class FieldStoreFloatCommand : public FieldCommandNode
+/** Queued command setting the start delay of the actor's link physics. */
+class FieldSetPhysicsDelayCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the target float.
-     * @param value Float to apply.
+     * @brief Store the delay.
+     * @param delay Ticks before the physics starts, or negative to keep it stopped.
      */
-    FieldStoreFloatCommand(float value)
+    FieldSetPhysicsDelayCommand(float delay)
     {
         code = 0x100E0;
-        this->value = value;
+        this->delay = delay;
     }
 
-    virtual ~FieldStoreFloatCommand();
+    virtual ~FieldSetPhysicsDelayCommand();
 
     /**
-     * @brief Apply the stored float.
+     * @brief Set the delay on the owning actor.
      * @return Always one.
      */
     virtual s32 execute();
 
-    float value;
+    float delay;
 };
 
 /** Queued command setting the actor's draw layers. */
@@ -762,7 +710,7 @@ public:
      */
     virtual s32 execute();
 
-    u32 break_flag;
+    s32 break_flag;
 };
 
 /** Queued command restoring the actor's saved transform parts. */
@@ -1004,7 +952,7 @@ public:
      */
     virtual s32 execute();
 
-    u32 id;
+    s32 id;
     u32 volume;
     u32 command5;
     u32 argument;
@@ -1034,7 +982,7 @@ public:
      */
     virtual s32 execute();
 
-    u32 id;
+    s32 id;
     u32 mode;
 };
 
@@ -1158,7 +1106,7 @@ public:
      * @param key Object key, or negative to release.
      * @param offset Offset from the followed object.
      */
-    FieldFollowObjectCommand(u32 key, const FieldVec4A& offset)
+    FieldFollowObjectCommand(s32 key, const FieldVec4A& offset)
     {
         code = 0x100AA;
         this->key = key;
@@ -1173,7 +1121,7 @@ public:
      */
     virtual s32 execute();
 
-    u32 key;
+    s32 key;
     FieldVec4A offset;
 };
 
@@ -1659,7 +1607,7 @@ public:
      * @param point_count Number of three-word points in the list.
      * @param points Points to flee to, or null.
      */
-    FieldSetEnemyBehaviorCommand(u32 behavior, float range, float speed, float interval, u32 point_count, u32* points)
+    FieldSetEnemyBehaviorCommand(u32 behavior, float range, float speed, float interval, u32 point_count, const u32* points)
     {
         code = 0x10023;
         this->behavior = behavior;
@@ -1683,7 +1631,7 @@ public:
     float chase_speed;
     float chase_interval;
     u32 point_count;
-    u32* points;
+    const u32* points;
 };
 
 /** Queued command scaling the actor. */
@@ -1992,7 +1940,7 @@ struct FieldFaceCells
      */
     void apply_face_cell();
 
-    struct FieldCellTarget* target;
+    LibImageSequenceChannel* target;
     float timer;
     u8 mode;
     u8 row;

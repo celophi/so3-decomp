@@ -16,6 +16,7 @@
 #include "main/utility.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/grid_effect.h"
+#include "overlays/1067-00/player_actor.h"
 
 /** "COVER", the name of the chest's lid in its scene. */
 extern const char g_chest_lid_name[];
@@ -51,7 +52,7 @@ enum FieldChestState
  * @param object Field context object holding the flag.
  * @return True when a window holds it.
  */
-static inline bool message_hold_taken(const ResidentContextScript* object)
+static inline bool message_hold_taken(const FieldDisplayScript* object)
 {
     return object->event_active;
 }
@@ -72,7 +73,7 @@ FieldNotifyingMessageWindow::~FieldNotifyingMessageWindow()
 #pragma pop
 
 /** @brief Cut the text short the first time the field asks for it, then run the window's states. */
-void FieldNotifyingMessageWindow::func_00412C40()
+void FieldNotifyingMessageWindow::update_state()
 {
     if (g_field_context_ref->context->transition_active)
     {
@@ -80,9 +81,9 @@ void FieldNotifyingMessageWindow::func_00412C40()
         {
             cut = true;
 
-            if (unkab && state >= 3)
+            if (visible && state >= 3)
             {
-                text.unk3d = 0;
+                text.enabled = 0;
                 state = 7;
                 mode &= ~0x80000;
                 mode |= 0x80000000;
@@ -90,7 +91,7 @@ void FieldNotifyingMessageWindow::func_00412C40()
         }
     }
 
-    LibMessageWindow::func_00412C40();
+    LibMessageWindow::update_state();
 }
 
 /**
@@ -104,7 +105,7 @@ void FieldNotifyingMessageWindow::build_packet(const void* matrix, void* context
 }
 
 /** @brief Destroy the window, then tell the receiver it closed. */
-void FieldNotifyingMessageWindow::func_004619B0()
+void FieldNotifyingMessageWindow::on_closed()
 {
     destroy();
 
@@ -115,7 +116,7 @@ void FieldNotifyingMessageWindow::func_004619B0()
 }
 
 /** @brief Rise into place, cut the text short the first time the field asks for it, then run the window's states. */
-void FieldRisingMessageWindow::func_00412C40()
+void FieldRisingMessageWindow::update_state()
 {
     if (!(rise <= 0.0f))
     {
@@ -140,9 +141,9 @@ void FieldRisingMessageWindow::func_00412C40()
         {
             cut = true;
 
-            if (unkab && state >= 3)
+            if (visible && state >= 3)
             {
-                text.unk3d = 0;
+                text.enabled = 0;
                 state = 7;
                 mode &= ~0x80000;
                 mode |= 0x80000000;
@@ -150,7 +151,7 @@ void FieldRisingMessageWindow::func_00412C40()
         }
     }
 
-    LibMessageWindow::func_00412C40();
+    LibMessageWindow::update_state();
 }
 
 /**
@@ -178,7 +179,7 @@ void FieldRisingMessageWindow::init(FieldCallback* receiver, u32 source, s32 key
 
     if (holds_event)
     {
-        ResidentContextScript* object = g_field_context_ref->context->script;
+        FieldDisplayScript* object = g_field_context_ref->context->script;
 
         if (!message_hold_taken(object))
         {
@@ -220,15 +221,15 @@ void FieldRisingMessageWindow::init(FieldCallback* receiver, u32 source, s32 key
 
     if (pauses_music)
     {
-        ResidentContextSounds* music = g_field_context_ref->context->sounds;
+        FieldSoundList* music = g_field_context_ref->context->sounds;
 
-        if (music->music_track >= 0)
+        if (music->music >= 0)
         {
             resident_sound_flush_command_18(g_sound);
         }
 
-        music->previous_track = music->music_track;
-        switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), -1, 0, 0);
+        music->pending_music = music->music;
+        switch_music_track(g_field_context_ref->context->sounds, -1, 0, 0);
     }
 
     y = 296.0f;
@@ -239,7 +240,7 @@ void FieldRisingMessageWindow::init(FieldCallback* receiver, u32 source, s32 key
 }
 
 /** @brief Destroy the window, tell the receiver how it closed and stop its sounds. */
-void FieldRisingMessageWindow::func_004619B0()
+void FieldRisingMessageWindow::on_closed()
 {
     if (holds_event)
     {
@@ -260,17 +261,17 @@ void FieldRisingMessageWindow::func_004619B0()
 
     if (pauses_music)
     {
-        ResidentContextSounds* music = g_field_context_ref->context->sounds;
+        FieldSoundList* music = g_field_context_ref->context->sounds;
 
-        if (music->previous_track >= 0)
+        if (music->pending_music >= 0)
         {
             music->music_stopped = 0;
             music->fade_queued = 1;
-            music->fade_time = 60;
+            music->music_start_value = 60;
         }
         else
         {
-            switch_music_track(reinterpret_cast<FieldSoundList*>(music), -1, 60, 0);
+            switch_music_track(music, -1, 60, 0);
         }
     }
 }
@@ -379,11 +380,11 @@ void FieldTreasureChest::on_impact(const FieldVec4A* position, const FieldVec4A*
             {
                 FieldVec4B direction = *reinterpret_cast<const FieldVec4B*>(vector);
                 direction.w = 1.0f;
-                func_004CF640(&direction.x);
+                lib_normalize4(&direction.x);
 
-                FieldVec4B offset = *reinterpret_cast<const FieldVec4B*>(position) - reinterpret_cast<const FieldVec4B&>(unk44c[0x14]);
+                FieldVec4B offset = *reinterpret_cast<const FieldVec4B*>(position) - world_centre;
                 offset.w = 1.0f;
-                func_004CF640(&offset.x);
+                lib_normalize4(&offset.x);
 
                 direction += offset;
                 direction.y = 0.0f;
@@ -411,7 +412,7 @@ void FieldTreasureChest::bind_shape_channel()
 
         if (static_cast<FieldBlobShapeChannel*>(channel)->bind_blob(static_cast<u8*>(shape_data)))
         {
-            func_0045B110(channel, static_cast<LibScene*>(scene));
+            bind_shape_transforms(channel, static_cast<LibScene*>(scene));
         }
     }
 }
@@ -455,7 +456,7 @@ static inline void load_text_slot(FieldDisplayScript* script)
  */
 static inline u32 field_script_text_source()
 {
-    FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
+    FieldDisplayScript* script = g_field_context_ref->context->script;
 
     if ((s32)script->resource_slot <= 0 && script->script_data)
     {
@@ -502,7 +503,7 @@ static inline FieldVec4B scale_vector(const FieldVec4B& v, float s)
  */
 static inline FieldAnimatedActor* field_player(const ResidentContext* context)
 {
-    return static_cast<FieldAnimatedActor*>(context->player);
+    return context->player;
 }
 
 /** @brief Run the opening: lift the lid, show the messages, play the player's motion and let the field go. */
@@ -621,7 +622,7 @@ void FieldTreasureChest::update()
 
         if (chest_flags & CHEST_FLAG_RUN_SCRIPT)
         {
-            reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->select_packet(message_key, (script_argument << 8) | 2);
+            g_field_context_ref->context->script->select_packet(message_key, (script_argument << 8) | 2);
             script_started = 1;
         }
         else
@@ -637,8 +638,8 @@ void FieldTreasureChest::update()
             player->play_idle_motion();
             player->set_move_state(0);
             FieldSoundObject* sound = new (0) FieldSoundObject;
-            setup_object_sound(reinterpret_cast<FieldEntrySoundView*>(sound), -1, reinterpret_cast<const FieldSoundSourceView*>(player), 0, 0x14B, 0x7F, 0, 0);
-            reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
+            setup_object_sound(sound, -1, player, 0, 0x14B, 0x7F, 0, 0);
+            g_field_context_ref->context->sounds->append_node(sound, -1);
         }
 
         release_timer = 5.0f;
@@ -713,10 +714,10 @@ void FieldTreasureChest::open_chest(u8 player_opens)
     }
 
     FieldSoundObject* sound = new (0) FieldSoundObject;
-    setup_object_sound(reinterpret_cast<FieldEntrySoundView*>(sound), -1, reinterpret_cast<const FieldSoundSourceView*>(this), 0,
+    setup_object_sound(sound, -1, this, 0,
                   0x25D, 0x7F, 0, 0);
-    reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->append_node(sound, -1);
-    FieldScriptCommandState* script = reinterpret_cast<FieldScriptCommandState*>(g_field_context_ref->context->script);
+    g_field_context_ref->context->sounds->append_node(sound, -1);
+    FieldScript* script = g_field_context_ref->context->script;
     reward_result = 0;
 
     if (chest_flags & CHEST_FLAG_FOL)
@@ -726,8 +727,8 @@ void FieldTreasureChest::open_chest(u8 player_opens)
         u16 checksum = record->checksum;
         u32 fol;
 
-        if (checksum != lib_compute_checksum(record->checksum_seed, record->unk26,
-                                             (u8*)&record->checksum - record->unk26))
+        if (checksum != lib_compute_checksum(record->checksum_seed, record->checksummed,
+                                             (u8*)&record->checksum - record->checksummed))
         {
             fol = 0;
         }
@@ -745,8 +746,8 @@ void FieldTreasureChest::open_chest(u8 player_opens)
 
     if (reward_result >= 0 && opened_flag >= 0)
     {
-        FieldNameSection* section =
-            (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+        FieldRuntimeValues* section =
+            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
         s32 index = opened_flag;
 
         if (index < 0x800)
@@ -756,7 +757,7 @@ void FieldTreasureChest::open_chest(u8 player_opens)
     }
 }
 
-// TODO: func_00257230 inlines this but it keeps its out-of-line copy, which only auto-inlining gives here; I don't
+// TODO: FieldTreasureChest::show_lid_open inlines this but it keeps its out-of-line copy, which only auto-inlining gives here; I don't
 // know what the original did.
 #pragma push
 #pragma auto_inline on
@@ -771,8 +772,8 @@ bool FieldTreasureChest::is_opened()
         return true;
     }
 
-    FieldNameSection* section =
-        (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* section =
+        (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
     s32 index = opened_flag;
     s32 result;
 
@@ -821,8 +822,8 @@ void FieldTreasureChest::restore_visibility()
     FieldShapedObject::restore_visibility();
     u8* group = *reinterpret_cast<u8**>(shape_channel);
     bind_source(transform, group + 0x30, group, 0.9f);
-    saved_shape_mask_0 = static_cast<FieldShapeTreeRecord*>(shape_root)->shape_mask_0;
-    saved_shape_mask_1 = static_cast<FieldShapeTreeRecord*>(shape_root)->shape_mask_1;
+    saved_shape_mask_0 = shape_root->shape_masks[0];
+    saved_shape_mask_1 = shape_root->shape_masks[1];
 }
 
 /** @brief Once the chest has been opened, show its lid open. */
@@ -861,7 +862,7 @@ s32 FieldTreasureChest::copy_from(void* other)
 
     if (shape_channel)
     {
-        func_0045B110(shape_channel, static_cast<LibScene*>(scene));
+        bind_shape_transforms(shape_channel, static_cast<LibScene*>(scene));
     }
 
     lid = static_cast<LibOrientedTransform*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), g_chest_lid_name));

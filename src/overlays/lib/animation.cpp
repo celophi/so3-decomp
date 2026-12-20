@@ -121,7 +121,7 @@ const void* func_004BD370(const void* object)
  * @brief Set an entry's unk18 byte; when it changes, flag the entry's list (unk8d_1).
  * @param value New value.
  */
-void LibClass1779F0::func_004BD380(u8 value)
+void LibModelEntry::func_004BD380(u8 value)
 {
     if (unk18 != value && list != 0)
     {
@@ -497,7 +497,7 @@ void LibAnimation::play(LibUpdateList* list, float* frame)
  * @param type Entry type.
  * @param flags Entry flags.
  */
-void lib_animation_set_entry_channel(LibAnimation* object, s32 index, LibClass173180* channel, u8 kind, s16 type, u8 flags)
+void lib_animation_set_entry_channel(LibAnimation* object, s32 index, LibTrackRoot* channel, u8 kind, s16 type, u8 flags)
 {
     if (index < object->entry_count)
     {
@@ -515,7 +515,7 @@ void lib_animation_set_entry_channel(LibAnimation* object, s32 index, LibClass17
  * @param nibble Flag value to match against the entry's low nibble.
  * @return Matching channel, or null.
  */
-LibClass173180* lib_animation_channel_at(LibAnimation* object, s32 index, u8 nibble)
+LibTrackRoot* lib_animation_channel_at(LibAnimation* object, s32 index, u8 nibble)
 {
     if (!object->entries)
     {
@@ -540,7 +540,7 @@ LibClass173180* lib_animation_channel_at(LibAnimation* object, s32 index, u8 nib
  * @param axis Axis to match against the entry flags' low nibble.
  * @return Matching channel, or null.
  */
-LibClass173180* lib_animation_find_channel(LibAnimation* object, const void* target, u8 kind, u8 axis)
+LibTrackRoot* lib_animation_find_channel(LibAnimation* object, const void* target, u8 kind, u8 axis)
 {
     return lib_animation_find_channel_inline(object, target, kind, axis);
 }
@@ -672,7 +672,7 @@ struct LibAnimationChunk
     s32 node_count;
     s32 entry_count;
     s32 version;
-    float unk1c;
+    float length;
     u32 node_offsets[1];
 };
 
@@ -712,7 +712,7 @@ struct LibAnimationNode
  * @param axis Axis to match against the entry flags' low nibble.
  * @return Matching channel, or null.
  */
-static inline LibClass173180* lib_animation_find_typed_channel(LibAnimation* object, const void* target, s16 type, u8 axis)
+static inline LibTrackRoot* lib_animation_find_typed_channel(LibAnimation* object, const void* target, s16 type, u8 axis)
 {
     s32 count = object->entry_count;
 
@@ -740,7 +740,7 @@ static inline LibClass173180* lib_animation_find_typed_channel(LibAnimation* obj
  * @param duration Transition duration.
  * @return The key the channels start from, -duration.
  */
-float func_004BDE00(LibAnimation* object, void* target, LibAnimation* previous, float duration)
+float lib_animation_prepare_transition(LibAnimation* object, void* target, LibAnimation* previous, float duration)
 {
     if (!object->entries)
     {
@@ -754,7 +754,7 @@ float func_004BDE00(LibAnimation* object, void* target, LibAnimation* previous, 
     for (s32 i = 0; i < count; i++)
     {
         LibAnimationEntry14* entry = &object->entries[i];
-        LibClass173180* channel = entry->channel;
+        LibTrackRoot* channel = entry->channel;
 
         if (!channel)
         {
@@ -787,7 +787,7 @@ float func_004BDE00(LibAnimation* object, void* target, LibAnimation* previous, 
                 break;
             }
 
-            LibClass173180* source = lib_animation_find_channel_inline(previous, bound, 0, 0);
+            LibTrackRoot* source = lib_animation_find_channel_inline(previous, bound, 0, 0);
             FieldVec4B rate(0.0f, 0.0f, 0.0f, 0.0f);
             bool found = false;
 
@@ -854,7 +854,7 @@ float func_004BDE00(LibAnimation* object, void* target, LibAnimation* previous, 
                 break;
             }
 
-            LibClass173180* source = lib_animation_find_channel_inline(previous, bound, 1, 0);
+            LibTrackRoot* source = lib_animation_find_channel_inline(previous, bound, 1, 0);
 
             if (source)
             {
@@ -892,7 +892,7 @@ float func_004BDE00(LibAnimation* object, void* target, LibAnimation* previous, 
                 break;
             }
 
-            LibClass173180* source = lib_animation_find_typed_channel(previous, bound, 6, 0);
+            LibTrackRoot* source = lib_animation_find_typed_channel(previous, bound, 6, 0);
 
             if (source)
             {
@@ -928,7 +928,7 @@ float func_004BDE00(LibAnimation* object, void* target, LibAnimation* previous, 
                 break;
             }
 
-            LibClass173180* source = lib_animation_find_channel_inline(previous, bound, 2, 0);
+            LibTrackRoot* source = lib_animation_find_channel_inline(previous, bound, 2, 0);
 
             if (source)
             {
@@ -976,7 +976,7 @@ float func_004BDE00(LibAnimation* object, void* target, LibAnimation* previous, 
                 break;
             }
 
-            LibClass173180* source = lib_animation_find_channel_inline(previous, bound, 0, 0);
+            LibTrackRoot* source = lib_animation_find_channel_inline(previous, bound, 0, 0);
             FieldVec4B rates(0.0f, 0.0f, 0.0f, 0.0f);
             bool found = false;
             float rate;
@@ -1068,7 +1068,7 @@ float func_004BDE00(LibAnimation* object, void* target, LibAnimation* previous, 
 
             if (sub)
             {
-                value = (entry->flags & LIB_ANIMATION_ENTRY_AXIS_MASK) == 0 ? sub->unk2f0 : sub->unk2f4;
+                value = (entry->flags & LIB_ANIMATION_ENTRY_AXIS_MASK) == 0 ? sub->texture_offset_x : sub->texture_offset_y;
             }
 
             channel->set_single_key(&value, 0, 0, -duration);
@@ -1604,9 +1604,9 @@ static inline bool at_end(const LibListSentinel* list, const LibListSentinel* no
  * @param type Channel type.
  * @return Channel, or null for an unknown type or an empty pool.
  */
-static inline LibClass173180* create_channel(s16 type)
+static inline LibTrackRoot* create_channel(s16 type)
 {
-    LibClass173180* channel = 0;
+    LibTrackRoot* channel = 0;
 
     switch (type)
     {
@@ -2034,7 +2034,7 @@ s32 lib_animation_bind_channels(LibAnimation* object, void* scene, void* slots)
 
         object->node_count = chunk->node_count;
         object->entry_count = chunk->entry_count;
-        object->unk64 = chunk->unk1c;
+        object->length = chunk->length;
         object->node_offsets = chunk->node_offsets;
 
         if (object->entries && !object->unk6d)
@@ -2098,7 +2098,7 @@ s32 lib_animation_bind_channels(LibAnimation* object, void* scene, void* slots)
         for (s32 j = 0; j < record->track_count; j++)
         {
             u8* data = track->data;
-            LibClass173180* channel = create_channel(track->type);
+            LibTrackRoot* channel = create_channel(track->type);
 
             if (!channel)
             {
@@ -2459,7 +2459,7 @@ s32 func_004BFE10(void* object, void* target)
 
     animation->node_count = chunk->node_count;
     animation->entry_count = chunk->entry_count;
-    animation->unk64 = chunk->unk1c;
+    animation->length = chunk->length;
     animation->node_offsets = chunk->node_offsets;
 
     if (animation->entries && !animation->unk6d)
@@ -4129,7 +4129,7 @@ FieldVec4B LibAimRecord::func_004C3590(float key, const LibMatrix44Value* matrix
     direction.y = target->transform.m[1][3];
     direction.z = target->transform.m[2][3];
     direction.w = 1.0f;
-    direction = func_004CF6C0(inverse, reinterpret_cast<const FieldVec4A&>(direction));
+    direction = lib_multiply_matrix_vector(inverse, reinterpret_cast<const FieldVec4A&>(direction));
     direction -= *origin;
     lib_normalize_vector3(&direction.x);
     float dot = lib_dot3(&axis_angle, &direction);
@@ -4140,7 +4140,7 @@ FieldVec4B LibAimRecord::func_004C3590(float key, const LibMatrix44Value* matrix
         lib_cross3(&turn, &direction, &axis_angle);
         turn.w = 1.0f;
         lib_normalize_vector3(&turn.x);
-        turn.w = func_00141F48(dot);
+        turn.w = acosf(dot);
         FieldVec4B turn_rotation;
         FieldVec4B roll_rotation;
         FieldVec4B flip_rotation;

@@ -204,19 +204,19 @@ class LibClass1771A0 : public LibClass173A40
 
         virtual void func_slot24();
 
-        virtual void func_slot30();
+        virtual LibGridBitset* get_live_cells();
 
-        virtual void func_slot34();
+        virtual s32 get_cell_count();
 
-        virtual void func_slot38();
+        virtual s32 get_columns();
 
         virtual void func_slotC0();
 
         LibClass177188* unk14;
         LibClass177188* unk18;
         LibGridBitset* unk1c;
-        LibClass173F38* unk20;
-        LibClass173F38* unk24;
+        LibGridRowElement* unk20;
+        LibGridRowElement* unk24;
 };
 
 /** Partial grid with vtable D_177270 in main data. */
@@ -246,19 +246,19 @@ class LibClass177270 : public LibClass173A40
 
         virtual void func_slot24();
 
-        virtual void func_slot30();
+        virtual LibGridBitset* get_live_cells();
 
-        virtual void func_slot34();
+        virtual s32 get_cell_count();
 
-        virtual void func_slot38();
+        virtual s32 get_columns();
 
         virtual void func_slotC0();
 
-        LibClass174228* unk14;
-        LibClass174228* unk18;
+        LibCommonGridCell* unk14;
+        LibCommonGridCell* unk18;
         LibGridBitset* unk1c;
-        LibClass173F38* unk20;
-        LibClass173F38* unk24;
+        LibGridRowElement* unk20;
+        LibGridRowElement* unk24;
 };
 
 /** Partial grid with vtable D_177340 in main data. */
@@ -288,19 +288,19 @@ class LibClass177340 : public LibClass173A40
 
         virtual void func_slot24();
 
-        virtual void func_slot30();
+        virtual LibGridBitset* get_live_cells();
 
-        virtual void func_slot34();
+        virtual s32 get_cell_count();
 
-        virtual void func_slot38();
+        virtual s32 get_columns();
 
         virtual void func_slotC0();
 
         LibClass177178* unk14;
         LibClass177178* unk18;
         LibGridBitset* unk1c;
-        LibClass173F38* unk20;
-        LibClass173F38* unk24;
+        LibGridRowElement* unk20;
+        LibGridRowElement* unk24;
 };
 
 /** Partial grid with vtable D_177410 in main data. */
@@ -330,19 +330,19 @@ class LibClass177410 : public LibClass173A40
 
         virtual void func_slot24();
 
-        virtual void func_slot30();
+        virtual LibGridBitset* get_live_cells();
 
-        virtual void func_slot34();
+        virtual s32 get_cell_count();
 
-        virtual void func_slot38();
+        virtual s32 get_columns();
 
         virtual void func_slotC0();
 
         LibClass174218* unk14;
         LibClass174218* unk18;
         LibGridBitset* unk1c;
-        LibClass173F38* unk20;
-        LibClass173F38* unk24;
+        LibGridRowElement* unk20;
+        LibGridRowElement* unk24;
 };
 
 /** Partial grid with vtable D_1774E0 in main data. */
@@ -372,19 +372,19 @@ class LibClass1774E0 : public LibClass173A40
 
         virtual void func_slot24();
 
-        virtual void func_slot30();
+        virtual LibGridBitset* get_live_cells();
 
-        virtual void func_slot34();
+        virtual s32 get_cell_count();
 
-        virtual void func_slot38();
+        virtual s32 get_columns();
 
         virtual void func_slotC0();
 
         LibClass177168* unk14;
         LibClass177168* unk18;
         LibGridBitset* unk1c;
-        LibClass173F38* unk20;
-        LibClass173F38* unk24;
+        LibGridRowElement* unk20;
+        LibGridRowElement* unk24;
 };
 
 /** Partial grid with vtable D_1775B0 in main data. */
@@ -414,19 +414,19 @@ class LibClass1775B0 : public LibClass173A40
 
         virtual void func_slot24();
 
-        virtual void func_slot30();
+        virtual LibGridBitset* get_live_cells();
 
-        virtual void func_slot34();
+        virtual s32 get_cell_count();
 
-        virtual void func_slot38();
+        virtual s32 get_columns();
 
         virtual void func_slotC0();
 
         LibClass174208* unk14;
         LibClass174208* unk18;
         LibGridBitset* unk1c;
-        LibClass173F38* unk20;
-        LibClass173F38* unk24;
+        LibGridRowElement* unk20;
+        LibGridRowElement* unk24;
 };
 
 /** Partial grid with vtable D_177680 in main data. */
@@ -456,19 +456,19 @@ class LibClass177680 : public LibClass173A40
 
         virtual void func_slot24();
 
-        virtual void func_slot30();
+        virtual LibGridBitset* get_live_cells();
 
-        virtual void func_slot34();
+        virtual s32 get_cell_count();
 
-        virtual void func_slot38();
+        virtual s32 get_columns();
 
         virtual void func_slotC0();
 
         LibClass177158* unk14;
         LibClass177158* unk18;
         LibGridBitset* unk1c;
-        LibClass173F38* unk20;
-        LibClass173F38* unk24;
+        LibGridRowElement* unk20;
+        LibGridRowElement* unk24;
 };
 
 #endif

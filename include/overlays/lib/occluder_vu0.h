@@ -7,7 +7,7 @@
  * @brief Load the occluder matrix into vf5-vf8 and start the microprogram at 0x1F0 with the VU0 slot in vi1.
  * @param matrix 16-byte aligned matrix.
  * @param slot VU0 data slot (quadword) the corners and normals go to.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00431090 in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibOccluder::upload_if_visible in Lib.
  */
 static inline void vu0_occluder_load_matrix(const void* matrix, s32 slot)
 {
@@ -25,7 +25,7 @@ static inline void vu0_occluder_load_matrix(const void* matrix, s32 slot)
  * @brief Transform the four corners (vf20-vf23) by the microprogram's vf1-vf4, store them through vi1, build the four edge normals against the viewer position in vf9 and the face normal in vf20, start normalising them, and transform the corners by the camera in vf24-vf27.
  * @param corners Four 16-byte aligned corners.
  * @param position Viewer position, 16-byte aligned.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00431090 in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibOccluder::upload_if_visible in Lib.
  */
 static inline void vu0_occluder_build_faces(const void* corners, const void* position)
 {
@@ -127,7 +127,7 @@ static inline void vu0_occluder_build_faces(const void* corners, const void* pos
 /**
  * @brief Store the first two camera-space corners, finish the third normal and start the fourth; vf30 becomes -1.
  * @param points Five 16-byte aligned vectors.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00431090 in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibOccluder::upload_if_visible in Lib.
  */
 static inline void vu0_occluder_store_first_corners(void* points)
 {
@@ -143,7 +143,7 @@ static inline void vu0_occluder_store_first_corners(void* points)
 /**
  * @brief Store the last two camera-space corners and the face normal.
  * @param points Five 16-byte aligned vectors.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00431090 in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibOccluder::upload_if_visible in Lib.
  */
 static inline void vu0_occluder_store_last_corners(void* points)
 {
@@ -154,7 +154,7 @@ static inline void vu0_occluder_store_last_corners(void* points)
 
 /**
  * @brief Finish the fourth edge normal and start the fifth.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00431090 in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibOccluder::upload_if_visible in Lib.
  */
 static inline void vu0_occluder_normalize_fourth()
 {
@@ -167,7 +167,7 @@ static inline void vu0_occluder_normalize_fourth()
 
 /**
  * @brief Finish the fifth edge normal.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00431090 in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibOccluder::upload_if_visible in Lib.
  */
 static inline void vu0_occluder_normalize_fifth()
 {
@@ -177,7 +177,7 @@ static inline void vu0_occluder_normalize_fifth()
 
 /**
  * @brief Negate the five normals (vf10-vf14) with vf30.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00431090 in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibOccluder::upload_if_visible in Lib.
  */
 static inline void vu0_occluder_flip_normals()
 {
@@ -190,7 +190,7 @@ static inline void vu0_occluder_flip_normals()
 
 /**
  * @brief Store the five normals through vi1 and start dividing by the first corner's z.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00431090 in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibOccluder::upload_if_visible in Lib.
  */
 static inline void vu0_occluder_store_normals()
 {
@@ -205,7 +205,7 @@ static inline void vu0_occluder_store_normals()
 /**
  * @brief Divide the first corner by its z, start the second divide and store the corner.
  * @param point 16-byte aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00431090 in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibOccluder::upload_if_visible in Lib.
  */
 static inline void vu0_occluder_project_first(void* point)
 {
@@ -220,7 +220,7 @@ static inline void vu0_occluder_project_first(void* point)
 /**
  * @brief Divide the second corner by its z, start the third divide and store the corner.
  * @param point 16-byte aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00431090 in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibOccluder::upload_if_visible in Lib.
  */
 static inline void vu0_occluder_project_second(void* point)
 {
@@ -235,7 +235,7 @@ static inline void vu0_occluder_project_second(void* point)
 /**
  * @brief Divide the third corner by its z, start the last divide and store the corner.
  * @param point 16-byte aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00431090 in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibOccluder::upload_if_visible in Lib.
  */
 static inline void vu0_occluder_project_third(void* point)
 {
@@ -251,7 +251,7 @@ static inline void vu0_occluder_project_third(void* point)
 /**
  * @brief Divide the last corner and store it.
  * @param point 16-byte aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00431090 in Lib.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); LibOccluder::upload_if_visible in Lib.
  */
 static inline void vu0_occluder_project_fourth(void* point)
 {

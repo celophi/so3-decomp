@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "overlays/1067-00/save_data.h"
 #include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_runtime.h"
 #include "overlays/lib/battle_setup.h"
 #include "overlays/lib/system_settings.h"
 #include "main/utility.h"
@@ -10,10 +11,15 @@
 #include "main/resident_data.h"
 #include "main/input.h"
 #include "overlays/1067-00/field_duration.h"
+#include "overlays/1067-00/field_loader_storage.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "sdk/main/libc_guess_0013C948.h"
 #include "sdk/main/libc_0013C6D0.h"
 #include "sdk/main/libc_0013CA60.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/field_loader.h"
+
+extern FieldMenuRuntime* g_menu_runtime;
 
 extern const char g_save_directory_prefix[];
 extern u8 g_save_signature[];
@@ -30,7 +36,7 @@ extern const float g_icon_sys_light_colors[3][4];
 extern const float g_icon_sys_ambient_color[4];
 extern const char g_save_icon_file_name[];
 
-s32 func_004339F0();
+s32 lib_largest_free_block();
 
 /** Sizes of the blocks that make up the save data, in the order they're saved. */
 enum
@@ -108,13 +114,6 @@ enum
     SAVE_RESULT_BAD_MATCH = -8,
     SAVE_RESULT_NO_CARD = -10,
     SAVE_RESULT_NO_SAVES = -12
-};
-
-/** Object that keeps its memory card at 0x14. */
-struct FieldMemoryCardOwner
-{
-    u8 unk00[0x14];
-    LibMemoryCard* card;
 };
 
 /**
@@ -211,20 +210,19 @@ void FieldSaveLoadTask::select_slot(s16 slot)
 
 /**
  * @brief Report which memory card slots hold a ready card.
- * @param object Owner of the memory card.
  * @return LIB_CARD_SLOT_1 and LIB_CARD_SLOT_2 bits for the ready slots, or zero while the card object isn't ready.
  */
-u16 get_ready_slots(const FieldMemoryCardOwner* object)
+u16 FieldSaveLoadTask::get_ready_slots() const
 {
     LibMemoryCardSlot* slots;
     u16 mask;
 
-    if (!object->card->ready)
+    if (!card->ready)
     {
         return 0;
     }
 
-    slots = object->card->slots;
+    slots = card->slots;
     mask = 0;
 
     if (slots[0].card_state == LIB_MEMORY_CARD_STATE_READY)
@@ -297,7 +295,7 @@ s32 FieldSaveLoadTask::advance_save()
     case 0:
         if (!save_data->save_packed)
         {
-            card->func_00432710(2);
+            card->set_open_mode(SCE_WRONLY);
             save_data->create_file = 0;
             result = save_data->pack_save_data();
         }
@@ -307,7 +305,7 @@ s32 FieldSaveLoadTask::advance_save()
             return -1;
         }
 
-        result = card->func_004324D0(slot, get_file_request(save_data));
+        result = card->start_write(slot, get_file_request(save_data));
 
         if (result == 0)
         {
@@ -321,7 +319,7 @@ s32 FieldSaveLoadTask::advance_save()
         if (result && result == 1)
         {
             transfer_step++;
-            card->func_00432710(0x202);
+            card->set_open_mode(SCE_CREAT | SCE_WRONLY);
         }
 
         break;
@@ -1548,11 +1546,11 @@ char* FieldSaveData::get_character_name(s32 index)
 {
     ResidentSystem* system;
     FieldRuntimeSections* sections;
-    u8* base;
+    FieldRuntimeValues* values;
     system = resident_get_system();
     sections = (FieldRuntimeSections*)resident_get_entry_table(system);
-    base = (u8*)resident_find_entry(sections, 4);
-    return (char*)(base + 0xC6B0 + (index - 1) * 24);
+    values = (FieldRuntimeValues*)resident_find_entry(sections, 4);
+    return values->names[index - 1];
 }
 
 /**
@@ -1767,85 +1765,6 @@ u8 validate_file_header(FieldSaveData* object)
     return 1;
 }
 
-/** Resident entry 6 as the save code sees it: the loader buffer, its commands and the saved positions. */
-struct FieldSaveEntry6
-{
-    /** @brief Clear the commands and positions, and reset the loader buffer. */
-    void reset()
-    {
-        memset_guess(commands, 0, sizeof(commands));
-        memset_guess(positions, 0, sizeof(positions));
-        position_count = 0;
-        command_count = 0;
-        unk17e4 = 0;
-        buffer.func_003F5AC0();
-    }
-
-    /**
-     * @brief Append a position while there is room.
-     * @param position Position to append.
-     */
-    void add_position(const FieldVec4A& position)
-    {
-        if (position_count < 0x100)
-        {
-            positions[position_count] = position;
-            position_count++;
-        }
-    }
-
-    u32 unk00;
-    LibClass3F5B80 buffer;
-    u32 unk798;
-    u8 commands[0x40];
-    u8 unk7dc[4];
-    FieldVec4A positions[0x100];
-    s16 position_count;
-    u8 command_count;
-    u8 state;
-    u8 unk17e4;
-    u8 unk17e5[0xB];
-};
-
-/** The saved field block as the loader reads it back: where the player stood and how the camera looked. */
-struct FieldSaveWorld
-{
-    u8 unk0000[0xC7A4];
-    s32 map_flags;
-    float camera_angle;
-    u8 unkC7AC[4];
-    float position[3];
-    float heading;
-    u8 unkC7C0[0x1320];
-};
-
-/** Partial menu runtime shared through D_001B643C. */
-struct FieldSaveMenuRuntime
-{
-    u8 unk00[0xC];
-    struct FieldSaveMenu* menu;
-    u8 unk10[0x10];
-    FieldBufferSlots* buffer_slots;
-};
-
-/** Partial menu the loader checks before restoring the colour unlock level. */
-struct FieldSaveMenu
-{
-    /**
-     * @brief Report whether the menu is busy.
-     * @return Whether offset 0x2D is set.
-     */
-    bool busy() const
-    {
-        return unk2d;
-    }
-
-    u8 unk00[0x2D];
-    u8 unk2d;
-};
-
-extern FieldSaveMenuRuntime* D_001B643C;
-
 /**
  * @brief Seal a record: encode its fields, then give it a new key and checksum. A record already sealed is kept, and
  * one with any other mark is cleared.
@@ -1937,13 +1856,13 @@ static inline u32 checked_seconds(LibSystemSettings* settings)
  */
 static inline void restore_positions(FieldSaveData* object)
 {
-    ((FieldSaveEntry6*)object->resident_entry6)->reset();
-    FieldSaveEntry6* saved = (FieldSaveEntry6*)object->read_data;
+    object->loader_storage->reset();
+    FieldLoaderStorage* saved = reinterpret_cast<FieldLoaderStorage*>(object->read_data);
     u8 count = saved->position_count;
 
     for (s32 i = 0; i < count; i++)
     {
-        ((FieldSaveEntry6*)object->resident_entry6)->add_position(saved->positions[i]);
+        object->loader_storage->add_position(saved->positions[i]);
     }
 }
 
@@ -2009,17 +1928,17 @@ u8 load_save_data(FieldSaveData* object)
             object->read_data += SAVE_ENTRY3_RECORD_SIZE;
         }
 
-        FieldSaveWorld* world = (FieldSaveWorld*)object->read_data;
-        memcpy_guess((void*)object->resident_entry4, world, sizeof(FieldSaveWorld));
-        object->read_data += sizeof(FieldSaveWorld);
+        FieldRuntimeValues* world = (FieldRuntimeValues*)object->read_data;
+        memcpy_guess((void*)object->resident_entry4, world, sizeof(FieldRuntimeValues));
+        object->read_data += sizeof(FieldRuntimeValues);
         object->loaded_map_index = object->loaded_header.map_index;
-        float* position = world->position;
+        float* position = &world->saved_position.x;
         object->loaded_position.x = position[0];
         object->loaded_position.y = position[1];
         object->loaded_position.z = position[2];
         object->loaded_position.w = 1.0f;
         object->loaded_camera_angle = world->camera_angle;
-        object->loaded_heading = world->heading;
+        object->loaded_heading = world->saved_position.w;
         object->loaded_map_flags = world->map_flags;
         restore_positions(object);
 
@@ -2031,7 +1950,7 @@ u8 load_save_data(FieldSaveData* object)
         memcpy_guess((void*)object->resident_entry_76505730, object->read_data, SAVE_ENTRY_76505730_SIZE);
         object->read_data += SAVE_ENTRY_76505730_SIZE;
 
-        if (D_001B643C->menu && D_001B643C->menu->busy() == false && !((u8*)object->owner)[0x50])
+        if (g_menu_runtime->owner && g_menu_runtime->owner->opened_main_menu() == false && !((u8*)object->owner)[0x50])
         {
             if (checked_color_unlock_level(object->settings) < level && !(0 > level || level >= 4))
             {
@@ -2191,7 +2110,7 @@ static inline u8 next_scramble_byte(FieldRandomTable* random)
  */
 s32 FieldSaveData::scramble_save_data(u8* data, u32 length, u8 encode)
 {
-    func_004339F0();
+    lib_largest_free_block();
 
     if (encode == 1)
     {
@@ -2407,36 +2326,29 @@ s32 FieldSaveData::fill_icon_sys()
     return 1;
 }
 
-/** Resident entry 4 as the save code sees it: only the flag it sets for the 0x321 area. */
-struct FieldSaveEntry4
+/**
+ * @brief Test bits of the runtime flag byte the save code sets for the 0x321 area.
+ * @param values Runtime values.
+ * @param mask Bits to test.
+ * @return Whether any is set.
+ */
+static inline bool area_flags_set(const FieldRuntimeValues* values, u8 mask)
 {
-    u8 unk00[0x8E];
-
-    /**
-     * @brief Test flag bits.
-     * @param mask Bits to test.
-     * @return Whether any is set.
-     */
-    bool test_flags(u8 mask) const
+    if (values->flags[0x8A] & mask)
     {
-        if (flags & mask)
-        {
-            return true;
-        }
-
-        return false;
+        return true;
     }
 
-    u8 flags;
-};
+    return false;
+}
 
 /**
  * @brief Get resident entry 4.
  * @return Entry 4.
  */
-static inline FieldSaveEntry4* save_entry4()
+static inline FieldRuntimeValues* save_entry4()
 {
-    return (FieldSaveEntry4*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    return (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 }
 
 /**
@@ -2475,13 +2387,13 @@ static inline u32 save_settings_seconds(LibSystemSettings* settings)
  */
 static inline void restore_saved_positions(FieldSaveData* object)
 {
-    ((FieldSaveEntry6*)object->resident_entry6)->reset();
-    FieldSaveEntry6* saved = (FieldSaveEntry6*)object->loaded_data;
+    object->loader_storage->reset();
+    FieldLoaderStorage* saved = reinterpret_cast<FieldLoaderStorage*>(object->loaded_data);
     u8 count = saved->position_count;
 
     for (s32 i = 0; i < count; i++)
     {
-        ((FieldSaveEntry6*)object->resident_entry6)->add_position(saved->positions[i]);
+        object->loader_storage->add_position(saved->positions[i]);
     }
 }
 
@@ -2503,11 +2415,11 @@ s32 FieldSaveData::write_save_body(u8* data)
     u32 seconds;
     s32 size;
 
-    if ((u16)g_field_context_ref->context->loader->map_index == 0x321 && !save_entry4()->test_flags(8))
+    if ((u16)g_field_context_ref->context->loader->map_index == 0x321 && !area_flags_set(save_entry4(), 8))
     {
         // TODO: Only matches with the cursor reused here; find the real local.
         cursor = (u8*)save_entry4();
-        ((FieldSaveEntry4*)cursor)->flags = (((FieldSaveEntry4*)cursor)->flags & ~8) | 8;
+        ((FieldRuntimeValues*)cursor)->flags[0x8A] = (((FieldRuntimeValues*)cursor)->flags[0x8A] & ~8) | 8;
     }
 
     void* block = new (0) u8[this->data_size];
@@ -2610,7 +2522,7 @@ s32 FieldSaveData::write_save_body(u8* data)
 
     memcpy_guess(cursor, (void*)this->resident_entry4, SAVE_ENTRY4_SIZE);
     cursor += SAVE_ENTRY4_SIZE;
-    memcpy_guess(cursor, (void*)this->resident_entry6, SAVE_ENTRY6_SIZE);
+    memcpy_guess(cursor, this->loader_storage, SAVE_ENTRY6_SIZE);
     cursor += SAVE_ENTRY6_SIZE;
     memcpy_guess(cursor, (void*)this->resident_entry_9525090, SAVE_ENTRY_9525090_SIZE);
     cursor += SAVE_ENTRY_9525090_SIZE;
@@ -2847,8 +2759,8 @@ u8 pack_save_with_icons(FieldSaveData* object)
     object->written_size = 0;
     object->fill_icon_sys();
     memcpy_guess(object->icon_sys_copy, object->icon_sys, sizeof(LibIconSys));
-    object->icon_data = D_001B643C->buffer_slots->field_get_aligned_buffer_slot(0);
-    object->icon_size = D_001B643C->buffer_slots->field_get_buffer_slot_size(0);
+    object->icon_data = g_menu_runtime->buffers->get_aligned_buffer_slot(0);
+    object->icon_size = g_menu_runtime->buffers->get_buffer_slot_size(0);
     object->find_largest_save_count();
     object->written_save_number++;
     object->save_count++;
@@ -3052,13 +2964,13 @@ s32 FieldSaveData::look_up_resident_entries()
     characters = (LibCharacterRecord*)resident_find_entry(table, 2);
     resident_entry3 = resident_find_entry(table, 3);
     resident_entry4 = resident_find_entry(table, 4);
-    resident_entry6 = resident_find_entry(table, 6);
+    loader_storage = (FieldLoaderStorage*)resident_find_entry(table, 6);
     resident_entry_9525090 = resident_find_entry(table, 0x9525090);
     game_state = g_game_state;
     resident_entry_76505730 = resident_find_entry(resident_get_entry_table(resident_get_system()), 0x76505730);
 
     if (settings == 0 || characters == 0 || resident_entry3 == 0 || resident_entry4 == 0 ||
-        resident_entry6 == 0 || resident_entry_9525090 == 0 || game_state == 0 || resident_entry_76505730 == 0)
+        loader_storage == 0 || resident_entry_9525090 == 0 || game_state == 0 || resident_entry_76505730 == 0)
     {
         return 0;
     }
@@ -3073,7 +2985,7 @@ s32 FieldSaveData::look_up_resident_entries()
  */
 u8 save_buffers_attached(void* object)
 {
-    return D_001B643C->buffer_slots->buffers_attached;
+    return g_menu_runtime->buffers->buffers_attached;
 }
 
 /**
@@ -3180,7 +3092,7 @@ FieldSaveData::FieldSaveData()
     characters = 0;
     resident_entry3 = 0;
     resident_entry4 = 0;
-    resident_entry6 = 0;
+    loader_storage = 0;
     resident_entry_9525090 = 0;
     game_state = 0;
     settings_size = 0;

@@ -5,8 +5,8 @@
 #include "overlays/1067-00/camera_motion.h"
 #include "overlays/1067-00/retained_resource_loader.h"
 
-extern FieldSavedState* D_001B6460;
-extern FieldCameraMotion* D_001B6464;
+extern FieldSavedState* g_saved_field_state;
+extern FieldCameraMotion* g_saved_camera_motion;
 
 /**
  * @brief Opens the main menu's invention info scene, with vtable D_15B830 in main data: it keeps the field's state and

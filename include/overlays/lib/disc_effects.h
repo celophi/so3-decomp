@@ -8,20 +8,20 @@
 struct LibVector4;
 
 /**
- * Transform that draws one VIF1 packet of its own, with vtables D_1748D0 and D_174954 in main data; LibClass172080
+ * Transform that draws one VIF1 packet of its own, with vtables D_1748D0 and D_174954 in main data; LibExpandingRings
  * and the other emitter-like classes derive from it.
  */
-class LibClass1748D0 : public LibTransform, public DmaSubmission
+class LibPacketTransform : public LibTransform, public DmaSubmission
 {
 public:
     /** @brief Start with no packet buffer, type ID 0xA00 and the class's draw bucket. */
-    LibClass1748D0();
+    LibPacketTransform();
 
     /** @brief Draw in bucket 8. */
     virtual void set_default_draw_bucket();
 
     /** @brief Delete the packet buffer. */
-    virtual ~LibClass1748D0();
+    virtual ~LibPacketTransform();
 
     /** @brief Update the transform and mark the renderer's first pass ready. */
     virtual void update();
@@ -85,8 +85,8 @@ public:
     float unk250;
 };
 
-/** LibClass1748D0 with its own packet builder, with vtables D_174970 and D_1749F4 in main data. */
-class LibClass174970 : public LibClass1748D0
+/** LibPacketTransform with its own packet builder, with vtables D_174970 and D_1749F4 in main data. */
+class LibClass174970 : public LibPacketTransform
 {
 public:
     /** @brief Start with type ID 0xA02 and no buffers. */
@@ -121,8 +121,8 @@ public:
     u32 alpha;
 };
 
-/** LibClass1748D0 that LibClass174AC0 and LibClass174B70 build on, with vtables D_174A10 and D_174A94 in main data. */
-class LibClass174A10 : public LibClass1748D0
+/** LibPacketTransform that LibClass174AC0 and LibClass174B70 build on, with vtables D_174A10 and D_174A94 in main data. */
+class LibClass174A10 : public LibPacketTransform
 {
 public:
     LibClass174A10()

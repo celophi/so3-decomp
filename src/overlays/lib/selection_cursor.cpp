@@ -58,7 +58,7 @@ void LibSelectionCursor::render()
  * @param second Step the movement; a changed position marks the geometry dirty.
  * @param third Rebuild the packet if the geometry is dirty, then mark the cursor for drawing.
  */
-void LibSelectionCursor::func_0044B100(bool first, bool second, bool third)
+void LibSelectionCursor::update_and_draw(bool first, bool second, bool third)
 {
     if (!first)
     {
@@ -74,10 +74,10 @@ void LibSelectionCursor::func_0044B100(bool first, bool second, bool third)
     {
         if (geometry_dirty)
         {
-            func_00466E70(0, unka4, 128.0f);
+            func_00466E70(0, depth, 128.0f);
         }
 
-        unk63 = 1;
+        packet_built = 1;
     }
 }
 

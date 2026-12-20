@@ -5,14 +5,14 @@
 #include "overlays/lib/display_manager.h"
 
 /** List object that copies its first display manager's camera state to the others, with vtable D_174D70 in main data. */
-class LibClass174D70 : public LibListObject
+class LibCameraCopier : public LibListObject
 {
 public:
     /** @brief Start with no objects and flag 0x1 set. */
-    LibClass174D70();
+    LibCameraCopier();
 
     /** @brief Free the buffer and detach. */
-    virtual ~LibClass174D70();
+    virtual ~LibCameraCopier();
 
     /**
      * @brief Report the list kind.

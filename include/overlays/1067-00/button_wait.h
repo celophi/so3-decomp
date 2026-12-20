@@ -4,12 +4,7 @@
 #include "types.h"
 #include "overlays/1067-00/object_lists.h"
 
-/** Partial FieldSavedState: the resource index of the field to go back to. */
-struct FieldObject1573A0Source
-{
-    u8 unk00[0x874];
-    s32 resource_index;
-};
+class FieldSavedState;
 
 /**
  * Listed object that runs the invention info scene until a button press, then clears it and hands over to a
@@ -46,11 +41,11 @@ public:
 
     /**
      * @brief Set the kept field state to go back to, and mark the exit as requested by a button.
-     * @param source Field state FieldInventionInfoEnter kept.
+     * @param saved_state Field state FieldInventionInfoEnter kept.
      */
-    void set_source(FieldObject1573A0Source* source);
+    void set_saved_state(FieldSavedState* saved_state);
 
-    FieldObject1573A0Source* source;
+    FieldSavedState* saved_state;
     float timer;
     float load_delay;
     s32 music_track;

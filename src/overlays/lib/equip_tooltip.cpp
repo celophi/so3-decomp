@@ -64,7 +64,7 @@ extern ResidentObject1B64F8* g_game_state;
  */
 void lib_factor_tooltip_show(EquipFactorTooltip* object, float x, float y, float z, s16 identifier, u32 flag)
 {
-    if (object->unkab)
+    if (object->visible)
     {
         return;
     }
@@ -90,7 +90,7 @@ void lib_factor_tooltip_show(EquipFactorTooltip* object, float x, float y, float
 
     if (record == 0 || !record->allocated)
     {
-        object->unkab = 0;
+        object->visible = 0;
         return;
     }
 
@@ -100,7 +100,7 @@ void lib_factor_tooltip_show(EquipFactorTooltip* object, float x, float y, float
 
     for (s32 i = 0; i < 8; i++)
     {
-        u16 value = func_0040D930(record, i);
+        u16 value = lib_allocation_factor(record, i);
 
         if (value > 0 && value != 700)
         {
@@ -111,7 +111,7 @@ void lib_factor_tooltip_show(EquipFactorTooltip* object, float x, float y, float
 
     if (count == 0)
     {
-        object->unkab = 0;
+        object->visible = 0;
         return;
     }
 
@@ -130,14 +130,14 @@ void lib_factor_tooltip_show(EquipFactorTooltip* object, float x, float y, float
     object->position_y = y;
     object->position_z = z;
     object->unka0c = 1;
-    object->unkab = 1;
+    object->visible = 1;
 }
 
 /**
  * @brief Lay the tooltip out on the step after it was shown: size the factor texts to its depth, fit the frame around
  * them and keep it on screen; then fade it in.
  */
-void EquipFactorTooltip::func_00412C40()
+void EquipFactorTooltip::update_state()
 {
     switch (unka0c)
     {
@@ -157,11 +157,11 @@ void EquipFactorTooltip::func_00412C40()
             if (factor_ids[i])
             {
                 lib_text_set_resource(text, slot, factor_ids[i], 0);
-                text->unk18.unk04 = y;
+                text->rect.y = y;
                 text->unk8c = spacing;
                 text->draw_scale_y = scale;
                 text->draw_scale = scale;
-                text->unk3d = 1;
+                text->enabled = 1;
                 LibTextExtent* extent = lib_text_measure_bounds(text);
 
                 if (!(extent->width <= width))
@@ -173,7 +173,7 @@ void EquipFactorTooltip::func_00412C40()
             }
             else
             {
-                text->unk3d = 0;
+                text->enabled = 0;
             }
 
             y += step;
@@ -181,8 +181,8 @@ void EquipFactorTooltip::func_00412C40()
 
         width += 12.0f;
         height += 12.0f;
-        frame.unk18.unk08 = width;
-        frame.unk18.unk0c = height;
+        frame.rect.width = width;
+        frame.rect.height = height;
         frame.needs_redraw = 1;
         float x = position_x;
         float top = position_y;
@@ -211,17 +211,17 @@ void EquipFactorTooltip::func_00412C40()
         }
 
         set_position(x, top);
-        unkE0 = 0.0f;
+        alpha = 0.0f;
         unka0c++;
         break;
     }
 
     case 2:
-        unkE0 += 32.0f * field_rate(g_field_runtime);
+        alpha += 32.0f * field_rate(g_field_runtime);
 
-        if (!(unkE0 < 128.0f))
+        if (!(alpha < 128.0f))
         {
-            unkE0 = 128.0f;
+            alpha = 128.0f;
             unka0c = 0;
         }
 
@@ -242,7 +242,7 @@ static inline bool lib_tooltip_frame_init(EquipTooltipFrame* frame)
         return false;
     }
 
-    frame->unk39 = 1;
+    frame->active = 1;
     return true;
 }
 
@@ -271,35 +271,35 @@ s32 lib_factor_tooltip_init(EquipFactorTooltip* object)
             return 0;
         }
 
-        text->unk18.unk00 = 6.0f;
+        text->rect.x = 6.0f;
         text->tint = 0;
         text->unkf9 = 0;
         lib_container_attach_widget(object, text);
     }
 
     object->unka0c = 0;
-    object->unkab = 0;
+    object->visible = 0;
     return 1;
 }
 
 /** @brief Build the packet once: a background inset by two pixels, then a two-pixel border on each side. */
 void EquipTooltipFrame::draw()
 {
-    if (!unk3b)
+    if (!packet_ready)
     {
         LibContainer* owner = container;
         LibCallbackTransform& transform = *owner;
         float alpha = (draw_alpha * lib_container_alpha(owner)) / 128.0f;
-        float left = transform.translation.x + unk18.unk00;
-        float top = transform.translation.y + unk18.unk04;
-        s32 depth = transform.unka4;
+        float left = transform.translation.x + rect.x;
+        float top = transform.translation.y + rect.y;
+        s32 depth = transform.depth;
         FieldRuntime* runtime = g_field_runtime;
         float scale_x = runtime->screen_scale_x;
         float offset_x = runtime->screen_offset_x;
         float scale_y = runtime->screen_scale_y;
         float offset_y = runtime->screen_offset_y;
-        float right = left + unk18.unk08;
-        float bottom = top + unk18.unk0c;
+        float right = left + rect.width;
+        float bottom = top + rect.height;
         u64 color = (u32)alpha << 24;
         u64* cursor = reinterpret_cast<u64*>(unk40.dma_address);
         packet = packet_tag = cursor;
@@ -328,6 +328,6 @@ void EquipTooltipFrame::draw()
         cursor[15] = lib_frame_xyz(outer_left, inner_bottom, depth);
         cursor[16] = lib_frame_xyz(outer_right, outer_bottom, depth);
         cursor[17] = 0;
-        unk3b = 1;
+        packet_ready = 1;
     }
 }

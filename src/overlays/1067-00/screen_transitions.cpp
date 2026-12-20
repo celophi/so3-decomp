@@ -12,21 +12,10 @@
 #include "overlays/lib/camera_context.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/1067-00/screen_transitions.h"
+#include "overlays/1067-00/script_object.h"
 
 // TODO: The transitions inline all six Lib base destructors, and so does the unit's ~LibTransformOwner copy.
 #pragma inline_depth(6)
-
-typedef struct FieldOwner29310
-{
-    u8 unk00[0x5C4];
-    void* linked;
-} FieldOwner29310;
-
-typedef struct FieldContext29310
-{
-    u8 unk00[0x38];
-    FieldOwner29310* owner;
-} FieldContext29310;
 
 /** @brief Free the buffer and release the transition's texture. */
 FieldTextureTransition::~FieldTextureTransition()
@@ -71,12 +60,11 @@ void FieldTextureTransition::on_notify(void* arg)
 /** @brief Clear the field object's link to this transition. */
 void FieldTextureTransition::unlink()
 {
-    FieldContext29310* context = (FieldContext29310*)g_field_context_ref->context;
-    FieldOwner29310* owner = context->owner;
+    FieldDisplayScript* script = g_field_context_ref->context->script;
 
-    if (this == owner->linked)
+    if (this == script->texture_transition)
     {
-        owner->linked = 0;
+        script->texture_transition = 0;
     }
 }
 
@@ -92,15 +80,15 @@ void FieldTextureTransition::render()
     {
         if (i < extra_count)
         {
-            func_4DC4F0(g_packet_queue, 3, 0, *extra, 0, 0);
+            g_packet_queue->enqueue(LIB_PACKET_SEND_CHAIN, 0, reinterpret_cast<const void*>(*extra), 0, 0);
             extra++;
         }
 
-        func_4DC4F0(g_packet_queue, 2, 0, chunk->address & 0x0FFFFFFF, chunk->size, 0);
+        g_packet_queue->enqueue(LIB_PACKET_SEND, 0, reinterpret_cast<const void*>(chunk->address & 0x0FFFFFFF), chunk->size, 0);
         chunk++;
     }
 
-    func_4DC4F0(g_packet_queue, 2, 0, chunk->address & 0x0FFFFFFF, chunk->size, static_cast<FieldCallback*>(this));
+    g_packet_queue->enqueue(LIB_PACKET_SEND, 0, reinterpret_cast<const void*>(chunk->address & 0x0FFFFFFF), chunk->size, static_cast<FieldCallback*>(this));
 }
 
 /** Screen strip in the transition's buffer: its texture request, its upload packet and its pixels. */
@@ -115,12 +103,6 @@ struct FieldCaptureStrip
     u8 pixels[0x10];
 };
 
-struct LibRingPacket;
-
-LibRingPacket* func_004DB410(LibPacketRing* ring, const LibRingPacket* packet, u64 value);
-
-extern LibPacketRing* D_001B6644;
-
 /**
  * @brief Draw the captured screen strips once the capture has been sent: upload each strip's pixels through the DMA
  *        chain and draw it as a sprite, then add the state packet and close the last chunk.
@@ -129,7 +111,7 @@ extern LibPacketRing* D_001B6644;
  */
 void FieldTextureTransition::build_packet(const void* matrix, void* context)
 {
-    unk63 = 0;
+    packet_built = 0;
     dma_pending = 0;
 
     if (!packet)
@@ -212,8 +194,8 @@ void FieldTextureTransition::build_packet(const void* matrix, void* context)
     {
         if ((((reinterpret_cast<u32>(chain_cursor) & 0x0FFFFFFF) - reinterpret_cast<u32>(chain)) >> 4) < 0x7E)
         {
-            u32 upload = reinterpret_cast<u32>(func_004DB410(
-                D_001B6644, reinterpret_cast<const LibRingPacket*>(strip),
+            u32 upload = reinterpret_cast<u32>(lib_ring_push_packet(
+                g_texture_upload_ring, reinterpret_cast<const LibRingPacket*>(strip),
                 (strip->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)texture_address >> 6) << 32)));
             s32 blocks = (strip->size + 15) / 16;
             *chain_cursor = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
@@ -242,9 +224,9 @@ void FieldTextureTransition::build_packet(const void* matrix, void* context)
         reinterpret_cast<GsGifTag*>(cursor)->fields.register2 = GIF_REGISTER_UV;
         reinterpret_cast<GsGifTag*>(cursor)->fields.register3 = GIF_REGISTER_XYZ2;
         cursor[2] = 0x80008;
-        cursor[3] = ((u64)D_001B6694 << 32) | (((s64)(top * 16) << 16) | ((left + i * 0x40) * 16));
+        cursor[3] = ((u64)g_screen_overlay_depth << 32) | (((s64)(top * 16) << 16) | ((left + i * 0x40) * 16));
         cursor[4] = (s32)((strip->width * 16 + 8) | ((strip->height * 16 - 8) << 16));
-        cursor[5] = ((u64)D_001B6694 << 32) | (((left + (i + 1) * 0x40) * 16) | ((s64)((strip->height + top) * 16 - 8) << 16));
+        cursor[5] = ((u64)g_screen_overlay_depth << 32) | (((left + (i + 1) * 0x40) * 16) | ((s64)((strip->height + top) * 16 - 8) << 16));
         cursor[6] = 0x8000;
         cursor[7] = 0;
         resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 8));
@@ -262,15 +244,15 @@ void FieldTextureTransition::build_packet(const void* matrix, void* context)
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 2));
     // TODO: the no-op cast makes the compiler load the start address before computing the end, as the game does.
     chunks[chunk_count].size = (reinterpret_cast<u32>(cursor + 2) - static_cast<u32>(chunks[chunk_count].address)) >> 4;
-    unk63 = 1;
+    packet_built = 1;
 }
 
-/** Image capture with the field heap's operator new and delete; vtable 0x152560. */
-class FieldClass152560 : public LibImageCapture
+/** One 64-pixel strip of a screen capture, allocated from the field heap; vtable 0x152560. */
+class FieldScreenStrip : public LibImageCapture
 {
 public:
     /** @brief Set the capture's type. */
-    FieldClass152560()
+    FieldScreenStrip()
     {
         type_id = 0x400D;
     }
@@ -288,7 +270,7 @@ public:
      */
     static void operator delete(void* object);
 
-    virtual ~FieldClass152560();
+    virtual ~FieldScreenStrip();
 
     u8 unk210[0x10];
 };
@@ -348,12 +330,12 @@ void FieldTextureTransition::update()
                 packet[10] = 0;
                 packet[11] = GS_REGISTER_TRXDIR;
                 packet[14] = (s64)(s32)image_size | (GIF_TAG_EOP | GIF_TAG_FLG_IMAGE | GIF_TAG_NREG(1));
-                captures[i] = new FieldClass152560;
+                captures[i] = new FieldScreenStrip;
 
                 if (captures[i])
                 {
                     captures[i]->default_draw_bucket = capture_draw_bucket;
-                    captures[i]->unk65 = 1;
+                    captures[i]->build_pass = 1;
                     lib_image_capture_store(captures[i], texture + 0x80, g_display->buffers[0].environment.context1.frame.base_pointer << 5, strip_count, 0,
                                             i * 0x40, 0, request->width, request->height);
                     static_cast<LibRenderer*>(g_renderer)->append_node(captures[i], -1);
@@ -419,7 +401,7 @@ s32 FieldTextureTransition::start(u32 from_color, u32 to_color, float duration, 
     g_display->get_area_scale(&scale_x, &scale_y);
     strip_size = ((s32)(224.0f * scale_y + 1.0f) * 256 + 0xFF) & ~0x7F;
     strip_count = (((u32)(640.0f * scale_x) + 0x3F) & ~0x3F) >> 6;
-    buffer = func_00433880(strip_count * strip_size + 0x80, 0);
+    buffer = lib_allocate_highest(strip_count * strip_size + 0x80, 0);
 
     if (buffer == 0)
     {
@@ -443,7 +425,7 @@ inline void FieldColorTransition::reset()
     rect.x = 0;
     rect.width = half_width + half_width;
     rect.height = half_height + half_height;
-    depth = D_001B6694 - 0x3F;
+    depth = g_screen_overlay_depth - 0x3F;
     allocate_packet();
 }
 
@@ -451,7 +433,7 @@ inline void FieldColorTransition::reset()
 void FieldTextureTransition::reset()
 {
     FieldColorTransition::reset();
-    depth = D_001B6694 - 0x3E;
+    depth = g_screen_overlay_depth - 0x3E;
     buffer = 0;
     texture_address = 0;
 }
@@ -465,7 +447,7 @@ FieldTextureTransition::FieldTextureTransition()
     origin.w = 1.0f;
     origin.x = 0.0f;
     origin.y = 0.0f;
-    origin.z = D_001B6694;
+    origin.z = g_screen_overlay_depth;
     set_translation_vector(&origin);
     capture_state = 0;
     buffer = 0;
@@ -479,34 +461,20 @@ FieldTextureTransition::FieldTextureTransition()
     FlushCache(0);
 }
 
-/** Partial timed object with its elapsed and limit times and its mode bytes. */
-/** View of a screen transition's timing fields. */
-struct FieldTimer2A160
-{
-    u8 unk00[0xA4];
-    float elapsed;
-    float limit;
-    u8 unkAC[0x46];
-    s8 done;
-    s8 mode;
-};
-
 /**
  * @brief Report whether a screen transition is still running: strip and fan transitions run until their second
  * half is done, others until the elapsed time reaches the duration.
- * @param object Screen transition.
+ * @param transition Screen transition.
  * @return One while running, zero otherwise.
  */
-s32 is_transition_running(void* object)
+s32 is_transition_running(FieldColorTransition* transition)
 {
-    FieldTimer2A160* timer = static_cast<FieldTimer2A160*>(object);
-
-    if ((timer->mode == TRANSITION_STRIP || timer->mode == TRANSITION_FAN) && timer->done == 0)
+    if ((transition->mode == TRANSITION_STRIP || transition->mode == TRANSITION_FAN) && transition->done == 0)
     {
         return 1;
     }
 
-    if (timer->elapsed >= timer->limit)
+    if (transition->elapsed >= transition->duration)
     {
         return 0;
     }
@@ -603,7 +571,7 @@ void FieldColorTransition::build_packet(const void* matrix, void* context)
     u32 inner;
     u32 outer;
 
-    unk63 = 0;
+    packet_built = 0;
     dma_pending = 0;
 
     if (!packet)
@@ -774,28 +742,14 @@ void FieldColorTransition::build_packet(const void* matrix, void* context)
         break;
     }
 
-    unk63 = 1;
+    packet_built = 1;
 }
-
-/** Partial owner holding the table of linked objects. */
-typedef struct FieldOwner2AA90
-{
-    u8 unk00[0x5A4];
-    void* linked[256];
-} FieldOwner2AA90;
-
-/** Partial field context holding the link-table owner. */
-typedef struct FieldContext2AA90
-{
-    u8 unk00[0x38];
-    FieldOwner2AA90* owner;
-} FieldContext2AA90;
 
 /** @brief Clear this transition's slot in the field object's link table when it still holds the transition. */
 void FieldColorTransition::unlink()
 {
-    void** links = ((FieldContext2AA90*)g_field_context_ref->context)->owner->linked;
-    void** link = &links[index];
+    FieldColorTransition** links = g_field_context_ref->context->script->effects.transitions;
+    FieldColorTransition** link = &links[index];
 
     if (this == *link)
     {
@@ -877,7 +831,7 @@ s32 FieldColorTransition::start(u32 from_color, u32 to_color, float duration, s8
     this->offset_y = offset_y;
     done = 0;
     elapsed = 0.0f;
-    depth = D_001B6694 - 0x3F;
+    depth = g_screen_overlay_depth - 0x3F;
     draw_bucket_default = 9;
     elapsed = 0.0f;
     blend_mode = blend;
@@ -928,7 +882,7 @@ void FieldColorTransition::allocate_packet()
 /** @brief Clear the rectangle and corner points, reset the transition and place it at the screen depth. */
 FieldColorTransition::FieldColorTransition()
 {
-    unk65 = 1;
+    build_pass = 1;
     draw_flags = 0x400;
     type_id = 0x4004;
     start_delay = 0.0f;
@@ -938,14 +892,14 @@ FieldColorTransition::FieldColorTransition()
     origin.x = 0.0f;
     origin.w = 1.0f;
     origin.y = 0.0f;
-    origin.z = D_001B6694;
+    origin.z = g_screen_overlay_depth;
     set_translation_vector(&origin);
     fixed_step = 0;
     FlushCache(0);
 }
 
 /** @brief Destroy the capture. */
-FieldClass152560::~FieldClass152560()
+FieldScreenStrip::~FieldScreenStrip()
 {
 }
 

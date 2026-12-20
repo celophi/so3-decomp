@@ -11,8 +11,8 @@ LibClass173080 D_507C40;
     u8 D_00507E10[64];
     LibListObject* D_00507E50[64];
 
-    LibClass173490Entry D_00507F50(980.0f, 980.0f, 100.0f, 0.5f);
+    LibVectorEntry D_00507F50(980.0f, 980.0f, 100.0f, 0.5f);
 
-    LibClass173490Entry D_00507F60(0.0f, 0.0f, 0.0f, 1.0f);
+    LibVectorEntry D_00507F60(0.0f, 0.0f, 0.0f, 1.0f);
 
-    LibClass173490Entry D_00507F70(0.0f, -1.0f, 0.0f, 1.0f);
+    LibVectorEntry D_00507F70(0.0f, -1.0f, 0.0f, 1.0f);

@@ -15,14 +15,6 @@ enum
 
 extern ResidentObject1B64F8* g_game_state;
 
-/** Resident entry 4: the inventor characters' saved records and equipment. */
-struct FieldInventorStore
-{
-    u8 unk00[0xC7E8];
-    LibCharacterRecord records[10];
-    LibCharacterEquipment equipment[10];
-};
-
 /**
  * @brief Get the inventor ID of a party character.
  * @param character_id One-based character ID.

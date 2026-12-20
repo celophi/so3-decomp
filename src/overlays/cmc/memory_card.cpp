@@ -11,7 +11,7 @@ struct CmcSystemRecord
     u32 unk188;
 };
 
-extern FieldWindowRuntime* D_001B643C;
+extern FieldWindowRuntime* g_menu_runtime;
 
 void clear_save_headers(FieldSaveData* object);
 
@@ -288,12 +288,12 @@ s32 CardTask::func_00359DA0()
         {
             if (unk48 != 0)
             {
-                card->func_00432710(0x202);
+                card->set_open_mode(SCE_CREAT | SCE_WRONLY);
                 unk18->create_file = 1;
             }
             else
             {
-                card->func_00432710(2);
+                card->set_open_mode(SCE_WRONLY);
                 unk18->create_file = 0;
             }
 
@@ -306,7 +306,7 @@ s32 CardTask::func_00359DA0()
         }
 
         card->unk28 = 0;
-        result = card->func_004324D0(selected, get_file_request(unk18));
+        result = card->start_write(selected, get_file_request(unk18));
 
         if (result == 0)
         {
@@ -325,18 +325,18 @@ s32 CardTask::func_00359DA0()
                 {
                     unk20++;
                     result = 0;
-                    card->func_00432710(2);
+                    card->set_open_mode(SCE_WRONLY);
                 }
                 else
                 {
                     unk20 += 4;
-                    card->func_00432710(0x202);
+                    card->set_open_mode(SCE_CREAT | SCE_WRONLY);
                 }
             }
             else
             {
                 unk20 += 4;
-                card->func_00432710(0x202);
+                card->set_open_mode(SCE_CREAT | SCE_WRONLY);
             }
         }
 
@@ -349,7 +349,7 @@ s32 CardTask::func_00359DA0()
                 return -1;
             }
 
-            result = card->func_004324D0(selected, get_file_request(unk18));
+            result = card->start_write(selected, get_file_request(unk18));
 
             if (result == 0)
             {
@@ -366,7 +366,7 @@ s32 CardTask::func_00359DA0()
             if (result != 0 && result == 1)
             {
                 unk20++;
-                card->func_00432710(0x202);
+                card->set_open_mode(SCE_CREAT | SCE_WRONLY);
             }
         }
 
@@ -689,7 +689,7 @@ void CardTask::update()
     case 8:
         if (unk42[0] == 0x81 && unk42[1] == 0x81)
         {
-            if (static_cast<u8>(D_001B643C->unk00->unk25_6) == 1)
+            if (static_cast<u8>(g_menu_runtime->unk00->unk25_6) == 1)
             {
                 unk30 = 0;
                 unk4c = 0x81;

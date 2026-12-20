@@ -47,8 +47,8 @@ public:
     u8 state;
 };
 
-/** The event-skip prompt's list window over LibClass174F70, with vtables D_157180, D_15719C and D_157210 in main data. */
-class FieldEventSkipWindow : public LibClass174F70
+/** The event-skip prompt's list window over LibTextLinesContainer, with vtables D_157180, D_15719C and D_157210 in main data. */
+class FieldEventSkipWindow : public LibTextLinesContainer
 {
 public:
     FieldEventSkipWindow()
@@ -61,7 +61,7 @@ public:
      * @brief Ignore the chosen item.
      * @param result Chosen item number; unused.
      */
-    virtual void func_004662A0(s32 result);
+    virtual void on_list_closed(s32 result);
 };
 
 #endif

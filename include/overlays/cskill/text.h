@@ -59,7 +59,7 @@ typedef struct SkillHelpWindow SkillHelpWindow;
 typedef struct SkillCharacterWindow SkillCharacterWindow;
 typedef struct SkillHpMpGaugeDrawer SkillHpMpGaugeDrawer;
 typedef struct SkillHpMpGauge SkillHpMpGauge;
-class ItemCreationClass175110;
+class LibImageWidget;
 
 #include "overlays/lib/animation.h"
 #include "overlays/lib/color_fade.h"
@@ -165,7 +165,7 @@ struct SkillController : public LibDmaCallbacks, public FieldMenuController
      * @brief Allocate and initialize the character record selection.
      * @return One on success, or zero on failure.
      */
-    virtual u8 func_00264110();
+    virtual u8 setup();
 
     /**
      * @brief Load a completed menu resource and create the windows.
@@ -181,7 +181,7 @@ struct SkillController : public LibDmaCallbacks, public FieldMenuController
     virtual s32 init_windows();
 
     /** @brief Release the status attachment and menu resource, then queue the controller for removal. */
-    virtual void func_slot5c();
+    virtual void destroy_menu();
 
     /**
      * @brief Get the character record selection.

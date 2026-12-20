@@ -34,11 +34,10 @@
 #include "ee.h"
 #include "main/resident_data.h"
 
-extern LibResidentUpdateList* D_001B6660;
+extern LibResidentUpdateList* g_lib_update_list;
 extern LibListObject* D_001B665C;
 extern LibListObject* g_image_registry;
 extern LibScreenText* g_screen_text;
-extern void* D_001B6644;
 extern void* D_001B6638;
 extern ResidentDmaQueue* D_001B660C;
 extern ResidentDmaQueue* D_001B6608;
@@ -46,7 +45,6 @@ extern ResidentDmaQueue* D_001B6604;
 extern LibListObject* g_scene_camera;
 extern LibListObject* D_001B664C;
 extern LibListObject* D_001B6620;
-extern LibListObject* D_001B6648;
 extern LibUpdateList* g_update_list;
 extern LibDisplayManager* g_scene_display_manager;
 extern LibDisplayManager* g_default_display_manager;
@@ -73,15 +71,15 @@ static inline void lib_detach(LibListObject& object)
 /** @brief Destroy Lib's global objects, free their storage and clear the pointers. */
 void lib_shutdown(void)
 {
-    lib_detach(*D_001B6660);
-    D_001B6660->destroy();
-    D_001B6660 = 0;
+    lib_detach(*g_lib_update_list);
+    g_lib_update_list->destroy();
+    g_lib_update_list = 0;
     lib_detach(*D_001B665C);
     D_001B665C->destroy();
     D_001B665C = 0;
     lib_detach(*g_image_registry);
     delete g_screen_text;
-    ::operator delete(D_001B6644);
+    ::operator delete(g_texture_upload_ring);
     g_image_registry->destroy();
 
     if (D_001B6638 != (void*)EE_SCRATCHPAD)
@@ -101,7 +99,7 @@ void lib_shutdown(void)
     ::operator delete(g_microcode_loader);
     delete D_001B65FC;
     g_screen_text = 0;
-    D_001B6644 = 0;
+    g_texture_upload_ring = 0;
     g_image_registry = 0;
     D_001B6638 = 0;
     g_texture_cache = 0;
@@ -115,7 +113,7 @@ void lib_shutdown(void)
     lib_detach(*g_scene_camera);
     lib_detach(*D_001B664C);
     lib_detach(*D_001B6620);
-    lib_detach(*D_001B6648);
+    lib_detach(*g_frame_drawer);
     g_update_list->set_next_list(0);
     lib_detach(*g_display_manager);
     lib_detach(*g_scene_display_manager);
@@ -145,7 +143,7 @@ void lib_shutdown(void)
     g_float_quaternion_track_pool = 0;
 
     D_001B664C->destroy();
-    D_001B6648->destroy();
+    g_frame_drawer->destroy();
     g_default_display_manager->destroy();
     g_scene_display_manager->destroy();
     g_light_list->destroy();
@@ -157,7 +155,7 @@ void lib_shutdown(void)
     ::operator delete(g_display_callbacks);
     resident_get_system()->unk15C80 = 0;
     D_001B664C = 0;
-    D_001B6648 = 0;
+    g_frame_drawer = 0;
     g_default_display_manager = 0;
     g_scene_display_manager = 0;
     g_light_list = 0;
@@ -232,16 +230,16 @@ void lib_initialize(LibCameraContext* display, s32 depth_far, s32 texture_cache_
     func_004D99B0(D_001B65FC);
     g_renderer = new (0) LibRenderer(display);
     lib_vram_reset(g_vram_allocator, display->vram_free_page);
-    D_001B6620 = new (0) LibClass178C90(static_cast<LibRenderer*>(g_renderer));
+    D_001B6620 = new (0) LibFramePassList(static_cast<LibRenderer*>(g_renderer));
     g_light_list = new (0) LibLightList;
-    g_display_manager = g_default_display_manager = reinterpret_cast<LibDisplayManager*>(new (0) LibClass178F30);
-    g_scene_display_manager = reinterpret_cast<LibDisplayManager*>(new (0) LibClass178F30);
-    D_001B6648 = new (0) LibClass177940;
+    g_display_manager = g_default_display_manager = reinterpret_cast<LibDisplayManager*>(new (0) LibUpdateListObject);
+    g_scene_display_manager = reinterpret_cast<LibDisplayManager*>(new (0) LibUpdateListObject);
+    g_frame_drawer = new (0) LibFrameDrawer;
     D_001B664C = new (0) LibClass1791E0;
     g_scene_camera = new (0) LibCamera(display);
-    D_001B6634 = new (0) LibClass174D70;
+    D_001B6634 = new (0) LibCameraCopier;
     D_001B665C = new (0) LibClass174570;
-    D_001B6660 = new (0) LibResidentUpdateList;
+    g_lib_update_list = new (0) LibResidentUpdateList;
     g_sound->unk0c = static_cast<ResidentSoundRenderer*>(g_renderer);
     g_float_track_pool = new (0) LibTrackPool<LibPooledFloatTrack>;
     g_vector_track_pool = new (0) LibTrackPool<LibPooledVectorTrack>;
@@ -275,24 +273,24 @@ void lib_initialize(LibCameraContext* display, s32 depth_far, s32 texture_cache_
     static_cast<LibCamera*>(g_scene_camera)->unk3d1 = 1;
     g_scene_display_manager->append_node(g_scene_camera, -1);
     g_scene_display_manager->current_display = g_scene_camera;
-    static_cast<LibClass174D70*>(D_001B6634)->managers[0] = g_display_manager;
-    static_cast<LibClass177940*>(D_001B6648)->renderer = static_cast<LibRenderer*>(g_renderer);
+    static_cast<LibCameraCopier*>(D_001B6634)->managers[0] = g_display_manager;
+    g_frame_drawer->renderer = static_cast<LibRenderer*>(g_renderer);
     g_update_list->set_next_list(g_renderer);
     g_update_list->append_node(static_cast<LibListObject*>(g_light_list), -1);
     g_update_list->append_node(static_cast<LibListObject*>(g_display_manager), -1);
     g_update_list->append_node(static_cast<LibListObject*>(g_scene_display_manager), -1);
-    g_update_list->append_node(D_001B6648, -1);
+    g_update_list->append_node(g_frame_drawer, -1);
     g_update_list->append_node(D_001B6620, -1);
     g_update_list->append_node(D_001B664C, -1);
     g_update_list->append_node(D_001B6634, -1);
     g_update_list->append_node(g_resource_queue, -1);
-    g_update_list->append_node(static_cast<LibListObject*>(D_001B6660), -1);
+    g_update_list->append_node(static_cast<LibListObject*>(g_lib_update_list), -1);
     g_update_list->append_node(static_cast<LibListObject*>(&D_507C40), -1);
     static_cast<LibRenderer*>(g_renderer)->append_node(D_001B665C, -1);
     g_texture_cache = new (0) LibTextureCache(texture_cache_size, texture_cache_blocks);
     D_001B6638 = 0;
     g_image_registry = new (0) LibImageRegistry(node_count);
-    D_001B6644 = new (0) LibPacketRing;
+    g_texture_upload_ring = new (0) LibPacketRing;
     static_cast<LibClass174570*>(D_001B665C)->manager = g_display_manager;
     g_update_list->append_node(g_image_registry, -1);
     static_cast<LibRenderer*>(g_renderer)->manager = g_display_manager;
@@ -302,12 +300,12 @@ void lib_initialize(LibCameraContext* display, s32 depth_far, s32 texture_cache_
         LibRendererExtra* extra = static_cast<LibRenderer*>(g_renderer)->extra;
         reinterpret_cast<LibClass1727E0*>(extra)->func_004209C0(first, second);
         extra->enabled = 1;
-        D_001B6550 = 1;
+        g_renderer_extra_enabled = 1;
     }
     else
     {
         static_cast<LibRenderer*>(g_renderer)->extra->enabled = 0;
-        D_001B6550 = 0;
+        g_renderer_extra_enabled = 0;
     }
 
     g_screen_text = new (0) LibScreenText;
@@ -316,7 +314,7 @@ void lib_initialize(LibCameraContext* display, s32 depth_far, s32 texture_cache_
     lib_upload_default_palette();
     g_frame_seconds = 0.016666668f;
     g_frame_ticks = 1.0f;
-    func_0045F5E0();
+    reset_shape_test_matrix();
     lib_set_color_fade_area(LibScreenRect(0, 0, 0x280, 0xE0), 0xFFFF);
 }
 

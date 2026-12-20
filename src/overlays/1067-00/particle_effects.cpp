@@ -44,7 +44,7 @@ void FieldImpactSound::release()
     if (id != 0)
     {
         FieldNamedActorBase* found = static_cast<FieldNamedActorBase*>(
-            static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->find_object_by_id(owner_id, 0x10000));
+            g_field_context_ref->context->object_manager->find_object_by_id(owner_id, 0x10000));
 
         if (found != 0 && found->hit_sound_count > 0)
         {
@@ -55,25 +55,12 @@ void FieldImpactSound::release()
     delete this;
 }
 
-/** 0x80-byte burst cell: position, colour, velocity, fade delay and size. */
-struct FieldBurstCell
-{
-    u8 unk00[0x10];
-    FieldVec4B position;
-    FieldVec4A colour;
-    u8 unk30[0x30];
-    FieldVec4B velocity;
-    float delay;
-    float size;
-    u8 unk78[8];
-};
-
 /**
  * @brief Get a cell's colour.
  * @param cell Cell to read.
  * @return The cell's colour.
  */
-static inline FieldVec4A* field_particle_colour(FieldBurstCell* cell)
+static inline FieldVec4A* field_particle_colour(FieldBurstParticle* cell)
 {
     return &cell->colour;
 }
@@ -85,7 +72,7 @@ static inline FieldVec4A* field_particle_colour(FieldBurstCell* cell)
  * @param output FieldParticleOutput records.
  * @return Entries used.
  */
-s32 FieldBurstParticles::func_slot18(s32 capacity, void* output)
+s32 FieldBurstParticles::fill_batch(s32 capacity, void* output)
 {
     FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
     s32 processed = 0;
@@ -98,7 +85,7 @@ s32 FieldBurstParticles::func_slot18(s32 capacity, void* output)
             continue;
         }
 
-        FieldBurstCell* cell = reinterpret_cast<FieldBurstCell*>(cells + cursor * sizeof(FieldBurstCell));
+        FieldBurstParticle* cell = reinterpret_cast<FieldBurstParticle*>(cells + cursor * sizeof(FieldBurstParticle));
         // TODO: Nothing reads this copy, but the target keeps it and its stack slot.
         FieldVec4B previous = cell->position;
         FieldVec4B* velocity = &cell->velocity;
@@ -147,7 +134,7 @@ static inline void set_colour(FieldVec4A* destination, const FieldVec4A* source)
  * @param cell Cell to update.
  * @param size New size.
  */
-static inline void set_size(FieldBurstCell* cell, float size)
+static inline void set_size(FieldBurstParticle* cell, float size)
 {
     cell->size = size;
 }
@@ -157,7 +144,7 @@ static inline void set_size(FieldBurstCell* cell, float size)
  * @param cell Cell to update.
  * @param delay New delay.
  */
-static inline void set_delay(FieldBurstCell* cell, float delay)
+static inline void set_delay(FieldBurstParticle* cell, float delay)
 {
     cell->delay = delay;
 }
@@ -174,7 +161,7 @@ void FieldActorBurstEffect::emit_step()
 
     for (s32 i = 0; i < pending_cells; i++)
     {
-        FieldBurstCell* cell = 0;
+        FieldBurstParticle* cell = 0;
         s32 index = 0;
         FieldVec4A velocity;
         velocity.x = (float)field_random_spread(1200) - 600.0f;
@@ -182,10 +169,10 @@ void FieldActorBurstEffect::emit_step()
         velocity.z = (float)field_random_spread(1200) - 600.0f;
         FieldVec4B position(velocity);
         position.w = 1.0f;
-        func_004CF640(&position.x);
+        lib_normalize4(&position.x);
         vu0_add_scaled_xyz(&position, &position, &centre, radius);
 
-        if (image_model->claim_cell(reinterpret_cast<const LibVector4*>(&position), reinterpret_cast<LibClass174228**>(&cell), &index) == -1)
+        if (image_model->claim_cell(reinterpret_cast<const LibVector4*>(&position), reinterpret_cast<LibCommonGridCell**>(&cell), &index) == -1)
         {
             continue;
         }
@@ -227,14 +214,14 @@ void FieldActorBurstEffect::update()
  * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 7.
  * @param target Linked image model.
  */
-void FieldActorBurstEffect::setup_model(LibObject1751A0* target)
+void FieldActorBurstEffect::setup_model(LibImageModel* target)
 {
     target->set_primitive(3, 0, 1, 0.5f);
     target->set_fog_enabled(0);
-    target->unkadf = 0;
-    target->unkabc = 0.0f;
-    target->unkae0 = 1;
-    target->unkaa4 = 1.0f;
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
 
     void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
 
@@ -244,19 +231,6 @@ void FieldActorBurstEffect::setup_model(LibObject1751A0* target)
     }
 }
 
-/** 0x50-byte trail cell: position, colour, velocity, fade timer and a started flag. */
-struct FieldTrailCell
-{
-    u8 unk00[0x10];
-    FieldVec4B position;
-    FieldVec4A colour;
-    FieldVec4B velocity;
-    float timer;
-    u8 started : 1;
-    u8 unk44_1 : 7;
-    u8 unk45[0xB];
-};
-
 /**
  * @brief Move the live cells and emit two records each, a head ahead of the cell and its previous position; jitter
  *        the velocity while emitting, else count the cells down and retire them.
@@ -264,7 +238,7 @@ struct FieldTrailCell
  * @param output FieldParticleOutput records, two per cell.
  * @return Entries used.
  */
-s32 FieldTrailParticles::func_slot18(s32 capacity, void* output)
+s32 FieldTrailParticles::fill_batch(s32 capacity, void* output)
 {
     FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
     s32 processed = 0;
@@ -277,7 +251,7 @@ s32 FieldTrailParticles::func_slot18(s32 capacity, void* output)
             continue;
         }
 
-        FieldTrailCell* cell = reinterpret_cast<FieldTrailCell*>(cells + cursor * sizeof(FieldTrailCell));
+        FieldTrailParticle* cell = reinterpret_cast<FieldTrailParticle*>(cells + cursor * sizeof(FieldTrailParticle));
         FieldVec4B previous = cell->position;
         FieldVec4B* velocity = &cell->velocity;
         FieldVec4B* position = &cell->position;
@@ -345,13 +319,13 @@ void FieldPlayerTrailEffect::emit_step()
 
     if (emit_time > 0.0f)
     {
-        FieldTrailCell* cell = 0;
+        FieldTrailParticle* cell = 0;
         s32 index = 0;
         FieldVec4A position = emit_position;
         position.x += resident_random_range(-20, 20);
         position.y += resident_random_range(-20, 20);
         position.z += resident_random_range(-20, 20);
-        image_model->claim_cell(reinterpret_cast<const LibVector4*>(&position), reinterpret_cast<LibClass174228**>(&cell), &index);
+        image_model->claim_cell(reinterpret_cast<const LibVector4*>(&position), reinterpret_cast<LibCommonGridCell**>(&cell), &index);
 
         if (!cell)
         {
@@ -398,7 +372,7 @@ void FieldPlayerTrailEffect::update()
 {
     if (!model_created)
     {
-        FieldObject* focus = static_cast<FieldObject*>(g_field_context_ref->context->player);
+        FieldObject* focus = g_field_context_ref->context->player;
         FieldVec4B offset(0.0f, -150.0f, 30.0f, 1.0f);
         FieldVec4A rotation = focus->rotation;
         LibMatrix44Value matrix;
@@ -409,7 +383,7 @@ void FieldPlayerTrailEffect::update()
         matrix_row_vector(matrix, 3).w = 1.0f;
         vu0_wait_microprogram();
         vu0_store_rows_vf8_vf10(&matrix);
-        func_00433730(&matrix, &offset, &offset);
+        lib_transform_vector(&matrix, &offset, &offset);
         reinterpret_cast<FieldVec4B&>(emit_position) = field_add_xyz(offset, focus->position);
     }
 
@@ -425,14 +399,14 @@ void FieldPlayerTrailEffect::update()
  * @brief Set up the linked image model: primitive 2, fog on, flags.
  * @param target Linked image model.
  */
-void FieldPlayerTrailEffect::setup_model(LibObject1751A0* target)
+void FieldPlayerTrailEffect::setup_model(LibImageModel* target)
 {
     target->set_primitive(2, 1, 1, 0.5f);
     target->set_fog_enabled(1);
-    target->unkadf = 0;
-    target->unkabc = 0.0f;
-    target->unkae0 = 1;
-    target->unkaa4 = 1.0f;
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
 }
 
 /** Partial view of the shared camera image, with the two drift values follow_camera randomises. */
@@ -497,8 +471,8 @@ void FieldSharedCameraImageDrift::follow_camera()
     }
 
     resident_image_object_set_unk2b8(this->image, 1,
-        reinterpret_cast<u32>(static_cast<FieldCamera*>(g_field_context_ref->context->camera)->active_camera));
-    tracker.follow(&static_cast<FieldCamera*>(g_field_context_ref->context->camera)->focus.current_position);
+        reinterpret_cast<u32>(g_field_context_ref->context->camera->active_camera));
+    tracker.follow(&g_field_context_ref->context->camera->focus.current_position);
 
     if (field_frame_ticks() == 0.0f)
     {
@@ -513,7 +487,8 @@ void FieldSharedCameraImageDrift::follow_camera()
     image->transform_dirty = 1;
 }
 
-void FieldSharedCameraImageRef::release_reference()
+/** @brief Drop one user and destroy the image object when none remain. */
+void FieldSharedCameraImage::release_reference()
 {
     users--;
 
@@ -528,12 +503,12 @@ void FieldSharedCameraImageRef::release_reference()
     }
 }
 
-extern LibResidentUpdateList* D_001B6660;
+extern LibResidentUpdateList* g_lib_update_list;
 
 /**
  * @brief Create the held object's image on first use, then count one more user.
  */
-void FieldSharedCameraImageRef::acquire_image_reference()
+void FieldSharedCameraImage::acquire_image_reference()
 {
     if (users == 0)
     {
@@ -545,7 +520,7 @@ void FieldSharedCameraImageRef::acquire_image_reference()
             image->hit_mask = 0x80000000;
             image->unk2be = 2;
             resident_image_object_set_animated(image, 0);
-            image->hit_volume = &hit_box;
+            image->hit_volume = reinterpret_cast<ResidentHitBox*>(&hit_box);
             image->unk2c1 = 0;
             image->faces_target = 0;
             image->unk2c5 = 0;
@@ -562,202 +537,13 @@ void FieldSharedCameraImageRef::acquire_image_reference()
         if (image)
         {
             resident_image_object_set_unk2b8(image, 1,
-                reinterpret_cast<u32>(static_cast<FieldCamera*>(g_field_context_ref->context->camera)->active_camera));
-            D_001B6660->append_node(image, -1);
+                reinterpret_cast<u32>(g_field_context_ref->context->camera->active_camera));
+            g_lib_update_list->append_node(image, -1);
         }
     }
 
     users++;
 }
-
-/** Hit box of the shared camera image: a LibTransform with box extents (vtable D_155840 in main data). */
-class FieldHitBoxTransform : public LibTransform
-{
-public:
-    /** @brief Destroy the object. */
-    virtual ~FieldHitBoxTransform()
-    {
-    }
-
-    /**
-     * @brief Default transform hook that performs no work.
-     */
-    virtual void render();
-
-    /**
-     * @brief Store the translation coordinates and mark the transform dirty.
-     * @param x Horizontal translation.
-     * @param y Vertical translation.
-     * @param z Third translation component.
-     */
-    virtual void set_translation(float x, float y, float z);
-
-    /**
-     * @brief Copy the translation vector and mark the transform dirty.
-     * @param value Translation vector to copy.
-     */
-    virtual void set_translation_vector(const LibVector4* value);
-
-    /**
-     * @brief Copy the translation vector and mark the transform dirty.
-     * @param value Translation vector to copy.
-     */
-    virtual void copy_translation(const LibVector4* value);
-
-    /**
-     * @brief Build the rotation quaternion from three angles and mark the transform dirty.
-     * @param x First rotation angle.
-     * @param y Second rotation angle.
-     * @param z Third rotation angle.
-     */
-    virtual void set_rotation(float x, float y, float z);
-
-    /**
-     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
-     * @param value Rotation angles to convert.
-     */
-    virtual void set_rotation_vector(const LibVector4* value);
-
-    /**
-     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
-     * @param value Rotation angles to convert.
-     */
-    virtual void convert_rotation(const LibVector4* value);
-
-    /**
-     * @brief Copy the rotation quaternion and mark the transform dirty.
-     * @param value Quaternion to copy.
-     */
-    virtual void set_orientation(const LibVector4* value);
-
-    /**
-     * @brief Copy the rotation quaternion and mark the transform dirty.
-     * @param value Quaternion to copy.
-     */
-    virtual void copy_orientation(const LibVector4* value);
-
-    /**
-     * @brief Store the quaternion components and mark the transform dirty.
-     * @param x First quaternion component.
-     * @param y Second quaternion component.
-     * @param z Third quaternion component.
-     * @param w Scalar quaternion component.
-     */
-    virtual void set_orientation_components(float x, float y, float z, float w);
-
-    /**
-     * @brief Store the scale components and mark the transform dirty.
-     * @param x Horizontal scale factor.
-     * @param y Vertical scale factor.
-     * @param z Third scale factor.
-     */
-    virtual void set_scale(float x, float y, float z);
-
-    /**
-     * @brief Copy the scale vector and mark the transform dirty.
-     * @param value Scale vector to copy.
-     */
-    virtual void set_scale_vector(const LibVector4* value);
-
-    /**
-     * @brief Copy the scale vector and mark the transform dirty.
-     * @param value Scale vector to copy.
-     */
-    virtual void copy_scale(const LibVector4* value);
-
-    /**
-     * @brief Clear the inherited state byte.
-     */
-    virtual void set_default_draw_bucket();
-
-    /**
-     * @brief Default output hook that returns zero.
-     * @param output Caller output; unused.
-     * @return Zero.
-     */
-    virtual s32 get_box_cull_center(void* output);
-
-    /**
-     * @brief Test whether the supplied value is negative.
-     * @param value Value to test.
-     * @param mode Additional caller mode; unused.
-     * @return One if the value is negative, otherwise zero.
-     */
-    virtual s32 set_fade_alpha(float value, float mode);
-
-    /**
-     * @brief Read the stored translation vector.
-     * @return Pointer to the translation vector.
-     */
-    virtual const LibVector4* get_bounding_sphere();
-
-    /**
-     * @brief Default matrix hook that performs no work.
-     * @param matrix Caller matrix; unused.
-     * @param context Caller context; unused.
-     */
-    virtual void build_packet(const void* matrix, void* context);
-
-    /**
-     * @brief Return the default transform creation result.
-     * @return Null.
-     */
-    virtual LibTransformOwner* clone();
-
-    /**
-     * @brief Default receiver hook that performs no work.
-     */
-    virtual void release_clone();
-
-    /**
-     * @brief Read the additional local translation.
-     * @return Stored translation vector; only xyz is used to build the offset matrix.
-     */
-    virtual const LibVector4* get_offset_translation() const;
-
-    /**
-     * @brief Read the additional local rotation.
-     * @return Stored quaternion in x, y, z, w order.
-     */
-    virtual const LibVector4* get_offset_rotation() const;
-
-    /**
-     * @brief Read the additional local scale.
-     * @return Stored scale vector; only xyz is used to build the offset matrix.
-     */
-    virtual const LibVector4* get_offset_scale() const;
-
-    /**
-     * @brief Return the object transformation matrix.
-     * @return Transformation matrix.
-     */
-    virtual const LibMatrix44Value* get_transform_matrix();
-
-    /**
-     * @brief Copy the extents, then the offset translation, rotation and scale, from another hit box.
-     * @param source Hit box to copy from.
-     */
-    virtual void copy_offset_transform_state(const FieldHitBoxTransform* source);
-
-    FieldVec4A extents;
-};
-
-/**
- * Shared camera image (the field's FISP image 1) with its hit box, counted by the actors using it; D_001B645C holds
- * the one instance (vtable D_155D60 in main data).
- */
-class FieldSharedCameraImage : public FieldController
-{
-public:
-    FieldSharedCameraImage();
-
-    virtual ~FieldSharedCameraImage();
-
-    ResidentImageObject* image;
-    u8 unk24[0xC];
-    FieldHitBoxTransform hit_box;
-    s32 users;
-};
 
 /** @brief Release the image object and clear the held-object pointer if it refers to this object. */
 FieldSharedCameraImage::~FieldSharedCameraImage()
@@ -769,13 +555,14 @@ FieldSharedCameraImage::~FieldSharedCameraImage()
         image = 0;
     }
 
-    if (D_001B645C == reinterpret_cast<FieldSharedCameraImageRef*>(this))
+    if (g_shared_camera_image == this)
     {
-        D_001B645C = 0;
+        g_shared_camera_image = 0;
     }
 }
 
-void FieldSharedCameraImageRef::field_held_object_release()
+/** @brief Detach and destroy the image object, then clear the pointer. */
+void FieldSharedCameraImage::release_held_object()
 {
     if (image != 0)
     {
@@ -794,23 +581,12 @@ FieldSharedCameraImage::FieldSharedCameraImage()
     hit_box.extents = FieldVec4A(100000.0f, 100000.0f, 100000.0f, 1.0f);
 }
 
-/** 0x70-byte falling dust cell: position, colour, floor height and size. */
-struct FieldDustCell
-{
-    u8 unk00[0x10];
-    FieldVec4B position;
-    FieldVec4A colour;
-    u8 unk30[0x30];
-    float floor;
-    float size;
-};
-
 /**
  * @brief Point at a particle cell's colour.
  * @param cell Cell to read.
  * @return The cell's colour.
  */
-static inline FieldVec4A* field_particle_colour(FieldParticleCell* cell)
+static inline FieldVec4A* field_particle_colour(FieldSmokeParticle* cell)
 {
     return &cell->colour;
 }
@@ -822,7 +598,7 @@ static inline FieldVec4A* field_particle_colour(FieldParticleCell* cell)
  * @param output FieldParticleOutput records, one per column.
  * @return Entries used.
  */
-s32 FieldDustParticles::func_slot18(s32 capacity, void* output)
+s32 FieldDustParticles::fill_batch(s32 capacity, void* output)
 {
     FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
     s32 processed = 0;
@@ -835,7 +611,7 @@ s32 FieldDustParticles::func_slot18(s32 capacity, void* output)
             continue;
         }
 
-        FieldDustCell* cell = reinterpret_cast<FieldDustCell*>(cells + cursor * sizeof(FieldDustCell));
+        FieldDustParticle* cell = reinterpret_cast<FieldDustParticle*>(cells + cursor * sizeof(FieldDustParticle));
         record->position.set(cell->position);
         vu0_load_vf1(&record->position);
         FieldVec4A* attributes = &cell->colour;
@@ -877,7 +653,7 @@ void FieldParticleEffect::claim_grey_cells(const LibVector4* position, s32 count
 {
     for (s32 i = 0; i < count; i++)
     {
-        LibClass174228* cell;
+        LibCommonGridCell* cell;
         s32 index = 0;
 
         if (image_model->claim_cell(position, &cell, &index) != -1)
@@ -889,26 +665,6 @@ void FieldParticleEffect::claim_grey_cells(const LibVector4* position, s32 count
         }
     }
 }
-
-/** Faint grey dust that sinks with a sideways jitter (vtable D_155F30 in main data); g_field_class_155f30 holds it. */
-class FieldFallingDustEffect : public FieldParticleEffect
-{
-public:
-    /** @brief Clear g_field_class_155f30 if it refers to this object, then destroy the object. */
-    virtual ~FieldFallingDustEffect();
-
-    /**
-     * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 3.
-     * @param target Linked image model.
-     */
-    virtual void setup_model(LibObject1751A0* target);
-
-    /** @brief Create the grid for this object. */
-    virtual void create_grid();
-
-    /** @brief Run the base update. */
-    virtual void update();
-};
 
 /** @brief Run the base update. */
 void FieldFallingDustEffect::update()
@@ -925,14 +681,14 @@ void FieldFallingDustEffect::update()
  * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 3.
  * @param target Linked image model.
  */
-void FieldFallingDustEffect::setup_model(LibObject1751A0* target)
+void FieldFallingDustEffect::setup_model(LibImageModel* target)
 {
     target->set_primitive(3, 1, 1, 0.5f);
     target->set_fog_enabled(0);
-    target->unkadf = 0;
-    target->unkabc = 0.0f;
-    target->unkae0 = 1;
-    target->unkaa4 = 1.0f;
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
 
     void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
 
@@ -983,7 +739,7 @@ static inline void set_spark_colour(FieldVec4A* destination, const FieldVec4A* s
  * @param cell Particle to change.
  * @param size New size.
  */
-static inline void set_spark_size(FieldParticleCell* cell, float size)
+static inline void set_spark_size(FieldSparkParticle* cell, float size)
 {
     cell->size = size;
 }
@@ -1005,7 +761,7 @@ void FieldSparkEffect::burst(const FieldVec4A* position, const FieldVec4A* vecto
         count = 32;
     }
 
-    FieldParticleCell* cell;
+    FieldSparkParticle* cell;
     s32 index = 0;
 
     for (s32 i = 0; i < count; i++)
@@ -1015,7 +771,7 @@ void FieldSparkEffect::burst(const FieldVec4A* position, const FieldVec4A* vecto
         point.x += 2.0f * resident_random_range(-8, 8);
         point.z += 2.0f * resident_random_range(-8, 8);
 
-        if (image_model->claim_cell(reinterpret_cast<LibVector4*>(&point), reinterpret_cast<LibClass174228**>(&cell), &index) != -1)
+        if (image_model->claim_cell(reinterpret_cast<LibVector4*>(&point), reinterpret_cast<LibCommonGridCell**>(&cell), &index) != -1)
         {
             FieldGridFrameMotion* motion = &cell->motion;
             float frame_seconds = 1.0f / 60.0f;
@@ -1052,7 +808,7 @@ FieldSparkEffect::~FieldSparkEffect()
  * @param output FieldParticleOutput records, one per column.
  * @return Entries used.
  */
-s32 FieldSmokeParticles::func_slot18(s32 capacity, void* output)
+s32 FieldSmokeParticles::fill_batch(s32 capacity, void* output)
 {
     FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
     s32 processed = 0;
@@ -1065,7 +821,7 @@ s32 FieldSmokeParticles::func_slot18(s32 capacity, void* output)
             continue;
         }
 
-        FieldParticleCell* cell = reinterpret_cast<FieldParticleCell*>(cells + cursor * sizeof(FieldParticleCell));
+        FieldSmokeParticle* cell = reinterpret_cast<FieldSmokeParticle*>(cells + cursor * sizeof(FieldSmokeParticle));
         record->position.set(cell->position);
         vu0_load_vf1(&record->position);
         FieldVec4A* attributes = &cell->colour;
@@ -1096,7 +852,10 @@ s32 FieldSmokeParticles::func_slot18(s32 capacity, void* output)
     return processed;
 }
 
-void smoke_skip_second_stream(void* object)
+/**
+ * @brief Do nothing in place of writing the batch's second stream.
+ */
+void FieldSmokeParticleBatch::skip_second_stream()
 {
 }
 
@@ -1111,11 +870,11 @@ void FieldParticleEffect::launch_cells(const FieldVec4B* origin, const FieldVec4
 {
     for (s32 i = 0; i < count; i++)
     {
-        FieldParticleCell* cell;
+        FieldSmokeParticle* cell;
         s32 index = 0;
 
         if (image_model->claim_cell(reinterpret_cast<const LibVector4*>(origin),
-                                      reinterpret_cast<LibClass174228**>(&cell), &index) != -1)
+                                      reinterpret_cast<LibCommonGridCell**>(&cell), &index) != -1)
         {
             float shade = field_random() % 64 + 64;
             float alpha = field_random() % 48 + 64;
@@ -1129,26 +888,6 @@ void FieldParticleEffect::launch_cells(const FieldVec4B* origin, const FieldVec4
         }
     }
 }
-
-/** Grey smoke puffs that grow and fade (vtable D_1563C0 in main data); g_field_class_1563c0 holds it. */
-class FieldSmokeEffect : public FieldParticleEffect
-{
-public:
-    /** @brief Clear g_field_class_1563c0 if it refers to this object, then destroy the object. */
-    virtual ~FieldSmokeEffect();
-
-    /**
-     * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 1.
-     * @param target Linked image model.
-     */
-    virtual void setup_model(LibObject1751A0* target);
-
-    /** @brief Create the grid for this object. */
-    virtual void create_grid();
-
-    /** @brief Run the base update. */
-    virtual void update();
-};
 
 /** @brief Run the base update. */
 void FieldSmokeEffect::update()
@@ -1165,14 +904,14 @@ void FieldSmokeEffect::update()
  * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 1.
  * @param target Linked image model.
  */
-void FieldSmokeEffect::setup_model(LibObject1751A0* target)
+void FieldSmokeEffect::setup_model(LibImageModel* target)
 {
     target->set_primitive(3, 1, 1, 0.5f);
     target->set_fog_enabled(0);
-    target->unkadf = 0;
-    target->unkabc = 0.0f;
-    target->unkae0 = 1;
-    target->unkaa4 = 1.0f;
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
 
     void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
 
@@ -1191,27 +930,12 @@ FieldSmokeEffect::~FieldSmokeEffect()
     }
 }
 
-/** 0x60-byte debris cell: position, colour, fade timer, size, ground height, velocity and a bright flag. */
-struct FieldDebrisCell
-{
-    u8 unk00[0x10];
-    FieldVec4B position;
-    FieldVec4B colour;
-    float timer;
-    float size;
-    float ground;
-    u8 unk3c[4];
-    FieldVec4B velocity;
-    s8 bright;
-    u8 unk51[0xF];
-};
-
 /**
  * @brief Get a debris cell's position.
  * @param cell Cell to read.
  * @return The cell's position.
  */
-static inline FieldVec4B* field_debris_position(FieldDebrisCell* cell)
+static inline FieldVec4B* field_debris_position(FieldDebrisParticle* cell)
 {
     return &cell->position;
 }
@@ -1221,7 +945,7 @@ static inline FieldVec4B* field_debris_position(FieldDebrisCell* cell)
  * @param cell Cell to read.
  * @return The ground height.
  */
-static inline float field_debris_ground(const FieldDebrisCell* cell)
+static inline float field_debris_ground(const FieldDebrisParticle* cell)
 {
     return cell->ground;
 }
@@ -1231,7 +955,7 @@ static inline float field_debris_ground(const FieldDebrisCell* cell)
  * @param cell Cell to read.
  * @return Non-zero for the bright range.
  */
-static inline s8 field_debris_bright(const FieldDebrisCell* cell)
+static inline s8 field_debris_bright(const FieldDebrisParticle* cell)
 {
     return cell->bright;
 }
@@ -1247,7 +971,7 @@ static inline s8 field_debris_bright(const FieldDebrisCell* cell)
  * @param output FieldParticleOutput records, two per cell.
  * @return Entries used.
  */
-s32 FieldDebrisParticles::func_slot18(s32 capacity, void* output)
+s32 FieldDebrisParticles::fill_batch(s32 capacity, void* output)
 {
     FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
     s32 processed = 0;
@@ -1260,7 +984,7 @@ s32 FieldDebrisParticles::func_slot18(s32 capacity, void* output)
             continue;
         }
 
-        FieldDebrisCell* cell = reinterpret_cast<FieldDebrisCell*>(cells + cursor * sizeof(FieldDebrisCell));
+        FieldDebrisParticle* cell = reinterpret_cast<FieldDebrisParticle*>(cells + cursor * sizeof(FieldDebrisParticle));
         record[0].position.set(cell->position);
         vu0_load_vf1(&record[0].position);
         FieldVec4B* attributes = &cell->colour;
@@ -1319,13 +1043,13 @@ void FieldParticleEffect::scatter_cells(const FieldVec4A* origin, const FieldVec
 {
     for (s32 i = 0; i < count; i++)
     {
-        FieldDebrisCell* cell;
+        FieldDebrisParticle* cell;
         s32 index = 0;
 
-        if (image_model->claim_cell(reinterpret_cast<const LibVector4*>(origin), reinterpret_cast<LibClass174228**>(&cell),
+        if (image_model->claim_cell(reinterpret_cast<const LibVector4*>(origin), reinterpret_cast<LibCommonGridCell**>(&cell),
                                       &index) != -1)
         {
-            FieldLoader* scene = reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader);
+            FieldLoader* scene = g_field_context_ref->context->loader;
             cell->ground = 10.0f + scene->nearest_ground_height(origin);
             cell->size = (field_random_spread(400) + 100) / 100.0f;
             FieldVec4A velocity = *direction;
@@ -1337,26 +1061,6 @@ void FieldParticleEffect::scatter_cells(const FieldVec4A* origin, const FieldVec
         }
     }
 }
-
-/** Grey debris thrown from hits that falls to the ground (vtable D_1565A0); g_field_class_1565a0 holds it. */
-class FieldDebrisEffect : public FieldParticleEffect
-{
-public:
-    /** @brief Clear g_field_class_1565a0 if it refers to this object, then destroy the object. */
-    virtual ~FieldDebrisEffect();
-
-    /**
-     * @brief Set up the linked image model: primitive 2, fog off, flags.
-     * @param target Linked image model.
-     */
-    virtual void setup_model(LibObject1751A0* target);
-
-    /** @brief Create the grid for this object. */
-    virtual void create_grid();
-
-    /** @brief Run the base update. */
-    virtual void update();
-};
 
 /** @brief Run the base update. */
 void FieldDebrisEffect::update()
@@ -1373,14 +1077,14 @@ void FieldDebrisEffect::update()
  * @brief Set up the linked image model: primitive 2, fog off, flags.
  * @param target Linked image model.
  */
-void FieldDebrisEffect::setup_model(LibObject1751A0* target)
+void FieldDebrisEffect::setup_model(LibImageModel* target)
 {
     target->set_primitive(2, 1, 1, 0.5f);
     target->set_fog_enabled(0);
-    target->unkadf = 0;
-    target->unkabc = 0.0f;
-    target->unkae0 = 1;
-    target->unkaa4 = 1.0f;
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
 }
 
 /** @brief Clear g_field_class_1565a0 if it refers to this object, then destroy the object. */
@@ -1406,7 +1110,11 @@ FieldBurstParticles::~FieldBurstParticles()
 {
 }
 
-u32 FieldBurstParticleBatchView::feature_mask()
+/**
+ * @brief Report the cell features the emitters may fill in.
+ * @return The mask 3.
+ */
+u32 FieldBurstParticleBatch::feature_mask()
 {
     return 3;
 }
@@ -1415,17 +1123,25 @@ u32 FieldBurstParticleBatchView::feature_mask()
  * @brief Restart the batch at the first row.
  * @param model Image model starting the pass; unused.
  */
-void FieldBurstParticleBatchView::reset_cursor(FieldScaledImageModelView* model)
+void FieldBurstParticleBatch::reset_cursor(FieldScaledImageModel* model)
 {
     cursor = 0;
 }
 
-float FieldBurstParticleBatchView::bounds_padding()
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 2500.
+ */
+float FieldBurstParticleBatch::bounds_padding()
 {
     return FIELD_PARTICLE_BOUNDS_PADDING;
 }
 
-s32 burst_cells_changed(void* object)
+/**
+ * @brief Report whether the cells changed since the last pass.
+ * @return Always one.
+ */
+s32 FieldBurstParticleBatch::cells_changed()
 {
     return 1;
 }
@@ -1451,7 +1167,11 @@ FieldTrailParticles::~FieldTrailParticles()
 {
 }
 
-u32 FieldTrailParticlesView::feature_mask()
+/**
+ * @brief Report the cell features the emitters may fill in.
+ * @return The mask 3.
+ */
+u32 FieldTrailParticleBatch::feature_mask()
 {
     return 3;
 }
@@ -1460,17 +1180,25 @@ u32 FieldTrailParticlesView::feature_mask()
  * @brief Restart the batch at the first row.
  * @param model Image model starting the pass; unused.
  */
-void FieldTrailParticlesView::reset_cursor(FieldScaledImageModelView* model)
+void FieldTrailParticleBatch::reset_cursor(FieldScaledImageModel* model)
 {
     cursor = 0;
 }
 
-float FieldTrailParticlesView::bounds_padding()
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 2500.
+ */
+float FieldTrailParticleBatch::bounds_padding()
 {
     return FIELD_PARTICLE_BOUNDS_PADDING;
 }
 
-s32 trail_cells_changed(void* object)
+/**
+ * @brief Report whether the cells changed since the last pass.
+ * @return Always one.
+ */
+s32 FieldTrailParticleBatch::cells_changed()
 {
     return 1;
 }
@@ -1492,12 +1220,17 @@ void FieldPlayerTrailEffect::create_grid()
     }
 }
 
-s32 func_00280AE0(void* object)
+/**
+ * @brief Report this image's default list kind.
+ * @return Always 4.
+ */
+s32 FieldSharedCameraImage::get_default_list_kind()
 {
     return 4;
 }
 
-void FieldSharedCameraImageRef::reset_image()
+/** @brief Destroy the image object and clear the user count. */
+void FieldSharedCameraImage::reset_image()
 {
     if (image != 0)
     {
@@ -1513,7 +1246,11 @@ FieldDustParticles::~FieldDustParticles()
 {
 }
 
-u32 FieldDustParticlesView::feature_mask()
+/**
+ * @brief Report the cell features the emitters may fill in.
+ * @return The mask 3.
+ */
+u32 FieldDustParticleBatch::feature_mask()
 {
     return 3;
 }
@@ -1522,17 +1259,25 @@ u32 FieldDustParticlesView::feature_mask()
  * @brief Restart the batch at the first row.
  * @param model Image model starting the pass; unused.
  */
-void FieldDustParticlesView::reset_cursor(FieldScaledImageModelView* model)
+void FieldDustParticleBatch::reset_cursor(FieldScaledImageModel* model)
 {
     cursor = 0;
 }
 
-float FieldDustParticlesView::bounds_padding()
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 2500.
+ */
+float FieldDustParticleBatch::bounds_padding()
 {
     return FIELD_PARTICLE_BOUNDS_PADDING;
 }
 
-s32 dust_cells_changed(void* object)
+/**
+ * @brief Report whether the cells changed since the last pass.
+ * @return Always one.
+ */
+s32 FieldDustParticleBatch::cells_changed()
 {
     return 1;
 }
@@ -1566,7 +1311,11 @@ FieldSmokeParticles::~FieldSmokeParticles()
 {
 }
 
-u32 FieldSmokeParticlesView::feature_mask()
+/**
+ * @brief Report the cell features the emitters may fill in.
+ * @return The mask 3.
+ */
+u32 FieldSmokeParticleBatch::feature_mask()
 {
     return 3;
 }
@@ -1575,17 +1324,25 @@ u32 FieldSmokeParticlesView::feature_mask()
  * @brief Restart the batch at the first row.
  * @param model Image model starting the pass; unused.
  */
-void FieldSmokeParticlesView::reset_cursor(FieldScaledImageModelView* model)
+void FieldSmokeParticleBatch::reset_cursor(FieldScaledImageModel* model)
 {
     cursor = 0;
 }
 
-float FieldSmokeParticlesView::bounds_padding()
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 2500.
+ */
+float FieldSmokeParticleBatch::bounds_padding()
 {
     return FIELD_PARTICLE_BOUNDS_PADDING;
 }
 
-s32 smoke_cells_changed(void* object)
+/**
+ * @brief Report whether the cells changed since the last pass.
+ * @return Always one.
+ */
+s32 FieldSmokeParticleBatch::cells_changed()
 {
     return 1;
 }
@@ -1602,7 +1359,11 @@ FieldDebrisParticles::~FieldDebrisParticles()
 {
 }
 
-u32 FieldDebrisParticlesView::feature_mask()
+/**
+ * @brief Report the cell features the emitters may fill in.
+ * @return The mask 3.
+ */
+u32 FieldDebrisParticleBatch::feature_mask()
 {
     return 3;
 }
@@ -1611,17 +1372,25 @@ u32 FieldDebrisParticlesView::feature_mask()
  * @brief Restart the batch at the first row.
  * @param model Image model starting the pass; unused.
  */
-void FieldDebrisParticlesView::reset_cursor(FieldScaledImageModelView* model)
+void FieldDebrisParticleBatch::reset_cursor(FieldScaledImageModel* model)
 {
     cursor = 0;
 }
 
-float FieldDebrisParticlesView::bounds_padding()
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 2500.
+ */
+float FieldDebrisParticleBatch::bounds_padding()
 {
     return FIELD_PARTICLE_BOUNDS_PADDING;
 }
 
-s32 debris_cells_changed(void* object)
+/**
+ * @brief Report whether the cells changed since the last pass.
+ * @return Always one.
+ */
+s32 FieldDebrisParticleBatch::cells_changed()
 {
     return 1;
 }
@@ -1645,47 +1414,17 @@ void FieldAnimatedBurstParticleBatch::advance_into_batch(s32 capacity, void* out
     advance_frame_batch<FieldPrecipitationCell>(this, capacity, output, preserve_row_vector);
 }
 
-/** Frame binding view shared by the animated particle batches. */
-struct FieldAnimatedParticleBatchView
-{
-    /**
-     * @brief Bind the frame header and records, playing the frames unless the header's first byte is one.
-     * @param header Frame header to bind.
-     * @param records Frame records to bind.
-     */
-    void bind_burst_frames(const u8* header, s32 records);
-
-    /**
-     * @brief Bind the frame header and records, playing the frames unless the header's first byte is one.
-     * @param header Frame header to bind.
-     * @param records Frame records to bind.
-     */
-    void bind_smoke_frames(const u8* header, s32 records);
-
-    /**
-     * @brief Bind the frame header and records, playing the frames unless the header's first byte is one.
-     * @param header Frame header to bind.
-     * @param records Frame records to bind.
-     */
-    void bind_spark_frames(const u8* header, s32 records);
-
-    u8 unk00[0x2C];
-    const u8* frame_header;
-    s32 frame_records;
-    u8 skip_frame_playback;
-};
-
 /**
- * @brief Bind the frame header and records, playing the frames unless the header's first byte is one.
+ * @brief Bind the frame header and records, playing the frames unless the header holds a single frame.
  * @param header Frame header to bind.
  * @param records Frame records to bind.
  */
-void FieldAnimatedParticleBatchView::bind_burst_frames(const u8* header, s32 records)
+void FieldAnimatedBurstParticleBatch::bind_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
     frame_header = header;
     frame_records = records;
 
-    if (*frame_header == 1)
+    if (frame_header->frame_count == 1)
     {
         skip_frame_playback = 1;
     }
@@ -1707,16 +1446,16 @@ void FieldAnimatedSmokeParticleBatch::advance_into_batch(s32 capacity, void* out
 }
 
 /**
- * @brief Bind the frame header and records, playing the frames unless the header's first byte is one.
+ * @brief Bind the frame header and records, playing the frames unless the header holds a single frame.
  * @param header Frame header to bind.
  * @param records Frame records to bind.
  */
-void FieldAnimatedParticleBatchView::bind_smoke_frames(const u8* header, s32 records)
+void FieldAnimatedSmokeParticleBatch::bind_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
     frame_header = header;
     frame_records = records;
 
-    if (*frame_header == 1)
+    if (frame_header->frame_count == 1)
     {
         skip_frame_playback = 1;
     }
@@ -1738,16 +1477,16 @@ void FieldAnimatedSparkParticleBatch::advance_into_batch(s32 capacity, void* out
 }
 
 /**
- * @brief Bind the frame header and records, playing the frames unless the header's first byte is one.
+ * @brief Bind the frame header and records, playing the frames unless the header holds a single frame.
  * @param header Frame header to bind.
  * @param records Frame records to bind.
  */
-void FieldAnimatedParticleBatchView::bind_spark_frames(const u8* header, s32 records)
+void FieldAnimatedSparkParticleBatch::bind_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
     frame_header = header;
     frame_records = records;
 
-    if (*frame_header == 1)
+    if (frame_header->frame_count == 1)
     {
         skip_frame_playback = 1;
     }
@@ -1757,846 +1496,1681 @@ void FieldAnimatedParticleBatchView::bind_spark_frames(const u8* header, s32 rec
     }
 }
 
-s32 burst_cell_value(void* object)
+/**
+ * @brief Report the value handed back with a claimed cell.
+ * @return Always zero.
+ */
+s32 FieldBurstParticleBatch::cell_value()
 {
     return 0;
 }
 
-void FieldBurstParticleBatchView::finish_pass()
+/**
+ * @brief Do nothing when an image model finishes a draw pass.
+ */
+void FieldBurstParticleBatch::finish_pass()
 {
 }
 
-float FieldBurstParticleBatchView::batch_bounds_padding()
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 100.
+ */
+float FieldBurstParticleBatch::batch_bounds_padding()
 {
     return FIELD_PARTICLE_BATCH_BOUNDS_PADDING;
 }
 
-void func_002826F0(void* object)
+/**
+ * @brief Ignore a particle size; the bounds padding is fixed.
+ * @param value Particle size; unused.
+ */
+void FieldBurstParticleBatch::set_particle_size(float value)
 {
 }
 
-void FieldBurstParticleBatchView::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
+/**
+ * @brief Take a frame header and records without keeping them.
+ * @param header Frame header.
+ * @param records Frame records.
+ */
+void FieldBurstParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 }
 
-void func_00282710(void* object)
+/**
+ * @brief Ignore a trail colour mode; these cells draw no trails.
+ * @param value Trail colour mode; unused.
+ */
+void FieldBurstParticleBatch::set_trail_color_mode(u8 value)
 {
 }
 
-void func_00282720(void* object)
+/**
+ * @brief Ignore a trail alpha step; these cells draw no trails.
+ * @param value Alpha step; unused.
+ */
+void FieldBurstParticleBatch::set_trail_alpha_step(float value)
 {
 }
 
-void func_00282730(void* object)
+/**
+ * @brief Ignore a trail spacing; these cells draw no trails.
+ * @param value Trail spacing; unused.
+ */
+void FieldBurstParticleBatch::set_trail_spacing(float value)
 {
 }
 
-void func_00282740(void* object)
+/**
+ * @brief Ignore a primary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldBurstParticleBatch::set_primary_emitter(LibParticleEmitter* value)
 {
 }
 
-s32 FieldBurstParticleBatchView::func_00282750()
-{
-    return 0;
-}
-
-void func_00282760(void* object)
-{
-}
-
-void func_00282770(void* object)
-{
-}
-
-void func_00282780(void* object)
-{
-}
-
-s32 FieldBurstParticleBatchView::func_00282790()
-{
-    return 0;
-}
-
-void func_002827A0(void* object)
-{
-}
-
-void func_002827B0(void* object)
-{
-}
-
-void func_002827C0(void* object)
-{
-}
-
-void func_002827D0(void* object)
-{
-}
-
-void func_002827E0(void* object)
-{
-}
-
-s32 func_002827F0(void* object)
+/**
+ * @brief Report that the grid keeps no primary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldBurstParticleBatch::get_primary_emitter() const
 {
     return 0;
 }
 
-void func_00282800(void* object)
+/**
+ * @brief Ignore a primary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldBurstParticleBatch::set_primary_emission_count(u8 value)
 {
 }
 
-s32 func_00282810(void* object)
+/**
+ * @brief Ignore primary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldBurstParticleBatch::set_primary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldBurstParticleBatch::set_secondary_emitter(LibParticleEmitter* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no secondary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldBurstParticleBatch::get_secondary_emitter() const
 {
     return 0;
 }
 
-void FieldBurstParticleBatchView::func_00282820(float value)
+/**
+ * @brief Ignore a secondary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldBurstParticleBatch::set_secondary_emission_count(u8 value)
 {
 }
 
-float FieldBurstParticleBatchView::func_00282830()
+/**
+ * @brief Ignore a secondary emission interval; this grid emits nothing.
+ * @param value Interval in seconds; unused.
+ */
+void FieldBurstParticleBatch::set_secondary_emission_interval(float value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emission offset scale; this grid emits nothing.
+ * @param value Offset scale; unused.
+ */
+void FieldBurstParticleBatch::set_secondary_emission_scale(float value)
+{
+}
+
+/**
+ * @brief Ignore secondary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldBurstParticleBatch::set_secondary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldBurstParticleBatch::set_lights(FieldGridLightList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldBurstParticleBatch::get_lights()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
+ */
+void FieldBurstParticleBatch::set_colliders(FieldGridColliderList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
+ */
+FieldGridColliderList* FieldBurstParticleBatch::get_colliders()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore an emission value; this grid emits nothing.
+ * @param value Emission value; unused.
+ */
+void FieldBurstParticleBatch::set_emission_value(float value)
+{
+}
+
+/**
+ * @brief Report the emission value of a grid that emits nothing.
+ * @return Always zero.
+ */
+float FieldBurstParticleBatch::get_emission_value()
 {
     return 0.0f;
 }
 
-void func_00282840(void* object)
+/**
+ * @brief Ignore a request to step a secondary row out from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Size flag; unused.
+ * @param position_step Position step; unused.
+ * @param angle_pair Starting angles; unused.
+ * @param axis_radii Axis radii; unused.
+ * @param angle_step Angle step; unused.
+ * @param radius_step Radius step; unused.
+ */
+void FieldBurstParticleBatch::position_secondary_row(void* cell, FieldGridSubElement* row, s32 index,
+                                                     const FieldVector4* position_step, const FieldVector4* angle_pair,
+                                                     const FieldVector4* axis_radii, const FieldVector4* angle_step,
+                                                     const FieldVector4* radius_step)
 {
 }
 
-void func_00282850(void* object)
+/**
+ * @brief Ignore a request to fill a secondary row from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Unused.
+ * @param source Vector to copy; unused.
+ */
+void FieldBurstParticleBatch::fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
 }
 
-u8 FieldBurstParticleBatchView::func_00282860()
+/**
+ * @brief Report the trail colour mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldBurstParticleBatch::get_trail_color_mode()
 {
     return 0;
 }
 
-void func_00282870(void* object)
+/**
+ * @brief Ignore a trail mode; these cells draw no trails.
+ * @param value Trail mode; unused.
+ */
+void FieldBurstParticleBatch::set_trail_mode(u8 value)
 {
 }
 
-s32 func_00282880(void* object)
+/**
+ * @brief Report the trail mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldBurstParticleBatch::get_trail_mode()
 {
     return 0;
 }
 
-void func_00282890(void* object)
+/**
+ * @brief Ignore a trail scale; these cells draw no trails.
+ * @param value Trail scale; unused.
+ */
+void FieldBurstParticleBatch::set_trail_scale(float value)
 {
 }
 
-float FieldBurstParticleBatchView::func_002828A0()
+/**
+ * @brief Report the trail scale of a grid without trails.
+ * @return Always zero.
+ */
+float FieldBurstParticleBatch::get_trail_scale()
 {
     return 0.0f;
 }
 
-void burst_on_image_cleared(void* object)
+/**
+ * @brief Do nothing when the image model clears its image.
+ */
+void FieldBurstParticleBatch::on_image_cleared()
 {
 }
 
-s32 trail_cell_value(void* object)
+/**
+ * @brief Report the value handed back with a claimed cell.
+ * @return Always zero.
+ */
+s32 FieldTrailParticleBatch::cell_value()
 {
     return 0;
 }
 
-void trail_finish_pass(FieldTrailParticleBatchView* object)
+/**
+ * @brief Do nothing when an image model finishes a draw pass.
+ */
+void FieldTrailParticleBatch::finish_pass()
 {
 
 }
 
-float trail_batch_bounds_padding(FieldTrailParticleBatchView* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 100.
+ */
+float FieldTrailParticleBatch::batch_bounds_padding()
 {
     return FIELD_PARTICLE_BATCH_BOUNDS_PADDING;
 }
 
-void func_002828F0(void* object)
+/**
+ * @brief Ignore a particle size; the bounds padding is fixed.
+ * @param value Particle size; unused.
+ */
+void FieldTrailParticleBatch::set_particle_size(float value)
 {
 }
 
-void trail_ignore_frames(FieldTrailParticleBatchView* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records)
+/**
+ * @brief Take a frame header and records without keeping them.
+ * @param header Frame header supplied by the caller.
+ * @param records Frame records supplied by the caller.
+ */
+void FieldTrailParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 
 }
 
-void func_00282910(void* object)
+/**
+ * @brief Ignore a trail colour mode; these cells draw no trails.
+ * @param value Trail colour mode; unused.
+ */
+void FieldTrailParticleBatch::set_trail_color_mode(u8 value)
 {
 }
 
-void func_00282920(void* object)
+/**
+ * @brief Ignore a trail alpha step; these cells draw no trails.
+ * @param value Alpha step; unused.
+ */
+void FieldTrailParticleBatch::set_trail_alpha_step(float value)
 {
 }
 
-void func_00282930(void* object)
+/**
+ * @brief Ignore a trail spacing; these cells draw no trails.
+ * @param value Trail spacing; unused.
+ */
+void FieldTrailParticleBatch::set_trail_spacing(float value)
 {
 }
 
-void func_00282940(void* object)
+/**
+ * @brief Ignore a primary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldTrailParticleBatch::set_primary_emitter(LibParticleEmitter* value)
 {
 }
 
-s32 func_00282950(FieldTrailParticleBatchView* object)
-{
-    return 0;
-}
-
-void func_00282960(void* object)
-{
-}
-
-void func_00282970(void* object)
-{
-}
-
-void func_00282980(void* object)
-{
-}
-
-s32 func_00282990(FieldTrailParticleBatchView* object)
-{
-    return 0;
-}
-
-void func_002829A0(void* object)
-{
-}
-
-void func_002829B0(void* object)
-{
-}
-
-void func_002829C0(void* object)
-{
-}
-
-void func_002829D0(void* object)
-{
-}
-
-void func_002829E0(void* object)
-{
-}
-
-s32 func_002829F0(void* object)
+/**
+ * @brief Report that the grid keeps no primary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldTrailParticleBatch::get_primary_emitter() const
 {
     return 0;
 }
 
-void func_00282A00(void* object)
+/**
+ * @brief Ignore a primary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldTrailParticleBatch::set_primary_emission_count(u8 value)
 {
 }
 
-s32 func_00282A10(void* object)
+/**
+ * @brief Ignore primary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldTrailParticleBatch::set_primary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldTrailParticleBatch::set_secondary_emitter(LibParticleEmitter* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no secondary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldTrailParticleBatch::get_secondary_emitter() const
 {
     return 0;
 }
 
-void func_00282A20(FieldTrailParticleBatchView* object, float value)
+/**
+ * @brief Ignore a secondary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldTrailParticleBatch::set_secondary_emission_count(u8 value)
 {
-
 }
 
-float func_00282A30(FieldTrailParticleBatchView* object)
+/**
+ * @brief Ignore a secondary emission interval; this grid emits nothing.
+ * @param value Interval in seconds; unused.
+ */
+void FieldTrailParticleBatch::set_secondary_emission_interval(float value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emission offset scale; this grid emits nothing.
+ * @param value Offset scale; unused.
+ */
+void FieldTrailParticleBatch::set_secondary_emission_scale(float value)
+{
+}
+
+/**
+ * @brief Ignore secondary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldTrailParticleBatch::set_secondary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldTrailParticleBatch::set_lights(FieldGridLightList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldTrailParticleBatch::get_lights()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
+ */
+void FieldTrailParticleBatch::set_colliders(FieldGridColliderList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
+ */
+FieldGridColliderList* FieldTrailParticleBatch::get_colliders()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore an emission value; this grid emits nothing.
+ * @param value Emission value; unused.
+ */
+void FieldTrailParticleBatch::set_emission_value(float value)
+{
+}
+
+/**
+ * @brief Report the emission value of a grid that emits nothing.
+ * @return Always zero.
+ */
+float FieldTrailParticleBatch::get_emission_value()
 {
     return 0.0f;
 }
 
-void func_00282A40(void* object)
+/**
+ * @brief Ignore a request to step a secondary row out from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Size flag; unused.
+ * @param position_step Position step; unused.
+ * @param angle_pair Starting angles; unused.
+ * @param axis_radii Axis radii; unused.
+ * @param angle_step Angle step; unused.
+ * @param radius_step Radius step; unused.
+ */
+void FieldTrailParticleBatch::position_secondary_row(void* cell, FieldGridSubElement* row, s32 index,
+                                                     const FieldVector4* position_step, const FieldVector4* angle_pair,
+                                                     const FieldVector4* axis_radii, const FieldVector4* angle_step,
+                                                     const FieldVector4* radius_step)
 {
 }
 
-void func_00282A50(void* object)
+/**
+ * @brief Ignore a request to fill a secondary row from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Unused.
+ * @param source Vector to copy; unused.
+ */
+void FieldTrailParticleBatch::fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
 }
 
-u8 func_00282A60(FieldTrailParticleBatchView* object)
+/**
+ * @brief Report the trail colour mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldTrailParticleBatch::get_trail_color_mode()
 {
     return 0;
 }
 
-void func_00282A70(void* object)
+/**
+ * @brief Ignore a trail mode; these cells draw no trails.
+ * @param value Trail mode; unused.
+ */
+void FieldTrailParticleBatch::set_trail_mode(u8 value)
 {
 }
 
-s32 func_00282A80(void* object)
+/**
+ * @brief Report the trail mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldTrailParticleBatch::get_trail_mode()
 {
     return 0;
 }
 
-void func_00282A90(void* object)
+/**
+ * @brief Ignore a trail scale; these cells draw no trails.
+ * @param value Trail scale; unused.
+ */
+void FieldTrailParticleBatch::set_trail_scale(float value)
 {
 }
 
-float func_00282AA0(FieldTrailParticleBatchView* object)
+/**
+ * @brief Report the trail scale of a grid without trails.
+ * @return Always zero.
+ */
+float FieldTrailParticleBatch::get_trail_scale()
 {
     return 0.0f;
 }
 
-void trail_on_image_cleared(void* object)
+/**
+ * @brief Do nothing when the image model clears its image.
+ */
+void FieldTrailParticleBatch::on_image_cleared()
 {
 }
 
-s32 dust_cell_value(void* object)
+/**
+ * @brief Report the value handed back with a claimed cell.
+ * @return Always zero.
+ */
+s32 FieldDustParticleBatch::cell_value()
 {
     return 0;
 }
 
-void dust_finish_pass(FieldDustParticleBatchView* object)
+/**
+ * @brief Do nothing when an image model finishes a draw pass.
+ */
+void FieldDustParticleBatch::finish_pass()
 {
 
 }
 
-float dust_batch_bounds_padding(FieldDustParticleBatchView* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 100.
+ */
+float FieldDustParticleBatch::batch_bounds_padding()
 {
     return FIELD_PARTICLE_BATCH_BOUNDS_PADDING;
 }
 
-void func_00282AF0(void* object)
+/**
+ * @brief Ignore a particle size; the bounds padding is fixed.
+ * @param value Particle size; unused.
+ */
+void FieldDustParticleBatch::set_particle_size(float value)
 {
 }
 
-void dust_ignore_frames(FieldDustParticleBatchView* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records)
+/**
+ * @brief Take a frame header and records without keeping them.
+ * @param header Frame header supplied by the caller.
+ * @param records Frame records supplied by the caller.
+ */
+void FieldDustParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 
 }
 
-void func_00282B10(void* object)
+/**
+ * @brief Ignore a trail colour mode; these cells draw no trails.
+ * @param value Trail colour mode; unused.
+ */
+void FieldDustParticleBatch::set_trail_color_mode(u8 value)
 {
 }
 
-void func_00282B20(void* object)
+/**
+ * @brief Ignore a trail alpha step; these cells draw no trails.
+ * @param value Alpha step; unused.
+ */
+void FieldDustParticleBatch::set_trail_alpha_step(float value)
 {
 }
 
-void func_00282B30(void* object)
+/**
+ * @brief Ignore a trail spacing; these cells draw no trails.
+ * @param value Trail spacing; unused.
+ */
+void FieldDustParticleBatch::set_trail_spacing(float value)
 {
 }
 
-void func_00282B40(void* object)
+/**
+ * @brief Ignore a primary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldDustParticleBatch::set_primary_emitter(LibParticleEmitter* value)
 {
 }
 
-s32 func_00282B50(FieldDustParticleBatchView* object)
-{
-    return 0;
-}
-
-void func_00282B60(void* object)
-{
-}
-
-void func_00282B70(void* object)
-{
-}
-
-void func_00282B80(void* object)
-{
-}
-
-s32 func_00282B90(FieldDustParticleBatchView* object)
-{
-    return 0;
-}
-
-void func_00282BA0(void* object)
-{
-}
-
-void func_00282BB0(void* object)
-{
-}
-
-void func_00282BC0(void* object)
-{
-}
-
-void func_00282BD0(void* object)
-{
-}
-
-void func_00282BE0(void* object)
-{
-}
-
-s32 func_00282BF0(void* object)
+/**
+ * @brief Report that the grid keeps no primary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldDustParticleBatch::get_primary_emitter() const
 {
     return 0;
 }
 
-void func_00282C00(void* object)
+/**
+ * @brief Ignore a primary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldDustParticleBatch::set_primary_emission_count(u8 value)
 {
 }
 
-s32 func_00282C10(void* object)
+/**
+ * @brief Ignore primary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldDustParticleBatch::set_primary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldDustParticleBatch::set_secondary_emitter(LibParticleEmitter* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no secondary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldDustParticleBatch::get_secondary_emitter() const
 {
     return 0;
 }
 
-void func_00282C20(FieldDustParticleBatchView* object, float value)
+/**
+ * @brief Ignore a secondary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldDustParticleBatch::set_secondary_emission_count(u8 value)
 {
-
 }
 
-float func_00282C30(FieldDustParticleBatchView* object)
+/**
+ * @brief Ignore a secondary emission interval; this grid emits nothing.
+ * @param value Interval in seconds; unused.
+ */
+void FieldDustParticleBatch::set_secondary_emission_interval(float value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emission offset scale; this grid emits nothing.
+ * @param value Offset scale; unused.
+ */
+void FieldDustParticleBatch::set_secondary_emission_scale(float value)
+{
+}
+
+/**
+ * @brief Ignore secondary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldDustParticleBatch::set_secondary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldDustParticleBatch::set_lights(FieldGridLightList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldDustParticleBatch::get_lights()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
+ */
+void FieldDustParticleBatch::set_colliders(FieldGridColliderList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
+ */
+FieldGridColliderList* FieldDustParticleBatch::get_colliders()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore an emission value; this grid emits nothing.
+ * @param value Emission value; unused.
+ */
+void FieldDustParticleBatch::set_emission_value(float value)
+{
+}
+
+/**
+ * @brief Report the emission value of a grid that emits nothing.
+ * @return Always zero.
+ */
+float FieldDustParticleBatch::get_emission_value()
 {
     return 0.0f;
 }
 
-void func_00282C40(void* object)
+/**
+ * @brief Ignore a request to step a secondary row out from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Size flag; unused.
+ * @param position_step Position step; unused.
+ * @param angle_pair Starting angles; unused.
+ * @param axis_radii Axis radii; unused.
+ * @param angle_step Angle step; unused.
+ * @param radius_step Radius step; unused.
+ */
+void FieldDustParticleBatch::position_secondary_row(void* cell, FieldGridSubElement* row, s32 index,
+                                                    const FieldVector4* position_step, const FieldVector4* angle_pair,
+                                                    const FieldVector4* axis_radii, const FieldVector4* angle_step,
+                                                    const FieldVector4* radius_step)
 {
 }
 
-void func_00282C50(void* object)
+/**
+ * @brief Ignore a request to fill a secondary row from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Unused.
+ * @param source Vector to copy; unused.
+ */
+void FieldDustParticleBatch::fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
 }
 
-u8 func_00282C60(FieldDustParticleBatchView* object)
+/**
+ * @brief Report the trail colour mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldDustParticleBatch::get_trail_color_mode()
 {
     return 0;
 }
 
-void func_00282C70(void* object)
+/**
+ * @brief Ignore a trail mode; these cells draw no trails.
+ * @param value Trail mode; unused.
+ */
+void FieldDustParticleBatch::set_trail_mode(u8 value)
 {
 }
 
-s32 func_00282C80(void* object)
+/**
+ * @brief Report the trail mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldDustParticleBatch::get_trail_mode()
 {
     return 0;
 }
 
-void func_00282C90(void* object)
+/**
+ * @brief Ignore a trail scale; these cells draw no trails.
+ * @param value Trail scale; unused.
+ */
+void FieldDustParticleBatch::set_trail_scale(float value)
 {
 }
 
-float func_00282CA0(FieldDustParticleBatchView* object)
+/**
+ * @brief Report the trail scale of a grid without trails.
+ * @return Always zero.
+ */
+float FieldDustParticleBatch::get_trail_scale()
 {
     return 0.0f;
 }
 
-void dust_on_image_cleared(void* object)
+/**
+ * @brief Do nothing when the image model clears its image.
+ */
+void FieldDustParticleBatch::on_image_cleared()
 {
 }
 
-s32 smoke_cell_value(void* object)
+/**
+ * @brief Report the value handed back with a claimed cell.
+ * @return Always zero.
+ */
+s32 FieldSmokeParticleBatch::cell_value()
 {
     return 0;
 }
 
-void smoke_finish_pass(FieldSmokeParticleBatchView* object)
+/**
+ * @brief Do nothing when an image model finishes a draw pass.
+ */
+void FieldSmokeParticleBatch::finish_pass()
 {
 
 }
 
-float smoke_batch_bounds_padding(FieldSmokeParticleBatchView* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 100.
+ */
+float FieldSmokeParticleBatch::batch_bounds_padding()
 {
     return FIELD_PARTICLE_BATCH_BOUNDS_PADDING;
 }
 
-void func_00282CF0(void* object)
+/**
+ * @brief Ignore a particle size; the bounds padding is fixed.
+ * @param value Particle size; unused.
+ */
+void FieldSmokeParticleBatch::set_particle_size(float value)
 {
 }
 
-void smoke_ignore_frames(FieldSmokeParticleBatchView* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records)
+/**
+ * @brief Take a frame header and records without keeping them.
+ * @param header Frame header supplied by the caller.
+ * @param records Frame records supplied by the caller.
+ */
+void FieldSmokeParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 
 }
 
-void func_00282D10(void* object)
+/**
+ * @brief Ignore a trail colour mode; these cells draw no trails.
+ * @param value Trail colour mode; unused.
+ */
+void FieldSmokeParticleBatch::set_trail_color_mode(u8 value)
 {
 }
 
-void func_00282D20(void* object)
+/**
+ * @brief Ignore a trail alpha step; these cells draw no trails.
+ * @param value Alpha step; unused.
+ */
+void FieldSmokeParticleBatch::set_trail_alpha_step(float value)
 {
 }
 
-void func_00282D30(void* object)
+/**
+ * @brief Ignore a trail spacing; these cells draw no trails.
+ * @param value Trail spacing; unused.
+ */
+void FieldSmokeParticleBatch::set_trail_spacing(float value)
 {
 }
 
-void func_00282D40(void* object)
+/**
+ * @brief Ignore a primary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldSmokeParticleBatch::set_primary_emitter(LibParticleEmitter* value)
 {
 }
 
-s32 func_00282D50(FieldSmokeParticleBatchView* object)
-{
-    return 0;
-}
-
-void func_00282D60(void* object)
-{
-}
-
-void func_00282D70(void* object)
-{
-}
-
-void func_00282D80(void* object)
-{
-}
-
-s32 func_00282D90(FieldSmokeParticleBatchView* object)
-{
-    return 0;
-}
-
-void func_00282DA0(void* object)
-{
-}
-
-void func_00282DB0(void* object)
-{
-}
-
-void func_00282DC0(void* object)
-{
-}
-
-void func_00282DD0(void* object)
-{
-}
-
-void func_00282DE0(void* object)
-{
-}
-
-s32 func_00282DF0(void* object)
+/**
+ * @brief Report that the grid keeps no primary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldSmokeParticleBatch::get_primary_emitter() const
 {
     return 0;
 }
 
-void func_00282E00(void* object)
+/**
+ * @brief Ignore a primary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldSmokeParticleBatch::set_primary_emission_count(u8 value)
 {
 }
 
-s32 func_00282E10(void* object)
+/**
+ * @brief Ignore primary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldSmokeParticleBatch::set_primary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldSmokeParticleBatch::set_secondary_emitter(LibParticleEmitter* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no secondary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldSmokeParticleBatch::get_secondary_emitter() const
 {
     return 0;
 }
 
-void func_00282E20(FieldSmokeParticleBatchView* object, float value)
+/**
+ * @brief Ignore a secondary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldSmokeParticleBatch::set_secondary_emission_count(u8 value)
 {
-
 }
 
-float func_00282E30(FieldSmokeParticleBatchView* object)
+/**
+ * @brief Ignore a secondary emission interval; this grid emits nothing.
+ * @param value Interval in seconds; unused.
+ */
+void FieldSmokeParticleBatch::set_secondary_emission_interval(float value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emission offset scale; this grid emits nothing.
+ * @param value Offset scale; unused.
+ */
+void FieldSmokeParticleBatch::set_secondary_emission_scale(float value)
+{
+}
+
+/**
+ * @brief Ignore secondary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldSmokeParticleBatch::set_secondary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldSmokeParticleBatch::set_lights(FieldGridLightList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldSmokeParticleBatch::get_lights()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
+ */
+void FieldSmokeParticleBatch::set_colliders(FieldGridColliderList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
+ */
+FieldGridColliderList* FieldSmokeParticleBatch::get_colliders()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore an emission value; this grid emits nothing.
+ * @param value Emission value; unused.
+ */
+void FieldSmokeParticleBatch::set_emission_value(float value)
+{
+}
+
+/**
+ * @brief Report the emission value of a grid that emits nothing.
+ * @return Always zero.
+ */
+float FieldSmokeParticleBatch::get_emission_value()
 {
     return 0.0f;
 }
 
-void func_00282E40(void* object)
+/**
+ * @brief Ignore a request to step a secondary row out from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Size flag; unused.
+ * @param position_step Position step; unused.
+ * @param angle_pair Starting angles; unused.
+ * @param axis_radii Axis radii; unused.
+ * @param angle_step Angle step; unused.
+ * @param radius_step Radius step; unused.
+ */
+void FieldSmokeParticleBatch::position_secondary_row(void* cell, FieldGridSubElement* row, s32 index,
+                                                     const FieldVector4* position_step, const FieldVector4* angle_pair,
+                                                     const FieldVector4* axis_radii, const FieldVector4* angle_step,
+                                                     const FieldVector4* radius_step)
 {
 }
 
-void func_00282E50(void* object)
+/**
+ * @brief Ignore a request to fill a secondary row from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Unused.
+ * @param source Vector to copy; unused.
+ */
+void FieldSmokeParticleBatch::fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
 }
 
-u8 func_00282E60(FieldSmokeParticleBatchView* object)
+/**
+ * @brief Report the trail colour mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldSmokeParticleBatch::get_trail_color_mode()
 {
     return 0;
 }
 
-void func_00282E70(void* object)
+/**
+ * @brief Ignore a trail mode; these cells draw no trails.
+ * @param value Trail mode; unused.
+ */
+void FieldSmokeParticleBatch::set_trail_mode(u8 value)
 {
 }
 
-s32 func_00282E80(void* object)
+/**
+ * @brief Report the trail mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldSmokeParticleBatch::get_trail_mode()
 {
     return 0;
 }
 
-void func_00282E90(void* object)
+/**
+ * @brief Ignore a trail scale; these cells draw no trails.
+ * @param value Trail scale; unused.
+ */
+void FieldSmokeParticleBatch::set_trail_scale(float value)
 {
 }
 
-float func_00282EA0(FieldSmokeParticleBatchView* object)
+/**
+ * @brief Report the trail scale of a grid without trails.
+ * @return Always zero.
+ */
+float FieldSmokeParticleBatch::get_trail_scale()
 {
     return 0.0f;
 }
 
-void smoke_on_image_cleared(void* object)
+/**
+ * @brief Do nothing when the image model clears its image.
+ */
+void FieldSmokeParticleBatch::on_image_cleared()
 {
 }
 
-s32 debris_cell_value(void* object)
+/**
+ * @brief Report the value handed back with a claimed cell.
+ * @return Always zero.
+ */
+s32 FieldDebrisParticleBatch::cell_value()
 {
     return 0;
 }
 
-void debris_finish_pass(FieldDebrisParticleBatchView* object)
+/**
+ * @brief Do nothing when an image model finishes a draw pass.
+ */
+void FieldDebrisParticleBatch::finish_pass()
 {
 
 }
 
-float debris_batch_bounds_padding(FieldDebrisParticleBatchView* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 100.
+ */
+float FieldDebrisParticleBatch::batch_bounds_padding()
 {
     return FIELD_PARTICLE_BATCH_BOUNDS_PADDING;
 }
 
-void func_00282EF0(void* object)
+/**
+ * @brief Ignore a particle size; the bounds padding is fixed.
+ * @param value Particle size; unused.
+ */
+void FieldDebrisParticleBatch::set_particle_size(float value)
 {
 }
 
-void debris_ignore_frames(FieldDebrisParticleBatchView* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records)
+/**
+ * @brief Take a frame header and records without keeping them.
+ * @param header Frame header supplied by the caller.
+ * @param records Frame records supplied by the caller.
+ */
+void FieldDebrisParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 
 }
 
-void func_00282F10(void* object)
+/**
+ * @brief Ignore a trail colour mode; these cells draw no trails.
+ * @param value Trail colour mode; unused.
+ */
+void FieldDebrisParticleBatch::set_trail_color_mode(u8 value)
 {
 }
 
-void func_00282F20(void* object)
+/**
+ * @brief Ignore a trail alpha step; these cells draw no trails.
+ * @param value Alpha step; unused.
+ */
+void FieldDebrisParticleBatch::set_trail_alpha_step(float value)
 {
 }
 
-void func_00282F30(void* object)
+/**
+ * @brief Ignore a trail spacing; these cells draw no trails.
+ * @param value Trail spacing; unused.
+ */
+void FieldDebrisParticleBatch::set_trail_spacing(float value)
 {
 }
 
-void func_00282F40(void* object)
+/**
+ * @brief Ignore a primary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldDebrisParticleBatch::set_primary_emitter(LibParticleEmitter* value)
 {
 }
 
-s32 func_00282F50(FieldDebrisParticleBatchView* object)
-{
-    return 0;
-}
-
-void func_00282F60(void* object)
-{
-}
-
-void func_00282F70(void* object)
-{
-}
-
-void func_00282F80(void* object)
-{
-}
-
-s32 func_00282F90(FieldDebrisParticleBatchView* object)
-{
-    return 0;
-}
-
-void func_00282FA0(void* object)
-{
-}
-
-void func_00282FB0(void* object)
-{
-}
-
-void func_00282FC0(void* object)
-{
-}
-
-void func_00282FD0(void* object)
-{
-}
-
-void func_00282FE0(void* object)
-{
-}
-
-s32 func_00282FF0(void* object)
+/**
+ * @brief Report that the grid keeps no primary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldDebrisParticleBatch::get_primary_emitter() const
 {
     return 0;
 }
 
-void func_00283000(void* object)
+/**
+ * @brief Ignore a primary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldDebrisParticleBatch::set_primary_emission_count(u8 value)
 {
 }
 
-s32 func_00283010(void* object)
+/**
+ * @brief Ignore primary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldDebrisParticleBatch::set_primary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldDebrisParticleBatch::set_secondary_emitter(LibParticleEmitter* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no secondary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldDebrisParticleBatch::get_secondary_emitter() const
 {
     return 0;
 }
 
-void func_00283020(FieldDebrisParticleBatchView* object, float value)
+/**
+ * @brief Ignore a secondary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldDebrisParticleBatch::set_secondary_emission_count(u8 value)
 {
-
 }
 
-float func_00283030(FieldDebrisParticleBatchView* object)
+/**
+ * @brief Ignore a secondary emission interval; this grid emits nothing.
+ * @param value Interval in seconds; unused.
+ */
+void FieldDebrisParticleBatch::set_secondary_emission_interval(float value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emission offset scale; this grid emits nothing.
+ * @param value Offset scale; unused.
+ */
+void FieldDebrisParticleBatch::set_secondary_emission_scale(float value)
+{
+}
+
+/**
+ * @brief Ignore secondary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldDebrisParticleBatch::set_secondary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldDebrisParticleBatch::set_lights(FieldGridLightList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldDebrisParticleBatch::get_lights()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
+ */
+void FieldDebrisParticleBatch::set_colliders(FieldGridColliderList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
+ */
+FieldGridColliderList* FieldDebrisParticleBatch::get_colliders()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore an emission value; this grid emits nothing.
+ * @param value Emission value; unused.
+ */
+void FieldDebrisParticleBatch::set_emission_value(float value)
+{
+}
+
+/**
+ * @brief Report the emission value of a grid that emits nothing.
+ * @return Always zero.
+ */
+float FieldDebrisParticleBatch::get_emission_value()
 {
     return 0.0f;
 }
 
-void func_00283040(void* object)
+/**
+ * @brief Ignore a request to step a secondary row out from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Size flag; unused.
+ * @param position_step Position step; unused.
+ * @param angle_pair Starting angles; unused.
+ * @param axis_radii Axis radii; unused.
+ * @param angle_step Angle step; unused.
+ * @param radius_step Radius step; unused.
+ */
+void FieldDebrisParticleBatch::position_secondary_row(void* cell, FieldGridSubElement* row, s32 index,
+                                                      const FieldVector4* position_step,
+                                                      const FieldVector4* angle_pair, const FieldVector4* axis_radii,
+                                                      const FieldVector4* angle_step, const FieldVector4* radius_step)
 {
 }
 
-void func_00283050(void* object)
+/**
+ * @brief Ignore a request to fill a secondary row from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Unused.
+ * @param source Vector to copy; unused.
+ */
+void FieldDebrisParticleBatch::fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
 }
 
-u8 func_00283060(FieldDebrisParticleBatchView* object)
+/**
+ * @brief Report the trail colour mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldDebrisParticleBatch::get_trail_color_mode()
 {
     return 0;
 }
 
-void func_00283070(void* object)
+/**
+ * @brief Ignore a trail mode; these cells draw no trails.
+ * @param value Trail mode; unused.
+ */
+void FieldDebrisParticleBatch::set_trail_mode(u8 value)
 {
 }
 
-s32 func_00283080(void* object)
+/**
+ * @brief Report the trail mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldDebrisParticleBatch::get_trail_mode()
 {
     return 0;
 }
 
-void func_00283090(void* object)
+/**
+ * @brief Ignore a trail scale; these cells draw no trails.
+ * @param value Trail scale; unused.
+ */
+void FieldDebrisParticleBatch::set_trail_scale(float value)
 {
 }
 
-float func_002830A0(FieldDebrisParticleBatchView* object)
+/**
+ * @brief Report the trail scale of a grid without trails.
+ * @return Always zero.
+ */
+float FieldDebrisParticleBatch::get_trail_scale()
 {
     return 0.0f;
 }
 
-void debris_on_image_cleared(void* object)
+/**
+ * @brief Do nothing when the image model clears its image.
+ */
+void FieldDebrisParticleBatch::on_image_cleared()
 {
 }
 
-s32 spark_cell_value(void* object)
+/**
+ * @brief Report the value handed back with a claimed cell.
+ * @return Always zero.
+ */
+s32 FieldSparkParticleBatch::cell_value()
 {
     return 0;
 }
 
-void spark_finish_pass(FieldSparkParticleBatchView* object)
+/**
+ * @brief Do nothing when an image model finishes a draw pass.
+ */
+void FieldSparkParticleBatch::finish_pass()
 {
 
 }
 
-float spark_batch_bounds_padding(FieldSparkParticleBatchView* object)
+/**
+ * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+ * @return Always 100.
+ */
+float FieldSparkParticleBatch::batch_bounds_padding()
 {
     return FIELD_PARTICLE_BATCH_BOUNDS_PADDING;
 }
 
-void func_002830F0(void* object)
+/**
+ * @brief Ignore a particle size; the bounds padding is fixed.
+ * @param value Particle size; unused.
+ */
+void FieldSparkParticleBatch::set_particle_size(float value)
 {
 }
 
-void spark_ignore_frames(FieldSparkParticleBatchView* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records)
+/**
+ * @brief Take a frame header and records without keeping them.
+ * @param header Frame header supplied by the caller.
+ * @param records Frame records supplied by the caller.
+ */
+void FieldSparkParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 
 }
 
-void func_00283110(void* object)
+/**
+ * @brief Ignore a trail colour mode; these cells draw no trails.
+ * @param value Trail colour mode; unused.
+ */
+void FieldSparkParticleBatch::set_trail_color_mode(u8 value)
 {
 }
 
-void func_00283120(void* object)
+/**
+ * @brief Ignore a trail alpha step; these cells draw no trails.
+ * @param value Alpha step; unused.
+ */
+void FieldSparkParticleBatch::set_trail_alpha_step(float value)
 {
 }
 
-void func_00283130(void* object)
+/**
+ * @brief Ignore a trail spacing; these cells draw no trails.
+ * @param value Trail spacing; unused.
+ */
+void FieldSparkParticleBatch::set_trail_spacing(float value)
 {
 }
 
-void func_00283140(void* object)
+/**
+ * @brief Ignore a primary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldSparkParticleBatch::set_primary_emitter(LibParticleEmitter* value)
 {
 }
 
-s32 func_00283150(FieldSparkParticleBatchView* object)
-{
-    return 0;
-}
-
-void func_00283160(void* object)
-{
-}
-
-void func_00283170(void* object)
-{
-}
-
-void func_00283180(void* object)
-{
-}
-
-s32 func_00283190(FieldSparkParticleBatchView* object)
-{
-    return 0;
-}
-
-void func_002831A0(void* object)
-{
-}
-
-void func_002831B0(void* object)
-{
-}
-
-void func_002831C0(void* object)
-{
-}
-
-void func_002831D0(void* object)
-{
-}
-
-void func_002831E0(void* object)
-{
-}
-
-s32 func_002831F0(void* object)
+/**
+ * @brief Report that the grid keeps no primary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldSparkParticleBatch::get_primary_emitter() const
 {
     return 0;
 }
 
-void func_00283200(void* object)
+/**
+ * @brief Ignore a primary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldSparkParticleBatch::set_primary_emission_count(u8 value)
 {
 }
 
-s32 func_00283210(void* object)
+/**
+ * @brief Ignore primary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldSparkParticleBatch::set_primary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldSparkParticleBatch::set_secondary_emitter(LibParticleEmitter* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no secondary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldSparkParticleBatch::get_secondary_emitter() const
 {
     return 0;
 }
 
-void func_00283220(FieldSparkParticleBatchView* object, float value)
+/**
+ * @brief Ignore a secondary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldSparkParticleBatch::set_secondary_emission_count(u8 value)
 {
-
 }
 
-float func_00283230(FieldSparkParticleBatchView* object)
+/**
+ * @brief Ignore a secondary emission interval; this grid emits nothing.
+ * @param value Interval in seconds; unused.
+ */
+void FieldSparkParticleBatch::set_secondary_emission_interval(float value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emission offset scale; this grid emits nothing.
+ * @param value Offset scale; unused.
+ */
+void FieldSparkParticleBatch::set_secondary_emission_scale(float value)
+{
+}
+
+/**
+ * @brief Ignore secondary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldSparkParticleBatch::set_secondary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldSparkParticleBatch::set_lights(FieldGridLightList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldSparkParticleBatch::get_lights()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
+ */
+void FieldSparkParticleBatch::set_colliders(FieldGridColliderList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
+ */
+FieldGridColliderList* FieldSparkParticleBatch::get_colliders()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore an emission value; this grid emits nothing.
+ * @param value Emission value; unused.
+ */
+void FieldSparkParticleBatch::set_emission_value(float value)
+{
+}
+
+/**
+ * @brief Report the emission value of a grid that emits nothing.
+ * @return Always zero.
+ */
+float FieldSparkParticleBatch::get_emission_value()
 {
     return 0.0f;
 }
 
-void func_00283240(void* object)
+/**
+ * @brief Ignore a request to step a secondary row out from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Size flag; unused.
+ * @param position_step Position step; unused.
+ * @param angle_pair Starting angles; unused.
+ * @param axis_radii Axis radii; unused.
+ * @param angle_step Angle step; unused.
+ * @param radius_step Radius step; unused.
+ */
+void FieldSparkParticleBatch::position_secondary_row(void* cell, FieldGridSubElement* row, s32 index,
+                                                     const FieldVector4* position_step, const FieldVector4* angle_pair,
+                                                     const FieldVector4* axis_radii, const FieldVector4* angle_step,
+                                                     const FieldVector4* radius_step)
 {
 }
 
-void func_00283250(void* object)
+/**
+ * @brief Ignore a request to fill a secondary row from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Unused.
+ * @param source Vector to copy; unused.
+ */
+void FieldSparkParticleBatch::fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
 }
 
-u8 func_00283260(FieldSparkParticleBatchView* object)
+/**
+ * @brief Report the trail colour mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldSparkParticleBatch::get_trail_color_mode()
 {
     return 0;
 }
 
-void func_00283270(void* object)
+/**
+ * @brief Ignore a trail mode; these cells draw no trails.
+ * @param value Trail mode; unused.
+ */
+void FieldSparkParticleBatch::set_trail_mode(u8 value)
 {
 }
 
-s32 func_00283280(void* object)
+/**
+ * @brief Report the trail mode of a grid without trails.
+ * @return Always zero.
+ */
+u8 FieldSparkParticleBatch::get_trail_mode()
 {
     return 0;
 }
 
-void func_00283290(void* object)
+/**
+ * @brief Ignore a trail scale; these cells draw no trails.
+ * @param value Trail scale; unused.
+ */
+void FieldSparkParticleBatch::set_trail_scale(float value)
 {
 }
 
-float func_002832A0(FieldSparkParticleBatchView* object)
+/**
+ * @brief Report the trail scale of a grid without trails.
+ * @return Always zero.
+ */
+float FieldSparkParticleBatch::get_trail_scale()
 {
     return 0.0f;
 }
 
-void spark_on_image_cleared(void* object)
+/**
+ * @brief Do nothing when the image model clears its image.
+ */
+void FieldSparkParticleBatch::on_image_cleared()
 {
 }
 

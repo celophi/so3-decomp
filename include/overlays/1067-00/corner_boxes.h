@@ -2,14 +2,15 @@
 #define SO3_OVERLAYS_1067_00_CORNER_BOXES_H
 
 #include "types.h"
+#include "overlays/lib/shape.h"
 #include "overlays/1067-00/rigid_body.h"
 
 struct FieldVec4A;
 struct FieldVec4B;
 
 /**
- * Collision shape of a rigid body, built from a shape record; unk14[0] is 0 for a box and 1 for a sphere. The world
- * copies are cached until the transformed flag is cleared.
+ * Collision shape of a rigid body, built from a shape record. The world copies are cached until the transformed flag is
+ * cleared.
  */
 class FieldBoundingShape : public FieldListObject
 {
@@ -47,7 +48,8 @@ public:
      */
     virtual void build_from_record(FieldShapeExtentRecord* source, const FieldMatrix44* matrix, float scale) = 0;
 
-    u8 unk14[4];
+    u8 shape_type;
+    u8 unk15[3];
     FieldShapeExtentRecord* source_record;
     float mass;
     u8 transformed : 1;
@@ -62,7 +64,7 @@ public:
     /** @brief Start as a sphere shape. */
     FieldBoundingSphere()
     {
-        unk14[0] = 1;
+        shape_type = LIB_SHAPE_KIND_SPHERE;
     }
 
     virtual ~FieldBoundingSphere();
@@ -96,7 +98,7 @@ public:
     /** @brief Start as a box shape with none of its face planes built. */
     FieldBoundingBox()
     {
-        unk14[0] = 0;
+        shape_type = LIB_SHAPE_KIND_BOX;
 
         for (s32 i = 0; i < 6; i++)
         {

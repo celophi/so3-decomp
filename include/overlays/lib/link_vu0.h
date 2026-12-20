@@ -240,7 +240,7 @@ static inline void vu0_segment_point_offset(const LibVector4* start, const LibVe
 /**
  * @brief Transform a point by the matrix the caller left in vf24-vf27 (rows), into vf1.
  * @param point Aligned point.
- * @see LibClass172F30::func_004284F0; the shape tests that call it load the other shape's matrix first.
+ * @see LibSphereShape::func_004284F0; the shape tests that call it load the other shape's matrix first.
  */
 static inline void vu0_point_through_vf24(const LibVector4* point)
 {
@@ -259,7 +259,7 @@ static inline void vu0_point_through_vf24(const LibVector4* point)
  * @brief Transform a segment by the matrix the caller left in vf24-vf27 (rows): the start, with translation, into
  *        vf1 and the axis, without, into vf2.
  * @param segment Aligned segment: start, then axis.
- * @see LibClass172FC0::func_004284F0; the shape tests that call it load the other shape's matrix first.
+ * @see LibCapsuleShape::func_004284F0; the shape tests that call it load the other shape's matrix first.
  */
 static inline void vu0_segment_through_vf24(const LibVector4* segment)
 {
@@ -341,7 +341,7 @@ static inline void vu0_store_segment(LibVector4* segment)
  * @param second_start Aligned start of the second segment.
  * @param second_axis Aligned axis of the second segment.
  * @param second_fraction Fraction along the second segment.
- * @see vu0_segment_point_offset, the segment-to-point form; LibClass172FC0::func_004284E0.
+ * @see vu0_segment_point_offset, the segment-to-point form; LibCapsuleShape::func_004284E0.
  */
 static inline void vu0_segment_segment_offset(const LibVector4* first_start, const LibVector4* first_axis,
                                               float first_fraction, const LibVector4* second_start,

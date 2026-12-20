@@ -34,7 +34,7 @@ public:
      */
     static void operator delete(void* object)
     {
-        func_004DB570(object);
+        lib_free(object);
     }
 
     /** @brief Clear all object slots and pending-removal flags. */
@@ -49,19 +49,19 @@ public:
     /**
      * @brief Detach and release every occupied object slot.
      */
-    void field_clear_object_slots();
+    void clear_object_slots();
 
     /**
      * @brief Register every occupied object slot with the Lib object list.
      */
-    void field_register_object_slots();
+    void register_object_slots();
 
     /**
      * @brief Detach every occupied object slot from its current list.
      *
      * Keep the stored pointers and removal flags for later registration.
      */
-    void field_detach_object_slots();
+    void detach_object_slots();
 
     /**
      * @brief Mark the first slot containing an object for deferred release.
@@ -69,7 +69,7 @@ public:
      * Marking a slot does not detach or release its object.
      * @param object Object to mark.
      */
-    void field_request_object_slot_removal(LibListObject* object);
+    void request_object_slot_removal(LibListObject* object);
 
     /**
      * @brief Store and register an object in the first vacant slot.
@@ -78,7 +78,7 @@ public:
      * @param object Object to store and register.
      * @return True if a vacant slot was found; false when all slots are occupied.
      */
-    bool field_add_object_slot(LibListObject* object);
+    bool add_object_slot(LibListObject* object);
 
     u8 unk14[4];
     LibListObject* objects[SLOT_COUNT];

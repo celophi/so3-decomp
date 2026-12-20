@@ -35,7 +35,7 @@
 #include "main/resource_queue.h"
 
 /** @brief Leave the element uninitialized. */
-inline LibClass173490Entry::LibClass173490Entry()
+inline LibVectorEntry::LibVectorEntry()
 {
 }
 
@@ -136,7 +136,7 @@ void LibMemoryCard::func_004317F0(LibMemoryCardSlot* record)
         strcpy_guess(record->name, record->request->directory);
         strcat(record->name, D_00505930);
         strcat(record->name, file->name);
-        record->result = sceMcOpen(config >> 4, slot, record->name, 1);
+        record->result = sceMcOpen(config >> 4, slot, record->name, SCE_RDONLY);
         lib_card_step(record);
         break;
     case 1:
@@ -245,7 +245,7 @@ void LibMemoryCard::func_00431AB0(LibMemoryCardSlot* record)
                 strcpy_guess(record->name, record->request->directory);
                 strcat(record->name, D_00505930);
                 strcat(record->name, file->name);
-                record->result = sceMcOpen(config >> 4, slot, record->name, unk24);
+                record->result = sceMcOpen(config >> 4, slot, record->name, open_mode);
             }
 
             lib_card_step(record);
@@ -606,12 +606,12 @@ s32 LibMemoryCard::func_004323E0(u32 slot, const char* name, s32 unk78, u8* buff
 }
 
 /**
- * @brief Start operation 0x40 on the card in a slot for a file request.
+ * @brief Start writing a file request's files to the card in a slot, making the directory when it's missing.
  * @param slot Slot index.
- * @param request Files to work on; the slot keeps the pointer until it finishes.
+ * @param request Files to write; the slot keeps the pointer until it finishes.
  * @return 0 once started, -1 when the slot can't start an operation.
  */
-s32 LibMemoryCard::func_004324D0(u32 slot, LibCardFileRequest* request)
+s32 LibMemoryCard::start_write(u32 slot, LibCardFileRequest* request)
 {
     LibMemoryCardSlot* record = lib_memory_card_idle_slot(this, slot);
 
@@ -620,7 +620,7 @@ s32 LibMemoryCard::func_004324D0(u32 slot, LibCardFileRequest* request)
         return -1;
     }
 
-    lib_memory_card_start_operation(record, LIB_MEMORY_CARD_OP_40);
+    lib_memory_card_start_operation(record, LIB_MEMORY_CARD_OP_WRITE);
     record->result = 0;
     record->unk44 = 0;
     record->request = request;
@@ -675,12 +675,12 @@ void LibMemoryCard::open_slot(s32 slot, u32 enabled, u32 flags)
 }
 
 /**
- * @brief Set the card's word at 0x24.
- * @param value New value.
+ * @brief Set the mode writes open their files with.
+ * @param mode sceMcOpen mode flags.
  */
-void LibMemoryCard::func_00432710(u32 value)
+void LibMemoryCard::set_open_mode(u32 mode)
 {
-    unk24 = value;
+    open_mode = mode;
 }
 
 /** Static storage the card's slot records are carved from: both records plus room to align them. */
@@ -749,7 +749,7 @@ LibMemoryCard::LibMemoryCard()
     initialized = 0;
     unk1e = 0;
     ready = 0;
-    unk24 = 0x202;
+    open_mode = SCE_CREAT | SCE_WRONLY;
     unk28 = 0;
     unk54 = -1;
 

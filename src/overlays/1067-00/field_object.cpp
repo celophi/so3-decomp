@@ -5,6 +5,7 @@
 #include "overlays/lib/scene_objects.h"
 #include "vu0.h"
 #include "overlays/1067-00/scene_particles.h"
+#include "overlays/1067-00/delayed_link_list.h"
 #include "overlays/1067-00/height_map_object.h"
 #include "overlays/lib/transform.h"
 #include "overlays/lib/renderer.h"
@@ -16,6 +17,7 @@
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/lib/animation_channels.h"
 #include "overlays/1067-00/field_object.h"
+#include "overlays/1067-00/field_loader.h"
 
 /**
  * @brief Report this object's default list kind.
@@ -26,7 +28,7 @@ s32 FieldObject::get_default_list_kind()
     return 4;
 }
 
-FieldEntryFastForwardRequest::~FieldEntryFastForwardRequest()
+FieldLinkFastForwardRequest::~FieldLinkFastForwardRequest()
 {
 }
 
@@ -34,7 +36,7 @@ FieldEntryFastForwardRequest::~FieldEntryFastForwardRequest()
  * @brief Report this object's default list kind.
  * @return Always 5.
  */
-s32 FieldEntryFastForwardRequest::get_default_list_kind()
+s32 FieldLinkFastForwardRequest::get_default_list_kind()
 {
     return 5;
 }
@@ -45,27 +47,14 @@ enum
     FAST_FORWARD_AT_60_FPS = 0x1
 };
 
-/** Partial scene entry object with the float each entry kind takes from func_002040E0. */
-struct FieldSceneEntryValues
-{
-    u8 unk00[0x50];
-    float unk50;
-    u8 unk54[0x1DC];
-    float unk230;
-    u8 unk234[0xC];
-    float unk240;
-    u8 unk244[0x2C];
-    float unk270;
-};
-
 /**
- * @brief Run the object's kind-0x17 scene entries ahead by the stored ticks at 30 or 60 frames a second, then release
- * the request; while the object's activation delay isn't negative yet, wait.
+ * @brief Start the object's link lists and run them ahead by the stored ticks at 30 or 60 frames a second, then
+ * release the request; while the object's activation delay isn't negative yet, wait.
  */
-void FieldEntryFastForwardRequest::update()
+void FieldLinkFastForwardRequest::update()
 {
     FieldObject* object = reinterpret_cast<FieldObject*>(
-        static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->find_object_by_id(object_id, -1));
+        g_field_context_ref->context->object_manager->find_object_by_id(object_id, -1));
 
     if (object)
     {
@@ -94,10 +83,10 @@ void FieldEntryFastForwardRequest::update()
             {
                 LibManagedEntry* entries = manager->entries;
 
-                if (entries[i].metadata->kind == 0x17)
+                if (entries[i].metadata->kind == LIB_SCENE_ENTRY_LINK_LIST)
                 {
                     FieldListObject* entry = static_cast<FieldListObject*>(entries[i].handle);
-                    static_cast<FieldSceneEntryValues*>(entries[i].handle)->unk50 = 0.0f;
+                    static_cast<FieldDelayedLinkList*>(entries[i].handle)->delay = 0.0f;
 
                     for (float remaining = ticks; remaining > 0.0f; remaining -= 60.0f * g_frame_seconds)
                     {
@@ -148,7 +137,7 @@ void FieldReloadRequest::update()
 
     if (!battle_starting)
     {
-        head = static_cast<FieldListLinks*>(context->object_manager);
+        head = context->object_manager->list_head();
         node = head;
         found = false;
 
@@ -204,90 +193,43 @@ void FieldReloadRequest::release()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-/** Partial scene object with its draw flags. */
-struct FieldItemFlags
-{
-    u8 unk00[0x6A];
-    u16 unk6a;
-};
-
-/** Partial scene entry metadata with its kind. */
-struct FieldItemKind
-{
-    u8 unk00[0xF];
-    u8 unk0f;
-};
-
-/** Scene entry: its state byte, object and metadata. */
-struct FieldItemRecord
-{
-    u8 unk00;
-    u8 unk01[7];
-    FieldItemFlags* unk08;
-    FieldItemKind* unk0c;
-};
-
-/** Partial scene entry table header with its count. */
-struct FieldItemCount
-{
-    u32 unk00;
-    s32 unk04;
-};
-
-/** Partial scene: its entries and their table header. */
-struct FieldItemState
-{
-    u8 unk00[0x18];
-    FieldItemRecord* unk18;
-    u32 unk1c;
-    FieldItemCount* unk20;
-};
-
-/** Partial FieldObject with its scene. */
-struct FieldItemOwner
-{
-    u8 unk00[0x7C];
-    FieldItemState* unk7c;
-};
-
 /**
- * @brief Set or clear draw flag 0x1000 on every kind-1 entry of the object's scene whose state byte is zero.
- * @param object Object with the scene.
- * @param enabled True to set the flag, false to clear it.
+ * @brief Make every kind-1 entry of the scene whose state byte is zero draw in bucket 7, or stop it.
+ * @param enabled True to set LIB_DRAW_BUCKET_7, false to clear it.
  */
-void func_00203E20(FieldItemOwner* object, bool enabled)
+void FieldObject::force_model_draw_bucket(bool enabled)
 {
-    if (!object->unk7c)
+    if (!scene)
     {
         return;
     }
 
-    s32 count = object->unk7c->unk20->unk04;
+    s32 count = static_cast<LibScene*>(scene)->header->count;
 
     for (s32 index = 0; index < count; ++index)
     {
-        FieldItemRecord* records = object->unk7c->unk18;
-        FieldItemFlags* flags = records[index].unk08;
+        LibManagedEntry* entries = static_cast<LibScene*>(scene)->entries;
+        LibTransformOwner* model = static_cast<LibTransformOwner*>(entries[index].handle);
 
-        if (records[index].unk00 == 0 && records[index].unk0c->unk0f == 1)
+        if (entries[index].unk00 == 0 && entries[index].metadata->kind == 1)
         {
             if (enabled)
             {
-                flags->unk6a |= 0x1000;
+                model->draw_flags |= LIB_DRAW_BUCKET_7;
             }
             else
             {
-                flags->unk6a &= 0xEFFF;
+                model->draw_flags &= ~LIB_DRAW_BUCKET_7;
             }
         }
     }
 }
 
 /**
- * @brief Store a byte on every type-0x120 renderable entry of the object.
- * @param value Byte to store.
+ * @brief Set the default draw bucket of every shadow model in the object's scene.
+ * @param bucket Draw bucket.
  */
-void FieldObject::func_00203EB0(u8 value)
+void FieldObject::set_shadow_draw_bucket(u8 bucket)
 {
     for (LibTransformOwner* entry =
              static_cast<LibTransformOwner*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0));
@@ -295,18 +237,18 @@ void FieldObject::func_00203EB0(u8 value)
          entry = static_cast<LibTransformOwner*>(
              lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), entry)))
     {
-        if (entry->type_id == 0x120)
+        if (entry->type_id == LIB_SHADOW_MODEL_TYPE)
         {
-            static_cast<LibClass173380*>(entry)->unk83c = value;
+            static_cast<LibShadowModel*>(entry)->default_draw_bucket = bucket;
         }
     }
 }
 
 /**
- * @brief Store a flag on every type-0x120 renderable entry of the object and make each rebuild.
- * @param enabled Flag to store.
+ * @brief Set whether the object's shadow models also write their shadow into frame alpha, and rebuild them.
+ * @param enabled Whether the shadows write frame alpha.
  */
-void FieldObject::func_00203F30(u8 enabled)
+void FieldObject::set_shadow_alpha_write(u8 enabled)
 {
     if (scene == 0)
     {
@@ -319,24 +261,12 @@ void FieldObject::func_00203F30(u8 enabled)
          entry = static_cast<LibTransformOwner*>(
              lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), entry)))
     {
-        if (entry->type_id == 0x120)
+        if (entry->type_id == LIB_SHADOW_MODEL_TYPE)
         {
-            LibClass173380* model = static_cast<LibClass173380*>(entry);
-            model->unk83e = enabled;
+            LibShadowModel* model = static_cast<LibShadowModel*>(entry);
+            model->writes_shadow_alpha = enabled;
 
-            if (model->unk793 < 4)
-            {
-                model->unk793++;
-            }
-
-            model->unk795 = 1;
-
-            for (s32 i = 0; i < 0x20; i++)
-            {
-                model->unk728[i] = 0;
-            }
-
-            model->unk797_1 = 1;
+            model->invalidate();
         }
     }
 }
@@ -345,7 +275,7 @@ void FieldObject::func_00203F30(u8 enabled)
 void FieldObject::release()
 {
     lib_object_detach_owner(this);
-    reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->stop_sounds_with_key(object_id);
+    g_field_context_ref->context->sounds->stop_sounds_with_key(object_id);
     append_to_ring(g_field_context_ref->context->release_rings, this);
 }
 
@@ -371,12 +301,12 @@ void FieldObject::set_light_mask(u32 value)
 }
 
 /**
- * @brief Store a float on the scene entries of kinds 0x17-0x1A and 0x1E, recording in emitters_reversed whether it is
- * negative.
+ * @brief Set the start delay of the object's link lists and collision shapes, recording in physics_frozen whether it
+ * is negative, which stops them for good.
  * @param object FieldObject with the scene.
- * @param value Float to apply.
+ * @param delay Ticks before the physics starts, or negative to keep it stopped.
  */
-void func_002040E0(void* object, float value)
+void set_physics_delay(void* object, float delay)
 {
     FieldObject* owner = static_cast<FieldObject*>(object);
     LibEntryManager* manager = static_cast<LibEntryManager*>(owner->scene);
@@ -386,13 +316,13 @@ void func_002040E0(void* object, float value)
         return;
     }
 
-    if (value < 0.0f)
+    if (delay < 0.0f)
     {
-        owner->emitters_reversed = 1;
+        owner->physics_frozen = 1;
     }
     else
     {
-        owner->emitters_reversed = 0;
+        owner->physics_frozen = 0;
     }
 
     s32 count = manager->header->count;
@@ -401,20 +331,20 @@ void func_002040E0(void* object, float value)
     {
         switch (manager->entries[i].metadata->kind)
         {
-        case 0x17:
-            static_cast<FieldSceneEntryValues*>(manager->entries[i].handle)->unk50 = value;
+        case LIB_SCENE_ENTRY_LINK_LIST:
+            static_cast<FieldDelayedLinkList*>(manager->entries[i].handle)->delay = delay;
             break;
-        case 0x18:
-            static_cast<FieldSceneEntryValues*>(manager->entries[i].handle)->unk270 = value;
+        case LIB_SCENE_ENTRY_CAPSULE:
+            static_cast<FieldDelayedCapsule*>(manager->entries[i].handle)->delay = delay;
             break;
-        case 0x19:
-            static_cast<FieldSceneEntryValues*>(manager->entries[i].handle)->unk240 = value;
+        case LIB_SCENE_ENTRY_SPHERE:
+            static_cast<FieldDelayedSphere*>(manager->entries[i].handle)->delay = delay;
             break;
-        case 0x1A:
-            static_cast<FieldSceneEntryValues*>(manager->entries[i].handle)->unk240 = value;
+        case LIB_SCENE_ENTRY_PLANE:
+            static_cast<FieldDelayedPlane*>(manager->entries[i].handle)->delay = delay;
             break;
-        case 0x1E:
-            static_cast<FieldSceneEntryValues*>(manager->entries[i].handle)->unk230 = value;
+        case LIB_SCENE_ENTRY_BOX:
+            static_cast<FieldDelayedBox*>(manager->entries[i].handle)->delay = delay;
             break;
         }
     }
@@ -438,7 +368,7 @@ void FieldObject::restore_visibility()
 }
 
 /**
- * @brief Store !enable in models_hidden, then show or hide the scene's kind-1 models of type 0x110 or 0x120.
+ * @brief Store !enable in models_hidden, then show or hide the scene's kind-1 shadow models and shadow model copies.
  * @param enable Nonzero to show.
  */
 void FieldObject::set_models_visible(u8 enable)
@@ -457,7 +387,7 @@ void FieldObject::set_models_visible(u8 enable)
             {
                 LibTransformOwner* object = static_cast<LibTransformOwner*>(entries[i].handle);
 
-                if (object->type_id == 0x110 || object->type_id == 0x120)
+                if (object->type_id == LIB_SHADOW_MODEL_COPY_TYPE || object->type_id == LIB_SHADOW_MODEL_TYPE)
                 {
                     if (!enable)
                     {
@@ -482,7 +412,7 @@ void FieldObject::set_visible(u8 enable, s32 update)
 {
     if (scene)
     {
-        func_00472A00(static_cast<LibEntryManager*>(scene), !enable);
+        lib_scene_set_hidden(static_cast<LibEntryManager*>(scene), !enable);
 
         if (enable)
         {
@@ -639,8 +569,8 @@ s32 FieldObject::copy_from(void* other)
     copy_source = source;
     is_copy = 1;
     is_loaded = 1;
-    func_004728A0(static_cast<LibEntryManager*>(scene),
-                  static_cast<FieldCamera*>(g_field_context_ref->context->camera)->active_camera->fog_enabled, 0);
+    lib_scene_set_fog(static_cast<LibEntryManager*>(scene),
+                  g_field_context_ref->context->camera->active_camera->fog_enabled, 0);
 
     if (!field_object_bind_transform(this))
     {
@@ -656,7 +586,7 @@ extern LibRenderer* g_active_renderer;
  * @brief Build an object's scene objects, either straight into the main renderer or through a temporary one.
  *
  * With a temporary renderer the build runs in the resident heap when the field heap has less than 256 KB free, and
- * the built objects are moved into the main renderer afterwards. Kind-0x120 entries then get mode 2.
+ * the built objects are moved into the main renderer afterwards. Shadow models then get mode 2.
  * @param separate True to build through a temporary renderer.
  * @param flag Build flag.
  * @return 1 on success, 0 when the renderer or the build fails.
@@ -679,7 +609,7 @@ s32 FieldObject::build_scene_objects(bool separate, s32 flag)
         heap = resident_get_allocation_heap();
         s32 free_bytes;
         s32 used_bytes;
-        resident_heap_measure(static_cast<ResidentHeap*>(g_field_context_ref->context->resident_heap), &free_bytes, &used_bytes);
+        resident_heap_measure(g_field_context_ref->context->resident_heap, &free_bytes, &used_bytes);
 
         if (free_bytes < 0x40000)
         {
@@ -732,17 +662,17 @@ s32 FieldObject::build_scene_objects(bool separate, s32 flag)
          model = static_cast<LibColorModel*>(
              lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), model)))
     {
-        if (model->type_id == 0x120)
+        if (model->type_id == LIB_SHADOW_MODEL_TYPE)
         {
-            model->unk59c = 2;
-            model->unk59d_0 = 1;
+            model->dest_alpha_test = 2;
+            model->header_dirty = 1;
         }
     }
 
     return 1;
 }
 
-extern FieldObject* D_001B6434;
+extern FieldObject* g_building_object;
 
 /**
  * @brief Set the scene's fog setting, when the object has a scene.
@@ -753,7 +683,7 @@ static inline void field_object_apply_fog(FieldObject* object, s32 enabled)
 {
     if (object->scene)
     {
-        func_004728A0(static_cast<LibEntryManager*>(object->scene), enabled != 0, 0);
+        lib_scene_set_fog(static_cast<LibEntryManager*>(object->scene), enabled != 0, 0);
     }
 }
 
@@ -791,12 +721,12 @@ s32 FieldObject::load_resource(s32 key)
     }
 
     lib_scene_use_data(static_cast<LibEntryManager*>(scene), (u8*)RESIDENT_ALIGN_RESOURCE(resource));
-    float red = g_light_list->unk310.x;
-    float green = g_light_list->unk310.y;
-    float blue = g_light_list->unk310.z;
+    float red = g_light_list->ambient.x;
+    float green = g_light_list->ambient.y;
+    float blue = g_light_list->ambient.z;
     u8 saved_flag = D_001B655C;
     s32 build_flag = (type_flags & (FIELD_TYPE_PLAYER | FIELD_TYPE_MAP_OBJECT)) != 0;
-    D_001B6434 = this;
+    g_building_object = this;
 
     if (!build_scene_objects(!(type_flags & FIELD_TYPE_PLAYER), build_flag))
     {
@@ -808,7 +738,7 @@ s32 FieldObject::load_resource(s32 key)
         set_visible(0, 0);
     }
 
-    D_001B6434 = 0;
+    g_building_object = 0;
     is_loaded = 1;
     LibLightList* lights = g_light_list;
 
@@ -827,11 +757,11 @@ s32 FieldObject::load_resource(s32 key)
         blue = 0.0f;
     }
 
-    lights->unk310.x = red;
-    lights->unk310.y = green;
-    lights->unk310.z = blue;
+    lights->ambient.x = red;
+    lights->ambient.y = green;
+    lights->ambient.z = blue;
     static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = saved_flag;
-    field_object_apply_fog(this, static_cast<FieldCamera*>(g_field_context_ref->context->camera)->active_camera->fog_enabled);
+    field_object_apply_fog(this, g_field_context_ref->context->camera->active_camera->fog_enabled);
 
     FieldMapObject* focus = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);
 
@@ -847,8 +777,8 @@ s32 FieldObject::load_resource(s32 key)
         context->wait_skip_count = 2;
     }
 
-    func_004728A0(static_cast<LibEntryManager*>(scene),
-                  static_cast<FieldCamera*>(g_field_context_ref->context->camera)->active_camera->fog_enabled, 0);
+    lib_scene_set_fog(static_cast<LibEntryManager*>(scene),
+                  g_field_context_ref->context->camera->active_camera->fog_enabled, 0);
 
     if (!field_object_bind_transform(this))
     {
@@ -900,7 +830,7 @@ void FieldObject::unload(s32 value)
 
 /**
  * @brief Store the blend mode unless it is -1, then apply the blend mode and the object's color to every renderable
- *        entry of the scene; LibClass1788B0 entries only take the color's w.
+ *        entry of the scene; LibShadowModelCopy entries only take the color's w.
  * @param arg Blend mode, or -1 to keep the stored one.
  */
 void FieldObject::apply_blend_mode(void* arg)
@@ -918,9 +848,9 @@ void FieldObject::apply_blend_mode(void* arg)
              model = static_cast<LibColorModel*>(
                  lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), model)))
         {
-            if (model->type_id == 0x110)
+            if (model->type_id == LIB_SHADOW_MODEL_COPY_TYPE)
             {
-                static_cast<LibClass1788B0*>(model)->unk834 = color.w;
+                static_cast<LibShadowModelCopy*>(model)->opacity = color.w;
             }
             else
             {
@@ -1019,9 +949,9 @@ s32 FieldObject::reload()
         set_models_visible(0);
     }
 
-    if (emitters_reversed)
+    if (physics_frozen)
     {
-        func_002040E0(this, -1.0f);
+        set_physics_delay(this, -1.0f);
     }
 
     return 1;
@@ -1092,7 +1022,7 @@ FieldObject::FieldObject()
     scale_changed = 0;
     is_hidden = 0;
     models_hidden = 0;
-    emitters_reversed = 0;
+    physics_frozen = 0;
     transform_locked = 0;
     keep_unloaded = 0;
 }

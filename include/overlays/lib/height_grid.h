@@ -20,11 +20,11 @@ struct LibHeightGrid
 };
 
 /** Transform carrying a height grid, with vtable D_175530 in main data. */
-class LibClass175530 : public LibTransform
+class LibHeightGridTransform : public LibTransform
 {
 public:
     /** @brief Start as a type-5 transform without a grid. */
-    LibClass175530()
+    LibHeightGridTransform()
     {
         type_id = 5;
         grid = 0;
@@ -32,7 +32,7 @@ public:
     }
 
     /** @brief Free the grid unless it is borrowed, then destroy the transform. */
-    virtual ~LibClass175530();
+    virtual ~LibHeightGridTransform();
 
     LibMatrix44Value world_to_local;
     LibHeightGrid* grid;
@@ -46,6 +46,6 @@ public:
  * @param position World position.
  * @return World height at the position, or the transform's height when the position is off the grid or on a hole.
  */
-float func_004E7250(LibClass175530* object, const LibVector4* position);
+float func_004E7250(LibHeightGridTransform* object, const LibVector4* position);
 
 #endif

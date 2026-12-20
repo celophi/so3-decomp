@@ -14,7 +14,6 @@
 #include "overlays/lib/model.h"
 #include "overlays/lib/render_channel.h"
 
-struct LibImageSequenceHeader;
 struct LibScreenRect;
 
 #define LIB_VU1_PROGRAM_COUNT 11
@@ -276,7 +275,7 @@ public:
      * @return The CLUT's VRAM word address (always on a miss), or 0 on a hit without want_address or when every
      *         CLUT is in use.
      */
-    u32 func_004A6EA0(const struct LibImageHeader* image, s32 slot, u8 want_address);
+    u32 acquire_clut(const struct LibImageHeader* image, s32 slot, u8 want_address);
 
     /**
      * @brief Move an entry to the front of the most-recently-used list.
@@ -315,6 +314,14 @@ public:
     s16 clut_slot_entries[LIB_TEXTURE_CACHE_MAX_CLUTS];
     u8 stamp;
     u8 unk28f1[0x1F];
+};
+
+/** Fixed prefix followed by entry_count image-sequence entries. */
+struct LibImageSequenceHeader
+{
+    u16 entry_count;
+    u16 playback_mode;
+    u32 duration;
 };
 
 /** Image-sequence channel backed by linked FIS chunks. */

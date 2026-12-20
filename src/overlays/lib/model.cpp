@@ -55,7 +55,7 @@ static inline LibModelPart* lib_model_uncached_part(void* parts, s32 index)
 #define LIB_MODEL_TABLE_HEADER_QWORDS 8
 
 /** Heap model packets come from when set; otherwise they're malloc'd. */
-extern void* D_001B659C;
+extern void* g_override_packet_heap;
 
 float func_004A22B0(void* object)
 {
@@ -208,7 +208,7 @@ void func_004A2370(void* object)
         reinterpret_cast<LibMeshHeader*>(lib_resource_payload(model->resource))->unk54 &= ~2;
         model->unk797_7 = 0;
         model->unk796 = 0;
-        model->unk59d_0 = 1;
+        model->header_dirty = 1;
         model->object_kind &= ~1;
     }
 }
@@ -220,7 +220,7 @@ void func_004A2370(void* object)
  * blending.
  * @return Nonzero when one does.
  */
-s32 LibModel::func_004A2870()
+s32 LibModel::has_destination_alpha_blend()
 {
     if (resource == 0)
     {
@@ -363,7 +363,7 @@ s32 func_004A29D0(void* object)
     model->unk797_7 = 1;
     model->unk780 = 0;
     model->unk796 = 0;
-    model->unk59d_0 = 1;
+    model->header_dirty = 1;
     model->object_kind &= ~1;
     return 1;
 }
@@ -387,16 +387,16 @@ u64* func_004A2EF0(LibModel* model, ResidentImageObject* source, u64* cursor)
     s32 index = mesh->unk40;
     LibImageHeader* image = reinterpret_cast<LibImageHeader*>(binding->data);
 
-    if (model->unk728[index] & 1)
+    if (model->texture_upload_state[index] & LIB_TEXTURE_UPLOAD_PIXELS)
     {
-        model->unk728[index] &= ~1;
+        model->texture_upload_state[index] &= ~LIB_TEXTURE_UPLOAD_PIXELS;
         s32 offset = (index * 2 + 1) * sizeof(LibTextureUpload);
         LibImageInfo* info = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(image) + image->image_offset);
         LibTextureUpload* packet = reinterpret_cast<LibTextureUpload*>(reinterpret_cast<u8*>(image) + info->pixel_offset);
         LibTextureUpload* upload = reinterpret_cast<LibTextureUpload*>(
             reinterpret_cast<u32>(reinterpret_cast<u8*>(model->texture_uploads) + offset) | EE_UNCACHED_ACCELERATED);
 
-        if (!(model->unk728[index] & 2))
+        if (!(model->texture_upload_state[index] & LIB_TEXTURE_UPLOAD_PIXELS_COPIED))
         {
             unsigned __int128 bitbltbuf;
             unsigned __int128 trxreg;
@@ -411,7 +411,7 @@ u64* func_004A2EF0(LibModel* model, ResidentImageObject* source, u64* cursor)
             *(unsigned __int128*)&upload->trxreg = trxreg;
             *(u64*)&upload->unk64[4] = unk68;
             *(unsigned __int128*)&upload->unk64[0xC] = image_tag;
-            model->unk728[index] |= 2;
+            model->texture_upload_state[index] |= LIB_TEXTURE_UPLOAD_PIXELS_COPIED;
         }
 
         upload->bitbltbuf.data = binding->unk10[0];
@@ -421,15 +421,15 @@ u64* func_004A2EF0(LibModel* model, ResidentImageObject* source, u64* cursor)
         cursor += 4;
     }
 
-    if (model->unk728[index] & 4)
+    if (model->texture_upload_state[index] & LIB_TEXTURE_UPLOAD_CLUT)
     {
-        model->unk728[index] &= ~4;
+        model->texture_upload_state[index] &= ~LIB_TEXTURE_UPLOAD_CLUT;
         LibTextureUpload* packet = reinterpret_cast<LibTextureUpload*>(reinterpret_cast<u8*>(image) + image->palette_offset);
         s32 offset = (index * 2 + 2) * sizeof(LibTextureUpload);
         LibTextureUpload* upload = reinterpret_cast<LibTextureUpload*>(
             reinterpret_cast<u32>(reinterpret_cast<u8*>(model->texture_uploads) + offset) | EE_UNCACHED_ACCELERATED);
 
-        if (!(model->unk728[index] & 8))
+        if (!(model->texture_upload_state[index] & LIB_TEXTURE_UPLOAD_CLUT_COPIED))
         {
             unsigned __int128 bitbltbuf;
             unsigned __int128 trxreg;
@@ -444,7 +444,7 @@ u64* func_004A2EF0(LibModel* model, ResidentImageObject* source, u64* cursor)
             *(unsigned __int128*)&upload->trxreg = trxreg;
             *(u64*)&upload->unk64[4] = unk68;
             *(unsigned __int128*)&upload->unk64[0xC] = image_tag;
-            model->unk728[index] |= 8;
+            model->texture_upload_state[index] |= LIB_TEXTURE_UPLOAD_CLUT_COPIED;
         }
 
         upload->bitbltbuf.data = binding->unk10[1];
@@ -525,20 +525,20 @@ s32 LibModel::func_004A3140(ResidentImageObject* source)
 
                 u64 bitbltbuf = *reinterpret_cast<u64*>(reinterpret_cast<u8*>(image) + info->pixel_offset + 0x20);
                 record->unk10[0] = (bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)address >> 6) << 32);
-                unk728[index] |= 1;
-                unk728[index] &= ~2;
+                texture_upload_state[index] |= LIB_TEXTURE_UPLOAD_PIXELS;
+                texture_upload_state[index] &= ~LIB_TEXTURE_UPLOAD_PIXELS_COPIED;
             }
 
             if (image->unk02)
             {
                 u8* palette = reinterpret_cast<u8*>(image) + image->palette_offset;
-                u32 clut = g_texture_cache->func_004A6EA0(image, 0x1F, 0);
+                u32 clut = g_texture_cache->acquire_clut(image, 0x1F, 0);
 
                 if (clut != 0)
                 {
                     record->unk10[1] = (*reinterpret_cast<u64*>(palette + 0x20) & ~(0x3FFFULL << 32)) | (((u64)clut >> 6) << 32);
-                    unk728[index] |= 4;
-                    unk728[index] &= ~8;
+                    texture_upload_state[index] |= LIB_TEXTURE_UPLOAD_CLUT;
+                    texture_upload_state[index] &= ~LIB_TEXTURE_UPLOAD_CLUT_COPIED;
                 }
             }
         }
@@ -662,7 +662,7 @@ static inline void lib_model_add_draw_flags(LibTransformOwner* model, u16 flags)
 s32 LibModel::build_from(LibUpdateList* links, LibModel* source)
 {
     u8 listed;
-    LibClass177A20* list = &source->children;
+    LibModelEntryList* list = &source->children;
     listed = list->has_listed_entry();
 
     if (listed && !list->has_payload())
@@ -943,9 +943,9 @@ void LibModel::load_payload(void* payload, u8 set)
         s32 size = part_count * LIB_MODEL_PART_QWORDS + LIB_MODEL_PACKET_FIXED_QWORDS;
         delete override_packets[set];
 
-        if (D_001B659C != 0)
+        if (g_override_packet_heap != 0)
         {
-            override_packets[set] = resident_heap_allocate(D_001B659C, size * 16);
+            override_packets[set] = resident_heap_allocate(g_override_packet_heap, size * 16);
         }
         else
         {
@@ -962,12 +962,12 @@ void LibModel::load_payload(void* payload, u8 set)
         *call_tag = DMA_TAG(0, DMA_TAG_ID_CALL, static_cast<u8*>(override_packets[set]) + LIB_MODEL_PACKET_HEADER_SIZE);
         FlushCache(0);
 
-        if (unk793 < 4)
+        if (rebuild_frames < 4)
         {
-            unk793 += 2;
+            rebuild_frames += 2;
         }
 
-        unk795 = 1;
+        override_rebuild = 1;
     }
 
     LibModelBase::load_payload(payload, set);
@@ -1229,9 +1229,9 @@ s32 LibModel::func_004A4710(const void* matrix, s32 first)
         {
             delete unk768;
 
-            if (D_001B659C != 0)
+            if (g_override_packet_heap != 0)
             {
-                unk768 = resident_heap_allocate(D_001B659C, size);
+                unk768 = resident_heap_allocate(g_override_packet_heap, size);
             }
             else
             {
@@ -1331,9 +1331,9 @@ s32 LibModel::func_004A4710(const void* matrix, s32 first)
         {
             delete unk76c;
 
-            if (D_001B659C != 0)
+            if (g_override_packet_heap != 0)
             {
-                unk76c = resident_heap_allocate(D_001B659C, size);
+                unk76c = resident_heap_allocate(g_override_packet_heap, size);
             }
             else
             {
@@ -1396,9 +1396,9 @@ s32 LibModel::func_004A4710(const void* matrix, s32 first)
         unk778 = front;
         delete unk770;
 
-        if (D_001B659C != 0)
+        if (g_override_packet_heap != 0)
         {
-            unk770 = static_cast<LibModelPartSetting*>(resident_heap_allocate(D_001B659C, unk774 * 12));
+            unk770 = static_cast<LibModelPartSetting*>(resident_heap_allocate(g_override_packet_heap, unk774 * 12));
         }
         else
         {
@@ -1479,7 +1479,7 @@ void LibModel::func_slotF0(s32 count, const void* matrix)
     u32 part_call;
 
     // TODO: The game recomputes the three microprogram addresses in every branch; maybe they came from a macro.
-    if (unk66)
+    if (needs_clipping)
     {
         if (mesh->unk3d[2])
         {
@@ -1545,15 +1545,15 @@ void LibModel::func_slotF0(s32 count, const void* matrix)
                 LibImageHeader* image = source->data != 0 ? reinterpret_cast<LibImageHeader*>(source->data)
                                                           : reinterpret_cast<LibImageHeader*>(reinterpret_cast<u8*>(source) + 0x40);
 
-                if (unk728[i] & 1)
+                if (texture_upload_state[i] & LIB_TEXTURE_UPLOAD_PIXELS)
                 {
-                    unk728[i] &= ~1;
+                    texture_upload_state[i] &= ~LIB_TEXTURE_UPLOAD_PIXELS;
                     LibImageInfo* info = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(image) + image->image_offset);
                     LibTextureUpload* packet = reinterpret_cast<LibTextureUpload*>(reinterpret_cast<u8*>(image) + info->pixel_offset);
                     LibTextureUpload* upload = reinterpret_cast<LibTextureUpload*>(
                         reinterpret_cast<u32>(reinterpret_cast<u8*>(texture_uploads) + (i * 2 + 1) * sizeof(LibTextureUpload)) | EE_UNCACHED_ACCELERATED);
 
-                    if (!(unk728[i] & 2))
+                    if (!(texture_upload_state[i] & LIB_TEXTURE_UPLOAD_PIXELS_COPIED))
                     {
                         unsigned __int128 bitbltbuf;
                         unsigned __int128 trxreg;
@@ -1568,7 +1568,7 @@ void LibModel::func_slotF0(s32 count, const void* matrix)
                         *(unsigned __int128*)&upload->trxreg = trxreg;
                         *(u64*)&upload->unk64[4] = unk68;
                         *(unsigned __int128*)&upload->unk64[0xC] = image_tag;
-                        unk728[i] |= 2;
+                        texture_upload_state[i] |= LIB_TEXTURE_UPLOAD_PIXELS_COPIED;
                     }
 
                     upload->bitbltbuf.data = record->unk10[0];
@@ -1578,9 +1578,9 @@ void LibModel::func_slotF0(s32 count, const void* matrix)
                     cursor += 4;
                 }
 
-                if (unk728[i] & 4)
+                if (texture_upload_state[i] & LIB_TEXTURE_UPLOAD_CLUT)
                 {
-                    unk728[i] &= ~4;
+                    texture_upload_state[i] &= ~LIB_TEXTURE_UPLOAD_CLUT;
 
                     if (unk798_0)
                     {
@@ -1597,7 +1597,7 @@ void LibModel::func_slotF0(s32 count, const void* matrix)
                     LibTextureUpload* upload = reinterpret_cast<LibTextureUpload*>(
                         reinterpret_cast<u32>(reinterpret_cast<u8*>(texture_uploads) + offset) | EE_UNCACHED_ACCELERATED);
 
-                    if (!(unk728[i] & 8))
+                    if (!(texture_upload_state[i] & LIB_TEXTURE_UPLOAD_CLUT_COPIED))
                     {
                         unsigned __int128 bitbltbuf;
                         unsigned __int128 trxreg;
@@ -1612,7 +1612,7 @@ void LibModel::func_slotF0(s32 count, const void* matrix)
                         *(unsigned __int128*)&upload->trxreg = trxreg;
                         *(u64*)&upload->unk64[4] = unk68;
                         *(unsigned __int128*)&upload->unk64[0xC] = image_tag;
-                        unk728[i] |= 8;
+                        texture_upload_state[i] |= LIB_TEXTURE_UPLOAD_CLUT_COPIED;
                     }
 
                     upload->bitbltbuf.data = record->unk10[1];
@@ -1693,7 +1693,7 @@ void LibModel::func_slotF0(s32 count, const void* matrix)
 
     *cursor = DMA_TAG_ID_RET;
 
-    if (unk793 != 0 || (uses_payload_override && packet_set == 1 && unk795 != 0))
+    if (rebuild_frames != 0 || (uses_payload_override && packet_set == 1 && override_rebuild != 0))
     {
         tail[0] = DMA_TAG(0x31, DMA_TAG_ID_REF, &draw_packet);
         tail[2] = DMA_TAG(6, DMA_TAG_ID_CNT, 0);
@@ -1826,13 +1826,13 @@ void LibModel::func_slotF0(s32 count, const void* matrix)
 
         if (packet_set == 1)
         {
-            unk795 = 0;
+            override_rebuild = 0;
             return;
         }
 
-        if (unk793 != 0)
+        if (rebuild_frames != 0)
         {
-            unk793--;
+            rebuild_frames--;
         }
     }
 }
@@ -1849,7 +1849,7 @@ void* LibRenderChannel::append_packets(void* packet)
 
 /**
  * @brief Light the model for this frame: its colour times the light list's, the directional and local lights from the
- *        list (filling the model's shadow light list when unk790 is set), and the white-colour flag, all written into
+ *        list (filling the model's shadow light list when shadow_count is set), and the white-colour flag, all written into
  *        the draw packet.
  * @param context Light list, or null for none.
  */
@@ -1860,7 +1860,7 @@ void LibModel::func_004A59D0(void* context)
     LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(lib_resource_payload(resource));
     LibVector4 color;
 
-    if (!(draw_flags & 0x10))
+    if (!(draw_flags & LIB_DRAW_CULLED))
     {
         unk797_2 = 1;
     }
@@ -1869,7 +1869,7 @@ void LibModel::func_004A59D0(void* context)
 
     if (lights != 0)
     {
-        vu0_multiply_xyzw_right_first(&color, &combined_color_factor, &lights->unk340);
+        vu0_multiply_xyzw_right_first(&color, &combined_color_factor, &lights->light_scale);
 
         if (mesh->unk3d[1] || lights->has_local_lights)
         {
@@ -1885,7 +1885,7 @@ void LibModel::func_004A59D0(void* context)
             {
                 LibVector4 ambient;
 
-                if (unk790)
+                if (shadow_count)
                 {
                     lights->func_004E8510(&color, &position, light_mask, &shadow_lights);
                 }
@@ -1899,14 +1899,14 @@ void LibModel::func_004A59D0(void* context)
                 packet->light_matrix[1] = matrix[1];
                 packet->light_matrix[2] = matrix[2];
                 packet->light_matrix[3] = matrix[3];
-                vu0_multiply_xyzw_vf1(&ambient, &lights->unk310, &color);
+                vu0_multiply_xyzw_vf1(&ambient, &lights->ambient, &color);
                 packet->ambient = *reinterpret_cast<unsigned __int128*>(&ambient);
                 ee_transpose_matrix_input_first(&packet->light_transposed, &lights->unk1d0);
             }
 
             if (lights->has_local_lights)
             {
-                if (unk790)
+                if (shadow_count)
                 {
                     lights->func_004E7AA0(&bounding_sphere, &color, &position, light_mask,
                                   &shadow_lights);
@@ -1988,10 +1988,10 @@ void LibModel::func_004A59D0(void* context)
     else
     {
         packet->light_mode = 0;
-        vu0_multiply_xyzw_right_first(&color, &combined_color_factor, &lights->unk340);
+        vu0_multiply_xyzw_right_first(&color, &combined_color_factor, &lights->light_scale);
     }
 
-    if (D_001B6550 && !unk59d_1 && !(color.w <= 0.993f))
+    if (g_renderer_extra_enabled && !sets_alpha_bit && !(color.w <= 0.993f))
     {
         color.w = 0.993f;
     }
@@ -2056,7 +2056,7 @@ void LibModel::build_packet(const void* matrix, void* context)
 
         if (packet == 0)
         {
-            unk63 = 0;
+            packet_built = 0;
             return;
         }
 
@@ -2072,7 +2072,7 @@ void LibModel::build_packet(const void* matrix, void* context)
 
             if (packet == 0)
             {
-                unk63 = 0;
+                packet_built = 0;
                 return;
             }
         }
@@ -2087,9 +2087,9 @@ void LibModel::build_packet(const void* matrix, void* context)
 
     unk797_2 = 0;
 
-    if (unk59d_0)
+    if (header_dirty)
     {
-        func_004A7AC0(static_cast<const LibCamera*>(matrix));
+        refresh_packet_header(static_cast<const LibCamera*>(matrix));
     }
 
     s32 count = 0;
@@ -2099,17 +2099,17 @@ void LibModel::build_packet(const void* matrix, void* context)
         count = func_004A76D0();
     }
 
-    u8 fogged = fog_enabled ? (u8)(unk67 ? true : false) : 0;
+    u8 fogged = fog_enabled ? (u8)(in_fog ? true : false) : 0;
     header->unk10c = fogged;
     u8 blended = blend_mode ? true : false;
     header->unk2a8 = blended;
     u8 depth_blended = (mesh->unk3d[0] || (draw_flags & 0x800)) ? 0 : (u8)(blend_mode ? true : false);
     header->unk104 = depth_blended;
 
-    if (unk797_1)
+    if (parts_dirty)
     {
-        func_004A7D50();
-        unk797_1 = 0;
+        reload_parts();
+        parts_dirty = 0;
     }
 
     if (mesh->unk38 != 0 || count != 0)
@@ -2121,10 +2121,10 @@ void LibModel::build_packet(const void* matrix, void* context)
     {
         if (mesh->unk3c == 0)
         {
-            if (unk793 < 4)
+            if (rebuild_frames < 4)
             {
-                unk793++;
-                unk795 = 1;
+                rebuild_frames++;
+                override_rebuild = 1;
             }
 
             if (!func_004A4710(matrix, 1))
@@ -2165,7 +2165,7 @@ void LibModel::build_packet(const void* matrix, void* context)
 
     func_slotF0(count, matrix);
     ee_sync();
-    unk63 = 1;
+    packet_built = 1;
 }
 
 extern s32 D_001B6290;
@@ -2378,7 +2378,7 @@ void LibModel::func_004A62D0(s32 count)
 
                             u64 bitbltbuf = *reinterpret_cast<u64*>(reinterpret_cast<u8*>(header) + info->pixel_offset + 0x20);
                             record->unk10[0] = (bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)address >> 6) << 32);
-                            unk728[i] |= 1;
+                            texture_upload_state[i] |= LIB_TEXTURE_UPLOAD_PIXELS;
                         }
 
                         if (++D_001B6290 == 0)
@@ -2399,7 +2399,7 @@ void LibModel::func_004A62D0(s32 count)
 
                         u64 bitbltbuf = *reinterpret_cast<u64*>(reinterpret_cast<u8*>(header) + info->pixel_offset + 0x20);
                         record->unk10[0] = (bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)address >> 6) << 32);
-                        unk728[i] |= 1;
+                        texture_upload_state[i] |= LIB_TEXTURE_UPLOAD_PIXELS;
                     }
 
                     if (unk798_0)
@@ -2411,8 +2411,8 @@ void LibModel::func_004A62D0(s32 count)
                         {
                             record->unk10[1] =
                                 (*reinterpret_cast<u64*>(static_cast<u8*>(palette) + 0x20) & ~(0x3FFFULL << 32)) | (((u64)(u32)address >> 6) << 32);
-                            unk728[i] |= 4;
-                            unk728[i] &= ~8;
+                            texture_upload_state[i] |= LIB_TEXTURE_UPLOAD_CLUT;
+                            texture_upload_state[i] &= ~LIB_TEXTURE_UPLOAD_CLUT_COPIED;
                         }
                     }
                     else if (header->unk02)
@@ -2422,17 +2422,17 @@ void LibModel::func_004A62D0(s32 count)
 
                         if (*flags & 2)
                         {
-                            clut = g_texture_cache->func_004A6EA0(header, slot, 1);
+                            clut = g_texture_cache->acquire_clut(header, slot, 1);
                         }
                         else
                         {
-                            clut = g_texture_cache->func_004A6EA0(header, slot, 0);
+                            clut = g_texture_cache->acquire_clut(header, slot, 0);
                         }
 
                         if (clut != 0)
                         {
                             record->unk10[1] = (*reinterpret_cast<u64*>(palette + 0x20) & ~(0x3FFFULL << 32)) | (((u64)clut >> 6) << 32);
-                            unk728[i] |= 4;
+                            texture_upload_state[i] |= LIB_TEXTURE_UPLOAD_CLUT;
                         }
                     }
                 }
@@ -2608,7 +2608,7 @@ s32 LibTextureCache::func_004A6D20(const LibImageHeader* image, s32 slot, LibTex
  * @return The CLUT's VRAM word address (always on a miss), or 0 on a hit without want_address or when every CLUT
  *         is in use.
  */
-u32 LibTextureCache::func_004A6EA0(const LibImageHeader* image, s32 slot, u8 want_address)
+u32 LibTextureCache::acquire_clut(const LibImageHeader* image, s32 slot, u8 want_address)
 {
     s32 count = clut_count;
     u32 tag = *reinterpret_cast<const u32*>(image->name);
@@ -2923,7 +2923,7 @@ void LibModel::update_render_channels()
     }
 }
 
-/** @brief Advance the model; while the resource's first state bit is set, count unk793 up to four and set unk795. */
+/** @brief Advance the model; while the resource's first state bit is set, add rebuild frames up to four. */
 void LibModel::update()
 {
     if (g_hit_test_restart & 1)
@@ -2931,16 +2931,16 @@ void LibModel::update()
         unk780 = 0;
     }
 
-    if (resource != 0 && (resource->unk01 & 1) && unk793 < 4)
+    if (resource != 0 && (resource->unk01 & 1) && rebuild_frames < 4)
     {
-        unk793++;
-        unk795 = 1;
+        rebuild_frames++;
+        override_rebuild = 1;
     }
 
     LibModelBase::update();
 }
 
-extern void* D_001B6660;
+extern void* g_lib_update_list;
 
 /**
  * @brief Return a row of a resident matrix.
@@ -2985,18 +2985,18 @@ s32 LibModel::func_004A76D0()
         const LibVector4* offset = D_00508220;
         LibVector4 value;
         *(unsigned __int128*)&value = *(const unsigned __int128*)scale;
-        value.x *= unk7c0;
-        value.y *= unk7c4;
+        value.x *= uv_scale_x;
+        value.y *= uv_scale_y;
         *(unsigned __int128*)&packet->unk270 = *(unsigned __int128*)&value;
         *(unsigned __int128*)&value = *(const unsigned __int128*)offset;
-        value.x += *(float*)&unk7c8[0];
-        value.y += *(float*)&unk7c8[1];
+        value.x += uv_offsets[0];
+        value.y += uv_offsets[1];
         *(unsigned __int128*)&packet->unk280 = *(unsigned __int128*)&value;
     }
 
     if (flags & 2)
     {
-        unk780 = reinterpret_cast<u32>(hit = resident_update_list_hit_test(static_cast<ResidentUpdateList*>(D_001B6660), light_mask,
+        unk780 = reinterpret_cast<u32>(hit = resident_update_list_hit_test(static_cast<ResidentUpdateList*>(g_lib_update_list), light_mask,
                                             reinterpret_cast<const ResidentVector4*>(&bounding_sphere),
                                             reinterpret_cast<ResidentImageObject*>(unk780)));
 
@@ -3029,10 +3029,10 @@ s32 LibModel::func_004A76D0()
                 *(u32*)&packet->unk250[8] = 1;
                 unk797_6 = 1;
 
-                if (unk793 < 4)
+                if (rebuild_frames < 4)
                 {
-                    unk793++;
-                    unk795 = 1;
+                    rebuild_frames++;
+                    override_rebuild = 1;
                 }
             }
         }
@@ -3044,10 +3044,10 @@ s32 LibModel::func_004A76D0()
                 unk796 = 0;
                 unk797_6 = 0;
 
-                if (unk793 < 4)
+                if (rebuild_frames < 4)
                 {
-                    unk793++;
-                    unk795 = 1;
+                    rebuild_frames++;
+                    override_rebuild = 1;
                 }
             }
 
@@ -3061,10 +3061,10 @@ s32 LibModel::func_004A76D0()
 
     if (flags & 4)
     {
-        ((float*)&packet->unk270)[2] = *(float*)&unk7c8[2];
-        ((float*)&packet->unk270)[3] = *(float*)&unk7c8[3];
-        ((float*)&packet->unk280)[2] = *(float*)&unk7c8[4];
-        ((float*)&packet->unk280)[3] = *(float*)&unk7c8[5];
+        ((float*)&packet->unk270)[2] = uv_offsets[2];
+        ((float*)&packet->unk270)[3] = uv_offsets[3];
+        ((float*)&packet->unk280)[2] = uv_offsets[4];
+        ((float*)&packet->unk280)[3] = uv_offsets[5];
     }
 
     return reinterpret_cast<s32>(hit);
@@ -3074,11 +3074,11 @@ s32 LibModel::func_004A76D0()
  * @brief Refresh the model's packet header from its flags and the camera's TEST register.
  * @param camera Camera.
  */
-void LibModel::func_004A7AC0(const LibCamera* camera)
+void LibModel::refresh_packet_header(const LibCamera* camera)
 {
     LibModelPacketHeader* header = (LibModelPacketHeader*)((u32)&draw_packet | EE_UNCACHED_ACCELERATED);
 
-    unk59d_0 = 0;
+    header_dirty = 0;
 
     if (unk797_0)
     {
@@ -3091,7 +3091,7 @@ void LibModel::func_004A7AC0(const LibCamera* camera)
         header->unk11c = 0;
     }
 
-    header->unk120 = unk59d_1;
+    header->unk120 = sets_alpha_bit;
 
     if (unk798_2)
     {
@@ -3151,7 +3151,7 @@ void LibModel::func_004A7C20()
  * @brief Number the mesh's parts in their uncached view and copy each into the model's part table through its uncached
  * view.
  */
-void LibModel::func_004A7D50()
+void LibModel::reload_parts()
 {
     LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(lib_resource_payload(resource));
     s32* items = reinterpret_cast<s32*>(reinterpret_cast<u8*>(mesh) + mesh->unk38);
@@ -3198,17 +3198,17 @@ void LibModel::build_packets()
         return;
     }
 
-    if (unk793 < 4)
+    if (rebuild_frames < 4)
     {
-        unk793++;
+        rebuild_frames++;
     }
 
     delete packet;
     s32 size = part_count * LIB_MODEL_PART_QWORDS + LIB_MODEL_PACKET_FIXED_QWORDS + get_extra_packet_size();
 
-    if (D_001B659C != 0)
+    if (g_override_packet_heap != 0)
     {
-        packet = resident_heap_allocate(D_001B659C, size * 16);
+        packet = resident_heap_allocate(g_override_packet_heap, size * 16);
     }
     else
     {
@@ -3237,9 +3237,9 @@ void LibModel::build_packets()
 
     delete base_packet;
 
-    if (D_001B659C != 0)
+    if (g_override_packet_heap != 0)
     {
-        base_packet = resident_heap_allocate(D_001B659C, base_size * 16);
+        base_packet = resident_heap_allocate(g_override_packet_heap, base_size * 16);
     }
     else
     {
@@ -3255,9 +3255,9 @@ void LibModel::build_packets()
         {
             delete unk720;
 
-            if (D_001B659C != 0)
+            if (g_override_packet_heap != 0)
             {
-                unk720 = resident_heap_allocate(D_001B659C,
+                unk720 = resident_heap_allocate(g_override_packet_heap,
                     (static_cast<u32>(item_count * LIB_MODEL_PART_SIZE) / 16 + LIB_MODEL_TABLE_HEADER_QWORDS) * 16);
             }
             else
@@ -3276,10 +3276,10 @@ void LibModel::build_packets()
 
         delete texture_uploads;
 
-        if (D_001B659C != 0)
+        if (g_override_packet_heap != 0)
         {
             texture_uploads = static_cast<LibTextureUpload*>(
-                resident_heap_allocate(D_001B659C, (mesh->unk40 * 2 + 8) * sizeof(LibTextureUpload)));
+                resident_heap_allocate(g_override_packet_heap, (mesh->unk40 * 2 + 8) * sizeof(LibTextureUpload)));
         }
         else
         {
@@ -3308,7 +3308,7 @@ void LibModel::build_packets()
 
             for (s32 index = 0; index < 0x20; index++)
             {
-                unk728[index] = 0;
+                texture_upload_state[index] = 0;
             }
 
             s32 count = 0;
@@ -3320,9 +3320,9 @@ void LibModel::build_packets()
             {
                 delete before_packet;
 
-                if (D_001B659C != 0)
+                if (g_override_packet_heap != 0)
                 {
-                    before_packet = resident_heap_allocate(D_001B659C, (before_packet_size + LIB_MODEL_EXTRA_BLOCK_QWORDS) * 16);
+                    before_packet = resident_heap_allocate(g_override_packet_heap, (before_packet_size + LIB_MODEL_EXTRA_BLOCK_QWORDS) * 16);
                 }
                 else
                 {
@@ -3346,9 +3346,9 @@ void LibModel::build_packets()
             {
                 delete after_packet;
 
-                if (D_001B659C != 0)
+                if (g_override_packet_heap != 0)
                 {
-                    after_packet = resident_heap_allocate(D_001B659C, (after_packet_size + LIB_MODEL_EXTRA_BLOCK_QWORDS) * 16);
+                    after_packet = resident_heap_allocate(g_override_packet_heap, (after_packet_size + LIB_MODEL_EXTRA_BLOCK_QWORDS) * 16);
                 }
                 else
                 {
@@ -3420,8 +3420,8 @@ LibModel::~LibModel()
 /** @brief Construct an empty model. */
 LibModel::LibModel()
     : base_packet(0), packet(0), texture_uploads(0), unk720(0), parts(0), unk768(0), unk76c(0), unk770(0), unk77c(0),
-      unk780(0), payload(0), unk790(0), unk791(0), draw_bucket_choice(0), unk793(0), packet_set(0), unk795(0),
-      unk796(0), unk797_0(0), unk797_1(0), unk797_2(0), uses_payload_override(0), unk797_5(0), unk797_6(0),
+      unk780(0), payload(0), shadow_count(0), unk791(0), draw_bucket_choice(0), rebuild_frames(0), packet_set(0), override_rebuild(0),
+      unk796(0), unk797_0(0), parts_dirty(0), unk797_2(0), uses_payload_override(0), unk797_5(0), unk797_6(0),
       unk797_7(0), unk798_0(0), unk798_2(0)
 {
     source = 0;
@@ -3431,14 +3431,14 @@ LibModel::LibModel()
     packet_chains[1].tags[2][0] = DMA_TAG_ID_END;
     override_packets[0] = 0;
     override_packets[1] = 0;
-    unk7c0 = 1.0f;
-    unk7c4 = 1.0f;
-    unk7c8[0] = 0;
-    unk7c8[1] = 0;
-    unk7c8[2] = 0;
-    unk7c8[3] = 0;
-    unk7c8[4] = 0;
-    unk7c8[5] = 0;
+    uv_scale_x = 1.0f;
+    uv_scale_y = 1.0f;
+    uv_offsets[0] = 0.0f;
+    uv_offsets[1] = 0.0f;
+    uv_offsets[2] = 0.0f;
+    uv_offsets[3] = 0.0f;
+    uv_offsets[4] = 0.0f;
+    uv_offsets[5] = 0.0f;
 
     for (s32 index = 0; index < 0x20; index++)
     {

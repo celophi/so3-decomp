@@ -16,6 +16,9 @@
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/lib/model.h"
 #include "overlays/1067-00/model_actor.h"
+#include "overlays/1067-00/height_map_object.h"
+#include "overlays/1067-00/animation_entries.h"
+#include "overlays/1067-00/field_loader.h"
 
 void set_entry_draw_layers(void* object, u32 flags, s32 index, void* table);
 
@@ -35,7 +38,7 @@ static inline void field_release_bound(FieldProxyActor* object)
 
     if (bound)
     {
-        ResidentContextLoader* loader = g_field_context_ref->context->loader;
+        FieldLoader* loader = g_field_context_ref->context->loader;
 
         if (loader)
         {
@@ -102,7 +105,7 @@ s32 FieldProxyActor::bind_named_node(const char* name)
     strncpy_guess(node_name, name, 0x10);
     FieldObject* current = g_field_context_ref->context->loader->current_object;
     node_scene = current->scene;
-    node_animation = reinterpret_cast<FieldMapObjectShapeView*>(current)->animations->animation;
+    node_animation = static_cast<FieldMapObject*>(current)->animations->animation;
     LibTransform* target = static_cast<LibTransform*>(lib_find_named_entry(static_cast<const LibEntryManager*>(node_scene), node_name));
 
     if (!target)
@@ -153,7 +156,7 @@ void FieldProxyActor::set_node_tree_visible(LibTransform* node, u8 enable)
                 break;
 
             case 0x500:
-                field_show_node(static_cast<LibClass173990*>(node)->source, enable);
+                field_show_node(static_cast<LibParticleEmitter*>(node)->source, enable);
                 break;
         }
     }
@@ -244,7 +247,7 @@ s32 FieldProxyActor::reload()
     }
 
     node_scene = scene;
-    FieldAnimationListView* shapes = reinterpret_cast<FieldMapObjectShapeView*>(current)->animations;
+    FieldMapAnimationList* shapes = static_cast<FieldMapObject*>(current)->animations;
 
     if (!shapes)
     {
@@ -330,7 +333,7 @@ void FieldProxyActor::apply_node_tree_color(LibTransform* node)
 
             case 0x500:
             {
-                LibObject1751A0* source = static_cast<LibClass173990*>(node)->source;
+                LibImageModel* source = static_cast<LibParticleEmitter*>(node)->source;
 
                 if (source)
                 {
@@ -379,7 +382,7 @@ void FieldProxyActor::apply_blend_mode(void* arg)
 void FieldProxyActor::pose_node_tree(LibTransform* node)
 {
     static_cast<LibAnimation*>(node_animation)->set_target_skipped(node, 0);
-    func_004B46E0(static_cast<LibAnimation*>(node_animation), reinterpret_cast<LibAnimationTarget*>(node), animation_time, 0);
+    lib_animation_apply_target(static_cast<LibAnimation*>(node_animation), reinterpret_cast<LibAnimationTarget*>(node), animation_time, 0);
     static_cast<LibAnimation*>(node_animation)->set_target_skipped(node, 1);
     s32 index = lib_find_entry_index(static_cast<const LibEntryManager*>(node_scene), node);
     s32 count = lib_get_entry_child_count(static_cast<LibEntryManager*>(node_scene), index);

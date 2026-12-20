@@ -34,7 +34,7 @@ void FieldListLinks::remove_commands_with_code(u32 code)
 /** @brief Wait out the delay, then run the queued commands in order, removing each one that finishes. */
 void FieldCommandList::update_nodes()
 {
-    FieldListLinks* list = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* list = list_head();
     FieldListLinks* current;
     FieldListLinks* node = list->next;
 

@@ -205,12 +205,12 @@ static inline void set_checked_fol(ResidentCheckedRecord* record, s32 value)
 {
     u16 checksum = record->checksum;
 
-    if (checksum == lib_compute_checksum(record->checksum_seed, record->unk26, (u8*)&record->checksum - record->unk26))
+    if (checksum == lib_compute_checksum(record->checksum_seed, record->checksummed, (u8*)&record->checksum - record->checksummed))
     {
         value = clamp_biased(value, 99999999);
         record->encoded_fol = value ^ LIB_RECORD_XOR_WORD;
         record->checksum_seed = resident_next_random_word();
-        record->checksum = lib_compute_checksum(record->checksum_seed, record->unk26, (u8*)&record->checksum - record->unk26);
+        record->checksum = lib_compute_checksum(record->checksum_seed, record->checksummed, (u8*)&record->checksum - record->checksummed);
     }
 }
 

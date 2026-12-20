@@ -12,7 +12,6 @@
 
 class FieldSaveData;
 class FieldSaveLoadTask;
-struct FieldMemoryCardOwner;
 struct FieldSaveHeader;
 struct FieldVec4A;
 
@@ -33,13 +32,6 @@ u16 get_header_count(const FieldSaveData* object);
  * @return One if stored, or zero when owner is null.
  */
 s32 set_owner(FieldSaveData* object, void* owner);
-
-/**
- * @brief Report which memory card slots hold a ready card.
- * @param object Owner of the memory card.
- * @return LIB_CARD_SLOT_1 and LIB_CARD_SLOT_2 bits for the ready slots, or zero while the card object isn't ready.
- */
-u16 get_ready_slots(const FieldMemoryCardOwner* object);
 
 /**
  * @brief Report whether the trophy file request has been set up.
@@ -183,6 +175,12 @@ public:
      * @return 1 once set up, 0 when an allocation failed.
      */
     u8 create_card_objects(u8 mode);
+
+    /**
+     * @brief Report which memory card slots hold a ready card.
+     * @return LIB_CARD_SLOT_1 and LIB_CARD_SLOT_2 bits for the ready slots, or zero while the card object isn't ready.
+     */
+    u16 get_ready_slots() const;
 
     LibMemoryCard* card;
     s16 step;
@@ -361,7 +359,7 @@ public:
     LibCharacterRecord* characters;
     u32 resident_entry3;
     u32 resident_entry4;
-    u32 resident_entry6;
+    struct FieldLoaderStorage* loader_storage;
     u32 resident_entry_9525090;
     void* game_state;
     u32 resident_entry_76505730;

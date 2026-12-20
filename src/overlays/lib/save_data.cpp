@@ -942,7 +942,7 @@ s32 LibClass1721B0::func_0040F4F0()
         return 0;
     }
 
-    card->func_00432710(2);
+    card->set_open_mode(SCE_WRONLY);
     func_0040F940(this);
     files[0].name = directory;
     files[0].data = unk88c;
@@ -999,7 +999,7 @@ s32 LibClass1721B0::func_0040F740()
         return 0;
     }
 
-    card->func_00432710(0x202);
+    card->set_open_mode(SCE_CREAT | SCE_WRONLY);
     func_0040F940(this);
 
     if (unk798 != 0)
@@ -1654,7 +1654,7 @@ void LibClass1721B0::update()
                 switch (unk1a)
                 {
                 case 0:
-                    status = card->func_004324D0(unk1c, &request);
+                    status = card->start_write(unk1c, &request);
 
                     if (status == 0)
                     {
@@ -1952,7 +1952,7 @@ s16 LibClass1721B0::func_00411250()
         switch (unk1a)
         {
         case 0:
-            result = card->func_004324D0(unk1c, &request);
+            result = card->start_write(unk1c, &request);
 
             if (result == 0)
             {
@@ -2330,5 +2330,5 @@ void* func_00411DD0(void* object, s32 count)
 }
 
 // TODO: the compiler emits its out-of-line copies of inline destructors with whatever inline depth is set here at
-// the end of the file. The list aggregate's copies (LibClass172320, LibClass1723F0) only match at depth one.
+// the end of the file. The list aggregate's copies (LibAggregateContainer, LibWidgetAggregate) only match at depth one.
 #pragma inline_depth(1)

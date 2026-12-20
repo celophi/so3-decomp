@@ -12,6 +12,8 @@
 #include "main/utility.h"
 
 struct FieldGridBitset;
+struct FieldGridColliderList;
+struct FieldGridLightList;
 class FieldGrid;
 class FieldParticleEffect;
 class FieldEffectList;
@@ -221,8 +223,13 @@ public:
      */
     virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
 
-    /** @brief Do nothing (shared by every grid). */
-    virtual void func_002729B0();
+    /**
+     * @brief Do nothing: a plain grid has no trail samples to write.
+     * @param capacity Output budget, counted in steps of the column count.
+     * @param output Trail sample records.
+     * @param stamp Nonzero to write the particle size into the control records.
+     */
+    virtual void fill_trail_samples(s32 capacity, void* output, u32 stamp);
 
     /**
      * @brief Advance the live cells and copy them into an output batch.
@@ -230,7 +237,7 @@ public:
      * @param output Output records, one per column.
      * @return Entries used.
      */
-    virtual s32 func_slot18(s32 capacity, void* output) = 0;
+    virtual s32 fill_batch(s32 capacity, void* output) = 0;
 
     /**
      * @brief Find a row's primary cell.
@@ -249,37 +256,67 @@ public:
      */
     virtual void* cell_at(s32 row, s32 column) = 0;
 
-    virtual void func_slot28() = 0;
-
-    virtual void func_slot2c() = 0;
+    /** @brief Run after a rebuilt draw buffer has been sent. */
+    virtual void after_rebuild() = 0;
 
     /**
-     * @brief Read the grid bit set.
+     * @brief Report whether the draw buffers must be rebuilt every frame.
+     * @return Whether they must.
+     */
+    virtual bool rebuilds_every_frame() = 0;
+
+    /**
+     * @brief Get the bit set of live cells.
      * @return The bit set.
      */
-    virtual FieldGridBitset* func_slot30() = 0;
-
-    virtual void func_slot34() = 0;
-
-    virtual void func_slot38() = 0;
+    virtual FieldGridBitset* get_live_cells() = 0;
 
     /**
-     * @brief Report no selected cell.
-     * @return -1.
+     * @brief Get the cell count.
+     * @return Cell count.
      */
-    virtual s32 selected_cell();
+    virtual s32 get_cell_count() = 0;
+
+    /**
+     * @brief Get the column count: the cell plus its trail elements.
+     * @return Column count.
+     */
+    virtual s32 get_columns() = 0;
+
+    /**
+     * @brief Report the cell features the emitters may fill in: every one.
+     * @return The mask -1.
+     */
+    virtual u32 feature_mask();
 
     virtual void func_slot40() = 0;
 
     virtual void func_slot44() = 0;
 
-    virtual void func_slot48() = 0;
+    /**
+     * @brief Get the size the image models draw each particle at.
+     * @return Particle size.
+     */
+    virtual float get_particle_size() = 0;
 
-    virtual void func_slot4c() = 0;
+    /**
+     * @brief Set the size the image models draw each particle at.
+     * @param value Particle size.
+     */
+    virtual void set_particle_size(float value) = 0;
 
-    virtual void func_slot50() = 0;
+    /**
+     * @brief Bind a frame resource, skipping playback when it contains one frame.
+     * @param header Frame resource header.
+     * @param records Frame records containing duration values.
+     */
+    virtual void bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records) = 0;
 
-    virtual void func_slot54() = 0;
+    /**
+     * @brief Clear the frame resource bindings and select whether playback is skipped.
+     * @param skip_playback Nonzero to skip frame playback.
+     */
+    virtual void clear_grid_frame_resource(s32 skip_playback) = 0;
 
     /**
      * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
@@ -698,7 +735,7 @@ public:
      * @brief Set up the image model after it is created; nothing to do here.
      * @param target The new image model; unused.
      */
-    virtual void setup_model(LibObject1751A0* target);
+    virtual void setup_model(LibImageModel* target);
 
     /** @brief Run one emission step; nothing to do here. */
     virtual void emit_step();
@@ -722,7 +759,7 @@ public:
      * @brief Create the grid and an image model drawing it, add the model to the renderer and set it up.
      * @return The image model.
      */
-    virtual LibObject1751A0* create_model();
+    virtual LibImageModel* create_model();
 
     /** @brief Retire every grid cell. */
     virtual void clear_cells();
@@ -762,7 +799,7 @@ public:
     void kick_up_dust();
 
     u32 key;
-    LibObject1751A0* image_model;
+    LibImageModel* image_model;
     FieldGrid* particle_grid;
     u8 prewarm_pending : 1;
     u8 prewarm : 1;
@@ -846,7 +883,7 @@ public:
      */
     static void operator delete(void* object)
     {
-        func_004DB570(object);
+        lib_free(object);
     }
 
     FieldEffectList()

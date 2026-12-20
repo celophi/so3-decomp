@@ -961,64 +961,64 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF0
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF1A0);
 
 /**
- * @brief Set each corner flag whose three adjoining face flags are all set; clear flags are left as they are.
+ * @brief Mark each corner whose three adjoining faces are all done; other corner flags are left as they are.
  */
-void FieldBoxFlags8A::set_corner_flags()
+void FieldBoxTest::mark_done_corners()
 {
-    if (faces[0])
+    if (faces_done[0])
     {
-        if (faces[1])
+        if (faces_done[1])
         {
-            if (faces[3])
+            if (faces_done[3])
             {
-                corners[0] = 1;
+                corners_done[0] = 1;
             }
 
-            if (faces[4])
+            if (faces_done[4])
             {
-                corners[1] = 1;
+                corners_done[1] = 1;
             }
         }
 
-        if (faces[2])
+        if (faces_done[2])
         {
-            if (faces[3])
+            if (faces_done[3])
             {
-                corners[4] = 1;
+                corners_done[4] = 1;
             }
 
-            if (faces[4])
+            if (faces_done[4])
             {
-                corners[5] = 1;
+                corners_done[5] = 1;
             }
         }
     }
 
-    if (faces[5])
+    if (faces_done[5])
     {
-        if (faces[1])
+        if (faces_done[1])
         {
-            if (faces[3])
+            if (faces_done[3])
             {
-                corners[2] = 1;
+                corners_done[2] = 1;
             }
 
-            if (faces[4])
+            if (faces_done[4])
             {
-                corners[3] = 1;
+                corners_done[3] = 1;
             }
         }
 
-        if (faces[2])
+        if (faces_done[2])
         {
-            if (faces[3])
+            if (faces_done[3])
             {
-                corners[6] = 1;
+                corners_done[6] = 1;
             }
 
-            if (faces[4])
+            if (faces_done[4])
             {
-                corners[7] = 1;
+                corners_done[7] = 1;
             }
         }
     }
@@ -1177,7 +1177,7 @@ void func_002C0500(void* object, const FieldVec4A* vector, const FieldVec4A* nor
     else
     {
         output->w = 1.0f;
-        func_004CF640(&output->x);
+        lib_normalize4(&output->x);
         float unit_factor = -amount * scale;
         output->x *= unit_factor;
         output->y *= unit_factor;

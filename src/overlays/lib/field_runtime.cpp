@@ -56,7 +56,7 @@ s32 FieldRuntime::get_default_list_kind()
 /**
  * @brief Copy both pads' held, pressed and repeated buttons into the runtime, or clear them while time is stopped.
  */
-void FieldRuntime::func_00464E40()
+void FieldRuntime::read_pads()
 {
     if (rate != 0.0f)
     {
@@ -65,9 +65,9 @@ void FieldRuntime::func_00464E40()
 
         for (s32 slot = 0; slot < 2; slot++, entry++)
         {
-            entry->unk00 = resident_pad_get_held(input, slot);
-            entry->unk02 = resident_pad_get_pressed(input, slot);
-            entry->unk04 = resident_pad_get_repeated(input, slot);
+            entry->held = resident_pad_get_held(input, slot);
+            entry->pressed = resident_pad_get_pressed(input, slot);
+            entry->repeated = resident_pad_get_repeated(input, slot);
         }
     }
     else
@@ -202,16 +202,17 @@ LibResourceChunkHeader* FieldRuntime::func_004650B0(s32 index)
 }
 
 /**
- * @brief Count the 0x401E control codes in a keyed text and copy their four-byte arguments.
+ * @brief Count a keyed text's sound cues (its 0x401E control codes) and copy their four-byte arguments.
+ * @param runtime Field runtime holding the text's resource slot.
  * @param slot Resource slot index.
  * @param key Key of the text in the slot's index.
- * @param arguments Receives four bytes per code, or null.
- * @return Number of 0x401E codes.
+ * @param arguments Receives four bytes per cue, or null.
+ * @return Number of sound cues.
  */
-s32 FieldRuntime::func_00465100(s32 slot, s32 key, u8* arguments)
+s32 lib_count_sound_cues(FieldRuntime* runtime, u32 slot, s32 key, u8* arguments)
 {
     s32 count = 0;
-    const u8* text = static_cast<const u8*>(func_00465340(slot, key));
+    const u8* text = static_cast<const u8*>(runtime->func_00465340(slot, key));
 
     while (*text)
     {
@@ -768,7 +769,7 @@ void FieldRuntime::update()
         }
 
         entry->object = object;
-        entry->order = object->unka4;
+        entry->order = object->depth;
         entry->unk08 = object->unka0;
         entry->priority = object->unka9;
         entry++;
@@ -978,10 +979,10 @@ FieldRuntime::FieldRuntime(float width, float height, u16 reserved_width, u16 re
     text_banks[1].base_key = 0;
     character_names = 0;
     rate = 1.0f;
-    inputs[0].unk02 = 0;
-    inputs[0].unk00 = 0;
-    inputs[1].unk02 = 0;
-    inputs[1].unk00 = 0;
+    inputs[0].pressed = 0;
+    inputs[0].held = 0;
+    inputs[1].pressed = 0;
+    inputs[1].held = 0;
     unk600 = 1;
     unk5ff = 1;
     unk5fe = 1;
@@ -993,12 +994,12 @@ FieldRuntime::FieldRuntime(float width, float height, u16 reserved_width, u16 re
  * @brief Called by the state hook when the list closes; the base does nothing.
  * @param result Chosen item number, or zero when cancelled.
  */
-void LibClass174F70::func_004662A0(s32 result)
+void LibTextLinesContainer::on_list_closed(s32 result)
 {
 }
 
 /** @brief Destroy the lines, the frame widgets and the container. */
-LibClass174F70::~LibClass174F70()
+LibTextLinesContainer::~LibTextLinesContainer()
 {
 }
 
@@ -1008,7 +1009,7 @@ LibClass174F70::~LibClass174F70()
  * @param key Key of the text in the slot.
  * @return The line's widget, or null when the lines are used up or the text can't be measured.
  */
-LibTextWidget* LibClass174F70::add_item(s32 slot, u32 key)
+LibTextWidget* LibTextLinesContainer::add_item(s32 slot, u32 key)
 {
     if (item_count >= item_capacity)
     {
@@ -1031,7 +1032,7 @@ LibTextWidget* LibClass174F70::add_item(s32 slot, u32 key)
  * @brief Run the list's open, select and close states: open the frame, show the items, fade in, move the cursor with
  *        the pad until an item is confirmed or the list cancelled, then fade out, hide and close.
  */
-void LibClass174F70::func_00412C40()
+void LibTextLinesContainer::update_state()
 {
     if (unk13f8 == 0)
     {
@@ -1065,24 +1066,24 @@ void LibClass174F70::func_00412C40()
 
         for (s32 i = 0; i < item_capacity; i++, item++)
         {
-            item->unk3d = 1;
+            item->enabled = 1;
         }
 
-        unk1fc.unk3d = 1;
-        unk250.unk3d = 1;
-        unkf0.unk3d = 1;
+        unk1fc.enabled = 1;
+        unk250.enabled = 1;
+        unkf0.enabled = 1;
         s32 index = unk13f0 < 0 ? 0 : unk13f0 - 1;
         float y = index * 28;
         LibTextWidget* selected = &items[index];
-        unk1fc.unk18.unk04 = 16.0f + y;
+        unk1fc.rect.y = 16.0f + y;
         unk1fc.needs_redraw = 1;
-        unk250.unk18.unk04 = 40.0f + y;
+        unk250.rect.y = 40.0f + y;
         unk250.needs_redraw = 1;
         unkf0.position.y = 30.0f + y;
         unkf0.needs_redraw = 1;
         float width = selected->extent.width;
-        unk1fc.unk18.unk08 = 2.0f + width;
-        unk250.unk18.unk08 = width;
+        unk1fc.rect.width = 2.0f + width;
+        unk250.rect.width = width;
 
         if (show_frame)
         {
@@ -1090,7 +1091,7 @@ void LibClass174F70::func_00412C40()
         }
         else
         {
-            unkE0 = 0.0f;
+            alpha = 0.0f;
             unk13f8++;
         }
 
@@ -1098,17 +1099,17 @@ void LibClass174F70::func_00412C40()
     }
     case 4:
     {
-        float alpha = unkE0;
+        float faded = alpha;
 
-        alpha += 21.333334f * field_rate(g_field_runtime);
+        faded += 21.333334f * field_rate(g_field_runtime);
 
-        if (!(alpha < 128.0f))
+        if (!(faded < 128.0f))
         {
-            alpha = 128.0f;
+            faded = 128.0f;
             unk13f8++;
         }
 
-        unkE0 = alpha;
+        alpha = faded;
         geometry_dirty = 1;
         break;
     }
@@ -1131,17 +1132,17 @@ void LibClass174F70::func_00412C40()
         s32 index = unk13f0 < 0 ? 0 : unk13f0 - 1;
         float y = index * 28;
         LibTextWidget* selected = &items[index];
-        unk1fc.unk18.unk04 = 16.0f + y;
+        unk1fc.rect.y = 16.0f + y;
         unk1fc.needs_redraw = 1;
-        unk250.unk18.unk04 = 40.0f + y;
+        unk250.rect.y = 40.0f + y;
         unk250.needs_redraw = 1;
         unkf0.position.y = 30.0f + y;
         unkf0.needs_redraw = 1;
         float width = selected->extent.width;
-        unk1fc.unk18.unk08 = 2.0f + width;
-        unk250.unk18.unk08 = width;
+        unk1fc.rect.width = 2.0f + width;
+        unk250.rect.width = width;
 
-        u16 repeat = g_field_runtime->inputs[unk13fc].unk04;
+        u16 repeat = g_field_runtime->inputs[unk13fc].repeated;
         bool moved = false;
 
         if (repeat & 0x10)
@@ -1183,7 +1184,7 @@ void LibClass174F70::func_00412C40()
             break;
         }
 
-        u16 pressed = g_field_runtime->inputs[unk13fc].unk02;
+        u16 pressed = g_field_runtime->inputs[unk13fc].pressed;
 
         if (pressed & g_field_runtime->button_map->buttons[0])
         {
@@ -1223,17 +1224,17 @@ void LibClass174F70::func_00412C40()
         break;
     case 8:
     {
-        float alpha = unkE0;
+        float faded = alpha;
 
-        alpha -= 21.333334f * field_rate(g_field_runtime);
+        faded -= 21.333334f * field_rate(g_field_runtime);
 
-        if (alpha <= 0.0f)
+        if (faded <= 0.0f)
         {
-            alpha = 0.0f;
+            faded = 0.0f;
             unk13f8++;
         }
 
-        unkE0 = alpha;
+        alpha = faded;
         geometry_dirty = 1;
         break;
     }
@@ -1242,12 +1243,12 @@ void LibClass174F70::func_00412C40()
 
         for (s32 i = 0; i < item_capacity; i++, item++)
         {
-            item->unk3d = 0;
+            item->enabled = 0;
         }
 
-        unk1fc.unk3d = 0;
-        unk250.unk3d = 0;
-        unkf0.unk3d = 0;
+        unk1fc.enabled = 0;
+        unk250.enabled = 0;
+        unkf0.enabled = 0;
 
         if (show_frame)
         {
@@ -1269,8 +1270,8 @@ void LibClass174F70::func_00412C40()
         break;
     case 11:
         unk13f8 = 0;
-        unkab = 0;
-        func_004662A0(unk13f4);
+        visible = 0;
+        on_list_closed(unk13f4);
 
         if (unk1404)
         {
@@ -1293,7 +1294,7 @@ void LibClass174F70::func_00412C40()
  * @param text_flag Flag passed to each item's text setup.
  * @return 1 on success, 0 when a part can't be set up or the capacity is too large.
  */
-s32 LibClass174F70::init(float x, float y, float width, float height, s32 capacity, u32 flags, u8 text_flag)
+s32 LibTextLinesContainer::init(float x, float y, float width, float height, s32 capacity, u32 flags, u8 text_flag)
 {
     if (capacity > 16)
     {
@@ -1340,7 +1341,7 @@ s32 LibClass174F70::init(float x, float y, float width, float height, s32 capaci
         lib_container_attach_widget(this, &unk16c);
     }
 
-    if (!func_0041AD10(&unk1fc, 40.0f, 16.0f, 0.0f, 28.0f))
+    if (!lib_selection_box_init(&unk1fc, 40.0f, 16.0f, 0.0f, 28.0f))
     {
         return 0;
     }
@@ -1369,8 +1370,8 @@ s32 LibClass174F70::init(float x, float y, float width, float height, s32 capaci
             return 0;
         }
 
-        item->unk18.unk00 = 40.0f;
-        item->unk18.unk04 = 16 + i * 28;
+        item->rect.x = 40.0f;
+        item->rect.y = 16 + i * 28;
         item->needs_redraw = 1;
         lib_container_attach_widget(this, item);
     }
@@ -1389,17 +1390,17 @@ s32 LibClass174F70::init(float x, float y, float width, float height, s32 capaci
 
     for (s32 i = 0; i < item_capacity; i++, hidden++)
     {
-        hidden->unk3d = 0;
+        hidden->enabled = 0;
     }
 
-    unk1fc.unk3d = 0;
-    unk250.unk3d = 0;
-    unkf0.unk3d = 0;
+    unk1fc.enabled = 0;
+    unk250.enabled = 0;
+    unkf0.enabled = 0;
 
     if (flags & 0x20)
     {
         unk13f8 = 0;
-        unkab = 0;
+        visible = 0;
     }
     else
     {
@@ -1409,4 +1410,4 @@ s32 LibClass174F70::init(float x, float y, float width, float height, s32 capaci
     return 1;
 }
 
-s32 lib_moving_widget_init_position(LibClass175030* object, float x, float y);
+s32 lib_moving_widget_init_position(LibMovingWidget* object, float x, float y);

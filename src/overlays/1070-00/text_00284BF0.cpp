@@ -860,17 +860,17 @@ FieldFaceBlendState* FieldFaceBlendState::init_for_actor(FieldAnimatedActor* act
     this->actor = actor;
     morph = 0;
     cells = 0;
-    unk10 = 0;
+    offset_node = 0;
     model = 0;
-    unk14 = 0;
-    unk18 = 0;
+    second_pair_target = 0;
+    first_pair_target = 0;
     child = 0;
     blink_rate = 1.0f;
     blink_timer = -200.0f;
     eyelid_goal = 0.0f;
     mode = 4;
-    unk35[0] = 0;
-    unk35[1] = 0;
+    blink_frame = 0;
+    eye_channel_kind = 0;
     eye_row = 0;
 
     for (s32 i = 0; i < 2; i++)
@@ -1376,7 +1376,7 @@ s32 FieldSetPositionCommand::execute()
 
     if (actor->type_flags & 8)
     {
-        func_002040E0(actor, 10.0f);
+        set_physics_delay(actor, 10.0f);
         static_cast<FieldCharacterActor*>(actor)->landing_timer = 10.0f;
     }
 

@@ -191,15 +191,15 @@ void resident_sound_set_volume_scale(ResidentSound* sound, s32 scale)
  */
 static inline void sound_drop_music_track(ResidentSound* sound, s32 index)
 {
-    if (index == sound->unk38)
+    if (index == sound->current_music)
     {
-        sound->unk38 = -1;
+        sound->current_music = -1;
         sound->unk40 = 0;
     }
 
-    if (sound->unk38 > index)
+    if (sound->current_music > index)
     {
-        sound->unk38--;
+        sound->current_music--;
     }
 
     for (s32 i = index; i < sound->music_count; i++)
@@ -272,7 +272,7 @@ s32 resident_sound_start_pending_music(ResidentSound* sound, s32 key)
         return 0;
     }
 
-    s32 current = sound->unk38;
+    s32 current = sound->current_music;
 
     if (current >= 0)
     {
@@ -290,7 +290,7 @@ s32 resident_sound_start_pending_music(ResidentSound* sound, s32 key)
 
     sound->unk40 = sound->unk33c;
     sound->state = 7;
-    sound->unk38 = sound->music_count;
+    sound->current_music = sound->music_count;
     sound->music_keys[sound->music_count++] = sound->unk33c;
     sound->unk3c = key;
     sound->unk33c = 0;
@@ -298,7 +298,8 @@ s32 resident_sound_start_pending_music(ResidentSound* sound, s32 key)
 }
 
 /**
- * @brief Send stream command resident_stream_command_18 when unk30 is set and unk38 isn't minus one, then copy unk40 to unk33C.
+ * @brief Send stream command resident_stream_command_18 when music is enabled and a track is current, then copy unk40 to
+ *        unk33C.
  * @param sound Sound system.
  */
 void resident_sound_flush_command_18(ResidentSound* sound)
@@ -313,7 +314,7 @@ void resident_sound_flush_command_18(ResidentSound* sound)
         return;
     }
 
-    if (sound->unk38 == -1)
+    if (sound->current_music == -1)
     {
         return;
     }
@@ -706,7 +707,7 @@ u32 resident_sound_place(ResidentSound* sound, const float* position, s32 arg2, 
     height = ee_abs(height);
     func_4CF5E0(local);
 
-    float angle = func_00142148(local[2], local[0]);
+    float angle = atan2f(local[2], local[0]);
 
     if (angle < 0.0f)
     {
@@ -1390,7 +1391,7 @@ s32 resident_sound_update(ResidentSound* sound, s32 mode)
 
                     for (s32 i = 0; i < sound->music_count; i++)
                     {
-                        if (sound->unk38 != i && resident_stream_is_request_running(sound->stream, sound->unk104[i]))
+                        if (sound->current_music != i && resident_stream_is_request_running(sound->stream, sound->unk104[i]))
                         {
                             busy = true;
                             break;
@@ -1403,7 +1404,7 @@ s32 resident_sound_update(ResidentSound* sound, s32 mode)
 
                         for (s32 i = 0; i < sound->music_count; i++)
                         {
-                            if (sound->unk38 != i && sound->music_status[i][0] == 0)
+                            if (sound->current_music != i && sound->music_status[i][0] == 0)
                             {
                                 sound_drop_music_track(sound, i);
                                 break;
@@ -1415,7 +1416,7 @@ s32 resident_sound_update(ResidentSound* sound, s32 mode)
                 {
                     for (s32 i = 0; i < sound->music_count; i++)
                     {
-                        if (sound->unk38 == i)
+                        if (sound->current_music == i)
                         {
                             if (!resident_stream_query(sound->stream, (u32)sound->music_status[i], 0, 0, sound->music_handles[i]))
                             {
@@ -1554,14 +1555,14 @@ s32 resident_sound_update(ResidentSound* sound, s32 mode)
                 }
             }
 
-            if (sound->music_count != 0 && sound->unk38 >= 0)
+            if (sound->music_count != 0 && sound->current_music >= 0)
             {
                 if (sound->unk356)
                 {
                     if (!resident_stream_is_request_running(sound->stream, sound->unk374))
                     {
                         sound->unk356 = 0;
-                        sound->unk3bc = sound->unk3c0[0];
+                        sound->music_progress = sound->unk3c0[0];
                     }
                 }
                 else
@@ -2846,9 +2847,9 @@ s32 resident_sound_load_bank(ResidentSound* sound, const void* music, s32 stop_o
         return 0;
     }
 
-    if (sound->unk38 >= 0)
+    if (sound->current_music >= 0)
     {
-        sound_remove_music_track(sound, sound->unk38, 0);
+        sound_remove_music_track(sound, sound->current_music, 0);
     }
     else if (resident_stream_query(sound->stream, 0, 0, 0, 1))
     {
@@ -2863,7 +2864,7 @@ s32 resident_sound_load_bank(ResidentSound* sound, const void* music, s32 stop_o
     sound->unk40 = SOUND_RESOURCE_MUSIC_KEY;
     sound->state = 8;
     sound->unk368 = music;
-    sound->unk38 = sound->music_count;
+    sound->current_music = sound->music_count;
     sound->music_keys[sound->music_count++] = SOUND_RESOURCE_MUSIC_KEY;
     sound->unk3c = value;
     return 1;
@@ -2923,9 +2924,9 @@ s32 resident_sound_play_music(ResidentSound* sound, s32 music, s32 stop_others, 
             return 0;
         }
 
-        if (sound->unk38 >= 0)
+        if (sound->current_music >= 0)
         {
-            sound_remove_music_track(sound, sound->unk38, 0);
+            sound_remove_music_track(sound, sound->current_music, 0);
         }
         else if (resident_stream_query(sound->stream, 0, 0, 0, 1))
         {
@@ -2939,7 +2940,7 @@ s32 resident_sound_play_music(ResidentSound* sound, s32 music, s32 stop_others, 
 
         sound->unk40 = music;
         sound->state = 3;
-        sound->unk38 = sound->music_count;
+        sound->current_music = sound->music_count;
         sound->unk4d4 = second;
 
         if (second)
@@ -2975,7 +2976,7 @@ s32 resident_sound_play_music(ResidentSound* sound, s32 music, s32 stop_others, 
 
     sound->music_keys[sound->music_count++] = music;
     sound->unk3c = value;
-    sound->unk3bc = 0;
+    sound->music_progress = 0;
     sound->unk356 = 0;
     return 1;
 }
@@ -3077,7 +3078,7 @@ ResidentSound::ResidentSound()
     unk114 = 0;
     music_count = 0;
     unk34 = 0;
-    unk38 = -1;
+    current_music = -1;
     unk352 = 0;
     state = 0;
     unk111 = 0;

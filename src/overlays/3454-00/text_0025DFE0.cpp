@@ -170,7 +170,7 @@ s32 func_00260D00(void* object)
  * @brief Return the image record while an image is set.
  * @return The record, or null.
  */
-void* LibObject1751A0::get_data()
+void* LibImageModel::get_data()
 {
     if (image != 0)
     {
@@ -281,9 +281,9 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_002619
  * @param data Shape data.
  * @return The new object, or null.
  */
-void* LibScene::func_0046BA00(u8 shape, void* data)
+void* LibScene::create_emitter(u8 shape, void* data)
 {
-    return func_00471480(0x11);
+    return create_object(0x11);
 }
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0025DFE0", func_002619A0);

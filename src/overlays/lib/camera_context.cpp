@@ -48,7 +48,7 @@
 #include "main/debug.h"
 
 /** Lib heap, or null to use the C library. */
-extern ResidentHeap* D_001B6698;
+extern ResidentHeap* g_lib_heap;
 
 // TODO: The target unrolls the recursion eight calls deep and calls the node count getter's out-of-line copy (kept
 // in text_0046AE20) at the last level, so the getter is inline in this unit and auto inlining runs at depth eight.
@@ -93,7 +93,7 @@ struct LibRingPacket
  * @param value Doubleword stored at 0x20.
  * @return The slot.
  */
-LibRingPacket* func_004DB410(LibPacketRing* ring, const LibRingPacket* packet, u64 value)
+LibRingPacket* lib_ring_push_packet(LibPacketRing* ring, const LibRingPacket* packet, u64 value)
 {
     if (++ring->next_slot >= 0xFF)
     {
@@ -120,11 +120,11 @@ LibPacketRing::LibPacketRing()
  * @brief Free memory from the Lib heap when one is installed, otherwise from the C library.
  * @param memory Allocation, or null.
  */
-void func_004DB570(void* memory)
+void lib_free(void* memory)
 {
     if (memory != 0)
     {
-        if (D_001B6698 != 0)
+        if (g_lib_heap != 0)
         {
             resident_heap_release(memory);
         }
@@ -140,13 +140,13 @@ void func_004DB570(void* memory)
  * @param size Size in bytes.
  * @return Allocation, or null.
  */
-void* func_004DB5B0(u32 size)
+void* lib_allocate(u32 size)
 {
     void* memory;
 
-    if (D_001B6698 != 0)
+    if (g_lib_heap != 0)
     {
-        memory = resident_heap_allocate(D_001B6698, size);
+        memory = resident_heap_allocate(g_lib_heap, size);
     }
     else
     {
@@ -409,27 +409,27 @@ u64 LibCameraContext::func_004DBCA0(s32 index)
 }
 
 /**
- * @brief Test whether any slot after the write index, up to the read index, holds an operation other than 5.
- * @return One when such an operation is found, otherwise zero.
+ * @brief Test whether anything other than a stream handover is still queued behind the operation in flight.
+ * @return One when such an operation is queued, otherwise zero.
  */
-s32 LibPacketQueue::func_004DBD80()
+s32 LibPacketQueue::has_pending_packets()
 {
     LibInterruptLock interrupts;
-    s16 index = write_index + 1;
+    s16 index = head + 1;
 
     if (index >= capacity)
     {
         index = 0;
     }
 
-    if (index == read_index)
+    if (index == tail)
     {
         return 0;
     }
 
     do
     {
-        if (entries[index].operation != 5)
+        if (entries[index].operation != LIB_PACKET_STREAM)
         {
             return 1;
         }
@@ -440,29 +440,29 @@ s32 LibPacketQueue::func_004DBD80()
         {
             index = 0;
         }
-    } while (index != read_index);
+    } while (index != tail);
 
     return 0;
 }
 
 /**
- * @brief Sync the GS path once the packet queue is full; with a zero flag, wait for that.
+ * @brief Sync the GS path once the packet queue has drained; with a zero flag, wait for that.
  * @param queue Packet queue.
- * @param flag Nonzero checks once and syncs with that value; zero waits until the queue is full and syncs with zero.
- * @return The sync result, or 0x8000 when the queue had room.
+ * @param flag Nonzero checks once and syncs with that value; zero waits until the queue is empty and syncs with zero.
+ * @return The sync result, or 0x8000 when operations were still queued.
  */
-s32 func_004DBEE0(LibPacketQueue* queue, s32 flag)
+s32 lib_packet_queue_sync(LibPacketQueue* queue, s32 flag)
 {
     do
     {
-        s16 next = queue->write_index + 1;
+        s16 next = queue->head + 1;
 
         if (next >= queue->capacity)
         {
             next = 0;
         }
 
-        if (next == queue->read_index)
+        if (next == queue->tail)
         {
             if (flag)
             {
@@ -480,36 +480,36 @@ s32 func_004DBEE0(LibPacketQueue* queue, s32 flag)
  * @brief Finish the packet operation at the queue's head: release an image upload's buffers when asked and tell
  * the operation's completion object.
  */
-void LibPacketQueue::func_004DBFB0()
+void LibPacketQueue::finish_head()
 {
-    if (!unk0E)
+    if (!busy)
     {
         return;
     }
 
-    s32 read_index = this->read_index;
+    s32 tail = this->tail;
 
-    if (read_index >= capacity)
+    if (tail >= capacity)
     {
-        read_index = 0;
+        tail = 0;
     }
 
-    s16 next = write_index + 1;
+    s16 next = head + 1;
 
     if (next >= capacity)
     {
         next = 0;
     }
 
-    if (next == read_index)
+    if (next == tail)
     {
-        unk0E = 0;
+        busy = 0;
     }
 
-    s32 operation = entries[write_index].operation;
-    u16 flags = entries[write_index].flags;
-    entries[write_index].flags = 0;
-    const void* packet = entries[write_index].packet;
+    s32 operation = entries[head].operation;
+    u16 flags = entries[head].flags;
+    entries[head].flags = 0;
+    const void* packet = entries[head].packet;
     ResidentReleaseQueues* release = resident_system_get_release_queues(&g_system);
 
     switch (operation)
@@ -528,12 +528,12 @@ void LibPacketQueue::func_004DBFB0()
         break;
     }
 
-    if (entries[write_index].completion)
+    if (entries[head].completion)
     {
-        entries[write_index].completion->on_packet_complete((u32)packet);
+        entries[head].completion->on_packet_complete((u32)packet);
     }
 
-    unk11 = 0;
+    sending = 0;
 }
 
 /**
@@ -541,12 +541,12 @@ void LibPacketQueue::func_004DBFB0()
  * @param channel DMA channel.
  * @return One.
  */
-s32 func_004DC140(s32 channel)
+s32 lib_packet_queue_interrupt(s32 channel)
 {
     if (channel == 2)
     {
-        g_interrupt_packet_queue->func_004DBFB0();
-        g_interrupt_packet_queue->func_004DC200(1);
+        g_interrupt_packet_queue->finish_head();
+        g_interrupt_packet_queue->start_next(1);
     }
 
     ee_exit_handler();
@@ -559,7 +559,7 @@ s32 func_004DC140(s32 channel)
  * @param packet Packet or object the operation is for.
  * @return One when such an entry is queued.
  */
-s32 LibPacketQueue::func_004DC180(u16 operation, const void* packet)
+s32 LibPacketQueue::is_queued(u16 operation, const void* packet)
 {
     for (s32 i = 0; i < capacity; i++)
     {
@@ -577,11 +577,11 @@ extern const char lib_packet_queue_bad_operation_detail[];
 
 /**
  * @brief Start the next queued packet operation when the queue has work and is enabled.
- * @param value Passed on by the DMA completion path; func_004DC420 passes zero.
+ * @param value Passed on by the DMA completion path; set_enabled passes zero.
  */
-void LibPacketQueue::func_004DC200(s32 value)
+void LibPacketQueue::start_next(s32 value)
 {
-    if (!unk0E)
+    if (!busy)
     {
         return;
     }
@@ -591,24 +591,24 @@ void LibPacketQueue::func_004DC200(s32 value)
         return;
     }
 
-    s16 next = write_index + 1;
-    write_index = next;
+    s16 next = head + 1;
+    head = next;
 
     if (next >= capacity)
     {
-        write_index = 0;
+        head = 0;
     }
 
-    s32 operation = entries[write_index].operation;
-    const void* packet = entries[write_index].packet;
+    s32 operation = entries[head].operation;
+    const void* packet = entries[head].packet;
 
     if ((u32)packet >= EE_SCRATCHPAD)
     {
         packet = (const void*)((u32)packet | DMA_ADDRESS_SCRATCHPAD);
     }
 
-    u32 size = entries[write_index].value;
-    unk11 = 1;
+    u32 size = entries[head].value;
+    sending = 1;
 
     switch (operation)
     {
@@ -616,11 +616,11 @@ void LibPacketQueue::func_004DC200(s32 value)
         sceGsExecLoadImage((GsLoadImage*)&static_cast<const LibImageUpload*>(packet)->packet, (void*)static_cast<const LibImageUpload*>(packet)->pixels);
         break;
 
-    case 2:
+    case LIB_PACKET_SEND:
         sceDmaSendN(sceDmaGetChan(2), (void*)packet, size);
         break;
 
-    case 3:
+    case LIB_PACKET_SEND_CHAIN:
     {
         DmaChannel* channel = sceDmaGetChan(2);
         channel->chcr.tag_transfer_enable = 0;
@@ -628,7 +628,7 @@ void LibPacketQueue::func_004DC200(s32 value)
         break;
     }
 
-    case 4:
+    case LIB_PACKET_SEND_TAGGED:
     {
         DmaChannel* channel = sceDmaGetChan(2);
 
@@ -641,20 +641,20 @@ void LibPacketQueue::func_004DC200(s32 value)
         break;
     }
 
-    case 5:
+    case LIB_PACKET_STREAM:
         resident_stream_dma_take_channel((ResidentStreamDma*)packet);
-        func_004DBFB0();
-        func_004DC200(1);
+        finish_head();
+        start_next(1);
         break;
 
-    case 6:
+    case LIB_PACKET_CAPTURE:
         ((LibImageCapture*)packet)->func_004332F0();
-        func_004DBFB0();
+        finish_head();
         break;
 
     default:
-        scePrintf(lib_packet_queue_bad_operation_error, operation, write_index, entries[write_index].operation);
-        scePrintf(lib_packet_queue_bad_operation_detail, packet, size, read_index);
+        scePrintf(lib_packet_queue_bad_operation_error, operation, head, entries[head].operation);
+        scePrintf(lib_packet_queue_bad_operation_detail, packet, size, tail);
         break;
     }
 }
@@ -665,7 +665,7 @@ void LibPacketQueue::func_004DC200(s32 value)
  * Enabling a queue that has work waiting and isn't sending kicks the next operation.
  * @param enable Nonzero lets packets start.
  */
-void LibPacketQueue::func_004DC420(s32 enable)
+void LibPacketQueue::set_enabled(s32 enable)
 {
     LibInterruptLock interrupts;
 
@@ -673,9 +673,9 @@ void LibPacketQueue::func_004DC420(s32 enable)
     {
         enabled = 1;
 
-        if (unk0E && !unk11)
+        if (busy && !sending)
         {
-            func_004DC200(0);
+            start_next(0);
         }
     }
     else
@@ -693,30 +693,30 @@ void LibPacketQueue::func_004DC420(s32 enable)
  * @param completion Object told when the operation finishes, or null.
  * @return One when queued, zero when the queue is full.
  */
-u8 LibPacketQueue::func_004DC4F0(u32 operation, u32 flags, const void* packet, u32 value, void* completion)
+u8 LibPacketQueue::enqueue(u32 operation, u32 flags, const void* packet, u32 value, void* completion)
 {
-    if (write_index == read_index)
+    if (head == tail)
     {
         return 0;
     }
 
     LibInterruptLock interrupts;
-    entries[read_index].operation = operation;
-    entries[read_index].flags = (u16)flags | LIB_PACKET_ENTRY_LIVE;
-    entries[read_index].packet = packet;
-    entries[read_index].value = value;
-    entries[read_index].completion = static_cast<LibDmaCallbacks*>(completion);
-    read_index++;
+    entries[tail].operation = operation;
+    entries[tail].flags = (u16)flags | LIB_PACKET_ENTRY_LIVE;
+    entries[tail].packet = packet;
+    entries[tail].value = value;
+    entries[tail].completion = static_cast<LibDmaCallbacks*>(completion);
+    tail++;
 
-    if (read_index >= capacity)
+    if (tail >= capacity)
     {
-        read_index = 0;
+        tail = 0;
     }
 
-    if (!unk0E)
+    if (!busy)
     {
-        unk0E = 1;
-        func_004DC200(0);
+        busy = 1;
+        start_next(0);
     }
 
     return 1;
@@ -725,23 +725,23 @@ u8 LibPacketQueue::func_004DC4F0(u32 operation, u32 flags, const void* packet, u
 /** @brief Remove the interrupt handler, stop the channel and finish the operation in flight. */
 LibPacketQueue::~LibPacketQueue()
 {
-    if (unk0F)
+    if (dmac_enabled)
     {
         DisableDmac(2);
     }
 
-    RemoveDmacHandler(2, unk00);
-    unk0E = 0;
+    RemoveDmacHandler(2, handler_id);
+    busy = 0;
     DmaChannel* channel = sceDmaGetChan(2);
-    read_index = write_index + 1;
+    tail = head + 1;
 
-    if (read_index >= capacity)
+    if (tail >= capacity)
     {
-        read_index = 0;
+        tail = 0;
     }
 
     sceDmaPause(channel);
-    func_004DBFB0();
+    finish_head();
     delete[] entries;
 }
 
@@ -754,13 +754,13 @@ LibPacketQueue::LibPacketQueue(s16 capacity)
     this->capacity = capacity;
     entries = new (0) LibPacketQueueEntry[this->capacity];
     enabled = 1;
-    write_index = this->capacity - 1;
-    read_index = 0;
-    unk0E = 0;
-    unk11 = 0;
+    head = this->capacity - 1;
+    tail = 0;
+    busy = 0;
+    sending = 0;
     g_interrupt_packet_queue = this;
-    unk00 = AddDmacHandler(2, func_004DC140, 0);
-    unk0F = EnableDmac(2) != 0;
+    handler_id = AddDmacHandler(2, lib_packet_queue_interrupt, 0);
+    dmac_enabled = EnableDmac(2) != 0;
 }
 
 /**
@@ -1225,7 +1225,7 @@ u32 LibCameraContext::wait_for_field(s32 frame)
  * @param blue Blue component.
  * @param alpha Alpha component.
  */
-void func_004DD310(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha)
+void lib_set_screen_clear_color(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha)
 {
     s16 width = display->screens[index].width;
     s16 height = display->screens[index].height;
@@ -1347,14 +1347,14 @@ void LibCameraContext::vblank(s32 field)
             }
         }
 
-        if (!unk3E6B && unk3E6A && packet_queue != 0 && !circuit2_screen && !packet_queue->func_004DBD80() && packet_queue->enabled)
+        if (!unk3E6B && unk3E6A && packet_queue != 0 && !circuit2_screen && !packet_queue->has_pending_packets() && packet_queue->enabled)
         {
-            packet_queue->func_004DC4F0(4, 0, &buffers[1], 0, 0);
-            packet_queue->func_004DC4F0(2, 0, packets[packet_set][field] + 0x40, packet_sizes[packet_set][field], 0);
+            packet_queue->enqueue(LIB_PACKET_SEND_TAGGED, 0, &buffers[1], 0, 0);
+            packet_queue->enqueue(LIB_PACKET_SEND, 0, packets[packet_set][field] + 0x40, packet_sizes[packet_set][field], 0);
 
             if (unk3E48)
             {
-                packet_queue->func_004DC4F0(2, 0, unk3E34, unk3E3C, 0);
+                packet_queue->enqueue(LIB_PACKET_SEND, 0, unk3E34, unk3E3C, 0);
             }
 
             if (unk3E30 == 2)
@@ -1423,8 +1423,8 @@ void LibCameraContext::flip(s32 frame, LibPacketQueue* queue)
 
         if (unk3E67)
         {
-            queue->func_004DC4F0(4, 0, &buffers[1], 0, 0);
-            queue->func_004DC4F0(2, 0, packets[packet_set][field] + 0x40, packet_sizes[packet_set][field], 0);
+            queue->enqueue(LIB_PACKET_SEND_TAGGED, 0, &buffers[1], 0, 0);
+            queue->enqueue(LIB_PACKET_SEND, 0, packets[packet_set][field] + 0x40, packet_sizes[packet_set][field], 0);
 
             if (unk3E78)
             {
@@ -1432,13 +1432,13 @@ void LibCameraContext::flip(s32 frame, LibPacketQueue* queue)
                 {
                     s32 slot = field + i * 2 + 6;
 
-                    queue->func_004DC4F0(2, 0, packets[unk3E7A][slot] + 0x40, packet_sizes[unk3E7A][slot], 0);
+                    queue->enqueue(LIB_PACKET_SEND, 0, packets[unk3E7A][slot] + 0x40, packet_sizes[unk3E7A][slot], 0);
                 }
             }
 
             if (unk3E48)
             {
-                queue->func_004DC4F0(2, 0, unk3E34, unk3E3C, 0);
+                queue->enqueue(LIB_PACKET_SEND, 0, unk3E34, unk3E3C, 0);
             }
         }
 
@@ -1457,8 +1457,8 @@ void LibCameraContext::flip(s32 frame, LibPacketQueue* queue)
             {
                 if (screens[i].enabled && screens[i].circuit2 && lib_screen_off_field(&screens[i], field))
                 {
-                    queue->func_004DC4F0(4, 0, &screens[i].buffers[0], 0, 0);
-                    queue->func_004DC4F0(2, 0, packets[packet_set][i + 2] + 0x40, packet_sizes[packet_set][i + 2], 0);
+                    queue->enqueue(LIB_PACKET_SEND_TAGGED, 0, &screens[i].buffers[0], 0, 0);
+                    queue->enqueue(LIB_PACKET_SEND, 0, packets[packet_set][i + 2] + 0x40, packet_sizes[packet_set][i + 2], 0);
 
                     if (unk3E78)
                     {
@@ -1466,13 +1466,13 @@ void LibCameraContext::flip(s32 frame, LibPacketQueue* queue)
                         {
                             s32 slot = (field ^ 1) + j * 2 + 6;
 
-                            queue->func_004DC4F0(2, 0, packets[unk3E7A][slot] + 0x40, packet_sizes[unk3E7A][slot], 0);
+                            queue->enqueue(LIB_PACKET_SEND, 0, packets[unk3E7A][slot] + 0x40, packet_sizes[unk3E7A][slot], 0);
                         }
                     }
 
                     if (unk3E48)
                     {
-                        queue->func_004DC4F0(2, 0, unk3E34, unk3E3C, 0);
+                        queue->enqueue(LIB_PACKET_SEND, 0, unk3E34, unk3E3C, 0);
                     }
 
                     screens[i].unkA57 = 1;
@@ -1517,7 +1517,7 @@ void LibCameraContext::flip(s32 frame, LibPacketQueue* queue)
             }
         }
 
-        queue->func_004DC4F0(4, 0, &buffers[0], 0, 0);
+        queue->enqueue(LIB_PACKET_SEND_TAGGED, 0, &buffers[0], 0, 0);
         current_buffer = 0;
 
         for (s32 i = 0; i < LIB_DISPLAY_SCREEN_COUNT; i++)
@@ -1679,7 +1679,7 @@ void LibCameraContext::send_packet_list(s32 field, bool per_screen)
         {
             if (!alternate)
             {
-                packet_queue->func_004DC4F0(2, 0, environments, sizeof(LibDrawEnvironment) / sizeof(unsigned __int128), 0);
+                packet_queue->enqueue(LIB_PACKET_SEND, 0, environments, sizeof(LibDrawEnvironment) / sizeof(unsigned __int128), 0);
                 alternate = true;
             }
         }
@@ -1691,19 +1691,19 @@ void LibCameraContext::send_packet_list(s32 field, bool per_screen)
                 {
                     if (screens[j].enabled && screens[j].circuit2 && screens[j].field == field)
                     {
-                        packet_queue->func_004DC4F0(4, 0, &screens[j].buffers[0], 0, 0);
+                        packet_queue->enqueue(LIB_PACKET_SEND_TAGGED, 0, &screens[j].buffers[0], 0, 0);
                     }
                 }
             }
             else
             {
-                packet_queue->func_004DC4F0(4, 0, &buffers[1], 0, 0);
+                packet_queue->enqueue(LIB_PACKET_SEND_TAGGED, 0, &buffers[1], 0, 0);
             }
 
             alternate = false;
         }
 
-        packet_queue->func_004DC4F0(2, 0, list_packets[list][i], list_sizes[list][i], 0);
+        packet_queue->enqueue(LIB_PACKET_SEND, 0, list_packets[list][i], list_sizes[list][i], 0);
     }
 }
 
@@ -1712,7 +1712,7 @@ void LibCameraContext::send_ready_packet()
 {
     if (packet_queue != 0 && ready_sizes[ready_index] != 0 && ready_packets[ready_index] != 0)
     {
-        packet_queue->func_004DC4F0(2, 0, ready_packets[ready_index], ready_sizes[ready_index], 0);
+        packet_queue->enqueue(LIB_PACKET_SEND, 0, ready_packets[ready_index], ready_sizes[ready_index], 0);
         ready_packets[ready_index] = 0;
     }
 }

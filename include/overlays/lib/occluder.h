@@ -10,16 +10,16 @@
 #include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/lib/scene_objects.h"
 
-class LibClass1734D0;
+class LibOccluder;
 
 class LibCamera;
 class LibMatrix44Value;
 
 /** LibUpdateList subclass with vtable D_00178B30 in main data, holding the renderer's occluders. */
-class LibClass178B30 : public LibUpdateList
+class LibOccluderList : public LibUpdateList
 {
 public:
-    virtual ~LibClass178B30();
+    virtual ~LibOccluderList();
 
     /**
      * @brief Collect up to 128 occluders, upload the ones in view to VU0 (nine qwords each from qword 8) and note the

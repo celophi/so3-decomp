@@ -110,10 +110,10 @@ static inline void vu0_quaternion_rk4_sum(void* output, const void* first, const
 }
 
 /**
- * @brief Add before - vf5 to x, y and z of a point, where vf5 still holds the last result of func_00433730.
+ * @brief Add before - vf5 to x, y and z of a point, where vf5 still holds the last result of lib_transform_vector.
  * @param point Aligned point, updated in place.
  * @param before Aligned earlier value of the result.
- * @see vsub and vadd in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00433730 in Lib leaves
+ * @see vsub and vadd in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); lib_transform_vector in Lib leaves
  *      its result in vf5; FieldRigidBody::step_motion in 1067-00.
  */
 static inline void vu0_add_change_from_vf5_xyz(void* point, const void* before)

@@ -33,13 +33,6 @@ extern const s16 g_factor_refinements[][WORKSHOP_REFINEMENT_CHANGES];
 
 extern const u8 g_refinement_chances[WORKSHOP_REFINEMENT_CHANGES];
 
-void func_40D1E0(ResidentObject1B64F8* inventory, ItemCreationAllocationRecord* record);
-
-void func_40D260(ResidentObject1B64F8* inventory, ItemCreationAllocationRecord* record);
-
-void func_40D2E0(ItemCreationAllocationRecord* record, u16 item_code, u8 modification_number, const u16* factors, bool new_item,
-                            bool suppress_allocation_id);
-
 extern const u16 g_upgrade_factors[];
 
 extern const u16 D_501EE0[][200];
@@ -252,7 +245,7 @@ void FieldNewItemTarget::finish_items()
 
         for (s32 index = 0; index < made_count; index++)
         {
-            reinterpret_cast<LibGameState*>(g_game_state)->func_0040CC70(item_type, 0, creator, 0, true);
+            reinterpret_cast<LibGameState*>(g_game_state)->create_item(item_type, 0, creator, 0, true);
         }
     }
 
@@ -414,7 +407,7 @@ u8 setup_new_item_target(FieldNewItemTarget* object, u8 workshop, u8 line, u8 fi
     }
 
     object->total_amounts();
-    object->set_value_and_cost(func_414130(&g_game_state->item_types[object->item_type - 1]) / 10);
+    object->set_value_and_cost(lib_item_catalog_price(&g_game_state->item_types[object->item_type - 1]) / 10);
     s32 difficulty = D_001B64F0[object->item_type - 1].creation_difficulty;
     object->difficulty = difficulty;
     object->base_difficulty = difficulty;
@@ -553,7 +546,7 @@ bool ItemCreationTargetPrefix::pay_cost()
     u16 checksum = record->checksum;
     s32 fol;
 
-    if (checksum != lib_compute_checksum(record->checksum_seed, record->unk26, (u8*)&record->checksum - record->unk26))
+    if (checksum != lib_compute_checksum(record->checksum_seed, record->checksummed, (u8*)&record->checksum - record->checksummed))
     {
         fol = 0;
     }
@@ -809,7 +802,7 @@ u8 can_refine_item(s16 identifier)
 
     for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
     {
-        s32 factor = func_0040D930(allocation, index);
+        s32 factor = lib_allocation_factor(allocation, index);
 
         if (factor > 0 && factor != 700)
         {
@@ -842,7 +835,7 @@ void FieldRefinementTarget::apply_factor_changes()
     {
         ItemCreationAllocationRecord* record = this->item;
         ResidentObject1B64F8* inventory = g_game_state;
-        func_40D1E0(inventory, record);
+        lib_uncount_allocation_factors(inventory, record);
         u16 code = record->definition_index() + 1;
         ItemCreationCategoryRecord* item = &inventory->item_types[code - 1];
         u8 count = item->modification_count + 1;
@@ -853,9 +846,9 @@ void FieldRefinementTarget::apply_factor_changes()
         }
 
         item->modification_count = count;
-        func_40D2E0(record, code, count, factors, true, false);
-        func_40D260(inventory, record);
-        reinterpret_cast<LibGameState*>(inventory)->func_0040D050(code);
+        lib_allocation_initialize(record, code, count, factors, true, false);
+        lib_count_allocation_factors(inventory, record);
+        reinterpret_cast<LibGameState*>(inventory)->recount_item_type(code);
     }
 
     clear_and_update();
@@ -992,7 +985,7 @@ u8 setup_refinement_target(FieldRefinementTarget* object, u8 workshop, u8 line, 
 
     for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
     {
-        s32 factor = object->factors[index] = func_0040D930(object->item, index);
+        s32 factor = object->factors[index] = lib_allocation_factor(object->item, index);
 
         if (factor > 0 && factor != 700)
         {
@@ -1063,7 +1056,7 @@ u8 has_empty_factor_slot(s16 identifier)
 
     for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
     {
-        if (func_0040D930(allocation, index) == 0)
+        if (lib_allocation_factor(allocation, index) == 0)
         {
             count++;
         }
@@ -1090,7 +1083,7 @@ u8 is_factor_material(s16 identifier)
 
     for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
     {
-        s32 factor = func_0040D930(allocation, index);
+        s32 factor = lib_allocation_factor(allocation, index);
 
         if (factor > 0 && factor != 700)
         {
@@ -1118,7 +1111,7 @@ void FieldUpgradeTarget::apply_upgrade()
     {
         ItemCreationAllocationRecord* record = base;
         ResidentObject1B64F8* inventory = g_game_state;
-        func_40D1E0(inventory, record);
+        lib_uncount_allocation_factors(inventory, record);
         u16 code = record->definition_index() + 1;
         ItemCreationCategoryRecord* item = &inventory->item_types[code - 1];
         u8 count = item->modification_count + 1;
@@ -1129,9 +1122,9 @@ void FieldUpgradeTarget::apply_upgrade()
         }
 
         item->modification_count = count;
-        func_40D2E0(record, code, count, factors, true, false);
-        func_40D260(inventory, record);
-        reinterpret_cast<LibGameState*>(inventory)->func_0040D050(code);
+        lib_allocation_initialize(record, code, count, factors, true, false);
+        lib_count_allocation_factors(inventory, record);
+        reinterpret_cast<LibGameState*>(inventory)->recount_item_type(code);
         func_40C9F0(g_game_state, material_id);
     }
 
@@ -1237,7 +1230,7 @@ u8 setup_upgrade_target(FieldUpgradeTarget* object, u8 workshop, u8 line, u8 fir
 
     for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
     {
-        u16 factor = func_0040D930(object->material, index);
+        u16 factor = lib_allocation_factor(object->material, index);
 
         if (factor > 0 && factor != 700)
         {
@@ -1265,7 +1258,7 @@ u8 setup_upgrade_target(FieldUpgradeTarget* object, u8 workshop, u8 line, u8 fir
 
     for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
     {
-        u16 factor = object->factors[index] = func_0040D930(object->base, index);
+        u16 factor = object->factors[index] = lib_allocation_factor(object->base, index);
 
         if (factor == 0)
         {
@@ -1292,7 +1285,7 @@ u8 setup_upgrade_target(FieldUpgradeTarget* object, u8 workshop, u8 line, u8 fir
         source++;
     }
 
-    object->set_value_and_cost((total + func_0040D760(object->base)) / count);
+    object->set_value_and_cost((total + lib_allocation_price(object->base)) / count);
     u16 code = object->base->definition_index() + 1;
     s32 difficulty = D_001B64F0[code - 1].creation_difficulty;
     s32 share = split_share(difficulty, object->status[0]);

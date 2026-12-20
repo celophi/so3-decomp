@@ -9,7 +9,7 @@ struct FieldVec4A;
 class LibContainer;
 class LibDrawBuffer;
 class LibModel;
-struct LibObject174F20;
+struct LibNumberWidget;
 
 extern LibDisplayManager* g_scene_display_manager;
 
@@ -103,7 +103,7 @@ class FieldItemPanel : public FieldListObject, public FieldCallback
         LibModel* model;
         FieldActionPrompt* action_prompt;
         LibContainer* container;
-        LibObject174F20* number;
+        LibNumberWidget* number;
         s8 map_area;
         u8 unk55_0 : 1;
         u8 buffer_attached : 1;

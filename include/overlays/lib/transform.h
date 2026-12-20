@@ -24,7 +24,8 @@ enum
     /** Set by a level-selection controller on the objects outside its active level. */
     LIB_DRAW_FLAG_0008 = 0x0008,
 
-    LIB_DRAW_FLAG_0010 = 0x0010,
+    /** Set by the renderer while the object is out of view or behind an occluder. */
+    LIB_DRAW_CULLED = 0x0010,
 
     /** Test the transform chain's combined unk200 factor every update and set LIB_DRAW_FLAG_0040 below one half. */
     LIB_DRAW_FLAG_0020 = 0x0020,
@@ -36,7 +37,10 @@ enum
     LIB_DRAW_FACE_CAMERA_Y = 0x0100,
     LIB_DRAW_FACE_CAMERA_Z = 0x0200,
 
-    LIB_DRAW_FLAG_0400 = 0x0400
+    LIB_DRAW_FLAG_0400 = 0x0400,
+
+    /** Draw in bucket 7 whatever the blend mode. */
+    LIB_DRAW_BUCKET_7 = 0x1000
 };
 
 /**

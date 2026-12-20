@@ -4,12 +4,11 @@
 #include "types.h"
 #include "main/decode_stream.h"
 #include "overlays/1067-00/field_list.h"
-#include "overlays/1067-00/resource_list.h"
+#include "overlays/1067-00/field_archive.h"
 #include "overlays/1067-00/script_field_commands.h"
 
 class FieldRangeLoader;
 class FieldLoaderManager;
-struct FieldLateNodes;
 class FieldSceneResourceRequest;
 
 /** Resource sizes, base file key, auxiliary file offset and file ranges for a field selection. */
@@ -61,50 +60,6 @@ extern FieldResourceDescriptor g_field_resources[];
  */
 s32 stream_decode_budget(const ResidentContextRef* object);
 
-struct FieldLateNodePrefix
-{
-    u8 unk00[0x18];
-};
-
-struct FieldLateNode20 : FieldLateNodePrefix
-{
-    virtual void unk00();
-
-    virtual void unk04();
-
-    virtual void unk08();
-
-    u8 unk1C[4];
-};
-
-struct FieldLateNodes
-{
-    /**
-     * @brief Release resources in every allocated request slot.
-     */
-    void func_00292B60();
-
-    /**
-     * @brief Release resources in every allocated request slot.
-     */
-    void field_release_scene_resource_requests();
-
-    /**
-     * @brief Release resources in every allocated request slot.
-     */
-    void func_0025ED00();
-
-    /**
-     * @brief Release resources in every allocated request slot.
-     */
-    void func_0025F170();
-
-    u8 unk00[0x1C];
-    FieldLateNode20* nodes;
-    u8 unk20[4];
-    s32 count;
-};
-
 /**
  * 0x94-byte list of the field's loaders that are still reading; it notifies its callback once every loader has
  * finished.
@@ -125,7 +80,7 @@ public:
      */
     static void operator delete(void* object)
     {
-        func_004DB570(object);
+        lib_free(object);
     }
 
     /** @brief Initialize the inherited node and list. */

@@ -900,7 +900,7 @@ void BootScreenFade::build_packet(const void* matrix, void* context)
 
         *reinterpret_cast<u64*>(strip) = 0x70000000;
         resident_packet_align_cursor(packet, reinterpret_cast<u8*>(strip) + 0x10);
-        unk63 = 1;
+        packet_built = 1;
     }
 }
 
@@ -948,7 +948,7 @@ BootScreenFade::BootScreenFade(LibCameraContext* display)
     for (i = 0; i < BOOT_FADE_STRIP_COUNT; i++)
     {
         images[i] = new (0) LibImageCapture;
-        images[i]->unk65 = 1;
+        images[i]->build_pass = 1;
         lib_image_capture_store(images[i], buffer + height * (i * BOOT_FADE_STRIP_WIDTH) * 3 / 16 * 16,
                                 display->buffers[0].environment.context1.frame.base_pointer << 5, width / BOOT_FADE_STRIP_WIDTH, GS_PSMCT24,
                                 i * BOOT_FADE_STRIP_WIDTH, 0, BOOT_FADE_STRIP_WIDTH, height);
@@ -956,7 +956,7 @@ BootScreenFade::BootScreenFade(LibCameraContext* display)
     }
 
     set_type_id(0x4000);
-    unk65 = 1;
+    build_pass = 1;
     set_draw_flags(LIB_DRAW_FLAG_0400);
     packet = new (0) LibPacketBuffer(0x400);
     alpha = 1.0f;

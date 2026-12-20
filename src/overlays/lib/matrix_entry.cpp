@@ -51,7 +51,7 @@ void LibClass177A80::func_004ABAC0(LibTransform* root)
     unk50 ^= 1;
     LibMatrix44Value* output;
     s32 count = header->matrix_count;
-    LibClass177A20* list = this->list;
+    LibModelEntryList* list = this->list;
     output = (LibMatrix44Value*)((u32)(second_matrices + count * unk50 + 1) | EE_UNCACHED_ACCELERATED);
     LibTransform** bones = (LibTransform**)unk3c;
 
@@ -148,7 +148,7 @@ s32 LibClass177A80::func_slot1C(LibTransform* root)
     }
 
     count = header->matrix_count;
-    LibClass177A20* owner = list;
+    LibModelEntryList* owner = list;
 
     if (owner->unk8d_3)
     {
@@ -304,5 +304,5 @@ LibClass177A80::LibClass177A80()
     second_matrices = 0;
     unk50 = 0;
     unk19 = 1;
-    unk0f = 1;
+    kind = 1;
 }

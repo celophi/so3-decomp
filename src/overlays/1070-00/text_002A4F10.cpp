@@ -794,7 +794,7 @@ s32 LibHistoryReceiver43EA10::func_0049B200(s32 capacity, LibHistoryOutput30* ou
         vu0_load_vf1(&output->position);
         output->attributes.raw = *(const unsigned __int128*)source->attributes.data();
         vu0_extend_bounds_vf1();
-        output->control.value[3] = unk28.value;
+        output->control.value[3] = particle_size.value;
         output += samples;
         index++;
         processed += samples;
@@ -849,7 +849,7 @@ void LibClass174120::copy_settings(const LibClass173A40* source)
     // TODO: As in LibClass177090::copy_settings, the copy marks its own storage borrowed by storing the same pointers
     // back; I haven't found a helper form that loads unkb0 and unkb4 in this order.
     u8* first = unkb0;
-    LibClass173490Entry* second = unkb4;
+    LibVectorEntry* second = unkb4;
     unkc9 = 1;
     unkb0 = first;
     unkb4 = second;
@@ -1253,7 +1253,7 @@ void func_002B4570(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B4580);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__16FieldClass1599E0Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__26FieldPacketDrawerTransformFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B4680);
 

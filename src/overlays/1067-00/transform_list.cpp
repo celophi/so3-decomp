@@ -1,13 +1,7 @@
 #include "include_asm.h"
 #include "overlays/1067-00/transform_list.h"
 #include "main/resident_data.h"
-
-/** Field camera viewed for the centre its range is measured from. */
-struct FieldContextObject14
-{
-    u8 unk00[0x260];
-    LibVector4 center;
-};
+#include "overlays/1067-00/field_camera.h"
 
 // TODO: The search inlines these accessors and itself twice before calling them out of line, which only
 // auto-inlining to depth two reproduces.
@@ -49,7 +43,7 @@ FieldTransformList::~FieldTransformList()
 /** @brief Centre the bounding sphere on the context object's position, then update the list. */
 void FieldTransformList::update()
 {
-    copy_vector(&bounding_sphere, &static_cast<FieldContextObject14*>(g_field_context_ref->context->camera)->center);
+    copy_vector(&bounding_sphere, reinterpret_cast<const LibVector4*>(&g_field_context_ref->context->camera->focus.current_position));
     bounding_sphere.w = 100000.0f;
     LibClass178FC0::update();
 }

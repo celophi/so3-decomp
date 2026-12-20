@@ -4,15 +4,18 @@
 #include "types.h"
 #include "overlays/lib/camera_context.h"
 
-/** Partial Lib transform owner with vtables D_172630 (primary) and D_1726A4 (DMA submission) in main data. */
-class LibClass172630 : public LibTransformOwner, public DmaSubmission
+/**
+ * Renderer glow pass: keeps what is brighter than its colour, blurs that down a chain of halving images and adds it
+ * back over the display; vtables D_172630 (primary) and D_1726A4 (DMA submission) in main data.
+ */
+class LibGlowPass : public LibTransformOwner, public DmaSubmission
 {
 public:
     /** @brief Set the object up and allocate its packet. */
-    LibClass172630();
+    LibGlowPass();
 
     /** @brief Delete the packet and destroy the object. */
-    virtual ~LibClass172630();
+    virtual ~LibGlowPass();
 
     /** @brief Clear the owner and queue the object for release. */
     virtual void destroy();
@@ -51,25 +54,28 @@ public:
     LibCameraContext* display;
     LibPacketBuffer* packet;
     u32 packet_quadwords;
-    float unka0;
-    float unka4;
+    float strength;
+    float level_gain;
     u32 color;
-    u8 unkac;
-    u8 unkad;
-    u8 unkae;
-    u8 unkaf;
+    u8 mode;
+    u8 low_precision;
+    u8 alpha_masked;
+    u8 enabled;
     u8 unkb0[0x10];
 };
 
-/** Partial Lib transform owner with vtables D_1726C0 (primary) and D_172734 (DMA submission) in main data. */
-class LibClass1726C0 : public LibTransformOwner, public DmaSubmission
+/**
+ * Renderer blur pass: blurs the display down a chain of halving images and blends the levels back over it; vtables
+ * D_1726C0 (primary) and D_172734 (DMA submission) in main data.
+ */
+class LibBlurPass : public LibTransformOwner, public DmaSubmission
 {
 public:
     /** @brief Set the object up and allocate its packet. */
-    LibClass1726C0();
+    LibBlurPass();
 
     /** @brief Delete the packet and destroy the object. */
-    virtual ~LibClass1726C0();
+    virtual ~LibBlurPass();
 
     /** @brief Clear the owner and queue the object for release. */
     virtual void destroy();
@@ -108,13 +114,13 @@ public:
     LibCameraContext* display;
     LibPacketBuffer* packet;
     u32 packet_quadwords;
-    float unka0;
-    float unka4;
+    float strength;
+    float level_gain;
     u32 color;
-    u8 unkac;
-    u8 unkad;
-    u8 unkae;
-    u8 unkaf;
+    u8 mode;
+    u8 low_precision;
+    u8 alpha_masked;
+    u8 enabled;
     u8 unkb0[0x10];
 };
 

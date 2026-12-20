@@ -65,7 +65,7 @@ segments:
         name: citemcreation
         linker_section: .rodata.0036F680
         rodata_anchors:
-          - {function: func_slotf4__22PendingInventorSummaryFUi, offset: 0x0, size: 0x38}
+          - {function: create_widgets__22PendingInventorSummaryFUi, offset: 0x0, size: 0x38}
         linker_section_order: .rodata
       - [0x27338, pad, rodata_pad_0036F6B8]
       - start: 0x27340
@@ -98,7 +98,7 @@ segments:
         name: citemcreation
         linker_section: .rodata.0036F7A0
         rodata_anchors:
-          - {function: func_slotb0__21InventionPolicyWindowFv, offset: 0x0, size: 0x20}
+          - {function: on_confirm__21InventionPolicyWindowFv, offset: 0x0, size: 0x20}
         linker_section_order: .rodata
       - start: 0x27440
         type: .rodata
@@ -107,7 +107,7 @@ segments:
         rodata_anchors:
           - {function: item_creation_update_skill_labels__FP19CreationSkillWindowUs, offset: 0x0, size: 0x24}
           - {function: func_00361220__FP20AssignedInventorGrid, offset: 0x30, size: 0x3c}
-          - {function: func_slotb0__20AssignedInventorGridFv, offset: 0x70, size: 0x34}
+          - {function: on_confirm__20AssignedInventorGridFv, offset: 0x70, size: 0x34}
         linker_section_order: .rodata
       - [0x274E4, rodatabin, rodata_0036F864]
       - start: 0x274F0

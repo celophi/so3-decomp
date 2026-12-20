@@ -7,7 +7,7 @@ inline LibListIndicator::~LibListIndicator()
 {
 }
 
-inline ItemCreationClass172600::~ItemCreationClass172600()
+inline LibSelectionBox::~LibSelectionBox()
 {
 }
 

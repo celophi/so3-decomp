@@ -80,19 +80,19 @@ s32 read_button_pressure(void* object, s32 slot, u32 button)
 }
 
 /**
- * @brief Clear all transient control words.
+ * @brief Clear every button mask.
  * @param unused Unused reset argument.
  */
 void FieldInputState::clear(s32 unused)
 {
-    button_masks[0] = 0;
-    button_masks[1] = 0;
-    button_masks[2] = 0;
-    button_masks[3] = 0;
-    button_masks[4] = 0;
-    button_masks[5] = 0;
-    button_masks[6] = 0;
-    button_masks[7] = 0;
+    held[0] = 0;
+    held[1] = 0;
+    held_since_clear[0] = 0;
+    held_since_clear[1] = 0;
+    pressed[0] = 0;
+    pressed[1] = 0;
+    repeated[0] = 0;
+    repeated[1] = 0;
 }
 
 /** @brief Read both pads' button masks and the first pad's sticks, then clear the latched presses. */
@@ -100,29 +100,29 @@ void FieldInputState::update()
 {
     if (0.0f == g_frame_ticks)
     {
-        button_masks[0] = 0;
-        button_masks[1] = 0;
-        button_masks[2] = 0;
-        button_masks[3] = 0;
-        button_masks[4] = 0;
-        button_masks[5] = 0;
-        button_masks[6] = 0;
-        button_masks[7] = 0;
+        held[0] = 0;
+        held[1] = 0;
+        held_since_clear[0] = 0;
+        held_since_clear[1] = 0;
+        pressed[0] = 0;
+        pressed[1] = 0;
+        repeated[0] = 0;
+        repeated[1] = 0;
     }
     else
     {
-        button_masks[0] = resident_pad_get_held(g_input_system, 0);
-        button_masks[2] = resident_pad_get_held_since_clear(g_input_system, 0);
-        button_masks[4] = resident_pad_get_pressed(g_input_system, 0);
-        button_masks[6] = resident_pad_get_repeated(g_input_system, 0);
+        held[0] = resident_pad_get_held(g_input_system, 0);
+        held_since_clear[0] = resident_pad_get_held_since_clear(g_input_system, 0);
+        pressed[0] = resident_pad_get_pressed(g_input_system, 0);
+        repeated[0] = resident_pad_get_repeated(g_input_system, 0);
     }
 
-    button_masks[1] = resident_pad_get_held(g_input_system, 1);
-    button_masks[3] = resident_pad_get_held_since_clear(g_input_system, 1);
-    button_masks[5] = resident_pad_get_pressed(g_input_system, 1);
-    button_masks[7] = resident_pad_get_repeated(g_input_system, 1);
-    resident_pad_get_sticks(g_input_system, 0, &axes[0], &axes[1], &axes[2], &axes[3]);
-    g_field_runtime->func_00464E40();
+    held[1] = resident_pad_get_held(g_input_system, 1);
+    held_since_clear[1] = resident_pad_get_held_since_clear(g_input_system, 1);
+    pressed[1] = resident_pad_get_pressed(g_input_system, 1);
+    repeated[1] = resident_pad_get_repeated(g_input_system, 1);
+    resident_pad_get_sticks(g_input_system, 0, &right_x, &right_y, &left_x, &left_y);
+    g_field_runtime->read_pads();
     resident_pad_clear_latched(g_input_system, 0);
     resident_pad_clear_latched(g_input_system, 1);
 }

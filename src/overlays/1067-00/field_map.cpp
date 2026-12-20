@@ -109,10 +109,10 @@ public:
     virtual void build_packet(const void* matrix, void* context);
 
     /** @brief Cut the text short the first time the field or the window asks for it, then run the window's states. */
-    virtual void func_00412C40();
+    virtual void update_state();
 
     /** @brief Destroy the window, give the pad back to the field when the window took it and mark the map's completion message closed. */
-    virtual void func_004619B0();
+    virtual void on_closed();
 
     FieldNotifiedFlag receiver;
     s32 unk1078;
@@ -141,12 +141,12 @@ FieldMapCompletionWindow::~FieldMapCompletionWindow()
  * @param second Second value.
  * @param third Third value.
  */
-inline void LibMessageWindow::func_00461980(s16 first, s16 second, u32 third)
+inline void LibMessageWindow::on_voice_code(s16 first, s16 second, u32 third)
 {
 }
 
 /** @brief Hook for the event flagged at 0x105F; the base window does nothing. */
-inline void LibMessageWindow::func_00461990()
+inline void LibMessageWindow::on_text_held()
 {
 }
 
@@ -154,7 +154,7 @@ inline void LibMessageWindow::func_00461990()
  * @brief Hook for a text control code with one value; the base window does nothing.
  * @param value Control value.
  */
-inline void LibMessageWindow::func_004619C0(u32 value)
+inline void LibMessageWindow::on_event_code(u32 value)
 {
 }
 
@@ -162,17 +162,17 @@ inline void LibMessageWindow::func_004619C0(u32 value)
  * @brief Hook for a second text control code with one value; the base window does nothing.
  * @param value Control value.
  */
-inline void LibMessageWindow::func_004619D0(u32 value)
+inline void LibMessageWindow::on_event_wait_code(u32 value)
 {
 }
 
 /** @brief Hook for a text control code; the base window does nothing. */
-inline void LibMessageWindow::func_004619E0()
+inline void LibMessageWindow::on_page_wait()
 {
 }
 
 /** @brief Cut the text short the first time the field or the window asks for it, then run the window's states. */
-void FieldMapCompletionWindow::func_00412C40()
+void FieldMapCompletionWindow::update_state()
 {
     if (g_field_context_ref->context->transition_active || receiver.notified)
     {
@@ -180,9 +180,9 @@ void FieldMapCompletionWindow::func_00412C40()
         {
             cut = true;
 
-            if (unkab && state >= 3)
+            if (visible && state >= 3)
             {
-                text.unk3d = 0;
+                text.enabled = 0;
                 state = 7;
                 mode &= ~0x80000;
                 mode |= 0x80000000;
@@ -190,7 +190,7 @@ void FieldMapCompletionWindow::func_00412C40()
         }
     }
 
-    LibMessageWindow::func_00412C40();
+    LibMessageWindow::update_state();
 }
 
 /**
@@ -204,7 +204,7 @@ void FieldMapCompletionWindow::build_packet(const void* matrix, void* context)
 }
 
 /** @brief Destroy the window, give the pad back to the field when the window took it and mark the map's completion message closed. */
-void FieldMapCompletionWindow::func_004619B0()
+void FieldMapCompletionWindow::on_closed()
 {
     destroy();
 
@@ -216,55 +216,37 @@ void FieldMapCompletionWindow::func_004619B0()
     g_field_context_ref->context->loader->map_window->completion_state = MAP_COMPLETION_CLOSED;
 }
 
-/** The fields of FieldMapWindow that its text helpers use. */
-struct FieldMapWindowTexts
-{
-    u8 unk00[0x11C];
-    FieldMapImage* map_image;
-    u8 unk120[0xC];
-    LibContainer* container;
-    FieldListObject* caption;
-    u32 progress_text;
-    u8 unk138[0x10D4];
-    s32 resource_slot;
-    u32 caption_key;
-    u8 unk1214[4];
-    s32 text_delay;
-};
-
 /**
  * @brief Drop the map's caption and progress texts and release their container and the system text slot; they are
  *        built again a few frames after the map is shown again.
- * @param map Map window.
  */
-void field_map_release_texts(FieldMapWindowTexts* map)
+void FieldMapWindow::release_texts()
 {
-    map->caption = 0;
-    map->progress_text = 0;
+    caption = 0;
+    progress_text = 0;
 
-    if (map->container != 0)
+    if (container != 0)
     {
-        map->container->destroy();
-        map->container = 0;
+        container->destroy();
+        container = 0;
     }
 
-    if (map->resource_slot >= 0)
+    if (resource_slot >= 0)
     {
-        lib_release_resource_slot(g_field_runtime, map->resource_slot);
+        lib_release_resource_slot(g_field_runtime, resource_slot);
     }
 
-    map->resource_slot = -1;
-    map->text_delay = MAP_TEXT_DELAY_FRAMES;
+    resource_slot = -1;
+    text_delay = MAP_TEXT_DELAY_FRAMES;
 }
 
 /**
  * @brief Test whether the map only shows the cells the player has explored.
- * @param map Map window.
  * @return One when the map image is loaded and flagged FIELD_MAP_IMAGE_EXPLORED_CELLS.
  */
-s32 field_map_shows_explored_cells(FieldMapWindowTexts* map)
+s32 FieldMapWindow::shows_explored_cells()
 {
-    FieldMapImage* image = map->map_image;
+    FieldMapImage* image = map_image;
 
     if (image == 0)
     {
@@ -281,18 +263,17 @@ s32 field_map_shows_explored_cells(FieldMapWindowTexts* map)
 
 /**
  * @brief Drop the map's caption and pick the script text shown in its place.
- * @param map Map window.
  * @param key Text key in the field script's text slot, or -1 for none.
  */
-void field_map_set_caption(FieldMapWindowTexts* map, u32 key)
+void FieldMapWindow::set_caption(u32 key)
 {
-    if (map->caption != 0)
+    if (caption != 0)
     {
-        map->caption->release();
-        map->caption = 0;
+        caption->destroy();
+        caption = 0;
     }
 
-    map->caption_key = key;
+    caption_key = key;
 }
 
 /** GS packet for one map marker: a GIF tag, PRIM, RGBAQ and three XYZ2 vertices. */
@@ -338,18 +319,20 @@ static inline bool shape_shown(u8 flags)
 void FieldMapWindow::draw_event_markers()
 {
     resident_packet_set_alpha_2(this->packet, D_4ED330[0]);
-    FieldEventShape* list = static_cast<FieldEventShape*>(g_field_context_ref->context->event_shapes);
-    FieldEventShape* shape = list;
+    FieldListLinks* list = g_field_context_ref->context->event_shapes->list_head();
+    FieldListLinks* link = list;
     s64 depth = this->depth + 2;
 
     for (;;)
     {
-        shape = static_cast<FieldEventShape*>(shape->next);
+        link = link->next;
 
-        if (list == shape)
+        if (list == link)
         {
             break;
         }
+
+        FieldEventShape* shape = static_cast<FieldEventShape*>(link);
 
         u8 kind;
 
@@ -382,7 +365,7 @@ void FieldMapWindow::draw_event_markers()
         }
 
         FieldVec4A point;
-        func_00433730(matrix, &shape->centre, &point);
+        lib_transform_vector(matrix, &shape->centre, &point);
         s32 map_x = map_image->origin_x + (s32)(point.x / MAP_UNITS_PER_PIXEL);
         s32 scrolled_x = map_x - scroll_x;
         s32 x = scrolled_x + view_x;
@@ -400,12 +383,12 @@ void FieldMapWindow::draw_event_markers()
         {
             s32 columns = map_image->width / MAP_CELL_PIXELS;
             s32 first_cell = g_field_resources[g_field_context_ref->context->loader->map_index].first_map_cell;
-            FieldNameSection* section =
-                (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+            FieldRuntimeValues* section =
+                (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
             s32 cell = first_cell + (map_x / MAP_CELL_PIXELS + columns * (map_y / MAP_CELL_PIXELS));
 
             // TODO: Guessed address arithmetic; the game adds the byte index to the section before the field offset.
-            if ((((1 << (cell % 8)) & ((FieldNameSection*)(cell / 8 + (u32)section))->bit_flags[0]) != 0) == false)
+            if ((((1 << (cell % 8)) & ((FieldRuntimeValues*)(cell / 8 + (u32)section))->bit_flags[0]) != 0) == false)
             {
                 continue;
             }
@@ -593,7 +576,7 @@ void FieldMapWindow::draw_actor_markers()
     fade = (fade >> 7) + 0xFF + (fade >> 15);
     u64 blend = D_4ED330[0];
     resident_packet_set_alpha_2(packet, blend);
-    FieldListLinks* list = static_cast<FieldListLinks*>(g_field_context_ref->context->object_manager);
+    FieldListLinks* list = g_field_context_ref->context->object_manager->list_head();
     FieldListLinks* node = list;
     s32 depth = this->depth + 2;
     LibSystemSettings* settings =
@@ -611,7 +594,7 @@ void FieldMapWindow::draw_actor_markers()
         FieldActor* actor = static_cast<FieldActor*>(node);
         FieldVec4A point;
         const FieldVec4A* position = &actor->position;
-        func_00433730(matrix, position, &point);
+        lib_transform_vector(matrix, position, &point);
 
         if (actor->type_flags & FIELD_TYPE_PLAYER)
         {
@@ -636,8 +619,8 @@ void FieldMapWindow::draw_actor_markers()
         {
             s32 columns = this->map_image->width / MAP_CELL_PIXELS;
             s32 first_cell = g_field_resources[g_field_context_ref->context->loader->map_index].first_map_cell;
-            FieldNameSection* section =
-                (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+            FieldRuntimeValues* section =
+                (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
             const u8* flags = section->bit_flags;
             s32 cell = first_cell + ((s32)map_x / MAP_CELL_PIXELS + columns * ((s32)map_y / MAP_CELL_PIXELS));
@@ -648,7 +631,7 @@ void FieldMapWindow::draw_actor_markers()
             }
         }
 
-        FieldNameSection* values = (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+        FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
         u32 colour;
 
         if (actor->type_flags & FIELD_TYPE_ENEMY)
@@ -918,7 +901,7 @@ void FieldMapWindow::draw_player_marker(const LibCamera* camera)
     direction.x = dx;
     direction.y = dy;
     direction.z = dz;
-    func_00433730(this->matrix, &direction, &direction);
+    lib_transform_vector(this->matrix, &direction, &direction);
     float length = 48.0f;
     float fov = camera->horizontal_fov;
     float heading;
@@ -960,7 +943,7 @@ void FieldMapWindow::draw_player_marker(const LibCamera* camera)
     *cursor++ = ((s64)depth << 32) | (((edge_x + screen_left) << 4) | ((u64)((edge_y + screen_top) << 4) << 16));
     cursor++;
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
-    LibTransform* transform = static_cast<LibTransform*>(static_cast<FieldPlayerActor*>(g_field_context_ref->context->player)->transform);
+    LibTransform* transform = static_cast<LibTransform*>(g_field_context_ref->context->player->transform);
 
     if (!transform)
     {
@@ -976,11 +959,11 @@ void FieldMapWindow::draw_player_marker(const LibCamera* camera)
     FieldVec4A left;
     FieldVec4A tip;
     copy_point(&tip, &FieldVec4A(0.0f, 0.0f, -10.5f, 1.0f));
-    func_00433730(&matrix, &tip, &tip);
+    lib_transform_vector(&matrix, &tip, &tip);
     copy_point(&left, &FieldVec4A(-5.0f, 0.0f, 6.5f, 1.0f));
-    func_004336E0(&left, &left);
+    lib_transform_vector_loaded(&left, &left);
     copy_point(&right, &FieldVec4A(5.0f, 0.0f, 6.5f, 1.0f));
-    func_004336E0(&right, &right);
+    lib_transform_vector_loaded(&right, &right);
     resident_packet_set_alpha_2(packet, D_4ED330[0]);
     cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 4));
 
@@ -1142,7 +1125,7 @@ void FieldMapWindow::render()
 
     if (palette_queued)
     {
-        func_4DC4F0(g_packet_queue, 3, 0, *extra, 0, 0);
+        g_packet_queue->enqueue(LIB_PACKET_SEND_CHAIN, 0, reinterpret_cast<const void*>(*extra), 0, 0);
         extra++;
         extra_count--;
     }
@@ -1151,23 +1134,16 @@ void FieldMapWindow::render()
     {
         if (i < extra_count)
         {
-            func_4DC4F0(g_packet_queue, 3, 0, *extra, 0, 0);
+            g_packet_queue->enqueue(LIB_PACKET_SEND_CHAIN, 0, reinterpret_cast<const void*>(*extra), 0, 0);
             extra++;
         }
 
-        func_4DC4F0(g_packet_queue, 2, 0, chunk->address & 0x0FFFFFFF, chunk->size, 0);
+        g_packet_queue->enqueue(LIB_PACKET_SEND, 0, reinterpret_cast<const void*>(chunk->address & 0x0FFFFFFF), chunk->size, 0);
         chunk++;
     }
 
-    func_4DC4F0(g_packet_queue, 2, 0, chunk->address & 0x0FFFFFFF, chunk->size, static_cast<FieldCallback*>(this));
+    g_packet_queue->enqueue(LIB_PACKET_SEND, 0, reinterpret_cast<const void*>(chunk->address & 0x0FFFFFFF), chunk->size, static_cast<FieldCallback*>(this));
 }
-
-struct LibRingPacket;
-
-/* Lib.bin call, not owned by this overlay. */
-LibRingPacket* func_004DB410(LibPacketRing* ring, const LibRingPacket* packet, u64 value);
-
-extern LibPacketRing* D_001B6644;
 
 /**
  * @brief Build the map's line colour with the fade as its alpha.
@@ -1270,11 +1246,11 @@ void FieldMapWindow::build_map_packet(const void* matrix)
     if (header->unk02)
     {
         LibImagePalette* palette = reinterpret_cast<LibImagePalette*>(reinterpret_cast<u8*>(header) + header->palette_offset);
-        u32 clut = g_texture_cache->func_004A6EA0(header, MAP_PALETTE_SLOT, 0);
+        u32 clut = g_texture_cache->acquire_clut(header, MAP_PALETTE_SLOT, 0);
 
         if (clut)
         {
-            u32 upload = reinterpret_cast<u32>(func_004DB410(D_001B6644, reinterpret_cast<const LibRingPacket*>(palette),
+            u32 upload = reinterpret_cast<u32>(lib_ring_push_packet(g_texture_upload_ring, reinterpret_cast<const LibRingPacket*>(palette),
                                                              (palette->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)clut >> 6) << 32)));
             s32 blocks = (header->palette_size + 15) / 16;
             chain_cursor->control = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
@@ -1295,7 +1271,7 @@ void FieldMapWindow::build_map_packet(const void* matrix)
     resident_packet_set_tex0_2(packet, clut_tex0);
     resident_packet_set_tex0_2(packet, tex0);
     u8* chunk = reinterpret_cast<u8*>(header) + image->pixel_offset;
-    FieldNameSection* section = (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
     if (this->map_image->flags & FIELD_MAP_IMAGE_EXPLORED_CELLS)
     {
@@ -1323,7 +1299,7 @@ void FieldMapWindow::build_map_packet(const void* matrix)
         if ((((reinterpret_cast<u32>(chain_cursor) & 0x0FFFFFFF) - reinterpret_cast<u32>(upload_chain)) >> 4) < 0xFE)
         {
             LibImagePalette* pixels = reinterpret_cast<LibImagePalette*>(chunk);
-            u32 upload = reinterpret_cast<u32>(func_004DB410(D_001B6644, reinterpret_cast<const LibRingPacket*>(pixels),
+            u32 upload = reinterpret_cast<u32>(lib_ring_push_packet(g_texture_upload_ring, reinterpret_cast<const LibRingPacket*>(pixels),
                                                              (pixels->bitbltbuf & ~(0x3FFFULL << 32)) | (((u64)texture_address >> 6) << 32)));
             s32 blocks = (s32)(image->data_size + 15) / 16;
             (chain_cursor++)->control = DMA_TAG(7, DMA_TAG_ID_REF, upload + 0x10);
@@ -1589,7 +1565,7 @@ u32 FieldMapWindow::update_fade_colour(s32 highlighted)
  */
 void FieldMapWindow::build_packet(const void* matrix, void* context)
 {
-    unk63 = 0;
+    packet_built = 0;
     dma_pending = 0;
 
     if (!image_buffer || !packet || g_field_context_ref->context->state_flags.battle_starting || g_field_context_ref->context->is_suspended ||
@@ -1670,7 +1646,7 @@ void FieldMapWindow::build_packet(const void* matrix, void* context)
     }
 
     build_map_packet(matrix);
-    unk63 = 1;
+    packet_built = 1;
 }
 
 extern const s16 g_map_completion_game_flags[];
@@ -1695,7 +1671,7 @@ static inline void invert_matrix(LibMatrix44Value* matrix)
  * @param index Flag index.
  * @return Nonzero when the flag is set; zero past the last flag.
  */
-static inline u8 test_map_flag(FieldNameSection* section, s32 index)
+static inline u8 test_map_flag(FieldRuntimeValues* section, s32 index)
 {
     if (index >= 0x60000)
     {
@@ -1711,7 +1687,7 @@ static inline u8 test_map_flag(FieldNameSection* section, s32 index)
  * @param index Flag index.
  * @return Whether the flag exists.
  */
-static inline bool set_map_flag(FieldNameSection* section, s32 index)
+static inline bool set_map_flag(FieldRuntimeValues* section, s32 index)
 {
     if (index >= 0x60000)
     {
@@ -1782,7 +1758,7 @@ static inline u32 script_text_source(FieldDisplayScript* script)
  */
 static inline u32 field_script_text_source()
 {
-    return script_text_source(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script));
+    return script_text_source(g_field_context_ref->context->script);
 }
 
 /**
@@ -1802,7 +1778,7 @@ static inline const FieldVec4B& motion_position(const FieldTransformMotion& moti
  */
 static inline void set_container_fade(LibContainer* container, float value)
 {
-    container->unkE0 = value;
+    container->alpha = value;
     container->geometry_dirty = 1;
 }
 
@@ -1811,7 +1787,7 @@ static inline void set_container_fade(LibContainer* container, float value)
  * @param state Field script state.
  * @return Whether bit 0 at offset 0x4C8 is set.
  */
-static inline bool takes_input(const ResidentContextScript* state)
+static inline bool takes_input(const FieldDisplayScript* state)
 {
     return state->event_active;
 }
@@ -1836,7 +1812,7 @@ void FieldMapWindow::update()
     FieldVec4B quaternion;
 
     if ((g_field_context_ref->context->script->event_active && !show_during_events) || !image_buffer || !packet || g_field_context_ref->context->state_flags.battle_starting ||
-        reinterpret_cast<FieldDiscNoticeContext*>(g_field_context_ref->context)->field_is_disc_notice_shown() || field_list_window_open(g_field_context_ref) ||
+        g_field_context_ref->context->is_disc_notice_shown() || field_event_skip_prompt_open(g_field_context_ref) ||
         g_field_context_ref->context->is_suspended || g_field_context_ref->context->state_flags.menu_open)
     {
         if (layout != FIELD_MAP_LAYOUT_HIDDEN)
@@ -1848,7 +1824,7 @@ void FieldMapWindow::update()
     }
     else
     {
-        FieldNameSection* section = field_name_section();
+        FieldRuntimeValues* section = field_name_section();
 
         if (pressed_buttons(reinterpret_cast<u16*>(g_field_context_ref->settings_record)[7]))
         {
@@ -1881,21 +1857,21 @@ void FieldMapWindow::update()
     angles.y = 0.0f;
     angles.z = 0.0f;
     angles.w = 1.0f;
-    func_4CEE30(&angles.x, &static_cast<FieldCamera*>(g_field_context_ref->context->camera)->view_direction, 0.0f);
+    func_4CEE30(&angles.x, &g_field_context_ref->context->camera->view_direction, 0.0f);
     lib_quaternion_from_euler(&quaternion, &angles.x);
     quaternion_matrix(reinterpret_cast<LibMatrix44Value*>(matrix), &quaternion);
     invert_matrix(reinterpret_cast<LibMatrix44Value*>(matrix));
 
-    if (!hide_player && static_cast<FieldObject*>(g_field_context_ref->context->player)->transform)
+    if (!hide_player && g_field_context_ref->context->player->transform)
     {
-        map_transform_position(static_cast<LibTransform*>(static_cast<FieldObject*>(g_field_context_ref->context->player)->transform),
+        map_transform_position(static_cast<LibTransform*>(g_field_context_ref->context->player->transform),
                                reinterpret_cast<FieldVec4A*>(&angles));
-        func_00433730(matrix, &angles, &focus);
+        lib_transform_vector(matrix, &angles, &focus);
     }
     else
     {
-        angles.set(static_cast<FieldCamera*>(g_field_context_ref->context->camera)->focus.current_position);
-        func_00433730(matrix, &angles, &focus);
+        angles.set(g_field_context_ref->context->camera->focus.current_position);
+        lib_transform_vector(matrix, &angles, &focus);
     }
 
     s32 area_index = g_field_context_ref->context->loader->map_index;
@@ -1907,7 +1883,7 @@ void FieldMapWindow::update()
         s32 columns = map_image->width / MAP_CELL_PIXELS;
         s32 first = g_field_resources[g_field_context_ref->context->loader->map_index].first_map_cell;
         s32 end = first + g_field_resources[g_field_context_ref->context->loader->map_index].map_cell_count;
-        FieldNameSection* section = field_name_section();
+        FieldRuntimeValues* section = field_name_section();
 
         if (timer > 10.0f)
         {
@@ -1963,7 +1939,7 @@ void FieldMapWindow::update()
             {
                 FieldRuntimeValues* flags = reinterpret_cast<FieldRuntimeValues*>(field_name_section());
                 set_script_flag(flags, completion->flag, true);
-                reinterpret_cast<FieldScriptCommandState*>(g_field_context_ref->context->script)->game_flag_command(g_map_completion_game_flags[completion->area], 1);
+                g_field_context_ref->context->script->game_flag_command(g_map_completion_game_flags[completion->area], 1);
                 FieldMapCompletionWindow* window = new (0) FieldMapCompletionWindow;
                 s32 slot = resource_slot;
                 window->text.pad_index = 0;
@@ -2045,7 +2021,7 @@ void FieldMapWindow::update()
     {
         if (scene_visible)
         {
-            func_00472A00(scene, true);
+            lib_scene_set_hidden(scene, true);
             scene_visible = false;
         }
     }
@@ -2053,7 +2029,7 @@ void FieldMapWindow::update()
     {
         if (!scene_visible)
         {
-            func_00472A00(scene, false);
+            lib_scene_set_hidden(scene, false);
             scene_visible = 1;
         }
 
@@ -2069,8 +2045,8 @@ void FieldMapWindow::update()
         FieldVec4B direction;
         ResidentContextRef* from_ref = g_field_context_ref;
         ResidentContextRef* to_ref = g_field_context_ref;
-        const FieldTransformMotion& from = static_cast<FieldCamera*>(from_ref->context->camera)->motion;
-        const FieldTransformMotion& to = static_cast<FieldCamera*>(to_ref->context->camera)->focus;
+        const FieldTransformMotion& from = from_ref->context->camera->motion;
+        const FieldTransformMotion& to = to_ref->context->camera->focus;
         direction = motion_position(from) - motion_position(to);
         float flat = ee_sqrt_in_place(direction.x * direction.x + direction.z * direction.z);
 
@@ -2080,10 +2056,10 @@ void FieldMapWindow::update()
         }
 
         direction.w = 1.0f;
-        func_004CF640(&direction.x);
+        lib_normalize4(&direction.x);
         direction *= 250.0f;
         ResidentContextRef* viewer_ref = g_field_context_ref;
-        const FieldCamera* viewer = static_cast<FieldCamera*>(viewer_ref->context->camera);
+        const FieldCamera* viewer = viewer_ref->context->camera;
         FieldVec4B turn;
         turn.x = 0.0f;
         turn.y = 0.0f;
@@ -2095,14 +2071,14 @@ void FieldMapWindow::update()
         LibMatrix44Value view;
         quaternion_matrix(&view, &rotation);
         invert_matrix(&view);
-        func_00433730(&view, &direction, &direction);
+        lib_transform_vector(&view, &direction, &direction);
         camera->set_translation_vector(reinterpret_cast<const LibVector4*>(&direction));
 
         if (animation)
         {
             animation_frame += field_frame_ticks();
 
-            if (animation_frame > animation->unk64)
+            if (animation_frame > animation->length)
             {
                 animation_frame = 0.0f;
             }
@@ -2152,7 +2128,7 @@ void FieldMapWindow::update()
         return;
     }
 
-    FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
+    FieldDisplayScript* script = g_field_context_ref->context->script;
 
     if (static_cast<s32>(caption_key) >= 0 && static_cast<s32>(script_text_source(script)) > 0 && !caption)
     {
@@ -2182,7 +2158,7 @@ void FieldMapWindow::update()
 
     if ((map_image->flags & FIELD_MAP_IMAGE_EXPLORED_CELLS) && static_cast<s8>(area->map_area) > 0 && completion && resource_slot >= 0)
     {
-        if (counts_progress && !script->event_mode)
+        if (counts_progress && !script->event_active)
         {
             float percent = (float)(explored_cells * 100) / (float)completion->cell_count;
 
@@ -2228,9 +2204,9 @@ void FieldMapWindow::update()
                 progress_text->set_position(right - 128.0f, 16.0f + bottom);
             }
 
-            if (!progress_text->unk3d)
+            if (!progress_text->enabled)
             {
-                progress_text->unk3d = 1;
+                progress_text->enabled = 1;
             }
 
             if (progress_delay > 0.0f)
@@ -2238,7 +2214,7 @@ void FieldMapWindow::update()
                 progress_delay -= field_frame_ticks();
             }
             else if (percent >= 100.0f && !g_field_context_ref->context->state_flags.menu_open &&
-                     !test_script_flag(reinterpret_cast<ResidentContextScript*>(script), completion->flag))
+                     !test_script_flag(script, completion->flag))
             {
                 completion_state = MAP_COMPLETION_PENDING;
             }
@@ -2251,12 +2227,12 @@ void FieldMapWindow::update()
         }
         else
         {
-            if (progress_text && progress_text->unk3d)
+            if (progress_text && progress_text->enabled)
             {
-                progress_text->unk3d = 0;
+                progress_text->enabled = 0;
             }
 
-            if (script->event_mode)
+            if (script->event_active)
             {
                 progress_delay = 30.0f;
             }
@@ -2274,15 +2250,15 @@ FieldNotifiedFlag::FieldNotifiedFlag()
 #include "overlays/lib/resource_widget_inlines.h"
 
 /** @brief Initialize the panel. */
-inline LibClass1722E0::LibClass1722E0()
+inline LibAggregateFrame::LibAggregateFrame()
 {
-    unk38 = 2;
+    kind = 2;
 }
 
 /** @brief Initialize the widget. */
-inline LibClass175170::LibClass175170()
+inline LibPageWaitIcon::LibPageWaitIcon()
 {
-    unk38 = 8;
+    kind = 8;
 }
 
 /** @brief Construct the multiline text. */
@@ -2355,8 +2331,8 @@ void FieldMapWindow::setup_image(void* buffer, u32 unused)
 
         area_cells = 0;
         explored_cells = 0;
-        FieldNameSection* section =
-            (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+        FieldRuntimeValues* section =
+            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
         u8* flags = section->bit_flags;
 
         for (s32 i = 0; i < count; i++)
@@ -2466,15 +2442,15 @@ FieldMapWindow::~FieldMapWindow()
 #include "overlays/lib/display_manager_inlines.h"
 
 /**
- * @brief Set the light list's red, green and blue scale.
+ * @brief Set the light list's ambient colour to a grey.
  * @param lights Light list to update.
- * @param scale Scale for all three channels.
+ * @param level Level for all three channels.
  */
-static inline void set_light_scale(LibLightList* lights, float scale)
+static inline void set_ambient_grey(LibLightList* lights, float level)
 {
-    lights->unk310.x = scale;
-    lights->unk310.y = scale;
-    lights->unk310.z = scale;
+    lights->ambient.x = level;
+    lights->ambient.y = level;
+    lights->ambient.z = level;
 }
 
 /**
@@ -2560,10 +2536,10 @@ FieldMapWindow::FieldMapWindow()
     screen_top = 0x800 - display->display_area.height / 2;
     screen_right = display->display_area.width / 2 + 0x800;
     screen_bottom = display->display_area.height / 2 + 0x800;
-    draw_list = new (0) LibClass178F30;
+    draw_list = new (0) LibUpdateListObject;
     g_update_list->append_node(static_cast<LibListObject*>(draw_list), -1);
     lights = new (0) LibLightList;
-    set_light_scale(lights, 1.5f);
+    set_ambient_grey(lights, 1.5f);
     lights->manager = reinterpret_cast<LibDisplayManager*>(draw_list);
     camera = new (0) LibCamera(g_display);
     camera_target = new (0) LibTransform;
@@ -2575,7 +2551,7 @@ FieldMapWindow::FieldMapWindow()
     LibVector4 target;
     set_vector(&target, 0.0f, 0.0f, 0.0f, 1.0f);
     camera_target->set_translation_vector(&target);
-    set_camera_screen(camera, screen_left, screen_top, screen_right, screen_bottom, D_001B6694 - 16);
+    set_camera_screen(camera, screen_left, screen_top, screen_right, screen_bottom, g_screen_overlay_depth - 16);
     camera->set_depth_range(0xFED260, 0xFFFFFA);
     camera->horizontal_fov = 0.767944932f;
     camera->unk3d2 = 1;
@@ -2599,7 +2575,7 @@ FieldMapWindow::FieldMapWindow()
 
     draw_list->append_node(camera, -1);
     draw_list->current_display = camera;
-    unk65 = 1;
+    build_pass = 1;
     draw_flags = 0x400;
     type_id = 0x4001;
     FlushCache(0);

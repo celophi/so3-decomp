@@ -35,11 +35,11 @@ inline LibTransformOwner::LibTransformOwner()
 {
     draw_bucket = 0;
     matrix_ready = 0;
-    unk63 = 0;
-    unk66 = 0;
+    packet_built = 0;
+    needs_clipping = 0;
     layer = 0;
     unk69 = 0;
-    draw_flags = LIB_DRAW_FLAG_0010;
+    draw_flags = LIB_DRAW_CULLED;
     type_id = 1;
     display_manager = 0;
     unk88 = 0;

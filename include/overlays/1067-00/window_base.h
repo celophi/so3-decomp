@@ -17,42 +17,7 @@ enum
     WINDOW_LIST_ALL = 0x7F
 };
 
-struct FieldBytePtr10;
-class FieldMenuWindow;
-struct FieldObjectCE8D0;
 class LibContainer;
-
-/**
- * @brief Show or hide the window's container (the window's slot 0x20 implementation).
- * @param object Window whose container is updated.
- * @param value Visibility flag; its low byte is stored.
- */
-void func_002CE510(FieldBytePtr10* object, u32 value);
-
-/**
- * @brief Create the window's container with the given settings (direct call to the slot 0x14 implementation).
- * @param object Window receiving the container.
- * @param associated Resource slot the window's widgets are created from.
- * @param first Container transform code.
- * @param second Container byte setting.
- * @param third Container word setting.
- * @param x Horizontal position.
- * @param y Vertical position.
- * @param z Depth.
- * @return One when the container exists and the slot is nonzero, otherwise zero.
- */
-s32 func_002CE760(FieldMenuWindow* object, u32 associated, s32 first, s32 second, s32 third, float x, float y, float z);
-
-/**
- * @brief Create the window's container with default settings (direct call to the slot 0x10 implementation).
- * @param object Window receiving the container.
- * @param associated Resource slot the window's widgets are created from.
- * @param x Horizontal position.
- * @param y Vertical position.
- * @param code Container transform code.
- * @return One when the container exists and the slot is nonzero, otherwise zero.
- */
-s32 func_002CE8D0(FieldObjectCE8D0* object, u32 associated, float x, float y, s32 code);
 
 /**
  * Base of the menu windows: a container of widgets created from a resource slot, the widget lists that own them, and
@@ -66,10 +31,8 @@ public:
 
     virtual ~FieldMenuWindow();
 
-    // Placeholder virtuals in their vtable order (byte offset in the name); only
-    // their positions are known.
     /** @brief Destroy the window's grids, steppers and container, then queue the window for release. */
-    virtual void func_slot0c();
+    virtual void destroy_window();
 
     /**
      * @brief Create the window's container with default settings and remember the resource slot.
@@ -79,7 +42,7 @@ public:
      * @param code Container transform code.
      * @return One when the container exists and the slot is nonzero, otherwise zero.
      */
-    virtual s32 func_slot10(u32 associated, float x, float y, s32 code);
+    virtual s32 create_container(u32 associated, float x, float y, s32 code);
 
     /**
      * @brief Create the window's container with the given settings and remember the resource slot.
@@ -92,14 +55,14 @@ public:
      * @param z Depth.
      * @return One when the container exists and the slot is nonzero, otherwise zero.
      */
-    virtual s32 func_slot14(u32 associated, s32 first, s32 second, s32 third, float x, float y, float z);
+    virtual s32 create_placed_container(u32 associated, s32 first, s32 second, s32 third, float x, float y, float z);
 
     /**
      * @brief Show or hide the widgets in the selected widget lists.
      * @param flag Visibility flag; grids get the full word, the other widgets its low byte.
      * @param list_mask WINDOW_LIST_* bits selecting the lists.
      */
-    virtual void func_slot18(u32 flag, u32 list_mask);
+    virtual void set_lists_visible(u32 flag, u32 list_mask);
 
     /**
      * @brief Lock the window's input and ask the menu manager to switch menus.
@@ -112,177 +75,268 @@ public:
      * @brief Show or hide the window's container.
      * @param flag Visibility flag.
      */
-    virtual void func_slot20(u32 flag);
+    virtual void set_visible(u32 flag);
 
     /**
      * @brief Lock or unlock the window's input.
      * @param value Nonzero to lock.
      */
-    virtual void func_slot24(u8 value);
+    virtual void set_input_locked(u8 value);
 
     /**
      * @brief Return whether the window's input is locked.
      * @return Nonzero while locked (a menu switch is pending).
      */
-    virtual u8 func_slot28();
+    virtual u8 is_input_locked();
 
     /**
      * @brief Store the menu to switch to.
      * @param value FieldMenuId, or zero for none.
      */
-    virtual void func_slot2c(u8 value);
+    virtual void set_next_menu(u8 value);
 
     /**
      * @brief Return the menu the window asks to switch to.
      * @return FieldMenuId, or zero for none.
      */
-    virtual u8 func_slot30();
+    virtual u8 get_next_menu();
 
     /**
      * @brief Store the argument for the next menu.
      * @param value Menu argument.
      */
-    virtual void func_slot34(u16 value);
+    virtual void set_menu_argument(u16 value);
 
     /**
      * @brief Return the argument for the next menu.
      * @return Menu argument, or a FieldMenuArgument value.
      */
-    virtual u16 func_slot38();
+    virtual u16 get_menu_argument();
 
     /**
      * @brief Follow the parent-window chain to its root.
      * @return Outermost parent, or this window when it has no parent.
      */
-    virtual void* func_slot3c();
+    virtual void* get_root_window();
 
     /**
      * @brief Store the parent window.
-     * @param associated Parent window.
+     * @param window Parent window.
      */
-    virtual void func_slot40(void* associated)
+    virtual void set_parent_window(void* window)
     {
-        parent_window = associated;
+        parent_window = window;
     }
 
     /**
      * @brief Return the parent window.
      * @return Parent window, or null.
      */
-    virtual void* func_slot44()
+    virtual void* get_parent_window()
     {
         return parent_window;
     }
 
     /**
      * @brief Store the next window.
-     * @param associated Next window.
+     * @param window Next window.
      */
-    virtual void func_slot48(void* associated);
+    virtual void set_next_window(void* window);
 
     /**
      * @brief Return the next window.
      * @return Next window, or null.
      */
-    virtual void* func_slot4c();
+    virtual void* get_next_window();
 
     /**
      * @brief Store the resource slot the window's widgets are created from.
      * @param value Resource slot.
      */
-    virtual void func_slot50(u32 value);
+    virtual void set_resource_slot(u32 value);
 
     /**
      * @brief Return the resource slot the window's widgets are created from.
      * @return Resource slot.
      */
-    virtual u32 func_slot54();
+    virtual u32 get_resource_slot();
 
     /**
      * @brief Return the window's container.
      * @return Container holding the window's widgets.
      */
-    virtual LibContainer* func_slot58();
+    virtual LibContainer* get_container();
 
-    virtual void func_slot5c();
+    /** @brief Run the window's per-frame work; the base window does nothing. */
+    virtual void update();
 
     /**
-     * @brief Show a help line.
+     * @brief Show a help line; the base window does nothing.
      * @param text_key Message key or relative index.
      */
-    virtual void func_slot60(s32 text_key);
+    virtual void show_help(s32 text_key);
 
-    virtual void func_slot64();
+    /** @brief React to a child window handing the input back; the base window does nothing. */
+    virtual void on_focus_returned();
 
-    virtual void func_slot68();
+    /** @brief Handle up on the pad, repeating while held; the base window ignores it. */
+    virtual void on_up_repeat();
 
-    virtual void func_slot6c();
+    /** @brief Handle down on the pad, repeating while held; the base window ignores it. */
+    virtual void on_down_repeat();
 
-    virtual void func_slot70();
+    /** @brief Handle left on the pad, repeating while held; the base window ignores it. */
+    virtual void on_left_repeat();
 
-    virtual void func_slot74();
+    /** @brief Handle right on the pad, repeating while held; the base window ignores it. */
+    virtual void on_right_repeat();
 
-    virtual void func_slot78();
+    /** @brief Handle the configured confirm button while it is held; the base window ignores it. */
+    virtual void on_confirm_held();
 
-    virtual void func_slot7c();
+    /** @brief Handle the configured cancel button while it is held; the base window ignores it. */
+    virtual void on_cancel_held();
 
-    virtual void func_slot80();
+    /** @brief Handle the button bound to triangle by default while it is held; the base window ignores it. */
+    virtual void on_triangle_held();
 
-    virtual void func_slot84();
+    /** @brief Handle the button bound to square by default while it is held; the base window ignores it. */
+    virtual void on_square_held();
 
-    virtual void func_slot88();
+    /** @brief Handle the button bound to L1 by default while it is held; the base window ignores it. */
+    virtual void on_l1_held();
 
-    virtual void func_slot8c();
+    /** @brief Handle the button bound to R1 by default while it is held; the base window ignores it. */
+    virtual void on_r1_held();
 
-    virtual void func_slot90();
+    /** @brief Handle the button bound to L2 by default while it is held; the base window ignores it. */
+    virtual void on_l2_held();
 
-    virtual void func_slot94();
+    /** @brief Handle the button bound to R2 by default while it is held; the base window ignores it. */
+    virtual void on_r2_held();
 
-    virtual void func_slot98();
+    /** @brief Handle Start while it is held; the base window ignores it. */
+    virtual void on_start_held();
 
-    virtual void func_slot9c();
+    /** @brief Handle Select while it is held; the base window ignores it. */
+    virtual void on_select_held();
 
-    virtual void func_slota0();
+    /** @brief Handle a single up press when the window takes direction presses; the base window ignores it. */
+    virtual void on_up();
 
-    virtual void func_slota4();
+    /** @brief Handle a single down press when the window takes direction presses; the base window ignores it. */
+    virtual void on_down();
 
-    virtual void func_slota8();
+    /** @brief Handle a single left press when the window takes direction presses; the base window ignores it. */
+    virtual void on_left();
 
-    virtual void func_slotac();
+    /** @brief Handle a single right press when the window takes direction presses; the base window ignores it. */
+    virtual void on_right();
 
-    virtual u8 func_slotb0();
+    /**
+     * @brief Handle a press of the configured confirm button.
+     * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+     * returns zero.
+     */
+    virtual u8 on_confirm();
 
-    virtual u8 func_slotb4();
+    /**
+     * @brief Handle a press of the configured cancel button.
+     * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+     * returns zero.
+     */
+    virtual u8 on_cancel();
 
-    virtual u8 func_slotb8();
+    /**
+     * @brief Handle a press of the button bound to triangle by default.
+     * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+     * returns zero.
+     */
+    virtual u8 on_triangle();
 
-    virtual u8 func_slotbc();
+    /**
+     * @brief Handle a press of the button bound to square by default.
+     * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+     * returns zero.
+     */
+    virtual u8 on_square();
 
-    virtual s32 func_slotc0();
+    /**
+     * @brief Handle a press of the button bound to L1 by default.
+     * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+     * returns zero.
+     */
+    virtual s32 on_l1();
 
-    virtual s32 func_slotc4();
+    /**
+     * @brief Handle a press of the button bound to R1 by default.
+     * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+     * returns zero.
+     */
+    virtual s32 on_r1();
 
-    virtual s32 func_slotc8();
+    /**
+     * @brief Handle a press of the button bound to L2 by default.
+     * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+     * returns zero.
+     */
+    virtual s32 on_l2();
 
-    virtual s32 func_slotcc();
+    /**
+     * @brief Handle a press of the button bound to R2 by default.
+     * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+     * returns zero.
+     */
+    virtual s32 on_r2();
 
-    virtual s32 func_slotd0();
+    /**
+     * @brief Handle the button bound to L1 by default, repeating while held.
+     * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+     * zero.
+     */
+    virtual s32 on_l1_repeat();
 
-    virtual s32 func_slotd4();
+    /**
+     * @brief Handle the button bound to R1 by default, repeating while held.
+     * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+     * zero.
+     */
+    virtual s32 on_r1_repeat();
 
-    virtual s32 func_slotd8();
+    /**
+     * @brief Handle the button bound to L2 by default, repeating while held.
+     * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+     * zero.
+     */
+    virtual s32 on_l2_repeat();
 
-    virtual s32 func_slotdc();
+    /**
+     * @brief Handle the button bound to R2 by default, repeating while held.
+     * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+     * zero.
+     */
+    virtual s32 on_r2_repeat();
 
-    virtual void func_slote0();
+    /** @brief Handle a press of Start; the base window ignores it. */
+    virtual void on_start();
 
-    virtual void func_slote4();
+    /** @brief Handle a press of Select; the base window ignores it. */
+    virtual void on_select();
 
-    virtual u8 func_slote8();
+    /**
+     * @brief Report whether single direction presses go to the on_up to on_right handlers.
+     * @return Nonzero when they do.
+     */
+    virtual u8 uses_direction_presses();
 
-    virtual void func_slotec(u8 value);
+    /**
+     * @brief Choose whether single direction presses go to the on_up to on_right handlers.
+     * @param value Nonzero to send them there.
+     */
+    virtual void set_direction_presses(u8 value);
 
-    virtual void func_slotf0();
+    /** @brief Unused hook; no window overrides or calls it. */
+    virtual void reserved_slot();
 
     u32 resource_slot;
     u8 next_menu;
@@ -297,9 +351,9 @@ public:
     FieldWindowTextList texts;
     FieldWindowNumberList numbers;
     FieldWindowLabelList string_labels;
-    FieldClass15AFB8 unk50;
+    FieldWindowUnusedList1 unused_list_1;
     FieldWindowImageList images;
-    FieldClass15AFD8 unk68;
+    FieldWindowUnusedList2 unused_list_2;
     FieldWindowGridList grids;
     FieldWindowStepperList steppers;
     FieldWindowMarkerList markers;

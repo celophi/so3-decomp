@@ -4,7 +4,7 @@
 #include "overlays/lib/display_manager.h"
 
 /** @brief Start with nothing displayed and object kind bit 2 set. */
-inline LibClass178F30::LibClass178F30()
+inline LibUpdateListObject::LibUpdateListObject()
 {
     unk94 = 0;
     current_display = 0;

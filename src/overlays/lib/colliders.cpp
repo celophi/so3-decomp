@@ -200,7 +200,7 @@ bool LibClass173C40::collide(const LibVector4* previous, const LibVector4* posit
 
         if (splash)
         {
-            func_00452270(splash, &point, velocity->y * radius);
+            lib_water_grid_disturb(splash, &point, velocity->y * radius);
         }
 
         if (ripple)
@@ -365,11 +365,11 @@ void LibClass173C40::func_slot84(const LibMatrix44Value* matrix, const LibMatrix
 
         for (LibListSentinel* node = end->next; !at_list_end(end, node); node = node->next)
         {
-            u8 kind = static_cast<LibClass1779F0*>(node)->unk0f;
+            u8 kind = static_cast<LibModelEntry*>(node)->kind;
 
             if (kind == 7)
             {
-                splash = static_cast<LibClass174C20*>(node);
+                splash = static_cast<LibWaterGrid*>(node);
                 return;
             }
 
@@ -416,7 +416,7 @@ bool func_0043CBF0(LibColliderList* list, const LibVector4* previous, const LibV
  *        inverse with the rotation rows normalised.
  * @param source Transform the colliders follow.
  */
-void LibColliderList::func_0043CCE0(LibTransform* source)
+void LibColliderList::run_against(LibTransform* source)
 {
     if (!source->matrix_ready)
     {

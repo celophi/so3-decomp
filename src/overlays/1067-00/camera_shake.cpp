@@ -6,6 +6,7 @@
 #include "overlays/lib/transform.h"
 #include "overlays/1067-00/field_random.h"
 #include "overlays/1067-00/field_delta.h"
+#include "overlays/1067-00/field_loader.h"
 
 /**
  * @brief Divide all four components of a vector by a scalar.
@@ -48,7 +49,7 @@ void FieldCameraShake::apply_offset()
             ->set_translation_vector(reinterpret_cast<LibVector4*>(&light));
     }
 
-    FieldObjectManager* scene = static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager);
+    FieldObjectManager* scene = g_field_context_ref->context->object_manager;
 
     if (scene)
     {

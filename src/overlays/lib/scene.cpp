@@ -19,55 +19,14 @@
 #include "main/object_list.h"
 #include "overlays/lib/emission.h"
 
-typedef struct LibFlagState59C
+/** Partial LibColorModel: its destination alpha test and the flag that rebuilds its packet header. */
+typedef struct LibDestAlphaTestView
 {
     u8 unk00[0x59C];
-    u8 unk59c;
-    u8 unk59d_0 : 1;
+    u8 dest_alpha_test;
+    u8 header_dirty : 1;
     u8 unk59d_1_7 : 7;
-} LibFlagState59C;
-
-/** Partial metadata used to filter and name resource entries. */
-struct LibEntryMetadata
-{
-    u16 unk00;
-    u16 data_offset;
-    s32 link;
-    s32 data_position;
-    s16 child_count;
-    u8 state;
-    u8 kind;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    u32 flags;
-    float unk20;
-    float orientation[4];
-    float translation[3];
-    float unk40;
-    float scale[3];
-    u8 unk50[4];
-    float offset_rotation[4];
-    float offset_translation[3];
-    u8 unk70[4];
-    float offset_scale[3];
-    u8 unk80[4];
-    s32 name_checksum;
-    u32 layer_mask;
-    u8 unk8c;
-    u8 unk8d;
-    u8 unk8e;
-    u8 unk8f;
-    u8 unk90;
-    u8 unk91;
-    u8 unk92;
-    u8 unk93;
-    float unk94;
-    float unk98[4];
-    float unka8[3];
-    float unkb4;
-    float unkb8;
-};
+} LibDestAlphaTestView;
 
 /** Partial inherited transform state shared by the setter's callers. */
 typedef struct LibTransformByteState
@@ -83,12 +42,12 @@ typedef struct LibObjectFlags6A
     u16 flags;
 } LibObjectFlags6A;
 
-/** Partial receiver with a byte counter at 0x790. */
-typedef struct LibByte790Counter
+/** Partial LibModel: the count of shadows it casts. */
+typedef struct LibShadowCasterView
 {
     u8 unk00[0x790];
-    u8 unk790;
-} LibByte790Counter;
+    u8 shadow_count;
+} LibShadowCasterView;
 
 /** Partial receiver with a flag byte at 0x8D. */
 typedef struct LibFlagState8D
@@ -160,7 +119,7 @@ public:
     virtual ~LibClass175360();
 
     u8 unk0c[4];
-    LibClass173490Entry unk10;
+    LibVectorEntry unk10;
     u8 unk20[0x10];
 };
 
@@ -269,13 +228,13 @@ public:
 typedef struct LibLinkTarget
 {
     u8 unk00[0x6C];
-    u16 unk6c;
+    u16 type_id;
     u8 unk6e[0x19A];
-    LibByte790Counter* unk208;
+    LibShadowCasterView* unk208;
     u8 unk20c[0x624];
-    LibByte790Counter* unk830;
+    LibShadowCasterView* shadow_caster;
     u8 unk834[4];
-    LibByte790Counter* unk838;
+    LibShadowCasterView* copy_caster;
 } LibLinkTarget;
 
 /** Partial kind-10 entry object with a linked object of its own. */
@@ -402,7 +361,7 @@ static inline void lib_set_translation(LibOrientedTransform* object, float x, fl
     object->translation.w = 1.0f;
 }
 
-void func_0046B3F0(LibObject1751A0* object);
+void lib_image_model_release(LibImageModel* object);
 
 /** @brief Destroy the look-at transform and its transform base. */
 LibLookAtTransform::~LibLookAtTransform()
@@ -459,9 +418,9 @@ void LibLookAtTransform::update_transform_matrix()
  * @param data Shape data.
  * @return The new object, or null.
  */
-void* LibScene::func_0046BA00(u8 shape, void* data)
+void* LibScene::create_emitter(u8 shape, void* data)
 {
-    return func_00471480(0x11);
+    return create_object(0x11);
 }
 
 /**
@@ -572,7 +531,7 @@ typedef struct LibShortLinkRecord
  * @param owner Link system.
  * @param record Resource record.
  */
-void LibScene::func_0046BAC0(LibClass173050* owner, LibLinkSystemRecord* record)
+void LibScene::func_0046BAC0(LibLinkNodeArray* owner, LibLinkSystemRecord* record)
 {
     LibLinkNodeRecord* source = (LibLinkNodeRecord*)record->entries;
 
@@ -591,7 +550,7 @@ void LibScene::func_0046BAC0(LibClass173050* owner, LibLinkSystemRecord* record)
     for (s32 i = 0; i < record->node_count; i++)
     {
         s32 count;
-        LibClass173070* node = &owner->unk24[i];
+        LibLinkNode* node = &owner->unk24[i];
         u8 flags;
 
         node->transform = (LibTransform*)entries[source->transform].handle;
@@ -612,8 +571,8 @@ void LibScene::func_0046BAC0(LibClass173050* owner, LibLinkSystemRecord* record)
 
         if (source->shape)
         {
-            node->unk08 = (LibClass172A20*)entries[source->shape].handle;
-            ((LibClass172AB0*)entries[source->shape].handle)->unk210 = 1;
+            node->unk08 = (LibLinkCollider*)entries[source->shape].handle;
+            ((LibLinkShape*)entries[source->shape].handle)->unretained = 1;
         }
 
         if (source->link_count)
@@ -625,7 +584,7 @@ void LibScene::func_0046BAC0(LibClass173050* owner, LibLinkSystemRecord* record)
                 ::operator delete[](reinterpret_cast<u8*>(node->links) - 0x10);
             }
 
-            node->links = new (0) LibClass173070Link[count];
+            node->links = new (0) LibNodeLink[count];
             node->link_count = count;
         }
 
@@ -641,7 +600,7 @@ void LibScene::func_0046BAC0(LibClass173050* owner, LibLinkSystemRecord* record)
 
         for (s32 i = 0; i < record->node_count; i++)
         {
-            LibClass173070* node = &owner->unk24[i];
+            LibLinkNode* node = &owner->unk24[i];
             s32 k = 0;
 
             for (s32 j = 0; j < record->link_count; j++)
@@ -650,7 +609,7 @@ void LibScene::func_0046BAC0(LibClass173050* owner, LibLinkSystemRecord* record)
 
                 if (i == source->node)
                 {
-                    LibClass173070Link* link = &node->links[(u32)k++];
+                    LibNodeLink* link = &node->links[(u32)k++];
 
                     link->target = &owner->unk24[source->target];
                     link->stiffness = source->stiffness;
@@ -677,7 +636,7 @@ void LibScene::func_0046BAC0(LibClass173050* owner, LibLinkSystemRecord* record)
     {
         for (s32 i = 0; i < record->node_count; i++)
         {
-            LibClass173070* node = &owner->unk24[i];
+            LibLinkNode* node = &owner->unk24[i];
             s32 k = 0;
 
             for (s32 j = 0; j < record->link_count; j++)
@@ -686,7 +645,7 @@ void LibScene::func_0046BAC0(LibClass173050* owner, LibLinkSystemRecord* record)
 
                 if (i == source->node)
                 {
-                    LibClass173070Link* link = &node->links[(u32)k++];
+                    LibNodeLink* link = &node->links[(u32)k++];
 
                     link->target = &owner->unk24[source->target];
                     link->stiffness = source->stiffness;
@@ -730,14 +689,14 @@ void LibScene::func_0046BAC0(LibClass173050* owner, LibLinkSystemRecord* record)
         s32 count = record->shape_count;
 
         delete[] owner->unk28;
-        owner->unk28 = new (0) LibClass172AB0*[count];
+        owner->unk28 = new (0) LibLinkShape*[count];
         owner->unk16 = count;
 
         for (s32 i = 0; i < record->shape_count; i++)
         {
-            owner->unk28[i] = (LibClass172AB0*)entries[*shapes].handle;
-            LibClass172AB0* shape = (LibClass172AB0*)entries[*shapes++].handle;
-            shape->unk210 = 1;
+            owner->unk28[i] = (LibLinkShape*)entries[*shapes].handle;
+            LibLinkShape* shape = (LibLinkShape*)entries[*shapes++].handle;
+            shape->unretained = 1;
         }
     }
 
@@ -746,7 +705,7 @@ void LibScene::func_0046BAC0(LibClass173050* owner, LibLinkSystemRecord* record)
         owner->unk1a = 1;
     }
 
-    owner->func_00428670();
+    owner->reset_links_from_transforms();
 }
 
 /**
@@ -1013,7 +972,7 @@ struct LibGridSceneKey
  * @param record Scene record.
  * @return The new grid, or null.
  */
-void* LibScene::func_0046C180(void* unk1, void* unk2, void* record)
+void* LibScene::create_emission_grid(void* unk1, void* unk2, void* record)
 {
     LibGridSceneRecord* source = static_cast<LibGridSceneRecord*>(record);
     LibClass176D50* grid = new (0) LibClass176D50;
@@ -1129,7 +1088,7 @@ void LibScene::func_0046C3F0(LibTransform* object, const LibSceneTransformRecord
  * @param record Scene record.
  * @return The new grid, or null.
  */
-void* LibScene::func_0046C540(void* record)
+void* LibScene::create_particle_grid(void* record)
 {
     LibGridSceneRecord* source = static_cast<LibGridSceneRecord*>(record);
     LibClass173A40* grid = 0;
@@ -1513,7 +1472,7 @@ void* LibScene::func_0046C540(void* record)
             s32 count = source->key_count;
             list->unkc9 = 0;
             list->unkb0 = new (0) u8[count];
-            list->unkb4 = new (0) LibClass173490Entry[count];
+            list->unkb4 = new (0) LibVectorEntry[count];
             list->unkc0 = count;
             list->unkc4 = 0;
 
@@ -1550,7 +1509,7 @@ void* LibScene::func_0046C540(void* record)
             s32 count = source->key_count;
             list->unkc9 = 0;
             list->unkb0 = new (0) u8[count];
-            list->unkb4 = new (0) LibClass173490Entry[count];
+            list->unkb4 = new (0) LibVectorEntry[count];
             list->unkc0 = count;
             list->unkc4 = 0;
 
@@ -1567,7 +1526,7 @@ void* LibScene::func_0046C540(void* record)
 
         break;
     case 6:
-        grid = static_cast<LibClass173A40*>(func_0046C180(reinterpret_cast<void*>(source->shape), source->unk28, record));
+        grid = static_cast<LibClass173A40*>(create_emission_grid(reinterpret_cast<void*>(source->shape), source->unk28, record));
         break;
     }
 
@@ -1592,7 +1551,7 @@ static inline const unsigned __int128* as_quadword(const FieldVec4A& vector)
  * @param record Scene record.
  * @return The new emitter, or null.
  */
-void* LibScene::func_0046DE90(void* unk1, void* unk2, void* record)
+void* LibScene::create_emitter_entry(void* unk1, void* unk2, void* record)
 {
     LibGridSceneRecord* source = static_cast<LibGridSceneRecord*>(record);
 
@@ -1601,15 +1560,15 @@ void* LibScene::func_0046DE90(void* unk1, void* unk2, void* record)
         return 0;
     }
 
-    LibClass173990* emitter;
+    LibParticleEmitter* emitter;
 
     if (source->kind == 6)
     {
-        emitter = static_cast<LibClass173990*>(func_0046BA00(source->shape, source->unk28));
+        emitter = static_cast<LibParticleEmitter*>(create_emitter(source->shape, source->unk28));
     }
     else
     {
-        emitter = static_cast<LibClass173990*>(func_00471480(0x11));
+        emitter = static_cast<LibParticleEmitter*>(create_object(0x11));
     }
 
     if (!emitter)
@@ -1617,11 +1576,11 @@ void* LibScene::func_0046DE90(void* unk1, void* unk2, void* record)
         return 0;
     }
 
-    LibObject1751A0* object = 0;
+    LibImageModel* object = 0;
 
     if (!source->unk31)
     {
-        object = static_cast<LibObject1751A0*>(func_00471480(0x12));
+        object = static_cast<LibImageModel*>(create_object(0x12));
 
         if (!object)
         {
@@ -1629,7 +1588,7 @@ void* LibScene::func_0046DE90(void* unk1, void* unk2, void* record)
             return 0;
         }
 
-        LibClass173A40* grid = static_cast<LibClass173A40*>(func_0046C540(record));
+        LibClass173A40* grid = static_cast<LibClass173A40*>(create_particle_grid(record));
 
         if (!grid)
         {
@@ -1640,7 +1599,7 @@ void* LibScene::func_0046DE90(void* unk1, void* unk2, void* record)
 
         func_0046B480(object, reinterpret_cast<LibGridBase*>(grid));
         grid->resize(source->rows, source->columns);
-        grid->func_slot4C(source->unk20);
+        grid->set_particle_size(source->unk20);
 
         switch (source->unk2d)
         {
@@ -1735,13 +1694,13 @@ void* LibScene::func_0046DE90(void* unk1, void* unk2, void* record)
         if (source->unk6d)
         {
             float value = source->unka0;
-            object->unkadf = 1;
-            object->unkabc = value;
+            object->pauses_when_culled = 1;
+            object->culled_grace_time = value;
         }
 
         if (source->unk6e)
         {
-            object->unkae0 = source->unk6e;
+            object->blend_bucket = source->unk6e;
         }
 
         emitter->attach_source(object);
@@ -1966,7 +1925,7 @@ void* LibScene::func_0046DE90(void* unk1, void* unk2, void* record)
     {
         s32 count = source->columns - 1;
         delete[] emitter->entries;
-        emitter->entries = new (0) LibClass173490Entry[count];
+        emitter->entries = new (0) LibVectorEntry[count];
 
         if (emitter->entries)
         {
@@ -1983,7 +1942,7 @@ void* LibScene::func_0046DE90(void* unk1, void* unk2, void* record)
             float y = source->unk3c + ((1.0f + i) * (source->unk4c - source->unk3c)) / (u32)source->columns;
             float z = source->unk40 + ((1.0f + i) * (source->unk50 - source->unk40)) / (u32)source->columns;
             float w = source->unk44 + ((1.0f + i) * (source->unk54 - source->unk44)) / (u32)source->columns;
-            emitter->set_entry(i, &LibClass173490Entry(x, y, z, w));
+            emitter->set_entry(i, &LibVectorEntry(x, y, z, w));
         }
     }
 
@@ -2172,7 +2131,7 @@ void* LibScene::func_0046DE90(void* unk1, void* unk2, void* record)
     return emitter;
 }
 
-extern LibResidentUpdateList* D_001B6660;
+extern LibResidentUpdateList* g_lib_update_list;
 
 /** Kind-31 entry data: an occluder rectangle's half extents and a flag. */
 struct LibSceneOccluderRecord
@@ -2327,7 +2286,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
 {
     u32* cursor;
     bool result;
-    LibClass173380* lod_parent = 0;
+    LibShadowModel* lod_parent = 0;
 
     scene->renderer = source->renderer;
     result = true;
@@ -2377,7 +2336,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                             {
                                 case 4:
                                 {
-                                    scene->entries[i].handle = scene->func_00471480(0);
+                                    scene->entries[i].handle = scene->create_object(0);
                                     LibTransform* object = static_cast<LibTransform*>(scene->entries[i].handle);
 
                                     if (!object)
@@ -2399,7 +2358,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                 }
                                 case 7:
                                 {
-                                    LibLodController* object = static_cast<LibLodController*>(scene->func_00471480(1));
+                                    LibLodController* object = static_cast<LibLodController*>(scene->create_object(1));
                                     scene->entries[i].handle = object;
 
                                     if (!object)
@@ -2423,7 +2382,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                             break;
                         case 3:
                         {
-                            scene->entries[i].handle = scene->func_00471480(0x30);
+                            scene->entries[i].handle = scene->create_object(0x30);
                             LibTransform* object = static_cast<LibTransform*>(scene->entries[i].handle);
 
                             if (!object)
@@ -2449,9 +2408,9 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                     {
                                         LibModel* original = static_cast<LibModel*>(source->entries[i].handle);
 
-                                        if (original->type_id == 0x110)
+                                        if (original->type_id == LIB_SHADOW_MODEL_COPY_TYPE)
                                         {
-                                            LibClass1788B0* model = static_cast<LibClass1788B0*>(scene->func_00471480(8));
+                                            LibShadowModelCopy* model = static_cast<LibShadowModelCopy*>(scene->create_object(8));
                                             object = model;
 
                                             if (!object)
@@ -2459,23 +2418,23 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                                 return 0;
                                             }
 
-                                            if (!model->func_004C8720(scene->renderer, static_cast<LibClass1788B0*>(source->entries[i].handle)))
+                                            if (!model->build_from(scene->renderer, static_cast<LibShadowModelCopy*>(source->entries[i].handle)))
                                             {
                                                 result = false;
                                             }
                                         }
                                         else
                                         {
-                                            object = static_cast<LibModel*>(scene->func_00471480(0x2C));
+                                            object = static_cast<LibModel*>(scene->create_object(0x2C));
 
                                             if (!object)
                                             {
                                                 return 0;
                                             }
 
-                                            if (static_cast<LibClass173380*>(original)->unk838)
+                                            if (static_cast<LibShadowModel*>(original)->is_lod_child)
                                             {
-                                                if (!static_cast<LibClass173380*>(object)->build_from(0, static_cast<LibClass173380*>(original)))
+                                                if (!static_cast<LibShadowModel*>(object)->build_from(0, static_cast<LibShadowModel*>(original)))
                                                 {
                                                     result = false;
                                                 }
@@ -2483,23 +2442,23 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                                 if (lod_parent)
                                                 {
                                                     lod_parent->objects.append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
-                                                    static_cast<LibClass173380*>(object)->unk838 = 1;
+                                                    static_cast<LibShadowModel*>(object)->is_lod_child = 1;
                                                 }
                                             }
                                             else
                                             {
-                                                if (!static_cast<LibClass173380*>(object)->build_from(scene->renderer, static_cast<LibClass173380*>(original)))
+                                                if (!static_cast<LibShadowModel*>(object)->build_from(scene->renderer, static_cast<LibShadowModel*>(original)))
                                                 {
                                                     result = false;
                                                 }
 
-                                                lod_parent = static_cast<LibClass173380*>(object);
+                                                lod_parent = static_cast<LibShadowModel*>(object);
                                             }
                                         }
                                     }
                                     else
                                     {
-                                        object = static_cast<LibModel*>(scene->func_00471480(2));
+                                        object = static_cast<LibModel*>(scene->create_object(2));
 
                                         if (!object)
                                         {
@@ -2524,7 +2483,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                 }
                                 case 8:
                                 {
-                                    LibClass175430* model = static_cast<LibClass175430*>(scene->func_00471480(0xE));
+                                    LibClass175430* model = static_cast<LibClass175430*>(scene->create_object(0xE));
 
                                     if (!model)
                                     {
@@ -2549,7 +2508,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                 case 9:
                                     if (with_transforms)
                                     {
-                                        scene->entries[i].handle = scene->func_00471480(0);
+                                        scene->entries[i].handle = scene->create_object(0);
                                         LibTransform* object = static_cast<LibTransform*>(scene->entries[i].handle);
 
                                         if (!object)
@@ -2573,7 +2532,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                 case 10:
                                 {
                                     u8* data = LIB_SCENE_ENTRY_DATA(scene, metadata);
-                                    LibClass173990* emitter = static_cast<LibClass173990*>(scene->func_00471480(0x11));
+                                    LibParticleEmitter* emitter = static_cast<LibParticleEmitter*>(scene->create_object(0x11));
                                     scene->entries[i].handle = emitter;
 
                                     if (!scene->entries[i].handle)
@@ -2581,7 +2540,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                         return 0;
                                     }
 
-                                    emitter->copy_state(static_cast<LibClass173990*>(source->entries[i].handle));
+                                    emitter->copy_state(static_cast<LibParticleEmitter*>(source->entries[i].handle));
 
                                     if (metadata->link >= 0)
                                     {
@@ -2589,7 +2548,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                     }
 
                                     scene->update_list->append_node(emitter, LibUpdateList::DEFAULT_NODE_KIND);
-                                    LibObject1751A0* image = static_cast<LibObject1751A0*>(scene->func_00471480(0x12));
+                                    LibImageModel* image = static_cast<LibImageModel*>(scene->create_object(0x12));
 
                                     if (!image)
                                     {
@@ -2600,7 +2559,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                     scene->renderer->append_node(image, LibUpdateList::DEFAULT_NODE_KIND);
                                     emitter->attach_source(image);
                                     lib_scene_set_layer_and_manager(scene, image, metadata->layer_mask);
-                                    LibClass173A40* grid = static_cast<LibClass173A40*>(scene->func_0046C540(data));
+                                    LibClass173A40* grid = static_cast<LibClass173A40*>(scene->create_particle_grid(data));
 
                                     if (!grid)
                                     {
@@ -2614,7 +2573,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                 case 20:
                                 {
                                     u32* data = reinterpret_cast<u32*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    ResidentImageObject* image = static_cast<ResidentImageObject*>(scene->func_00471480(0x1C));
+                                    ResidentImageObject* image = static_cast<ResidentImageObject*>(scene->create_object(0x1C));
                                     scene->entries[i].handle = image;
 
                                     if (!scene->entries[i].handle)
@@ -2632,12 +2591,12 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
 
                                     image->hit_volume = reinterpret_cast<ResidentHitBox*>(*data);
                                     resident_image_object_rebuild_hit_box(image);
-                                    D_001B6660->append_node(image, LibUpdateList::DEFAULT_NODE_KIND);
+                                    g_lib_update_list->append_node(image, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
                                 case 21:
                                 {
-                                    LibClass1753A0* object = static_cast<LibClass1753A0*>(scene->func_00471480(0x1D));
+                                    LibClass1753A0* object = static_cast<LibClass1753A0*>(scene->create_object(0x1D));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -2658,7 +2617,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                 case 22:
                                 {
                                     LibSceneRayListRecord* data = reinterpret_cast<LibSceneRayListRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass172960* rays = static_cast<LibClass172960*>(scene->func_00471480(0x1E));
+                                    LibClass172960* rays = static_cast<LibClass172960*>(scene->create_object(0x1E));
                                     scene->entries[i].handle = rays;
 
                                     if (!scene->entries[i].handle)
@@ -2666,7 +2625,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                         return 0;
                                     }
 
-                                    LibClass1728A0* capture = static_cast<LibClass1728A0*>(scene->func_00471480(0x1F));
+                                    LibClass1728A0* capture = static_cast<LibClass1728A0*>(scene->create_object(0x1F));
 
                                     if (!capture)
                                     {
@@ -2682,7 +2641,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                     rays->unk22c = data->unk08;
                                     rays->unk23c = data->unk0e != 0;
                                     rays->unk23e = !data->unk0f;
-                                    LibClass1728C0* ray;
+                                    LibPacketBuilder* ray;
 
                                     for (s32 k = 0; k < data->ray_count; k++)
                                     {
@@ -2691,7 +2650,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                             case 0:
                                             {
                                                 LibSceneFanRayRecord* source_ray = reinterpret_cast<LibSceneFanRayRecord*>(record);
-                                                LibClass172940* fan = static_cast<LibClass172940*>(scene->func_00471480(0x20));
+                                                LibClass172940* fan = static_cast<LibClass172940*>(scene->create_object(0x20));
 
                                                 if (!fan)
                                                 {
@@ -2712,7 +2671,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                             case 1:
                                             {
                                                 LibSceneBandRayRecord* source_ray = reinterpret_cast<LibSceneBandRayRecord*>(record);
-                                                LibClass172920* band = static_cast<LibClass172920*>(scene->func_00471480(0x21));
+                                                LibClass172920* band = static_cast<LibClass172920*>(scene->create_object(0x21));
 
                                                 if (!band)
                                                 {
@@ -2733,7 +2692,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                             case 2:
                                             {
                                                 LibSceneRingRayRecord* source_ray = reinterpret_cast<LibSceneRingRayRecord*>(record);
-                                                LibClass172900* ring = static_cast<LibClass172900*>(scene->func_00471480(0x22));
+                                                LibClass172900* ring = static_cast<LibClass172900*>(scene->create_object(0x22));
 
                                                 if (!ring)
                                                 {
@@ -2753,7 +2712,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                             case 3:
                                             {
                                                 LibSceneSpokeRayRecord* source_ray = reinterpret_cast<LibSceneSpokeRayRecord*>(record);
-                                                LibClass1728E0* spokes = static_cast<LibClass1728E0*>(scene->func_00471480(0x23));
+                                                LibClass1728E0* spokes = static_cast<LibClass1728E0*>(scene->create_object(0x23));
 
                                                 if (!spokes)
                                                 {
@@ -2786,7 +2745,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                 case 23:
                                 {
                                     LibLinkSystemRecord* data = reinterpret_cast<LibLinkSystemRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass173050* links = static_cast<LibClass173050*>(scene->func_00471480(0x24));
+                                    LibLinkNodeArray* links = static_cast<LibLinkNodeArray*>(scene->create_object(0x24));
                                     scene->entries[i].handle = links;
 
                                     if (!scene->entries[i].handle)
@@ -2797,7 +2756,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                     links->unk20 = data->unk00;
                                     s32 count = data->node_count;
                                     delete[] links->unk24;
-                                    links->unk24 = new (0) LibClass173070[count];
+                                    links->unk24 = new (0) LibLinkNode[count];
                                     links->node_count = count;
 
                                     if (!links->unk24)
@@ -2806,14 +2765,14 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                     }
 
                                     copy_vector(reinterpret_cast<LibVector4*>(&links->unk40),
-                                                reinterpret_cast<const LibVector4*>(&LibClass173490Entry(data->unk04, data->unk08, data->unk0c, 1.0f)));
+                                                reinterpret_cast<const LibVector4*>(&LibVectorEntry(data->unk04, data->unk08, data->unk0c, 1.0f)));
                                     scene->update_list->append_node(links, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
                                 case 24:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass172FC0* shape = static_cast<LibClass172FC0*>(scene->func_00471480(0x25));
+                                    LibCapsuleShape* shape = static_cast<LibCapsuleShape*>(scene->create_object(0x25));
                                     scene->entries[i].handle = shape;
 
                                     if (!scene->entries[i].handle)
@@ -2821,10 +2780,10 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                         return 0;
                                     }
 
-                                    copy_vector(&shape->local_point, reinterpret_cast<const LibVector4*>(&LibClass173490Entry(0.0f, 0.0f, 0.0f, 1.0f)));
-                                    copy_vector(&shape->local_axis, reinterpret_cast<const LibVector4*>(&LibClass173490Entry(0.0f, -data[1], 0.0f, 1.0f)));
-                                    shape->unk214 = data[2];
-                                    shape->unk220 = data[0];
+                                    copy_vector(&shape->local_point, reinterpret_cast<const LibVector4*>(&LibVectorEntry(0.0f, 0.0f, 0.0f, 1.0f)));
+                                    copy_vector(&shape->local_axis, reinterpret_cast<const LibVector4*>(&LibVectorEntry(0.0f, -data[1], 0.0f, 1.0f)));
+                                    shape->bounce = data[2];
+                                    shape->radius = data[0];
                                     scene->func_0046C3F0(shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     scene->update_list->append_node(shape, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
@@ -2832,7 +2791,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                 case 25:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass172F30* shape = static_cast<LibClass172F30*>(scene->func_00471480(0x26));
+                                    LibSphereShape* shape = static_cast<LibSphereShape*>(scene->create_object(0x26));
                                     scene->entries[i].handle = shape;
 
                                     if (!scene->entries[i].handle)
@@ -2840,15 +2799,15 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                         return 0;
                                     }
 
-                                    shape->unk214 = data[1];
-                                    shape->unk220 = data[0];
+                                    shape->bounce = data[1];
+                                    shape->radius = data[0];
                                     scene->func_0046C3F0(shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     scene->update_list->append_node(shape, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
                                 case 26:
                                 {
-                                    LibClass172EA0* shape = static_cast<LibClass172EA0*>(scene->func_00471480(0x27));
+                                    LibPlaneCollider* shape = static_cast<LibPlaneCollider*>(scene->create_object(0x27));
                                     scene->entries[i].handle = shape;
 
                                     if (!scene->entries[i].handle)
@@ -2863,7 +2822,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                 case 27:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass172C60* shape = static_cast<LibClass172C60*>(scene->func_00471480(0x28));
+                                    LibCylinderField* shape = static_cast<LibCylinderField*>(scene->create_object(0x28));
                                     scene->entries[i].handle = shape;
 
                                     if (!scene->entries[i].handle)
@@ -2879,7 +2838,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                 case 28:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass172B40* shape = static_cast<LibClass172B40*>(scene->func_00471480(0x29));
+                                    LibRadialField* shape = static_cast<LibRadialField*>(scene->create_object(0x29));
                                     scene->entries[i].handle = shape;
 
                                     if (!scene->entries[i].handle)
@@ -2895,7 +2854,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                 case 29:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass172CF0* shape = static_cast<LibClass172CF0*>(scene->func_00471480(0x2A));
+                                    LibDirectionalField* shape = static_cast<LibDirectionalField*>(scene->create_object(0x2A));
                                     scene->entries[i].handle = shape;
 
                                     if (!scene->entries[i].handle)
@@ -2911,7 +2870,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                 case 30:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass172E10* shape = static_cast<LibClass172E10*>(scene->func_00471480(0x2B));
+                                    LibBoxCollider* shape = static_cast<LibBoxCollider*>(scene->create_object(0x2B));
                                     scene->entries[i].handle = shape;
 
                                     if (!scene->entries[i].handle)
@@ -2919,7 +2878,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                         return 0;
                                     }
 
-                                    copy_vector(&shape->extent, reinterpret_cast<const LibVector4*>(&LibClass173490Entry(data[1], data[3], data[2], 1.0f)));
+                                    copy_vector(&shape->extent, reinterpret_cast<const LibVector4*>(&LibVectorEntry(data[1], data[3], data[2], 1.0f)));
                                     scene->func_0046C3F0(shape, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     scene->update_list->append_node(shape, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
@@ -2927,7 +2886,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                                 case 31:
                                 {
                                     LibSceneOccluderRecord* data = reinterpret_cast<LibSceneOccluderRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass1734D0* occluder = static_cast<LibClass1734D0*>(scene->func_00471480(0x2D));
+                                    LibOccluder* occluder = static_cast<LibOccluder*>(scene->create_object(0x2D));
                                     scene->entries[i].handle = occluder;
 
                                     if (!scene->entries[i].handle)
@@ -2937,15 +2896,15 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
 
                                     occluder->half_width = data->half_width;
                                     occluder->half_depth = data->half_depth;
-                                    occluder->unk21c = data->unk08 != 0;
-                                    func_00431020(occluder);
+                                    occluder->one_sided = data->unk08 != 0;
+                                    lib_occluder_update_corners(occluder);
                                     scene->func_0046C3F0(occluder, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     scene->renderer->unk40d8.append_node(occluder, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
                                 case 32:
                                 {
-                                    LibClass172D80* shape = static_cast<LibClass172D80*>(scene->func_00471480(0x2F));
+                                    LibRectCollider* shape = static_cast<LibRectCollider*>(scene->create_object(0x2F));
                                     scene->entries[i].handle = shape;
 
                                     if (!scene->entries[i].handle)
@@ -3022,7 +2981,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
                 break;
             }
             case 23:
-                scene->func_0046BAC0(static_cast<LibClass173050*>(entry->handle),
+                scene->func_0046BAC0(static_cast<LibLinkNodeArray*>(entry->handle),
                               reinterpret_cast<LibLinkSystemRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata)));
                 break;
         }
@@ -3043,16 +3002,16 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
             {
                 if (kind == 24 || kind == 25)
                 {
-                    if (!static_cast<LibClass172AB0*>(entry->handle)->unk210)
+                    if (!static_cast<LibLinkShape*>(entry->handle)->unretained)
                     {
-                        func_00428D20(static_cast<LibListObject*>(entry->handle), 0);
+                        retain_link_shape(static_cast<LibListObject*>(entry->handle), 0);
                     }
                 }
                 else if (kind == 26 || kind == 30 || kind == 32)
                 {
-                    if (!static_cast<LibClass172AB0*>(entry->handle)->unk210)
+                    if (!static_cast<LibLinkShape*>(entry->handle)->unretained)
                     {
-                        func_00428A50(static_cast<LibListObject*>(entry->handle), 0);
+                        retain_link_collider(static_cast<LibListObject*>(entry->handle), 0);
                     }
                 }
             }
@@ -3083,7 +3042,7 @@ bool func_0046F910(LibScene* scene, LibScene* source, u8 with_transforms)
 }
 
 /** @brief Clear the link table and its counts. */
-LibClass173070::LibClass173070()
+LibLinkNode::LibLinkNode()
 {
     unk08 = 0;
     links = 0;
@@ -3118,14 +3077,14 @@ s32 LibClass175430::func_00471410(LibUpdateList* links, LibClass175430* source)
  * @param context Resident context the camera starts from.
  * @return The new camera, or null when allocation fails.
  */
-LibCamera* LibScene::func_00471440(void* context)
+LibCamera* LibScene::create_camera(void* context)
 {
     return new (0) LibCamera(context);
 }
 
 // TODO: The field keeps an out-of-line copy of this constructor, so only this unit defines it inline.
 /** @brief Start empty with the default flag byte and word, and mark the object. */
-inline LibClass173050::LibClass173050()
+inline LibLinkNodeArray::LibLinkNodeArray()
 {
     node_count = 0;
     unk16 = 0;
@@ -3149,16 +3108,16 @@ inline LibLight::LibLight() : color(1.0f)
 {
     cone_angle = 40.0f;
     packed_intensity = 0.0f;
-    unk268 = 480.0f;
+    range = 480.0f;
     unk274 = 0.0f;
     unk278 = 44.0f;
-    unk27c = 1.0f;
+    cutoff_distance = 1.0f;
     unk288 = 0;
     unk289 = 0;
     unk28a = 0;
-    unk28b = 0;
+    falloff = 0;
     unk28c = 0;
-    unk28d = 0;
+    has_cutoff = 0;
     unk28e = 0;
     enabled = 0;
     unk290 = 0;
@@ -3174,7 +3133,7 @@ inline LibLight::LibLight() : color(1.0f)
  * @param kind Object kind.
  * @return The new object, or null.
  */
-void* LibScene::func_00471480(u8 kind)
+void* LibScene::create_object(u8 kind)
 {
     switch (kind)
     {
@@ -3189,11 +3148,11 @@ void* LibScene::func_00471480(u8 kind)
     case 4:
         return new (0) LibLight;
     case 6:
-        return new (0) LibClass175530;
+        return new (0) LibHeightGridTransform;
     case 7:
         return new (0) LibClass177A80;
     case 8:
-        return new (0) LibClass1788B0;
+        return new (0) LibShadowModelCopy;
     case 9:
         return new (0) LibClass1789C0;
     case 10:
@@ -3203,7 +3162,7 @@ void* LibScene::func_00471480(u8 kind)
     case 12:
         return new (0) LibClass174D10;
     case 13:
-        return new (0) LibClass174D50;
+        return new (0) LibColorEntry;
     case 14:
         return new (0) LibClass175430;
     case 15:
@@ -3211,17 +3170,17 @@ void* LibScene::func_00471480(u8 kind)
     case 16:
         return new (0) LibClass173B10;
     case 17:
-        return new (0) LibClass173990;
+        return new (0) LibParticleEmitter;
     case 18:
-        return new (0) LibObject1751A0;
+        return new (0) LibImageModel;
     case 19:
-        return new (0) LibClass173870;
+        return new (0) LibRandomDirectionLight;
     case 20:
-        return new (0) LibClass173900;
+        return new (0) LibDirectionalLight;
     case 21:
-        return new (0) LibClass1737E0;
+        return new (0) LibNormalScalingLight;
     case 22:
-        return new (0) LibClass173750;
+        return new (0) LibPointLight;
     case 23:
         return new (0) LibClass173630;
     case 24:
@@ -3231,7 +3190,7 @@ void* LibScene::func_00471480(u8 kind)
     case 26:
         return new (0) LibClass174970;
     case 27:
-        return new (0) LibClass174C20;
+        return new (0) LibWaterGrid;
     case 28:
         return new (0) ResidentImageObject;
     case 29:
@@ -3249,29 +3208,29 @@ void* LibScene::func_00471480(u8 kind)
     case 35:
         return new (0) LibClass1728E0;
     case 36:
-        return new (0) LibClass173050;
+        return new (0) LibLinkNodeArray;
     case 37:
-        return new (0) LibClass172FC0;
+        return new (0) LibCapsuleShape;
     case 38:
-        return new (0) LibClass172F30;
+        return new (0) LibSphereShape;
     case 39:
-        return new (0) LibClass172EA0;
+        return new (0) LibPlaneCollider;
     case 40:
-        return new (0) LibClass172C60;
+        return new (0) LibCylinderField;
     case 41:
-        return new (0) LibClass172B40;
+        return new (0) LibRadialField;
     case 42:
-        return new (0) LibClass172CF0;
+        return new (0) LibDirectionalField;
     case 43:
-        return new (0) LibClass172E10;
+        return new (0) LibBoxCollider;
     case 44:
-        return new (0) LibClass173380;
+        return new (0) LibShadowModel;
     case 45:
-        return new (0) LibClass1734D0;
+        return new (0) LibOccluder;
     case 46:
         return new (0) LibClass173490;
     case 47:
-        return new (0) LibClass172D80;
+        return new (0) LibRectCollider;
     case 48:
         return new (0) LibTransform;
     }
@@ -3280,7 +3239,7 @@ void* LibScene::func_00471480(u8 kind)
 }
 
 /** @brief Set the vector to (0, 0, 0, 1). */
-inline void LibClass173490Entry::set_identity()
+inline void LibVectorEntry::set_identity()
 {
     *(unsigned __int128*)this = 0;
     w = 1.0f;
@@ -3299,7 +3258,7 @@ inline void LibLight::set_light_type(u32 type)
  * @brief Set all four components to one value.
  * @param value Value for every component.
  */
-inline LibClass173490Entry::LibClass173490Entry(float value)
+inline LibVectorEntry::LibVectorEntry(float value)
 {
     x = value;
     y = value;
@@ -3492,7 +3451,7 @@ void func_00472570(LibEntryManager* manager, s32 check)
 
                 if ((metadata->state == 2 || metadata->state == 0) && (metadata->kind == 1 || metadata->kind == 8))
                 {
-                    if (!reinterpret_cast<LibClass177A20*>(handle->unk5a4)->has_flag40_entry())
+                    if (!reinterpret_cast<LibModelEntryList*>(handle->unk5a4)->has_flag40_entry())
                     {
                         handle->unk798_1 = 1;
                     }
@@ -3586,7 +3545,7 @@ void LibScene::func_00472720(s32 enable)
  * @param enabled Nonzero for fog.
  * @param check Nonzero to skip entries with metadata flag 0x4.
  */
-void func_004728A0(LibEntryManager* manager, u8 enabled, s32 check)
+void lib_scene_set_fog(LibEntryManager* manager, u8 enabled, s32 check)
 {
     if (manager->entries == 0)
     {
@@ -3615,7 +3574,7 @@ void func_004728A0(LibEntryManager* manager, u8 enabled, s32 check)
                 {
                     if (!check || !(metadata->flags & 4))
                     {
-                        LibClass173990* emitter = static_cast<LibClass173990*>(handle);
+                        LibParticleEmitter* emitter = static_cast<LibParticleEmitter*>(handle);
 
                         if (emitter && !emitter->unk49b_0)
                         {
@@ -3653,7 +3612,7 @@ static inline void lib_remove_draw_flags(void* object, u16 flags)
  * @param emitter Emitter, or null.
  * @param flags Flags to add.
  */
-static inline void lib_emitter_add_draw_flags(LibClass173990* emitter, u16 flags)
+static inline void lib_emitter_add_draw_flags(LibParticleEmitter* emitter, u16 flags)
 {
     if (emitter && !emitter->unk49b_0)
     {
@@ -3666,7 +3625,7 @@ static inline void lib_emitter_add_draw_flags(LibClass173990* emitter, u16 flags
  * @param emitter Emitter, or null.
  * @param flags Flags to remove.
  */
-static inline void lib_emitter_remove_draw_flags(LibClass173990* emitter, u16 flags)
+static inline void lib_emitter_remove_draw_flags(LibParticleEmitter* emitter, u16 flags)
 {
     if (emitter && !emitter->unk49b_0)
     {
@@ -3680,7 +3639,7 @@ static inline void lib_emitter_remove_draw_flags(LibClass173990* emitter, u16 fl
  * @param scene Scene whose entries change.
  * @param hidden Nonzero to hide, zero to show.
  */
-void func_00472A00(LibEntryManager* scene, bool hidden)
+void lib_scene_set_hidden(LibEntryManager* scene, bool hidden)
 {
     s32 index;
 
@@ -3706,7 +3665,7 @@ void func_00472A00(LibEntryManager* scene, bool hidden)
                 {
                     if (metadata->kind == 10)
                     {
-                        lib_emitter_add_draw_flags(static_cast<LibClass173990*>(handle), LIB_DRAW_HIDDEN);
+                        lib_emitter_add_draw_flags(static_cast<LibParticleEmitter*>(handle), LIB_DRAW_HIDDEN);
                     }
                     else
                     {
@@ -3717,7 +3676,7 @@ void func_00472A00(LibEntryManager* scene, bool hidden)
                 {
                     if (metadata->kind == 10)
                     {
-                        lib_emitter_remove_draw_flags(static_cast<LibClass173990*>(handle), LIB_DRAW_HIDDEN);
+                        lib_emitter_remove_draw_flags(static_cast<LibParticleEmitter*>(handle), LIB_DRAW_HIDDEN);
                     }
                     else
                     {
@@ -4288,16 +4247,16 @@ void* lib_find_renderable_entry(LibEntryManager* manager, const char* name)
  * @brief Let go of an emitter's image model, queueing its grid when nothing else uses it, then destroy the emitter.
  * @param emitter Emitter, or null.
  */
-static inline void lib_scene_release_emitter(LibClass173990* emitter)
+static inline void lib_scene_release_emitter(LibParticleEmitter* emitter)
 {
     if (emitter)
     {
-        LibObject1751A0* source = emitter->source;
+        LibImageModel* source = emitter->source;
 
         if (source)
         {
             LibGridBase* grid = source->reference;
-            func_0046B3F0(source);
+            lib_image_model_release(source);
 
             if (grid && grid->user_count == 0)
             {
@@ -4347,7 +4306,7 @@ void lib_scene_release_entries(LibEntryManager* scene)
 
             if (kind == 10)
             {
-                LibClass173990* emitter = static_cast<LibClass173990*>(entry->handle);
+                LibParticleEmitter* emitter = static_cast<LibParticleEmitter*>(entry->handle);
 
                 if (emitter)
                 {
@@ -4439,7 +4398,7 @@ void LibScene::func_00473E20()
 
                 if (link < 0 && entry->handle != 0)
                 {
-                    LibByte790Counter* target = (LibByte790Counter*)linked->lib_find_named_entry_cached(link_names[-1 - link], 0);
+                    LibShadowCasterView* target = (LibShadowCasterView*)linked->lib_find_named_entry_cached(link_names[-1 - link], 0);
 
                     if (target)
                     {
@@ -4453,22 +4412,22 @@ void LibScene::func_00473E20()
                             {
                                 LibLinkTarget* object = (LibLinkTarget*)this->entries[index].handle;
 
-                                if (object->unk6c == 0x110)
+                                if (object->type_id == LIB_SHADOW_MODEL_COPY_TYPE)
                                 {
-                                    object->unk838 = target;
-                                    target->unk790++;
+                                    object->copy_caster = target;
+                                    target->shadow_count++;
                                 }
                                 else
                                 {
-                                    object->unk830 = target;
-                                    target->unk790++;
+                                    object->shadow_caster = target;
+                                    target->shadow_count++;
                                 }
                             }
 
                             if (this->entries[index].metadata->flags & 0x4000)
                             {
-                                ((LibLinkTarget*)this->entries[index].handle)->unk830 = target;
-                                target->unk790++;
+                                ((LibLinkTarget*)this->entries[index].handle)->shadow_caster = target;
+                                target->shadow_count++;
                             }
 
                             ((LibLinkTarget*)this->entries[index].handle)->unk208 = target;
@@ -4515,17 +4474,17 @@ struct LibSceneSettingsChunk
     u32 format;
 };
 
-/** Scene chunks of types 8 and 9: one renderer fog record. */
-struct LibSceneFogChunk
+/** Scene chunks of types 8 and 9: the settings of the renderer's blur or glow pass. */
+struct LibSceneScreenPassChunk
 {
-    float unk00;
-    float unk04;
-    s32 unk08;
-    u8 unk0c;
-    u8 unk0d;
+    float strength;
+    float level_gain;
+    s32 color;
+    u8 mode;
+    u8 low_precision;
     u8 unk0e;
-    u8 unk0f;
-    u8 unk10;
+    u8 enabled;
+    u8 alpha_masked;
 };
 
 /** Kind-7 entry data: LOD level count and ranges. */
@@ -4621,27 +4580,27 @@ struct LibSceneGridImageRecord
     }
 
 /**
- * @brief Copy a fog chunk into a renderer pass.
+ * @brief Copy a scene's blur or glow settings into a renderer pass.
  * @param pass Pass to set.
- * @param fog Fog chunk.
+ * @param chunk Settings chunk.
  */
-static inline void lib_scene_read_fog(LibRendererPass* pass, const LibSceneFogChunk* fog)
+static inline void lib_scene_read_screen_pass(LibRendererPass* pass, const LibSceneScreenPassChunk* chunk)
 {
-    pass->unka0 = fog->unk00;
-    pass->unka4 = fog->unk04;
-    pass->unka8 = fog->unk08;
-    pass->unkac = fog->unk0c;
-    pass->unkad = fog->unk0d;
-    pass->unkaf = fog->unk0f != 0;
-    pass->unkae = fog->unk10 != 0;
+    pass->strength = chunk->strength;
+    pass->level_gain = chunk->level_gain;
+    pass->color = chunk->color;
+    pass->mode = chunk->mode;
+    pass->low_precision = chunk->low_precision;
+    pass->enabled = chunk->enabled != 0;
+    pass->alpha_masked = chunk->alpha_masked != 0;
 }
 
 /** Set a model entry's fog bits, effect draw flags and list kinds from the entry flags. */
 #define LIB_SCENE_SET_MODEL_FLAGS(scene, i, metadata, model)                                                         \
-    if (D_001B6550)                                                                                                  \
+    if (g_renderer_extra_enabled)                                                                                                  \
     {                                                                                                                \
-        (model)->unk59d_1 = !((metadata)->flags & 0x2000);                                                           \
-        (model)->unk59d_0 = 1;                                                                                       \
+        (model)->sets_alpha_bit = !((metadata)->flags & 0x2000);                                                     \
+        (model)->header_dirty = 1;                                                                                   \
     }                                                                                                                \
     if ((metadata)->flags & 2)                                                                                       \
     {                                                                                                                \
@@ -4653,10 +4612,10 @@ static inline void lib_scene_read_fog(LibRendererPass* pass, const LibSceneFogCh
     {                                                                                                                \
         static_cast<LibTransform*>((scene)->entries[i].handle)->draw_flags |= 0x20;                                  \
     }                                                                                                                \
-    if ((D_001B6594 || ((metadata)->flags & 0x100)) && !D_001B6550)                                                  \
+    if ((D_001B6594 || ((metadata)->flags & 0x100)) && !g_renderer_extra_enabled)                                                  \
     {                                                                                                                \
-        (model)->unk59d_1 = 1;                                                                                       \
-        (model)->unk59d_0 = 1;                                                                                       \
+        (model)->sets_alpha_bit = 1;                                                                                 \
+        (model)->header_dirty = 1;                                                                                   \
     }                                                                                                                \
     if ((metadata)->flags & 0x200)                                                                                   \
     {                                                                                                                \
@@ -4664,8 +4623,8 @@ static inline void lib_scene_read_fog(LibRendererPass* pass, const LibSceneFogCh
     }                                                                                                                \
     if ((metadata)->flags & 0x400)                                                                                   \
     {                                                                                                                \
-        (model)->unk59c = 2;                                                                                         \
-        (model)->unk59d_0 = 1;                                                                                       \
+        (model)->dest_alpha_test = 2;                                                                                \
+        (model)->header_dirty = 1;                                                                                   \
     }
 
 /** Kind-2 entry data: a light. */
@@ -4722,19 +4681,19 @@ static inline void lib_light_set_color(LibLight* light, float red, float green, 
 }
 
 /**
- * @brief Recompute a light's attenuation term from its range.
+ * @brief Recompute the attenuation at the light's cutoff distance from its range and falloff.
  * @param light Light to update.
  */
 static inline void lib_light_update_attenuation(LibLight* light)
 {
-    switch (light->unk28b)
+    switch (light->falloff)
     {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            light->unk280 = (light->unk268 * light->unk268) / (light->unk27c * light->unk27c);
+            light->cutoff_attenuation = (light->range * light->range) / (light->cutoff_distance * light->cutoff_distance);
             break;
     }
 }
@@ -4931,7 +4890,7 @@ static inline void lib_grid_set_extent(LibClass174970* grid, float half_width, f
  * @param start Fade start.
  * @param end Fade end.
  */
-static inline void lib_sprite_set_fade(LibClass1748D0* sprite, float start, float end)
+static inline void lib_sprite_set_fade(LibPacketTransform* sprite, float start, float end)
 {
     sprite->unk24c = start;
     sprite->unk250 = end;
@@ -4979,7 +4938,7 @@ static inline void lib_image_object_set_anchor(ResidentImageObject* object, floa
  * @param x Half extent along x.
  * @param z Half extent along z.
  */
-static inline void lib_shape_set_extent(LibClass172D80* object, float x, float z)
+static inline void lib_shape_set_extent(LibRectCollider* object, float x, float z)
 {
     object->extent_x = x;
     object->extent_z = z;
@@ -4991,7 +4950,7 @@ static inline void lib_shape_set_extent(LibClass172D80* object, float x, float z
  * @param set Payload set.
  * @return Nonzero when the buffer exists.
  */
-static inline u8 lib_model_children_have_payload(LibClass177A20* children, s32 set)
+static inline u8 lib_model_children_have_payload(LibModelEntryList* children, s32 set)
 {
     return children->payload_buffers[set] != 0;
 }
@@ -5008,15 +4967,15 @@ static inline void lib_camera_follow(LibCamera* camera, LibTransform* anchor)
 }
 
 /**
- * @brief Set a skinned model's unk864 and unk868.
+ * @brief Set a shadow model copy's ground probe spread and depth.
  * @param model Model.
- * @param first unk864.
- * @param second unk868.
+ * @param first Spread.
+ * @param second Depth.
  */
-static inline void lib_skinned_set_unk864(LibClass1788B0* model, float first, float second)
+static inline void lib_shadow_copy_set_ground_probe(LibShadowModelCopy* model, float first, float second)
 {
-    model->unk864 = first;
-    model->unk868 = second;
+    model->probe_spread = first;
+    model->probe_depth = second;
 }
 
 /**
@@ -5051,7 +5010,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
     u32* cursor;
     LibSceneSettingsChunk* settings;
     LibSceneCameraSlot* camera_table;
-    LibClass173380* lod_parent;
+    LibShadowModel* lod_parent;
     bool allow_lod_parents;
 
     if (!scene->data)
@@ -5143,7 +5102,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                             {
                                 case 4:
                                 {
-                                    scene->entries[i].handle = scene->func_00471480(0);
+                                    scene->entries[i].handle = scene->create_object(0);
                                     LibTransform* object = static_cast<LibTransform*>(scene->entries[i].handle);
 
                                     if (!object)
@@ -5159,7 +5118,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 }
                                 case 7:
                                 {
-                                    LibLodController* controller = static_cast<LibLodController*>(scene->func_00471480(1));
+                                    LibLodController* controller = static_cast<LibLodController*>(scene->create_object(1));
                                     scene->entries[i].handle = controller;
 
                                     if (!controller)
@@ -5186,7 +5145,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                             break;
                         case 3:
                         {
-                            scene->entries[i].handle = scene->func_00471480(0x30);
+                            scene->entries[i].handle = scene->create_object(0x30);
                             LibTransform* object = static_cast<LibTransform*>(scene->entries[i].handle);
 
                             if (!object)
@@ -5212,8 +5171,8 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                     {
                                         if (!D_001B658C && !(metadata->flags & 0x4000))
                                         {
-                                            LibClass1788B0* skinned = static_cast<LibClass1788B0*>(scene->func_00471480(8));
-                                            model = skinned;
+                                            LibShadowModelCopy* copy = static_cast<LibShadowModelCopy*>(scene->create_object(8));
+                                            model = copy;
 
                                             if (!model)
                                             {
@@ -5223,30 +5182,30 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                             if (metadata->link >= 0)
                                             {
                                                 LibModel* parent = static_cast<LibModel*>(scene->entries[metadata->link].handle);
-                                                skinned->unk838 = parent;
-                                                func_00479180(parent);
+                                                copy->caster = parent;
+                                                lib_model_add_shadow(parent);
                                             }
 
-                                            skinned->unk820 = metadata->unk8c != 0;
-                                            func_00479160(skinned, skinned->unk820 ? 2 : 0);
-                                            skinned->unk821 = metadata->unk8d != 0;
-                                            skinned->unk822 = metadata->unk90 != 0;
-                                            skinned->unk825 = metadata->unk8e;
-                                            skinned->unk823 = metadata->unk8f;
-                                            skinned->sphere_radius_scale = metadata->unk94;
-                                            FieldVec4B vector(metadata->unk98[0], metadata->unk98[1], metadata->unk98[2], metadata->unk98[3]);
-                                            func_004C94D0(skinned, reinterpret_cast<const unsigned __int128*>(&vector));
-                                            skinned->unk82c = metadata->unkb4;
-                                            skinned->unk830 = metadata->unkb8;
-                                            skinned->unk860 = metadata->unka8[0];
-                                            lib_skinned_set_unk864(skinned, metadata->unka8[1], metadata->unka8[2]);
-                                            skinned->unk59d_1 = 0;
-                                            skinned->unk59d_0 = 1;
+                                            copy->dest_alpha_masked = metadata->shadow_dest_alpha_masked != 0;
+                                            lib_model_set_dest_alpha_test(copy, copy->dest_alpha_masked ? 2 : 0);
+                                            copy->fades_with_weight = metadata->shadow_fades_with_weight != 0;
+                                            copy->fades_with_distance = metadata->shadow_fades_with_distance != 0;
+                                            copy->max_lights = metadata->shadow_max_lights;
+                                            copy->plane_mode = metadata->shadow_plane_mode;
+                                            copy->sphere_radius_scale = metadata->shadow_sphere_scale;
+                                            FieldVec4B vector(metadata->shadow_plane[0], metadata->shadow_plane[1], metadata->shadow_plane[2], metadata->shadow_plane[3]);
+                                            lib_shadow_copy_set_plane(copy, reinterpret_cast<const unsigned __int128*>(&vector));
+                                            copy->strength = metadata->shadow_strength;
+                                            copy->distance_fade = metadata->shadow_distance_fade;
+                                            copy->plane_offset = metadata->shadow_ground_probe[0];
+                                            lib_shadow_copy_set_ground_probe(copy, metadata->shadow_ground_probe[1], metadata->shadow_ground_probe[2]);
+                                            copy->sets_alpha_bit = 0;
+                                            copy->header_dirty = 1;
                                         }
                                         else
                                         {
-                                            LibClass173380* lod = static_cast<LibClass173380*>(scene->func_00471480(0x2C));
-                                            model = lod;
+                                            LibShadowModel* shadow = static_cast<LibShadowModel*>(scene->create_object(0x2C));
+                                            model = shadow;
 
                                             if (!model)
                                             {
@@ -5256,25 +5215,25 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                             if (metadata->link >= 0)
                                             {
                                                 LibModel* parent = static_cast<LibModel*>(scene->entries[metadata->link].handle);
-                                                lod->unk830 = parent;
-                                                func_00479180(parent);
+                                                shadow->caster = parent;
+                                                lib_model_add_shadow(parent);
                                             }
 
-                                            lod->unk836 = metadata->unk8d != 0;
-                                            lod->unk837 = metadata->unk90 != 0;
-                                            lod->unk835 = metadata->unk8e;
-                                            lod->unk834 = metadata->unk8f;
-                                            lod->unk848 = metadata->unk94;
-                                            FieldVec4B vector(metadata->unk98[0], metadata->unk98[1], metadata->unk98[2], metadata->unk98[3]);
-                                            lod->func_0042ABE0(reinterpret_cast<LibVector4*>(&vector));
-                                            lod->unk854 = metadata->unkb4;
-                                            lod->unk858 = metadata->unkb8;
-                                            lod->unk85c = metadata->unk91 | (metadata->unk92 << 8) | (metadata->unk93 << 16);
+                                            shadow->fades_with_weight = metadata->shadow_fades_with_weight != 0;
+                                            shadow->fades_with_distance = metadata->shadow_fades_with_distance != 0;
+                                            shadow->max_lights = metadata->shadow_max_lights;
+                                            shadow->plane_mode = metadata->shadow_plane_mode;
+                                            shadow->sphere_radius_scale = metadata->shadow_sphere_scale;
+                                            FieldVec4B vector(metadata->shadow_plane[0], metadata->shadow_plane[1], metadata->shadow_plane[2], metadata->shadow_plane[3]);
+                                            shadow->set_shadow_plane(reinterpret_cast<LibVector4*>(&vector));
+                                            shadow->strength = metadata->shadow_strength;
+                                            shadow->distance_fade = metadata->shadow_distance_fade;
+                                            shadow->color = metadata->shadow_red | (metadata->shadow_green << 8) | (metadata->shadow_blue << 16);
                                         }
                                     }
                                     else
                                     {
-                                        model = static_cast<LibModel*>(scene->func_00471480(2));
+                                        model = static_cast<LibModel*>(scene->create_object(2));
 
                                         if (!model)
                                         {
@@ -5287,7 +5246,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                     if (!metadata->unk18)
                                     {
-                                        scene->entries[i].unk04 = reinterpret_cast<u32>(scene->func_00471480(3));
+                                        scene->entries[i].unk04 = reinterpret_cast<u32>(scene->create_object(3));
 
                                         if (!scene->entries[i].unk04)
                                         {
@@ -5307,7 +5266,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                             if (lod_parent)
                                             {
                                                 lod_parent->objects.append_node(model, LibUpdateList::DEFAULT_NODE_KIND);
-                                                static_cast<LibClass173380*>(model)->unk838 = 1;
+                                                static_cast<LibShadowModel*>(model)->is_lod_child = 1;
                                             }
                                             else
                                             {
@@ -5320,7 +5279,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                                     renderer->append_node(model, LibUpdateList::DEFAULT_NODE_KIND);
                                                 }
 
-                                                lod_parent = static_cast<LibClass173380*>(model);
+                                                lod_parent = static_cast<LibShadowModel*>(model);
                                             }
                                         }
                                         else if (g_active_renderer)
@@ -5357,7 +5316,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 }
                                 case 8:
                                 {
-                                    LibClass175430* model = static_cast<LibClass175430*>(scene->func_00471480(0xE));
+                                    LibClass175430* model = static_cast<LibClass175430*>(scene->create_object(0xE));
 
                                     if (!model)
                                     {
@@ -5369,7 +5328,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                     if (!metadata->unk18)
                                     {
-                                        scene->entries[i].unk04 = reinterpret_cast<u32>(scene->func_00471480(3));
+                                        scene->entries[i].unk04 = reinterpret_cast<u32>(scene->create_object(3));
 
                                         if (!scene->entries[i].unk04)
                                         {
@@ -5420,7 +5379,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 2:
                                 {
                                     LibSceneLightRecord* data = reinterpret_cast<LibSceneLightRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibLight* light = static_cast<LibLight*>(scene->func_00471480(4));
+                                    LibLight* light = static_cast<LibLight*>(scene->create_object(4));
 
                                     if (!light)
                                     {
@@ -5464,9 +5423,9 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                     light->unk288 = data->unk01;
                                     light->unk289 = data->unk02;
                                     light->unk28a = data->unk03;
-                                    light->unk28b = data->unk38;
+                                    light->falloff = data->unk38;
                                     lib_light_update_attenuation(light);
-                                    light->unk268 = data->unk20;
+                                    light->range = data->unk20;
                                     lib_light_update_attenuation(light);
                                     light->unk274 = data->unk2c;
                                     light->cone_angle = data->cone_angle;
@@ -5475,8 +5434,8 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                     func_004C9BA0(light);
                                     lib_light_set_cone_terms(light, data->unk24, data->unk28);
                                     light->unk28c = data->unk39;
-                                    light->unk28d = data->unk3a;
-                                    light->unk27c = data->unk30;
+                                    light->has_cutoff = data->unk3a;
+                                    light->cutoff_distance = data->unk30;
                                     lib_light_update_attenuation(light);
                                     light->unk284 = data->unk3c;
                                     light->unk28e = data->unk40;
@@ -5502,7 +5461,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 3:
                                 {
                                     LibSceneCameraRecord* data = reinterpret_cast<LibSceneCameraRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibCamera* camera = scene->func_00471440(display);
+                                    LibCamera* camera = scene->create_camera(display);
 
                                     if (!camera)
                                     {
@@ -5563,7 +5522,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 5:
                                 {
                                     u8* data = LIB_SCENE_ENTRY_DATA(scene, metadata);
-                                    LibClass175530* object = static_cast<LibClass175530*>(scene->func_00471480(6));
+                                    LibHeightGridTransform* object = static_cast<LibHeightGridTransform*>(scene->create_object(6));
 
                                     if (!object)
                                     {
@@ -5586,7 +5545,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 6:
                                 case 9:
                                 {
-                                    scene->entries[i].handle = scene->func_00471480(0);
+                                    scene->entries[i].handle = scene->create_object(0);
                                     LibTransform* object = static_cast<LibTransform*>(scene->entries[i].handle);
 
                                     if (!object)
@@ -5603,7 +5562,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 10:
                                 {
                                     u8* data = LIB_SCENE_ENTRY_DATA(scene, metadata);
-                                    scene->entries[i].handle = scene->func_0046DE90(renderer, list, data);
+                                    scene->entries[i].handle = scene->create_emitter_entry(renderer, list, data);
 
                                     if (scene->entries[i].handle)
                                     {
@@ -5621,7 +5580,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                             static_cast<LibTransform*>(scene->entries[i].handle)->draw_flags |= 4;
                                         }
 
-                                        LibObject1751A0* image = static_cast<LibClass173990*>(scene->entries[i].handle)->source;
+                                        LibImageModel* image = static_cast<LibParticleEmitter*>(scene->entries[i].handle)->source;
 
                                         if (image)
                                         {
@@ -5630,13 +5589,13 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                             image->draw_flags |= (metadata->flags & 0x1000) ? 0x1000 : 0;
                                             image->draw_flags |= (metadata->flags & 0x8000) ? 0x4000 : 0;
 
-                                            if (D_001B6550)
+                                            if (g_renderer_extra_enabled)
                                             {
-                                                image->unk59d_1 = !(metadata->flags & 0x2000);
-                                                image->unk59d_0 = 1;
+                                                image->sets_alpha_bit = !(metadata->flags & 0x2000);
+                                                image->header_dirty = 1;
                                             }
 
-                                            if (static_cast<LibClass173990*>(scene->entries[i].handle)->unk499_1 && metadata->link >= 0)
+                                            if (static_cast<LibParticleEmitter*>(scene->entries[i].handle)->unk499_1 && metadata->link >= 0)
                                             {
                                                 image->parent_transform = static_cast<LibTransform*>(scene->entries[metadata->link].handle);
                                             }
@@ -5683,7 +5642,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 11:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass173C40* object = static_cast<LibClass173C40*>(scene->func_00471480(0xF));
+                                    LibClass173C40* object = static_cast<LibClass173C40*>(scene->create_object(0xF));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -5703,7 +5662,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 12:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass173B10* object = static_cast<LibClass173B10*>(scene->func_00471480(0x10));
+                                    LibClass173B10* object = static_cast<LibClass173B10*>(scene->create_object(0x10));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -5721,7 +5680,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 13:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass173870* object = static_cast<LibClass173870*>(scene->func_00471480(0x13));
+                                    LibRandomDirectionLight* object = static_cast<LibRandomDirectionLight*>(scene->create_object(0x13));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -5741,7 +5700,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 14:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass173900* object = static_cast<LibClass173900*>(scene->func_00471480(0x14));
+                                    LibDirectionalLight* object = static_cast<LibDirectionalLight*>(scene->create_object(0x14));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -5758,7 +5717,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 15:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass1737E0* object = static_cast<LibClass1737E0*>(scene->func_00471480(0x15));
+                                    LibNormalScalingLight* object = static_cast<LibNormalScalingLight*>(scene->create_object(0x15));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -5774,7 +5733,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 16:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass173750* object = static_cast<LibClass173750*>(scene->func_00471480(0x16));
+                                    LibPointLight* object = static_cast<LibPointLight*>(scene->create_object(0x16));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -5790,7 +5749,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 17:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass173630* object = static_cast<LibClass173630*>(scene->func_00471480(0x17));
+                                    LibClass173630* object = static_cast<LibClass173630*>(scene->create_object(0x17));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -5816,7 +5775,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                     if (!data->unk00)
                                     {
-                                        void* object = scene->func_00471480(0x18);
+                                        void* object = scene->create_object(0x18);
                                         scene->entries[i].handle = object;
 
                                         if (!scene->entries[i].handle)
@@ -5828,7 +5787,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                     }
                                     else
                                     {
-                                        void* object = scene->func_00471480(0x19);
+                                        void* object = scene->create_object(0x19);
                                         scene->entries[i].handle = object;
 
                                         if (!scene->entries[i].handle)
@@ -5868,7 +5827,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 19:
                                 {
                                     LibSceneGridImageRecord* data = reinterpret_cast<LibSceneGridImageRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass174970* grid = static_cast<LibClass174970*>(scene->func_00471480(0x1A));
+                                    LibClass174970* grid = static_cast<LibClass174970*>(scene->create_object(0x1A));
                                     scene->entries[i].handle = grid;
 
                                     if (!scene->entries[i].handle)
@@ -5903,7 +5862,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 20:
                                 {
                                     LibSceneImageObjectRecord* data = reinterpret_cast<LibSceneImageObjectRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    ResidentImageObject* object = static_cast<ResidentImageObject*>(scene->func_00471480(0x1C));
+                                    ResidentImageObject* object = static_cast<ResidentImageObject*>(scene->create_object(0x1C));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -5926,13 +5885,13 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                     lib_image_object_set_anchor(object, 0.5f + data->unk18, 0.5f + data->unk1c);
                                     object->unk2c7 = data->unk2e != 0;
                                     scene->func_0046C3F0(reinterpret_cast<LibTransform*>(object), reinterpret_cast<const LibSceneTransformRecord*>(metadata));
-                                    D_001B6660->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
+                                    g_lib_update_list->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
                                 case 21:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass1753A0* object = static_cast<LibClass1753A0*>(scene->func_00471480(0x1D));
+                                    LibClass1753A0* object = static_cast<LibClass1753A0*>(scene->create_object(0x1D));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -5948,7 +5907,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 22:
                                 {
                                     LibSceneRayListRecord* data = reinterpret_cast<LibSceneRayListRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass172960* rays = static_cast<LibClass172960*>(scene->func_00471480(0x1E));
+                                    LibClass172960* rays = static_cast<LibClass172960*>(scene->create_object(0x1E));
                                     scene->entries[i].handle = rays;
 
                                     if (!scene->entries[i].handle)
@@ -5956,7 +5915,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                         return 0;
                                     }
 
-                                    LibClass1728A0* capture = static_cast<LibClass1728A0*>(scene->func_00471480(0x1F));
+                                    LibClass1728A0* capture = static_cast<LibClass1728A0*>(scene->create_object(0x1F));
 
                                     if (!capture)
                                     {
@@ -5972,7 +5931,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                     rays->unk22c = data->unk08;
                                     rays->unk23c = data->unk0e != 0;
                                     rays->unk23e = !data->unk0f;
-                                    LibClass1728C0* ray;
+                                    LibPacketBuilder* ray;
 
                                     for (s32 k = 0; k < data->ray_count; k++)
                                     {
@@ -5981,7 +5940,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                             case 0:
                                             {
                                                 LibSceneFanRayRecord* source_ray = reinterpret_cast<LibSceneFanRayRecord*>(record);
-                                                LibClass172940* fan = static_cast<LibClass172940*>(scene->func_00471480(0x20));
+                                                LibClass172940* fan = static_cast<LibClass172940*>(scene->create_object(0x20));
 
                                                 if (!fan)
                                                 {
@@ -6002,7 +5961,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                             case 1:
                                             {
                                                 LibSceneBandRayRecord* source_ray = reinterpret_cast<LibSceneBandRayRecord*>(record);
-                                                LibClass172920* band = static_cast<LibClass172920*>(scene->func_00471480(0x21));
+                                                LibClass172920* band = static_cast<LibClass172920*>(scene->create_object(0x21));
 
                                                 if (!band)
                                                 {
@@ -6023,7 +5982,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                             case 2:
                                             {
                                                 LibSceneRingRayRecord* source_ray = reinterpret_cast<LibSceneRingRayRecord*>(record);
-                                                LibClass172900* ring = static_cast<LibClass172900*>(scene->func_00471480(0x22));
+                                                LibClass172900* ring = static_cast<LibClass172900*>(scene->create_object(0x22));
 
                                                 if (!ring)
                                                 {
@@ -6043,7 +6002,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                             case 3:
                                             {
                                                 LibSceneSpokeRayRecord* source_ray = reinterpret_cast<LibSceneSpokeRayRecord*>(record);
-                                                LibClass1728E0* spokes = static_cast<LibClass1728E0*>(scene->func_00471480(0x23));
+                                                LibClass1728E0* spokes = static_cast<LibClass1728E0*>(scene->create_object(0x23));
 
                                                 if (!spokes)
                                                 {
@@ -6076,7 +6035,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 23:
                                 {
                                     LibLinkSystemRecord* data = reinterpret_cast<LibLinkSystemRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass173050* object = static_cast<LibClass173050*>(scene->func_00471480(0x24));
+                                    LibLinkNodeArray* object = static_cast<LibLinkNodeArray*>(scene->create_object(0x24));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -6087,7 +6046,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                     object->unk20 = data->unk00;
                                     s32 count = data->node_count;
                                     delete[] object->unk24;
-                                    object->unk24 = new (0) LibClass173070[count];
+                                    object->unk24 = new (0) LibLinkNode[count];
                                     object->node_count = count;
 
                                     if (!object->unk24)
@@ -6104,7 +6063,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 24:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass172FC0* object = static_cast<LibClass172FC0*>(scene->func_00471480(0x25));
+                                    LibCapsuleShape* object = static_cast<LibCapsuleShape*>(scene->create_object(0x25));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -6116,8 +6075,8 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                     LibFloat4 axis;
                                     func_00479090(&object->local_point, point.func_004790E0(0.0f, 0.0f, 0.0f, 1.0f));
                                     func_00479090(&object->local_axis, axis.func_004790E0(0.0f, -data[1], 0.0f, 1.0f));
-                                    object->unk214 = data[2];
-                                    object->unk220 = data[0];
+                                    object->bounce = data[2];
+                                    object->radius = data[0];
                                     scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     list->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
@@ -6125,7 +6084,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 25:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass172F30* object = static_cast<LibClass172F30*>(scene->func_00471480(0x26));
+                                    LibSphereShape* object = static_cast<LibSphereShape*>(scene->create_object(0x26));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -6133,8 +6092,8 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                         return 0;
                                     }
 
-                                    object->unk214 = data[1];
-                                    object->unk220 = data[0];
+                                    object->bounce = data[1];
+                                    object->radius = data[0];
                                     scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     list->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
@@ -6142,7 +6101,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 26:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass172EA0* object = static_cast<LibClass172EA0*>(scene->func_00471480(0x27));
+                                    LibPlaneCollider* object = static_cast<LibPlaneCollider*>(scene->create_object(0x27));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -6152,7 +6111,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                     if (*reinterpret_cast<u32*>(data) == LIB_SCENE_SHAPE_MAGIC)
                                     {
-                                        object->unk214 = data[1];
+                                        object->bounce = data[1];
                                     }
 
                                     scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
@@ -6162,7 +6121,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 27:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass172C60* object = static_cast<LibClass172C60*>(scene->func_00471480(0x28));
+                                    LibCylinderField* object = static_cast<LibCylinderField*>(scene->create_object(0x28));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -6178,7 +6137,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 28:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass172B40* object = static_cast<LibClass172B40*>(scene->func_00471480(0x29));
+                                    LibRadialField* object = static_cast<LibRadialField*>(scene->create_object(0x29));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -6194,7 +6153,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 29:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass172CF0* object = static_cast<LibClass172CF0*>(scene->func_00471480(0x2A));
+                                    LibDirectionalField* object = static_cast<LibDirectionalField*>(scene->create_object(0x2A));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -6210,7 +6169,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 30:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass172E10* object = static_cast<LibClass172E10*>(scene->func_00471480(0x2B));
+                                    LibBoxCollider* object = static_cast<LibBoxCollider*>(scene->create_object(0x2B));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -6221,7 +6180,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                     if (*reinterpret_cast<u32*>(data) == LIB_SCENE_SHAPE_MAGIC)
                                     {
                                         LibFloat4 extent;
-                                        object->unk214 = data[4];
+                                        object->bounce = data[4];
                                         func_00479090(&object->extent, extent.func_004790A0(data[1], data[3], data[2]));
                                     }
                                     else
@@ -6237,7 +6196,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 31:
                                 {
                                     LibSceneOccluderRecord* data = reinterpret_cast<LibSceneOccluderRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass1734D0* object = static_cast<LibClass1734D0*>(scene->func_00471480(0x2D));
+                                    LibOccluder* object = static_cast<LibOccluder*>(scene->create_object(0x2D));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -6247,8 +6206,8 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                     object->half_width = data->half_width;
                                     object->half_depth = data->half_depth;
-                                    object->unk21c = data->unk08 != 0;
-                                    func_00431020(object);
+                                    object->one_sided = data->unk08 != 0;
+                                    lib_occluder_update_corners(object);
                                     scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
                                     renderer->unk40d8.append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
@@ -6256,7 +6215,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 case 32:
                                 {
                                     float* data = reinterpret_cast<float*>(LIB_SCENE_ENTRY_DATA(scene, metadata));
-                                    LibClass172D80* object = static_cast<LibClass172D80*>(scene->func_00471480(0x2F));
+                                    LibRectCollider* object = static_cast<LibRectCollider*>(scene->create_object(0x2F));
                                     scene->entries[i].handle = object;
 
                                     if (!scene->entries[i].handle)
@@ -6266,7 +6225,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                     if (*reinterpret_cast<u32*>(data) == LIB_SCENE_SHAPE_MAGIC)
                                     {
-                                        object->unk214 = data[1];
+                                        object->bounce = data[1];
                                         lib_shape_set_extent(object, data[2], data[3]);
                                     }
 
@@ -6276,7 +6235,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 }
                                 case 0x40:
                                 {
-                                    LibClass1779F0* object = static_cast<LibClass1779F0*>(scene->func_00471480(7));
+                                    LibModelEntry* object = static_cast<LibModelEntry*>(scene->create_object(7));
 
                                     if (!object)
                                     {
@@ -6296,7 +6255,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                         if (flag || parent->type_id == 0x101)
                                         {
-                                            LibClass177A20* children = &parent->children;
+                                            LibModelEntryList* children = &parent->children;
 
                                             if (!lib_model_children_have_payload(children, parent->children.payload_set) &&
                                                 !static_cast<LibClass177A80*>(object)->header->has_second_set)
@@ -6311,7 +6270,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 }
                                 case 0x41:
                                 {
-                                    LibClass1779F0* object = static_cast<LibClass1779F0*>(scene->func_00471480(9));
+                                    LibModelEntry* object = static_cast<LibModelEntry*>(scene->create_object(9));
 
                                     if (!object)
                                     {
@@ -6331,7 +6290,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                         if (flag || parent->type_id == 0x101)
                                         {
-                                            LibClass177A20* children = &parent->children;
+                                            LibModelEntryList* children = &parent->children;
 
                                             if (!lib_model_children_have_payload(children, parent->children.payload_set))
                                             {
@@ -6345,7 +6304,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 }
                                 case 0x42:
                                 {
-                                    LibClass1779F0* object = static_cast<LibClass1779F0*>(scene->func_00471480(0xA));
+                                    LibModelEntry* object = static_cast<LibModelEntry*>(scene->create_object(0xA));
 
                                     if (!object)
                                     {
@@ -6365,7 +6324,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                         if (flag || parent->type_id == 0x101)
                                         {
-                                            LibClass177A20* children = &parent->children;
+                                            LibModelEntryList* children = &parent->children;
 
                                             if (!lib_model_children_have_payload(children, parent->children.payload_set))
                                             {
@@ -6379,7 +6338,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 }
                                 case 0x43:
                                 {
-                                    LibClass1779F0* object = static_cast<LibClass1779F0*>(scene->func_00471480(0xB));
+                                    LibModelEntry* object = static_cast<LibModelEntry*>(scene->create_object(0xB));
 
                                     if (!object)
                                     {
@@ -6399,7 +6358,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                         if (flag || parent->type_id == 0x101)
                                         {
-                                            LibClass177A20* children = &parent->children;
+                                            LibModelEntryList* children = &parent->children;
 
                                             if (!lib_model_children_have_payload(children, parent->children.payload_set))
                                             {
@@ -6413,7 +6372,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 }
                                 case 0x44:
                                 {
-                                    LibClass1779F0* object = static_cast<LibClass1779F0*>(scene->func_00471480(0xC));
+                                    LibModelEntry* object = static_cast<LibModelEntry*>(scene->create_object(0xC));
 
                                     if (!object)
                                     {
@@ -6433,7 +6392,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                         if (flag || parent->type_id == 0x101)
                                         {
-                                            LibClass177A20* children = &parent->children;
+                                            LibModelEntryList* children = &parent->children;
 
                                             if (!lib_model_children_have_payload(children, parent->children.payload_set))
                                             {
@@ -6447,7 +6406,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 }
                                 case 0x45:
                                 {
-                                    LibClass1779F0* object = static_cast<LibClass1779F0*>(scene->func_00471480(0xD));
+                                    LibModelEntry* object = static_cast<LibModelEntry*>(scene->create_object(0xD));
 
                                     if (!object)
                                     {
@@ -6467,7 +6426,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                         if (flag || parent->type_id == 0x101)
                                         {
-                                            LibClass177A20* children = &parent->children;
+                                            LibModelEntryList* children = &parent->children;
 
                                             if (!lib_model_children_have_payload(children, parent->children.payload_set))
                                             {
@@ -6481,7 +6440,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 }
                                 case 0x46:
                                 {
-                                    LibClass1779F0* object = static_cast<LibClass1779F0*>(scene->func_00471480(0x1B));
+                                    LibModelEntry* object = static_cast<LibModelEntry*>(scene->create_object(0x1B));
 
                                     if (!object)
                                     {
@@ -6501,7 +6460,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                         if (flag || parent->type_id == 0x101)
                                         {
-                                            LibClass177A20* children = &parent->children;
+                                            LibModelEntryList* children = &parent->children;
 
                                             if (!lib_model_children_have_payload(children, parent->children.payload_set))
                                             {
@@ -6515,7 +6474,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                                 }
                                 case 0x47:
                                 {
-                                    LibClass1779F0* object = static_cast<LibClass1779F0*>(scene->func_00471480(0x2E));
+                                    LibModelEntry* object = static_cast<LibModelEntry*>(scene->create_object(0x2E));
 
                                     if (!object)
                                     {
@@ -6535,7 +6494,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                                         if (flag || parent->type_id == 0x101)
                                         {
-                                            LibClass177A20* children = &parent->children;
+                                            LibModelEntryList* children = &parent->children;
 
                                             if (!lib_model_children_have_payload(children, parent->children.payload_set))
                                             {
@@ -6572,16 +6531,16 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                 break;
             case 8:
             {
-                LibSceneFogChunk* fog = reinterpret_cast<LibSceneFogChunk*>(cursor);
+                LibSceneScreenPassChunk* chunk = reinterpret_cast<LibSceneScreenPassChunk*>(cursor);
                 cursor += 5;
-                lib_scene_read_fog(renderer->unk4464, fog);
+                lib_scene_read_screen_pass(renderer->blur_pass, chunk);
                 break;
             }
             case 9:
             {
-                LibSceneFogChunk* fog = reinterpret_cast<LibSceneFogChunk*>(cursor);
+                LibSceneScreenPassChunk* chunk = reinterpret_cast<LibSceneScreenPassChunk*>(cursor);
                 cursor += 5;
-                lib_scene_read_fog(renderer->unk4468, fog);
+                lib_scene_read_screen_pass(renderer->glow_pass, chunk);
                 break;
             }
             case 10:
@@ -6605,7 +6564,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                     LibModel* shared = static_cast<LibModel*>(source->handle);
                     static_cast<LibModel*>(scene->entries[i].handle)->set_resource(reinterpret_cast<LibResourceBuffer*>(source->unk04));
 
-                    LibClass177A20* children = &shared->children;
+                    LibModelEntryList* children = &shared->children;
 
                     if (children->node_count)
                     {
@@ -6660,7 +6619,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
             }
             case 10:
             {
-                LibClass173990* emitter = static_cast<LibClass173990*>(entry->handle);
+                LibParticleEmitter* emitter = static_cast<LibParticleEmitter*>(entry->handle);
 
                 if (!emitter)
                 {
@@ -6683,7 +6642,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
 
                 if (emitter->unk49b_0)
                 {
-                    LibClass173990* source = static_cast<LibClass173990*>(scene->entries[index].handle);
+                    LibParticleEmitter* source = static_cast<LibParticleEmitter*>(scene->entries[index].handle);
 
                     if (source)
                     {
@@ -6810,7 +6769,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                 break;
             }
             case 23:
-                scene->func_0046BAC0(static_cast<LibClass173050*>(entry->handle),
+                scene->func_0046BAC0(static_cast<LibLinkNodeArray*>(entry->handle),
                               reinterpret_cast<LibLinkSystemRecord*>(LIB_SCENE_ENTRY_DATA(scene, metadata)));
                 break;
             case 0x40:
@@ -6830,7 +6789,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                     reinterpret_cast<LibFlagState8D*>(object->list)->func_00478F90();
                     LibModel* model = object->list->model;
                     model->unk638 = reinterpret_cast<u32>(object);
-                    model->unk59d_0 = 1;
+                    model->header_dirty = 1;
                 }
 
                 break;
@@ -6853,7 +6812,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                         LibCamera* camera = static_cast<LibCamera*>(scene->entries[camera_table->index].handle);
                         lib_object_detach_owner(camera);
                         camera->unk3d1 = 1;
-                        LibClass178F30* layer = &renderer->unk4470[k - 1];
+                        LibUpdateListObject* layer = &renderer->unk4470[k - 1];
                         layer->append_node(camera, LibUpdateList::DEFAULT_NODE_KIND);
                         layer->current_display = camera;
                         renderer->func_004D08D0(k, 1 << (camera_table->unk04 + 6), reinterpret_cast<LibDisplayManager*>(layer));
@@ -6863,7 +6822,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                     {
                         LibCamera* camera = renderer->cameras[k - 1];
                         lib_object_detach_owner(camera);
-                        LibClass178F30* layer = &renderer->unk4470[k - 1];
+                        LibUpdateListObject* layer = &renderer->unk4470[k - 1];
                         lib_camera_follow(camera, static_cast<LibTransform*>(scene->entries[camera_table->index].handle));
                         layer->append_node(camera, LibUpdateList::DEFAULT_NODE_KIND);
                         layer->current_display = camera;
@@ -6908,16 +6867,16 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
             {
                 if (kind == 24 || kind == 25)
                 {
-                    if (!static_cast<LibClass172AB0*>(entry->handle)->unk210)
+                    if (!static_cast<LibLinkShape*>(entry->handle)->unretained)
                     {
-                        func_00428D20(static_cast<LibListObject*>(entry->handle), 0);
+                        retain_link_shape(static_cast<LibListObject*>(entry->handle), 0);
                     }
                 }
                 else if (kind == 26 || kind == 30 || kind == 32)
                 {
-                    if (!static_cast<LibClass172AB0*>(entry->handle)->unk210)
+                    if (!static_cast<LibLinkShape*>(entry->handle)->unretained)
                     {
-                        func_00428A50(static_cast<LibListObject*>(entry->handle), 0);
+                        retain_link_collider(static_cast<LibListObject*>(entry->handle), 0);
                     }
                 }
             }
@@ -6941,13 +6900,13 @@ s32 lib_scene_build_objects(LibScene* scene, LibCameraContext* display, LibUpdat
                 camera->fog_enabled = 1;
             }
 
-            func_004728A0(scene, 1, 1);
+            lib_scene_set_fog(scene, 1, 1);
         }
     }
 
     if (lod_parent && lod_parent->objects.get_node_count())
     {
-        LibClass173380* first = reinterpret_cast<LibClass173380*>(func_00478F70(&lod_parent->objects));
+        LibShadowModel* first = reinterpret_cast<LibShadowModel*>(func_00478F70(&lod_parent->objects));
         lod_parent->unk83a = 0;
         first->unk839 = 1;
     }
@@ -7084,18 +7043,26 @@ void LibClass175430::set_translation(float x, float y, float z)
     lib_set_translation(this, x - base.x, y - base.y, z - base.z);
 }
 
-void func_00479160(void* object, u8 value)
+/**
+ * @brief Set a model's destination alpha test and have its packet header rebuilt.
+ * @param object Model.
+ * @param value Test mode: 0 off, 1 on, 2 on with DATM set.
+ */
+void lib_model_set_dest_alpha_test(void* object, u8 value)
 {
-    LibFlagState59C* receiver = (LibFlagState59C*)object;
-    receiver->unk59c = value;
-    receiver->unk59d_0 = 1;
+    LibDestAlphaTestView* receiver = (LibDestAlphaTestView*)object;
+    receiver->dest_alpha_test = value;
+    receiver->header_dirty = 1;
 }
 
-/** Increment the byte at receiver offset 0x790. */
-void func_00479180(void* object)
+/**
+ * @brief Count one more shadow cast by a model.
+ * @param object Model casting the shadow.
+ */
+void lib_model_add_shadow(void* object)
 {
-    LibByte790Counter* receiver = (LibByte790Counter*)object;
-    receiver->unk790 = (u8)(receiver->unk790 + 1);
+    LibShadowCasterView* receiver = (LibShadowCasterView*)object;
+    receiver->shadow_count = (u8)(receiver->shadow_count + 1);
 }
 
 /**

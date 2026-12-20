@@ -31,14 +31,14 @@ void* func_00448A10(void* object, u32 arg1, u32 arg2);
  */
 void lib_load_camera_screen_matrix(const LibCamera* camera);
 
-/** Transform subclass between D_178A90 and D_174610, with vtable D_172000 in main data. */
-class LibClass172000 : public LibTransformOwner
+/** Transform owner that builds its packet in the renderer's second pass, with vtable D_172000 in main data. */
+class LibSecondPassTransform : public LibTransformOwner
 {
 public:
-    /** @brief Initialize the transform subclass. */
-    LibClass172000();
+    /** @brief Build in the second pass. */
+    LibSecondPassTransform();
 
-    virtual ~LibClass172000()
+    virtual ~LibSecondPassTransform()
     {
     }
 };

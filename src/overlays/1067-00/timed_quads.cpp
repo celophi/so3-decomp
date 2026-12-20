@@ -165,7 +165,7 @@ static inline FieldVec4B offset_point(const FieldVec4B& point, const FieldVec4A&
  */
 void FieldTimedQuadController::add_footprint(FieldActor* object, float height)
 {
-    if (!unk1C_0 || !(object->type_flags & FIELD_TYPE_CHARACTER))
+    if (!started || !(object->type_flags & FIELD_TYPE_CHARACTER))
     {
         return;
     }
@@ -181,7 +181,7 @@ void FieldTimedQuadController::add_footprint(FieldActor* object, float height)
 
     for (s32 side = 0; side < 2; side++)
     {
-        FieldFootPlacement* foot = static_cast<FieldFootPlacement*>(side == 0 ? actor->left_foot : actor->right_foot);
+        FieldFootPlacement* foot = side == 0 ? actor->left_foot : actor->right_foot;
 
         if (!foot || !foot->just_lifted)
         {
@@ -227,7 +227,7 @@ void FieldTimedQuadController::add_footprint(FieldActor* object, float height)
             }
 
             corner.y += height;
-            func_004336E0(&corner, &corner);
+            lib_transform_vector_loaded(&corner, &corner);
             reinterpret_cast<FieldVec4B&>(vertices[i]) = offset_point(base, corner);
         }
 
@@ -380,16 +380,16 @@ static inline void set_bounds(FieldTimedQuadController* controller)
 }
 
 /**
- * @brief Set both low flags of a model's offset 0x59D unless D_001B6550 is set.
+ * @brief Set a model's alpha bit and mark its header dirty, unless the renderer's extra pass is on.
  * @param model Model to change.
  * @param enabled New flag state.
  */
-static inline void set_model_flag(LibModel* model, u8 enabled)
+static inline void set_model_alpha_bit(LibModel* model, u8 enabled)
 {
-    if (!D_001B6550)
+    if (!g_renderer_extra_enabled)
     {
-        model->unk59d_1 = enabled;
-        model->unk59d_0 = enabled;
+        model->sets_alpha_bit = enabled;
+        model->header_dirty = enabled;
     }
 }
 
@@ -400,7 +400,7 @@ static inline void set_model_flag(LibModel* model, u8 enabled)
  */
 void FieldTimedQuadController::update()
 {
-    if (!unk1C_0)
+    if (!started)
     {
         renderer = new (0) LibDrawBuffer;
 
@@ -419,11 +419,11 @@ void FieldTimedQuadController::update()
             {
                 set_bounds(this);
                 static_cast<LibModel*>(attached_object)->light_mask = 1;
-                set_model_flag(static_cast<LibModel*>(attached_object), 1);
+                set_model_alpha_bit(static_cast<LibModel*>(attached_object), 1);
             }
         }
 
-        unk1C_0 = 1;
+        started = 1;
     }
 
     if (texture_index == -1)
@@ -524,19 +524,7 @@ void FieldTimedQuadController::update()
 
     LibModel* model = static_cast<LibModel*>(attached_object);
 
-    if (model->unk793 < 4)
-    {
-        model->unk793++;
-    }
-
-    model->unk795 = 1;
-
-    for (s32 i = 0; i < 0x20; i++)
-    {
-        model->unk728[i] = 0;
-    }
-
-    model->unk797_1 = 1;
+    model->invalidate();
 }
 
 /** @brief Initialize the quad pool and rendering state. */

@@ -6,6 +6,7 @@
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/1067-00/camera_commands.h"
+#include "overlays/1067-00/script_object.h"
 
 /**
  * @brief Return the field camera.
@@ -13,7 +14,7 @@
  */
 static inline FieldCamera* field_camera()
 {
-    return static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+    return g_field_context_ref->context->camera;
 }
 
 /** @brief Destroy the command and detach its inherited node. */
@@ -30,10 +31,10 @@ s32 FieldZoomCurveCommand::execute()
 {
     FieldCamera* camera = field_camera();
     s32 count = point_count + 2;
-    FieldEasedValue* curve = reinterpret_cast<FieldMotionF0*>(&camera->motion)->zoom_curve;
+    FieldEasedValue* curve = camera->motion.zoom_curve;
     FieldTimingPoint* point;
     s32 i;
-    FieldMotionF0* zoom_motion = reinterpret_cast<FieldMotionF0*>(&camera->motion);
+    FieldCameraMotion* zoom_motion = &camera->motion;
     curve->FieldComponentCurve::count = 0;
     delete[] curve->FieldComponentCurve::points;
     curve->FieldComponentCurve::points = 0;
@@ -49,7 +50,7 @@ s32 FieldZoomCurveCommand::execute()
 
     (&curve->curve())->add_point(1.0f, 1.0f);
     (&curve->curve())->build_spline();
-    curve->start(zoom_motion->unkb0, zoom, duration);
+    curve->start(zoom_motion->zoom, zoom, duration);
     return 1;
 }
 
@@ -59,7 +60,7 @@ s32 FieldZoomCurveCommand::execute()
  */
 s32 FieldSetNearFogCommand::execute()
 {
-    reinterpret_cast<FieldMotionF0*>(&field_camera()->motion)->set_fog_target(near_fog, duration);
+    field_camera()->motion.set_fog_target(near_fog, duration);
     return 1;
 }
 
@@ -69,7 +70,7 @@ s32 FieldSetNearFogCommand::execute()
  */
 s32 FieldSetZoomCommand::execute()
 {
-    reinterpret_cast<FieldMotionC8*>(&field_camera()->motion)->set_zoom_target(zoom, duration);
+    field_camera()->motion.set_zoom_target(zoom, duration);
     return 1;
 }
 
@@ -80,9 +81,9 @@ s32 FieldSetZoomCommand::execute()
  */
 s32 FieldSetOffsetLengthCommand::execute()
 {
-    FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+    FieldCamera* camera = g_field_context_ref->context->camera;
     FieldMotion2* motion = reinterpret_cast<FieldMotion2*>(&camera->motion);
-    float angle = func_00142148(motion->unkf4, motion->current);
+    float angle = atan2f(motion->unkf4, motion->current);
     float distance = length * lib_cosine(angle);
     float height = length * lib_sine_degree9(angle);
     motion->set_distance_target(distance, duration);
@@ -129,7 +130,12 @@ s32 FieldSetHeightCommand::execute()
     return 1;
 }
 
-void ignore_height_target(void* object)
+/**
+ * @brief Ignore a height target; only the camera and follow motions ease their height.
+ * @param target Height to reach.
+ * @param duration Frames the change takes.
+ */
+void FieldTransformMotion::set_height_target(float target, float duration)
 {
 }
 
@@ -139,7 +145,7 @@ void ignore_height_target(void* object)
  */
 s32 FieldSetRollCommand::execute()
 {
-    reinterpret_cast<FieldMotionAngle*>(&field_camera()->motion)->set_angle_target(roll, duration);
+    field_camera()->motion.set_roll_target(roll, duration);
     return 1;
 }
 
@@ -185,8 +191,11 @@ s32 FieldStartMotionTrackCommand::execute()
     return 1;
 }
 
-/** Script record of one track key: its key and the three points FieldSetMotionTrackCommand appends under it. */
-struct FieldTrackKeyRecord
+/**
+ * Script record of one camera track key: its whole-number key and the three points FieldSetMotionTrackCommand appends
+ * under it.
+ */
+struct FieldCameraTrackKeyRecord
 {
     u32 key;
     float first[3];
@@ -205,7 +214,7 @@ struct FieldTrackKeyRecord
 static inline void append_track_key(FieldMotionTrack* track, const FieldVec4A& first, const FieldVec4A& second,
                                     const FieldVec4A& third, float key)
 {
-    track->field_motion_track_append(&first, &second, &third, key);
+    track->append(&first, &second, &third, key);
 }
 
 /**
@@ -214,7 +223,7 @@ static inline void append_track_key(FieldMotionTrack* track, const FieldVec4A& f
  */
 s32 FieldSetMotionTrackCommand::execute()
 {
-    FieldTrackKeyRecord* record;
+    FieldCameraTrackKeyRecord* record;
     s32 i;
 
     if (!g_field_context_ref->context->script->event_active)
@@ -228,7 +237,7 @@ s32 FieldSetMotionTrackCommand::execute()
 
     if (track)
     {
-        record = static_cast<FieldTrackKeyRecord*>(records);
+        record = static_cast<FieldCameraTrackKeyRecord*>(records);
 
         for (i = 0; i < record_count; i++)
         {
@@ -429,7 +438,7 @@ void FieldTransformMotion::update_motion()
     create_lists();
     commands->update_nodes();
 
-    if (unk81_2)
+    if (paused)
     {
         return;
     }
@@ -470,7 +479,7 @@ void FieldTransformMotion::update_motion()
  */
 void FieldTransformMotion::follow_transform(void* source, u32 flags)
 {
-    if (unk81_2)
+    if (paused)
     {
         return;
     }
@@ -516,7 +525,7 @@ FieldTransformMotion::FieldTransformMotion()
     shake_offset = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     interpolating = 0;
     lists_created = 0;
-    unk81_2 = 0;
+    paused = 0;
     motion_flags = 0;
     kind = 0;
     track = 0;

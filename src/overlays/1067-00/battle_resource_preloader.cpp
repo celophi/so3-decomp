@@ -7,26 +7,9 @@
 #include "overlays/lib/battle_setup.h"
 #include "main/sound_set.h"
 
-typedef struct FieldEntry293F0
-{
-    u8 unk00[4];
-    u32 unk04;
-    u8 unk08[0x14];
-    u8 unk1c_0 : 1;
-    u8 unk1c_1_7 : 7;
-    u8 unk1d[3];
-} FieldEntry293F0;
-
-typedef struct FieldEntryOwner293F0
-{
-    u8 unk00[0x1C];
-    FieldEntry293F0* entries;
-} FieldEntryOwner293F0;
-
 /* US Field uses shortened names for these resident copy and fill routines. */
-s32 func_004339F0();
+s32 lib_largest_free_block();
 
-s32 func_433880(void*, s32);
 
 /** @brief Have the quad controller put a footprint under every flagged actor on the ground. */
 void FieldFootprintController::update()
@@ -36,7 +19,7 @@ void FieldFootprintController::update()
         return;
     }
 
-    FieldListLinks* head = (FieldListLinks*)g_field_context_ref->context->object_manager;
+    FieldListLinks* head = g_field_context_ref->context->object_manager->list_head();
     FieldListLinks* current = head;
 
     while (true)
@@ -93,19 +76,16 @@ FieldBattleResourcePreloader::~FieldBattleResourcePreloader()
     }
 }
 
-/**
- * @brief Forget the finished reads of the preloader's requests that have no buffer any more.
- * @param object Battle preloader.
- */
-void forget_unbuffered_reads(FieldEntryOwner293F0* object)
+/** @brief Forget the finished reads of the requests that have no buffer any more. */
+void FieldBattleResourcePreloader::forget_unbuffered_reads()
 {
     s32 index;
 
     for (index = 0; index < BATTLE_PRELOAD_REQUEST_COUNT; index++)
     {
-        if (object->entries[index].unk04 == 0)
+        if (requests[index].buffer_base == 0)
         {
-            object->entries[index].unk1c_0 = 0;
+            requests[index].read_complete = 0;
         }
     }
 }
@@ -136,7 +116,7 @@ s32 FieldResourcePreloader::free_last_request_buffer()
 }
 
 /**
- * @brief Build the LibClass3F5B80 option bits from the field context's word at offset 0xD0.
+ * @brief Build the LibBattleSetup option bits from the field context's word at offset 0xD0.
  * @return Bits 0, 1, 2, 4 and 3 for context bits 1, 2, 3, 4 and 5.
  */
 static inline u8 settings_option_flags()
@@ -187,11 +167,11 @@ void FieldBattleResourcePreloader::advance_requests()
         {
             refresh_pending = 0;
             u8 flags = settings_option_flags();
-            LibClass3F5B80 source;
-            source.func_003F4EB0(battle_id, battle_formation, battle_level, flags);
+            LibBattleSetup source;
+            source.prepare(battle_id, battle_formation, battle_level, flags);
             reconcile_requests(&source);
-            resource_plan.func_003F5AC0();
-            resource_plan.func_003F4EB0(battle_id, battle_formation, battle_level, flags);
+            resource_plan.reset();
+            resource_plan.prepare(battle_id, battle_formation, battle_level, flags);
         }
 
         for (; current_request < request_count; current_request++)
@@ -221,7 +201,7 @@ void FieldBattleResourcePreloader::advance_requests()
  * @brief Reconcile request records with the supplied resource plan.
  * @param source Plan whose file keys replace the current selection.
  */
-void FieldBattleResourcePreloader::reconcile_requests(LibClass3F5B80* source)
+void FieldBattleResourcePreloader::reconcile_requests(LibBattleSetup* source)
 {
     for (s32 i = 0; i < BATTLE_PRELOAD_REQUEST_COUNT; i++)
     {
@@ -245,18 +225,18 @@ void FieldBattleResourcePreloader::reconcile_requests(LibClass3F5B80* source)
             continue;
         }
 
-        if (source->func_003F4B50(i) == -1)
+        if (source->get_file_key(i) == -1)
         {
             record->release();
             record->is_loaded = 1;
             // The original reads the member's entry here too and ignores it.
-            resource_plan.func_003F4B50(i);
+            resource_plan.get_file_key(i);
             continue;
         }
 
         record->is_loaded = 0;
 
-        if (resource_plan.func_003F4B50(i) != source->func_003F4B50(i))
+        if (resource_plan.get_file_key(i) != source->get_file_key(i))
         {
             record->release();
             s32 size = -1;
@@ -266,7 +246,7 @@ void FieldBattleResourcePreloader::reconcile_requests(LibClass3F5B80* source)
                 size = 0x9C000;
             }
 
-            s32 value = source->func_003F4B50(i);
+            s32 value = source->get_file_key(i);
             record = &requests[i];
             record->file_key = value;
 
@@ -293,9 +273,9 @@ void FieldBattleResourcePreloader::reconcile_requests(LibClass3F5B80* source)
 void FieldBattleResourcePreloader::rebuild_requests()
 {
     start_delay = 0x1E;
-    LibClass3F5B80 source;
+    LibBattleSetup source;
     u8 flags = settings_option_flags();
-    source.func_003F4EB0(battle_id, battle_formation, battle_level, flags);
+    source.prepare(battle_id, battle_formation, battle_level, flags);
     request_count = request_capacity = BATTLE_PRELOAD_REQUEST_COUNT;
 
     if (request_state == FIELD_REQUEST_READING)
@@ -307,7 +287,7 @@ void FieldBattleResourcePreloader::rebuild_requests()
         {
             FieldPreloadRequest* record = &requests[i];
 
-            if (resource_plan.func_003F4B50(i) != source.func_003F4B50(i))
+            if (resource_plan.get_file_key(i) != source.get_file_key(i))
             {
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = record->buffer_address();
@@ -331,8 +311,8 @@ void FieldBattleResourcePreloader::rebuild_requests()
     else
     {
         reconcile_requests(&source);
-        resource_plan.func_003F5AC0();
-        resource_plan.func_003F4EB0(battle_id, battle_formation, battle_level, flags);
+        resource_plan.reset();
+        resource_plan.prepare(battle_id, battle_formation, battle_level, flags);
 
         for (; current_request < request_count; current_request++)
         {
@@ -448,14 +428,14 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
             }
 
             FieldResourceLoaderList* owner = static_cast<FieldResourceLoaderList*>(this->owner);
-            FieldListLinks* link = reinterpret_cast<FieldListLinks*>(&owner->sentinel);
+            FieldListLinks* link = owner->list_head();
             bool busy = false;
 
             for (;;)
             {
                 link = link->next;
 
-                if (reinterpret_cast<FieldListLinks*>(&owner->sentinel) == link)
+                if (owner->list_head() == link)
                 {
                     break;
                 }
@@ -474,7 +454,7 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
             }
         }
 
-        if (func_004339F0() < 0x177000)
+        if (lib_largest_free_block() < 0x177000)
         {
             return;
         }
@@ -514,14 +494,14 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
         {
             u32 byte_count = record->byte_capacity;
             FlushCache(0);
-            s32 buffer_address = func_433880((void*)byte_count, 0x40);
+            void* buffer = lib_allocate_highest(byte_count, 0x40);
 
-            if (!buffer_address)
+            if (!buffer)
             {
                 return;
             }
 
-            record->buffer_base = buffer_address;
+            record->buffer_base = reinterpret_cast<u32>(buffer);
             record->borrows_buffer = 0;
         }
 

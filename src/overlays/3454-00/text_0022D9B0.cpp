@@ -53,7 +53,7 @@ void* func_0022F060(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0022D9B0", __ct__14LibClass175170Fv);
+INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0022D9B0", __ct__15LibPageWaitIconFv);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_0022D9B0", func_0022F120);
 

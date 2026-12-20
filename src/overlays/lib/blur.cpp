@@ -391,7 +391,7 @@ void LibClass1727E0::build_packet(const void* matrix, void* context)
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
     packet_quadwords = resident_packet_end_unmask_path3(packet);
     *direct = VIF_DIRECTHL(packet_quadwords - 2);
-    unk63 = 1;
+    packet_built = 1;
 }
 
 /**
@@ -423,7 +423,7 @@ LibClass1727E0::LibClass1727E0()
     unk99 = 1;
     unk9a = 1;
     unk9d = 0;
-    unk65 = 0;
+    build_pass = 0;
     set_type_id(0xF00);
     set_draw_flags(LIB_DRAW_FLAG_0400);
     packet = new (0) LibPacketBuffer(0x400);

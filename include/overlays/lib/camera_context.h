@@ -35,6 +35,11 @@ struct LibPacketQueue;
 #define LIB_PACKET_ENTRY_LIVE 0x8000
 
 #define LIB_PACKET_LOAD_IMAGE 1
+#define LIB_PACKET_SEND 2
+#define LIB_PACKET_SEND_CHAIN 3
+#define LIB_PACKET_SEND_TAGGED 4
+#define LIB_PACKET_STREAM 5
+#define LIB_PACKET_CAPTURE 6
 
 /** VRAM allocator: hands out texture space after the display's buffers. */
 typedef struct LibVramAllocator
@@ -138,7 +143,7 @@ float lib_sine_degree9(float angle);
  * deleting destructor uses the global operator delete instead.
  * @param object Storage to release; null is ignored.
  */
-void func_004DB570(void* object);
+void lib_free(void* object);
 
 /**
  * @brief Measure how far the allocator's unk14 address is past its base address.
@@ -168,15 +173,15 @@ extern LibPacketQueue* g_interrupt_packet_queue;
  * @param channel DMA channel.
  * @return One.
  */
-s32 func_004DC140(s32 channel);
+s32 lib_packet_queue_interrupt(s32 channel);
 
 /**
- * @brief Sync the GS path once the packet queue is full; with a zero flag, wait for that.
+ * @brief Sync the GS path once the packet queue has drained; with a zero flag, wait for that.
  * @param queue Packet queue.
- * @param flag Nonzero checks once and syncs with that value; zero waits until the queue is full and syncs with zero.
- * @return The sync result, or 0x8000 when the queue had room.
+ * @param flag Nonzero checks once and syncs with that value; zero waits until the queue is empty and syncs with zero.
+ * @return The sync result, or 0x8000 when operations were still queued.
  */
-s32 func_004DBEE0(LibPacketQueue* queue, s32 flag);
+s32 lib_packet_queue_sync(LibPacketQueue* queue, s32 flag);
 
 /** Ring of 256 0x80-byte packet slots that are written through the uncached accelerated segment. */
 class LibPacketRing
@@ -189,6 +194,21 @@ public:
     s32 next_slot;
     u8 unk8004[0x7C];
 };
+
+struct LibRingPacket;
+
+/**
+ * @brief Copy a packet into the ring's next slot (wrapping from 254 back to one), clear its words at 0x60 and 0x68 and
+ * store a value at 0x20, all through the uncached accelerated view.
+ * @param ring Packet ring.
+ * @param packet Packet to copy.
+ * @param value Doubleword stored at 0x20.
+ * @return The slot.
+ */
+LibRingPacket* lib_ring_push_packet(LibPacketRing* ring, const LibRingPacket* packet, u64 value);
+
+/** Ring the field's texture and palette uploads are copied into. */
+extern LibPacketRing* g_texture_upload_ring;
 
 /**
  * Area a display draws to (a base size scaled, then rounded up to GS page-friendly sizes) and the formats its draw
@@ -284,7 +304,7 @@ struct LibImageUpload
     const void* pixels;
 };
 
-/** One queued packet operation, as func_004DC4F0 stores it. */
+/** One queued packet operation, as enqueue stores it. */
 struct LibPacketQueueEntry
 {
     u16 operation;
@@ -297,17 +317,17 @@ struct LibPacketQueueEntry
 /** Partial Lib packet queue; its vtable D_00178F90 comes after its data. */
 struct LibPacketQueue
 {
-    s32 unk00;
+    s32 handler_id;
     LibPacketQueueEntry* entries;
     s16 capacity;
 
-    // TODO: Volatile because the wait loop in func_004DBEE0 reloads both every pass; the DMA side moves them.
-    volatile s16 write_index;
-    volatile s16 read_index;
-    u8 unk0E;
-    u8 unk0F;
+    // TODO: Volatile because the wait loop in lib_packet_queue_sync reloads both every pass; the DMA side moves them.
+    volatile s16 head;
+    volatile s16 tail;
+    u8 busy;
+    u8 dmac_enabled;
     u8 enabled;
-    u8 unk11;
+    u8 sending;
 
     /**
      * @brief Allocate the entries and install the DMA channel 2 interrupt handler.
@@ -319,16 +339,16 @@ struct LibPacketQueue
     virtual ~LibPacketQueue();
 
     /**
-     * @brief Test whether the packet queue is full.
-     * @return Nonzero when no more operations fit.
+     * @brief Test whether anything other than a stream handover is still queued behind the operation in flight.
+     * @return One when such an operation is queued, otherwise zero.
      */
-    s32 func_004DBD80();
+    s32 has_pending_packets();
 
     /**
      * @brief Finish the packet operation at the queue's head: release an image upload's buffers when asked and tell
      * the operation's completion object.
      */
-    void func_004DBFB0();
+    void finish_head();
 
     /**
      * @brief Test whether a live entry holds an operation for a packet.
@@ -336,19 +356,19 @@ struct LibPacketQueue
      * @param packet Packet or object the operation is for.
      * @return One when such an entry is queued.
      */
-    s32 func_004DC180(u16 operation, const void* packet);
+    s32 is_queued(u16 operation, const void* packet);
 
     /**
      * @brief Start the next queued packet operation when the queue has work and is enabled.
-     * @param value Passed on by the DMA completion path; func_004DC420 passes zero.
+     * @param value Passed on by the DMA completion path; set_enabled passes zero.
      */
-    void func_004DC200(s32 value);
+    void start_next(s32 value);
 
     /**
      * @brief Let queued packets start, or hold them back.
      * @param enable Nonzero lets packets start.
      */
-    void func_004DC420(s32 enable);
+    void set_enabled(s32 enable);
 
     /**
      * @brief Queue a packet operation, and start the queue if it's idle.
@@ -359,7 +379,7 @@ struct LibPacketQueue
      * @param completion Object told when the operation finishes, or null.
      * @return One when queued, zero when the queue is full.
      */
-    u8 func_004DC4F0(u32 operation, u32 flags, const void* packet, u32 value, void* completion);
+    u8 enqueue(u32 operation, u32 flags, const void* packet, u32 value, void* completion);
 };
 
 /** Temporary object-node buffer. */

@@ -189,7 +189,7 @@ void LibCamera::update_transform_matrix()
 /** @brief Update camera state and its attached-transform distance. */
 void LibCamera::update()
 {
-    unk63 = 0;
+    packet_built = 0;
     LibTransform::update();
     transform_dirty = 1;
 
@@ -205,7 +205,7 @@ void LibCamera::update()
         lib_get_transform_translation(attached_position, *look_at_target);
         lib_get_transform_translation(difference, *this);
         difference -= attached_position;
-        unk244 = lib_vector_length(difference);
+        focus_distance = lib_vector_length(difference);
     }
 }
 
@@ -308,8 +308,8 @@ void LibCamera::copy_view_and_fog(const LibCamera* source)
     unk3d1 = source->unk3d1;
     horizontal_fov = source->horizontal_fov;
     unk3d3 = source->unk3d3;
-    unk244 = source->unk244;
-    unk24c = source->unk24c;
+    focus_distance = source->focus_distance;
+    aperture = source->aperture;
     mode = source->mode;
     anchor = source->anchor;
     unk260 = source->unk260;
@@ -400,7 +400,7 @@ void LibCamera::func_004E2120()
  * @param projection Receives the stepped projection matrix, converted by func_004CECD0.
  * @param clip Receives the stepped clip matrix, converted by func_004CECD0.
  */
-void LibCamera::func_004E22B0(s32 step, LibMatrix44Value* projection, LibMatrix44Value* clip)
+void LibCamera::build_stepped_matrices(s32 step, LibMatrix44Value* projection, LibMatrix44Value* clip)
 {
     s32 width = unk3c8 + step;
     s32 height = (s64)unk3cc * width / unk3c8;
@@ -459,7 +459,7 @@ void LibCamera::update_projection()
     update_transform_matrix();
     view_matrix = func_004CF0B0(*get_transform_matrix());
     float half_width = (unk254 * width_scale) * (screen_max.x - screen_min.x) / 2.0f;
-    projection_distance = half_width / func_00141EC0(horizontal_fov / 2.0f);
+    projection_distance = half_width / tanf(horizontal_fov / 2.0f);
 
     if (unk3d2)
     {
@@ -490,7 +490,7 @@ void LibCamera::update_projection()
 float LibCamera::compute_projection_distance() const
 {
     float half_width = (unk254 * width_scale) * (screen_max.x - screen_min.x) / 2.0f;
-    return half_width / func_00141EC0(horizontal_fov / 2.0f);
+    return half_width / tanf(horizontal_fov / 2.0f);
 }
 
 /** @brief Delete the camera's VIF1 packet, then destroy the transform base. */
@@ -525,9 +525,9 @@ LibCamera::LibCamera(void* context)
     centre_x = 0.0f;
     set_type_id(4);
     unk248 = 1.0f;
-    unk24c = 11.0f;
+    aperture = 11.0f;
     unk240 = 64.0f;
-    unk244 = 1000.0f;
+    focus_distance = 1000.0f;
     unk270 = 1.0f;
     unk3d3 = 1;
     unk3d2 = 0;
@@ -587,7 +587,7 @@ LibCamera::LibCamera(void* context)
     mode = 0;
     anchor = 0;
 
-    unk860 = new (0) LibClass179130;
+    unk860 = new (0) LibVif1Packet;
     resident_packet_rewind(unk860->packet);
     packet = reinterpret_cast<LibCameraSetupPacket*>(resident_packet_reserve(unk860->packet, 0));
     packet->dma_tag = 0;
@@ -622,7 +622,7 @@ LibCamera::LibCamera(void* context)
  * @brief Send the packet on VIF1 in normal mode.
  * @param channel DMA channel; unused.
  */
-void LibClass179130::submit_dma(u32 channel)
+void LibVif1Packet::submit_dma(u32 channel)
 {
     *D1_QWC = qwc;
     *D1_MADR = resident_packet_get_address(packet);
@@ -634,12 +634,12 @@ void LibClass179130::submit_dma(u32 channel)
  * @brief Do nothing when the transfer ends.
  * @param channel DMA channel; unused.
  */
-void LibClass179130::complete_dma(u32 channel)
+void LibVif1Packet::complete_dma(u32 channel)
 {
 }
 
 /** @brief Delete the packet. */
-LibClass179130::~LibClass179130()
+LibVif1Packet::~LibVif1Packet()
 {
     delete packet;
 }

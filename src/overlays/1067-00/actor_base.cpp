@@ -24,6 +24,7 @@
 #include "overlays/1067-00/map_object_inlines.h"
 #include "overlays/lib/camera_context.h"
 #include "overlays/1067-00/actor_base.h"
+#include "overlays/1067-00/script_object.h"
 
 // TODO: The transitions inline all six Lib base destructors, and so does the unit's ~LibTransformOwner copy.
 #pragma inline_depth(6)
@@ -42,7 +43,7 @@ s32 FieldActor::copy_from(void* other)
 void FieldActor::release()
 {
     attach_to_parent(0, 0, 0, false);
-    FieldListLinks* head = (FieldListLinks*)g_field_context_ref->context->object_manager;
+    FieldListLinks* head = g_field_context_ref->context->object_manager->list_head();
     FieldListLinks* current = head;
 
     while (true)
@@ -285,7 +286,7 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
                     static_cast<LibTransform*>(this->transform)->update_transform_matrix();
                 }
 
-                assign_matrix_rows(matrix, func_004CF7C0(matrix, *static_cast<LibTransform*>(this->transform)->get_transform_matrix()));
+                assign_matrix_rows(matrix, lib_multiply_matrices(matrix, *static_cast<LibTransform*>(this->transform)->get_transform_matrix()));
                 position.x = matrix.m[0][3];
                 position.y = matrix.m[1][3];
                 position.z = matrix.m[2][3];
@@ -337,13 +338,13 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
 /** @brief Run the actor's touch script. */
 void FieldActor::run_touch_script()
 {
-    reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)->select_packet(touch_script, (object_id << 16) | 0x204);
+    g_field_context_ref->context->script->select_packet(touch_script, (object_id << 16) | 0x204);
 }
 
 /** @brief Run the actor's talk script, then set the in-event flag. */
 void FieldActor::run_event_script()
 {
-    reinterpret_cast<FieldScript*>(g_field_context_ref->context->script)
+    g_field_context_ref->context->script
         ->select_packet(talk_script, (object_id << 16) | 0x203);
     actor_flags |= ACTOR_FLAG_IN_EVENT;
 }
@@ -449,8 +450,8 @@ float FieldActor::get_heading()
     vu0_wait_microprogram();
     vu0_store_rows_vf8_vf10(&matrix);
     FieldVec4B forward(1.0f, 0.0f, 0.0f, 1.0f);
-    func_00433730(&matrix, &forward, &forward);
-    return func_00142148(forward.z, forward.x);
+    lib_transform_vector(&matrix, &forward, &forward);
+    return atan2f(forward.z, forward.x);
 }
 
 /**
@@ -494,14 +495,14 @@ void set_rotation_and_facing(void* object, const FieldVector2624* rotation, floa
     vu0_wait_microprogram();
     vu0_store_rows_vf8_vf10(&matrix);
     FieldVec4B forward(0.0f, 0.0f, 1.0f, 1.0f);
-    func_00433730(&matrix, &forward, &forward);
+    lib_transform_vector(&matrix, &forward, &forward);
     actor->facing = reinterpret_cast<const FieldVec4A&>(forward);
 
     if (duration == 0.0f)
     {
         actor->turn_duration = 0.0f;
         actor->rotation = actor->turn_target;
-        func_002040E0(actor, 2.0f);
+        set_physics_delay(actor, 2.0f);
     }
     else
     {
@@ -536,7 +537,7 @@ void update_heading(FieldActor* actor, float heading, float duration)
     {
         actor->turn_duration = 0.0f;
         actor->rotation = actor->turn_target;
-        func_002040E0(actor, 2.0f);
+        set_physics_delay(actor, 2.0f);
     }
     else
     {
@@ -593,7 +594,7 @@ void FieldActor::face_direction(const FieldVec4B* direction, float duration)
     {
         turn_duration = 0.0f;
         rotation = turn_target;
-        func_002040E0(this, 2.0f);
+        set_physics_delay(this, 2.0f);
     }
     else
     {
@@ -609,9 +610,9 @@ void FieldActor::face_direction(const FieldVec4B* direction, float duration)
  */
 float FieldActor::query_ground_height()
 {
-    FieldLoader* scene = reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader);
-    D_001B6288 = actor_kind == 0 ? 2 : 1;
-    D_001B628C = 0xFF;
+    FieldLoader* scene = g_field_context_ref->context->loader;
+    g_shape_test_mask = actor_kind == 0 ? 2 : 1;
+    g_second_shape_test_mask = 0xFF;
     FieldVec4B probe = reinterpret_cast<const FieldVec4B&>(position);
     probe.w = 1.0f;
 
@@ -796,8 +797,8 @@ void FieldActor::resolve_collisions()
     }
 
     u8 blocked;
-    D_001B6288 = actor_kind == 0 ? 2 : 1;
-    D_001B628C = 0xFF;
+    g_shape_test_mask = actor_kind == 0 ? 2 : 1;
+    g_second_shape_test_mask = 0xFF;
     FieldShapeChannel* channel = scene->shape_channel;
     FieldShapeResource* other = shape_channel->get_shape();
     position.w = 1.0f;
@@ -814,7 +815,7 @@ void FieldActor::resolve_collisions()
         {
             FieldVec4B probe = trial_position + motion;
             ResidentContextRef* ref = g_field_context_ref;
-            motion.y = reinterpret_cast<FieldLoader*>(ref->context->loader)->ground_height_at(&probe, 0) - trial_position.y;
+            motion.y = ref->context->loader->ground_height_at(&probe, 0) - trial_position.y;
 
             if (!(ee_abs(motion.y) <= 100.0f))
             {
@@ -832,15 +833,15 @@ void FieldActor::resolve_collisions()
     if (blocked)
     {
         const LibShapeTestResult1C& last = D_0050CB30;
-        D_001B6438 = D_001B656C;
+        g_hit_shape_records = g_shape_test_records;
         FieldVec4B normal = trial_position - reinterpret_cast<const FieldVec4B&>(position);
-        func_004CF640(&normal.x);
-        normal *= -reinterpret_cast<FieldShapeRecord20*>(last.unk10)->unk00;
+        lib_normalize4(&normal.x);
+        normal *= -reinterpret_cast<FieldShapeRecord*>(last.unk10)->half_x;
         normal += trial_position;
         func_45F2B0(last.unk04, last.unk08);
         vu0_load_vf8(&normal);
 
-        if (func_0045EA10(static_cast<FieldShapeRecord20*>(last.unk0c), static_cast<FieldShapeRecord20*>(last.unk10)))
+        if (records_touch(static_cast<FieldShapeRecord*>(last.unk0c), static_cast<FieldShapeRecord*>(last.unk10)))
         {
             trial_correction = trial_position - reinterpret_cast<const FieldVec4B&>(position);
         }
@@ -855,22 +856,22 @@ void FieldActor::resolve_collisions()
     {
         const FieldVec4B* zero = &FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f);
         blocked = true;
-        D_001B6438 = D_001B656C;
+        g_hit_shape_records = g_shape_test_records;
         trial_correction.set(*zero);
         trial_position.set(position);
     }
 
     found = 0;
-    FieldObjectManagerView* list = reinterpret_cast<FieldObjectManagerView*>(this->owner);
+    FieldObjectManager* list = static_cast<FieldObjectManager*>(this->owner);
 
     if (!blocked)
     {
         found = this;
 
-        if (list->field_find_overlapping_object(&found))
+        if (list->find_overlapping_object(&found))
         {
             blocked = true;
-            D_001B6438 = D_001B656C;
+            g_hit_shape_records = g_shape_test_records;
         }
     }
     else
@@ -953,7 +954,7 @@ void FieldActor::resolve_collisions()
 
                 destination = trial_position + step;
                 vu0_load_vf8(&destination);
-                blocked = func_0045EA10(hit.record, static_cast<FieldShapeRecord20*>(hit.other_record));
+                blocked = records_touch(hit.record, static_cast<FieldShapeRecord*>(hit.other_record));
 
                 if (blocked)
                 {
@@ -967,7 +968,7 @@ void FieldActor::resolve_collisions()
                 if (!blocked)
                 {
                     found = this;
-                    blocked = list->field_find_overlapping_object(&found);
+                    blocked = list->find_overlapping_object(&found);
                 }
 
                 vu0_restore_vf1_vf9(saved);
@@ -1016,7 +1017,7 @@ void FieldActor::resolve_collisions()
                     for (s32 i = 0; i < count; i++)
                     {
                         float turn = 0.0f;
-                        float heading = func_00142148(displacement.z, displacement.x);
+                        float heading = atan2f(displacement.z, displacement.x);
                         float radius = i == 0 ? 60.0f : 200.0f;
 
                         while (!(turn <= -TWO_PI))
@@ -1034,7 +1035,7 @@ void FieldActor::resolve_collisions()
                             if (!blocked)
                             {
                                 found = this;
-                                blocked = list->field_find_overlapping_object(&found);
+                                blocked = list->find_overlapping_object(&found);
 
                                 if (!blocked)
                                 {
@@ -1060,7 +1061,7 @@ void FieldActor::resolve_collisions()
                 }
 
                 displacement.w = 1.0f;
-                func_004CF640(&displacement.x);
+                lib_normalize4(&displacement.x);
                 reinterpret_cast<FieldVec4B&>(displacement) *= 5.0f;
             }
             else if (moved_any)
@@ -1135,7 +1136,7 @@ FieldActor::~FieldActor()
         shape_resource = 0;
     }
 
-    FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+    FieldCamera* camera = g_field_context_ref->context->camera;
 
     if (camera)
     {

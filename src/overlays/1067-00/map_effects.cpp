@@ -1,4 +1,6 @@
 #include "include_asm.h"
+#include "overlays/lib/texture_scroll_channel.h"
+#include "overlays/lib/palette_blend_channel.h"
 #include "overlays/1067-00/map_effects.h"
 #include "overlays/lib/model.h"
 
@@ -12,7 +14,7 @@ void FieldColorPulseEffect::update()
         scroll_y = 0.0f;
     }
 
-    *reinterpret_cast<float*>(&model->unk7c8[3]) = scroll_y;
+    model->uv_offsets[3] = scroll_y;
     scroll_w += 0.00125f * g_frame_ticks;
 
     if (scroll_w >= 1.0f)
@@ -20,7 +22,7 @@ void FieldColorPulseEffect::update()
         scroll_w = 0.0f;
     }
 
-    *reinterpret_cast<float*>(&model->unk7c8[5]) = scroll_w;
+    model->uv_offsets[5] = scroll_w;
     timer += g_frame_ticks;
 
     if (timer >= 200.0f)
@@ -59,7 +61,7 @@ void FieldColorPulseEffect::update()
             strength = 0.35f * ((135.0f - (timer - 65.0f)) / 135.0f);
         }
 
-        glow->unk5c = strength;
+        glow->blend = strength;
     }
 }
 
@@ -80,10 +82,10 @@ void FieldScrollPairEffect::update()
         v = 0.0f;
     }
 
-    targets[0]->unk2f0 = u;
-    targets[1]->unk2f4 = v;
-    targets[2]->unk2f0 = u;
-    targets[3]->unk2f4 = v;
+    targets[0]->x_offset = u;
+    targets[1]->y_offset = v;
+    targets[2]->x_offset = u;
+    targets[3]->y_offset = v;
 }
 
 /** @brief Advance the offset, wrapping it at 128, and apply it to the target. */
@@ -96,5 +98,5 @@ void FieldScrollEffect::update()
         offset = 0.0f;
     }
 
-    target->unk2f0 = offset;
+    target->x_offset = offset;
 }

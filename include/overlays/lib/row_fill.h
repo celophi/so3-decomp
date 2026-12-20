@@ -21,7 +21,7 @@ struct RowFillOwner
      * @brief Position a row using optional linear and angular steps.
      * @param cell Cell supplying the initial position and secondary vector.
      * @param row First element of the row.
-     * @param index Nonzero to initialize each stepped element's first auxiliary value.
+     * @param index Nonzero to put the particle size in each stepped element's control vector.
      * @param position_step Displacement subtracted per element, or null to copy the cell position.
      * @param angle_pair Initial two angles in radians, or null for linear stepping only.
      * @param axis_radii Initial per-axis radii used with the two angles.
@@ -40,7 +40,7 @@ struct RowFillOwner
      * @brief Position a row using optional linear and angular steps.
      * @param cell Cell supplying the initial position and secondary vector.
      * @param row First element of the row.
-     * @param index Nonzero to initialize each stepped element's first auxiliary value.
+     * @param index Nonzero to put the particle size in each stepped element's control vector.
      * @param position_step Displacement subtracted per element, or null to copy the cell position.
      * @param angle_pair Initial two angles in radians, or null for linear stepping only.
      * @param axis_radii Initial per-axis radii used with the two angles.
@@ -63,7 +63,7 @@ struct RowFillOwner
      * @brief Position a row using optional linear and angular steps.
      * @param cell Cell supplying the initial position and secondary vector.
      * @param row First element of the row.
-     * @param index Nonzero to initialize each stepped element's first auxiliary value.
+     * @param index Nonzero to put the particle size in each stepped element's control vector.
      * @param position_step Displacement subtracted per element, or null to copy the cell position.
      * @param angle_pair Initial two angles in radians, or null for linear stepping only.
      * @param axis_radii Initial per-axis radii used with the two angles.
@@ -86,7 +86,7 @@ struct RowFillOwner
      * @brief Position a row using optional linear and angular steps.
      * @param cell Cell supplying the initial position and secondary vector.
      * @param row First element of the row.
-     * @param index Nonzero to initialize each stepped element's first auxiliary value.
+     * @param index Nonzero to put the particle size in each stepped element's control vector.
      * @param position_step Displacement subtracted per element, or null to copy the cell position.
      * @param angle_pair Initial two angles in radians, or null for linear stepping only.
      * @param axis_radii Initial per-axis radii used with the two angles.
@@ -109,7 +109,7 @@ struct RowFillOwner
      * @brief Position a row using optional linear and angular steps.
      * @param cell Cell supplying the initial position and secondary vector.
      * @param row First element of the row.
-     * @param index Nonzero to initialize each stepped element's first auxiliary value.
+     * @param index Nonzero to put the particle size in each stepped element's control vector.
      * @param position_step Displacement subtracted per element, or null to copy the cell position.
      * @param angle_pair Initial two angles in radians, or null for linear stepping only.
      * @param axis_radii Initial per-axis radii used with the two angles.
@@ -132,7 +132,7 @@ struct RowFillOwner
      * @brief Position a row using optional linear and angular steps.
      * @param cell Cell supplying the initial position and secondary vector.
      * @param row First element of the row.
-     * @param index Nonzero to initialize each stepped element's first auxiliary value.
+     * @param index Nonzero to put the particle size in each stepped element's control vector.
      * @param position_step Displacement subtracted per element, or null to copy the cell position.
      * @param angle_pair Initial two angles in radians, or null for linear stepping only.
      * @param axis_radii Initial per-axis radii used with the two angles.
@@ -155,7 +155,7 @@ struct RowFillOwner
      * @brief Position a row using optional linear and angular steps.
      * @param cell Cell supplying the initial position and secondary vector.
      * @param row First element of the row.
-     * @param index Nonzero to initialize each stepped element's first auxiliary value.
+     * @param index Nonzero to put the particle size in each stepped element's control vector.
      * @param position_step Displacement subtracted per element, or null to copy the cell position.
      * @param angle_pair Initial two angles in radians, or null for linear stepping only.
      * @param axis_radii Initial per-axis radii used with the two angles.
@@ -178,7 +178,7 @@ struct RowFillOwner
      * @brief Position a row using optional linear and angular steps.
      * @param cell Cell supplying the initial position and secondary vector.
      * @param row First element of the row.
-     * @param index Nonzero to initialize each stepped element's first auxiliary value.
+     * @param index Nonzero to put the particle size in each stepped element's control vector.
      * @param position_step Displacement subtracted per element, or null to copy the cell position.
      * @param angle_pair Initial two angles in radians, or null for linear stepping only.
      * @param axis_radii Initial per-axis radii used with the two angles.
@@ -201,7 +201,7 @@ struct RowFillOwner
      * @brief Position a row using optional linear and angular steps.
      * @param cell Cell supplying the initial position and secondary vector.
      * @param row First element of the row.
-     * @param index Nonzero to initialize each stepped element's first auxiliary value.
+     * @param index Nonzero to put the particle size in each stepped element's control vector.
      * @param position_step Displacement subtracted per element, or null to copy the cell position.
      * @param angle_pair Initial two angles in radians, or null for linear stepping only.
      * @param axis_radii Initial per-axis radii used with the two angles.
@@ -224,7 +224,7 @@ struct RowFillOwner
      * @brief Position a row using optional linear and angular steps.
      * @param cell Cell supplying the initial position and secondary vector.
      * @param row First element of the row.
-     * @param index Nonzero to initialize each stepped element's first auxiliary value.
+     * @param index Nonzero to put the particle size in each stepped element's control vector.
      * @param position_step Displacement subtracted per element, or null to copy the cell position.
      * @param angle_pair Initial two angles in radians, or null for linear stepping only.
      * @param axis_radii Initial per-axis radii used with the two angles.
@@ -237,13 +237,13 @@ struct RowFillOwner
     u8 unk00[0x10];
     s32 unk10;
     u8 unk14[0x14];
-    float unk28;
+    float particle_size;
     u8 unk2c[0x10];
     float unk3c;
     u8 unk40[0xD];
     u8 unk4d;
     u8 unk4e[2];
-    LibClass173990* secondary_emitter;
+    LibParticleEmitter* secondary_emitter;
 };
 
 /** Partial view of a grid cell: its position and secondary vector. */

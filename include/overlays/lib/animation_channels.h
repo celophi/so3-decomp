@@ -28,7 +28,7 @@ void lib_animation_read_channel_pose(LibAnimation* object, LibAnimationTarget* t
  * @param mode Nonzero to stop at the first entry that returns a nonzero status.
  * @return Status of the last applied entry, or 0 when the animation has no entries.
  */
-s32 func_004B43C0(LibAnimation* object, float frame, s32 mode);
+s32 lib_animation_apply(LibAnimation* object, float frame, s32 mode);
 
 /**
  * @brief Apply every entry of one target at a frame, when the animation belongs to the current scene.
@@ -38,7 +38,7 @@ s32 func_004B43C0(LibAnimation* object, float frame, s32 mode);
  * @param mode Nonzero to stop at the first entry that returns a nonzero status.
  * @return Status of the last applied entry, or 0 when nothing was applied.
  */
-s32 func_004B46E0(LibAnimation* object, LibAnimationTarget* target, float frame, s32 mode);
+s32 lib_animation_apply_target(LibAnimation* object, LibAnimationTarget* target, float frame, s32 mode);
 
 /**
  * @brief Return the floating-point value 0.
@@ -81,7 +81,7 @@ struct LibBlendColorTarget
 
 /**
  * Render channel sub-target with four blend weights and a state that func_004B4840 updates.
- * TODO: Replace with the real class (a LibClass1779F0 subclass) once it's identified.
+ * TODO: Replace with the real class (a LibModelEntry subclass) once it's identified.
  */
 struct LibBlendChannelWeights
 {

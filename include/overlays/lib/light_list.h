@@ -30,8 +30,7 @@ struct LibVector4;
 /**
  * The scene's lights: a 0x390-byte update list with vtable D_179690 in main data (constructor 0x4E95C0), made once by
  * Lib's initialization and kept in g_light_list. The renderer holds it as light_list and calls into it before drawing
- * models and at the end of the frame; the scene builder appends a scene's lights to it and writes the three
- * non-negative floats at 0x310.
+ * models and at the end of the frame; the scene builder appends a scene's lights to it and sets its ambient colour.
  */
 class LibLightList : public LibUpdateList, public LibListObject
 {
@@ -95,10 +94,10 @@ class LibLightList : public LibUpdateList, public LibListObject
         unsigned __int128 unk2b0[2];
         unsigned __int128 unk2d0[2];
         unsigned __int128 unk2f0[2];
-        FieldVec4B unk310;
+        FieldVec4B ambient;
         FieldVec4B unk320;
         FieldVec4B unk330;
-        LibVector4 unk340;
+        LibVector4 light_scale;
         unsigned __int128 unk350;
         LibDisplayManager* manager;
         LibLight* unk364[3];

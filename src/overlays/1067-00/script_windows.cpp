@@ -15,7 +15,7 @@ enum
     MESSAGE_WINDOW_VOICED = 0x400
 };
 
-inline LibClass174F70::~LibClass174F70()
+inline LibTextLinesContainer::~LibTextLinesContainer()
 {
 }
 
@@ -27,12 +27,13 @@ FieldScriptChoiceWindow::~FieldScriptChoiceWindow()
 #include "overlays/lib/moving_widget_inlines.h"
 #include "overlays/lib/widget_aggregate_inlines.h"
 #include "overlays/lib/message_window_inlines.h"
+#include "overlays/1067-00/field_runtime.h"
 
-ItemCreationClass172600::~ItemCreationClass172600()
+LibSelectionBox::~LibSelectionBox()
 {
 }
 
-ItemCreationClass172870::~ItemCreationClass172870()
+LibMarker::~LibMarker()
 {
 }
 
@@ -64,14 +65,14 @@ static inline void field_redraw_if_only_window(FieldScript* script, void* window
     func_004DBB70(g_display);
 }
 
-void FieldScriptChoiceWindow::func_00412C40()
+void FieldScriptChoiceWindow::update_state()
 {
     if (!script->has_no_pending_field_work())
     {
         return;
     }
 
-    LibClass174F70::func_00412C40();
+    LibTextLinesContainer::update_state();
 
     if (!redrawn && unk13f8 == 8)
     {
@@ -97,11 +98,11 @@ void FieldScriptChoiceWindow::build_packet(const void* matrix, void* context)
         float y;
 
         needs_placement = false;
-        script->resolve_field_object_display_position(unk16c.unk18.unk08, unk16c.unk18.unk0c, &x, &y, key);
+        script->resolve_field_object_display_position(unk16c.rect.width, unk16c.rect.height, &x, &y, key);
         set_position(x, y);
     }
 
-    unkab = 1;
+    visible = 1;
     LibCallbackTransform::build_packet(matrix, context);
 }
 
@@ -110,7 +111,7 @@ void FieldScriptChoiceWindow::render()
     LibContainer::render();
 }
 
-void FieldScriptChoiceWindow::func_004662A0(s32 result)
+void FieldScriptChoiceWindow::on_list_closed(s32 result)
 {
     if (closed)
     {
@@ -160,12 +161,12 @@ FieldScriptChoiceWindow::FieldScriptChoiceWindow()
 
 #include "overlays/lib/transform_owner_inlines.h"
 #include "overlays/lib/marker_widget_inlines.h"
-#include "overlays/lib/scalar_indicator_inlines.h"
+#include "overlays/lib/selection_box_inlines.h"
 #include "overlays/lib/movement_widget_inlines.h"
 
-inline LibClass1722E0::LibClass1722E0()
+inline LibAggregateFrame::LibAggregateFrame()
 {
-    unk38 = 2;
+    kind = 2;
 }
 
 /**
@@ -246,7 +247,7 @@ extern u16 g_field_request_serial;
  * @param voice Voice number, or -1 for the one after the last; negative waits instead.
  * @param text_length Length of the text the voice speaks.
  */
-void FieldScriptMessageWindow::func_00461980(s16 music, s16 voice, u32 text_length)
+void FieldScriptMessageWindow::on_voice_code(s16 music, s16 voice, u32 text_length)
 {
     if (voice_slot >= 0)
     {
@@ -305,9 +306,9 @@ void FieldScriptMessageWindow::cut_text_short()
     {
         cut_requested = true;
 
-        if (unkab && state >= 3)
+        if (visible && state >= 3)
         {
-            text.unk3d = 0;
+            text.enabled = 0;
             state = 7;
             mode &= ~0x80000;
             mode |= 0x80000000;
@@ -326,9 +327,9 @@ void FieldScriptMessageWindow::render()
  * @brief Run the window's states; while it waits at a page end, turn the page on a button press, or after the voice
  *        line and its delay, then pass on a deferred script request.
  */
-void FieldScriptMessageWindow::func_00412C40()
+void FieldScriptMessageWindow::update_state()
 {
-    LibMessageWindow::func_00412C40();
+    LibMessageWindow::update_state();
     LibSystemSettings* settings = field_system_settings();
 
     if (events.page_wait && script->has_no_pending_field_work() && !(flags & 0x8000))
@@ -401,7 +402,7 @@ void FieldScriptMessageWindow::func_00412C40()
     FieldScriptWindow::text_printing = text.func_0045F660();
     move_mouth();
 
-    if (cut_requested && unkab && state < 7 && state >= 3)
+    if (cut_requested && visible && state < 7 && state >= 3)
     {
         cut_requested = false;
         cut_text_short();
@@ -409,7 +410,7 @@ void FieldScriptMessageWindow::func_00412C40()
 
     if (events.code_pending)
     {
-        func_00461980(pending_music, pending_voice, pending_text_length);
+        on_voice_code(pending_music, pending_voice, pending_text_length);
         events.code_pending = false;
     }
 }
@@ -430,23 +431,23 @@ void FieldScriptMessageWindow::build_packet(const void* matrix, void* context)
             float y;
 
             needs_placement = false;
-            script->resolve_field_object_display_position(frame.unk18.unk08, frame.unk18.unk0c, &x, &y,
+            script->resolve_field_object_display_position(frame.rect.width, frame.rect.height, &x, &y,
                                                           FieldScriptWindow::key);
             set_position(x, y);
         }
 
         if (needs_placement)
         {
-            unkab = 0;
+            visible = 0;
         }
         else
         {
-            unkab = 1;
+            visible = 1;
         }
     }
     else
     {
-        unkab = 1;
+        visible = 1;
     }
 
     LibCallbackTransform::build_packet(matrix, context);
@@ -459,24 +460,17 @@ void FieldScriptMessageWindow::build_packet(const void* matrix, void* context)
 }
 
 /** @brief Mark the window as closed, then destroy it. */
-void FieldScriptMessageWindow::func_004619B0()
+void FieldScriptMessageWindow::on_closed()
 {
     closed = true;
     destroy();
 }
 
 /** @brief Set the third text-code flag. */
-void FieldScriptMessageWindow::func_004619E0()
+void FieldScriptMessageWindow::on_page_wait()
 {
     events.page_wait = true;
 }
-
-/** Resident entry 4 as the message windows read it. */
-struct FieldMessageResident
-{
-    u8 unk00[0xC7AC];
-    float text_delay;
-};
 
 inline LibMessageWindow::~LibMessageWindow()
 {
@@ -484,7 +478,7 @@ inline LibMessageWindow::~LibMessageWindow()
 
 #include "overlays/lib/string_label_inlines.h"
 
-inline ItemCreationClass1746A0::~ItemCreationClass1746A0()
+inline LibScissorWidget::~LibScissorWidget()
 {
 }
 
@@ -513,7 +507,7 @@ FieldScriptMessageWindow::~FieldScriptMessageWindow()
         script->send_object_face_event(0, FieldScriptWindow::key, 1.0f);
     }
 
-    text.unk524 = text.unk52c = ((FieldMessageResident*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4))->text_delay;
+    text.unk524 = text.unk52c = ((FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4))->text_delay;
     field_redraw_if_only_window(script, this);
 }
 
@@ -541,9 +535,9 @@ inline LibMessageWindowText::LibMessageWindowText()
 #include "overlays/lib/label_widgets.h"
 #include "overlays/lib/message_window.h"
 
-inline LibClass175170::LibClass175170()
+inline LibPageWaitIcon::LibPageWaitIcon()
 {
-    unk38 = 8;
+    kind = 8;
 }
 
 /**
@@ -553,7 +547,7 @@ inline LibClass175170::LibClass175170()
  */
 void FieldScript::set_window_text_delay(s16 slot, float delay)
 {
-    FieldScriptMessageWindow* window = (FieldScriptMessageWindow*)windows[slot];
+    FieldScriptMessageWindow* window = windows[slot];
 
     if (window && !(window->flags & 0x8000))
     {
@@ -596,8 +590,8 @@ s32 FieldScript::show_choices(u32 count)
 
     if (choice_window)
     {
-        lib_callback_transform_detach(&static_cast<LibCallbackTransform&>(*(FieldScriptChoiceWindow*)choice_window));
-        ((FieldScriptChoiceWindow*)choice_window)->destroy();
+        lib_callback_transform_detach(&static_cast<LibCallbackTransform&>(*choice_window));
+        choice_window->destroy();
     }
 
     u32 mode = 0;
@@ -618,15 +612,15 @@ s32 FieldScript::show_choices(u32 count)
     }
 
     choice_window = new (0) FieldScriptChoiceWindow;
-    ((FieldScriptChoiceWindow*)choice_window)->init(x, y, width, height, choice_count, mode, 0);
-    ((FieldScriptChoiceWindow*)choice_window)->script = this;
-    ((FieldScriptChoiceWindow*)choice_window)->unk13fc = 0;
-    ((FieldScriptChoiceWindow*)choice_window)->unkab = 0;
-    reinterpret_cast<ItemCreationClass172870*>(&((FieldScriptChoiceWindow*)choice_window)->unk250)->set_bright_color(0x288080);
+    choice_window->init(x, y, width, height, choice_count, mode, 0);
+    choice_window->script = this;
+    choice_window->unk13fc = 0;
+    choice_window->visible = 0;
+    reinterpret_cast<LibMarker*>(&choice_window->unk250)->set_bright_color(0x288080);
 
     if (key != 0xFFFF)
     {
-        FieldScriptWindow& link = *(FieldScriptChoiceWindow*)choice_window;
+        FieldScriptWindow& link = *choice_window;
 
         if (placement == 1)
         {
@@ -636,7 +630,7 @@ s32 FieldScript::show_choices(u32 count)
         link.key = key;
     }
 
-    lib_queue_display_object(g_field_runtime, (FieldScriptChoiceWindow*)choice_window);
+    lib_queue_display_object(g_field_runtime, choice_window);
 
     if (!resident_get_system()->progressive && has_display_blend_node())
     {
@@ -655,12 +649,12 @@ s32 FieldScript::show_choices(u32 count)
         g_update_list->append_node(clear, -1);
     }
 
-    ((FieldScriptChoiceWindow*)choice_window)->set_choice(-1, resource_slot, current[0], current[1], 0);
+    choice_window->set_choice(-1, resource_slot, current[0], current[1], 0);
     current += 2;
 
     for (s32 i = 0; i < choice_count; i++)
     {
-        ((FieldScriptChoiceWindow*)choice_window)->set_choice(i, resource_slot, current[1], current[2], current[0]);
+        choice_window->set_choice(i, resource_slot, current[1], current[2], current[0]);
         current += 3;
     }
 
@@ -698,7 +692,7 @@ s32 FieldScript::wait_message_event(u32 count)
     }
     else
     {
-        FieldScriptMessageWindow* window = (FieldScriptMessageWindow*)windows[slot];
+        FieldScriptMessageWindow* window = windows[slot];
 
         if (!window)
         {
@@ -765,7 +759,7 @@ s32 FieldScript::func_slot39C(u32 count)
  */
 s32 FieldScript::cut_message_short(u32 count)
 {
-    FieldScriptMessageWindow* window = (FieldScriptMessageWindow*)windows[(s16)*current];
+    FieldScriptMessageWindow* window = windows[(s16)*current];
 
     if (window)
     {
@@ -801,12 +795,12 @@ s32 FieldScript::show_message(u32 count)
     u32 options = *current;
     u16 flags = options & 0xFFFF;
 
-    if (unk59d_1)
+    if (locked_messages)
     {
         flags |= 0x8000;
     }
 
-    if (unk59d_2)
+    if (invention_info_open)
     {
         flags |= 0x4000;
     }
@@ -841,13 +835,13 @@ s32 FieldScript::show_message(u32 count)
         wait = true;
     }
 
-    s32 voice_cues = func_465100(g_field_runtime, resource_slot, text, 0);
+    s32 voice_cues = lib_count_sound_cues(g_field_runtime, resource_slot, text, 0);
 
     if (voice_cues < 9 && voice_cues != 0)
     {
         LibSystemSettings* settings = field_system_settings();
 
-        if (field_voice_mode(settings) != 2 && !unk59d_2)
+        if (field_voice_mode(settings) != 2 && !invention_info_open)
         {
             pass_voice(resource_slot, text);
         }
@@ -871,18 +865,18 @@ s32 FieldScript::show_message(u32 count)
             mode |= 0x40024;
         }
 
-        if (unk59d_1)
+        if (locked_messages)
         {
             mode &= ~4;
         }
     }
 
-    FieldScriptMessageWindow* window = (FieldScriptMessageWindow*)windows[slot];
+    FieldScriptMessageWindow* window = windows[slot];
 
     if (window && window->holds_for_text())
     {
         window->events.custom_delay = false;
-        window->func_00461BA0(resource_slot, text, mode, 0);
+        window->reload_text(resource_slot, text, mode, 0);
         window->closed = false;
     }
     else
@@ -908,7 +902,7 @@ s32 FieldScript::show_message(u32 count)
         window->slot = slot;
         window->script = this;
         window->text.pad_index = 0;
-        window->unkab = 0;
+        window->visible = 0;
         window->mouth_amount = delay;
 
         if (key != 0xFFFF)
@@ -943,7 +937,7 @@ s32 FieldScript::show_message(u32 count)
 
     window->flags = flags;
 
-    if (func_465100(g_field_runtime, window->source, window->LibMessageWindow::key, 0))
+    if (lib_count_sound_cues(g_field_runtime, window->source, window->LibMessageWindow::key, 0))
     {
         window->flags |= MESSAGE_WINDOW_VOICED;
     }
@@ -987,7 +981,7 @@ void LibMovementState::on_arrived()
 }
 
 /** @brief Mark the window as closed. */
-void FieldScriptMessageWindow::func_00461990()
+void FieldScriptMessageWindow::on_text_held()
 {
     closed = true;
 }
@@ -996,7 +990,7 @@ void FieldScriptMessageWindow::func_00461990()
  * @brief Set the first text-code flag.
  * @param value Unused code value.
  */
-void FieldScriptMessageWindow::func_004619C0(u32 value)
+void FieldScriptMessageWindow::on_event_code(u32 value)
 {
     events.event1 = true;
 }
@@ -1005,19 +999,19 @@ void FieldScriptMessageWindow::func_004619C0(u32 value)
  * @brief Set the second text-code flag.
  * @param value Unused code value.
  */
-void FieldScriptMessageWindow::func_004619D0(u32 value)
+void FieldScriptMessageWindow::on_event_wait_code(u32 value)
 {
     events.event2 = true;
 }
 
-inline void LibMessageWindow::func_00461960()
+inline void LibMessageWindow::on_text_restart()
 {
 }
 
-inline void LibMessageWindow::func_00461970()
+inline void LibMessageWindow::on_text_end()
 {
 }
 
-inline void LibMessageWindow::func_004619A0()
+inline void LibMessageWindow::on_close_held()
 {
 }

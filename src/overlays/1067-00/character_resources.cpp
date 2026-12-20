@@ -22,7 +22,7 @@ extern FieldResourceRange g_field_resource_ranges[];
  * @brief Measure the largest free heap block.
  * @return Free bytes.
  */
-s32 func_004339F0();
+s32 lib_largest_free_block();
 
 /** @brief Release the scene-resource records and destroy the inherited loader. */
 inline FieldRangeLoader::~FieldRangeLoader()
@@ -85,7 +85,7 @@ void FieldSingleBlockLoader::update_requests(s32 cancel_request)
         block->persistent = false;
         block->started = false;
         block->key = loader_key;
-        reinterpret_cast<FieldArchiveList*>(g_field_context_ref->context->archives)->append_node(block, -1);
+        g_field_context_ref->context->archives->append_node(block, -1);
         request_state = FIELD_REQUEST_COMPLETE;
 
         if (completion_callback)
@@ -129,7 +129,7 @@ void FieldScriptResourceLoader::add_char_block_loader(void* data, s32 streamed)
     block->persistent = false;
     block->started = streamed;
     block->key = loader_key;
-    reinterpret_cast<FieldArchiveList*>(g_field_context_ref->context->archives)->append_node(block, -1);
+    g_field_context_ref->context->archives->append_node(block, -1);
 }
 
 /**
@@ -222,7 +222,7 @@ void FieldScriptResourceLoader::update_requests(s32 cancel_request)
         FlushCache(0);
         u8 reclaimed = 0;
 
-        if (func_004339F0() < 0x100000)
+        if (lib_largest_free_block() < 0x100000)
         {
             reclaimed = field_reclaim_loader_buffers(static_cast<FieldResourceLoaderList*>(owner), this);
         }
@@ -264,7 +264,7 @@ void FieldScriptResourceLoader::update_requests(s32 cancel_request)
 /** @brief Release every request slot, then drop the scene's resource entry for this loader's key. */
 void FieldRangeLoader::release_requests()
 {
-    reinterpret_cast<FieldLateNodes*>(this)->field_release_scene_resource_requests();
+    FieldSceneResourceLoader::release_requests();
     g_field_context_ref->context->archives->destroy_matching(key);
 }
 
@@ -316,7 +316,7 @@ void FieldRangeLoader::update_requests(s32 cancel_request)
             }
 
             FlushCache(0);
-            void* buffer = func_00433880((requests->byte_capacity + 0x7FF) & ~0x7FF, 0x80);
+            void* buffer = lib_allocate_highest((requests->byte_capacity + 0x7FF) & ~0x7FF, 0x80);
 
             if (!buffer)
             {
@@ -340,7 +340,7 @@ void FieldRangeLoader::update_requests(s32 cancel_request)
     if (request_state == FIELD_REQUEST_COMPLETE)
     {
         lib_object_detach_owner(this);
-        static_cast<FieldLoaderManager*>(g_field_context_ref->context->loader_manager)->append_node(this, -1);
+        g_field_context_ref->context->loader_manager->append_node(this, -1);
     }
 }
 
@@ -421,13 +421,13 @@ FieldSceneResourceRequest::FieldSceneResourceRequest()
  */
 void FieldLoaderManager::release_all_requests()
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (!node || list_head() == node)
         {
             break;
         }
@@ -444,13 +444,13 @@ void FieldLoaderManager::update()
     if (finished_callback != 0)
     {
         bool finished = true;
-        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+        FieldListLinks* node = list_head();
 
         for (;;)
         {
             node = node->next;
 
-            if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+            if (list_head() == node)
             {
                 break;
             }
@@ -474,13 +474,13 @@ void FieldLoaderManager::update()
  */
 void FieldLoaderManager::retire_loaders()
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel)->next;
+    FieldListLinks* node = list_head()->next;
 
     for (;;)
     {
         FieldRangeLoader* loader = static_cast<FieldRangeLoader*>(node);
 
-        if (!node || reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (!node || list_head() == node)
         {
             break;
         }
@@ -489,7 +489,7 @@ void FieldLoaderManager::retire_loaders()
         loader->release_requests();
         loader->request_state = FIELD_REQUEST_IDLE;
         lib_object_detach_owner(loader);
-        static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->append_node(loader, -1);
+        g_field_context_ref->context->loader_list->append_node(loader, -1);
     }
 }
 

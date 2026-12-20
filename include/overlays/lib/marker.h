@@ -4,9 +4,7 @@
 #include "types.h"
 #include "overlays/lib/ui_object.h"
 
-class ItemCreationClass172870;
-
-typedef ItemCreationClass172870 LibClass172870;
+class LibMarker;
 
 /**
  * @brief Allocate marker drawing storage and initialize its rectangle and colors.
@@ -17,16 +15,16 @@ typedef ItemCreationClass172870 LibClass172870;
  * @param height Rectangle height.
  * @return One on success, or zero if storage cannot be allocated.
  */
-s32 lib_marker_init_rectangle(ItemCreationClass172870* object, float x, float y, float width, float height);
+s32 lib_marker_init_rectangle(LibMarker* object, float x, float y, float width, float height);
 
 /** Partial widget with resident vtable at 0x172870. */
-class ItemCreationClass172870 : public LibWidget
+class LibMarker : public LibWidget
 {
 public:
     /** @brief Initialize the widget storage and select kind 6. */
-    inline ItemCreationClass172870();
+    inline LibMarker();
 
-    virtual ~ItemCreationClass172870();
+    virtual ~LibMarker();
 
     /** @brief Draw the marker widget. */
     virtual void draw();
@@ -39,8 +37,8 @@ public:
 
     LibStorageBlock0C unk40;
     u8 unk4c[4];
-    u32 unk50;
-    u32 unk54;
+    u32 fill_color;
+    u32 shadow_color;
 };
 
 #endif

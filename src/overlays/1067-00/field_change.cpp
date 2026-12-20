@@ -16,10 +16,11 @@ FieldChangeRequest::~FieldChangeRequest()
 {
 }
 
-void release_change_request(FieldObject1530A0* object)
+/** @brief Detach the object and add it to the resident release queue. */
+void FieldChangeRequest::release()
 {
-    lib_object_detach_owner(object);
-    resident_enqueue_object(g_resident_release_queues, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -29,7 +30,7 @@ void release_change_request(FieldObject1530A0* object)
  */
 void FieldChangeRequest::update()
 {
-    if (rings_have_entries(static_cast<FieldReleaseRings*>(g_field_context_ref->context->release_rings)))
+    if (rings_have_entries(g_field_context_ref->context->release_rings))
     {
         return;
     }
@@ -42,7 +43,7 @@ void FieldChangeRequest::update()
 
     if (!keep_resources)
     {
-        if (reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->any_sound_playing())
+        if (g_field_context_ref->context->sounds->any_sound_playing())
         {
             return;
         }
@@ -55,12 +56,12 @@ void FieldChangeRequest::update()
 
     if (g_field_context_ref->context->loader_list)
     {
-        static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list)->field_request_loader_removal(FIELD_LOAD_KIND_SCRIPT);
+        g_field_context_ref->context->loader_list->request_loader_removal(FIELD_LOAD_KIND_SCRIPT);
     }
 
     if (release_loader_nodes)
     {
-        static_cast<FieldLoaderManager*>(g_field_context_ref->context->loader_manager)->release_nodes();
+        g_field_context_ref->context->loader_manager->release_nodes();
     }
 
     if (loader)
@@ -71,7 +72,7 @@ void FieldChangeRequest::update()
             return;
         }
 
-        FieldResourceLoaderList* loaders = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list);
+        FieldResourceLoaderList* loaders = g_field_context_ref->context->loader_list;
         FieldResourceLoadTask* node = reinterpret_cast<FieldResourceLoadTask*>(&loaders->sentinel);
 
         for (;;)
@@ -128,7 +129,7 @@ void FieldChangeRequest::update()
     }
     else
     {
-        FieldResourceLoaderList* loaders = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list);
+        FieldResourceLoaderList* loaders = g_field_context_ref->context->loader_list;
         FieldResourceLoadTask* node = reinterpret_cast<FieldResourceLoadTask*>(&loaders->sentinel);
 
         for (;;)
@@ -154,7 +155,7 @@ void FieldChangeRequest::update()
 
     if (!keep_menu && g_field_context_ref->context->state_flags.menu_active)
     {
-        FieldColorTransition* transition = reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script)->effects.transitions[0];
+        FieldColorTransition* transition = g_field_context_ref->context->script->effects.transitions[0];
 
         if (!transition)
         {
@@ -166,7 +167,7 @@ void FieldChangeRequest::update()
             return;
         }
 
-        FieldMenuCamera* camera = reinterpret_cast<FieldMenuCamera*>(g_field_context_ref->context->menu_camera);
+        FieldMenuCamera* camera = g_field_context_ref->context->menu_camera;
 
         if (camera->menu)
         {
@@ -205,7 +206,7 @@ FieldChangeRequest::FieldChangeRequest(s32 resource_index, s32 flags)
     keep_menu = (flags & FIELD_CHANGE_KEEP_MENU) != 0;
     skip_auxiliary = (flags & FIELD_CHANGE_SKIP_AUXILIARY) != 0;
 
-    FieldLoader* field_loader = reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader);
+    FieldLoader* field_loader = g_field_context_ref->context->loader;
 
     if (resource_index < 0 || keep_resources)
     {
@@ -218,16 +219,16 @@ FieldChangeRequest::FieldChangeRequest(s32 resource_index, s32 flags)
         loader = field_loader->acquire_context_loader(resource_index, selected);
     }
 
-    FieldResourceLoaderList* loaders = static_cast<FieldResourceLoaderList*>(g_field_context_ref->context->loader_list);
+    FieldResourceLoaderList* loaders = g_field_context_ref->context->loader_list;
 
     if (!keep_battle_preloader)
     {
-        loaders->field_request_loader_removal(FIELD_LOAD_KIND_BATTLE);
+        loaders->request_loader_removal(FIELD_LOAD_KIND_BATTLE);
         g_field_context_ref->context->battle_preloader = 0;
     }
     else
     {
-        loaders->field_request_loader_removal(FIELD_LOAD_KIND_MUSIC);
+        loaders->request_loader_removal(FIELD_LOAD_KIND_MUSIC);
         battle_preloader = g_field_context_ref->context->battle_preloader;
     }
 }

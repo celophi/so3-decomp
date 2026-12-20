@@ -935,28 +935,30 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020A0
  */
 void FieldSoundList::append_node(void* object, s32 kind)
 {
-    FieldSoundOrderView* added = static_cast<FieldSoundOrderView*>(object);
+    FieldSound* added = static_cast<FieldSound*>(object);
     float last = -1.0f;
-    FieldSoundOrderView* node = reinterpret_cast<FieldSoundOrderView*>(&sentinel);
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
 
     for (;;)
     {
         node = node->next;
 
-        if (reinterpret_cast<FieldSoundOrderView*>(&sentinel) == node)
+        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
         {
             break;
         }
 
-        if (node->key == added->key && node->unk24 <= -1 && !(node->order <= last))
+        FieldSound* sound = static_cast<FieldSound*>(node);
+
+        if (sound->sound == added->sound && sound->handle <= -1 && !(sound->delay <= last))
         {
-            last = node->order;
+            last = sound->delay;
         }
     }
 
     if (last != -1.0f)
     {
-        added->order = last + 1.0f;
+        added->delay = last + 1.0f;
     }
 
     LibUpdateList::append_node(object, kind);

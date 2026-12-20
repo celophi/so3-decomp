@@ -12,12 +12,12 @@
 #include "overlays/lib/save_data.h"
 
 /**
- * @brief Read an entry of the settings' 10 by 10 byte grid.
+ * @brief Read one character's relationship value toward another from the settings' 10 by 10 grid.
  * @param settings System settings.
- * @param row Row, 1 through 10.
- * @param column Column, 1 through 10.
+ * @param row Character ID, 1 through 10.
+ * @param column The other character's ID, 1 through 10.
  * @return Entry, or zero when the checksum is invalid or the position is out of range.
  */
-s32 func_00457980(LibSystemSettings* settings, s32 row, s32 column);
+s32 lib_get_relationship(LibSystemSettings* settings, s32 row, s32 column);
 
 #endif

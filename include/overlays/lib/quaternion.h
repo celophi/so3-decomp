@@ -63,7 +63,7 @@ float lib_cosine(float angle);
      * @brief Normalize four floating-point components in place, leaving a zero vector unchanged.
      * @param value Four components, such as a quaternion.
      */
-    void func_004CF640(float* value);
+    void lib_normalize4(float* value);
 
     /**
      * @brief Convert a quaternion by mapping each matrix row from (x, y, z) to (x, -z, y).
@@ -92,7 +92,7 @@ float lib_cosine(float angle);
      * @param value Source vector.
      * @return Transformed vector.
      */
-    FieldVec4A func_004CF6C0(const LibMatrix44Value& matrix, const FieldVec4A& value);
+    FieldVec4A lib_multiply_matrix_vector(const LibMatrix44Value& matrix, const FieldVec4A& value);
 
     /**
      * @brief Combine two matrices with the VU0 microprogram at 0x250.
@@ -100,7 +100,7 @@ float lib_cosine(float angle);
      * @param right Second matrix (vf5-vf8).
      * @return Combined matrix.
      */
-    LibMatrix44Value func_004CF7C0(const LibMatrix44Value& left, const LibMatrix44Value& right);
+    LibMatrix44Value lib_multiply_matrices(const LibMatrix44Value& left, const LibMatrix44Value& right);
 
     /**
      * @brief Run a matrix through the VU0 microprogram at 0x2D0.
@@ -148,14 +148,14 @@ float lib_cosine(float angle);
      * @param quaternion Rotation to convert.
      * @return Rotation matrix.
      */
-    LibMatrix44Value func_004CE930(const FieldVec4B& quaternion);
+    LibMatrix44Value lib_quaternion_to_matrix(const FieldVec4B& quaternion);
 
     /**
      * @brief Build a matrix from quaternion products, retaining the quaternion's squared norm.
      * @param quaternion Quaternion components in x, y, z, w order.
      * @return Row-vector rotation matrix with the squared norm in its homogeneous diagonal.
      */
-    LibMatrix44Value func_004CE980(const FieldVec4B& quaternion);
+    LibMatrix44Value lib_quaternion_to_scaled_matrix(const FieldVec4B& quaternion);
 
     /**
      * @brief Transpose a matrix.

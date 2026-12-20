@@ -15,8 +15,7 @@
 #include "main/utility.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
-
-void func_004D1320(LibRenderer* renderer);
+#include "overlays/1067-00/player_actor.h"
 
 FieldPrecipitationGrid::~FieldPrecipitationGrid()
 {
@@ -24,10 +23,9 @@ FieldPrecipitationGrid::~FieldPrecipitationGrid()
 
 /**
  * @brief Report the cell features the emitters may fill in.
- * @param object Receiver to inspect.
  * @return The mask 0x3.
  */
-u32 precipitation_feature_mask(void* object)
+u32 FieldPrecipitationBatch::feature_mask()
 {
     return 0x3;
 }
@@ -36,7 +34,7 @@ u32 precipitation_feature_mask(void* object)
  * @brief Restart the row cursor and take the sprite scale from an image model.
  * @param source Image model whose scale is copied.
  */
-void FieldPrecipitationGrid::reset_cursor(const FieldScaledImageModelView* source)
+void FieldPrecipitationGrid::reset_cursor(const FieldScaledImageModel* source)
 {
     cursor = 0;
     sprite_scale = source->sprite_scale;
@@ -44,20 +42,18 @@ void FieldPrecipitationGrid::reset_cursor(const FieldScaledImageModelView* sourc
 
 /**
  * @brief Report how far the cells reach past their positions; image models add it to their bounds.
- * @param object Receiver to inspect.
  * @return Always 2500.
  */
-float precipitation_bounds_padding(void* object)
+float FieldPrecipitationBatch::bounds_padding()
 {
     return FIELD_PARTICLE_BOUNDS_PADDING;
 }
 
 /**
  * @brief Report whether the cells changed since the last pass.
- * @param object Receiver to inspect.
  * @return Always true.
  */
-bool precipitation_cells_changed(void* object)
+bool FieldPrecipitationBatch::cells_changed()
 {
     return true;
 }
@@ -135,7 +131,7 @@ FieldPrecipitationCell::~FieldPrecipitationCell()
  * @param output FieldParticleOutput records, one per column.
  * @return Entries used.
  */
-s32 FieldPrecipitationGrid::func_slot18(s32 capacity, void* output)
+s32 FieldPrecipitationGrid::fill_batch(s32 capacity, void* output)
 {
     FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
     s32 processed = 0;
@@ -230,12 +226,11 @@ s32 FieldPrecipitationGrid::func_slot18(s32 capacity, void* output)
 
 /**
  * @brief Leave the callback's buffer unchanged.
- * @param object Callback receiver.
  * @param count Number of entries supplied by the caller.
  * @param buffer Scratch buffer supplied by the caller.
  * @param flag Callback option flag.
  */
-void precipitation_skip_second_stream(void* object, s32 count, void* buffer, bool flag)
+void FieldPrecipitationBatch::skip_second_stream(s32 count, void* buffer, bool flag)
 {
 }
 
@@ -295,8 +290,8 @@ void FieldPrecipitationEffect::emit_step()
         count = 1;
     }
 
-    FieldCamera* owner = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
-    FieldLoader* loader = reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader);
+    FieldCamera* owner = g_field_context_ref->context->camera;
+    FieldLoader* loader = g_field_context_ref->context->loader;
     FieldCameraMotion* eye = &owner->motion;
     FieldTransformMotion* focus = &owner->focus;
     FieldPrecipitationCell* cell = 0;
@@ -323,7 +318,7 @@ void FieldPrecipitationEffect::emit_step()
         pitch = ee_abs(pitch);
     }
 
-    FieldVec4B offset(static_cast<FieldActor*>(g_field_context_ref->context->player)->displacement);
+    FieldVec4B offset(g_field_context_ref->context->player->displacement);
     offset *= 400.0f;
     offset.y = 0.0f;
     // TODO: The target keeps height_at's area loop as dead code reading a null point; a null argument is the only way
@@ -365,7 +360,7 @@ void FieldPrecipitationEffect::emit_step()
         cell = 0;
         s32 value = 0;
 
-        if (image_model->claim_cell(reinterpret_cast<LibVector4*>(&position), reinterpret_cast<LibClass174228**>(&cell), &value) != -1)
+        if (image_model->claim_cell(reinterpret_cast<LibVector4*>(&position), reinterpret_cast<LibCommonGridCell**>(&cell), &value) != -1)
         {
             FieldGridFrameMotion* motion = &static_cast<FieldGridFrameMotion&>(*cell);
             float frame_seconds = 1.0f / 60.0f;
@@ -453,20 +448,20 @@ void FieldPrecipitationEffect::update()
                 }
             }
 
-            func_004D1320(static_cast<LibRenderer*>(g_renderer));
+            lib_renderer_update_lights(static_cast<LibRenderer*>(g_renderer));
 
             for (s32 step = 0; step < prewarm_step_count(); step++)
             {
                 emit_step();
 
-                if (image_model != 0 && !(image_model->draw_flags & 0x10))
+                if (image_model != 0 && !(image_model->draw_flags & LIB_DRAW_CULLED))
                 {
                     image_model->update();
                 }
 
                 for (s32 j = 0; j < GRID_EFFECT_EXTRA_MODEL_COUNT; j++)
                 {
-                    if (extra_models[j] != 0 && !(extra_models[j]->draw_flags & 0x10))
+                    if (extra_models[j] != 0 && !(extra_models[j]->draw_flags & LIB_DRAW_CULLED))
                     {
                         extra_models[j]->update();
                     }
@@ -494,14 +489,14 @@ s32 FieldPrecipitationEffect::prewarm_step_count()
  *        FISP image 0.
  * @param target Linked image model.
  */
-void FieldPrecipitationEffect::setup_model(LibObject1751A0* target)
+void FieldPrecipitationEffect::setup_model(LibImageModel* target)
 {
     target->set_primitive(3, !(primitive_scale < 0.0f), 1, primitive_scale);
     target->set_fog_enabled(1);
-    target->unkadf = 0;
-    target->unkabc = 0.0f;
-    target->unkae0 = 1;
-    target->unkaa4 = 1.0f;
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
 
     void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
 
@@ -515,7 +510,7 @@ void FieldPrecipitationEffect::setup_model(LibObject1751A0* target)
  * @brief Recreate the two halo models at doubling scales and the main model, each on the grid and in the renderer.
  * @return The main model.
  */
-LibObject1751A0* FieldPrecipitationEffect::create_model()
+LibImageModel* FieldPrecipitationEffect::create_model()
 {
     void* heap = resident_exchange_allocation_heap(0);
     create_grid();
@@ -579,17 +574,17 @@ FieldScaledImageModel::~FieldScaledImageModel()
 }
 
 // TODO: The game keeps its own copies of these Lib model handlers here, next to the first derived model.
-s32 LibObject1751A0::get_default_list_kind()
+s32 LibImageModel::get_default_list_kind()
 {
     return 7;
 }
 
-void* LibObject1751A0::resolve_offset(const u32* offset)
+void* LibImageModel::resolve_offset(const u32* offset)
 {
     return 0;
 }
 
-void* LibObject1751A0::get_data()
+void* LibImageModel::get_data()
 {
     if (image != 0)
     {
@@ -606,7 +601,7 @@ FieldPrecipitationEffect::~FieldPrecipitationEffect()
     {
         if (extra_models[i] != 0)
         {
-            func_0046B3F0(extra_models[i]);
+            lib_image_model_release(extra_models[i]);
 
             if (extra_models[i] != 0)
             {
@@ -625,7 +620,7 @@ void FieldPrecipitationEffect::release_model_and_grid()
     {
         if (extra_models[i] != 0)
         {
-            func_0046B3F0(extra_models[i]);
+            lib_image_model_release(extra_models[i]);
         }
 
         if (extra_models[i] != 0)
@@ -637,7 +632,7 @@ void FieldPrecipitationEffect::release_model_and_grid()
 
     if (image_model != 0)
     {
-        func_0046B3F0(image_model);
+        lib_image_model_release(image_model);
 
         if (image_model != 0)
         {
@@ -955,11 +950,11 @@ void FieldAnimatedPrecipitationBatch::advance_into_batch(s32 capacity, void* out
 }
 
 /**
- * @brief Store a frame resource and note whether it has a single frame.
- * @param header Frame header.
- * @param records Frame records.
+ * @brief Bind the frame header and records, playing the frames unless the header holds a single frame.
+ * @param header Frame header to bind.
+ * @param records Frame records to bind.
  */
-void FieldAnimatedPrecipitationBatchView::bind_precipitation_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
+void FieldAnimatedPrecipitationBatch::bind_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
     frame_header = header;
     frame_records = records;
@@ -976,10 +971,9 @@ void FieldAnimatedPrecipitationBatchView::bind_precipitation_frames(FieldGridFra
 
 /**
  * @brief Report the value handed back with a claimed cell.
- * @param object Receiver or first argument; unused.
  * @return Always zero.
  */
-s32 precipitation_cell_value(void* object)
+s32 FieldPrecipitationBatch::cell_value()
 {
     return 0;
 }
@@ -1001,247 +995,257 @@ float FieldPrecipitationCellArray::batch_bounds_padding()
 }
 
 /**
- * @brief Leave the receiver unchanged for the default scalar callback.
- * @param value Scalar value supplied by the caller.
+ * @brief Ignore a particle size; the bounds padding is fixed.
+ * @param value Particle size; unused.
  */
-void FieldPrecipitationCellArray::func_00275B40(float value)
+void FieldPrecipitationCellArray::set_particle_size(float value)
 {
 }
 
 /**
  * @brief Take a frame header and records without keeping them.
- * @param object Callback receiver.
  * @param header Resource header supplied by the caller.
  * @param records Resource records supplied by the caller.
  */
-void precipitation_ignore_frames(void* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records)
+void FieldPrecipitationBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
 }
 
 /**
- * @brief Leave the receiver unchanged for the default scalar callback.
- * @param value Scalar value supplied by the caller.
+ * @brief Ignore a trail colour mode; these cells draw no trails.
+ * @param value Trail colour mode; unused.
  */
-void FieldPrecipitationCellArray::func_00275B60(u8 value)
+void FieldPrecipitationCellArray::set_trail_color_mode(u8 value)
 {
 }
 
 /**
- * @brief Leave the receiver unchanged for the default scalar callback.
- * @param value Scalar value supplied by the caller.
+ * @brief Ignore a trail alpha step; these cells draw no trails.
+ * @param value Alpha step; unused.
  */
-void FieldPrecipitationCellArray::func_00275B70(float value)
+void FieldPrecipitationCellArray::set_trail_alpha_step(float value)
 {
 }
 
 /**
- * @brief Leave the receiver unchanged for the default scalar callback.
- * @param value Scalar value supplied by the caller.
+ * @brief Ignore a trail spacing; these cells draw no trails.
+ * @param value Trail spacing; unused.
  */
-void FieldPrecipitationCellArray::func_00275B80(float value)
+void FieldPrecipitationCellArray::set_trail_spacing(float value)
 {
 }
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Ignore a primary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
  */
-void func_00275B90(void* object)
+void FieldPrecipitationCellArray::set_primary_emitter(LibParticleEmitter* value)
 {
 }
 
 /**
- * @brief Report the default value.
+ * @brief Report that the grid keeps no primary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldPrecipitationCellArray::get_primary_emitter() const
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore a primary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldPrecipitationCellArray::set_primary_emission_count(u8 value)
+{
+}
+
+/**
+ * @brief Ignore primary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldPrecipitationCellArray::set_primary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emitter; this grid emits nothing.
+ * @param value Emitter; unused.
+ */
+void FieldPrecipitationCellArray::set_secondary_emitter(LibParticleEmitter* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no secondary emitter.
+ * @return Always null.
+ */
+LibParticleEmitter* FieldPrecipitationCellArray::get_secondary_emitter() const
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore a secondary emission count; this grid emits nothing.
+ * @param value Entry count; unused.
+ */
+void FieldPrecipitationCellArray::set_secondary_emission_count(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emission interval; this grid emits nothing.
+ * @param value Interval in seconds; unused.
+ */
+void FieldPrecipitationCellArray::set_secondary_emission_interval(float value)
+{
+}
+
+/**
+ * @brief Ignore a secondary emission offset scale; this grid emits nothing.
+ * @param value Offset scale; unused.
+ */
+void FieldPrecipitationCellArray::set_secondary_emission_scale(float value)
+{
+}
+
+/**
+ * @brief Ignore secondary emission flags; this grid emits nothing.
+ * @param value FieldEmissionInputFlags bits; unused.
+ */
+void FieldPrecipitationCellArray::set_secondary_emission_flags(u8 value)
+{
+}
+
+/**
+ * @brief Ignore a light list; this grid keeps none.
+ * @param value Light list; unused.
+ */
+void FieldPrecipitationCellArray::set_lights(FieldGridLightList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no light list.
+ * @return Always null.
+ */
+FieldGridLightList* FieldPrecipitationCellArray::get_lights()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore a collider list; this grid keeps none.
+ * @param value Collider list; unused.
+ */
+void FieldPrecipitationCellArray::set_colliders(FieldGridColliderList* value)
+{
+}
+
+/**
+ * @brief Report that the grid keeps no collider list.
+ * @return Always null.
+ */
+FieldGridColliderList* FieldPrecipitationCellArray::get_colliders()
+{
+    return 0;
+}
+
+/**
+ * @brief Ignore an emission value; this grid emits nothing.
+ * @param value Emission value; unused.
+ */
+void FieldPrecipitationCellArray::set_emission_value(float value)
+{
+}
+
+/**
+ * @brief Report the emission value of a grid that emits nothing.
  * @return Always zero.
  */
-s32 FieldPrecipitationCellArray::func_00275BA0()
-{
-    return 0;
-}
-
-/**
- * @brief Leave the receiver unchanged for the default scalar callback.
- * @param value Scalar value supplied by the caller.
- */
-void FieldPrecipitationCellArray::func_00275BB0(u8 value)
-{
-}
-
-/**
- * @brief Leave the receiver unchanged for the default scalar callback.
- * @param value Scalar value supplied by the caller.
- */
-void FieldPrecipitationCellArray::func_00275BC0(u8 value)
-{
-}
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00275BD0(void* object)
-{
-}
-
-/**
- * @brief Report the default value.
- * @return Always zero.
- */
-s32 FieldPrecipitationCellArray::func_00275BE0()
-{
-    return 0;
-}
-
-/**
- * @brief Leave the receiver unchanged for the default scalar callback.
- * @param value Scalar value supplied by the caller.
- */
-void FieldPrecipitationCellArray::func_00275BF0(u8 value)
-{
-}
-
-/**
- * @brief Leave the receiver unchanged for the default scalar callback.
- * @param value Scalar value supplied by the caller.
- */
-void FieldPrecipitationCellArray::func_00275C00(float value)
-{
-}
-
-/**
- * @brief Leave the receiver unchanged for the default scalar callback.
- * @param value Scalar value supplied by the caller.
- */
-void FieldPrecipitationCellArray::func_00275C10(float value)
-{
-}
-
-/**
- * @brief Leave the receiver unchanged for the default scalar callback.
- * @param value Scalar value supplied by the caller.
- */
-void FieldPrecipitationCellArray::func_00275C20(u8 value)
-{
-}
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00275C30(void* object)
-{
-}
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00275C40(void* object)
-{
-    return 0;
-}
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00275C50(void* object)
-{
-}
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00275C60(void* object)
-{
-    return 0;
-}
-
-/**
- * @brief Leave the receiver unchanged for the scalar callback.
- * @param object Callback receiver.
- * @param value Scalar value supplied by the caller.
- */
-void func_00275C70(void* object, float value)
-{
-}
-
-/**
- * @brief Report the default floating-point value.
- * @return Always zero.
- */
-float FieldPrecipitationCellArray::func_00275C80()
+float FieldPrecipitationCellArray::get_emission_value()
 {
     return 0.0f;
 }
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Ignore a request to step a secondary row out from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Size flag; unused.
+ * @param position_step Position step; unused.
+ * @param angle_pair Starting angles; unused.
+ * @param axis_radii Axis radii; unused.
+ * @param angle_step Angle step; unused.
+ * @param radius_step Radius step; unused.
  */
-void func_00275C90(void* object)
+void FieldPrecipitationCellArray::position_secondary_row(void* cell, FieldGridSubElement* row, s32 index,
+                                                         const FieldVector4* position_step,
+                                                         const FieldVector4* angle_pair,
+                                                         const FieldVector4* axis_radii,
+                                                         const FieldVector4* angle_step,
+                                                         const FieldVector4* radius_step)
 {
 }
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @brief Ignore a request to fill a secondary row from its cell.
+ * @param cell Cell; unused.
+ * @param row First secondary element; unused.
+ * @param index Unused.
+ * @param source Vector to copy; unused.
  */
-void func_00275CA0(void* object)
+void FieldPrecipitationCellArray::fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
 {
 }
 
 /**
- * @brief Report the default byte value.
+ * @brief Report the trail colour mode of a grid without trails.
  * @return Always zero.
  */
-u8 FieldPrecipitationCellArray::func_00275CB0()
+u8 FieldPrecipitationCellArray::get_trail_color_mode()
 {
     return 0;
 }
 
 /**
- * @brief Leave the receiver unchanged for the default scalar callback.
- * @param value Scalar value supplied by the caller.
+ * @brief Ignore a trail mode; these cells draw no trails.
+ * @param value Trail mode; unused.
  */
-void FieldPrecipitationCellArray::func_00275CC0(u8 value)
+void FieldPrecipitationCellArray::set_trail_mode(u8 value)
 {
 }
 
 /**
- * @brief Report the default byte value.
+ * @brief Report the trail mode of a grid without trails.
  * @return Always zero.
  */
-u8 FieldPrecipitationCellArray::func_00275CD0()
+u8 FieldPrecipitationCellArray::get_trail_mode()
 {
     return 0;
 }
 
 /**
- * @brief Leave the receiver unchanged for the default scalar callback.
- * @param value Scalar value supplied by the caller.
+ * @brief Ignore a trail scale; these cells draw no trails.
+ * @param value Trail scale; unused.
  */
-void FieldPrecipitationCellArray::func_00275CE0(float value)
+void FieldPrecipitationCellArray::set_trail_scale(float value)
 {
 }
 
 /**
- * @brief Report the default floating-point value.
+ * @brief Report the trail scale of a grid without trails.
  * @return Always zero.
  */
-float FieldPrecipitationCellArray::func_00275CF0()
+float FieldPrecipitationCellArray::get_trail_scale()
 {
     return 0.0f;
 }
 
 /**
  * @brief Do nothing when the image model clears its image.
- * @param object Receiver or first argument; unused.
  */
-void precipitation_on_image_cleared(void* object)
+void FieldPrecipitationBatch::on_image_cleared()
 {
 }
 

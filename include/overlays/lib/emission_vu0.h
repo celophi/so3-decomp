@@ -103,7 +103,7 @@ static inline void vu0_set_emission_delta(float value)
  * @param matrix Aligned four-row transformation matrix.
  * @param input Aligned source direction.
  * @param output Aligned destination vector.
- * @see vu0_transform_emission_direction; LibClass173990::emit_entries in Lib (0x435840).
+ * @see vu0_transform_emission_direction; LibParticleEmitter::emit_entries in Lib (0x435840).
  */
 static inline void vu0_transform_emission_direction_input_first(const void* matrix, const void* input, void* output)
 {
@@ -126,7 +126,7 @@ static inline void vu0_transform_emission_direction_input_first(const void* matr
  * @param matrix Aligned four-row transformation matrix.
  * @param output Aligned destination vector.
  * @param input Aligned source direction.
- * @see vu0_transform_emission_direction; LibClass173990::emit_entries in Lib (0x435840).
+ * @see vu0_transform_emission_direction; LibParticleEmitter::emit_entries in Lib (0x435840).
  */
 static inline void vu0_transform_emission_direction_output_first(const void* matrix, void* output, const void* input)
 {
@@ -151,7 +151,7 @@ static inline void vu0_transform_emission_direction_output_first(const void* mat
  * @param color Aligned color, clamped in place.
  * @param limit Aligned vector whose x component is the upper bound.
  * @see VMAXx and VMINIx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf);
- *      LibClass173990::emit_entries in Lib (0x435840).
+ *      LibParticleEmitter::emit_entries in Lib (0x435840).
  */
 static inline void vu0_clamp_emission_color(void* color, const void* limit)
 {

@@ -6,7 +6,7 @@
 #include "overlays/lib/label_widgets.h"
 
 struct LibDrawWidget;
-struct LibObject174F20;
+struct LibNumberWidget;
 
 #define LIB_DRAW_RECORD_CONTROL 0x4000
 #define LIB_DRAW_RECORD_RUN 0x4010
@@ -31,7 +31,7 @@ s32 func_0040B2F0(s32 id);
  * @param object Numeric widget to measure.
  * @return Extent of the laid-out number.
  */
-LibTextExtent* func_00464C20(LibObject174F20* object);
+LibTextExtent* func_00464C20(LibNumberWidget* object);
 
 /**
  * @brief Initialize the numeric widget rectangle, resource slot, and displayed value.
@@ -45,7 +45,7 @@ LibTextExtent* func_00464C20(LibObject174F20* object);
  * @param height Rectangle height.
  * @return Configuration status.
  */
-s32 lib_numeric_widget_init_rectangle(LibObject174F20* object, u32 value, s32 slot, u8 flag, float x, float y, float width, float height);
+s32 lib_numeric_widget_init_rectangle(LibNumberWidget* object, u32 value, s32 slot, u8 flag, float x, float y, float width, float height);
 
 char* func_004642E0(void* context, s32 index);
 
@@ -428,15 +428,15 @@ struct LibDrawWidget : public LibWidget
 };
 
 /** Partial 0x100-byte numeric widget, with MAIN vtable D_174F20. */
-struct LibObject174F20 : public LibDrawWidget
+struct LibNumberWidget : public LibDrawWidget
 {
     /** @brief Initialize the numeric widget and select widget kind 13. */
-    LibObject174F20()
+    LibNumberWidget()
     {
-        unk38 = 13;
+        kind = 13;
     }
 
-    virtual ~LibObject174F20();
+    virtual ~LibNumberWidget();
 
     /** @brief Draw the numeric widget. */
     virtual void draw();

@@ -259,15 +259,15 @@ public:
     u8 unk51;
 };
 
-/** Drawing format an image animation passes on to its draws. */
+/** Texture and CLUT layout an image animation passes on to its draws, in GS TEX0 units. */
 struct LibImageFormat
 {
-    u16 unk00;
-    u16 unk02;
-    u8 unk04;
-    u8 unk05;
-    u8 unk06;
-    u8 unk07;
+    u16 texture_base;
+    u16 clut_base;
+    u8 buffer_width;
+    u8 pixel_format;
+    u8 width_log2;
+    u8 height_log2;
 };
 
 /** Partial 0x90-byte transform owner with vtable D_178A90 in main data. */
@@ -377,12 +377,12 @@ public:
 
     u8 draw_bucket;
     u8 matrix_ready;
-    u8 unk62;
-    u8 unk63;
+    u8 packet_done;
+    u8 packet_built;
     u8 dma_pending;
-    u8 unk65;
-    u8 unk66;
-    u8 unk67;
+    u8 build_pass;
+    u8 needs_clipping;
+    u8 in_fog;
     u8 layer;
     u8 unk69;
     u16 draw_flags;

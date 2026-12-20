@@ -5,23 +5,10 @@
 #include "overlays/lib/indicators.h"
 #include "overlays/lib/marker.h"
 #include "overlays/lib/moving_widget.h"
-
-struct FieldListInputFlags
-{
-    u16 confirm;
-    u16 cancel;
-};
-
-struct FieldListInputRuntime
-{
-    u8 pad00[0x554];
-    FieldListInputFlags* buttons;
-    u8 pad558[0x9A];
-    u16 pressed;
-};
+#include "overlays/lib/text_widget.h"
 
 /** @brief Count down the page delay, then move the selection and scroll the rows, or redraw the rows when asked. */
-void FieldMenuListWindow::func_slot5c()
+void FieldMenuListWindow::update()
 {
     if (this->FieldMenuListNavigator::page_delay)
     {
@@ -30,17 +17,17 @@ void FieldMenuListWindow::func_slot5c()
 
     if (this->FieldMenuListNavigator::input_active)
     {
-        s32 active = ((FieldSelectionIndexView*)this->FieldMenuListNavigator::list_cursor)->unk75 != 0;
+        s32 active = static_cast<LibMovingWidget*>(this->FieldMenuListNavigator::list_cursor)->arrived != 0;
         active = active ? this->FieldMenuListNavigator::pad29[1] == 0 : active;
 
         if (active)
         {
             this->FieldMenuListNavigator::selected_index = this->FieldMenuListNavigator::cursor_cell + this->FieldMenuListNavigator::top_row * this->FieldMenuListNavigator::columns;
-            FieldListInputRuntime* runtime = (FieldListInputRuntime*)g_field_runtime;
-            FieldListInputFlags* buttons = runtime->buttons;
-            u16 pressed = runtime->pressed;
+            FieldRuntime* runtime = g_field_runtime;
+            FieldRuntime::ButtonMap* buttons = runtime->button_map;
+            u16 pressed = runtime->inputs[0].pressed;
 
-            if (!(pressed & buttons->confirm) && (pressed & buttons->cancel))
+            if (!(pressed & buttons->buttons[0]) && (pressed & buttons->buttons[1]))
             {
                 this->FieldMenuListNavigator::selected_index = -1;
             }
@@ -67,7 +54,7 @@ void FieldMenuListWindow::set_selection_marker(LibDrawWidget* target, u32 color)
     if (!this->selection_marker)
     {
         this->selection_marker = new (0) FieldTextUnderline;
-        init_text_underline((FieldUnderlineInitView*)this->selection_marker, (FieldTextBoundsView*)target, color);
+        this->selection_marker->init_text_underline(static_cast<LibTextWidget*>(target), color);
         lib_container_attach_widget(this->FieldMenuWindow::window_container, this->selection_marker);
 
         if (this->FieldMenuListNavigator::marker_tracks)
@@ -87,9 +74,9 @@ void FieldMenuListWindow::set_selection_marker(LibDrawWidget* target, u32 color)
                 this->selection_marker->visible = 0;
             }
 
-            set_underline_target((FieldTextUnderlineView*)this->selection_marker, (FieldTextBoundsView*)target);
+            this->selection_marker->set_underline_target(static_cast<LibTextWidget*>(target));
             this->selection_marker->set_bright_color(color);
-            update_text_underline((FieldTextUnderlineView*)this->selection_marker);
+            update_text_underline(this->selection_marker);
         }
     }
     else
@@ -99,11 +86,14 @@ void FieldMenuListWindow::set_selection_marker(LibDrawWidget* target, u32 color)
 }
 
 /**
- * @brief Default slot 0x104 implementation.
- * @param object Unused.
+ * @brief Report success without creating anything; list windows with their own displays create them here.
+ * @param associated Resource slot for the text.
  * @return One.
  */
-int func_002CD9E0(void* object) { return 1; }
+s32 FieldMenuListWindow::create_list_widgets(u32 associated)
+{
+    return 1;
+}
 
 /** @brief Release the list window and its base display lists. */
 FieldMenuListWindow::~FieldMenuListWindow()
@@ -148,10 +138,10 @@ bool FieldMenuListNavigator::handle_navigation()
 
     if (pad30[0])
     {
-        u16 held = g_field_runtime->inputs[0].unk00;
-        u16 released = g_field_runtime->inputs[0].unk02;
+        u16 held = g_field_runtime->inputs[0].held;
+        u16 pressed = g_field_runtime->inputs[0].pressed;
 
-        if (g_field_runtime->inputs[0].unk04 & 0xFF00)
+        if (g_field_runtime->inputs[0].repeated & 0xFF00)
         {
             enabled = false;
         }
@@ -161,7 +151,7 @@ bool FieldMenuListNavigator::handle_navigation()
             enabled = false;
         }
 
-        if (released & 0xFF00)
+        if (pressed & 0xFF00)
         {
             enabled = false;
         }
@@ -170,9 +160,9 @@ bool FieldMenuListNavigator::handle_navigation()
     s32 index = cursor_cell;
     s32 scroll = 0;
     s32 page = 0;
-    u16 buttons = g_field_runtime->inputs[0].unk04;
+    u16 buttons = g_field_runtime->inputs[0].repeated;
 
-    if (buttons & 0x10)
+    if (buttons & PAD_UP)
     {
         if ((enabled_directions & 1) && enabled)
         {
@@ -186,7 +176,7 @@ bool FieldMenuListNavigator::handle_navigation()
             }
         }
     }
-    else if (buttons & 0x40)
+    else if (buttons & PAD_DOWN)
     {
         if ((enabled_directions & 2) && enabled)
         {
@@ -200,7 +190,7 @@ bool FieldMenuListNavigator::handle_navigation()
             }
         }
     }
-    else if (buttons & 0x80)
+    else if (buttons & PAD_LEFT)
     {
         if ((enabled_directions & 4) && enabled)
         {
@@ -218,7 +208,7 @@ bool FieldMenuListNavigator::handle_navigation()
             }
         }
     }
-    else if (buttons & 0x20)
+    else if (buttons & PAD_RIGHT)
     {
         if ((enabled_directions & 8) && enabled)
         {
@@ -236,7 +226,7 @@ bool FieldMenuListNavigator::handle_navigation()
             }
         }
     }
-    else if ((buttons & 0x400) && page_delay == 0)
+    else if ((buttons & PAD_L1) && page_delay == 0)
     {
         page_delay = 4;
 
@@ -249,7 +239,7 @@ bool FieldMenuListNavigator::handle_navigation()
             index = index % columns;
         }
     }
-    else if ((buttons & 0x800) && page_delay == 0)
+    else if ((buttons & PAD_R1) && page_delay == 0)
     {
         page_delay = 4;
 
@@ -267,7 +257,7 @@ bool FieldMenuListNavigator::handle_navigation()
     {
         cursor_cell = index;
         float duration = scroll ? 0.06666667f : 0.05f;
-        ItemCreationClass175030* selector = (ItemCreationClass175030*)list_cursor;
+        LibMovingWidget* selector = (LibMovingWidget*)list_cursor;
         selector->set_move_target(cursor_x + (float)(column_width * (index % columns)),
                                   cursor_y + (float)(row_height * (index / columns)), duration);
         changed = true;
@@ -324,16 +314,16 @@ bool FieldMenuListNavigator::handle_navigation()
 u16 poll_list_choice(FieldMenuListState* object)
 {
     object->selected_index = object->cursor_cell + object->top_row * object->columns;
-    FieldListInputRuntime* runtime = (FieldListInputRuntime*)g_field_runtime;
-    FieldListInputFlags* buttons = runtime->buttons;
-    u16 pressed = runtime->pressed;
+    FieldRuntime* runtime = g_field_runtime;
+    FieldRuntime::ButtonMap* buttons = runtime->button_map;
+    u16 pressed = runtime->inputs[0].pressed;
     s32 result = 0;
 
-    if (pressed & buttons->confirm)
+    if (pressed & buttons->buttons[0])
     {
         result = 1;
     }
-    else if (pressed & buttons->cancel)
+    else if (pressed & buttons->buttons[1])
     {
         result = -1;
         object->selected_index = result;
@@ -405,7 +395,7 @@ void FieldMenuListNavigator::step_scroll()
  * @param x Horizontal position.
  * @param y Vertical position.
  */
-static inline void set_selector_position(ItemCreationClass175030* selector, float x, float y)
+static inline void set_selector_position(LibMovingWidget* selector, float x, float y)
 {
     selector->LibMovementState::position.x = x;
     selector->LibMovementState::position.y = y;
@@ -437,7 +427,7 @@ void FieldMenuListNavigator::configure_selection(s32 count, s32 start, s32 selec
     this->pad29[1] = 0;
     this->set_scroll_position(this->scroll_offset);
     this->cursor_cell = selected;
-    ItemCreationClass175030* selector = (ItemCreationClass175030*)this->list_cursor;
+    LibMovingWidget* selector = (LibMovingWidget*)this->list_cursor;
     set_selector_position(selector,
                           this->cursor_x + (float)(this->column_width * (this->cursor_cell % this->columns)),
                           this->cursor_y + (float)(this->row_height * (this->cursor_cell / this->columns)));

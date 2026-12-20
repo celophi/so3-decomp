@@ -9,108 +9,30 @@
 #include "overlays/1067-00/script_actor_commands.h"
 #include "overlays/1067-00/text_transform.h"
 
-class FieldPlayerActor;
-
-struct FieldCallbackObject;
-struct FieldCallbackState;
-struct FieldCbOwner;
 class FieldOccluder;
 class FieldMapChange;
 class FieldAnimatedActor;
 class FieldObject;
 class FieldShapeEntry;
 class FieldMapShapeChannel;
+class FieldShapedObject;
 class FieldDisplayScript;
 class FieldScript;
 class FieldCamera;
-class FieldActor;
+class LibCallbackTransform;
 class FieldChangeRequest;
+class FieldContextResourceLoader;
 class FieldLoader;
 class FieldReturnTransition;
-struct FieldAnimationListView;
-struct FieldFlagScriptCursor;
-struct FieldItemOwner;
-struct FieldLateCommandStream;
-struct FieldLateDeleting;
-struct FieldLateFloatArgs;
-struct FieldLateLarge;
-struct FieldLatePointer40;
-struct FieldLateRecords;
-struct FieldMotionAngle;
-struct FieldMotionRange;
-struct FieldObject224E50;
-struct FieldObject228E0;
-struct FieldMapWindowTexts;
-struct FieldArchiveListView;
-struct FieldMapObjectShapeView;
-struct FieldScriptCursorF14;
-struct FieldScriptCursorU16;
-struct FieldScriptCursorU32;
-struct FieldShapeOwner18;
-struct FieldMapObjectDataView;
+class FieldMapObject;
+class FieldDoor;
+struct FieldShapeDescriptor;
 struct FieldVec4A;
 struct FieldVec4B;
 class LibAnimation;
-class LibClass173180;
-class LibClass1734D0;
-class LibLightList;
-class LibListObject;
-class LibScene;
+class LibOccluder;
 struct ResidentContext;
-struct ResidentContextLoader;
-struct ResidentContextScript;
-struct ResidentContextSounds;
-
-/** Partial target containing two signed bytes at offsets 8 and 9. */
-typedef struct FieldPairAt08
-{
-    u8 unk00[8];
-    s8 shape_mask_0;
-    s8 shape_mask_1;
-} FieldPairAt08;
-
-/** Partial context containing its animation manager. */
-typedef struct FieldAnimationListView
-{
-    u8 unk00[0x8C];
-    struct LibAnimation* animation;
-} FieldAnimationListView;
-
-/**
- * Partial door of a map object: its scene node, a knob and a stand point on each side, the open and close sounds,
- * and the state step_door_state drives while an actor opens it or a script swings it.
- */
-typedef struct FieldDoorState
-{
-    u8 unk00[0x20];
-    FieldVec4B center;
-    FieldVec4B front_stand_point;
-    FieldVec4B back_stand_point;
-    FieldVec4B front_face_point;
-    FieldVec4B back_face_point;
-    LibMatrix44Value door_matrix;
-    FieldActor* actor;
-    LibAnimation* animation;
-    LibEntryManager* entries;
-    u32 door_node;
-    void* front_knob;
-    void* back_knob;
-    void* knob;
-    u32 hand;
-    LibClass173180* channel;
-    s32 open_sound;
-    s32 close_sound;
-    float swing_speed;
-    float open_timer;
-    u16 key;
-    s8 kind;
-    u8 geometry_ready : 1;
-    u8 on_back_side : 1;
-    u8 unke7_2_7 : 6;
-    float frame;
-    char name[0x11];
-    s8 state;
-} FieldDoorState;
+class FieldSoundList;
 
 /** Partial 0x70-byte look-at helper an actor keeps at offset 0x588. */
 typedef struct FieldLookAtState
@@ -174,7 +96,7 @@ typedef struct FieldTimedValueState
      * @param value Scalar receiving the saved increment on each active call.
      * @return True when the active-update timer has expired.
      */
-    bool field_update_timed_value(float* value);
+    bool update(float* value);
 
     float delay_remaining;
     float update_remaining;
@@ -193,124 +115,6 @@ typedef struct FieldTimedValueState
 s32 create_action_prompt(s32 flag);
 
 /**
- * @brief Script command: have the link system split each step into one substep per frame tick, or not.
- * @param cursor Script cursor; bit 0 of the operand turns the substeps on.
- * @return Always 1.
- */
-s32 set_physics_substeps(FieldScriptCursorU32* cursor);
-
-/**
- * @brief Script command: remove every delayed field shape with the given owner id.
- * @param stream Script cursor; reads the owner id, with bit 31 set for box and plane shapes.
- * @return Always 1.
- */
-s32 remove_shapes_by_owner(FieldLateCommandStream* stream);
-
-/**
- * @brief Script command: remove every occluder with the given id.
- * @param cursor Script cursor; reads the id.
- * @return Always one.
- */
-s32 remove_occluders(FieldScriptCursorU32* cursor);
-
-/**
- * @brief Release the map change.
- * @param object Map change to release.
- */
-void release_map_change(void* object);
-
-/**
- * @brief Release the player's attached models, then unload it as a character.
- * @param player Player to unload.
- * @param mode Unload mode.
- */
-void unload_player_actor(FieldPlayerActor* player, s32 mode);
-
-/**
- * @brief Take the loader the change request finished with and hand it the change mode.
- * @param object Map change.
- * @param target Loader of the finished change request.
- */
-void on_map_change_loaded(FieldLatePointer40* object, FieldLatePointer40* target);
-
-/**
- * @brief Script command: set the map's step ground kind and step sound bank, leaving either alone when negative.
- * @param cursor Script cursor; reads the ground kind, then the sound bank.
- * @return Always 1.
- */
-s32 set_step_sounds(FieldScriptCursorS32* cursor);
-
-/**
- * @brief Script command: during an event, start loading a map's resources.
- * @param cursor Script cursor; reads the map's resource index.
- * @return Always 1.
- */
-s32 queue_event_map_load(FieldFlagScriptCursor* cursor);
-
-/**
- * @brief Load script data as FieldScript::load_script does, then clear the saved player state and the script label.
- * @param object Field script.
- */
-void load_display_script(FieldLateLarge* object);
-
-/**
- * @brief Reset request slots, counts, and auxiliary-file settings.
- * Existing buffer addresses are cleared without freeing their storage.
- * @param object Context loader view containing the allocated request slots.
- */
-void field_reset_context_resource_requests(FieldLateRecords* object);
-
-/**
- * @brief Script command: wait while one of the current map's animations plays.
- * @param cursor Script cursor; reads the animation key.
- * @return Zero while the animation plays, otherwise one.
- */
-s32 wait_for_map_animation(FieldScriptCursorF14* cursor);
-
-/**
- * @brief Script command: show a script text as the map window's caption.
- * @param cursor Script cursor; reads the text key, or -1 for none.
- * @return Always 1.
- */
-s32 set_map_caption(FieldScriptCursorU32* cursor);
-
-/**
- * @brief Script command: start one of the current map's animations.
- * @param cursor Script cursor; reads the animation key, then the value passed to start_map_animation.
- * @return Always 1.
- */
-s32 play_map_animation(FieldScriptCursorU32* cursor);
-
-/**
- * @brief Script command: remove a shape from the current map.
- * @param cursor Script cursor; reads the shape's key.
- * @return Always 1.
- */
-s32 remove_map_shape(FieldScriptCursorU16* cursor);
-
-/**
- * @brief Stop the script's camera shake, if it has one.
- * @param object Field script.
- * @return One.
- */
-s32 stop_camera_shake(void* object);
-
-/**
- * @brief Start a camera shake from the script's arguments: strength and duration, then optionally the ramp duration
- *        and a raw float speed (zero and one when left out).
- * @param object Field script.
- * @param count Number of arguments.
- * @return One.
- */
-s32 shake_camera(FieldLateFloatArgs* object, u32 count);
-
-/**
- * @brief Release the occluder: drop its renderer occluder, detach it and delete it.
- * @param object Occluder to release.
- */
-void release_occluder(FieldLateDeleting* object);
-
-/**
  * @brief Report the list kind of a capsule shape.
  * @return Four.
  */
@@ -323,45 +127,10 @@ s32 capsule_shape_list_kind(void);
 s32 box_shape_list_kind(void);
 
 /**
- * @brief Script command: wait while a screen transition runs.
- * @param object Field script.
- * @param has_index Nonzero when the command has an operand: the effect slot, or -1 for the texture transition.
- * @return Zero while the transition runs, otherwise one.
+ * @brief Draw the transform in its default bucket.
+ * @param transform Transform to update.
  */
-s32 wait_for_transition(u8* object, s32 has_index);
-
-/**
- * @brief Set the field time scale from the current script float and reapply the time step.
- * @param object Receiver containing the current script argument pointer.
- * @return Always 1.
- */
-s32 set_time_scale(FieldScriptCursorF32* object);
-
-/**
- * @brief Set the display blend alpha from the current script float.
- * @param object Receiver containing the current script argument pointer.
- * @return Always 1.
- */
-s32 set_blend_alpha(FieldScriptCursorF32* object);
-
-/**
- * @brief Clear bit 0x40 in the word at offset 0x204.
- * @param object Receiver to update.
- */
-void func_001FECE0(u8* object);
-
-/**
- * @brief Copy the byte at offset 0xA8 to offset 0x60.
- * @param object Receiver to update.
- */
-void func_001FF110(u8* object);
-
-    /**
-     * @brief Set or clear bit 12 of the flags of every unused mode-one item.
-     * @param object Owner of the item table.
-     * @param enabled True to set the bit, false to clear it.
-     */
-    void func_00203E20(FieldItemOwner* object, bool enabled);
+void callback_transform_set_default_draw_bucket(LibCallbackTransform* transform);
 
 /**
  * @brief Append attachments for descriptors with animation channels.
@@ -370,23 +139,23 @@ void func_001FF110(u8* object);
  * @param shape First descriptor in the terminated array.
  * @return Last attachment created, or null.
  */
-struct FieldTransformAttachment* add_animated_attachments(struct FieldMapShapeChannel* object, struct LibAnimation* manager, struct FieldShapeOwner18* shape);
+struct FieldTransformAttachment* add_animated_attachments(struct FieldMapShapeChannel* object, struct LibAnimation* manager, struct FieldShapeDescriptor* shape);
 
 /**
- * @brief Forward the callback when the receiver is active.
- * @param object Callback receiver.
- * @param context Context passed to the callback.
- * @param enabled Value converted to a boolean for the callback.
+ * @brief Set the flag of a shape record of a shaped object's channel, when the object has shape data.
+ * @param object Shaped object.
+ * @param id Record identifier.
+ * @param enabled New flag value.
  */
-void set_shape_record_flag(FieldCallbackState* object, void* context, u32 enabled);
+void set_shape_record_flag(FieldShapedObject* object, s32 id, u32 enabled);
 
 /**
- * @brief Find a list entry with the requested kind.
- * @param object List owner.
- * @param kind Kind to search for.
- * @return One if found, otherwise zero.
+ * @brief Test whether a shape channel has an added shape entry whose record has the given identifier.
+ * @param channel Shape channel.
+ * @param id Record identifier.
+ * @return 1 when such an entry exists, otherwise 0.
  */
-s32 has_shape_entry_with_id(FieldCbOwner* object, u16 kind);
+s32 has_shape_entry_with_id(FieldMapShapeChannel* channel, u16 id);
 
 /**
  * @brief Append the shape entry and bind an optional animation attachment.
@@ -404,7 +173,7 @@ struct FieldTransformAttachment* add_shape_entry(struct FieldMapShapeChannel* ob
  * @param duration Time before the vibration ends.
  * @param ramp_duration Time to reach the large motor level, or zero to set it at once.
  */
-void start_vibration(struct ResidentContextScript* state, u8 small_motor, u8 large_motor, float duration,
+void start_vibration(FieldDisplayScript* state, u8 small_motor, u8 large_motor, float duration,
                    float ramp_duration);
 
 /**
@@ -457,33 +226,13 @@ void set_depth_range(FieldCamera* owner, const char* name, float near_depth, flo
 void reset_depth_range(FieldCamera* owner);
 
 /**
- * @brief Pick the actor's step sound kind from the current map: 1 when the map has no auxiliary file, otherwise 9.
- * @param object Actor whose step sound kind is set.
+ * @brief Restore the shape masks the actor saved from its root shape, when it has one.
+ * @param owner Actor; unused.
+ * @param target Root shape.
+ * @param first First mask.
+ * @param second Second mask.
  */
-void select_step_sound_kind(FieldObject228E0* object);
-
-/**
- * @brief Copy two signed bytes to a target when it exists.
- * @param owner Calling object; unused here.
- * @param target Target containing the byte pair.
- * @param first First byte.
- * @param second Second byte.
- */
-void restore_shape_bytes(void* owner, FieldPairAt08* target, s8 first, s8 second);
-
-/**
- * @brief Drop the map's caption and pick the script text shown in its place.
- * @param map Map window.
- * @param key Text key in the field script's text slot, or -1 for none.
- */
-void field_map_set_caption(FieldMapWindowTexts* map, u32 key);
-
-/**
- * @brief Drop the map's caption and progress texts and release their container and the system text slot; they are
- *        built again a few frames after the map is shown again.
- * @param map Map window.
- */
-void field_map_release_texts(FieldMapWindowTexts* map);
+void restore_shape_masks(void* owner, struct FieldShapeDescriptor* target, s8 first, s8 second);
 
     void open_field_menu(void* object, s32 requested_menu, s32 argument, float fade_duration);
 
@@ -495,7 +244,7 @@ void field_map_release_texts(FieldMapWindowTexts* map);
  * @param policy Auxiliary-file policy.
  * @return The new loader, or null when it could not be created.
  */
-void* start_field_transition(struct ResidentContextLoader* loader, u32 resource_index, u32 notify_loader, u8 policy);
+void* start_field_transition(FieldLoader* loader, u32 resource_index, u32 notify_loader, u8 policy);
 
 /**
  * @brief Set the map's light scale, or start moving it to a target over a duration.
@@ -518,30 +267,14 @@ void release_resource_buffers(FieldLoader* loader, s32 reset_only, s32 take_scri
  * @param object Receiver to update.
  * @param flags Value to store and test.
  */
-void set_map_flags(FieldMapObjectDataView* object, u32 flags);
+void set_map_flags(FieldMapObject* object, u32 flags);
 
 /**
- * @brief Test flag bit 0 of the first context entry with the supplied key.
- * @param context Context containing entries.
- * @param key Entry key.
- * @return Flag bit 0, or zero when no entry has the key.
+ * @brief Remove the first added shape entry whose record has the identifier from the map's shape channel.
+ * @param map Map object.
+ * @param id Record identifier.
  */
-s32 is_map_animation_playing(void* context, u32 key);
-
-/**
- * @brief Reset the first entry with the supplied key and apply an integer value.
- * @param context Context containing entries.
- * @param key Entry key.
- * @param value Signed integer converted to float by the entry update.
- */
-void start_map_animation(void* context, u32 key, s32 value);
-
-/**
- * @brief Find a context entry by halfword key and process it.
- * @param context Context containing entries.
- * @param key Halfword entry key.
- */
-void remove_shape_by_key(void* context, u16 key);
+void remove_shape_by_key(FieldMapObject* map, u16 id);
 
 /**
  * @brief Find the keyed state list element with the given 16-character name.
@@ -549,7 +282,7 @@ void remove_shape_by_key(void* context, u16 key);
  * @param name Name to look for.
  * @return The element, or null.
  */
-void* find_door_by_name(struct FieldMapObjectDoorsView* object, const char* name);
+FieldDoor* find_door_by_name(FieldMapObject* object, const char* name);
 
 /**
  * @brief Start moving the receiver's level at offset 0x1D0 toward a target.
@@ -557,7 +290,7 @@ void* find_door_by_name(struct FieldMapObjectDoorsView* object, const char* name
  * @param target Level to reach.
  * @param duration Requested duration; raised to at least one, and lengthened when the rate would pass 2000.
  */
-void move_level(ResidentContextSounds* object, float target, float duration);
+void move_level(FieldSoundList* object, float target, float duration);
 
 /**
  * @brief Start sending the player back to the field's return point after a delay, optionally with a glow burst and a
@@ -579,7 +312,7 @@ s32 start_timed_transition(FieldReturnTransition* object, s32 effect, const Fiel
  * @param sound Close sound: a sound number, zero for the door kind's default, or -1 for none.
  * @param speed Swing speed; zero closes the door at once.
  */
-void close_door(FieldDoorState* object, s32 sound, float speed);
+void close_door(FieldDoor* object, s32 sound, float speed);
 
 /**
  * @brief Let go of the door's actor and swing the door open, or open it at once when the speed is zero.
@@ -587,7 +320,7 @@ void close_door(FieldDoorState* object, s32 sound, float speed);
  * @param sound Open sound: a sound number, zero for the door kind's default, or -1 for none.
  * @param speed Swing speed; zero opens the door at once.
  */
-void open_door(FieldDoorState* object, s32 sound, float speed);
+void open_door(FieldDoor* object, s32 sound, float speed);
 
 /**
  * @brief Release the current update callback and retain its replacement.
@@ -613,13 +346,7 @@ void field_update_time_step(struct ResidentContext* context, float step);
      */
     void field_set_display_blend(ResidentContext* context, float alpha);
 
-/**
- * @brief Detach and dispose of the attached object, then clear the pointer.
- * @param object Receiver with the attached object at offset 0x40.
- */
-void field_release_attached_object(void* object);
-
-extern u8 D_001B6518;
+extern u8 g_physics_substeps;
 
 /** Scene-resource loader with allocation and release through the Lib heap. */
 class FieldHeapSceneResourceLoader : public FieldSceneResourceLoader
@@ -702,10 +429,20 @@ public:
         keep_resources = 0;
     }
 
-    /** @brief Advance the map change by one step. */
+    /**
+     * @brief Take the loader the change request finished with and hand it the change mode.
+     * @param arg Loader of the finished change request.
+     */
+    virtual void on_notify(void* arg);
+
+    /**
+     * @brief Advance the map change: wait for the loader (replacing it after 120 stalled frames), let the sound list
+     *        and sound system settle, start the scene load, then restore the camera heading, save the player's
+     *        position for the script and release the map change.
+     */
     virtual void update_map_change();
 
-    /** @brief Release the map change. */
+    /** @brief Free the map change through the Lib heap. */
     virtual void release_map_change();
 
     /**
@@ -728,7 +465,7 @@ public:
     FieldVec4A position;
     float heading;
     float start_heading;
-    FieldResourceLoadTask* loader;
+    FieldContextResourceLoader* loader;
     u32 mode;
     FieldChangeRequest* change_request;
     s32 stall_frames;
@@ -739,14 +476,9 @@ public:
     u8 unk49_3_7 : 5;
     u8 unk4a[6];
 };
-typedef struct FieldCallbackState { u8 pad[0xA8]; FieldCallbackObject* target; u8 padAC[4]; u32 active; } FieldCallbackState;
-
-/** Linked entry and list owner used for kind lookup. */
-typedef struct FieldCbLink { u8 pad[8]; struct FieldCbLink* next; } FieldCbLink;
-typedef struct FieldCbOwner { u8 pad[0x10]; FieldCbLink sentinel; } FieldCbOwner;
 
 /** Fading script label whose destructor clears the script's pointer to it; vtable D_150C40 in main data. */
-class FieldScriptLabel : public LibClass1746D0
+class FieldScriptLabel : public LibFadeLabel
 {
 public:
     FieldScriptLabel()
@@ -756,92 +488,11 @@ public:
     virtual ~FieldScriptLabel();
 };
 
-/** Partial range motion state with an aligned position and target fields. */
-struct FieldMotionRange
-{
-    /**
-     * @brief Set a range target and its change rate.
-     *
-     * A zero target is replaced by the xyz distance from the receiver's position
-     * to the vector at offset 0x260 of the field context's object at offset 0x14.
-     * A zero duration copies the target to the start; otherwise the step is the
-     * start-to-target change per unit of duration and flag 0x100 is set.
-     * @param target New target value, or zero to measure it.
-     * @param duration Duration used for the rate, or zero for an immediate change.
-     */
-    void set_range_target(float target, float duration);
-
-    u8 pad00[0x10];
-    FieldVec4A position;
-    u8 pad20[0x50];
-    u32 flags;
-    u8 pad74[0x114];
-    float start;
-    float target;
-    float duration;
-    float step;
-};
-
-/** Partial receiver containing the first angular transition. */
-struct FieldMotionAngle
-{
-    /**
-     * @brief Set an angular target and its change rate.
-     * @param target Target angle.
-     * @param duration Transition duration.
-     */
-    void set_angle_target(float target, float duration);
-
-    u8 unk00[0x70];
-    u32 flags;
-    u8 unk74[0x20];
-    float current;
-    float previous;
-    u8 unk9c[4];
-    float duration;
-    u8 unka4[4];
-    float change;
-    float target;
-};
-
 /** Scale and name of a FieldShapeEntry shape entry. */
 struct FieldShapeLabel
 {
     float unk00;
     char name[0x11];
-};
-
-/** Partial field receiver containing the active shape resource and context. */
-struct FieldMapObjectShapeView
-{
-    /**
-     * @brief The map object's bind_shape_channel: bind the shape channel to the shape data and scene, then create its
-     *        shape nodes with the map's animation when it has one.
-     */
-    void bind_map_shape_channel();
-
-    /**
-     * @brief Create the root's shape resource unless it has one.
-     * @return Always 1.
-     */
-    s32 create_shape_resource();
-
-    /**
-     * @brief Set the colour modulation of every renderable entry, then remember it.
-     * @param color Colour modulation.
-     */
-    void set_colour_modulation(const LibVector4* color);
-
-    u8 unk00[0x7C];
-    void* scene;
-    u8 unk80[0x28];
-    struct FieldMapShapeChannel* shape_channel;
-    u8 unkAC[4];
-    void* shape_data;
-    u8 unkB4[0xC];
-    LibVector4 color_modulation;
-    u8 unkD0[8];
-    FieldAnimationListView* animations;
 };
 
 /**
@@ -873,32 +524,22 @@ public:
 
     virtual ~FieldOccluder();
 
+    /** @brief Release the occluder: drop its renderer occluder, detach it and delete it. */
+    virtual void release();
+
+    /** @brief Detach and destroy the renderer occluder, if there is one. */
+    void release_renderer_occluder();
+
     /**
      * @brief Create the node's occluder and remember its placement.
-     * @param id Value stored at offset 0x44.
+     * @param id Id that release_by_id removes the node by.
      * @param translation Occluder position.
      * @param orientation Occluder rotation quaternion.
      * @param half_width Half the occluder's width.
      * @param half_depth Half the occluder's depth.
-     * @param flag Value for the occluder's flag byte.
+     * @param one_sided Whether the occluder hides only what is behind its front face.
      */
-    void build_occluder(s32 id, const LibVector4* translation, const LibVector4* orientation, float half_width, float half_depth, u8 flag);
-
-    /**
-     * @brief Rebuild every node's occluder from its remembered placement.
-     */
-    void rebuild_occluders();
-
-    /**
-     * @brief Clear attached objects in a circular list.
-     */
-    void release_occluders();
-
-    /**
-     * @brief Detach and release every node with the given id.
-     * @param id Id to remove.
-     */
-    void release_by_id(s32 id);
+    void build_occluder(s32 id, const LibVector4* translation, const LibVector4* orientation, float half_width, float half_depth, u8 one_sided);
 
     /**
      * @brief Read the next node in the list.
@@ -912,11 +553,11 @@ public:
     u8 unk14[0xC];
     LibVector4 translation;
     LibVector4 orientation;
-    LibClass1734D0* occluder;
+    LibOccluder* occluder;
     s32 id;
     float half_width;
     float half_depth;
-    u8 occluder_flag : 1;
+    u8 one_sided : 1;
     u8 unk51[0xF];
 };
 
@@ -928,6 +569,6 @@ public:
  * @param ramp_duration Time to reach the new strength, or zero to switch at once.
  * @param speed How fast the offset moves and picks new targets.
  */
-void start_camera_shake(ResidentContextScript* state, float strength, float duration, float ramp_duration, float speed);
+void start_camera_shake(FieldDisplayScript* state, float strength, float duration, float ramp_duration, float speed);
 
 #endif

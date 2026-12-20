@@ -15,11 +15,11 @@ class LibCamera;
 #define LIB_CAMERA_MODE_FACE_CURRENT_CAMERA 1
 
 /** A packet sent on VIF1 through the VIF1 DMA queue, with vtable D_179130 in main data. */
-class LibClass179130 : public DmaSubmission
+class LibVif1Packet : public DmaSubmission
 {
 public:
     /** @brief Allocate the 22-quadword packet. */
-    LibClass179130()
+    LibVif1Packet()
     {
         packet = new (0) LibPacketBuffer(0x16);
 
@@ -44,13 +44,19 @@ public:
     virtual void complete_dma(u32 channel);
 
     /** @brief Delete the packet. */
-    virtual ~LibClass179130();
+    virtual ~LibVif1Packet();
 
     LibPacketBuffer* packet;
     u32 qwc;
 };
 
-/** Part of a camera's uncached packet that func_004E22B0 fills: the projection and the clip matrix. */
+/** Whether the display manager builds the current camera's stepped matrices each frame. */
+extern u8 g_screen_step_enabled;
+
+/** Pixels the stepped camera matrices add to the screen width; field scripts set it. */
+extern s32 g_screen_step;
+
+/** Part of a camera's uncached packet that build_stepped_matrices fills: the projection and the clip matrix. */
 struct LibCameraStepPacket
 {
     u32 projection_vif[4];
@@ -256,7 +262,7 @@ public:
      * @param projection Receives the stepped projection matrix, converted by func_004CECD0.
      * @param clip Receives the stepped clip matrix, converted by func_004CECD0.
      */
-    void func_004E22B0(s32 step, LibMatrix44Value* projection, LibMatrix44Value* clip);
+    void build_stepped_matrices(s32 step, LibMatrix44Value* projection, LibMatrix44Value* clip);
 private:
     /**
      * @brief Recompute the perspective fog mapping.
@@ -274,9 +280,9 @@ public:
     u8 unk224[0xC];
     DmaSourceTag dma_chain;
     float unk240;
-    float unk244;
+    float focus_distance;
     float unk248;
-    float unk24c;
+    float aperture;
     float width_scale;
     float unk254;
     u32 unk258;
@@ -330,7 +336,7 @@ public:
     float rotation_angles[3];
     u8 unk56c[0x54];
     LibCameraPacket5C0 unk5c0;
-    LibClass179130* unk860;
+    LibVif1Packet* unk860;
     u8 unk864[0x1C];
 };
 

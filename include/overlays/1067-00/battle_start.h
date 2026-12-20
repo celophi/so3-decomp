@@ -68,7 +68,7 @@ public:
     virtual void on_notify(void* arg);
 
     FieldCalledFlagCallback receiver;
-    LibClass172120* transition;
+    LibScreenWarp* transition;
     s32 id;
     s32 level;
     u32 flags;
@@ -94,7 +94,7 @@ static inline s32 music_position(ResidentSound* sound)
         return 1;
     }
 
-    return sound->unk38 >= 0 ? sound->unk3bc : 0;
+    return sound->current_music >= 0 ? sound->music_progress : 0;
 }
 
 #endif

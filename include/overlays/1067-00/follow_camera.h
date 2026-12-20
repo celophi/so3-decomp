@@ -7,14 +7,6 @@
 
 struct FieldVec4A;
 
-/**
- * @brief FieldFollowMotion's height target handler: stop following the object and ease the target height to a value.
- * @param object Follow motion.
- * @param target Height to reach.
- * @param duration Frames the change takes.
- */
-void set_focus_height_target(u8* object, float target, float duration);
-
 class FieldActor;
 class FieldVec4B;
 
@@ -56,6 +48,13 @@ public:
      * @param flags Update options.
      */
     virtual void follow_transform(void* source, u32 flags);
+
+    /**
+     * @brief Stop following the object and ease the target height to a value.
+     * @param target Height to reach.
+     * @param duration Frames the change takes.
+     */
+    virtual void set_height_target(float target, float duration);
 
     /**
      * @brief Add the follower's offset, rotated by the followed object's orientation, to a position.

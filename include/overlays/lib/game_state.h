@@ -118,14 +118,14 @@ void func_0040C690(LibGameState* state);
  * @param object Unused.
  * @param record Allocation record whose factors are counted.
  */
-void func_0040D1E0(void* object, const ItemCreationAllocationRecord* record);
+void lib_uncount_allocation_factors(void* object, const ItemCreationAllocationRecord* record);
 
 /**
  * @brief Raise the stored count of each of an allocation's factors by one.
  * @param object Unused.
  * @param record Allocation record whose factors are counted.
  */
-void func_0040D260(void* object, const ItemCreationAllocationRecord* record);
+void lib_count_allocation_factors(void* object, const ItemCreationAllocationRecord* record);
 
 /**
  * @brief Add up the D_005055A0 values of an allocation's factors.
@@ -139,7 +139,7 @@ s32 func_0040D680(const ItemCreationAllocationRecord* record);
  * @param record Allocation record.
  * @return The price, at most 99999999.
  */
-u32 func_0040D760(ItemCreationAllocationRecord* record);
+u32 lib_allocation_price(ItemCreationAllocationRecord* record);
 
 /** @brief Remove the value table from the resident entry table and free it. */
 void func_0040B1F0(void);

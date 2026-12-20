@@ -10,28 +10,23 @@
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/animated_actor.h"
 
-union FieldLocalVector4
-{
-    u32 words[4];
-    FieldLocalQword packed;
-};
-
 /**
  * @brief Pack the key of the animation the callback plays: the state from bit 19, the table's animation id from bit
  *        16 and the actor's motion set below.
  * @return Animation key.
  */
-u32 FieldPackedKeySource::animation_key() const
+u32 FieldMotionKeyCallback::animation_key()
 {
     return (move_state << 19) | (((u32)*next_table << 16) | actor->motion_set);
 }
 
 /**
  * @brief Start the actor's keyed animation from an optional start time, then store the key's parts on the actor.
- * @param start Start time, or null for zero.
+ * @param arg Start time, or null for zero.
  */
-void FieldPackedKeySource::on_notify(const float* start)
+void FieldMotionKeyCallback::on_notify(void* arg)
 {
+    const float* start = static_cast<const float*>(arg);
     float time = 0.0f;
 
     if (start)
@@ -107,7 +102,7 @@ s32 FieldAnimatedActor::load_next_animations()
 
         if (key == -1)
         {
-            if (reinterpret_cast<FieldKeyedListNode54*>(motion_list)->find_by_key(motion_set | (MOTION_ALTERNATE_IDLE << 16)))
+            if (motion_list->find_by_key(motion_set | (MOTION_ALTERNATE_IDLE << 16)))
             {
                 uses_alternate_idle = 1;
                 key_table = g_alternate_key_table;
@@ -235,21 +230,11 @@ s32 FieldAnimatedActor::load_resource(s32 key)
 }
 
 /** @brief Stop the actor through FieldActor, then reset the facing and velocity and zero both speeds. */
-void FieldAnimatedActorStopView::stop_motion()
+void FieldAnimatedActor::stop_motion()
 {
-    reinterpret_cast<FieldActor*>(this)->FieldActor::stop_motion();
-    FieldLocalVector4 facing_value;
-    facing_value.words[0] = 0;
-    facing_value.words[1] = 0;
-    facing_value.words[2] = 0;
-    facing_value.words[3] = 0x3F800000;
-    facing = facing_value.packed;
-    FieldLocalVector4 velocity_value;
-    velocity_value.words[0] = 0;
-    velocity_value.words[1] = 0;
-    velocity_value.words[2] = 0;
-    velocity_value.words[3] = 0x3F800000;
-    velocity = velocity_value.packed;
+    FieldActor::stop_motion();
+    facing = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
     coast_speed = 0;
     speed = 0;
 }
@@ -343,7 +328,7 @@ static inline void set_key(FieldMotionKeyCallback& key, FieldAnimatedActor* acto
  */
 static inline FieldDisplayScript* field_display()
 {
-    return reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
+    return g_field_context_ref->context->script;
 }
 
 /**
@@ -387,8 +372,8 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
 
         if (motion_options & MOTION_OPTION_ROOT_MOTION)
         {
-            LibMatrix44Value rotation_matrix = func_004CE930(reinterpret_cast<FieldVec4B&>(rotation));
-            func_00433730(&rotation_matrix, &step, &moved);
+            LibMatrix44Value rotation_matrix = lib_quaternion_to_matrix(reinterpret_cast<FieldVec4B&>(rotation));
+            lib_transform_vector(&rotation_matrix, &step, &moved);
         }
 
         return moved;
@@ -407,14 +392,14 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
         {
             if (!actor_flags_set(this, ACTOR_FLAG_NO_TURN_IN_PLACE) && turn_duration != 0.0f && !g_field_context_ref->context->transition_active)
             {
-                LibMatrix44Value rotation_matrix = func_004CE930(reinterpret_cast<FieldVec4B&>(rotation));
-                LibMatrix44Value target_rotation = func_004CE930(reinterpret_cast<FieldVec4B&>(turn_target));
+                LibMatrix44Value rotation_matrix = lib_quaternion_to_matrix(reinterpret_cast<FieldVec4B&>(rotation));
+                LibMatrix44Value target_rotation = lib_quaternion_to_matrix(reinterpret_cast<FieldVec4B&>(turn_target));
                 FieldVec4B forward(0.0f, 0.0f, 1.0f, 1.0f);
                 FieldVec4B target_forward(0.0f, 0.0f, 1.0f, 1.0f);
-                func_00433730(&rotation_matrix, &forward, &forward);
-                func_00433730(&target_rotation, &target_forward, &target_forward);
-                float heading = func_00142148(forward.z, forward.x);
-                float difference = heading - func_00142148(target_forward.z, target_forward.x);
+                lib_transform_vector(&rotation_matrix, &forward, &forward);
+                lib_transform_vector(&target_rotation, &target_forward, &target_forward);
+                float heading = atan2f(forward.z, forward.x);
+                float difference = heading - atan2f(target_forward.z, target_forward.x);
                 difference = __s_abs(difference);
 
                 if (difference < 0.7853982f)
@@ -505,7 +490,7 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
 
                 // TODO: The target tests unk2e0 twice in a row, which is what this redundant form compiles to.
                 if ((value & 2) || turned ||
-                    (*static_cast<u16*>(home_next) && move_state != state && (actor_kind || !(actor_kind || field_display()->event_mode)) &&
+                    (*static_cast<u16*>(home_next) && move_state != state && (actor_kind || !(actor_kind || field_display()->event_active)) &&
                      !(actor_flags & ACTOR_FLAG_INSTANT_STATE_CHANGE)) ||
                     ((static_cast<FieldKeyTableEntry*>(key_table)->value & 4) && !(next[1] & 4)))
                 {
@@ -598,11 +583,11 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
             }
         }
 
-        LibMatrix44Value rotation_matrix = func_004CE930(reinterpret_cast<FieldVec4B&>(root_rotation));
+        LibMatrix44Value rotation_matrix = lib_quaternion_to_matrix(reinterpret_cast<FieldVec4B&>(root_rotation));
         step.w = 1.0f;
         step.y = 0.0f;
         step.x = 0.0f;
-        func_00433730(&rotation_matrix, &step, &moved);
+        lib_transform_vector(&rotation_matrix, &step, &moved);
         moved.y = step.z * (velocity.y / speed);
 
         if (!(speed <= 0.0f))
@@ -692,13 +677,16 @@ FieldAnimatedActor::FieldAnimatedActor()
  * @brief Run the base start, then mark the actor started with its reload state cleared.
  * @return False when the base start fails.
  */
-bool FieldAnimatedActorStartView::start()
+s32 FieldAnimatedActor::reload()
 {
-    if (!reinterpret_cast<FieldActor*>(this)->FieldActor::reload()) { return false; }
+    if (!FieldActor::reload())
+    {
+        return 0;
+    }
 
     motions_pending = 1;
     next_load_index = 0;
-    return true;
+    return 1;
 }
 
 /**

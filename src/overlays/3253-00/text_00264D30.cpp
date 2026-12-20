@@ -264,9 +264,9 @@ INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00264D30", func_002684
  * @param data Shape data.
  * @return The new object, or null.
  */
-void* LibScene::func_0046BA00(u8 shape, void* data)
+void* LibScene::create_emitter(u8 shape, void* data)
 {
-    return func_00471480(0x11);
+    return create_object(0x11);
 }
 
 INCLUDE_ASM("build/overlays/3253-00/asm/nonmatchings/text_00264D30", func_00268560);

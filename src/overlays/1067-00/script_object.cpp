@@ -14,23 +14,34 @@
 #include "main/utility.h"
 #include "vu0.h"
 #include "overlays/lib/image_capture.h"
+#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/field_loader.h"
 
-float func_0020E4B0(void* object)
+/**
+ * @brief Scale script timing by the frame time step.
+ * @return Frame time step.
+ */
+float FieldDisplayScript::current_scale()
 {
     return g_frame_ticks;
 }
 
-s32 has_display_blend_node(void* object)
+/**
+ * @brief Report whether the field context has a display blend node; the window commands then clear the area
+ *        behind a new window on interlaced output.
+ * @return Nonzero when it has one.
+ */
+s32 FieldDisplayScript::has_display_blend_node()
 {
     return g_field_context_ref->context->display_blend_node != 0;
 }
 
-s32 func_0020E4E0(void* object)
+s32 FieldScript::ignore_opcode_91(u32 count)
 {
     return 1;
 }
 
-s32 func_0020E4F0(void* object)
+s32 FieldScript::ignore_opcode_b7(u32 count)
 {
     return 1;
 }
@@ -42,7 +53,7 @@ s32 func_0020E4F0(void* object)
  */
 char* FieldDisplayScript::get_character_name(s32 index)
 {
-    FieldNameSection* section = (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
     return section->names[index - 1];
 }
 
@@ -53,13 +64,13 @@ char* FieldDisplayScript::get_character_name(s32 index)
  */
 void FieldDisplayScript::pass_voice(s32 slot, u32 key)
 {
-    reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->apply_text_music_cues(slot, key);
+    g_field_context_ref->context->sounds->apply_text_music_cues(slot, key);
 }
 
 /** @brief Reassign the sound banks to the party's characters and rebuild the battle resource requests. */
 void FieldDisplayScript::refresh_field_character_state()
 {
-    ResidentSoundBankSet* set = (ResidentSoundBankSet*)g_field_context_ref->context->sound_banks;
+    ResidentSoundBankSet* set = g_field_context_ref->context->sound_banks;
 
     if (set)
     {
@@ -83,7 +94,7 @@ void FieldDisplayScript::refresh_field_character_state()
             resident_sound_bank_set_pick_variants(set, cost + 300);
         }
 
-        FieldBattleResourcePreloader* preloader = (FieldBattleResourcePreloader*)g_field_context_ref->context->battle_preloader;
+        FieldBattleResourcePreloader* preloader = g_field_context_ref->context->battle_preloader;
 
         if (preloader)
         {
@@ -98,7 +109,7 @@ void FieldDisplayScript::refresh_field_character_state()
  */
 static inline u8 field_work_pending()
 {
-    return ((FieldDiscNoticeContext*)g_field_context_ref->context)->field_is_disc_notice_shown();
+    return g_field_context_ref->context->is_disc_notice_shown();
 }
 
 /**
@@ -123,7 +134,7 @@ s32 FieldDisplayScript::can_run_scripts()
         return 0;
     }
 
-    if (ctx->state_flags.battle_starting || ctx->is_suspended || field_list_window_open(g_field_context_ref) || g_field_context_ref->context->state_flags.exit_pending
+    if (ctx->state_flags.battle_starting || ctx->is_suspended || field_event_skip_prompt_open(g_field_context_ref) || g_field_context_ref->context->state_flags.exit_pending
         || g_field_context_ref->context->state_flags.menu_open)
     {
         return 0;
@@ -144,7 +155,7 @@ s32 FieldDisplayScript::is_voice_playing(s8 index)
         return -1;
     }
 
-    return reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->is_voice_active(index);
+    return g_field_context_ref->context->sounds->is_voice_active(index);
 }
 
 /**
@@ -159,7 +170,7 @@ s32 FieldDisplayScript::get_voice_state(s8 index)
         return -1;
     }
 
-    return reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->voice_state(index);
+    return g_field_context_ref->context->sounds->voice_state(index);
 }
 
 /**
@@ -169,13 +180,13 @@ s32 FieldDisplayScript::get_voice_state(s8 index)
  */
 void FieldDisplayScript::stop_voices(s8 index, u32 release)
 {
-    reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->stop_voice(index);
+    g_field_context_ref->context->sounds->stop_voice(index);
 
     if (release)
     {
         resident_sound_free_read_ahead(g_sound);
 
-        FieldScriptMessageWindow** windows = (FieldScriptMessageWindow**)this->windows;
+        FieldScriptMessageWindow** windows = this->windows;
 
         for (s32 i = 0; i < 16; i++)
         {
@@ -204,14 +215,13 @@ s32 FieldDisplayScript::queue_voice_line(s32 music, s32 voice, s32 text_length, 
 
     if (positional && key != -1)
     {
-        FieldObject* object =
-            (FieldObject*)static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->find_object_by_id(key, 2);
+        FieldObject* object = g_field_context_ref->context->object_manager->find_object_by_id(key, 2);
 
         if (object)
         {
             if (object->type_flags & FIELD_TYPE_CHARACTER)
             {
-                emitter = get_look_at_head((FieldCharacterLookAtView*)object);
+                emitter = get_look_at_head(static_cast<FieldCharacterActor*>(object));
             }
             else
             {
@@ -220,7 +230,7 @@ s32 FieldDisplayScript::queue_voice_line(s32 music, s32 voice, s32 text_length, 
         }
     }
 
-    return reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->queue_voice(music, voice, text_length, window, emitter, positional);
+    return g_field_context_ref->context->sounds->queue_voice(music, voice, text_length, window, emitter, positional);
 }
 
 /**
@@ -231,7 +241,7 @@ s32 FieldDisplayScript::queue_voice_line(s32 music, s32 voice, s32 text_length, 
  */
 void FieldDisplayScript::send_object_face_event(u8 event, u32 identifier, float value)
 {
-    FieldObject* object = (FieldObject*)static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->find_object_by_id(identifier, 8);
+    FieldObject* object = g_field_context_ref->context->object_manager->find_object_by_id(identifier, 8);
 
     if (object && (object->type_flags & FIELD_TYPE_CHARACTER))
     {
@@ -253,23 +263,22 @@ void FieldDisplayScript::resolve_field_object_display_position(float width, floa
 {
     *y = 0.0f;
     *x = 0.0f;
-    FieldObject* object =
-        (FieldObject*)static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->find_object_by_id(identifier, -1);
+    FieldObject* object = g_field_context_ref->context->object_manager->find_object_by_id(identifier, -1);
 
     if (object)
     {
         func_004D9AB0(D_001B65FC, 0);
         func_004D99B0(D_001B65FC);
         LibCamera* camera = reinterpret_cast<LibCamera*>(
-            static_cast<FieldCamera*>(g_field_context_ref->context->camera)->motion.attached_transform);
+            g_field_context_ref->context->camera->motion.attached_transform);
         LibMatrix44Value screen;
-        screen = func_004CF7C0(camera->projection_matrix, camera->view_matrix);
+        screen = lib_multiply_matrices(camera->projection_matrix, camera->view_matrix);
         vu0_start_microprogram_1f0_vf5_vf8(&screen);
         FieldVec4A position;
 
         if (object->type_flags & FIELD_TYPE_CHARACTER)
         {
-            LibTransform* transform = reinterpret_cast<LibTransform*>(get_look_at_head((FieldCharacterLookAtView*)object));
+            LibTransform* transform = get_look_at_head(static_cast<FieldCharacterActor*>(object));
 
             if (transform)
             {
@@ -303,7 +312,7 @@ void FieldDisplayScript::resolve_field_object_display_position(float width, floa
         bounds[2] = GS_COORDINATE_CENTRE + display->display_area.width / 2;
         bounds[3] = GS_COORDINATE_CENTRE + display->display_area.height / 2;
         ResidentContextRef* ref = g_field_context_ref;
-        LibTransform* focus = reinterpret_cast<LibTransform*>(get_look_at_head((FieldCharacterLookAtView*)ref->context->player));
+        LibTransform* focus = get_look_at_head(ref->context->player);
 
         if (!focus->matrix_ready)
         {
@@ -431,7 +440,7 @@ const u32* FieldScript::find_next_record(u32 offset, u32 kind)
     return find_script_record(this, offset, kind);
 }
 
-s32 find_script_coordinates(ResidentContextScript* state, u32 offset, float* position, u32* word, u32* packed)
+s32 find_script_coordinates(FieldDisplayScript* state, u32 offset, float* position, u32* word, u32* packed)
 {
     const u32* record = find_script_record((FieldScript*)state, offset, 0x3A);
 
@@ -456,15 +465,15 @@ s32 find_script_coordinates(ResidentContextScript* state, u32 offset, float* pos
  * @param ramp_duration Time to reach the new strength, or zero to switch at once.
  * @param speed How fast the offset moves and picks new targets.
  */
-void start_camera_shake(ResidentContextScript* state, float strength, float duration, float ramp_duration, float speed)
+void start_camera_shake(FieldDisplayScript* state, float strength, float duration, float ramp_duration, float speed)
 {
     FieldCameraShake* shake =
-        static_cast<FieldCameraShake*>(find_attached_object(reinterpret_cast<FieldDisplayScript*>(state), 5));
+        static_cast<FieldCameraShake*>(find_attached_object(state, 5));
 
     if (!shake)
     {
         shake = new FieldCameraShake;
-        reinterpret_cast<FieldDisplayScript*>(state)->append_node(shake, LibUpdateList::DEFAULT_NODE_KIND);
+        state->append_node(shake, LibUpdateList::DEFAULT_NODE_KIND);
     }
 
     shake->start(strength, duration, ramp_duration, speed);
@@ -482,15 +491,15 @@ void start_camera_shake(ResidentContextScript* state, float strength, float dura
  * @param duration Time before the vibration ends.
  * @param ramp_duration Time to reach the large motor level, or zero to set it at once.
  */
-void start_vibration(ResidentContextScript* state, u8 small_motor, u8 large_motor, float duration, float ramp_duration)
+void start_vibration(FieldDisplayScript* state, u8 small_motor, u8 large_motor, float duration, float ramp_duration)
 {
     FieldPadVibration* vibration =
-        static_cast<FieldPadVibration*>(find_attached_object(reinterpret_cast<FieldDisplayScript*>(state), 4));
+        static_cast<FieldPadVibration*>(find_attached_object(state, 4));
 
     if (!vibration)
     {
         vibration = new FieldPadVibration;
-        reinterpret_cast<FieldDisplayScript*>(state)->append_node(vibration, LibUpdateList::DEFAULT_NODE_KIND);
+        state->append_node(vibration, LibUpdateList::DEFAULT_NODE_KIND);
     }
 
     vibration->start(small_motor, large_motor, duration, ramp_duration);
@@ -531,33 +540,33 @@ FieldColorTransition* start_screen_transition(FieldDisplayScript* script, u32 in
         if (script->texture_transition)
         {
             lib_object_detach_owner(script->texture_transition);
-            script->texture_transition->release();
+            script->texture_transition->destroy();
             script->texture_transition = 0;
         }
 
-        script->texture_transition = reinterpret_cast<FieldListObject*>(new FieldTextureTransition);
+        script->texture_transition = new FieldTextureTransition;
 
-        if (reinterpret_cast<FieldTextureTransition*>(script->texture_transition)->start(start_color, end_color, duration, mode, flag, angle, third))
+        if (script->texture_transition->start(start_color, end_color, duration, mode, flag, angle, third))
         {
             u8 bits = options;
 
             if (bits & 1)
             {
-                reinterpret_cast<FieldTextureTransition*>(script->texture_transition)->draw_bucket_default = 9;
+                script->texture_transition->draw_bucket_default = 9;
             }
 
             if (bits & 2)
             {
-                reinterpret_cast<FieldTextureTransition*>(script->texture_transition)->draw_bucket_default = 10;
+                script->texture_transition->draw_bucket_default = 10;
             }
 
             static_cast<LibRenderer*>(g_renderer)->append_node(script->texture_transition, -1);
-            return reinterpret_cast<FieldTextureTransition*>(script->texture_transition);
+            return script->texture_transition;
         }
 
         if (script->texture_transition)
         {
-            script->texture_transition->release();
+            script->texture_transition->destroy();
             script->texture_transition = 0;
         }
 
@@ -612,7 +621,7 @@ void FieldTextureTransition::destroy()
  */
 FieldObject* FieldScriptContext::find_owner()
 {
-    return static_cast<FieldObjectManager*>(g_field_context_ref->context->object_manager)->find_object_by_id((active_packet >> 16) & 0xFFFF, -1);
+    return g_field_context_ref->context->object_manager->find_object_by_id((active_packet >> 16) & 0xFFFF, -1);
 }
 
 /** @brief Advance the script context unless the field is paused or has no object list. */
@@ -620,14 +629,14 @@ void FieldDisplayScript::update()
 {
     ResidentContext* ctx = g_field_context_ref->context;
 
-    if (ctx->loader->load_flags & 1)
+    if (ctx->loader->is_loading)
     {
         return;
     }
 
     if (ctx->object_manager)
     {
-        static_cast<FieldObjectManager*>(ctx->object_manager)->clear_actor_tint_flags();
+        ctx->object_manager->clear_actor_tint_flags();
     }
     else
     {
@@ -653,13 +662,13 @@ void FieldDisplayScript::release()
     if (texture_transition)
     {
         lib_object_detach_owner(texture_transition);
-        texture_transition->release();
+        texture_transition->destroy();
         texture_transition = 0;
     }
 
     if (movie)
     {
-        movie->destroy();
+        movie->release();
         movie = 0;
     }
 
@@ -718,6 +727,6 @@ FieldScriptContext::FieldScriptContext()
     instruction_index = 0;
     active_packet = 0;
     result = 0;
-    event_mode = 0;
+    event_active = 0;
     party_saved = 0;
 }

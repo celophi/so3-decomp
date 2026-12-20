@@ -10,130 +10,6 @@ class FieldPrecipitationCellArray;
 struct FieldVec4A;
 struct FieldVec4B;
 
-/** Partial receiver storing a resource descriptor and records. */
-typedef struct FieldAnimatedPrecipitationBatchView
-{
-    /**
-     * @brief Store a frame resource and note whether it has a single frame.
-     * @param header Frame header.
-     * @param records Frame records.
-     */
-    void bind_precipitation_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
-
-    u8 unk00[0x2C];
-    FieldGridFrameHeader* frame_header;
-    FieldGridFrameRecord* frame_records;
-    u8 skip_frame_playback;
-} FieldAnimatedPrecipitationBatchView;
-
-/**
- * @brief Report the cell features the emitters may fill in.
- * @param object Receiver to inspect.
- * @return The mask 0x3.
- */
-u32 precipitation_feature_mask(void* object);
-
-/**
- * @brief Report how far the cells reach past their positions; image models add it to their bounds.
- * @param object Receiver to inspect.
- * @return Always 2500.
- */
-float precipitation_bounds_padding(void* object);
-
-/**
- * @brief Report whether the cells changed since the last pass.
- * @param object Receiver to inspect.
- * @return Always true.
- */
-bool precipitation_cells_changed(void* object);
-
-/**
- * @brief Do nothing in place of writing the batch's second stream.
- * @param object Callback receiver.
- * @param count Number of entries supplied by the caller.
- * @param buffer Scratch buffer supplied by the caller.
- * @param flag Callback option flag.
- */
-void precipitation_skip_second_stream(void* object, s32 count, void* buffer, bool flag);
-
-/**
- * @brief Take a frame header and records without keeping them.
- * @param object Callback receiver.
- * @param header Resource header supplied by the caller.
- * @param records Resource records supplied by the caller.
- */
-void precipitation_ignore_frames(void* object, FieldGridFrameHeader* header, FieldGridFrameRecord* records);
-
-/**
- * @brief Leave the receiver unchanged for the scalar callback.
- * @param object Callback receiver.
- * @param value Scalar value supplied by the caller.
- */
-void func_00275C70(void* object, float value);
-
-/**
- * @brief Report the value handed back with a claimed cell.
- * @param object Receiver or first argument; unused.
- * @return Always zero.
- */
-s32 precipitation_cell_value(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00275B90(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00275BD0(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00275C30(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00275C40(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00275C50(void* object);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00275C60(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00275C90(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_00275CA0(void* object);
-
-/**
- * @brief Do nothing when the image model clears its image.
- * @param object Receiver or first argument; unused.
- */
-void precipitation_on_image_cleared(void* object);
-
 /** Complete 128-byte falling sprite cell with vtable D_1550E8 in main data; its frame motion state is at 0x30. */
 class FieldPrecipitationCell : public FieldGridElement, public FieldCellPositionColor, public FieldGridFrameMotion
 {
@@ -151,7 +27,7 @@ public:
 };
 
 /** Image model made by FieldPrecipitationEffect, with a scale after the Lib model. */
-class FieldScaledImageModel : public LibObject1751A0
+class FieldScaledImageModel : public LibImageModel
 {
 public:
     /** @brief Construct the model with a unit scale. */
@@ -210,14 +86,14 @@ public:
      * @brief Create and attach the linked image model and the two extra ones.
      * @return The linked image model.
      */
-    virtual LibObject1751A0* create_model();
+    virtual LibImageModel* create_model();
 
     /**
      * @brief Set up the linked image model: primitive scaled by primitive_scale (its sign picks the mode), fog on, flags,
      *        and FISP image 0.
      * @param target Linked image model.
      */
-    virtual void setup_model(LibObject1751A0* target);
+    virtual void setup_model(LibImageModel* target);
 
     /**
      * @brief Report the fixed value.
@@ -242,7 +118,7 @@ public:
     float start_delay;
     u8 unk4c[4];
     FieldVec4A fixed_centre;
-    LibObject1751A0* extra_models[GRID_EFFECT_EXTRA_MODEL_COUNT];
+    LibImageModel* extra_models[GRID_EFFECT_EXTRA_MODEL_COUNT];
     u8 use_fixed_centre : 1;
     u8 land_on_ground : 1;
     u8 unk68_2_7 : 6;
@@ -258,9 +134,6 @@ public:
     /** @brief Release the cells, the bit set and the secondary elements. */
     virtual ~FieldPrecipitationCellArray();
 
-    // FieldGrid slot override; its body is still a free function at the slot address.
-    virtual s32 selected_cell();
-
     /**
      * @brief Do nothing when an image model finishes a draw pass.
      */
@@ -271,114 +144,6 @@ public:
      * @return Always 100.
      */
     float batch_bounds_padding();
-
-    /**
-     * @brief Leave the receiver unchanged for the default scalar callback.
-     * @param value Scalar value supplied by the caller.
-     */
-    void func_00275B40(float value);
-
-    /**
-     * @brief Leave the receiver unchanged for the default scalar callback.
-     * @param value Scalar value supplied by the caller.
-     */
-    void func_00275B60(u8 value);
-
-    /**
-     * @brief Leave the receiver unchanged for the default scalar callback.
-     * @param value Scalar value supplied by the caller.
-     */
-    void func_00275B70(float value);
-
-    /**
-     * @brief Leave the receiver unchanged for the default scalar callback.
-     * @param value Scalar value supplied by the caller.
-     */
-    void func_00275B80(float value);
-
-    /**
-     * @brief Report the default value.
-     * @return Always zero.
-     */
-    s32 func_00275BA0();
-
-    /**
-     * @brief Leave the receiver unchanged for the default scalar callback.
-     * @param value Scalar value supplied by the caller.
-     */
-    void func_00275BB0(u8 value);
-
-    /**
-     * @brief Leave the receiver unchanged for the default scalar callback.
-     * @param value Scalar value supplied by the caller.
-     */
-    void func_00275BC0(u8 value);
-
-    /**
-     * @brief Report the default value.
-     * @return Always zero.
-     */
-    s32 func_00275BE0();
-
-    /**
-     * @brief Leave the receiver unchanged for the default scalar callback.
-     * @param value Scalar value supplied by the caller.
-     */
-    void func_00275BF0(u8 value);
-
-    /**
-     * @brief Leave the receiver unchanged for the default scalar callback.
-     * @param value Scalar value supplied by the caller.
-     */
-    void func_00275C00(float value);
-
-    /**
-     * @brief Leave the receiver unchanged for the default scalar callback.
-     * @param value Scalar value supplied by the caller.
-     */
-    void func_00275C10(float value);
-
-    /**
-     * @brief Leave the receiver unchanged for the default scalar callback.
-     * @param value Scalar value supplied by the caller.
-     */
-    void func_00275C20(u8 value);
-
-    /**
-     * @brief Report the default floating-point value.
-     * @return Always zero.
-     */
-    float func_00275C80();
-
-    /**
-     * @brief Report the default byte value.
-     * @return Always zero.
-     */
-    u8 func_00275CB0();
-
-    /**
-     * @brief Leave the receiver unchanged for the default scalar callback.
-     * @param value Scalar value supplied by the caller.
-     */
-    void func_00275CC0(u8 value);
-
-    /**
-     * @brief Report the default byte value.
-     * @return Always zero.
-     */
-    u8 func_00275CD0();
-
-    /**
-     * @brief Leave the receiver unchanged for the default scalar callback.
-     * @param value Scalar value supplied by the caller.
-     */
-    void func_00275CE0(float value);
-
-    /**
-     * @brief Report the default floating-point value.
-     * @return Always zero.
-     */
-    float func_00275CF0();
 
     /**
      * @brief Return a cell.
@@ -417,7 +182,7 @@ public:
      * @brief Report the cell features the emitters may fill in.
      * @return The mask 0x20.
      */
-    u32 feature_mask();
+    virtual u32 feature_mask();
 
     /**
      * @brief Report whether the cells are allocated.
@@ -444,6 +209,180 @@ public:
      */
     float bounds_padding();
 
+    /**
+     * @brief Ignore a request to step a secondary row out from its cell.
+     * @param cell Cell; unused.
+     * @param row First secondary element; unused.
+     * @param index Size flag; unused.
+     * @param position_step Position step; unused.
+     * @param angle_pair Starting angles; unused.
+     * @param axis_radii Axis radii; unused.
+     * @param angle_step Angle step; unused.
+     * @param radius_step Radius step; unused.
+     */
+    void position_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* position_step,
+                                const FieldVector4* angle_pair, const FieldVector4* axis_radii,
+                                const FieldVector4* angle_step, const FieldVector4* radius_step);
+
+    /**
+     * @brief Ignore a request to fill a secondary row from its cell.
+     * @param cell Cell; unused.
+     * @param row First secondary element; unused.
+     * @param index Unused.
+     * @param source Vector to copy; unused.
+     */
+    void fill_secondary_row(void* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source);
+
+    /**
+     * @brief Ignore a particle size; the bounds padding is fixed.
+     * @param value Particle size; unused.
+     */
+    void set_particle_size(float value);
+
+    /**
+     * @brief Ignore a trail colour mode; these cells draw no trails.
+     * @param value Trail colour mode; unused.
+     */
+    void set_trail_color_mode(u8 value);
+
+    /**
+     * @brief Report the trail colour mode of a grid without trails.
+     * @return Always zero.
+     */
+    u8 get_trail_color_mode();
+
+    /**
+     * @brief Ignore a trail alpha step; these cells draw no trails.
+     * @param value Alpha step; unused.
+     */
+    void set_trail_alpha_step(float value);
+
+    /**
+     * @brief Ignore a trail mode; these cells draw no trails.
+     * @param value Trail mode; unused.
+     */
+    void set_trail_mode(u8 value);
+
+    /**
+     * @brief Report the trail mode of a grid without trails.
+     * @return Always zero.
+     */
+    u8 get_trail_mode();
+
+    /**
+     * @brief Ignore a trail scale; these cells draw no trails.
+     * @param value Trail scale; unused.
+     */
+    void set_trail_scale(float value);
+
+    /**
+     * @brief Report the trail scale of a grid without trails.
+     * @return Always zero.
+     */
+    float get_trail_scale();
+
+    /**
+     * @brief Ignore a trail spacing; these cells draw no trails.
+     * @param value Trail spacing; unused.
+     */
+    void set_trail_spacing(float value);
+
+    /**
+     * @brief Ignore a primary emitter; this grid emits nothing.
+     * @param value Emitter; unused.
+     */
+    void set_primary_emitter(LibParticleEmitter* value);
+
+    /**
+     * @brief Report that the grid keeps no primary emitter.
+     * @return Always null.
+     */
+    LibParticleEmitter* get_primary_emitter() const;
+
+    /**
+     * @brief Ignore a primary emission count; this grid emits nothing.
+     * @param value Entry count; unused.
+     */
+    void set_primary_emission_count(u8 value);
+
+    /**
+     * @brief Ignore primary emission flags; this grid emits nothing.
+     * @param value FieldEmissionInputFlags bits; unused.
+     */
+    void set_primary_emission_flags(u8 value);
+
+    /**
+     * @brief Ignore a secondary emitter; this grid emits nothing.
+     * @param value Emitter; unused.
+     */
+    void set_secondary_emitter(LibParticleEmitter* value);
+
+    /**
+     * @brief Report that the grid keeps no secondary emitter.
+     * @return Always null.
+     */
+    LibParticleEmitter* get_secondary_emitter() const;
+
+    /**
+     * @brief Ignore a secondary emission count; this grid emits nothing.
+     * @param value Entry count; unused.
+     */
+    void set_secondary_emission_count(u8 value);
+
+    /**
+     * @brief Ignore a secondary emission interval; this grid emits nothing.
+     * @param value Interval in seconds; unused.
+     */
+    void set_secondary_emission_interval(float value);
+
+    /**
+     * @brief Ignore a secondary emission offset scale; this grid emits nothing.
+     * @param value Offset scale; unused.
+     */
+    void set_secondary_emission_scale(float value);
+
+    /**
+     * @brief Ignore secondary emission flags; this grid emits nothing.
+     * @param value FieldEmissionInputFlags bits; unused.
+     */
+    void set_secondary_emission_flags(u8 value);
+
+    /**
+     * @brief Ignore a light list; this grid keeps none.
+     * @param value Light list; unused.
+     */
+    void set_lights(FieldGridLightList* value);
+
+    /**
+     * @brief Report that the grid keeps no light list.
+     * @return Always null.
+     */
+    FieldGridLightList* get_lights();
+
+    /**
+     * @brief Ignore a collider list; this grid keeps none.
+     * @param value Collider list; unused.
+     */
+    void set_colliders(FieldGridColliderList* value);
+
+    /**
+     * @brief Report that the grid keeps no collider list.
+     * @return Always null.
+     */
+    FieldGridColliderList* get_colliders();
+
+    /**
+     * @brief Ignore an emission value; this grid emits nothing.
+     * @param value Emission value; unused.
+     */
+    void set_emission_value(float value);
+
+    /**
+     * @brief Report the emission value of a grid that emits nothing.
+     * @return Always zero.
+     */
+    float get_emission_value();
+
     FieldPrecipitationCell* cells;
     FieldPrecipitationCell* cell_storage;
     FieldGridBitset* live_cells;
@@ -464,6 +403,50 @@ public:
     virtual ~FieldPrecipitationBatch()
     {
     }
+
+    /**
+     * @brief Report the cell features the emitters may fill in.
+     * @return The mask 0x3.
+     */
+    u32 feature_mask();
+
+    /**
+     * @brief Report how far the cells reach past their positions; image models add it to their bounds.
+     * @return Always 2500.
+     */
+    float bounds_padding();
+
+    /**
+     * @brief Report whether the cells changed since the last pass.
+     * @return Always true.
+     */
+    bool cells_changed();
+
+    /**
+     * @brief Do nothing in place of writing the batch's second stream.
+     * @param count Number of entries supplied by the caller.
+     * @param buffer Scratch buffer supplied by the caller.
+     * @param flag Callback option flag.
+     */
+    void skip_second_stream(s32 count, void* buffer, bool flag);
+
+    /**
+     * @brief Report the value handed back with a claimed cell.
+     * @return Always zero.
+     */
+    s32 cell_value();
+
+    /**
+     * @brief Take a frame header and records without keeping them.
+     * @param header Resource header supplied by the caller.
+     * @param records Resource records supplied by the caller.
+     */
+    void ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
+
+    /**
+     * @brief Do nothing when the image model clears its image.
+     */
+    void on_image_cleared();
 
     s32 cursor;
 };
@@ -492,6 +475,13 @@ public:
      */
     virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
 
+    /**
+     * @brief Bind the frame header and records, playing the frames unless the header holds a single frame.
+     * @param header Frame header to bind.
+     * @param records Frame records to bind.
+     */
+    void bind_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
+
     FieldGridFrameHeader* frame_header;
     FieldGridFrameRecord* frame_records;
     u8 skip_frame_playback;
@@ -512,10 +502,11 @@ public:
 
     virtual ~FieldPrecipitationGrid();
 
-    // FieldGrid slot overrides; their bodies are still free functions at the slot addresses.
+    // TODO: Nothing in this class is named for these slots: its vtable points at bodies shared with other classes or
+    // under other names, so they are declared without definitions.
     virtual void func_slot0c();
 
-    virtual void func_002729B0();
+    virtual void fill_trail_samples(s32 capacity, void* output, u32 stamp);
 
     /**
      * @brief Move the live cells by their velocity, copy them into an output batch with the column offsets applied,
@@ -524,7 +515,7 @@ public:
      * @param output FieldParticleOutput records, one per column.
      * @return Entries used.
      */
-    virtual s32 func_slot18(s32 capacity, void* output);
+    virtual s32 fill_batch(s32 capacity, void* output);
 
     virtual void* row_at(s32 index);
 
@@ -532,29 +523,19 @@ public:
 
     virtual void* cell_at(s32 row, s32 column);
 
-    virtual void func_slot28();
+    virtual void after_rebuild();
 
-    virtual void func_slot2c();
-
-    virtual FieldGridBitset* func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual s32 selected_cell();
+    virtual bool rebuilds_every_frame();
 
     virtual void func_slot40();
 
     virtual void func_slot44();
 
-    virtual void func_slot48();
+    virtual float get_particle_size();
 
-    virtual void func_slot4c();
+    virtual void bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
 
-    virtual void func_slot50();
-
-    virtual void func_slot54();
+    virtual void clear_grid_frame_resource(s32 skip_playback);
 
     virtual void resize(s32 rows, s32 columns);
 
@@ -562,7 +543,7 @@ public:
      * @brief Restart the row cursor and take the sprite scale from an image model.
      * @param source Image model whose scale is copied.
      */
-    void reset_cursor(const FieldScaledImageModelView* source);
+    void reset_cursor(const FieldScaledImageModel* source);
 
     /**
      * @brief Find the height of the first area holding a point.

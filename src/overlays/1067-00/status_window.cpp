@@ -31,10 +31,10 @@ void FieldStatusModelWindow::update()
             animation_count = 0;
             status = MODEL_WINDOW_DECODING;
         case MODEL_WINDOW_DECODING:
-            decode_next_block(this);
+            decode_next_block();
             break;
         case MODEL_WINDOW_BUILDING:
-            if (build_model_scenes(this))
+            if (build_scenes())
             {
                 status = MODEL_WINDOW_READY;
             }
@@ -53,7 +53,7 @@ void FieldStatusModelWindow::update()
             if (orbiting)
             {
                 rotation += orbit[0] * g_frame_seconds;
-                orbit_model_camera(this, orbit[1], orbit[2], rotation, orbit[3], orbit[4]);
+                orbit_camera(orbit[1], orbit[2], rotation, orbit[3], orbit[4]);
             }
 
             break;

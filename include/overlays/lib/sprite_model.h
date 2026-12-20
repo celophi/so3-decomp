@@ -4,6 +4,6 @@
 #include "types.h"
 #include "overlays/lib/image_model.h"
 
-class LibObject1751A0;
+class LibImageModel;
 
 #endif

@@ -103,7 +103,7 @@ void lib_quaternion_slerp_async(FieldVec4B* output, const FieldVec4B* first, con
  */
 FieldVec4B func_004CD570(const FieldVec4B& quaternion)
 {
-    LibMatrix44Value source = func_004CE980(quaternion);
+    LibMatrix44Value source = lib_quaternion_to_scaled_matrix(quaternion);
     LibMatrix44Value converted;
     FieldVec4B result;
     ((unsigned __int128*)&converted)[0] = 0;
@@ -230,7 +230,7 @@ void LibVector4::func_004CD8C0(const LibVector4* quaternion)
 
     LibMatrix44Value matrix = quaternion_rotation_matrix(quaternion);
 
-    result.z = -func_00142048(matrix.m[0][1]);
+    result.z = -asinf(matrix.m[0][1]);
     float cosine = lib_cosine(result.z);
 
     if (cosine != 0.0f)
@@ -271,7 +271,7 @@ void LibVector4::func_004CDA40(const LibVector4* quaternion)
 
     LibMatrix44Value matrix = quaternion_rotation_matrix(quaternion);
 
-    result.x = -func_00142048(matrix.m[1][2]);
+    result.x = -asinf(matrix.m[1][2]);
     float cosine = lib_cosine(result.x);
 
     if (cosine != 0.0f)
@@ -387,7 +387,7 @@ void lib_quaternion_from_euler(FieldVec4B* output, const float* angles)
  * @param quaternion Source quaternion.
  * @return Rotation matrix.
  */
-LibMatrix44Value func_004CE930(const FieldVec4B& quaternion)
+LibMatrix44Value lib_quaternion_to_matrix(const FieldVec4B& quaternion)
 {
     LibMatrix44Value result;
     vu0_start_microprogram_720_vf5(&quaternion);
@@ -401,7 +401,7 @@ LibMatrix44Value func_004CE930(const FieldVec4B& quaternion)
  * @param quaternion Quaternion components in x, y, z, w order.
  * @return Row-vector rotation matrix with the squared norm in its homogeneous diagonal.
  */
-LibMatrix44Value func_004CE980(const FieldVec4B& quaternion)
+LibMatrix44Value lib_quaternion_to_scaled_matrix(const FieldVec4B& quaternion)
 {
     LibMatrix44Value result;
     float xx = quaternion.x * quaternion.x;
@@ -494,7 +494,7 @@ void func_004CEBA0(float* angles, const LibMatrix44Value* matrix)
     vu0_start_microprogram_830_matrix(matrix);
     vu0_wait_microprogram();
     vu0_store_vf1_vf4(&rows);
-    angles[0] = -func_00142048(rows.m[1][2]);
+    angles[0] = -asinf(rows.m[1][2]);
     float cosine = lib_cosine(angles[0]);
 
     if (cosine != 0.0f)
@@ -563,8 +563,8 @@ void LibVector4::lib_direction_angles_xy(const LibVector4* target, float y_angle
     {
         float horizontal_squared = x_squared + y_squared;
         float horizontal_distance = __sqrt(horizontal_squared, horizontal_squared);
-        x = func_00142148(-delta.z, horizontal_distance);
-        z = func_00142148(delta.x, delta.y);
+        x = atan2f(-delta.z, horizontal_distance);
+        z = atan2f(delta.x, delta.y);
     }
 
     y = y_angle;
@@ -603,8 +603,8 @@ void lib_direction_angles_xz(LibVector4* value, const LibVector4* target, float 
     {
         float horizontal_squared = x_squared + z_squared;
         float horizontal_distance = __sqrt(horizontal_squared, horizontal_squared);
-        value->x = func_00142148(-delta.y, horizontal_distance);
-        value->y = func_00142148(delta.x, delta.z);
+        value->x = atan2f(-delta.y, horizontal_distance);
+        value->y = atan2f(delta.x, delta.z);
     }
 
     value->z = z_angle;
@@ -846,7 +846,7 @@ void lib_normalize_vector3(float* value)
  * @brief Normalize four floating-point components in place, leaving a zero vector unchanged.
  * @param value Four components, such as a quaternion.
  */
-void func_004CF640(float* value)
+void lib_normalize4(float* value)
 {
     float length = value[0] * value[0] + value[1] * value[1] + value[2] * value[2] + value[3] * value[3];
 
@@ -866,7 +866,7 @@ void func_004CF640(float* value)
  * @param value Source vector.
  * @return Transformed vector.
  */
-FieldVec4A func_004CF6C0(const LibMatrix44Value& matrix, const FieldVec4A& value)
+FieldVec4A lib_multiply_matrix_vector(const LibMatrix44Value& matrix, const FieldVec4A& value)
 {
     FieldVec4A result;
     result.x = matrix.m[0][0] * value.x + matrix.m[0][1] * value.y + matrix.m[0][2] * value.z + matrix.m[0][3] * value.w;
@@ -882,7 +882,7 @@ FieldVec4A func_004CF6C0(const LibMatrix44Value& matrix, const FieldVec4A& value
  * @param right Second matrix (vf5-vf8).
  * @return Combined matrix.
  */
-LibMatrix44Value func_004CF7C0(const LibMatrix44Value& left, const LibMatrix44Value& right)
+LibMatrix44Value lib_multiply_matrices(const LibMatrix44Value& left, const LibMatrix44Value& right)
 {
     LibMatrix44Value result;
     vu0_start_microprogram_250_vf1_vf8(&left, &right);

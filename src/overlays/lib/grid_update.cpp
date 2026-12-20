@@ -338,7 +338,7 @@ void HistoryReceiver60::func_004822B0(s32 capacity, HistoryOutput* output, u32 s
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -857,7 +857,7 @@ void HistoryReceiver60::func_004822B0(s32 capacity, HistoryOutput* output, u32 s
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -1360,7 +1360,7 @@ void HistoryReceiver60::func_004822B0(s32 capacity, HistoryOutput* output, u32 s
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -2274,7 +2274,7 @@ void HistoryReceiver60::func_00485570(s32 capacity, HistoryOutput* output, u32 s
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -2793,7 +2793,7 @@ void HistoryReceiver60::func_00485570(s32 capacity, HistoryOutput* output, u32 s
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -3296,7 +3296,7 @@ void HistoryReceiver60::func_00485570(s32 capacity, HistoryOutput* output, u32 s
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -4157,7 +4157,7 @@ void HistoryReceiver90::func_00488830(s32 capacity, HistoryOutput* output, u32 s
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -4676,7 +4676,7 @@ void HistoryReceiver90::func_00488830(s32 capacity, HistoryOutput* output, u32 s
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -5179,7 +5179,7 @@ void HistoryReceiver90::func_00488830(s32 capacity, HistoryOutput* output, u32 s
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -6040,7 +6040,7 @@ void LibHistoryReceiver48BAB0::func_0048BAB0(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -6559,7 +6559,7 @@ void LibHistoryReceiver48BAB0::func_0048BAB0(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -7062,7 +7062,7 @@ void LibHistoryReceiver48BAB0::func_0048BAB0(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -7915,7 +7915,7 @@ void LibHistoryReceiver48ECB0::func_0048ECB0(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -8434,7 +8434,7 @@ void LibHistoryReceiver48ECB0::func_0048ECB0(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -8937,7 +8937,7 @@ void LibHistoryReceiver48ECB0::func_0048ECB0(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -9798,7 +9798,7 @@ void LibHistoryReceiver492010::func_00492010(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -10317,7 +10317,7 @@ void LibHistoryReceiver492010::func_00492010(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -10820,7 +10820,7 @@ void LibHistoryReceiver492010::func_00492010(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -11681,7 +11681,7 @@ void LibHistoryReceiver4952D0::func_004952D0(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -12200,7 +12200,7 @@ void LibHistoryReceiver4952D0::func_004952D0(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -12703,7 +12703,7 @@ void LibHistoryReceiver4952D0::func_004952D0(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -13536,7 +13536,7 @@ void LibHistoryReceiver4984C0::func_004984C0(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -14055,7 +14055,7 @@ void LibHistoryReceiver4984C0::func_004984C0(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -14558,7 +14558,7 @@ void LibHistoryReceiver4984C0::func_004984C0(s32 capacity, LibHistoryOutput30* o
         {
             if (stamp)
             {
-                u32 stamp_value = unk28.bits;
+                u32 stamp_value = particle_size.bits;
 
                 switch (mode)
                 {
@@ -15177,7 +15177,7 @@ s32 LibHistoryReceiver43EA10::func_0049B130(s32 capacity, LibHistoryOutput30* ou
         vu0_load_vf1(&output->position);
         output->attributes.raw = *(const unsigned __int128*)source->attributes.data();
         vu0_extend_bounds_vf1();
-        output->control.value[3] = unk28.value;
+        output->control.value[3] = particle_size.value;
         output += samples;
         index++;
         processed += samples;
@@ -15209,7 +15209,7 @@ s32 LibHistoryReceiver43EA10::func_0049B200(s32 capacity, LibHistoryOutput30* ou
         vu0_load_vf1(&output->position);
         output->attributes.raw = *(const unsigned __int128*)source->attributes.data();
         vu0_extend_bounds_vf1();
-        output->control.value[3] = unk28.value;
+        output->control.value[3] = particle_size.value;
         output += samples;
         index++;
         processed += samples;

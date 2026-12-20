@@ -3,13 +3,14 @@
 #include "main/entry_table.h"
 #include "main/system.h"
 #include "main/utility.h"
-#include "overlays/1067-00/field_loader_state.h"
+#include "overlays/1067-00/field_loader_storage.h"
 #include "overlays/1067-00/field_restore.h"
 #include "overlays/1067-00/field_camera.h"
 #include "overlays/1067-00/field_save.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/script_object.h"
 #include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/menu_camera.h"
 
 
 FieldInventionInfoReturn::~FieldInventionInfoReturn()
@@ -32,9 +33,9 @@ void FieldInventionInfoReturn::release()
  * @param entries Resident entry table.
  * @return The loader state, entry 6 of the table.
  */
-static inline FieldLoaderState* loader_state(void* entries)
+static inline FieldLoaderStorage* loader_state(void* entries)
 {
-    return reinterpret_cast<FieldLoaderState*>(resident_find_entry(entries, 6));
+    return reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(entries, 6));
 }
 
 // TODO: The game calls the vector assignments inside the inlined motion copy, which only an inline depth of two
@@ -53,24 +54,24 @@ void FieldInventionInfoReturn::update()
     {
     case 0:
     {
-        FieldNameSection* section;
-        FieldPlayerActor* player = static_cast<FieldPlayerActor*>(g_field_context_ref->context->player);
-        section = (FieldNameSection*)resident_find_entry(entries, 4);
-        FieldVec4A position = section->unkC7B0;
+        FieldRuntimeValues* section;
+        FieldPlayerActor* player = g_field_context_ref->context->player;
+        section = (FieldRuntimeValues*)resident_find_entry(entries, 4);
+        FieldVec4A position = reinterpret_cast<const FieldVec4A&>(section->saved_position);
         update_heading(player, position.w, 0.0f);
         position.w = 1.0f;
         player->set_position(&position);
-        player->keep_outline = false;
-        s32 flags = section->unkbb;
+        player->keep_shadow_mode = false;
+        s32 flags = section->flags[0xB7];
         flags &= ~0x80;
-        section->unkbb = flags;
+        section->flags[0xB7] = flags;
         g_field_context_ref->context->controllers->release_nodes();
-        release_resource_buffers(reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader), 0, 0);
+        release_resource_buffers(g_field_context_ref->context->loader, 0, 0);
         loader_state(entries)->state = 6;
-        FieldSavedState* saved = D_001B6460;
+        FieldSavedState* saved = g_saved_field_state;
         resident_store_entry(entries, saved, 5);
-        D_001B6460 = 0;
-        FieldDisplayScript* script = reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script);
+        g_saved_field_state = 0;
+        FieldDisplayScript* script = g_field_context_ref->context->script;
         script->load_script(0, 0, 0);
         lib_object_detach_owner(script);
         const FieldScriptContext* saved_script = &saved->script;
@@ -78,11 +79,11 @@ void FieldInventionInfoReturn::update()
         script->owner = 0;
         g_update_list->append_node(script, -1);
         g_field_runtime->character_names = script;
-        FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+        FieldCamera* camera = g_field_context_ref->context->camera;
         memcpy_guess(camera->camera_name, saved->camera_name, 0x10);
         camera->camera_name[0x10] = 0;
         camera->mode = 0;
-        loader = (reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader))->acquire_context_loader(resource_index, 2);
+        loader = (g_field_context_ref->context->loader)->acquire_context_loader(resource_index, 2);
         loader->completion_callback = this;
 
         if (loader->request_state == 5)
@@ -101,26 +102,26 @@ void FieldInventionInfoReturn::update()
 
         state++;
     case 2:
-        if (reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->node_count)
+        if (g_field_context_ref->context->sounds->node_count)
         {
-            reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds)->stop_sounds();
+            g_field_context_ref->context->sounds->stop_sounds();
             break;
         }
 
         loader_state(entries)->state = 6;
-        (reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader))->start_scene(loader, 0, 0, 0.0f);
+        (g_field_context_ref->context->loader)->start_scene(loader, 0, 0, 0.0f);
         g_field_context_ref->context->state_flags.restore_active = 1;
         state++;
         break;
     case 3:
-        if (g_field_context_ref->context->loader->load_flags & 1)
+        if (g_field_context_ref->context->loader->is_loading)
         {
             break;
         }
 
         if (g_field_context_ref->context->loader->current_object)
         {
-            FieldListLinks* head = static_cast<FieldListLinks*>(g_field_context_ref->context->object_manager);
+            FieldListLinks* head = g_field_context_ref->context->object_manager->list_head();
             FieldListLinks* object = head;
 
             for (;;)
@@ -140,8 +141,8 @@ void FieldInventionInfoReturn::update()
                 }
             }
 
-            FieldCameraMotion* saved = D_001B6464;
-            FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+            FieldCameraMotion* saved = g_saved_camera_motion;
+            FieldCamera* camera = g_field_context_ref->context->camera;
             FieldCameraMotion* motion = &camera->motion;
             LibPositionTransform* source = motion->attached_transform;
             copy_motion(motion, saved);
@@ -164,7 +165,7 @@ void FieldInventionInfoReturn::update()
 
         {
             s32 i;
-            FieldAnimatedActor* player = static_cast<FieldAnimatedActor*>(g_field_context_ref->context->player);
+            FieldAnimatedActor* player = g_field_context_ref->context->player;
             player->unload(0);
             player->stop_motion();
             FieldMotionList* motion = player->motion_list;
@@ -184,7 +185,7 @@ void FieldInventionInfoReturn::update()
             }
 
             g_field_context_ref->context->archives->destroy_listed(0);
-            loader = (reinterpret_cast<FieldLoader*>(g_field_context_ref->context->loader))->acquire_context_loader(resource_index, 1);
+            loader = (g_field_context_ref->context->loader)->acquire_context_loader(resource_index, 1);
             loader->completion_callback = this;
             state = 1;
             load_done = false;
@@ -194,7 +195,7 @@ void FieldInventionInfoReturn::update()
         break;
     case 4:
     {
-        FieldCamera* camera = static_cast<FieldCamera*>(g_field_context_ref->context->camera);
+        FieldCamera* camera = g_field_context_ref->context->camera;
 
         if (camera->mode == 1)
         {

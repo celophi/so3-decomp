@@ -17,6 +17,9 @@
 #include "main/heap.h"
 #include "overlays/1067-00/window_model.h"
 #include "overlays/1067-00/workshop.h"
+#include "overlays/1067-00/screen_transitions.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/field_loader.h"
 
 /** Consecutive label keys: COOK, ALCH, CRFT, CMPD, SMTH, WRIT, ENG, SYTH. */
 enum ItemCreationMessageKey
@@ -40,13 +43,13 @@ enum ItemCreationFacilityFlag
 extern LibWidgetColors4C5590 D_0036F600;
 
 /** @brief Initialize the option container transform code. */
-inline LibClass1721F0::LibClass1721F0()
+inline LibRowContainer::LibRowContainer()
 {
     func_003527C0(&static_cast<LibCallbackTransform&>(*this), 0x6FF6);
 }
 
 /** Inventor status list with up to 32 row widgets. */
-class InventorStatusList : public LibClass1721F0
+class InventorStatusList : public LibRowContainer
 {
 public:
     /** @brief Initialize the option container and clear its own state. */
@@ -56,7 +59,7 @@ public:
     virtual ~InventorStatusList();
 
     /** @brief Update row values. */
-    virtual void func_00412C40();
+    virtual void update_state();
 
     /**
      * @brief Create an option row.
@@ -75,16 +78,16 @@ public:
     virtual void notify_cancel();
 
     /**
-     * @brief Update the aggregate index.
-     * @param index Requested index.
+     * @brief Fill the visible option rows from a scroll row on.
+     * @param index First option row shown.
      */
-    virtual void func_00412C10(s32 index);
+    virtual void refresh_rows(s32 index);
 
     /**
-     * @brief Update the aggregate float setting.
-     * @param value Requested setting.
+     * @brief Arrange the option rows at successive heights.
+     * @param value Height of the first row.
      */
-    virtual void func_00412C20(float value);
+    virtual void arrange_rows(float value);
 
     u32 unk4b0;
     u32 text_source;
@@ -97,20 +100,20 @@ public:
  * @param aggregate Aggregate owner.
  * @return Current flag.
  */
-u8 func_4135D0(LibClass1723F0* aggregate);
+u8 func_4135D0(LibWidgetAggregate* aggregate);
 
 /**
  * @brief Read the aggregate index.
  * @param aggregate Aggregate owner.
  * @return Current index.
  */
-s32 func_413460(LibClass1723F0* aggregate);
+s32 func_413460(LibWidgetAggregate* aggregate);
 
 /**
  * @brief Refresh the aggregate.
  * @param aggregate Aggregate owner.
  */
-void func_413750(LibClass1723F0* aggregate);
+void func_413750(LibWidgetAggregate* aggregate);
 
 /**
  * @brief Configure the aggregate grid and its visible row dimensions.
@@ -122,7 +125,7 @@ void func_413750(LibClass1723F0* aggregate);
  * @param row_height Height of each row.
  * @param timing Movement timing value.
  */
-void func_413C00(LibClass1723F0* object, s32 count, s32 columns, s32 rows, float width, float row_height, float timing);
+void func_413C00(LibWidgetAggregate* object, s32 count, s32 columns, s32 rows, float width, float row_height, float timing);
 
 /**
  * @brief Set the aggregate selection and refresh its widgets.
@@ -131,7 +134,7 @@ void func_413C00(LibClass1723F0* object, s32 count, s32 columns, s32 rows, float
  * @param second Selected entry within the visible grid.
  * @param count Number of selectable entries.
  */
-void func_4138E0(LibClass1723F0* object, s32 first, s32 second, s32 count);
+void func_4138E0(LibWidgetAggregate* object, s32 first, s32 second, s32 count);
 
 /**
  * @brief Set the frame widget rectangle.
@@ -147,7 +150,7 @@ void func_4138E0(LibClass1723F0* object, s32 first, s32 second, s32 count);
  * @param object Frame widget.
  * @param color Packed color.
  */
-void func_420D20(ItemCreationClass172870* object, u32 color);
+void func_420D20(LibMarker* object, u32 color);
 
 /** Packed sixteen-byte allocation record checked before displaying its value. */
 typedef struct ItemCreationAllocationRecord
@@ -241,18 +244,6 @@ typedef struct ItemCreationRuntime643C
 } ItemCreationRuntime643C;
 
 /**
- * @brief Configure the packed allocation record and its detail values.
- * @param record Allocation record to configure.
- * @param item_code One-based item code.
- * @param modification_number Item type's factor-change count, or zero for an unmodified item.
- * @param factors Eight factor codes, or null for catalog defaults.
- * @param new_item Mark the item as new in inventory lists.
- * @param suppress_allocation_id Suppress the resident allocation identifier when the record checksum is valid.
- */
-void func_40D2E0(ItemCreationAllocationRecord* record, u16 item_code, u8 modification_number,
-                          const u16* factors, bool new_item, bool suppress_allocation_id);
-
-/**
  * @brief Set horizontal glyph spacing and mark the widget for redraw.
  * @param object Text widget.
  * @param value Spacing added between glyphs before horizontal scaling.
@@ -280,7 +271,7 @@ void func_003565A0(ItemCreationClass186770* object, u16 direction);
 
 // These external interfaces are scoped here because their owning code is in other overlays.
 extern ItemCreationRuntimeData* g_game_state;
-extern ItemCreationRuntime643C* D_001B643C;
+extern ItemCreationRuntime643C* g_menu_runtime;
 
 /** @brief Return the map position for a one-based workshop ID, or null if invalid. */
 static inline const float* workshop_map_position(ItemCreationSelection* selection, s32 workshop_id);
@@ -294,7 +285,7 @@ static inline const float* workshop_map_position(ItemCreationSelection* selectio
 static inline u8 workshop_selection_flag(ItemCreationSelection* selection, u8 workshop_id);
 
 /** @brief Set the transfer display position and mark it for refresh. */
-static inline void set_transfer_position(LibClass175030* display, float x, float y);
+static inline void set_transfer_position(LibMovingWidget* display, float x, float y);
 
 /**
  * @brief Read the low byte of the selected grid index.
@@ -449,316 +440,327 @@ static inline u32 inventor_resource_index(u8 inventor_option_code)
 }
 
 /**
- * @brief Store the window byte at offset 0x0C.
- * @param value Value to store.
+ * @brief Lock or unlock the window's input.
+ * @param value Nonzero to lock.
  */
-void FieldMenuWindow::func_slot24(u8 value)
+void FieldMenuWindow::set_input_locked(u8 value)
 {
     input_locked = value;
 }
 
 /**
- * @brief Read the window byte at offset 0x0C.
- * @return Stored byte.
+ * @brief Return whether the window's input is locked.
+ * @return Nonzero while locked (a menu switch is pending).
  */
-u8 FieldMenuWindow::func_slot28()
+u8 FieldMenuWindow::is_input_locked()
 {
     return input_locked;
 }
 
 /**
- * @brief Store the window byte at offset 0x08.
- * @param value Value to store.
+ * @brief Store the menu to switch to.
+ * @param value FieldMenuId, or zero for none.
  */
-void FieldMenuWindow::func_slot2c(u8 value)
+void FieldMenuWindow::set_next_menu(u8 value)
 {
     next_menu = value;
 }
 
 /**
- * @brief Read the window byte at offset 0x08.
- * @return Current field value.
+ * @brief Return the menu the window asks to switch to.
+ * @return FieldMenuId, or zero for none.
  */
-u8 FieldMenuWindow::func_slot30()
+u8 FieldMenuWindow::get_next_menu()
 {
     return next_menu;
 }
 
 /**
- * @brief Store the window halfword at offset 0x0A.
- * @param value Value to store.
+ * @brief Store the argument for the next menu.
+ * @param value Menu argument.
  */
-void FieldMenuWindow::func_slot34(u16 value)
+void FieldMenuWindow::set_menu_argument(u16 value)
 {
     menu_argument = value;
 }
 
 /**
- * @brief Read the window halfword at offset 0x0A.
- * @return Current field value.
+ * @brief Return the argument for the next menu.
+ * @return Menu argument, or a FieldMenuArgument value.
  */
-u16 FieldMenuWindow::func_slot38()
+u16 FieldMenuWindow::get_menu_argument()
 {
     return menu_argument;
 }
 
 /**
- * @brief Store the alternate associated pointer.
- * @param associated Pointer to store.
+ * @brief Store the next window.
+ * @param window Next window.
  */
-void FieldMenuWindow::func_slot48(void* associated)
+void FieldMenuWindow::set_next_window(void* window)
 {
-    next_window = associated;
+    next_window = window;
 }
 
 /**
- * @brief Read the alternate associated pointer.
- * @return Stored pointer.
+ * @brief Return the next window.
+ * @return Next window, or null.
  */
-void* FieldMenuWindow::func_slot4c()
+void* FieldMenuWindow::get_next_window()
 {
     return next_window;
 }
 
 /**
- * @brief Store the opaque source word.
- * @param value Word to store.
+ * @brief Store the resource slot the window's widgets are created from.
+ * @param value Resource slot.
  */
-void FieldMenuWindow::func_slot50(u32 value)
+void FieldMenuWindow::set_resource_slot(u32 value)
 {
     resource_slot = value;
 }
 
 /**
- * @brief Return the stored resource source word.
- * @return Stored word.
+ * @brief Return the resource slot the window's widgets are created from.
+ * @return Resource slot.
  */
-u32 FieldMenuWindow::func_slot54()
+u32 FieldMenuWindow::get_resource_slot()
 {
     return resource_slot;
 }
 
 /**
- * @brief Return the window's nested display container.
- * @return Stored container.
+ * @brief Return the window's container.
+ * @return Container holding the window's widgets.
  */
-LibContainer* FieldMenuWindow::func_slot58()
+LibContainer* FieldMenuWindow::get_container()
 {
     return window_container;
 }
 
 /**
- * @brief Leave the default window message unchanged.
- * @param text_key Message key; unused.
+ * @brief Show a help line; the base window does nothing.
+ * @param text_key Message key or relative index.
  */
-void FieldMenuWindow::func_slot60(s32 text_key)
+void FieldMenuWindow::show_help(s32 text_key)
 {
 }
 
-/** @brief Perform the default window hook at slot 0x64. */
-void FieldMenuWindow::func_slot64()
+/** @brief React to a child window handing the input back; the base window does nothing. */
+void FieldMenuWindow::on_focus_returned()
 {
 }
 
-/** @brief Perform the default window hook at slot 0x68. */
-void FieldMenuWindow::func_slot68()
+/** @brief Handle up on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_up_repeat()
 {
 }
 
-/** @brief Perform the default window hook at slot 0x6C. */
-void FieldMenuWindow::func_slot6c()
+/** @brief Handle down on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_down_repeat()
 {
 }
 
-/** @brief Perform the default window hook at slot 0x78. */
-void FieldMenuWindow::func_slot78()
+/** @brief Handle the configured confirm button while it is held; the base window ignores it. */
+void FieldMenuWindow::on_confirm_held()
 {
 }
 
-/** @brief Perform the default window hook at slot 0x7C. */
-void FieldMenuWindow::func_slot7c()
+/** @brief Handle the configured cancel button while it is held; the base window ignores it. */
+void FieldMenuWindow::on_cancel_held()
 {
 }
 
-/** @brief Perform the default window hook at slot 0x80. */
-void FieldMenuWindow::func_slot80()
+/** @brief Handle the button bound to triangle by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_triangle_held()
 {
 }
 
-/** @brief Perform the default window hook at slot 0x84. */
-void FieldMenuWindow::func_slot84()
+/** @brief Handle the button bound to square by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_square_held()
 {
 }
 
-/** @brief Perform the default window hook at slot 0x88. */
-void FieldMenuWindow::func_slot88()
+/** @brief Handle the button bound to L1 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_l1_held()
 {
 }
 
-/** @brief Perform the default window hook at slot 0x8C. */
-void FieldMenuWindow::func_slot8c()
+/** @brief Handle the button bound to R1 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_r1_held()
 {
 }
 
-/** @brief Perform the default window hook at slot 0x90. */
-void FieldMenuWindow::func_slot90()
+/** @brief Handle the button bound to L2 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_l2_held()
 {
 }
 
-/** @brief Perform the default window hook at slot 0x94. */
-void FieldMenuWindow::func_slot94()
+/** @brief Handle the button bound to R2 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_r2_held()
 {
 }
 
-/** @brief Perform the default window hook at slot 0x98. */
-void FieldMenuWindow::func_slot98()
+/** @brief Handle Start while it is held; the base window ignores it. */
+void FieldMenuWindow::on_start_held()
 {
 }
 
-/** @brief Perform the default window hook at slot 0x9C. */
-void FieldMenuWindow::func_slot9c()
+/** @brief Handle Select while it is held; the base window ignores it. */
+void FieldMenuWindow::on_select_held()
 {
 }
 
-/** @brief Perform the default window hook at slot 0xA0. */
-void FieldMenuWindow::func_slota0()
+/** @brief Handle a single up press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_up()
 {
 }
 
-/** @brief Perform the default window hook at slot 0xA4. */
-void FieldMenuWindow::func_slota4()
+/** @brief Handle a single down press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_down()
 {
 }
 
-/** @brief Perform the default window hook at slot 0xA8. */
-void FieldMenuWindow::func_slota8()
+/** @brief Handle a single left press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_left()
 {
 }
 
-/** @brief Perform the default window hook at slot 0xAC. */
-void FieldMenuWindow::func_slotac()
+/** @brief Handle a single right press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_right()
 {
 }
 
 /**
- * @brief Perform the default window action at slot 0xB8.
- * @return Zero.
+ * @brief Handle a press of the button bound to triangle by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldMenuWindow::func_slotb8()
+u8 FieldMenuWindow::on_triangle()
 {
     return 0;
 }
 
 /**
- * @brief Perform the default window action at slot 0xBC.
- * @return Zero.
+ * @brief Handle a press of the button bound to square by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldMenuWindow::func_slotbc()
+u8 FieldMenuWindow::on_square()
 {
     return 0;
 }
 
 /**
- * @brief Perform the default window action at slot 0xC0.
- * @return Zero.
+ * @brief Handle a press of the button bound to L1 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldMenuWindow::func_slotc0()
+s32 FieldMenuWindow::on_l1()
 {
     return 0;
 }
 
 /**
- * @brief Perform the default window action at slot 0xC4.
- * @return Zero.
+ * @brief Handle a press of the button bound to R1 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldMenuWindow::func_slotc4()
+s32 FieldMenuWindow::on_r1()
 {
     return 0;
 }
 
 /**
- * @brief Perform the default window action at slot 0xC8.
- * @return Zero.
+ * @brief Handle a press of the button bound to L2 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldMenuWindow::func_slotc8()
+s32 FieldMenuWindow::on_l2()
 {
     return 0;
 }
 
 /**
- * @brief Perform the default window action at slot 0xCC.
- * @return Zero.
+ * @brief Handle a press of the button bound to R2 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-s32 FieldMenuWindow::func_slotcc()
+s32 FieldMenuWindow::on_r2()
 {
     return 0;
 }
 
 /**
- * @brief Perform the default window action at slot 0xD0.
- * @return Zero.
+ * @brief Handle the button bound to L1 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldMenuWindow::func_slotd0()
+s32 FieldMenuWindow::on_l1_repeat()
 {
     return 0;
 }
 
 /**
- * @brief Perform the default window action at slot 0xD4.
- * @return Zero.
+ * @brief Handle the button bound to R1 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldMenuWindow::func_slotd4()
+s32 FieldMenuWindow::on_r1_repeat()
 {
     return 0;
 }
 
 /**
- * @brief Perform the default window action at slot 0xD8.
- * @return Zero.
+ * @brief Handle the button bound to L2 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldMenuWindow::func_slotd8()
+s32 FieldMenuWindow::on_l2_repeat()
 {
     return 0;
 }
 
 /**
- * @brief Perform the default window action at slot 0xDC.
- * @return Zero.
+ * @brief Handle the button bound to R2 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
  */
-s32 FieldMenuWindow::func_slotdc()
+s32 FieldMenuWindow::on_r2_repeat()
 {
     return 0;
 }
 
-/** @brief Perform the default window action at slot 0xE0. */
-void FieldMenuWindow::func_slote0()
+/** @brief Handle a press of Start; the base window ignores it. */
+void FieldMenuWindow::on_start()
 {
 }
 
-/** @brief Perform the default window action at slot 0xE4. */
-void FieldMenuWindow::func_slote4()
+/** @brief Handle a press of Select; the base window ignores it. */
+void FieldMenuWindow::on_select()
 {
 }
 
 /**
- * @brief Read the window byte at offset 0x0D.
- * @return Stored unsigned byte.
+ * @brief Report whether single direction presses go to the on_up to on_right handlers.
+ * @return Nonzero when they do.
  */
-u8 FieldMenuWindow::func_slote8()
+u8 FieldMenuWindow::uses_direction_presses()
 {
     return direction_presses;
 }
 
 /**
- * @brief Store the window byte at offset 0x0D.
- * @param value Unsigned byte to store.
+ * @brief Choose whether single direction presses go to the on_up to on_right handlers.
+ * @param value Nonzero to send them there.
  */
-void FieldMenuWindow::func_slotec(u8 value)
+void FieldMenuWindow::set_direction_presses(u8 value)
 {
     direction_presses = value;
 }
 
-void FieldMenuWindow::func_slotf0()
+/** @brief Unused hook; no window overrides or calls it. */
+void FieldMenuWindow::reserved_slot()
 {
 }
 
@@ -784,12 +786,12 @@ void ItemCreationSelectedDisplayState::set_focus_window(void* value)
  * @brief Restore the parent window and switch the active Field receiver.
  * @return Two for returning.
  */
-u8 WorkshopFullDialog::func_slotb4()
+u8 WorkshopFullDialog::on_cancel()
 {
-    func_slot20(0);
-    WorkshopSelectionWindow* parent = static_cast<WorkshopSelectionWindow*>(func_slot44());
+    set_visible(0);
+    WorkshopSelectionWindow* parent = static_cast<WorkshopSelectionWindow*>(get_parent_window());
     func_0034A670(parent, 1);
-    D_001B643C->unk10->unk14->set_focus_window(parent);
+    g_menu_runtime->unk10->unk14->set_focus_window(parent);
     return 2;
 }
 
@@ -797,12 +799,12 @@ u8 WorkshopFullDialog::func_slotb4()
  * @brief Restore the parent window and switch the active Field receiver.
  * @return One for confirmation.
  */
-u8 WorkshopFullDialog::func_slotb0()
+u8 WorkshopFullDialog::on_confirm()
 {
-    func_slot20(0);
-    WorkshopSelectionWindow* parent = static_cast<WorkshopSelectionWindow*>(func_slot44());
+    set_visible(0);
+    WorkshopSelectionWindow* parent = static_cast<WorkshopSelectionWindow*>(get_parent_window());
     func_0034A670(parent, 1);
-    D_001B643C->unk10->unk14->set_focus_window(parent);
+    g_menu_runtime->unk10->unk14->set_focus_window(parent);
     return 1;
 }
 
@@ -811,9 +813,9 @@ u8 WorkshopFullDialog::func_slotb0()
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 WorkshopFullDialog::func_slotf4(u32 associated)
+s32 WorkshopFullDialog::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 60.0f, 160.0f, 14);
+    FieldMenuWindow::create_container(associated, 60.0f, 160.0f, 14);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 368.0f, 190.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -874,7 +876,7 @@ void func_00348B60(AssignInventorDialog* object, u16 mode)
     switch (mode)
     {
     case 1:
-        object->func_slot20(1);
+        object->set_visible(1);
 
         if (object->unka8 != 0)
         {
@@ -884,7 +886,7 @@ void func_00348B60(AssignInventorDialog* object, u16 mode)
 
         break;
     case 0:
-        object->func_slot20(0);
+        object->set_visible(0);
 
         if (object->unka8 != 0)
         {
@@ -900,7 +902,7 @@ void func_00348B60(AssignInventorDialog* object, u16 mode)
 /**
  * @brief Move the grid selection in direction two and refresh its colors.
  */
-void AssignInventorDialog::func_slot74()
+void AssignInventorDialog::on_right_repeat()
 {
     if (unka8 != 0)
     {
@@ -914,7 +916,7 @@ void AssignInventorDialog::func_slot74()
 /**
  * @brief Move the grid selection in direction three and refresh its colors.
  */
-void AssignInventorDialog::func_slot70()
+void AssignInventorDialog::on_left_repeat()
 {
     if (unka8 != 0)
     {
@@ -929,12 +931,12 @@ void AssignInventorDialog::func_slot70()
  * @brief Reset this window and restore its associated Field receiver.
  * @return Always two.
  */
-u8 AssignInventorDialog::func_slotb4()
+u8 AssignInventorDialog::on_cancel()
 {
     func_00348B60(this, 0);
-    WorkshopSelectionWindow* parent = static_cast<WorkshopSelectionWindow*>(func_slot44());
+    WorkshopSelectionWindow* parent = static_cast<WorkshopSelectionWindow*>(get_parent_window());
     func_0034A670(parent, 1);
-    D_001B643C->unk10->unk14->set_focus_window(parent);
+    g_menu_runtime->unk10->unk14->set_focus_window(parent);
     return 2;
 }
 
@@ -948,7 +950,7 @@ static inline void store_inventor_location_code(ItemCreationSelectedDisplayState
 {
     if (state->unk40 != 0)
     {
-        state->unk40->global_variables[inventor_option_code] = location_code;
+        state->unk40->variables[inventor_option_code] = location_code;
     }
 }
 
@@ -956,7 +958,7 @@ static inline void store_inventor_location_code(ItemCreationSelectedDisplayState
  * @brief Apply the chosen option code or return to the associated window.
  * @return Zero without a grid, one after applying the code, or the return callback result.
  */
-u8 AssignInventorDialog::func_slotb0()
+u8 AssignInventorDialog::on_confirm()
 {
     if (unka8 == 0)
     {
@@ -965,7 +967,7 @@ u8 AssignInventorDialog::func_slotb0()
 
     if (unka8->selected == 0)
     {
-        ItemCreationSelectedDisplayState* state = static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14);
+        ItemCreationSelectedDisplayState* state = static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14);
         u8 code = unkc5 == 0 ? 0 : unkc5 + 1;
         u8 index = unkc4 == 0 ? 0 : unkc4 + 31;
         store_inventor_location_code(state, index, code);
@@ -973,7 +975,7 @@ u8 AssignInventorDialog::func_slotb0()
     }
     else
     {
-        return func_slotb4();
+        return on_cancel();
     }
 
     return 1;
@@ -984,27 +986,27 @@ u8 AssignInventorDialog::func_slotb0()
  * @param associated Full resource source word.
  * @return Zero without an option code, or one after setup.
  */
-s32 AssignInventorDialog::func_slotf4(u32 associated)
+s32 AssignInventorDialog::create_widgets(u32 associated)
 {
     if (unkc4 == 0)
     {
         return 0;
     }
 
-    FieldMenuWindow::func_slot10(associated, 60.0f, 190.0f, 14);
+    FieldMenuWindow::create_container(associated, 60.0f, 190.0f, 14);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 368.0f, 165.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
     u16 resource_index = unkc4 + 20;
     unkac = new (0) ItemCreationOptionResourceDisplay;
-    void* payload = field_get_aligned_allocation(D_001B643C->unk20, (u8)resource_index);
-    FieldResourceRecord* record = field_find_resource_record(D_001B643C->unk20, 81);
+    void* payload = field_get_aligned_allocation(g_menu_runtime->unk20, (u8)resource_index);
+    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 81);
     unkac->image_buffer = payload;
     unkac->image_slot = resource_index;
     unkac->init_image_display(18.5f, 18.5f, record);
     ItemCreationOptionResourceDisplay* display = unkac;
-    display->unk50.unk34 = 2.0f;
-    display->unk50.unk30 = 2.0f;
+    display->animation.scale_y = 2.0f;
+    display->animation.scale_x = 2.0f;
     display->needs_redraw = 1;
     lib_container_attach_widget(window_container, unkac);
     unkb0 = new (0) LibTextWidget;
@@ -1036,7 +1038,7 @@ s32 AssignInventorDialog::func_slotf4(u32 associated)
 }
 
 /** @brief Release the widget storage and destroy its base. */
-ItemCreationClass175110::~ItemCreationClass175110()
+LibImageWidget::~LibImageWidget()
 {
 }
 
@@ -1067,7 +1069,7 @@ static inline u16 inventor_location_code(FieldRuntimeValues* table, u8 inventor_
         return 0;
     }
 
-    u16 code = table->global_variables[inventor_option_code];
+    u16 code = table->variables[inventor_option_code];
 
     switch (code)
     {
@@ -1114,8 +1116,8 @@ static inline u32 inventor_id_from_option_code(s32 inventor_option_code)
  */
 static inline void reset_display_scale(ItemCreationOptionResourceDisplay* display)
 {
-    display->unk50.unk34 = 1.0f;
-    display->unk50.unk30 = 1.0f;
+    display->animation.scale_y = 1.0f;
+    display->animation.scale_x = 1.0f;
     display->needs_redraw = 1;
 }
 
@@ -1157,8 +1159,8 @@ void func_00349DE0(WorkshopInventorStrip* object, u32 workshop_id)
 
         for (s32 index = 0; index < 6; index++)
         {
-            void* allocation = field_get_aligned_allocation(D_001B643C->unk20, 0);
-            FieldResourceRecord* record = field_find_resource_record(D_001B643C->unk20, 16);
+            void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
+            FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 16);
             reset_display_scale(object->inventor_portraits[index]);
             object->inventor_portraits[index]->replace_image(allocation, record, 0);
         }
@@ -1170,8 +1172,8 @@ void func_00349DE0(WorkshopInventorStrip* object, u32 workshop_id)
             if (raw_portrait_index != 0)
             {
                 u8 portrait_index = raw_portrait_index;
-                void* allocation = field_get_aligned_allocation(D_001B643C->unk20, portrait_index);
-                FieldResourceRecord* record = field_find_resource_record(D_001B643C->unk20, 81);
+                void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, portrait_index);
+                FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 81);
                 object->inventor_portraits[index]->image_slot = portrait_index;
                 object->inventor_portraits[index]->replace_image(allocation, record, 0);
                 object->inventor_portraits[index]->visible = 1;
@@ -1191,7 +1193,7 @@ static inline void update_selected_inventor_talents(WorkshopInventorStrip* objec
     if (object->inventor_grid != 0)
     {
         object->selected_inventor_index = object->inventor_grid->selected;
-        InventorTalentsWindow* child = static_cast<InventorTalentsWindow*>(object->func_slot4c());
+        InventorTalentsWindow* child = static_cast<InventorTalentsWindow*>(object->get_next_window());
         u8 code = enabled ? object->inventor_ids[object->selected_inventor_index] : 0;
 
         if (child != 0)
@@ -1205,7 +1207,7 @@ static inline void update_selected_inventor_talents(WorkshopInventorStrip* objec
 /**
  * @brief Move the grid in direction two and refresh the alternate display.
  */
-void WorkshopInventorStrip::func_slot74()
+void WorkshopInventorStrip::on_right_repeat()
 {
     if (inventor_grid != 0)
     {
@@ -1219,7 +1221,7 @@ void WorkshopInventorStrip::func_slot74()
 /**
  * @brief Move the grid in direction three and refresh the alternate display.
  */
-void WorkshopInventorStrip::func_slot70()
+void WorkshopInventorStrip::on_left_repeat()
 {
     if (inventor_grid != 0)
     {
@@ -1234,10 +1236,10 @@ void WorkshopInventorStrip::func_slot70()
  * @brief Reset the grid and restore its associated window.
  * @return Zero without an associated window, or one after restoring it.
  */
-u8 WorkshopInventorStrip::func_slotb4()
+u8 WorkshopInventorStrip::on_cancel()
 {
     func_0034A1E0(this, 0);
-    WorkshopSelectionWindow* parent = static_cast<WorkshopSelectionWindow*>(func_slot44());
+    WorkshopSelectionWindow* parent = static_cast<WorkshopSelectionWindow*>(get_parent_window());
 
     if (parent == 0)
     {
@@ -1245,7 +1247,7 @@ u8 WorkshopInventorStrip::func_slotb4()
     }
 
     func_0034A670(parent, 1);
-    D_001B643C->unk10->unk14->set_focus_window(parent);
+    g_menu_runtime->unk10->unk14->set_focus_window(parent);
     return 1;
 }
 
@@ -1261,7 +1263,7 @@ void func_0034A1E0(WorkshopInventorStrip* object, u16 mode)
     case 1:
         if (object->inventor_grid != 0)
         {
-            object->inventor_grid->unkad = 1;
+            object->inventor_grid->draws_enabled = 1;
             update_selected_inventor_talents(object, true);
         }
 
@@ -1269,7 +1271,7 @@ void func_0034A1E0(WorkshopInventorStrip* object, u16 mode)
     case 0:
         if (object->inventor_grid != 0)
         {
-            object->inventor_grid->unkad = 0;
+            object->inventor_grid->draws_enabled = 0;
             update_selected_inventor_talents(object, false);
         }
 
@@ -1334,7 +1336,7 @@ void func_0034A670(WorkshopSelectionWindow* object, u8 mode)
             nested->visible = 0;
         }
 
-        LibClass175030* workshop_display = object->workshop_selection_display;
+        LibMovingWidget* workshop_display = object->workshop_selection_display;
 
         if (workshop_display != 0)
         {
@@ -1388,7 +1390,7 @@ void func_0034A670(WorkshopSelectionWindow* object, u8 mode)
             nested->visible = 1;
         }
 
-        LibClass175030* workshop_display = object->workshop_selection_display;
+        LibMovingWidget* workshop_display = object->workshop_selection_display;
 
         if (workshop_display != 0)
         {
@@ -1499,12 +1501,12 @@ void func_0034A7A0(WorkshopSelectionWindow* object, u8 selected)
  * @brief Activate the workshop inventor strip and its talent display.
  * @return Always one.
  */
-u8 WorkshopSelectionWindow::func_slotbc()
+u8 WorkshopSelectionWindow::on_square()
 {
     func_0034A670(this, 0);
-    WorkshopInventorStrip* alternate = static_cast<WorkshopInventorStrip*>(this->func_slot4c());
+    WorkshopInventorStrip* alternate = static_cast<WorkshopInventorStrip*>(this->get_next_window());
     func_0034A1E0(alternate, 1);
-    D_001B643C->unk10->unk14->set_focus_window(alternate);
+    g_menu_runtime->unk10->unk14->set_focus_window(alternate);
     return 1;
 }
 
@@ -1513,7 +1515,7 @@ u8 WorkshopSelectionWindow::func_slotbc()
  * @param display Drawing display.
  * @param opacity Opacity value.
  */
-static inline void set_display_opacity(LibClass175030* display, float opacity)
+static inline void set_display_opacity(LibMovingWidget* display, float opacity)
 {
     display->alpha = opacity;
     display->needs_redraw = 1;
@@ -1523,16 +1525,16 @@ static inline void set_display_opacity(LibClass175030* display, float opacity)
  * @brief Confirm inventor assignment or show the workshop-full warning.
  * @return Zero without required windows, three for a full workshop, or one when requesting confirmation.
  */
-u8 WorkshopSelectionWindow::func_slotb0()
+u8 WorkshopSelectionWindow::on_confirm()
 {
-    WorkshopInventorStrip* alternate = static_cast<WorkshopInventorStrip*>(this->func_slot4c());
+    WorkshopInventorStrip* alternate = static_cast<WorkshopInventorStrip*>(this->get_next_window());
 
     if (alternate == 0)
     {
         return 0;
     }
 
-    AssignInventorDialog* parent = static_cast<AssignInventorDialog*>(this->func_slot44());
+    AssignInventorDialog* parent = static_cast<AssignInventorDialog*>(this->get_parent_window());
 
     if (parent == 0)
     {
@@ -1549,13 +1551,13 @@ u8 WorkshopSelectionWindow::func_slotb0()
 
     if (inventor_count >= 6)
     {
-        this->workshop_full_dialog->func_slot20(1);
-        D_001B643C->unk10->unk14->set_focus_window(this->workshop_full_dialog);
+        this->workshop_full_dialog->set_visible(1);
+        g_menu_runtime->unk10->unk14->set_focus_window(this->workshop_full_dialog);
         return 3;
     }
 
     func_00348B60(parent, 1);
-    D_001B643C->unk10->unk14->set_focus_window(parent);
+    g_menu_runtime->unk10->unk14->set_focus_window(parent);
     return 1;
 }
 
@@ -1590,25 +1592,25 @@ void WorkshopSelectionWindow::func_slotf8(u16 direction)
         }
 
         this->workshop_selection_display->set_move_target(position[0], position[1], 0.05f);
-        field_play_menu_sound(reinterpret_cast<FieldMenuManager*>(D_001B643C->unk10), 0);
+        field_play_menu_sound(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), 0);
     }
 
     selected = this->workshop_selection->selected_workshop_id;
 
     if (this->workshop_name != 0)
     {
-        lib_text_set_resource(this->workshop_name, this->func_slot54(), selected + 0x3520, 0);
+        lib_text_set_resource(this->workshop_name, this->get_resource_slot(), selected + 0x3520, 0);
     }
 
     func_0034A7A0(this, selected);
-    WorkshopInventorStrip* alternate = static_cast<WorkshopInventorStrip*>(this->func_slot4c());
+    WorkshopInventorStrip* alternate = static_cast<WorkshopInventorStrip*>(this->get_next_window());
 
     if (alternate != 0)
     {
         func_00349DE0(alternate, selected);
     }
 
-    parent = static_cast<AssignInventorDialog*>(this->func_slot44());
+    parent = static_cast<AssignInventorDialog*>(this->get_parent_window());
 
     if (parent != 0)
     {
@@ -1617,7 +1619,7 @@ void WorkshopSelectionWindow::func_slotf8(u16 direction)
 
         if (parent->unkb4 != 0)
         {
-            lib_text_set_resource(parent->unkb4, parent->func_slot54(), key, 0);
+            lib_text_set_resource(parent->unkb4, parent->get_resource_slot(), key, 0);
         }
     }
 }
@@ -1625,7 +1627,7 @@ void WorkshopSelectionWindow::func_slotf8(u16 direction)
 /**
  * @brief Forward direction 2 to the window.
  */
-void WorkshopSelectionWindow::func_slot74()
+void WorkshopSelectionWindow::on_right_repeat()
 {
     func_slotf8(2);
 }
@@ -1633,7 +1635,7 @@ void WorkshopSelectionWindow::func_slot74()
 /**
  * @brief Forward direction 4 to the window.
  */
-void WorkshopSelectionWindow::func_slot70()
+void WorkshopSelectionWindow::on_left_repeat()
 {
     func_slotf8(4);
 }
@@ -1641,7 +1643,7 @@ void WorkshopSelectionWindow::func_slot70()
 /**
  * @brief Forward direction 3 to the window.
  */
-void WorkshopSelectionWindow::func_slot6c()
+void WorkshopSelectionWindow::on_down_repeat()
 {
     func_slotf8(3);
 }
@@ -1649,7 +1651,7 @@ void WorkshopSelectionWindow::func_slot6c()
 /**
  * @brief Forward direction 1 to the window.
  */
-void WorkshopSelectionWindow::func_slot68()
+void WorkshopSelectionWindow::on_up_repeat()
 {
     func_slotf8(1);
 }
@@ -1796,7 +1798,7 @@ static inline ItemCreationInventorRecord* runtime_inventor_record(ItemCreationRu
  * @param display Number widget.
  * @param talent Talent value.
  */
-static inline void set_talent_value(LibObject174F20* display, u32 talent)
+static inline void set_talent_value(LibNumberWidget* display, u32 talent)
 {
     display->numeric_value = talent;
     display->needs_redraw = 1;
@@ -1812,9 +1814,9 @@ static inline void show_inventor_skill(InventorTalentsWindow* object, ItemCreati
 {
     object->skill_labels[index]->set_tint(0x808080);
     u8 talent = inventor_talent(record->inventor_id, index);
-    LibObject174F20* value_display = object->skill_values[index];
+    LibNumberWidget* value_display = object->skill_values[index];
     set_talent_value(value_display, talent);
-    object->skill_values[index]->unk3d = 1;
+    object->skill_values[index]->enabled = 1;
 }
 
 void func_0034B970(InventorTalentsWindow* object)
@@ -1824,7 +1826,7 @@ void func_0034B970(InventorTalentsWindow* object)
     for (s32 index = 0; index < 8; index++)
     {
         object->skill_labels[index]->set_tint(0x505050);
-        object->skill_values[index]->unk3d = 0;
+        object->skill_values[index]->enabled = 0;
     }
 
     u8 code = object->selected_inventor_id;
@@ -1835,7 +1837,7 @@ void func_0034B970(InventorTalentsWindow* object)
 
         if (code > 0)
         {
-            lib_text_set_resource(object->inventor_name, object->func_slot54(), code + 0x3584, 0);
+            lib_text_set_resource(object->inventor_name, object->get_resource_slot(), code + 0x3584, 0);
             object->inventor_name->visible = 1;
 
             if (object->selection_state != 0)
@@ -1891,9 +1893,9 @@ void func_0034B970(InventorTalentsWindow* object)
  * @param associated Full resource source word.
  * @return One after setup completes.
  */
-s32 InventorTalentsWindow::func_slotf4(u32 associated)
+s32 InventorTalentsWindow::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 464.0f, 296.0f, 17);
+    FieldMenuWindow::create_container(associated, 464.0f, 296.0f, 17);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 160.0f, 172.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -1913,7 +1915,7 @@ s32 InventorTalentsWindow::func_slotf4(u32 associated)
         }
 
         skill_labels[index] = new (0) LibTextWidget;
-        skill_values[index] = new (0) LibObject174F20;
+        skill_values[index] = new (0) LibNumberWidget;
         float y = row_y + 42.0f * (index / 3);
         float x = 10.0f + 50.0f * (index % 3);
         skill_labels[index]->init_resource_rectangle(x, y, 0.0f, 0.0f, (s32)associated, index + ITEM_CREATION_SKILL_LABEL_BASE, 1);
@@ -2029,7 +2031,7 @@ void DestinationInventorStrip::func_slotf8(s32 direction)
  * @brief Reset the option and restore its associated selection display.
  * @return Always two.
  */
-u8 DestinationInventorStrip::func_slotb4()
+u8 DestinationInventorStrip::on_cancel()
 {
     if (unkc4 != 0)
     {
@@ -2043,11 +2045,11 @@ u8 DestinationInventorStrip::func_slotb4()
 
     if (unkcc != 0)
     {
-        D_001B643C->unk10->unk14->set_focus_window(unkcc);
+        g_menu_runtime->unk10->unk14->set_focus_window(unkcc);
     }
 
     unkc4->inventor_transfer_stage = 2;
-    InventorTransferWindow* target = static_cast<InventorTransferWindow*>(func_slot44());
+    InventorTransferWindow* target = static_cast<InventorTransferWindow*>(get_parent_window());
 
     if (target != 0)
     {
@@ -2076,11 +2078,11 @@ u8 DestinationInventorStrip::func_slotb4()
  * @brief Select the active view and apply its selected option.
  * @return Always one.
  */
-u8 DestinationInventorStrip::func_slotb0()
+u8 DestinationInventorStrip::on_confirm()
 {
     if (unkcc != 0)
     {
-        D_001B643C->unk10->unk14->set_focus_window(unkcc);
+        g_menu_runtime->unk10->unk14->set_focus_window(unkcc);
     }
 
     if (unkc8 != 0 && unkc4 != 0)
@@ -2098,16 +2100,16 @@ u8 DestinationInventorStrip::func_slotb0()
  * @param associated Full resource source word.
  * @return Zero when no option state is attached, or one after setup.
  */
-s32 DestinationInventorStrip::func_slotf4(u32 associated)
+s32 DestinationInventorStrip::create_widgets(u32 associated)
 {
     if (unkc4 == 0)
     {
         return 0;
     }
 
-    FieldMenuWindow::func_slot10(associated, 16.0f, 384.0f, 17);
-    TransferInventorStrip::func_slotf4(associated);
-    unkcc = static_cast<InventorTransferWindow*>(func_slot44());
+    FieldMenuWindow::create_container(associated, 16.0f, 384.0f, 17);
+    TransferInventorStrip::create_widgets(associated);
+    unkcc = static_cast<InventorTransferWindow*>(get_parent_window());
     return 1;
 }
 
@@ -2184,7 +2186,7 @@ static inline const float* workshop_map_position(ItemCreationSelection* selectio
  * @param x Horizontal coordinate.
  * @param y Vertical coordinate.
  */
-static inline void set_transfer_position(LibClass175030* display, float x, float y)
+static inline void set_transfer_position(LibMovingWidget* display, float x, float y)
 {
     display->position.x = x;
     display->position.y = y;
@@ -2196,7 +2198,7 @@ static inline void set_transfer_position(LibClass175030* display, float x, float
  * @brief Reset the option and restore its associated selection display.
  * @return Always two.
  */
-u8 SourceInventorStrip::func_slotb4()
+u8 SourceInventorStrip::on_cancel()
 {
     if (unkc4 != 0)
     {
@@ -2210,11 +2212,11 @@ u8 SourceInventorStrip::func_slotb4()
 
     if (unkcc != 0)
     {
-        D_001B643C->unk10->unk14->set_focus_window(unkcc);
+        g_menu_runtime->unk10->unk14->set_focus_window(unkcc);
     }
 
     unkc4->inventor_transfer_stage = 0;
-    InventorTransferWindow* target = static_cast<InventorTransferWindow*>(func_slot44());
+    InventorTransferWindow* target = static_cast<InventorTransferWindow*>(get_parent_window());
 
     if (target != 0)
     {
@@ -2248,11 +2250,11 @@ u8 SourceInventorStrip::func_slotb4()
  * @brief Apply the selected option and refresh its associated window.
  * @return Always one.
  */
-u8 SourceInventorStrip::func_slotb0()
+u8 SourceInventorStrip::on_confirm()
 {
     if (unkcc != 0)
     {
-        D_001B643C->unk10->unk14->set_focus_window(unkcc);
+        g_menu_runtime->unk10->unk14->set_focus_window(unkcc);
     }
 
     if (unkc8 != 0 && unkc4 != 0)
@@ -2261,7 +2263,7 @@ u8 SourceInventorStrip::func_slotb0()
         item_creation_advance_inventor_transfer(unkc4, value);
     }
 
-    InventorTransferWindow* target = static_cast<InventorTransferWindow*>(func_slot44());
+    InventorTransferWindow* target = static_cast<InventorTransferWindow*>(get_parent_window());
 
     if (target != 0)
     {
@@ -2292,16 +2294,16 @@ u8 SourceInventorStrip::func_slotb0()
  * @param associated Full resource source word.
  * @return Zero when no option state is attached, or one after setup.
  */
-s32 SourceInventorStrip::func_slotf4(u32 associated)
+s32 SourceInventorStrip::create_widgets(u32 associated)
 {
     if (unkc4 == 0)
     {
         return 0;
     }
 
-    FieldMenuWindow::func_slot10(associated, 16.0f, 300.0f, 17);
-    TransferInventorStrip::func_slotf4(associated);
-    unkcc = static_cast<InventorTransferWindow*>(func_slot44());
+    FieldMenuWindow::create_container(associated, 16.0f, 300.0f, 17);
+    TransferInventorStrip::create_widgets(associated);
+    unkcc = static_cast<InventorTransferWindow*>(get_parent_window());
     return 1;
 }
 
@@ -2315,7 +2317,7 @@ SourceInventorStrip::~SourceInventorStrip()
 /**
  * @brief Transfer the selected option into its list display and refresh the option markers.
  */
-void TransferInventorStrip::func_slot5c()
+void TransferInventorStrip::update()
 {
     InventorTransferWindow* target = unkcc;
     ItemCreationSelectedDisplayState* state;
@@ -2405,7 +2407,7 @@ void TransferInventorStrip::func_slotf8(s32 direction)
 /**
  * @brief Forward direction 2 to the window.
  */
-void TransferInventorStrip::func_slot74()
+void TransferInventorStrip::on_right_repeat()
 {
     func_slotf8(2);
 }
@@ -2413,7 +2415,7 @@ void TransferInventorStrip::func_slot74()
 /**
  * @brief Forward direction 3 to the window.
  */
-void TransferInventorStrip::func_slot70()
+void TransferInventorStrip::on_left_repeat()
 {
     func_slotf8(3);
 }
@@ -2422,7 +2424,7 @@ void TransferInventorStrip::func_slot70()
  * @brief Clear the selected option and restore the active view.
  * @return Always two.
  */
-u8 TransferInventorStrip::func_slotb4()
+u8 TransferInventorStrip::on_cancel()
 {
     if (unkc4 != 0)
     {
@@ -2436,7 +2438,7 @@ u8 TransferInventorStrip::func_slotb4()
 
     if (unkcc != 0)
     {
-        D_001B643C->unk10->unk14->set_focus_window(unkcc);
+        g_menu_runtime->unk10->unk14->set_focus_window(unkcc);
     }
 
     return 2;
@@ -2446,11 +2448,11 @@ u8 TransferInventorStrip::func_slotb4()
  * @brief Select the active view and apply its selected option.
  * @return Always one.
  */
-u8 TransferInventorStrip::func_slotb0()
+u8 TransferInventorStrip::on_confirm()
 {
     if (unkcc != 0)
     {
-        D_001B643C->unk10->unk14->set_focus_window(unkcc);
+        g_menu_runtime->unk10->unk14->set_focus_window(unkcc);
     }
 
     if (unkc8 != 0 && unkc4 != 0)
@@ -2499,8 +2501,8 @@ void func_0034D340(TransferInventorStrip* object)
 
             if (list == 2 && (status < 2 || selected == object->unka9))
             {
-                allocation = field_get_aligned_allocation(D_001B643C->unk20, 0);
-                record = field_find_resource_record(D_001B643C->unk20, 16);
+                allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
+                record = field_find_resource_record(g_menu_runtime->unk20, 16);
             }
             else
             {
@@ -2508,15 +2510,15 @@ void func_0034D340(TransferInventorStrip* object)
 
                 if (value == 0)
                 {
-                    allocation = field_get_aligned_allocation(D_001B643C->unk20, 0);
-                    record = field_find_resource_record(D_001B643C->unk20, 16);
+                    allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
+                    record = field_find_resource_record(g_menu_runtime->unk20, 16);
                 }
                 else
                 {
                     u32 resource_index = inventor_resource_index(value);
                     slot = resource_index;
-                    allocation = field_get_aligned_allocation(D_001B643C->unk20, (u8)resource_index);
-                    record = field_find_resource_record(D_001B643C->unk20, 81);
+                    allocation = field_get_aligned_allocation(g_menu_runtime->unk20, (u8)resource_index);
+                    record = field_find_resource_record(g_menu_runtime->unk20, 81);
                 }
             }
 
@@ -2678,7 +2680,7 @@ static inline void update_transfer_workshop(InventorTransferWindow* object, s32 
             set_transfer_workshop_id(object, group, selected);
         }
 
-        u32 associated = object->func_slot54();
+        u32 associated = object->get_resource_slot();
         lib_text_set_resource(transfer_workshop_title(object, group), associated, transfer_workshop_id(object, group) + 0x3520, 0);
         transfer_workshop_title(object, group)->visible = 1;
         u16 flags = workshop_facility_mask(object->selection_state, transfer_workshop_id(object, group));
@@ -2786,7 +2788,7 @@ static inline void update_transfer_inventor(InventorTransferWindow* object, s32 
         if (raw_code != 0)
         {
             u8 code = raw_code;
-            u32 associated = object->func_slot54();
+            u32 associated = object->get_resource_slot();
             lib_text_set_resource(static_cast<LibTextWidget*>(transfer_inventor_widget(object, group, 0)), associated, code + 0x3584, 0);
             transfer_inventor_widget(object, group, 0)->visible = 1;
         }
@@ -2801,12 +2803,12 @@ static inline void update_transfer_inventor(InventorTransferWindow* object, s32 
         {
             u8 code = raw_detail;
             u16 text = item_creation_inventor_skill_message(object->selection_state, inventor_option_code_from_id(code));
-            u32 associated = object->func_slot54();
+            u32 associated = object->get_resource_slot();
             lib_text_set_resource(static_cast<LibTextWidget*>(transfer_inventor_widget(object, group, 1)), associated, text, 0);
             transfer_inventor_widget(object, group, 1)->visible = 1;
             s32 raw_inventor = transfer_inventor_id(object, group);
             u8 talent = selected_inventor_talent(object->selection_state, raw_inventor);
-            set_talent_value(static_cast<LibObject174F20*>(transfer_inventor_widget(object, group, 2)), talent);
+            set_talent_value(static_cast<LibNumberWidget*>(transfer_inventor_widget(object, group, 2)), talent);
             transfer_inventor_widget(object, group, 2)->visible = 1;
         }
     }
@@ -2855,7 +2857,7 @@ void InventorTransferWindow::func_slotf8(u16 direction)
         index = func_003696B0(selection, direction);
         position = workshop_map_position(selection, index);
         workshop_selection_display->set_move_target(position[0], position[1], 0.05f);
-        field_play_menu_sound(reinterpret_cast<FieldMenuManager*>(D_001B643C->unk10), 0);
+        field_play_menu_sound(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), 0);
     }
 
     selected = workshop_selection->selected_workshop_id;
@@ -2866,7 +2868,7 @@ void InventorTransferWindow::func_slotf8(u16 direction)
 /**
  * @brief Forward direction 2 to the window.
  */
-void InventorTransferWindow::func_slot74()
+void InventorTransferWindow::on_right_repeat()
 {
     func_slotf8(2);
 }
@@ -2874,7 +2876,7 @@ void InventorTransferWindow::func_slot74()
 /**
  * @brief Forward direction 4 to the window.
  */
-void InventorTransferWindow::func_slot70()
+void InventorTransferWindow::on_left_repeat()
 {
     func_slotf8(4);
 }
@@ -2882,7 +2884,7 @@ void InventorTransferWindow::func_slot70()
 /**
  * @brief Forward direction 3 to the window.
  */
-void InventorTransferWindow::func_slot6c()
+void InventorTransferWindow::on_down_repeat()
 {
     func_slotf8(3);
 }
@@ -2890,7 +2892,7 @@ void InventorTransferWindow::func_slot6c()
 /**
  * @brief Forward direction 1 to the window.
  */
-void InventorTransferWindow::func_slot68()
+void InventorTransferWindow::on_up_repeat()
 {
     func_slotf8(1);
 }
@@ -2899,7 +2901,7 @@ void InventorTransferWindow::func_slot68()
  * @brief Reset the option transfer or return to the primary option window.
  * @return Zero without a selection state, or two otherwise.
  */
-u8 InventorTransferWindow::func_slotb4()
+u8 InventorTransferWindow::on_cancel()
 {
     ItemCreationSelectedDisplayState* state = selection_state;
 
@@ -2928,7 +2930,7 @@ u8 InventorTransferWindow::func_slotb4()
         item_creation_advance_inventor_transfer(selection_state, -1);
         state = selection_state;
         state->requested_window_group = 0;
-        switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), state->unk1f0, 0, 0);
+        switch_music_track(g_field_context_ref->context->sounds, state->unk1f0, 0, 0);
         state = selection_state;
         state->set_focus_window(state->main_menu);
         break;
@@ -2938,14 +2940,14 @@ u8 InventorTransferWindow::func_slotb4()
     case 2:
     {
         state->inventor_transfer_stage = 1;
-        TransferInventorStrip* window = static_cast<TransferInventorStrip*>(func_slot44());
+        TransferInventorStrip* window = static_cast<TransferInventorStrip*>(get_parent_window());
 
         if (window->unkc8 != 0)
         {
             set_grid_visible(window->unkc8, 1);
         }
 
-        D_001B643C->unk10->unk14->set_focus_window(window);
+        g_menu_runtime->unk10->unk14->set_focus_window(window);
         item_creation_refresh_team_and_transfer_windows(selection_state, 7);
         workshop_selection_display->visible = 0;
         break;
@@ -2961,7 +2963,7 @@ u8 InventorTransferWindow::func_slotb4()
  * @brief Apply the selected option and enable the corresponding option window.
  * @return Zero without a state, three for an unchanged alternate selection, or one otherwise.
  */
-u8 InventorTransferWindow::func_slotb0()
+u8 InventorTransferWindow::on_confirm()
 {
     if (selection_state == 0)
     {
@@ -2977,14 +2979,14 @@ u8 InventorTransferWindow::func_slotb0()
         set_transfer_position(unk16c, position[0], position[1]);
         unk16c->visible = 1;
         workshop_selection_display->visible = 0;
-        TransferInventorStrip* window = static_cast<TransferInventorStrip*>(func_slot44());
+        TransferInventorStrip* window = static_cast<TransferInventorStrip*>(get_parent_window());
 
         if (window->unkc8 != 0)
         {
             set_grid_visible(window->unkc8, 1);
         }
 
-        D_001B643C->unk10->unk14->set_focus_window(window);
+        g_menu_runtime->unk10->unk14->set_focus_window(window);
         item_creation_advance_inventor_transfer(selection_state, source_workshop_id);
         break;
     }
@@ -2997,14 +2999,14 @@ u8 InventorTransferWindow::func_slotb0()
             return 3;
         }
 
-        TransferInventorStrip* window = static_cast<TransferInventorStrip*>(func_slot4c());
+        TransferInventorStrip* window = static_cast<TransferInventorStrip*>(get_next_window());
 
         if (window->unkc8 != 0)
         {
             set_grid_visible(window->unkc8, 1);
         }
 
-        D_001B643C->unk10->unk14->set_focus_window(window);
+        g_menu_runtime->unk10->unk14->set_focus_window(window);
         item_creation_advance_inventor_transfer(selection_state, destination_workshop_id);
         break;
     }
@@ -3066,7 +3068,7 @@ void ItemCreationClass185A60::func_slotf8(u16 direction)
         index = func_003696B0(selection, direction);
         position = workshop_map_position(selection, index);
         workshop_selection_display->set_move_target(position[0], position[1], 0.05f);
-        field_play_menu_sound(reinterpret_cast<FieldMenuManager*>(D_001B643C->unk10), 0);
+        field_play_menu_sound(reinterpret_cast<FieldMenuManager*>(g_menu_runtime->unk10), 0);
     }
 }
 
@@ -3078,8 +3080,8 @@ void ItemCreationClass185A60::func_slotf8(u16 direction)
 s32 func_0034FA70(ItemCreationClass185A60* object)
 {
     func_00369510(&object->unkdc);
-    void* allocation = field_get_aligned_allocation(D_001B643C->unk20, 13);
-    FieldResourceRecord* record = field_find_resource_record(D_001B643C->unk20, 2);
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 13);
+    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 2);
 
     if (allocation != 0 && record != 0)
     {
@@ -3087,14 +3089,14 @@ s32 func_0034FA70(ItemCreationClass185A60* object)
         display->image_buffer = allocation;
         display->image_slot = 13;
         display->init_image_display(0.0f, 0.0f, record);
-        display->unk50.unk34 = 0.85f;
-        display->unk50.unk30 = 0.85f;
+        display->animation.scale_y = 0.85f;
+        display->animation.scale_x = 0.85f;
         display->needs_redraw = 1;
-        display->unk34 = 3;
+        display->depth_offset = 3;
         lib_container_attach_widget(object->window_container, display);
     }
 
-    allocation = field_get_aligned_allocation(D_001B643C->unk20, 0);
+    allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
 
     for (s32 index = 0; index < 12; index++)
     {
@@ -3108,11 +3110,11 @@ s32 func_0034FA70(ItemCreationClass185A60* object)
         case 1:
         case 2:
         case 5:
-            record = field_find_resource_record(D_001B643C->unk20, 42);
+            record = field_find_resource_record(g_menu_runtime->unk20, 42);
             break;
         case 3:
         case 4:
-            record = field_find_resource_record(D_001B643C->unk20, 43);
+            record = field_find_resource_record(g_menu_runtime->unk20, 43);
             break;
         case 6:
         case 7:
@@ -3121,14 +3123,14 @@ s32 func_0034FA70(ItemCreationClass185A60* object)
         case 10:
         case 11:
         case 12:
-            record = field_find_resource_record(D_001B643C->unk20, 44);
+            record = field_find_resource_record(g_menu_runtime->unk20, 44);
             break;
         }
 
         display->image_buffer = allocation;
         display->image_slot = 0;
         display->init_image_display(position[0], position[1] - 6.0f, record);
-        display->unk34 = 3;
+        display->depth_offset = 3;
         lib_container_attach_widget(object->window_container, display);
 
         if (enabled == 0)
@@ -3145,9 +3147,9 @@ s32 func_0034FA70(ItemCreationClass185A60* object)
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 ItemCreationClass185A60::func_slotf4(u32 associated)
+s32 ItemCreationClass185A60::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 16.0f, 72.0f, 17);
+    FieldMenuWindow::create_container(associated, 16.0f, 72.0f, 17);
     return 1;
 }
 
@@ -3170,14 +3172,14 @@ static inline bool any_line_not_stopped(const ItemCreationSelectedDisplayState* 
  * @brief Restore the associated window and dispatch the result state.
  * @return Always one.
  */
-u8 InadequateLineDialog::func_slotb4()
+u8 InadequateLineDialog::on_cancel()
 {
-    func_slot20(0);
-    void* associated = func_slot44();
+    set_visible(0);
+    void* associated = get_parent_window();
 
     if (associated != 0)
     {
-        D_001B643C->unk10->unk14->set_focus_window(associated);
+        g_menu_runtime->unk10->unk14->set_focus_window(associated);
     }
 
     ItemCreationSelectedDisplayState* state = selection_state;
@@ -3188,7 +3190,7 @@ u8 InadequateLineDialog::func_slotb4()
         {
             DevelopmentCompleteDialog* window = new (0) DevelopmentCompleteDialog;
             state = selection_state;
-            window->func_slotf4(state->get_resource_slot());
+            window->create_widgets(state->get_resource_slot());
             state = selection_state;
             state->add_child(window);
             state = selection_state;
@@ -3218,14 +3220,14 @@ u32 func_0034FF60(ItemCreationSelectedDisplayState* object)
  * @brief Restore the associated window and dispatch the result state.
  * @return Always one.
  */
-u8 InadequateLineDialog::func_slotb0()
+u8 InadequateLineDialog::on_confirm()
 {
-    func_slot20(0);
-    void* associated = func_slot44();
+    set_visible(0);
+    void* associated = get_parent_window();
 
     if (associated != 0)
     {
-        D_001B643C->unk10->unk14->set_focus_window(associated);
+        g_menu_runtime->unk10->unk14->set_focus_window(associated);
     }
 
     ItemCreationSelectedDisplayState* state = selection_state;
@@ -3236,7 +3238,7 @@ u8 InadequateLineDialog::func_slotb0()
         {
             DevelopmentCompleteDialog* window = new (0) DevelopmentCompleteDialog;
             state = selection_state;
-            window->func_slotf4(state->get_resource_slot());
+            window->create_widgets(state->get_resource_slot());
             state = selection_state;
             state->add_child(window);
             state = selection_state;
@@ -3266,13 +3268,13 @@ void func_003500D0(InadequateLineDialog* object, u8 mode)
         switch (object->line_index)
         {
         case 0:
-            lib_text_set_resource(object->line_label, object->func_slot54(), 0x15FD7, 0);
+            lib_text_set_resource(object->line_label, object->get_resource_slot(), 0x15FD7, 0);
             break;
         case 1:
-            lib_text_set_resource(object->line_label, object->func_slot54(), 0x15FD8, 0);
+            lib_text_set_resource(object->line_label, object->get_resource_slot(), 0x15FD8, 0);
             break;
         case 2:
-            lib_text_set_resource(object->line_label, object->func_slot54(), 0x15FD9, 0);
+            lib_text_set_resource(object->line_label, object->get_resource_slot(), 0x15FD9, 0);
             break;
         }
     }
@@ -3296,9 +3298,9 @@ DevelopmentControlPanel::~DevelopmentControlPanel()
  * @brief Restore the third action row and associated resource window.
  * @return Always two.
  */
-u8 AbortDevelopmentDialog::func_slotb4()
+u8 AbortDevelopmentDialog::on_cancel()
 {
-    func_slot20(0);
+    set_visible(0);
 
     if (choice_selector != 0)
     {
@@ -3324,7 +3326,7 @@ u8 AbortDevelopmentDialog::func_slotb4()
         }
     }
 
-    ItemCreationSelectedDisplayState* state = static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14);
+    ItemCreationSelectedDisplayState* state = static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14);
     ItemCreationNineResourceView* parent = state->development_lines_window;
     FieldGridSelector* marker = parent->unk10c;
 
@@ -3335,7 +3337,7 @@ u8 AbortDevelopmentDialog::func_slotb4()
         parent->unka8->development_processing_enabled = 1;
     }
 
-    D_001B643C->unk10->unk14->set_focus_window(parent);
+    g_menu_runtime->unk10->unk14->set_focus_window(parent);
     return 2;
 }
 
@@ -3387,7 +3389,7 @@ static inline void set_line_skill_id(ItemCreationSelectedDisplayState* state, u8
  * @brief Apply the selected abort choice.
  * @return Callback result selected by the current action.
  */
-u8 AbortDevelopmentDialog::func_slotb0()
+u8 AbortDevelopmentDialog::on_confirm()
 {
     if (choice_selector == 0)
     {
@@ -3397,7 +3399,7 @@ u8 AbortDevelopmentDialog::func_slotb0()
     switch (choice_selector->get_selection())
     {
     case 0:
-        func_slot20(0);
+        set_visible(0);
 
         if (choice_selector != 0)
         {
@@ -3455,7 +3457,7 @@ u8 AbortDevelopmentDialog::func_slotb0()
 
                 state = selection_state;
                 state->requested_window_group = 1;
-                switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), state->unk1f0, 0, 0);
+                switch_music_track(g_field_context_ref->context->sounds, state->unk1f0, 0, 0);
 
                 if (selection_state->line_targets[0] != 0)
                 {
@@ -3493,7 +3495,7 @@ u8 AbortDevelopmentDialog::func_slotb0()
             }
 
             selection_state->dialog_line_index = 0xFF;
-            func_slot20(0);
+            set_visible(0);
 
             if (choice_selector != 0)
             {
@@ -3522,14 +3524,14 @@ u8 AbortDevelopmentDialog::func_slotb0()
             if (any_line_not_stopped(selection_state) == false)
             {
                 DevelopmentCompleteDialog* window = new (0) DevelopmentCompleteDialog;
-                window->func_slotf4(selection_state->get_resource_slot());
+                window->create_widgets(selection_state->get_resource_slot());
                 selection_state->add_child(window);
                 selection_state->set_focus_window(window);
                 resident_sound_play(g_sound, 8, 0, 0, 127, 64, 0);
                 return 0;
             }
 
-            state = static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14);
+            state = static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14);
             ItemCreationNineResourceView* parent = state->development_lines_window;
             FieldGridSelector* marker = parent->unk10c;
 
@@ -3540,14 +3542,14 @@ u8 AbortDevelopmentDialog::func_slotb0()
                 parent->unka8->development_processing_enabled = 1;
             }
 
-            D_001B643C->unk10->unk14->set_focus_window(parent);
+            g_menu_runtime->unk10->unk14->set_focus_window(parent);
         }
 
         break;
     }
     case 2:
         selection_state->dialog_line_index = 0xFF;
-        func_slotb4();
+        on_cancel();
         return 1;
     default:
         return 0;
@@ -3565,7 +3567,7 @@ void func_00350DF0(void* object)
 }
 
 /** @brief Advance the dialog choices and refresh their colors and target. */
-void AbortDevelopmentDialog::func_slot6c()
+void AbortDevelopmentDialog::on_down_repeat()
 {
     if (choice_selector != 0 && choice_selector->move_selection(1) != 1)
     {
@@ -3594,7 +3596,7 @@ void AbortDevelopmentDialog::func_slot6c()
 }
 
 /** @brief Move backward through the dialog choices and refresh their colors and target. */
-void AbortDevelopmentDialog::func_slot68()
+void AbortDevelopmentDialog::on_up_repeat()
 {
     if (choice_selector != 0 && choice_selector->move_selection(0) != 1)
     {
@@ -3640,9 +3642,9 @@ static inline u8 inventor_status_list_idle(InventorStatusList* container)
 }
 
 /** @brief Finish or cancel the inventor status list's pending action while this window is current. */
-void InventorStatusWindow::func_slot5c()
+void InventorStatusWindow::update()
 {
-    if (D_001B643C->unk10->unk14->get_focus_window() != this)
+    if (g_menu_runtime->unk10->unk14->get_focus_window() != this)
     {
         return;
     }
@@ -3661,19 +3663,19 @@ void InventorStatusWindow::func_slot5c()
     case 1:
         if (inventor_status_list_idle(child))
         {
-            if (child->unk30c > 0)
+            if (child->chosen_entry > 0)
             {
                 child->unk4a4 = 3;
-                child->unk30c = -1;
-                child->unk308 = -1;
-                child->unk316 = -1;
+                child->chosen_entry = -1;
+                child->selected_entry = -1;
+                child->chosen_button = -1;
             }
             else
             {
                 child->destroy();
                 status_list = 0;
-                func_slot20(0);
-                ItemCreationClass186770* window = static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14)->development_lines_window;
+                set_visible(0);
+                ItemCreationClass186770* window = static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14)->development_lines_window;
                 FieldGridSelector* grid = window->unk10c;
 
                 if (grid != 0)
@@ -3683,7 +3685,7 @@ void InventorStatusWindow::func_slot5c()
                     window->unka8->development_processing_enabled = 1;
                 }
 
-                D_001B643C->unk10->unk14->set_focus_window(window);
+                g_menu_runtime->unk10->unk14->set_focus_window(window);
                 unkbc = 0;
             }
         }
@@ -3719,7 +3721,7 @@ void func_00351510(InventorStatusWindow* object, u8 mode)
                 }
             }
 
-            func_00352020(object->status_list, object->func_slot54(), count);
+            func_00352020(object->status_list, object->get_resource_slot(), count);
             lib_queue_display_object(g_field_runtime, object->status_list);
             object->unkbc = 1;
         }
@@ -3743,13 +3745,13 @@ ItemCreationClass184F60::ItemCreationClass184F60()
  * @param associated Full resource source word.
  * @return One after setup completes.
  */
-s32 WorkshopInventorStrip::func_slotf4(u32 associated)
+s32 WorkshopInventorStrip::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 16.0f, 300.0f, 17);
+    FieldMenuWindow::create_container(associated, 16.0f, 300.0f, 17);
 
     for (s32 index = 0; index < 4; index++)
     {
-        ItemCreationClass172870* frame = new (0) ItemCreationClass172870;
+        LibMarker* frame = new (0) LibMarker;
 
         switch (index)
         {
@@ -3771,14 +3773,14 @@ s32 WorkshopInventorStrip::func_slotf4(u32 associated)
         lib_container_attach_widget(window_container, frame);
     }
 
-    void* payload = field_get_aligned_allocation(D_001B643C->unk20, 0);
+    void* payload = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
     float x = 0.0f;
 
     for (s32 index = 0; index < 6; index++)
     {
         x += 8.0f;
         ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
-        FieldResourceRecord* record = field_find_resource_record(D_001B643C->unk20, 16);
+        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 16);
         display->image_buffer = payload;
         display->image_slot = 0;
         display->init_image_display(x + 64.0f * (index % 6), 8.0f, record);
@@ -3803,10 +3805,10 @@ s32 WorkshopInventorStrip::func_slotf4(u32 associated)
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 DevelopmentControlPanel::func_slotf4(u32 associated)
+s32 DevelopmentControlPanel::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 0.0f, 60.0f, 18);
-    ItemCreationClass1746A0* frame = new (0) ItemCreationClass1746A0(16.0f, 12.0f, 440.0f, 208.0f);
+    FieldMenuWindow::create_container(associated, 0.0f, 60.0f, 18);
+    LibScissorWidget* frame = new (0) LibScissorWidget(16.0f, 12.0f, 440.0f, 208.0f);
     lib_container_attach_widget(window_container, frame);
     LibPanel* panel = new (0) LibPanel(0, 0.0f, 0.0f, 472.0f, 220.0f, 16.0f);
     LibWidgetColors4C5590 colors = {0};
@@ -3816,7 +3818,7 @@ s32 DevelopmentControlPanel::func_slotf4(u32 associated)
     colors.values[3] = 0xF8C4B4;
     lib_panel_set_colors(panel, &colors);
     lib_container_attach_widget(window_container, panel);
-    frame = new (0) ItemCreationClass1746A0(1);
+    frame = new (0) LibScissorWidget(1);
     lib_container_attach_widget(window_container, frame);
     return 1;
 }
@@ -3826,9 +3828,9 @@ s32 DevelopmentControlPanel::func_slotf4(u32 associated)
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 AbortDevelopmentDialog::func_slotf4(u32 associated)
+s32 AbortDevelopmentDialog::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 64.0f, 150.0f, 15);
+    FieldMenuWindow::create_container(associated, 64.0f, 150.0f, 15);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 512.0f, 188.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -3837,7 +3839,7 @@ s32 AbortDevelopmentDialog::func_slotf4(u32 associated)
     heading->horizontal_align = 1;
     heading->needs_redraw = 1;
     lib_container_attach_widget(window_container, heading);
-    ItemCreationClass172870* frame = new (0) ItemCreationClass172870;
+    LibMarker* frame = new (0) LibMarker;
     lib_marker_init_rectangle(frame, 12.0f, 66.0f, 488.0f, 3.0f);
     func_420D20(frame, ITEM_CREATION_COLOR_BRIGHT);
     lib_container_attach_widget(window_container, frame);
@@ -3886,9 +3888,9 @@ s32 AbortDevelopmentDialog::func_slotf4(u32 associated)
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 InventorStatusWindow::func_slotf4(u32 associated)
+s32 InventorStatusWindow::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 64.0f, 84.0f, 15);
+    FieldMenuWindow::create_container(associated, 64.0f, 84.0f, 15);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 520.0f, 372.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -3916,7 +3918,7 @@ s32 InventorStatusWindow::func_slotf4(u32 associated)
     set_text_horizontal_scale(text3, 0.9f);
     text3->set_tint(ITEM_CREATION_COLOR_ASSIGNED);
     lib_container_attach_widget(window_container, text3);
-    ItemCreationClass172870* frame = new (0) ItemCreationClass172870;
+    LibMarker* frame = new (0) LibMarker;
     lib_marker_init_rectangle(frame, 12.0f, 40.0f, 496.0f, 3.0f);
     func_420D20(frame, ITEM_CREATION_COLOR_DIM);
     lib_container_attach_widget(window_container, frame);
@@ -3931,17 +3933,17 @@ InventorStatusWindow::~InventorStatusWindow()
 }
 
 /** @brief Update the option container and dispatch its completed action. */
-void InventorStatusList::func_00412C40()
+void InventorStatusList::update_state()
 {
     if (unk4a4 != 0)
     {
-        if (func_4135D0(&static_cast<LibClass1723F0&>(*this)))
+        if (func_4135D0(&static_cast<LibWidgetAggregate&>(*this)))
         {
-            s32 result = func_413460(&static_cast<LibClass1723F0&>(*this));
+            s32 result = func_413460(&static_cast<LibWidgetAggregate&>(*this));
 
             if (result > 0)
             {
-                notify_index(unk30c);
+                notify_index(chosen_entry);
             }
             else if (result < 0)
             {
@@ -3955,7 +3957,7 @@ void InventorStatusList::func_00412C40()
                 return;
             }
 
-            func_00413020();
+            handle_list_input();
             unk4b8 = 1;
         }
         else
@@ -3963,13 +3965,13 @@ void InventorStatusList::func_00412C40()
             unk4b8 = 0;
         }
 
-        func_413750(&static_cast<LibClass1723F0&>(*this));
+        func_413750(&static_cast<LibWidgetAggregate&>(*this));
         return;
     }
 
     if (unk318 != 0)
     {
-        func_00412C10(unk304);
+        refresh_rows(top_row);
         unk318 = 0;
     }
 }
@@ -3986,7 +3988,7 @@ void func_00351C40(void* object)
  * @brief Arrange the option rows at successive heights.
  * @param y Height of the first row.
  */
-void InventorStatusList::func_00412C20(float y)
+void InventorStatusList::arrange_rows(float y)
 {
     for (s32 i = 0; i < unk4a0; i++)
     {
@@ -3999,13 +4001,13 @@ void InventorStatusList::func_00412C20(float y)
  * @brief Refresh the visible option rows for a starting index.
  * @param index First option index shown by the collection.
  */
-void InventorStatusList::func_00412C10(s32 index)
+void InventorStatusList::refresh_rows(s32 index)
 {
     for (s32 row_index = 0; row_index < unk4a0; index++, row_index++)
     {
         ItemCreationClass185030* row = static_cast<ItemCreationClass185030*>(rows[row_index]);
 
-        if (index < unk2f8)
+        if (index < entry_count)
         {
             row->func_slot10(this, index);
             row->func_slot0c(this, 1);
@@ -4057,12 +4059,12 @@ s32 func_00352020(InventorStatusList* object, u32 associated, s32 count)
         return 0;
     }
 
-    if (!lib_scissor_init_rectangle(&object->unk90, 0.0f, 2.0f, 506.0f, height))
+    if (!lib_scissor_init_rectangle(&object->row_scissor, 0.0f, 2.0f, 506.0f, height))
     {
         return 0;
     }
 
-    lib_container_attach_widget(object, &object->unk90);
+    lib_container_attach_widget(object, &object->row_scissor);
 
     for (s32 index = 0; index < 32; index++)
     {
@@ -4081,28 +4083,28 @@ s32 func_00352020(InventorStatusList* object, u32 associated, s32 count)
         object->rows[index] = row;
     }
 
-    if (!lib_scissor_init_reset(&object->unke4, 1))
+    if (!lib_scissor_init_reset(&object->scissor_reset, 1))
     {
         return 0;
     }
 
-    lib_container_attach_widget(object, &object->unke4);
+    lib_container_attach_widget(object, &object->scissor_reset);
 
-    if (!lib_list_indicator_init(&object->unk138, 494.0f, 4.0f, 314.0f, 100.0f, 0.0f))
+    if (!lib_list_indicator_init(&object->scroll_indicator, 494.0f, 4.0f, 314.0f, 100.0f, 0.0f))
     {
         return 0;
     }
 
-    lib_container_attach_widget(object, &object->unk138);
+    lib_container_attach_widget(object, &object->scroll_indicator);
 
-    if (!lib_moving_widget_init_position(&object->unk190, 12.0f, 14.0f))
+    if (!lib_moving_widget_init_position(&object->list_cursor, 12.0f, 14.0f))
     {
         return 0;
     }
 
-    lib_container_attach_widget(object, &object->unk190);
-    func_413C00(&static_cast<LibClass1723F0&>(*object), count, 1, visible_rows, 506.0f, 27.0f, 3.0f);
-    func_4138E0(&static_cast<LibClass1723F0&>(*object), 0, 0, object->unk2f8);
+    lib_container_attach_widget(object, &object->list_cursor);
+    func_413C00(&static_cast<LibWidgetAggregate&>(*object), count, 1, visible_rows, 506.0f, 27.0f, 3.0f);
+    func_4138E0(&static_cast<LibWidgetAggregate&>(*object), 0, 0, object->entry_count);
     object->unk4a4 = 3;
     return 1;
 }
@@ -4131,7 +4133,7 @@ ItemCreationClass184F30::~ItemCreationClass184F30()
 }
 
 /** @brief Release the widget storage and destroy its base. */
-ItemCreationClass1746A0::~ItemCreationClass1746A0()
+LibScissorWidget::~LibScissorWidget()
 {
 }
 
@@ -4141,17 +4143,17 @@ LibListIndicator::~LibListIndicator()
 }
 
 /** @brief Destroy the storage base and widget base. */
-ItemCreationClass175030::~ItemCreationClass175030()
+LibMovingWidget::~LibMovingWidget()
 {
 }
 
 /** @brief Release the widget storage and destroy its base. */
-ItemCreationClass172600::~ItemCreationClass172600()
+LibSelectionBox::~LibSelectionBox()
 {
 }
 
 /** @brief Release the widget storage and destroy its base. */
-ItemCreationClass172870::~ItemCreationClass172870()
+LibMarker::~LibMarker()
 {
 }
 
@@ -4170,12 +4172,12 @@ LibListReceiver::~LibListReceiver()
 {
 }
 
-#include "overlays/lib/scalar_indicator_inlines.h"
+#include "overlays/lib/selection_box_inlines.h"
 
 /** @brief Initialize the widget and select kind 2. */
 ItemCreationClass184F30::ItemCreationClass184F30()
 {
-    unk38 = 2;
+    kind = 2;
 }
 
 /**
@@ -4194,7 +4196,7 @@ inline s32 ItemCreationClass185A60::create_selection_display_status(float x, flo
     }
     else
     {
-        workshop_selection_display = new (0) ItemCreationClass175030;
+        workshop_selection_display = new (0) LibMovingWidget;
 
         if (workshop_selection_display == 0)
         {
@@ -4216,9 +4218,9 @@ inline s32 ItemCreationClass185A60::create_selection_display_status(float x, flo
  * @param associated Full resource source word.
  * @return Whether the displays were created.
  */
-s32 WorkshopSelectionWindow::func_slotf4(u32 associated)
+s32 WorkshopSelectionWindow::create_widgets(u32 associated)
 {
-    this->FieldMenuWindow::func_slot10(associated, 16.0f, 72.0f, 17);
+    this->FieldMenuWindow::create_container(associated, 16.0f, 72.0f, 17);
     this->workshop_selection->unk79 = 2;
     this->workshop_selection->selected_workshop_id = 1;
     float x;
@@ -4267,9 +4269,9 @@ s32 WorkshopSelectionWindow::func_slotf4(u32 associated)
     this->register_label = new (0) LibTextWidget;
     this->back_label = new (0) LibTextWidget;
     this->view_label = new (0) LibTextWidget;
-    this->register_button->unk34 = 6;
-    this->back_button->unk34 = 6;
-    this->view_button->unk34 = 6;
+    this->register_button->depth_offset = 6;
+    this->back_button->depth_offset = 6;
+    this->view_button->depth_offset = 6;
     lib_indexed_resource_init(this->register_button, 312.0f, 156.4f, 0x20);
     this->register_label->init_resource_rectangle(344.0f, 160.0f, 0.0f, 0.0f, (s32)associated, 0x15F9A, 1);
     lib_indexed_resource_init(this->view_button, 312.0f, 180.4f, 0x23);
@@ -4311,18 +4313,18 @@ s32 WorkshopSelectionWindow::func_slotf4(u32 associated)
 
     if (this->workshop_name != 0)
     {
-        lib_text_set_resource(this->workshop_name, this->func_slot54(), 0x3521, 0);
+        lib_text_set_resource(this->workshop_name, this->get_resource_slot(), 0x3521, 0);
     }
 
     func_0034A7A0(this, 1);
-    WorkshopInventorStrip* alternate = static_cast<WorkshopInventorStrip*>(this->func_slot4c());
+    WorkshopInventorStrip* alternate = static_cast<WorkshopInventorStrip*>(this->get_next_window());
 
     if (alternate != 0)
     {
         func_00349DE0(alternate, 1);
     }
 
-    AssignInventorDialog* parent = static_cast<AssignInventorDialog*>(this->func_slot44());
+    AssignInventorDialog* parent = static_cast<AssignInventorDialog*>(this->get_parent_window());
 
     if (parent != 0)
     {
@@ -4331,7 +4333,7 @@ s32 WorkshopSelectionWindow::func_slotf4(u32 associated)
 
         if (parent->unkb4 != 0)
         {
-            lib_text_set_resource(parent->unkb4, parent->func_slot54(), key, 0);
+            lib_text_set_resource(parent->unkb4, parent->get_resource_slot(), key, 0);
         }
     }
 
@@ -4344,14 +4346,14 @@ s32 WorkshopSelectionWindow::func_slotf4(u32 associated)
  * @param associated Full resource source word.
  * @return Whether the window was created.
  */
-s32 InventorTransferWindow::func_slotf4(u32 associated)
+s32 InventorTransferWindow::create_widgets(u32 associated)
 {
     if (selection_state == 0)
     {
         return 0;
     }
 
-    FieldMenuWindow::func_slot10(associated, 16.0f, 72.0f, 17);
+    FieldMenuWindow::create_container(associated, 16.0f, 72.0f, 17);
     workshop_selection->unk79 = 1;
     current_workshop_id = selection_state->workshop_id;
     workshop_selection->selected_workshop_id = current_workshop_id;
@@ -4371,7 +4373,7 @@ s32 InventorTransferWindow::func_slotf4(u32 associated)
         return 0;
     }
 
-    unk16c = new (0) ItemCreationClass175030;
+    unk16c = new (0) LibMovingWidget;
     lib_moving_widget_init_position(unk16c, position[0], position[1]);
     set_display_opacity(unk16c, 80.0f);
     lib_container_attach_widget(window_container, unk16c);
@@ -4431,8 +4433,8 @@ s32 InventorTransferWindow::func_slotf4(u32 associated)
     source_inventor_widgets[1]->set_scale(0.8f, 0.8f);
     lib_container_attach_widget(window_container, source_inventor_widgets[1]);
     source_inventor_widgets[1]->visible = 0;
-    source_inventor_widgets[2] = new (0) LibObject174F20;
-    static_cast<LibObject174F20*>(source_inventor_widgets[2])->init_numeric_resource_rectangle(528.0f, y, 38.4f, 19.2f, 99, (s32)associated, 1);
+    source_inventor_widgets[2] = new (0) LibNumberWidget;
+    static_cast<LibNumberWidget*>(source_inventor_widgets[2])->init_numeric_resource_rectangle(528.0f, y, 38.4f, 19.2f, 99, (s32)associated, 1);
     source_inventor_widgets[2]->set_scale(0.8f, 0.8f);
     lib_container_attach_widget(window_container, source_inventor_widgets[2]);
     source_inventor_widgets[2]->visible = 0;
@@ -4475,8 +4477,8 @@ s32 InventorTransferWindow::func_slotf4(u32 associated)
     destination_inventor_widgets[1]->set_scale(0.8f, 0.8f);
     lib_container_attach_widget(window_container, destination_inventor_widgets[1]);
     destination_inventor_widgets[1]->visible = 0;
-    destination_inventor_widgets[2] = new (0) LibObject174F20;
-    static_cast<LibObject174F20*>(destination_inventor_widgets[2])->init_numeric_resource_rectangle(528.0f, y, 38.4f, 19.2f, 99, (s32)associated, 1);
+    destination_inventor_widgets[2] = new (0) LibNumberWidget;
+    static_cast<LibNumberWidget*>(destination_inventor_widgets[2])->init_numeric_resource_rectangle(528.0f, y, 38.4f, 19.2f, 99, (s32)associated, 1);
     destination_inventor_widgets[2]->set_scale(0.8f, 0.8f);
     lib_container_attach_widget(window_container, destination_inventor_widgets[2]);
     destination_inventor_widgets[2]->visible = 0;
@@ -4489,19 +4491,19 @@ s32 InventorTransferWindow::func_slotf4(u32 associated)
  * @param x Row horizontal coordinate.
  * @param y Row vertical coordinate.
  */
-void InventorStatusRow::func_slot14(LibClass1721F0* source, float x, float y)
+void InventorStatusRow::func_slot14(LibRowContainer* source, float x, float y)
 {
-    inventor_name.unk18.unk00 = shifted_position(x, 12.0f);
-    inventor_name.unk18.unk04 = y;
+    inventor_name.rect.x = shifted_position(x, 12.0f);
+    inventor_name.rect.y = y;
     inventor_name.needs_redraw = 1;
-    contract_status_label.unk18.unk00 = shifted_position(x, 240.0f) - 20.0f;
-    contract_status_label.unk18.unk04 = y;
+    contract_status_label.rect.x = shifted_position(x, 240.0f) - 20.0f;
+    contract_status_label.rect.y = y;
     contract_status_label.needs_redraw = 1;
-    skill_label.unk18.unk00 = shifted_position(x, 345.0f) - 8.0f;
-    skill_label.unk18.unk04 = y;
+    skill_label.rect.x = shifted_position(x, 345.0f) - 8.0f;
+    skill_label.rect.y = y;
     skill_label.needs_redraw = 1;
-    work_status_label.unk18.unk00 = shifted_position(x, 412.0f);
-    work_status_label.unk18.unk04 = y;
+    work_status_label.rect.x = shifted_position(x, 412.0f);
+    work_status_label.rect.y = y;
     work_status_label.needs_redraw = 1;
 }
 
@@ -4536,7 +4538,7 @@ static inline bool skill_missing(u16 flags, s32 index)
  * @param source Inventor status list supplying the text resource.
  * @param index Position among the inventor records with nonzero contract status.
  */
-void InventorStatusRow::func_slot10(LibClass1721F0* source, s32 index)
+void InventorStatusRow::func_slot10(LibRowContainer* source, s32 index)
 {
     u32 text_source = static_cast<InventorStatusList*>(source)->text_source;
     ItemCreationInventorRecord* records[28];
@@ -4587,12 +4589,12 @@ void InventorStatusRow::func_slot10(LibClass1721F0* source, s32 index)
  * @param source Owning row collection; unused.
  * @param value Flag byte to store.
  */
-void InventorStatusRow::func_slot0c(LibClass1721F0* source, u8 value)
+void InventorStatusRow::func_slot0c(LibRowContainer* source, u8 value)
 {
-    inventor_name.unk3d = value;
-    contract_status_label.unk3d = value;
-    skill_label.unk3d = value;
-    work_status_label.unk3d = value;
+    inventor_name.enabled = value;
+    contract_status_label.enabled = value;
+    skill_label.enabled = value;
+    work_status_label.enabled = value;
 }
 
 /**
@@ -4653,7 +4655,7 @@ static inline void reset_allocation_record(ItemCreationAllocationRecord* record)
 static inline void initialize_allocation_from_item_type(ItemCreationAllocationRecord* record, const ItemCreationCategoryRecord* item_type)
 {
     reset_allocation_record(record);
-    func_40D2E0(record, item_type->catalog_index + 1, 0, 0, false, true);
+    lib_allocation_initialize(record, item_type->catalog_index + 1, 0, 0, false, true);
 }
 
 /**
@@ -4717,7 +4719,7 @@ static inline ItemCreationCategoryRecord* item_type_record(u16 index)
  * @param value One-based item-name code.
  * @param suffix_number Decimal suffix, or zero to omit it.
  */
-static inline void set_item_name_code(LibObject172410* display, u16 value, u8 suffix_number)
+static inline void set_item_name_code(LibItemCodeWidget* display, u16 value, u8 suffix_number)
 {
     display->unkfc = value;
     display->unkfe = suffix_number;
@@ -4752,7 +4754,7 @@ void func_00352DE0(ItemDetailsWindow* object)
             record = &temporary;
             object->unkb4->visible = 1;
             object->unke4->visible = 1;
-            LibObject174F20* value = object->unkb4;
+            LibNumberWidget* value = object->unkb4;
             value->numeric_value = category_target->made_count;
             value->needs_redraw = 1;
             break;
@@ -4773,9 +4775,9 @@ void func_00352DE0(ItemDetailsWindow* object)
         }
     }
 
-    lib_text_set_resource(object->unkac, object->func_slot54(), (u8)D_001B64F0[allocation_value(record)].category + 0x1B62, 0);
+    lib_text_set_resource(object->unkac, object->get_resource_slot(), (u8)D_001B64F0[allocation_value(record)].category + 0x1B62, 0);
     set_item_name_code(object->unkb0, allocation_value(record) + 1, record->unk0c & 0x7F);
-    lib_text_set_resource(object->unkbc, object->func_slot54(), (u16)(allocation_value(record) + 1) + 0xD6D8, 0);
+    lib_text_set_resource(object->unkbc, object->get_resource_slot(), (u16)(allocation_value(record) + 1) + 0xD6D8, 0);
 
     for (s32 index = 0; index < 8; index++)
     {
@@ -4786,11 +4788,11 @@ void func_00352DE0(ItemDetailsWindow* object)
 
     for (s32 index = 0; index < 8; index++)
     {
-        u16 value = func_0040D930(record, index);
+        u16 value = lib_allocation_factor(record, index);
 
         if (value != 0 && value != 700)
         {
-            LibObject172440* display = object->unkc4[display_index];
+            LibDetailCodeWidget* display = object->unkc4[display_index];
             display->unkfc = value;
             display->needs_redraw = 1;
             object->unkc4[display_index]->visible = 1;
@@ -4803,29 +4805,29 @@ void func_00352DE0(ItemDetailsWindow* object)
 
     if (state->resource_window != 0)
     {
-        field_cancel_model_request(state->resource_window);
+        state->resource_window->cancel_request();
         state->resource_window_release_pending = 1;
     }
 
     state->pending_resource_key = message;
     state->pending_secondary_resource_key = 0;
     state = object->unka8;
-    state->background->func_slot58()->set_codes_and_z(0, 9, 0.0f, 1200, 0);
-    state->status_banner->func_slot58()->set_codes_and_z(0, 9, 0.0f, 1400, 0);
-    state->control_help->func_slot58()->set_codes_and_z(0, 9, 0.0f, 1800, 0);
-    state->development_control_panel->func_slot58()->set_codes_and_z(0, 9, 0.0f, 1800, 0);
-    state->development_lines_window->func_slot58()->set_codes_and_z(0, 9, 0.0f, 2000, 0);
+    state->background->get_container()->set_codes_and_z(0, 9, 0.0f, 1200, 0);
+    state->status_banner->get_container()->set_codes_and_z(0, 9, 0.0f, 1400, 0);
+    state->control_help->get_container()->set_codes_and_z(0, 9, 0.0f, 1800, 0);
+    state->development_control_panel->get_container()->set_codes_and_z(0, 9, 0.0f, 1800, 0);
+    state->development_lines_window->get_container()->set_codes_and_z(0, 9, 0.0f, 2000, 0);
 }
 
 /**
  * @brief Restore the selected item views and open the result window when ready.
  * @return Zero after opening the result window, otherwise one.
  */
-u8 ItemDetailsWindow::func_slotb0()
+u8 ItemDetailsWindow::on_confirm()
 {
-    func_slot20(0);
-    unke8->unkab = 0;
-    FieldMenuWindow* alternate = static_cast<FieldMenuWindow*>(func_slot4c());
+    set_visible(0);
+    unke8->visible = 0;
+    FieldMenuWindow* alternate = static_cast<FieldMenuWindow*>(get_next_window());
 
     if (alternate != 0)
     {
@@ -4833,23 +4835,23 @@ u8 ItemDetailsWindow::func_slotb0()
     }
 
     ItemCreationSelectedDisplayState* state = unka8;
-    state->background->func_slot58()->set_codes_and_z(20, 0, 0.0f, 0, 0);
-    state->status_banner->func_slot58()->set_codes_and_z(19, 0, 0.0f, 0, 0);
-    state->control_help->func_slot58()->set_codes_and_z(18, 0, 0.0f, 0, 0);
-    state->development_control_panel->func_slot58()->set_codes_and_z(18, 0, 0.0f, 0, 0);
-    state->development_lines_window->func_slot58()->set_codes_and_z(17, 0, 0.0f, 0, 0);
+    state->background->get_container()->set_codes_and_z(20, 0, 0.0f, 0, 0);
+    state->status_banner->get_container()->set_codes_and_z(19, 0, 0.0f, 0, 0);
+    state->control_help->get_container()->set_codes_and_z(18, 0, 0.0f, 0, 0);
+    state->development_control_panel->get_container()->set_codes_and_z(18, 0, 0.0f, 0, 0);
+    state->development_lines_window->get_container()->set_codes_and_z(17, 0, 0.0f, 0, 0);
     state = unka8;
 
     if (state->resource_window != 0)
     {
-        field_cancel_model_request(state->resource_window);
+        state->resource_window->cancel_request();
         state->resource_window_release_pending = 1;
     }
 
     state->pending_secondary_resource_key = 0;
     state->pending_resource_key = 0;
     state->inventor_resource_countdown = 0;
-    ItemCreationNineResourceView* window = static_cast<ItemCreationNineResourceView*>(func_slot44());
+    ItemCreationNineResourceView* window = static_cast<ItemCreationNineResourceView*>(get_parent_window());
     FieldGridSelector* grid = window->unk10c;
 
     if (grid != 0)
@@ -4859,12 +4861,12 @@ u8 ItemDetailsWindow::func_slotb0()
         window->unka8->development_processing_enabled = 1;
     }
 
-    D_001B643C->unk10->unk14->set_focus_window(window);
+    g_menu_runtime->unk10->unk14->set_focus_window(window);
 
     if (any_line_not_stopped(unka8) == false)
     {
         DevelopmentCompleteDialog* next = new (0) DevelopmentCompleteDialog;
-        next->func_slotf4(unka8->get_resource_slot());
+        next->create_widgets(unka8->get_resource_slot());
         unka8->add_child(next);
         unka8->set_focus_window(next);
         resident_sound_play(g_sound, 8, 0, 0, 127, 64, 0);
@@ -4884,9 +4886,9 @@ u8 ItemDetailsWindow::func_slotb0()
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 ItemDetailsWindow::func_slotf4(u32 associated)
+s32 ItemDetailsWindow::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot14(associated, 0, 9, 0xA28, 28.0f, 82.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 0xA28, 28.0f, 82.0f, 0.0f);
     unke8 = new (0) LibContainer;
     lib_container_init(unke8, 5, 28.0f, 82.0f, 0, 0.0f, 0);
     lib_queue_display_object(g_field_runtime, static_cast<LibCallbackTransform*>(unke8));
@@ -4895,15 +4897,15 @@ s32 ItemDetailsWindow::func_slotf4(u32 associated)
     lib_container_attach_widget(window_container, unkf8);
     lib_panel_init_transform(unkf8, 1500.0f);
     unkac = new (0) LibTextWidget;
-    unkb0 = new (0) LibObject172410;
-    unkb4 = new (0) LibObject174F20;
-    unkb8 = new (0) ItemCreationClass172870;
+    unkb0 = new (0) LibItemCodeWidget;
+    unkb4 = new (0) LibNumberWidget;
+    unkb8 = new (0) LibMarker;
     unkbc = new (0) LibTextWidget;
     unkc0 = new (0) LibTextWidget;
 
     for (s32 index = 0; index < 8; index++)
     {
-        unkc4[index] = new (0) LibObject172440;
+        unkc4[index] = new (0) LibDetailCodeWidget;
     }
 
     unkac->init_resource_rectangle(16.0f, 12.0f, 0.0f, 0.0f, (s32)associated, unkec + 0x1B62, 0);
@@ -4924,8 +4926,8 @@ s32 ItemDetailsWindow::func_slotf4(u32 associated)
     unke4->set_scale(0.9f, 0.9f);
     lib_container_attach_widget(window_container, unke4);
     lib_marker_init_rectangle(unkb8, 8.0f, 69.0f, 568.0f, 3.0f);
-    ItemCreationClass172870* frame = unkb8;
-    frame->unk50 = 0x606060;
+    LibMarker* frame = unkb8;
+    frame->fill_color = 0x606060;
     frame->needs_redraw = 1;
     lib_container_attach_widget(window_container, unkb8);
     unkbc->init_resource_rectangle(24.0f, 80.0f, 534.0f, 66.0f, (s32)associated, unkee + 0xD6D8, 0);
@@ -4961,10 +4963,10 @@ s32 ItemDetailsWindow::func_slotf4(u32 associated)
 }
 
 /** @brief Release the container and base window contents. */
-void ItemDetailsWindow::func_slot0c()
+void ItemDetailsWindow::destroy_window()
 {
     unke8->destroy();
-    FieldMenuWindow::func_slot0c();
+    FieldMenuWindow::destroy_window();
 }
 
 /**
@@ -5011,10 +5013,10 @@ ItemDetailsWindow::ItemDetailsWindow(ItemCreationSelectedDisplayState* object)
  * @brief Close the popup and restore its associated window marker.
  * @return Always one.
  */
-u8 MissingMaterialsDialog::func_slotb0()
+u8 MissingMaterialsDialog::on_confirm()
 {
-    D_001B643C->unk10->unk14->remove_child(this);
-    AssignedInventorGrid* parent = static_cast<AssignedInventorGrid*>(func_slot44());
+    g_menu_runtime->unk10->unk14->remove_child(this);
+    AssignedInventorGrid* parent = static_cast<AssignedInventorGrid*>(get_parent_window());
     FieldGridSelector* marker = parent->unkb4;
     marker->LibMovementState::alpha = 128.0f;
     marker->geometry_dirty = 1;
@@ -5022,10 +5024,10 @@ u8 MissingMaterialsDialog::func_slotb0()
 
     if (marker != 0)
     {
-        marker->unkad = 1;
+        marker->draws_enabled = 1;
     }
 
-    D_001B643C->unk10->unk14->set_focus_window(parent);
+    g_menu_runtime->unk10->unk14->set_focus_window(parent);
     return 1;
 }
 
@@ -5034,9 +5036,9 @@ u8 MissingMaterialsDialog::func_slotb0()
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 MissingMaterialsDialog::func_slotf4(u32 associated)
+s32 MissingMaterialsDialog::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 90.0f, 196.0f, 16);
+    FieldMenuWindow::create_container(associated, 90.0f, 196.0f, 16);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 436.0f, 160.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -5046,9 +5048,9 @@ s32 MissingMaterialsDialog::func_slotf4(u32 associated)
     LibTextWidget* description = new (0) LibTextWidget;
     description->init_resource_rectangle(36.0f, 40.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x1B6F, 0);
     lib_container_attach_widget(window_container, description);
-    ItemCreationClass172870* frame = new (0) ItemCreationClass172870;
+    LibMarker* frame = new (0) LibMarker;
     lib_marker_init_rectangle(frame, 12.0f, 100.0f, 411.0f, 4.0f);
-    frame->unk50 = 0x606060;
+    frame->fill_color = 0x606060;
     frame->needs_redraw = 1;
     lib_container_attach_widget(window_container, frame);
     LibTextWidget* footer = new (0) LibTextWidget;
@@ -5062,17 +5064,17 @@ s32 MissingMaterialsDialog::func_slotf4(u32 associated)
  * @brief Return to the associated window.
  * @return Always one.
  */
-u8 InsufficientFolDialog::func_slotb0()
+u8 InsufficientFolDialog::on_confirm()
 {
-    D_001B643C->unk10->unk14->remove_child(this);
-    AssignedInventorGrid* parent = static_cast<AssignedInventorGrid*>(func_slot44());
+    g_menu_runtime->unk10->unk14->remove_child(this);
+    AssignedInventorGrid* parent = static_cast<AssignedInventorGrid*>(get_parent_window());
 
     if (parent->unkb4 != 0)
     {
-        parent->unkb4->unkad = 1;
+        parent->unkb4->draws_enabled = 1;
     }
 
-    D_001B643C->unk10->unk14->set_focus_window(parent);
+    g_menu_runtime->unk10->unk14->set_focus_window(parent);
     return 1;
 }
 
@@ -5081,9 +5083,9 @@ u8 InsufficientFolDialog::func_slotb0()
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 InsufficientFolDialog::func_slotf4(u32 associated)
+s32 InsufficientFolDialog::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 80.0f, 196.0f, 16);
+    FieldMenuWindow::create_container(associated, 80.0f, 196.0f, 16);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 470.0f, 160.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -5093,9 +5095,9 @@ s32 InsufficientFolDialog::func_slotf4(u32 associated)
     display = new (0) LibTextWidget;
     display->init_resource_rectangle(36.0f, 40.0f, 0.0f, 0.0f, (s32)associated, 0x1B6E, 0);
     lib_container_attach_widget(window_container, display);
-    ItemCreationClass172870* frame = new (0) ItemCreationClass172870;
+    LibMarker* frame = new (0) LibMarker;
     lib_marker_init_rectangle(frame, 12.0f, 100.0f, 446.0f, 4.0f);
-    frame->unk50 = 0x606060;
+    frame->fill_color = 0x606060;
     frame->needs_redraw = 1;
     lib_container_attach_widget(window_container, frame);
     display = new (0) LibTextWidget;
@@ -5123,9 +5125,9 @@ static inline void clear_line_item_ids(ItemCreationSelectedDisplayState* state, 
  * @brief Restore the resource window and reset completed result groups.
  * @return Always one.
  */
-u8 DevelopmentCompleteDialog::func_slotb0()
+u8 DevelopmentCompleteDialog::on_confirm()
 {
-    ItemCreationSelectedDisplayState* state = static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14);
+    ItemCreationSelectedDisplayState* state = static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14);
     state->remove_child(this);
     ItemCreationNineResourceView* window = state->development_lines_window;
     FieldGridSelector* grid = window->unk10c;
@@ -5158,7 +5160,7 @@ u8 DevelopmentCompleteDialog::func_slotb0()
         }
 
         state->requested_window_group = 1;
-        switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), state->unk1f0, 0, 0);
+        switch_music_track(g_field_context_ref->context->sounds, state->unk1f0, 0, 0);
 
         if (state->line_targets[0] != 0)
         {
@@ -5185,9 +5187,9 @@ u8 DevelopmentCompleteDialog::func_slotb0()
  * @brief Restore the selected display and open the result window when ready.
  * @return Zero after opening the result window, otherwise one.
  */
-u8 LineFailureDialog::func_slotb0()
+u8 LineFailureDialog::on_confirm()
 {
-    ItemCreationSelectedDisplayState* state = static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14);
+    ItemCreationSelectedDisplayState* state = static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14);
     state->remove_child(this);
     ItemCreationNineResourceView* window = state->development_lines_window;
     FieldGridSelector* grid = window->unk10c;
@@ -5204,7 +5206,7 @@ u8 LineFailureDialog::func_slotb0()
     if (any_line_not_stopped(state) == false)
     {
         DevelopmentCompleteDialog* next = new (0) DevelopmentCompleteDialog;
-        next->func_slotf4(state->get_resource_slot());
+        next->create_widgets(state->get_resource_slot());
         state->add_child(next);
         state->set_focus_window(next);
         resident_sound_play(g_sound, 8, 0, 0, 127, 64, 0);
@@ -5218,20 +5220,20 @@ u8 LineFailureDialog::func_slotb0()
  * @brief Refresh and restore the selected item window and its display flag.
  * @return Always one.
  */
-u8 InventionSuccessDialog::func_slotb0()
+u8 InventionSuccessDialog::on_confirm()
 {
-    ItemCreationSelectedDisplayState* state = static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14);
+    ItemCreationSelectedDisplayState* state = static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14);
     state->remove_child(this);
     ItemDetailsWindow* window = state->item_details_window;
     func_00352DE0(window);
-    window->func_slot20(1);
-    window->unke8->unkab = 1;
-    D_001B643C->unk10->unk14->set_focus_window(window);
+    window->set_visible(1);
+    window->unke8->visible = 1;
+    g_menu_runtime->unk10->unk14->set_focus_window(window);
     return 1;
 }
 
 /** @brief Advance the dialog choices and refresh their colors and target. */
-void ItemSubmissionDialog::func_slot6c()
+void ItemSubmissionDialog::on_down_repeat()
 {
     if (choice_selector != 0 && choice_selector->move_selection(1) != 1)
     {
@@ -5260,7 +5262,7 @@ void ItemSubmissionDialog::func_slot6c()
 }
 
 /** @brief Move backward through the dialog choices and refresh their colors and target. */
-void ItemSubmissionDialog::func_slot68()
+void ItemSubmissionDialog::on_up_repeat()
 {
     if (choice_selector != 0 && choice_selector->move_selection(0) != 1)
     {
@@ -5292,9 +5294,9 @@ void ItemSubmissionDialog::func_slot68()
  * @brief Restore the two display colors and associated resource window.
  * @return Always two.
  */
-u8 ItemSubmissionDialog::func_slotb4()
+u8 ItemSubmissionDialog::on_cancel()
 {
-    func_slot20(0);
+    set_visible(0);
     choice_selector->set_selection(1);
 
     if (choice_selector != 0)
@@ -5323,7 +5325,7 @@ u8 ItemSubmissionDialog::func_slotb4()
         static_cast<ItemCreationControlHelp*>(selection_state->control_help)->func_003598E0(3, 1);
     }
 
-    ItemCreationNineResourceView* parent = static_cast<ItemCreationNineResourceView*>(func_slot44());
+    ItemCreationNineResourceView* parent = static_cast<ItemCreationNineResourceView*>(get_parent_window());
     FieldGridSelector* marker = parent->unk10c;
 
     if (marker != 0)
@@ -5333,7 +5335,7 @@ u8 ItemSubmissionDialog::func_slotb4()
         parent->unka8->development_processing_enabled = 1;
     }
 
-    D_001B643C->unk10->unk14->set_focus_window(parent);
+    g_menu_runtime->unk10->unk14->set_focus_window(parent);
     return 2;
 }
 
@@ -5341,7 +5343,7 @@ u8 ItemSubmissionDialog::func_slotb4()
  * @brief Apply the selected action or restore the resource window.
  * @return Action status.
  */
-u8 ItemSubmissionDialog::func_slotb0()
+u8 ItemSubmissionDialog::on_confirm()
 {
     if (choice_selector == 0)
     {
@@ -5352,7 +5354,7 @@ u8 ItemSubmissionDialog::func_slotb0()
     {
         case 0:
         {
-            func_slot20(0);
+            set_visible(0);
             choice_selector->set_selection(1);
 
             if (choice_selector != 0)
@@ -5391,25 +5393,25 @@ u8 ItemSubmissionDialog::func_slotb0()
             if (target->kind == 1 && static_cast<FieldNewItemTarget*>(target)->made_count == 0)
             {
                 LineFailureDialog* next = new (0) LineFailureDialog;
-                next->func_slotf4(selection_state->get_resource_slot());
+                next->create_widgets(selection_state->get_resource_slot());
                 selection_state->add_child(next);
                 selection_state->set_focus_window(next);
                 resident_sound_play(g_sound, 3, 0, 0, 127, 64, 0);
             }
             else
             {
-                ItemDetailsWindow* alternate = static_cast<ItemDetailsWindow*>(func_slot4c());
+                ItemDetailsWindow* alternate = static_cast<ItemDetailsWindow*>(get_next_window());
                 func_00352DE0(alternate);
-                alternate->func_slot20(1);
-                alternate->unke8->unkab = 1;
+                alternate->set_visible(1);
+                alternate->unke8->visible = 1;
                 resident_sound_play(g_sound, 18, 0, 0, 127, 64, 0);
-                D_001B643C->unk10->unk14->set_focus_window(alternate);
+                g_menu_runtime->unk10->unk14->set_focus_window(alternate);
             }
 
             break;
         }
         case 1:
-            return func_slotb4();
+            return on_cancel();
         default:
             return 0;
     }
@@ -5422,9 +5424,9 @@ u8 ItemSubmissionDialog::func_slotb0()
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 ItemSubmissionDialog::func_slotf4(u32 associated)
+s32 ItemSubmissionDialog::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 112.0f, 196.0f, 16);
+    FieldMenuWindow::create_container(associated, 112.0f, 196.0f, 16);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 416.0f, 156.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -5437,9 +5439,9 @@ s32 ItemSubmissionDialog::func_slotf4(u32 associated)
     LibTextWidget* description = new (0) LibTextWidget;
     description->init_resource_rectangle(36.0f, 40.0f, 0.0f, 0.0f, (s32)associated, 0x15FCB, 0);
     lib_container_attach_widget(window_container, description);
-    ItemCreationClass172870* frame = new (0) ItemCreationClass172870;
+    LibMarker* frame = new (0) LibMarker;
     lib_marker_init_rectangle(frame, 12.0f, 68.0f, 392.0f, 4.0f);
-    frame->unk50 = 0x606060;
+    frame->fill_color = 0x606060;
     frame->needs_redraw = 1;
     lib_container_attach_widget(window_container, frame);
     LibTextWidget* first = new (0) LibTextWidget;
@@ -5505,8 +5507,8 @@ void func_00356160(ItemCreationNineResourceView* object)
         if (value != 0)
         {
             resource = (u8)inventor_resource_index(value);
-            allocation = field_get_aligned_allocation(D_001B643C->unk20, resource);
-            record = field_find_resource_record(D_001B643C->unk20, 0x51);
+            allocation = field_get_aligned_allocation(g_menu_runtime->unk20, resource);
+            record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
             object->unkdc[index]->replace_image(allocation, record, resource);
             object->unkdc[index]->visible = 1;
             object->unk109++;
@@ -5522,7 +5524,7 @@ void func_00356160(ItemCreationNineResourceView* object)
  * @brief Restore the resource marker and reopen its option window.
  * @return Zero when inactive, otherwise one.
  */
-u8 ItemCreationClass186770::func_slotb8()
+u8 ItemCreationClass186770::on_triangle()
 {
     if (unka8->development_processing_enabled == 0)
     {
@@ -5540,7 +5542,7 @@ u8 ItemCreationClass186770::func_slotb8()
 
         if (state->resource_window != 0)
         {
-            field_cancel_model_request(state->resource_window);
+            state->resource_window->cancel_request();
             state->resource_window_release_pending = 1;
         }
 
@@ -5551,8 +5553,8 @@ u8 ItemCreationClass186770::func_slotb8()
 
     InventorStatusWindow* next = unka8->inventor_status_window;
     func_00351510(next, 1);
-    next->func_slot20(1);
-    D_001B643C->unk10->unk14->set_focus_window(next);
+    next->set_visible(1);
+    g_menu_runtime->unk10->unk14->set_focus_window(next);
     return 1;
 }
 
@@ -5560,7 +5562,7 @@ u8 ItemCreationClass186770::func_slotb8()
  * @brief Open the two-option window for the selected resource group.
  * @return Action status.
  */
-u8 ItemCreationClass186770::func_slotb0()
+u8 ItemCreationClass186770::on_confirm()
 {
     if (unk110 == 0)
     {
@@ -5579,7 +5581,7 @@ u8 ItemCreationClass186770::func_slotb0()
         return 3;
     }
 
-    ItemCreationControlHelp* parent = static_cast<ItemCreationControlHelp*>(func_slot44());
+    ItemCreationControlHelp* parent = static_cast<ItemCreationControlHelp*>(get_parent_window());
 
     if (parent != 0)
     {
@@ -5591,15 +5593,15 @@ u8 ItemCreationClass186770::func_slotb0()
         unka8->dialog_line_index = static_cast<u8>(static_cast<u16>(unk10c->selected));
     }
 
-    unk110->func_slot20(1);
+    unk110->set_visible(1);
     ItemSubmissionDialog* next = unk110;
 
     if (next->line_label != 0)
     {
-        lib_text_set_resource(next->line_label, next->func_slot54(), 0x15FD7 + index, 0);
+        lib_text_set_resource(next->line_label, next->get_resource_slot(), 0x15FD7 + index, 0);
     }
 
-    D_001B643C->unk10->unk14->set_focus_window(unk110);
+    g_menu_runtime->unk10->unk14->set_focus_window(unk110);
     FieldGridSelector* marker = unk10c;
 
     if (marker != 0)
@@ -5611,7 +5613,7 @@ u8 ItemCreationClass186770::func_slotb0()
 
         if (state->resource_window != 0)
         {
-            field_cancel_model_request(state->resource_window);
+            state->resource_window->cancel_request();
             state->resource_window_release_pending = 1;
         }
 
@@ -5627,7 +5629,7 @@ u8 ItemCreationClass186770::func_slotb0()
  * @brief Restore the marker and reopen the associated window.
  * @return Zero when inactive, otherwise two.
  */
-u8 ItemCreationClass186770::func_slotb4()
+u8 ItemCreationClass186770::on_cancel()
 {
     if (unka8->development_processing_enabled == 0)
     {
@@ -5646,7 +5648,7 @@ u8 ItemCreationClass186770::func_slotb4()
 
         if (state->resource_window != 0)
         {
-            field_cancel_model_request(state->resource_window);
+            state->resource_window->cancel_request();
             state->resource_window_release_pending = 1;
         }
 
@@ -5655,8 +5657,8 @@ u8 ItemCreationClass186770::func_slotb4()
         state->inventor_resource_countdown = 0;
     }
 
-    unk1c0->func_slot20(1);
-    D_001B643C->unk10->unk14->set_focus_window(unk1c0);
+    unk1c0->set_visible(1);
+    g_menu_runtime->unk10->unk14->set_focus_window(unk1c0);
     return 2;
 }
 
@@ -5858,7 +5860,7 @@ void func_00356780(ItemCreationClass186770* object, u16 group)
 /**
  * @brief Move the selected resource column in direction 1.
  */
-void ItemCreationClass186770::func_slot6c()
+void ItemCreationClass186770::on_down_repeat()
 {
     func_003565A0(this, 1);
 }
@@ -5866,7 +5868,7 @@ void ItemCreationClass186770::func_slot6c()
 /**
  * @brief Move the selected resource column in direction 0.
  */
-void ItemCreationClass186770::func_slot68()
+void ItemCreationClass186770::on_up_repeat()
 {
     func_003565A0(this, 0);
 }
@@ -5896,20 +5898,20 @@ void func_003568F0(ItemCreationClass186770* object, u8 index, u8 mode, u8 active
         switch (mode)
         {
         case 0:
-            record = field_find_resource_record(D_001B643C->unk20, 0x51);
+            record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
             break;
         case 1:
-            record = field_find_resource_record(D_001B643C->unk20, 0x50);
+            record = field_find_resource_record(g_menu_runtime->unk20, 0x50);
             break;
         case 2:
-            record = field_find_resource_record(D_001B643C->unk20, 0x4F);
+            record = field_find_resource_record(g_menu_runtime->unk20, 0x4F);
             break;
         case 3:
-            record = field_find_resource_record(D_001B643C->unk20, 0x52);
+            record = field_find_resource_record(g_menu_runtime->unk20, 0x52);
             break;
         }
 
-        allocation = field_get_aligned_allocation(D_001B643C->unk20, resource);
+        allocation = field_get_aligned_allocation(g_menu_runtime->unk20, resource);
         object->unkdc[index]->replace_image(allocation, record, resource);
     }
 }
@@ -5952,9 +5954,9 @@ static inline ItemCreationSelectedDisplayState* reread_state(ItemCreationClass18
 }
 
 /** @brief Refresh the resource meters and handle groups whose duration has run out. */
-void ItemCreationClass186770::func_slot5c()
+void ItemCreationClass186770::update()
 {
-    if (D_001B643C->unk10->unk14->get_focus_window() == this && this->unka8 != 0)
+    if (g_menu_runtime->unk10->unk14->get_focus_window() == this && this->unka8 != 0)
     {
         for (s32 group = 0; group < 3; group++)
         {
@@ -6038,7 +6040,7 @@ void ItemCreationClass186770::func_slot5c()
 
                     if (state->resource_window != 0)
                     {
-                        field_cancel_model_request(state->resource_window);
+                        state->resource_window->cancel_request();
                         state->resource_window_release_pending = 1;
                     }
 
@@ -6049,8 +6051,8 @@ void ItemCreationClass186770::func_slot5c()
                     if (this->unk118 != 0)
                     {
                         func_003500D0(this->unk118, static_cast<u8>(group));
-                        this->unk118->func_slot20(1);
-                        D_001B643C->unk10->unk14->set_focus_window(this->unk118);
+                        this->unk118->set_visible(1);
+                        g_menu_runtime->unk10->unk14->set_focus_window(this->unk118);
                     }
 
                     FieldGridSelector* grid = this->unk10c;
@@ -6064,7 +6066,7 @@ void ItemCreationClass186770::func_slot5c()
 
                         if (state->resource_window != 0)
                         {
-                            field_cancel_model_request(state->resource_window);
+                            state->resource_window->cancel_request();
                             state->resource_window_release_pending = 1;
                         }
 
@@ -6189,7 +6191,7 @@ void func_00356FD0(ItemCreationNineResourceView* object)
     {
         if (index < object->unk1bc)
         {
-            LibObject174F20* value;
+            LibNumberWidget* value;
             LibTextWidget* display1;
             LibTextWidget* display2;
             LibTextWidget* display3;
@@ -6257,7 +6259,7 @@ void func_00356FD0(ItemCreationNineResourceView* object)
  * @param associated Associated source passed to the Field setup and the labels.
  * @return Zero without a selected state, otherwise one.
  */
-s32 ItemCreationClass186770::func_slotf4(u32 associated)
+s32 ItemCreationClass186770::create_widgets(u32 associated)
 {
     if (unka8 == 0)
     {
@@ -6265,7 +6267,7 @@ s32 ItemCreationClass186770::func_slotf4(u32 associated)
     }
 
     unk1bc = unka8->line_count;
-    FieldMenuWindow::func_slot10(associated, 16.0f, 251.4f, 17);
+    FieldMenuWindow::create_container(associated, 16.0f, 251.4f, 17);
     LibWidgetColors4C5590 colors = {0};
     colors.values[0] = 0xBCA4B4;
     colors.values[1] = 0xBCA4B4;
@@ -6336,7 +6338,7 @@ s32 ItemCreationClass186770::func_slotf4(u32 associated)
         unk158[row]->set_tint(0x1E8CFF);
         unk158[row]->set_scale(0.75f, 0.75f);
         lib_container_attach_widget(window_container, unk158[row]);
-        unk164[row] = new (0) LibObject174F20;
+        unk164[row] = new (0) LibNumberWidget;
         lib_numeric_widget_init_rectangle(unk164[row], 0, 0, 0, 486.0f, 28.0f + rows[row], 112.0f, 24.0f);
         unk164[row]->set_horizontal_align(2);
         lib_container_attach_widget(window_container, unk164[row]);
@@ -6382,15 +6384,15 @@ s32 ItemCreationClass186770::func_slotf4(u32 associated)
 
         if (code == 0)
         {
-            allocation = field_get_aligned_allocation(D_001B643C->unk20, 0);
-            record = field_find_resource_record(D_001B643C->unk20, 0x20);
+            allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
+            record = field_find_resource_record(g_menu_runtime->unk20, 0x20);
             slot = 0;
         }
         else
         {
             slot = (u8)inventor_resource_index(code);
-            allocation = field_get_aligned_allocation(D_001B643C->unk20, slot);
-            record = field_find_resource_record(D_001B643C->unk20, 0x51);
+            allocation = field_get_aligned_allocation(g_menu_runtime->unk20, slot);
+            record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
             unk109++;
             unk170[index / 3] = 1;
         }
@@ -6404,15 +6406,15 @@ s32 ItemCreationClass186770::func_slotf4(u32 associated)
         display->image_buffer = allocation;
         display->image_slot = slot;
         display->init_image_display(10.0f + 72.0f * (index % 3), y, record);
-        display->unk50.unk34 = 1.0f;
-        display->unk50.unk30 = 1.0f;
+        display->animation.scale_y = 1.0f;
+        display->animation.scale_x = 1.0f;
         display->needs_redraw = 1;
-        display->unk34 = 3;
+        display->depth_offset = 3;
         lib_container_attach_widget(window_container, display);
         unkdc[index] = display;
     }
 
-    allocation = field_get_aligned_allocation(D_001B643C->unk20, 0);
+    allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
 
     for (s32 row = 0; row < 3; row++)
     {
@@ -6428,23 +6430,23 @@ s32 ItemCreationClass186770::func_slotf4(u32 associated)
             switch (column)
             {
             case 0:
-                display->init_image_display(4.0f, y1, field_find_resource_record(D_001B643C->unk20, 0x53));
+                display->init_image_display(4.0f, y1, field_find_resource_record(g_menu_runtime->unk20, 0x53));
                 break;
             case 1:
-                display->init_image_display(4.0f, y2, field_find_resource_record(D_001B643C->unk20, 0x54));
+                display->init_image_display(4.0f, y2, field_find_resource_record(g_menu_runtime->unk20, 0x54));
                 break;
             case 2:
-                display->init_image_display(187.0f, y1, field_find_resource_record(D_001B643C->unk20, 0x55));
+                display->init_image_display(187.0f, y1, field_find_resource_record(g_menu_runtime->unk20, 0x55));
                 break;
             case 3:
-                display->init_image_display(187.0f, y2, field_find_resource_record(D_001B643C->unk20, 0x56));
+                display->init_image_display(187.0f, y2, field_find_resource_record(g_menu_runtime->unk20, 0x56));
                 break;
             }
 
-            display->unk50.unk34 = 2.0f;
-            display->unk50.unk30 = 2.0f;
+            display->animation.scale_y = 2.0f;
+            display->animation.scale_x = 2.0f;
             display->needs_redraw = 1;
-            display->unk34 = 3;
+            display->depth_offset = 3;
             lib_container_attach_widget(window_container, display);
             unk174[column + row * 4] = display;
         }
@@ -6540,9 +6542,9 @@ ItemCreationClass186770::ItemCreationClass186770()
     unk1bc = 0;
 }
 
-u8 StartInventingDialog::func_slotb4()
+u8 StartInventingDialog::on_cancel()
 {
-    AssignedInventorGrid* parent = static_cast<AssignedInventorGrid*>(func_slot44());
+    AssignedInventorGrid* parent = static_cast<AssignedInventorGrid*>(get_parent_window());
 
     if (parent != 0)
     {
@@ -6550,14 +6552,14 @@ u8 StartInventingDialog::func_slotb4()
         yes_label->set_tint(ITEM_CREATION_COLOR_BRIGHT);
         no_label->set_tint(ITEM_CREATION_COLOR_SELECTED);
         selection_marker->set_underline_target(no_label);
-        func_slot20(0);
+        set_visible(0);
 
         if (parent->unkb4 != 0)
         {
-            parent->unkb4->unkad = 1;
+            parent->unkb4->draws_enabled = 1;
         }
 
-        D_001B643C->unk10->unk14->set_focus_window(parent);
+        g_menu_runtime->unk10->unk14->set_focus_window(parent);
     }
 
     line_development_requests[0] = 0;
@@ -6566,7 +6568,7 @@ u8 StartInventingDialog::func_slotb4()
     return 2;
 }
 
-u8 StartInventingDialog::func_slotb0()
+u8 StartInventingDialog::on_confirm()
 {
     FieldSelectionWidget* selector = choice_selector;
 
@@ -6576,17 +6578,17 @@ u8 StartInventingDialog::func_slotb0()
         selection_state->func_0036BF30(1, line_development_requests[1]);
         selection_state->func_0036BF30(2, line_development_requests[2]);
         selection_state->requested_window_group = 2;
-        switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), 0x42, 0, 0);
+        switch_music_track(g_field_context_ref->context->sounds, 0x42, 0, 0);
     }
     else
     {
-        func_slotb4();
+        on_cancel();
     }
 
     return 1;
 }
 
-void StartInventingDialog::func_slot6c()
+void StartInventingDialog::on_down_repeat()
 {
     if (choice_selector != 0 && !selector_moving(choice_selector) && choice_selector->move_selection(1) != 1)
     {
@@ -6612,7 +6614,7 @@ void StartInventingDialog::func_slot6c()
     }
 }
 
-void StartInventingDialog::func_slot68()
+void StartInventingDialog::on_up_repeat()
 {
     if (choice_selector != 0 && !selector_moving(choice_selector) && choice_selector->move_selection(0) != 1)
     {
@@ -6643,7 +6645,7 @@ void StartInventingDialog::func_slot68()
  * @param associated Full resource source word; unused.
  * @return One when the required window state is present, or zero otherwise.
  */
-s32 TransferInventorStrip::func_slotf4(u32 associated)
+s32 TransferInventorStrip::create_widgets(u32 associated)
 {
     if (unka8 == 0)
     {
@@ -6662,7 +6664,7 @@ s32 TransferInventorStrip::func_slotf4(u32 associated)
 
     for (s32 index = 0; index < 4; index++)
     {
-        ItemCreationClass172870* frame = new (0) ItemCreationClass172870;
+        LibMarker* frame = new (0) LibMarker;
 
         switch (index)
         {
@@ -6692,14 +6694,14 @@ s32 TransferInventorStrip::func_slotf4(u32 associated)
         lib_container_attach_widget(window_container, frame);
     }
 
-    void* allocation = field_get_aligned_allocation(D_001B643C->unk20, 0);
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
     float offset = 0.0f;
 
     for (s32 index = 0; index < 6; index++)
     {
         offset += 8.0f;
         ItemCreationOptionResourceDisplay* resource = new (0) ItemCreationOptionResourceDisplay;
-        FieldResourceRecord* record = field_find_resource_record(D_001B643C->unk20, 16);
+        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 16);
         resource->image_buffer = allocation;
         resource->image_slot = 0;
         resource->init_image_display(offset + 64.0f * (index % 6), 8.0f, record);
@@ -6732,7 +6734,7 @@ s32 TransferInventorStrip::func_slotf4(u32 associated)
  */
 s32 func_003501B0(InadequateLineDialog* object, u32 associated)
 {
-    object->FieldMenuWindow::func_slot10(associated, 95.0f, 188.0f, 16);
+    object->FieldMenuWindow::create_container(associated, 95.0f, 188.0f, 16);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 455.0f, 160.0f, 88.0f);
     lib_container_attach_widget(object->window_container, panel);
@@ -6745,9 +6747,9 @@ s32 func_003501B0(InadequateLineDialog* object, u32 associated)
     LibTextWidget* subheading = new (0) LibTextWidget;
     subheading->init_resource_rectangle(36.0f, 40.0f, 0.0f, 0.0f, (s32)associated, 0x1B6D, 0);
     lib_container_attach_widget(object->window_container, subheading);
-    ItemCreationClass172870* frame = new (0) ItemCreationClass172870;
+    LibMarker* frame = new (0) LibMarker;
     lib_marker_init_rectangle(frame, 12.0f, 100.0f, 430.0f, 4.0f);
-    frame->unk50 = 0x606060;
+    frame->fill_color = 0x606060;
     frame->needs_redraw = 1;
     lib_container_attach_widget(object->window_container, frame);
     LibTextWidget* footer = new (0) LibTextWidget;
@@ -6762,9 +6764,9 @@ s32 func_003501B0(InadequateLineDialog* object, u32 associated)
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 DevelopmentCompleteDialog::func_slotf4(u32 associated)
+s32 DevelopmentCompleteDialog::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 100.0f, 196.0f, 16);
+    FieldMenuWindow::create_container(associated, 100.0f, 196.0f, 16);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 430.0f, 160.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -6774,16 +6776,16 @@ s32 DevelopmentCompleteDialog::func_slotf4(u32 associated)
     LibTextWidget* subheading = new (0) LibTextWidget;
     subheading->init_resource_rectangle(36.0f, 45.0f, 0.0f, 0.0f, (s32)associated, 0x1B88, 0);
     lib_container_attach_widget(window_container, subheading);
-    ItemCreationClass172870* frame = new (0) ItemCreationClass172870;
+    LibMarker* frame = new (0) LibMarker;
     lib_marker_init_rectangle(frame, 12.0f, 110.0f, 408.0f, 4.0f);
-    frame->unk50 = 0x606060;
+    frame->fill_color = 0x606060;
     frame->needs_redraw = 1;
     lib_container_attach_widget(window_container, frame);
     LibTextWidget* footer = new (0) LibTextWidget;
     footer->init_resource_rectangle(320.0f, 120.0f, 0.0f, 0.0f, (s32)associated, 0x15FC3, 0);
     footer->set_scale(0.9f, 0.9f);
     lib_container_attach_widget(window_container, footer);
-    static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14)->development_processing_enabled = 0;
+    static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14)->development_processing_enabled = 0;
     return 1;
 }
 
@@ -6792,25 +6794,25 @@ s32 DevelopmentCompleteDialog::func_slotf4(u32 associated)
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 LineFailureDialog::func_slotf4(u32 associated)
+s32 LineFailureDialog::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 85.0f, 196.0f, 16);
+    FieldMenuWindow::create_container(associated, 85.0f, 196.0f, 16);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 470.0f, 160.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
     LibTextWidget* heading = new (0) LibTextWidget;
     heading->init_resource_rectangle(36.0f, 12.0f, 0.0f, 0.0f, (s32)associated, 0x1B6C, 1);
     lib_container_attach_widget(window_container, heading);
-    ItemCreationSelectedDisplayState* state = static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14);
+    ItemCreationSelectedDisplayState* state = static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14);
     line_label = new (0) LibTextWidget;
     line_label->init_resource_rectangle(210.0f, 12.0f, 0.0f, 0.0f, (s32)associated, 0x15FD7 + state->dialog_line_index, 1);
     lib_container_attach_widget(window_container, line_label);
     LibTextWidget* subheading = new (0) LibTextWidget;
     subheading->init_resource_rectangle(36.0f, 40.0f, 0.0f, 0.0f, (s32)associated, 0x15FCE, 0);
     lib_container_attach_widget(window_container, subheading);
-    ItemCreationClass172870* frame = new (0) ItemCreationClass172870;
+    LibMarker* frame = new (0) LibMarker;
     lib_marker_init_rectangle(frame, 12.0f, 100.0f, 448.0f, 4.0f);
-    frame->unk50 = 0x606060;
+    frame->fill_color = 0x606060;
     frame->needs_redraw = 1;
     lib_container_attach_widget(window_container, frame);
     LibTextWidget* footer = new (0) LibTextWidget;
@@ -6825,25 +6827,25 @@ s32 LineFailureDialog::func_slotf4(u32 associated)
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 InventionSuccessDialog::func_slotf4(u32 associated)
+s32 InventionSuccessDialog::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 112.0f, 196.0f, 16);
+    FieldMenuWindow::create_container(associated, 112.0f, 196.0f, 16);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 416.0f, 140.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
     LibTextWidget* heading = new (0) LibTextWidget;
     heading->init_resource_rectangle(36.0f, 12.0f, 0.0f, 0.0f, (s32)associated, 0x15FC1, 1);
     lib_container_attach_widget(window_container, heading);
-    ItemCreationSelectedDisplayState* state = static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14);
+    ItemCreationSelectedDisplayState* state = static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14);
     line_label = new (0) LibTextWidget;
     line_label->init_resource_rectangle(210.0f, 12.0f, 0.0f, 0.0f, (s32)associated, 0x15FD7 + state->dialog_line_index, 1);
     lib_container_attach_widget(window_container, line_label);
     LibTextWidget* subheading = new (0) LibTextWidget;
     subheading->init_resource_rectangle(36.0f, 45.0f, 0.0f, 0.0f, (s32)associated, 0x15FC2, 0);
     lib_container_attach_widget(window_container, subheading);
-    ItemCreationClass172870* frame = new (0) ItemCreationClass172870;
+    LibMarker* frame = new (0) LibMarker;
     lib_marker_init_rectangle(frame, 12.0f, 75.0f, 394.0f, 4.0f);
-    frame->unk50 = 0x606060;
+    frame->fill_color = 0x606060;
     frame->needs_redraw = 1;
     lib_container_attach_widget(window_container, frame);
     LibTextWidget* footer = new (0) LibTextWidget;
@@ -6966,7 +6968,7 @@ void func_44B190(LibCallbackTransform* object, float x, float y);
  */
 static inline void set_height(LibWidget* widget, float height)
 {
-    widget->unk18.unk0c = height;
+    widget->rect.height = height;
     widget->needs_redraw = 1;
 }
 
@@ -7023,7 +7025,7 @@ static inline u16 selected_inventor_location_code(ItemCreationSelectedDisplaySta
         return 0;
     }
 
-    u16 code = state->unk40->global_variables[inventor_option_code];
+    u16 code = state->unk40->variables[inventor_option_code];
 
     switch (code)
     {
@@ -7114,14 +7116,14 @@ static inline u8 inventor_skill_talent(ItemCreationInventorRecord* record, u8 sk
  * @param associated Associated source passed to the Field setup and the labels.
  * @return One.
  */
-s32 PendingInventorSummary::func_slotf4(u32 associated)
+s32 PendingInventorSummary::create_widgets(u32 associated)
 {
     unkb8 = first_placed_inventor(unka8);
-    FieldMenuWindow::func_slot10(associated, 16.0f, 384.0f, 17);
+    FieldMenuWindow::create_container(associated, 16.0f, 384.0f, 17);
 
     for (s32 index = 0; index < 4; index++)
     {
-        ItemCreationClass172870* frame = new (0) ItemCreationClass172870;
+        LibMarker* frame = new (0) LibMarker;
 
         switch (index)
         {
@@ -7143,13 +7145,13 @@ s32 PendingInventorSummary::func_slotf4(u32 associated)
         lib_container_attach_widget(window_container, frame);
     }
 
-    void* allocation = field_get_aligned_allocation(D_001B643C->unk20, (u8)(unkb8 + 20));
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, (u8)(unkb8 + 20));
     ItemCreationOptionResourceDisplay* display = new (0) ItemCreationOptionResourceDisplay;
-    FieldResourceRecord* resource_record = field_find_resource_record(D_001B643C->unk20, 0x51);
+    FieldResourceRecord* resource_record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
     display->image_buffer = allocation;
     display->image_slot = 0;
-    display->unk50.unk34 = 1.0f;
-    display->unk50.unk30 = 1.0f;
+    display->animation.scale_y = 1.0f;
+    display->animation.scale_x = 1.0f;
     display->needs_redraw = 1;
     display->init_image_display(8.0f, 9.0f, resource_record);
     lib_container_attach_widget(window_container, display);
@@ -7188,7 +7190,7 @@ s32 PendingInventorSummary::func_slotf4(u32 associated)
         unkbc->init_resource_rectangle(308.0f, 9.0f, 0.0f, 0.0f, (s32)associated, selected + 0x3458, 0);
         lib_container_attach_widget(window_container, unkbc);
         u16 talent = inventor_skill_talent(record, selected + 1);
-        unkc0 = new (0) LibObject174F20;
+        unkc0 = new (0) LibNumberWidget;
         lib_numeric_widget_init_rectangle(unkc0, (u16)talent, 0, 0, 408.0f, 9.0f, 24.0f, 24.0f);
         lib_container_attach_widget(window_container, unkc0);
     }
@@ -7209,13 +7211,13 @@ static inline void refresh_inventor_skill(InventorInformationWindow* object, Ite
     {
         if (index != 0)
         {
-            object->skill_labels[index]->unk3d = 1;
+            object->skill_labels[index]->enabled = 1;
         }
 
         u8 talent = inventor_talent(record->inventor_id, index);
-        LibObject174F20* value_widget = object->talent_displays[index];
+        LibNumberWidget* value_widget = object->talent_displays[index];
         set_talent_value(value_widget, talent);
-        object->talent_displays[index]->unk3d = 1;
+        object->talent_displays[index]->enabled = 1;
         object->skill_labels[index]->set_tint(0x808080);
         object->talent_displays[index]->set_tint(0x808080);
     }
@@ -7225,9 +7227,9 @@ static inline void refresh_inventor_skill(InventorInformationWindow* object, Ite
     }
 }
 
-s32 StartInventingDialog::func_slotf4(u32 associated)
+s32 StartInventingDialog::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 40.0f, 88.0f, 15);
+    FieldMenuWindow::create_container(associated, 40.0f, 88.0f, 15);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 396.0f, 132.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -7266,14 +7268,14 @@ void InventorInformationWindow::func_00358850()
 {
     if (inventor_option_code == 0)
     {
-        portrait_display->unk3d = 0;
-        name_text_display->unk3d = 0;
-        name_message_display->unk3d = 0;
+        portrait_display->enabled = 0;
+        name_text_display->enabled = 0;
+        name_message_display->enabled = 0;
 
         for (s32 index = 0; index < 8; index++)
         {
-            skill_labels[index]->unk3d = 0;
-            talent_displays[index]->unk3d = 0;
+            skill_labels[index]->enabled = 0;
+            talent_displays[index]->enabled = 0;
         }
 
         return;
@@ -7281,10 +7283,10 @@ void InventorInformationWindow::func_00358850()
 
     FieldRecordSelection* selection = selection_state->record_selection;
     u32 resource = (u8)inventor_resource_index(inventor_option_code);
-    void* allocation = field_get_aligned_allocation(D_001B643C->unk20, resource);
-    FieldResourceRecord* source = field_find_resource_record(D_001B643C->unk20, 81);
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, resource);
+    FieldResourceRecord* source = field_find_resource_record(g_menu_runtime->unk20, 81);
     portrait_display->replace_image(allocation, source, resource);
-    portrait_display->unk3d = 1;
+    portrait_display->enabled = 1;
 
     if ((u8)resource > 59)
     {
@@ -7293,21 +7295,21 @@ void InventorInformationWindow::func_00358850()
         LibStringLabel* display = name_text_display;
         display->text = &strings[index].unk20;
         display->needs_redraw = 1;
-        name_text_display->unk3d = 1;
-        name_message_display->unk3d = 0;
+        name_text_display->enabled = 1;
+        name_message_display->enabled = 0;
     }
     else
     {
-        name_text_display->unk3d = 0;
+        name_text_display->enabled = 0;
         s32 index = option_list_index(inventor_option_code);
-        lib_text_set_resource(name_message_display, func_slot54(), index + 0x3584, 1);
-        name_message_display->unk3d = 1;
+        lib_text_set_resource(name_message_display, get_resource_slot(), index + 0x3584, 1);
+        name_message_display->enabled = 1;
     }
 
     for (s32 index = 0; index < 8; index++)
     {
-        skill_labels[index]->unk3d = 1;
-        talent_displays[index]->unk3d = 0;
+        skill_labels[index]->enabled = 1;
+        talent_displays[index]->enabled = 0;
     }
 
     ItemCreationInventorRecord* record = detail_record(option_list_index(inventor_option_code));
@@ -7325,14 +7327,14 @@ void InventorInformationWindow::func_00358850()
     }
 }
 
-s32 InventorInformationWindow::func_slotf4(u32 associated)
+s32 InventorInformationWindow::create_widgets(u32 associated)
 {
     if (selection_state == 0)
     {
         return 0;
     }
 
-    FieldMenuWindow::func_slot10(associated, 252.0f, 260.0f, 15);
+    FieldMenuWindow::create_container(associated, 252.0f, 260.0f, 15);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 372.0f, 196.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -7340,39 +7342,39 @@ s32 InventorInformationWindow::func_slotf4(u32 associated)
     heading->init_resource_rectangle(134.0f, 8.0f, 0.0f, 0.0f, (s32)associated, 0x15FA3, 0);
     heading->set_scale(0.9f, 0.9f);
     lib_container_attach_widget(window_container, heading);
-    void* allocation = field_get_aligned_allocation(D_001B643C->unk20, 49);
-    FieldResourceRecord* record = field_find_resource_record(D_001B643C->unk20, 81);
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 49);
+    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 81);
     portrait_display = new (0) ItemCreationOptionResourceDisplay;
     portrait_display->image_buffer = allocation;
     portrait_display->image_slot = 49;
     portrait_display->init_image_display(22.0f, 18.0f, record);
     ItemCreationOptionResourceDisplay* resource = portrait_display;
-    resource->unk50.unk34 = 1.0f;
-    resource->unk50.unk30 = 1.0f;
+    resource->animation.scale_y = 1.0f;
+    resource->animation.scale_x = 1.0f;
     resource->needs_redraw = 1;
     lib_container_attach_widget(window_container, portrait_display);
-    portrait_display->unk3d = 0;
+    portrait_display->enabled = 0;
     name_text_display = new (0) LibStringLabel;
     name_text_display->init_text_rectangle(96.0f, 42.0f, 0.0f, 0.0f, D_0036F738, 1);
     lib_container_attach_widget(window_container, name_text_display);
-    name_text_display->unk3d = 0;
+    name_text_display->enabled = 0;
     name_message_display = new (0) LibTextWidget;
     name_message_display->init_resource_rectangle(96.0f, 42.0f, 0.0f, 0.0f, (s32)associated, 0x3584, 1);
     lib_container_attach_widget(window_container, name_message_display);
-    name_message_display->unk3d = 0;
+    name_message_display->enabled = 0;
 
     for (s32 index = 0; index < 8; index++)
     {
         skill_labels[index] = new (0) LibTextWidget;
-        talent_displays[index] = new (0) LibObject174F20;
+        talent_displays[index] = new (0) LibNumberWidget;
         float y = 88.0f + 36.0f * (index / 3);
         float x = 22.0f + 122.0f * (index % 3);
         skill_labels[index]->init_resource_rectangle(x, y, 0.0f, 0.0f, (s32)associated, ITEM_CREATION_SKILL_LABEL_BASE + index, 1);
         talent_displays[index]->init_numeric_resource_rectangle(x + 62.0f, y, 28.0f, 24.0f, 99, 0, 0);
         lib_container_attach_widget(window_container, skill_labels[index]);
         lib_container_attach_widget(window_container, talent_displays[index]);
-        skill_labels[index]->unk3d = 0;
-        talent_displays[index]->unk3d = 0;
+        skill_labels[index]->enabled = 0;
+        talent_displays[index]->enabled = 0;
     }
 
     LibTextWidget* footer = new (0) LibTextWidget;
@@ -7406,7 +7408,7 @@ InventorInformationWindow::InventorInformationWindow()
 
 static inline void set_panel_size(LibPanel* panel, float width, float height)
 {
-    panel->unk18.unk08 = width;
+    panel->rect.width = width;
     set_height(panel, height);
 }
 
@@ -7431,14 +7433,14 @@ void ItemCreationControlHelp::func_003598E0(u16 mode, u32 unused)
         break;
     case 2:
         set_panel_size(panel, panel_width, unke0);
-        lib_text_set_resource(primary_control_label, func_slot54(), 0x32D9, 0);
-        lib_text_set_resource(primary_action_label, func_slot54(), 0x32DE, 0);
-        lib_text_set_resource(unkb8, func_slot54(), 0x32DA, 0);
-        lib_text_set_resource(unkb4, func_slot54(), 0x32DF, 0);
-        lib_text_set_resource(unkc0, func_slot54(), 0x32DB, 0);
-        lib_text_set_resource(unkbc, func_slot54(), 0x32E0, 0);
-        lib_text_set_resource(unkc8, func_slot54(), 0x32DC, 0);
-        lib_text_set_resource(unkc4, func_slot54(), 0x32E1, 0);
+        lib_text_set_resource(primary_control_label, get_resource_slot(), 0x32D9, 0);
+        lib_text_set_resource(primary_action_label, get_resource_slot(), 0x32DE, 0);
+        lib_text_set_resource(unkb8, get_resource_slot(), 0x32DA, 0);
+        lib_text_set_resource(unkb4, get_resource_slot(), 0x32DF, 0);
+        lib_text_set_resource(unkc0, get_resource_slot(), 0x32DB, 0);
+        lib_text_set_resource(unkbc, get_resource_slot(), 0x32E0, 0);
+        lib_text_set_resource(unkc8, get_resource_slot(), 0x32DC, 0);
+        lib_text_set_resource(unkc4, get_resource_slot(), 0x32E1, 0);
         primary_control_label->visible = 1;
         primary_action_label->visible = 1;
         unkb8->visible = 1;
@@ -7453,12 +7455,12 @@ void ItemCreationControlHelp::func_003598E0(u16 mode, u32 unused)
     case 3:
     case 4:
         set_panel_size(panel, panel_width, unke4);
-        lib_text_set_resource(primary_control_label, func_slot54(), 0x32D9, 0);
-        lib_text_set_resource(primary_action_label, func_slot54(), 0x15FC5, 0);
-        lib_text_set_resource(unkb8, func_slot54(), 0x32DB, 0);
-        lib_text_set_resource(unkb4, func_slot54(), 0x15FA9, 0);
-        lib_text_set_resource(unkc0, func_slot54(), 0x32DA, 0);
-        lib_text_set_resource(unkbc, func_slot54(), 0x15FAB, 0);
+        lib_text_set_resource(primary_control_label, get_resource_slot(), 0x32D9, 0);
+        lib_text_set_resource(primary_action_label, get_resource_slot(), 0x15FC5, 0);
+        lib_text_set_resource(unkb8, get_resource_slot(), 0x32DB, 0);
+        lib_text_set_resource(unkb4, get_resource_slot(), 0x15FA9, 0);
+        lib_text_set_resource(unkc0, get_resource_slot(), 0x32DA, 0);
+        lib_text_set_resource(unkbc, get_resource_slot(), 0x15FAB, 0);
         primary_control_label->visible = 1;
         primary_action_label->visible = 1;
         unkb8->visible = 1;
@@ -7471,11 +7473,11 @@ void ItemCreationControlHelp::func_003598E0(u16 mode, u32 unused)
     }
 }
 
-void ItemCreationControlHelp::func_slot5c()
+void ItemCreationControlHelp::update()
 {
     if (this->unkd0 != 0)
     {
-        LibObject174F20* display;
+        LibNumberWidget* display;
         u32 value = checked_fol(g_field_context_ref->settings_record);
         display = this->unkd0;
         display->numeric_value = value;
@@ -7484,7 +7486,7 @@ void ItemCreationControlHelp::func_slot5c()
 
     if (this->unkd8 != 0)
     {
-        LibObject174F20* display;
+        LibNumberWidget* display;
         u32 value = checked_fol(g_field_context_ref->settings_record);
         display = this->unkd8;
         display->numeric_value = value;
@@ -7492,12 +7494,12 @@ void ItemCreationControlHelp::func_slot5c()
     }
 }
 
-s32 ItemCreationControlHelp::func_slotf4(u32 associated)
+s32 ItemCreationControlHelp::create_widgets(u32 associated)
 {
     panel_width = 168.0f;
     unke0 = 160.0f;
     unke4 = 176.0f;
-    FieldMenuWindow::func_slot14(associated, 0, 9, 1800, 460.0f, 72.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 1800, 460.0f, 72.0f, 0.0f);
     panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, panel_width, unke0, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -7510,9 +7512,9 @@ s32 ItemCreationControlHelp::func_slotf4(u32 associated)
     unkc8 = new (0) LibTextWidget;
     unkc4 = new (0) LibTextWidget;
     unkcc = new (0) ItemCreationOptionResourceDisplay;
-    unkd0 = new (0) LibObject174F20;
+    unkd0 = new (0) LibNumberWidget;
     unkd4 = new (0) ItemCreationOptionResourceDisplay;
-    unkd8 = new (0) LibObject174F20;
+    unkd8 = new (0) LibNumberWidget;
     primary_control_label->init_resource_rectangle(8.0f, 6.0f, 0.0f, 0.0f, (s32)associated, 0x32D9, 0);
     primary_action_label->init_resource_rectangle(40.0f, 10.0f, 0.0f, 0.0f, (s32)associated, 0x32DE, 0);
     unkb8->init_resource_rectangle(8.0f, 34.0f, 0.0f, 0.0f, (s32)associated, 0x32DA, 0);
@@ -7521,10 +7523,10 @@ s32 ItemCreationControlHelp::func_slotf4(u32 associated)
     unkbc->init_resource_rectangle(40.0f, 68.0f, 0.0f, 0.0f, (s32)associated, 0x32E0, 0);
     unkc8->init_resource_rectangle(8.0f, 90.0f, 0.0f, 0.0f, (s32)associated, 0x32DC, 0);
     unkc4->init_resource_rectangle(40.0f, 94.0f, 0.0f, 0.0f, (s32)associated, 0x32E1, 0);
-    void* data = field_get_aligned_allocation(D_001B643C->unk20, 0);
+    void* data = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
     unkcc->image_buffer = data;
     unkcc->image_slot = 0;
-    unkcc->init_image_display(5.0f, 126.0f, field_find_resource_record(D_001B643C->unk20, 25));
+    unkcc->init_image_display(5.0f, 126.0f, field_find_resource_record(g_menu_runtime->unk20, 25));
 
     {
         u32 value = checked_fol(g_field_context_ref->settings_record);
@@ -7534,7 +7536,7 @@ s32 ItemCreationControlHelp::func_slotf4(u32 associated)
 
     unkd4->image_buffer = data;
     unkd4->image_slot = 0;
-    unkd4->init_image_display(5.0f, 140.0f, field_find_resource_record(D_001B643C->unk20, 25));
+    unkd4->init_image_display(5.0f, 140.0f, field_find_resource_record(g_menu_runtime->unk20, 25));
 
     {
         u32 value = checked_fol(g_field_context_ref->settings_record);
@@ -7581,7 +7583,7 @@ ItemCreationControlHelp::ItemCreationControlHelp()
     unke4 = 0;
 }
 
-void InventoryItemInstanceList::func_slot10c(u32 value, u32 alternate)
+void InventoryItemInstanceList::set_list_visible(u32 value, u32 alternate)
 {
     s32 index;
     LibWidget* nested;
@@ -7607,13 +7609,13 @@ void InventoryItemInstanceList::func_slot10c(u32 value, u32 alternate)
 
         if (alternate != 0)
         {
-            ItemCreationClass175030* marker = static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor);
+            LibMovingWidget* marker = static_cast<LibMovingWidget*>(FieldMenuListState::list_cursor);
             marker->LibMovementState::alpha = 128.0f;
             marker->needs_redraw = 1;
         }
         else
         {
-            ItemCreationClass175030* marker = static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor);
+            LibMovingWidget* marker = static_cast<LibMovingWidget*>(FieldMenuListState::list_cursor);
             marker->LibMovementState::alpha = 64.0f;
             marker->needs_redraw = 1;
         }
@@ -7627,11 +7629,11 @@ void InventoryItemInstanceList::func_slot10c(u32 value, u32 alternate)
     }
 }
 
-u8 InventoryItemInstanceList::func_slotb8()
+u8 InventoryItemInstanceList::on_triangle()
 {
     ItemCreationAllocationRecord* records[99];
     ItemCreationSelectedDisplayState* state =
-        static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14);
+        static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14);
 
     if (item_group_index == 7)
     {
@@ -7642,7 +7644,7 @@ u8 InventoryItemInstanceList::func_slotb8()
     {
         if (state->resource_window != 0)
         {
-            field_cancel_model_request(state->resource_window);
+            state->resource_window->cancel_request();
             state->resource_window_release_pending = 1;
         }
 
@@ -7653,8 +7655,8 @@ u8 InventoryItemInstanceList::func_slotb8()
         preview_switch_label->visible = 1;
         lib_text_set_resource(preview_switch_label, state->get_resource_slot(), 0x1B75, 0);
         LibTextWidget* display = action_controls_label;
-        display->unk18.unk00 = 428.0f;
-        display->unk18.unk04 = 330.0f;
+        display->rect.x = 428.0f;
+        display->rect.y = 330.0f;
         display->needs_redraw = 1;
         lib_text_set_resource(action_controls_label, state->get_resource_slot(), 0x1B76, 0);
         resident_sound_play(g_sound, 2, 0, 0, 127, 64, 0);
@@ -7670,7 +7672,7 @@ u8 InventoryItemInstanceList::func_slotb8()
 
             if (state->resource_window != 0)
             {
-                field_cancel_model_request(state->resource_window);
+                state->resource_window->cancel_request();
                 state->resource_window_release_pending = 1;
             }
 
@@ -7680,8 +7682,8 @@ u8 InventoryItemInstanceList::func_slotb8()
             preview_switch_label->visible = 0;
             lib_text_set_resource(preview_switch_label, state->get_resource_slot(), 0x1B75, 0);
             LibTextWidget* display = action_controls_label;
-            display->unk18.unk00 = 405.0f;
-            display->unk18.unk04 = 337.0f;
+            display->rect.x = 405.0f;
+            display->rect.y = 337.0f;
             display->needs_redraw = 1;
             lib_text_set_resource(action_controls_label, state->get_resource_slot(), 0x1B77, 0);
             resident_sound_play(g_sound, 1, 0, 0, 127, 64, 0);
@@ -7702,7 +7704,7 @@ static inline void close_inventory_item_list(ItemCreationSelectedDisplayState* s
 
     if (state->resource_window != 0)
     {
-        field_cancel_model_request(state->resource_window);
+        state->resource_window->cancel_request();
         state->resource_window_release_pending = 1;
     }
 
@@ -7711,16 +7713,16 @@ static inline void close_inventory_item_list(ItemCreationSelectedDisplayState* s
     state->inventor_resource_countdown = 0;
 }
 
-u8 InventoryItemInstanceList::func_slotb4()
+u8 InventoryItemInstanceList::on_cancel()
 {
     ItemCreationSelectedDisplayState* state =
-        static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14);
+        static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14);
 
     if (preview_mode != 0)
     {
         if (state->resource_window != 0)
         {
-            field_cancel_model_request(state->resource_window);
+            state->resource_window->cancel_request();
             state->resource_window_release_pending = 1;
         }
 
@@ -7731,8 +7733,8 @@ u8 InventoryItemInstanceList::func_slotb4()
         preview_switch_label->visible = 1;
         lib_text_set_resource(preview_switch_label, state->get_resource_slot(), 0x1B75, 0);
         LibTextWidget* display = action_controls_label;
-        display->unk18.unk00 = 428.0f;
-        display->unk18.unk04 = 330.0f;
+        display->rect.x = 428.0f;
+        display->rect.y = 330.0f;
         display->needs_redraw = 1;
         lib_text_set_resource(action_controls_label, state->get_resource_slot(), 0x1B76, 0);
         return 2;
@@ -7740,9 +7742,9 @@ u8 InventoryItemInstanceList::func_slotb4()
     else
     {
         close_inventory_item_list(state, this);
-        FieldMenuListWindow* parent = static_cast<FieldMenuListWindow*>(func_slot44());
-        parent->func_slot10c(1, 1);
-        D_001B643C->unk10->unk14->set_focus_window(parent);
+        FieldMenuListWindow* parent = static_cast<FieldMenuListWindow*>(get_parent_window());
+        parent->set_list_visible(1, 1);
+        g_menu_runtime->unk10->unk14->set_focus_window(parent);
         return 2;
     }
 }
@@ -7751,7 +7753,7 @@ u8 InventoryItemInstanceList::func_slotb4()
  * @brief Apply the selected category record and restore its parent display.
  * @return Zero while preview is active, three for an unavailable selection, or one for a valid selection.
  */
-u8 InventoryItemInstanceList::func_slotb0()
+u8 InventoryItemInstanceList::on_confirm()
 {
     ItemCreationAllocationRecord* records[99];
 
@@ -7760,7 +7762,7 @@ u8 InventoryItemInstanceList::func_slotb0()
         return 0;
     }
 
-    ItemCreationSelectedDisplayState* active = static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14);
+    ItemCreationSelectedDisplayState* active = static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14);
     s32 count = lib_collect_unequipped_allocations(g_game_state->records, records, (u16)item_type_id);
     s32 selected = FieldMenuListState::selected_index;
 
@@ -7794,7 +7796,7 @@ u8 InventoryItemInstanceList::func_slotb0()
             close_inventory_item_list(active, this);
             func_0035E150(mode, identifier, -1, 0);
             func_0035D7C0(mode, 1);
-            D_001B643C->unk10->unk14->set_focus_window(mode);
+            g_menu_runtime->unk10->unk14->set_focus_window(mode);
             selection_state->line_item_ids[(u8)group][0] = identifier;
         }
         else if (mode->unk14c == 1)
@@ -7804,12 +7806,12 @@ u8 InventoryItemInstanceList::func_slotb0()
 
             if (state->plan_item_group_window != 0)
             {
-                state->plan_item_group_window->func_slot20(0);
+                state->plan_item_group_window->set_visible(0);
             }
 
             if (state->inventory_item_type_list != 0)
             {
-                state->inventory_item_type_list->func_slot20(0);
+                state->inventory_item_type_list->set_visible(0);
             }
 
             selection_state->line_skill_ids[(u8)group] = 8;
@@ -7823,10 +7825,10 @@ u8 InventoryItemInstanceList::func_slotb0()
 
             if (parent->unkb4 != 0)
             {
-                parent->unkb4->unkad = 1;
+                parent->unkb4->draws_enabled = 1;
             }
 
-            D_001B643C->unk10->unk14->set_focus_window(parent);
+            g_menu_runtime->unk10->unk14->set_focus_window(parent);
         }
         else
         {
@@ -7835,12 +7837,12 @@ u8 InventoryItemInstanceList::func_slotb0()
 
             if (state->plan_item_group_window != 0)
             {
-                state->plan_item_group_window->func_slot20(0);
+                state->plan_item_group_window->set_visible(0);
             }
 
             if (state->inventory_item_type_list != 0)
             {
-                state->inventory_item_type_list->func_slot20(0);
+                state->inventory_item_type_list->set_visible(0);
             }
 
             set_line_plan_mode(selection_state, (u8)group, 2);
@@ -7854,10 +7856,10 @@ u8 InventoryItemInstanceList::func_slotb0()
 
             if (parent->unkb4 != 0)
             {
-                parent->unkb4->unkad = 1;
+                parent->unkb4->draws_enabled = 1;
             }
 
-            D_001B643C->unk10->unk14->set_focus_window(parent);
+            g_menu_runtime->unk10->unk14->set_focus_window(parent);
         }
     }
 
@@ -7865,38 +7867,38 @@ u8 InventoryItemInstanceList::func_slotb0()
 }
 
 /** @brief Perform no work for the window hook at slot 0x6C. */
-void InventoryItemInstanceList::func_slot6c()
+void InventoryItemInstanceList::on_down_repeat()
 {
 }
 
 /** @brief Perform no work for the window hook at slot 0x68. */
-void InventoryItemInstanceList::func_slot68()
+void InventoryItemInstanceList::on_up_repeat()
 {
 }
 
 /** @brief Update the category rows and selected item preview. */
-void InventoryItemInstanceList::func_slot5c()
+void InventoryItemInstanceList::update()
 {
     ItemCreationAllocationRecord* records[99];
 
-    if (D_001B643C->unk10->unk14->get_focus_window() == this && preview_mode == 0)
+    if (g_menu_runtime->unk10->unk14->get_focus_window() == this && preview_mode == 0)
     {
-        FieldMenuListWindow::func_slot5c();
+        FieldMenuListWindow::update();
     }
     else if (preview_mode == 0)
     {
         poll_list_choice(&static_cast<FieldMenuListState&>(*this));
     }
 
-    if (D_001B643C->unk10->unk14->get_focus_window() == this)
+    if (g_menu_runtime->unk10->unk14->get_focus_window() == this)
     {
-        ItemCreationClass175030* marker = static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor);
+        LibMovingWidget* marker = static_cast<LibMovingWidget*>(FieldMenuListState::list_cursor);
         marker->LibMovementState::alpha = 128.0f;
         marker->needs_redraw = 1;
     }
     else
     {
-        ItemCreationClass175030* marker = static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor);
+        LibMovingWidget* marker = static_cast<LibMovingWidget*>(FieldMenuListState::list_cursor);
         marker->LibMovementState::alpha = 64.0f;
         marker->needs_redraw = 1;
     }
@@ -7914,11 +7916,11 @@ void InventoryItemInstanceList::func_slot5c()
 
             for (s32 index = 0; index < 8; index++)
             {
-                u16 value = func_0040D930(records[selected], index);
+                u16 value = lib_allocation_factor(records[selected], index);
 
                 if (value != 0 && value != 700)
                 {
-                    LibObject172440* display = unk168[displayed];
+                    LibDetailCodeWidget* display = unk168[displayed];
                     display->unkfc = value;
                     display->needs_redraw = 1;
                     unk168[displayed]->visible = 1;
@@ -7931,7 +7933,7 @@ void InventoryItemInstanceList::func_slot5c()
                 unk168[displayed]->visible = 0;
             }
 
-            LibObject172410* display = unk138[cursor_cell];
+            LibItemCodeWidget* display = unk138[cursor_cell];
             set_selection_marker(display, display->tint);
         }
         else
@@ -7954,8 +7956,8 @@ void InventoryItemInstanceList::func_slot5c()
         unk1a4->visible = 1;
         FieldMenuListState::list_cursor->visible = 0;
         scroll_indicator->visible = 0;
-        ItemCreationClass172870* marker = unk188;
-        marker->unk18.unk04 = 66.0f;
+        LibMarker* marker = unk188;
+        marker->rect.y = 66.0f;
         marker->needs_redraw = 1;
         set_selection_marker(0, 0x808080);
     }
@@ -7974,8 +7976,8 @@ void InventoryItemInstanceList::func_slot5c()
 
         FieldMenuListState::list_cursor->visible = 1;
         scroll_indicator->visible = 1;
-        ItemCreationClass172870* marker = unk188;
-        marker->unk18.unk04 = 160.0f;
+        LibMarker* marker = unk188;
+        marker->rect.y = 160.0f;
         marker->needs_redraw = 1;
     }
 }
@@ -8037,11 +8039,11 @@ void InventoryItemInstanceList::set_scroll_position(float start)
 
     do
     {
-        LibObject172410* first = unk138[index];
-        first->unk18.unk04 = value;
+        LibItemCodeWidget* first = unk138[index];
+        first->rect.y = value;
         first->needs_redraw = 1;
         ItemCreationOptionResourceDisplay* second = unk150[index];
-        second->unk18.unk04 = value;
+        second->rect.y = value;
         second->needs_redraw = 1;
         value += 28.0f;
         index++;
@@ -8064,7 +8066,7 @@ void InventoryItemInstanceList::refresh_rows(s32 start)
         {
             for (s32 index = 0; index < 8; index++)
             {
-                u16 value = func_0040D930(records[start + row], index);
+                u16 value = lib_allocation_factor(records[start + row], index);
 
                 if (value != 0 && value != 700)
                 {
@@ -8074,38 +8076,38 @@ void InventoryItemInstanceList::refresh_rows(s32 start)
 
             if (func_0035B310(this, record))
             {
-                LibObject172410* display = unk138[row];
+                LibItemCodeWidget* display = unk138[row];
                 display->tint = ITEM_CREATION_COLOR_DIM;
                 display->needs_redraw = 1;
             }
             else if (record->new_item)
             {
-                LibObject172410* display = unk138[row];
+                LibItemCodeWidget* display = unk138[row];
                 display->tint = 0x508050;
                 display->needs_redraw = 1;
             }
             else
             {
-                LibObject172410* display = unk138[row];
+                LibItemCodeWidget* display = unk138[row];
                 display->tint = ITEM_CREATION_COLOR_BRIGHT;
                 display->needs_redraw = 1;
             }
 
-            LibObject172410* display = unk138[row];
+            LibItemCodeWidget* display = unk138[row];
             u8 value = records[start + row]->unk0c & 0x7F;
             display->unkfc = category;
             display->unkfe = value;
             display->needs_redraw = 1;
-            void* allocation = field_get_aligned_allocation(D_001B643C->unk20, 14);
-            FieldResourceRecord* resource = field_find_resource_record(D_001B643C->unk20, count + 60);
+            void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 14);
+            FieldResourceRecord* resource = field_find_resource_record(g_menu_runtime->unk20, count + 60);
             unk150[row]->replace_image(allocation, resource, 14);
-            unk138[row]->unk3d = 1;
-            unk150[row]->unk3d = 1;
+            unk138[row]->enabled = 1;
+            unk150[row]->enabled = 1;
         }
         else
         {
-            unk138[row]->unk3d = 0;
-            unk150[row]->unk3d = 0;
+            unk138[row]->enabled = 0;
+            unk150[row]->enabled = 0;
         }
     }
 }
@@ -8115,10 +8117,10 @@ void InventoryItemInstanceList::refresh_rows(s32 start)
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 InventoryItemInstanceList::func_slot104(u32 associated)
+s32 InventoryItemInstanceList::create_list_widgets(u32 associated)
 {
     ItemCreationAllocationRecord* records[99];
-    FieldMenuWindow::func_slot14(associated, 0, 9, 2600, 25.0f, 83.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 2600, 25.0f, 83.0f, 0.0f);
     FieldMenuListState::marker_tracks = 1;
     detail_container = new (0) LibContainer;
     lib_container_init(detail_container, 5, 25.0f, 83.0f, 0, 0.0f, 0);
@@ -8127,29 +8129,29 @@ s32 InventoryItemInstanceList::func_slot104(u32 associated)
     lib_panel_init_rectangle(unk18c, 1, 0.0f, 0.0f, 590.0f, 370.0f, 88.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, unk18c);
     lib_panel_init_transform(unk18c, 1500.0f);
-    ItemCreationClass1746A0* frame = new (0) ItemCreationClass1746A0;
+    LibScissorWidget* frame = new (0) LibScissorWidget;
     lib_scissor_init_rectangle(frame, 16.0f, 16.0f, 600.0f, 140.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, frame);
-    void* allocation = field_get_aligned_allocation(D_001B643C->unk20, 14);
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 14);
 
     for (s32 index = 0; index < 6; index++)
     {
-        FieldResourceRecord* record = field_find_resource_record(D_001B643C->unk20, 60);
+        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 60);
         unk150[index] = new (0) ItemCreationOptionResourceDisplay;
         unk150[index]->image_buffer = allocation;
         unk150[index]->image_slot = 14;
         float y = 16.0f + 28.0f * index;
         unk150[index]->init_image_display(30.0f, y, record);
         ItemCreationOptionResourceDisplay* resource = unk150[index];
-        resource->unk50.unk34 = 0.95f;
-        resource->unk50.unk30 = 0.95f;
+        resource->animation.scale_y = 0.95f;
+        resource->animation.scale_x = 0.95f;
         resource->needs_redraw = 1;
         unk150[index]->visible = 0;
         lib_container_attach_widget(FieldMenuWindow::window_container, unk150[index]);
-        unk138[index] = new (0) LibObject172410;
+        unk138[index] = new (0) LibItemCodeWidget;
         lib_item_code_init_rectangle(unk138[index], 60.0f, y, 323.99997f, 21.599998f, 100, 0, 0);
         unk138[index]->set_scale(0.9f, 0.9f);
-        LibObject172410* display = unk138[index];
+        LibItemCodeWidget* display = unk138[index];
         display->unkfa = 1;
         display->needs_redraw = 1;
         set_text_spacing(unk138[index], -1.0f);
@@ -8157,21 +8159,21 @@ s32 InventoryItemInstanceList::func_slot104(u32 associated)
         lib_container_attach_widget(FieldMenuWindow::window_container, unk138[index]);
     }
 
-    frame = new (0) ItemCreationClass1746A0;
+    frame = new (0) LibScissorWidget;
     lib_scissor_init_reset(frame, 1);
     lib_container_attach_widget(FieldMenuWindow::window_container, frame);
-    unk188 = new (0) ItemCreationClass172870;
+    unk188 = new (0) LibMarker;
     lib_marker_init_rectangle(unk188, 24.0f, 160.0f, 550.0f, 4.0f);
-    ItemCreationClass172870* divider = unk188;
-    divider->unk50 = 0xDC6464;
+    LibMarker* divider = unk188;
+    divider->fill_color = 0xDC6464;
     divider->needs_redraw = 1;
     lib_container_attach_widget(FieldMenuWindow::window_container, unk188);
 
     for (s32 index = 0; index < 8; index++)
     {
-        unk168[index] = new (0) LibObject172440;
+        unk168[index] = new (0) LibDetailCodeWidget;
         lib_detail_code_init_rectangle(unk168[index], 0, 1, 0, 24.0f, (float)(175 + 22 * index), 0.0f, 0.0f);
-        LibObject172440* display = unk168[index];
+        LibDetailCodeWidget* display = unk168[index];
         display->draw_scale = 0.8f;
         display->draw_scale_y = 0.8f;
         display->needs_redraw = 1;
@@ -8186,9 +8188,9 @@ s32 InventoryItemInstanceList::func_slot104(u32 associated)
     unk198->set_tint(0x805050);
     unk198->visible = 0;
     lib_container_attach_widget(FieldMenuWindow::window_container, unk198);
-    unk1a8 = new (0) LibObject172410;
+    unk1a8 = new (0) LibItemCodeWidget;
     lib_item_code_init_rectangle(unk1a8, 24.0f, 34.0f, 561.6f, 31.199999f, 0, 0, 0);
-    LibObject172410* category_display = unk1a8;
+    LibItemCodeWidget* category_display = unk1a8;
     category_display->unkfc = item_type_id;
     category_display->unkfe = 0;
     category_display->needs_redraw = 1;
@@ -8232,8 +8234,8 @@ s32 InventoryItemInstanceList::func_slot104(u32 associated)
     lib_container_attach_widget(detail_container, action_controls_label);
     FieldMenuListState::cursor_origin_x = 28.0f;
     FieldMenuListState::cursor_origin_y = 28.0f;
-    FieldMenuListState::list_cursor = new (0) ItemCreationClass175030;
-    lib_moving_widget_init_position(static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor), 28.0f, 28.0f);
+    FieldMenuListState::list_cursor = new (0) LibMovingWidget;
+    lib_moving_widget_init_position(static_cast<LibMovingWidget*>(FieldMenuListState::list_cursor), 28.0f, 28.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListState::list_cursor);
     FieldMenuListState::list_cursor->visible = 0;
     FieldMenuListState::scroll_indicator = new (0) LibListIndicator;
@@ -8244,9 +8246,9 @@ s32 InventoryItemInstanceList::func_slot104(u32 associated)
     FieldMenuListState::enabled_directions = 3;
     FieldMenuListNavigator::input_active = 0;
     FieldMenuListNavigator::refresh_pending = 0;
-    func_slot110(1);
-    func_slot10c(1, 1);
-    selection_state = static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14);
+    set_input_active(1);
+    set_list_visible(1, 1);
+    selection_state = static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14);
     FieldMenuListNavigator::list_entry_count = 0;
     FieldMenuListNavigator::list_entry_count = lib_collect_unequipped_allocations(g_game_state->records, records, item_type_id);
     s32 visible = FieldMenuListNavigator::list_entry_count;
@@ -8261,16 +8263,20 @@ s32 InventoryItemInstanceList::func_slot104(u32 associated)
     return 1;
 }
 
-void FieldMenuListWindow::func_slot110(u8 value)
+/**
+ * @brief Turn the list's input handling on or off.
+ * @param value Nonzero to take input.
+ */
+void FieldMenuListWindow::set_input_active(u8 value)
 {
     input_active = value;
 }
 
 /** @brief Release the detail container and its base window contents. */
-void InventoryItemInstanceList::func_slot0c()
+void InventoryItemInstanceList::destroy_window()
 {
     detail_container->destroy();
-    FieldMenuWindow::func_slot0c();
+    FieldMenuWindow::destroy_window();
 }
 
 InventoryItemInstanceList::~InventoryItemInstanceList()
@@ -8286,7 +8292,7 @@ InventoryItemInstanceList::~InventoryItemInstanceList()
  * @param value Unused first argument.
  * @param alternate Marker visibility and depth mode.
  */
-void InventoryItemTypeList::func_slot10c(u32 value, u32 alternate)
+void InventoryItemTypeList::set_list_visible(u32 value, u32 alternate)
 {
     LibWidget* nested = FieldMenuListState::list_cursor;
 
@@ -8296,13 +8302,13 @@ void InventoryItemTypeList::func_slot10c(u32 value, u32 alternate)
 
         if (alternate != 0)
         {
-            ItemCreationClass175030* marker = static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor);
+            LibMovingWidget* marker = static_cast<LibMovingWidget*>(FieldMenuListState::list_cursor);
             marker->LibMovementState::alpha = 128.0f;
             marker->needs_redraw = 1;
         }
         else
         {
-            ItemCreationClass175030* marker = static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor);
+            LibMovingWidget* marker = static_cast<LibMovingWidget*>(FieldMenuListState::list_cursor);
             marker->LibMovementState::alpha = 64.0f;
             marker->needs_redraw = 1;
         }
@@ -8313,16 +8319,16 @@ void InventoryItemTypeList::func_slot10c(u32 value, u32 alternate)
  * @brief Return to the item-group window or restore its parent selection.
  * @return Always two.
  */
-u8 InventoryItemTypeList::func_slotb4()
+u8 InventoryItemTypeList::on_cancel()
 {
-    func_slot10c(0, 0);
-    PlanItemGroupWindow* mode = static_cast<PlanItemGroupWindow*>(func_slot44());
+    set_list_visible(0, 0);
+    PlanItemGroupWindow* mode = static_cast<PlanItemGroupWindow*>(get_parent_window());
 
     if (mode != 0)
     {
         if (mode->unk14c == 0)
         {
-            AssignedInventorGrid* parent = static_cast<AssignedInventorGrid*>(mode->func_slot44());
+            AssignedInventorGrid* parent = static_cast<AssignedInventorGrid*>(mode->get_parent_window());
 
             if (parent != 0)
             {
@@ -8332,12 +8338,12 @@ u8 InventoryItemTypeList::func_slotb4()
                 {
                     if (state->plan_item_group_window != 0)
                     {
-                        state->plan_item_group_window->func_slot20(0);
+                        state->plan_item_group_window->set_visible(0);
                     }
 
                     if (state->inventory_item_type_list != 0)
                     {
-                        state->inventory_item_type_list->func_slot20(0);
+                        state->inventory_item_type_list->set_visible(0);
                     }
 
                     state = unk1a0;
@@ -8356,15 +8362,15 @@ u8 InventoryItemTypeList::func_slotb4()
 
             if (marker != 0)
             {
-                marker->unkad = 1;
+                marker->draws_enabled = 1;
             }
 
-            D_001B643C->unk10->unk14->set_focus_window(parent);
+            g_menu_runtime->unk10->unk14->set_focus_window(parent);
         }
         else
         {
-            mode->func_slot64();
-            D_001B643C->unk10->unk14->set_focus_window(mode);
+            mode->on_focus_returned();
+            g_menu_runtime->unk10->unk14->set_focus_window(mode);
         }
     }
 
@@ -8385,7 +8391,7 @@ static inline ItemCreationCategoryRecord* selected_item_type_record(InventoryIte
  * @brief Open the selected item type's instance list.
  * @return One on activation, three on rejection, or zero when unavailable.
  */
-u8 InventoryItemTypeList::func_slotb0()
+u8 InventoryItemTypeList::on_confirm()
 {
     if (list_entry_count == 0)
     {
@@ -8427,11 +8433,11 @@ u8 InventoryItemTypeList::func_slotb0()
     u16 item_type_id = record->catalog_index + 1;
     instances->item_group_index = unk1a4;
     instances->item_type_id = item_type_id;
-    instances->func_slot104(unk1a0->get_resource_slot());
-    instances->func_slot40(this);
+    instances->create_list_widgets(unk1a0->get_resource_slot());
+    instances->set_parent_window(this);
     unk1a0->add_child(instances);
     unk1a0->set_focus_window(instances);
-    ItemCreationClass175030* marker = static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor);
+    LibMovingWidget* marker = static_cast<LibMovingWidget*>(FieldMenuListState::list_cursor);
 
     if (marker != 0)
     {
@@ -8458,16 +8464,16 @@ void InventoryItemTypeList::set_scroll_position(float start)
         LibWidget* second;
         LibWidget* third;
         first = row_texts[index];
-        first->unk18.unk00 = 24.0f;
-        first->unk18.unk04 = value;
+        first->rect.x = 24.0f;
+        first->rect.y = value;
         first->needs_redraw = 1;
         second = unk138[index];
-        second->unk18.unk00 = 326.0f;
-        second->unk18.unk04 = value;
+        second->rect.x = 326.0f;
+        second->rect.y = value;
         second->needs_redraw = 1;
         third = unk168[index];
-        third->unk18.unk00 = 334.0f;
-        third->unk18.unk04 = value;
+        third->rect.x = 334.0f;
+        third->rect.y = value;
         third->needs_redraw = 1;
         value += 28.0f;
         index++;
@@ -8514,22 +8520,22 @@ void InventoryItemTypeList::refresh_rows(s32 start)
                         display->set_tint(0x808080);
                     }
 
-                    lib_text_set_resource(static_cast<LibTextWidget*>(row_texts[index]), func_slot54(), key, 0);
-                    LibObject174F20* value = unk168[index];
+                    lib_text_set_resource(static_cast<LibTextWidget*>(row_texts[index]), get_resource_slot(), key, 0);
+                    LibNumberWidget* value = unk168[index];
                     value->numeric_value = record->inventory_count;
                     value->needs_redraw = 1;
-                    row_texts[index]->unk3d = 1;
-                    unk168[index]->unk3d = 1;
-                    unk138[index]->unk3d = 1;
+                    row_texts[index]->enabled = 1;
+                    unk168[index]->enabled = 1;
+                    unk138[index]->enabled = 1;
                 }
 
                 node = node->next;
             }
             else
             {
-                row_texts[index]->unk3d = 0;
-                unk168[index]->unk3d = 0;
-                unk138[index]->unk3d = 0;
+                row_texts[index]->enabled = 0;
+                unk168[index]->enabled = 0;
+                unk138[index]->enabled = 0;
             }
         }
     }
@@ -8774,15 +8780,15 @@ void InventoryItemTypeList::func_slot11c(u16 reset, u8 mode)
 }
 
 /** @brief Refresh the item-type list's selection cursor. */
-void InventoryItemTypeList::func_slot5c()
+void InventoryItemTypeList::update()
 {
-    if (D_001B643C->unk10->unk14->get_focus_window() != this)
+    if (g_menu_runtime->unk10->unk14->get_focus_window() != this)
     {
         set_selection_marker(0, 0x808080);
     }
     else
     {
-        FieldMenuListWindow::func_slot5c();
+        FieldMenuListWindow::update();
 
         if (selected_index >= 0 && list_entry_count != 0)
         {
@@ -8830,14 +8836,14 @@ void func_0035D0C0(InventoryItemTypeList* object, s32 mode)
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 InventoryItemTypeList::func_slot104(u32 associated)
+s32 InventoryItemTypeList::create_list_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot14(associated, 0, 9, 2400, 220.0f, 128.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 2400, 220.0f, 128.0f, 0.0f);
     marker_tracks = 1;
     unk198 = new (0) LibPanel;
     lib_panel_init_rectangle(unk198, 1, 0.0f, 0.0f, 400.0f, 336.0f, 88.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, unk198);
-    unk19c = new (0) ItemCreationClass1746A0;
+    unk19c = new (0) LibScissorWidget;
     lib_scissor_init_rectangle(unk19c, 18.0f, 14.0f, 378.0f, 316.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, unk19c);
 
@@ -8845,7 +8851,7 @@ s32 InventoryItemTypeList::func_slot104(u32 associated)
     {
         row_texts[index] = new (0) LibTextWidget;
         unk138[index] = new (0) LibTextWidget;
-        unk168[index] = new (0) LibObject174F20;
+        unk168[index] = new (0) LibNumberWidget;
         float y = 16.0f + 28.0f * index;
         static_cast<LibTextWidget*>(row_texts[index])->init_resource_rectangle(22.0f, y, 0.0f, 0.0f, static_cast<s32>(associated), 50000, 0);
         unk138[index]->init_resource_rectangle(326.0f, y - 4.0f, 0.0f, 0.0f, static_cast<s32>(associated), 2020, 1);
@@ -8860,13 +8866,13 @@ s32 InventoryItemTypeList::func_slot104(u32 associated)
         lib_container_attach_widget(FieldMenuWindow::window_container, unk168[index]);
     }
 
-    ItemCreationClass1746A0* frame = new (0) ItemCreationClass1746A0;
+    LibScissorWidget* frame = new (0) LibScissorWidget;
     lib_scissor_init_reset(frame, 1);
     lib_container_attach_widget(FieldMenuWindow::window_container, frame);
     FieldMenuListState::cursor_origin_x = 20.0f;
     FieldMenuListState::cursor_origin_y = 28.0f;
-    FieldMenuListState::list_cursor = new (0) ItemCreationClass175030;
-    lib_moving_widget_init_position(static_cast<ItemCreationClass175030*>(FieldMenuListState::list_cursor), 20.0f, 28.0f);
+    FieldMenuListState::list_cursor = new (0) LibMovingWidget;
+    lib_moving_widget_init_position(static_cast<LibMovingWidget*>(FieldMenuListState::list_cursor), 20.0f, 28.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListState::list_cursor);
     FieldMenuListState::list_cursor->visible = 0;
     FieldMenuListState::scroll_indicator = new (0) LibListIndicator;
@@ -8876,7 +8882,7 @@ s32 InventoryItemTypeList::func_slot104(u32 associated)
     enabled_directions = 3;
     input_active = 0;
     refresh_pending = 0;
-    func_slot10c(1, 0);
+    set_list_visible(1, 0);
     func_slot11c(1, 0);
     return 1;
 }
@@ -8925,7 +8931,7 @@ enum SelectorCursor
  */
 static inline void set_y(LibWidget* widget, float y)
 {
-    widget->unk18.unk04 = y;
+    widget->rect.y = y;
     widget->needs_redraw = 1;
 }
 
@@ -8937,8 +8943,8 @@ static inline void set_y(LibWidget* widget, float y)
  */
 static inline void set_size(LibWidget* widget, float width, float height)
 {
-    widget->unk18.unk08 = width;
-    widget->unk18.unk0c = height;
+    widget->rect.width = width;
+    widget->rect.height = height;
     widget->needs_redraw = 1;
 }
 
@@ -8950,8 +8956,8 @@ static inline void set_size(LibWidget* widget, float width, float height)
  */
 static inline void set_position(LibWidget* widget, float x, float y)
 {
-    widget->unk18.unk00 = x;
-    widget->unk18.unk04 = y;
+    widget->rect.x = x;
+    widget->rect.y = y;
     widget->needs_redraw = 1;
 }
 
@@ -8971,7 +8977,7 @@ static inline void set_extent(FieldSelectionWidget* widget, float extent)
  * @param widget Numeric display.
  * @param quantity Value to show.
  */
-static inline void set_quantity(LibObject174F20* widget, s32 quantity)
+static inline void set_quantity(LibNumberWidget* widget, s32 quantity)
 {
     widget->numeric_value = quantity;
     widget->needs_redraw = 1;
@@ -9021,13 +9027,13 @@ void func_0035D7C0(PlanItemGroupWindow* object, u8 mode)
     {
         object->unkb4 = 6;
         object->unk14c = 0;
-        u8 group = static_cast<AssignedInventorGrid*>(object->func_slot44())->unk1f0;
+        u8 group = static_cast<AssignedInventorGrid*>(object->get_parent_window())->unk1f0;
         object->unka8->line_item_ids[group][0] = 0;
         object->unka8->line_item_ids[group][1] = 0;
         set_height(object->unkbc, 116.0f);
-        lib_text_set_resource(object->unk110[0], object->func_slot54(), 0x1B7A, 0);
-        lib_text_set_resource(object->unk110[1], object->func_slot54(), 0x1B7B, 0);
-        lib_text_set_resource(object->unk110[2], object->func_slot54(), 0x1B78, 0);
+        lib_text_set_resource(object->unk110[0], object->get_resource_slot(), 0x1B7A, 0);
+        lib_text_set_resource(object->unk110[1], object->get_resource_slot(), 0x1B7B, 0);
+        lib_text_set_resource(object->unk110[2], object->get_resource_slot(), 0x1B78, 0);
 
         for (s32 index = 0; index < 3; index++)
         {
@@ -9057,7 +9063,7 @@ void func_0035D7C0(PlanItemGroupWindow* object, u8 mode)
 
         set_y(object->unkc4, 305.0f);
         object->unkc4->visible = 1;
-        lib_text_set_resource(object->unkf8, object->func_slot54(), 0x1B7C, 0);
+        lib_text_set_resource(object->unkf8, object->get_resource_slot(), 0x1B7C, 0);
         set_y(object->unkf8, 320.0f);
         object->unkf8->visible = 1;
 
@@ -9067,12 +9073,12 @@ void func_0035D7C0(PlanItemGroupWindow* object, u8 mode)
         }
 
         func_0035D0C0(object->unk150, 1);
-        object->unk150->func_slot10c(1, 1);
-        object->unk150->func_slot110(1);
+        object->unk150->set_list_visible(1, 1);
+        object->unk150->set_input_active(1);
 
-        if (D_001B643C->unk0c != 0)
+        if (g_menu_runtime->unk0c != 0)
         {
-            D_001B643C->unk0c->unk9a = 1;
+            g_menu_runtime->unk0c->unk9a = 1;
         }
 
         LibTextWidget* display = static_cast<LibTextWidget*>(func_0036F230(&object->texts, 0)->value);
@@ -9081,7 +9087,7 @@ void func_0035D7C0(PlanItemGroupWindow* object, u8 mode)
         ItemCreationAllocationRecord* records[99];
         s32 count = lib_collect_unequipped_allocations(g_game_state, records, 0x20);
         func_0035E150(object, lib_allocation_get_identifier(records[0]), count, 2);
-        D_001B643C->unk10->unk14->set_focus_window(object->unk150);
+        g_menu_runtime->unk10->unk14->set_focus_window(object->unk150);
         break;
     }
     case 1:
@@ -9101,10 +9107,10 @@ void func_0035D7C0(PlanItemGroupWindow* object, u8 mode)
             object->unke0[index]->visible = 1;
         }
 
-        lib_text_set_resource(object->unkf8, object->func_slot54(), 0x1B7D, 0);
+        lib_text_set_resource(object->unkf8, object->get_resource_slot(), 0x1B7D, 0);
         object->unkf8->visible = 1;
         object->unk150->func_slot11c(1, 0);
-        object->unk150->func_slot10c(0, 0);
+        object->unk150->set_list_visible(0, 0);
         object->unk128[1]->visible = 0;
         highlight_first(object);
         break;
@@ -9114,7 +9120,7 @@ void func_0035D7C0(PlanItemGroupWindow* object, u8 mode)
         object->unkb4 = 6;
         object->unk14c = 2;
         set_size(object->unkc0, 200.0f, 200.0f);
-        lib_text_set_resource(object->unk110[0], object->func_slot54(), 0x1B78, 0);
+        lib_text_set_resource(object->unk110[0], object->get_resource_slot(), 0x1B78, 0);
         set_height(object->unkbc, 56.0f);
         set_y(object->unkc0, 56.0f);
 
@@ -9144,10 +9150,10 @@ void func_0035D7C0(PlanItemGroupWindow* object, u8 mode)
         set_position(object->unkc4, 0.0f, 252.0f);
         object->unkc4->visible = 1;
         set_position(object->unkf8, 18.0f, 268.0f);
-        lib_text_set_resource(object->unkf8, object->func_slot54(), 0x1B7F, 0);
+        lib_text_set_resource(object->unkf8, object->get_resource_slot(), 0x1B7F, 0);
         object->unkf8->visible = 1;
         func_0035D0C0(object->unk150, 0);
-        object->unk150->func_slot10c(0, 0);
+        object->unk150->set_list_visible(0, 0);
         s16 category = 0;
 
         switch (object->unka8->line_skill_ids[(u16)object->unka8->selected_line_index])
@@ -9162,7 +9168,7 @@ void func_0035D7C0(PlanItemGroupWindow* object, u8 mode)
         case 8: category = 0x20; break;
         }
 
-        LibObject172410* display = object->unk11c[0];
+        LibItemCodeWidget* display = object->unk11c[0];
         display->unkfc = category;
         display->unkfe = 0;
         display->needs_redraw = 1;
@@ -9187,7 +9193,7 @@ void func_0035E150(PlanItemGroupWindow* object, s16 value, s32 quantity, s8 inde
         ItemCreationAllocationRecord* record = allocation_record(object->unk10c);
         u16 decoded = allocation_value(record);
         u8 flag = record->unk0c & 0x7F;
-        LibObject172410* display = object->unk11c[index];
+        LibItemCodeWidget* display = object->unk11c[index];
         display->unkfc = decoded + 1;
         display->unkfe = flag;
         display->needs_redraw = 1;
@@ -9200,7 +9206,7 @@ void func_0035E150(PlanItemGroupWindow* object, s16 value, s32 quantity, s8 inde
         }
         else
         {
-            LibObject174F20* quantity_display = object->unk140[index];
+            LibNumberWidget* quantity_display = object->unk140[index];
             quantity_display->numeric_value = quantity;
             quantity_display->needs_redraw = 1;
             object->unk140[index]->visible = 1;
@@ -9243,7 +9249,7 @@ static inline void set_selector_opacity(FieldGridSelector* selector, float opaci
 }
 
 /** @brief Restore the group selector opacity and request its redraw. */
-void PlanItemGroupWindow::func_slot64()
+void PlanItemGroupWindow::on_focus_returned()
 {
     set_selector_opacity(unkac, 128.0f);
 }
@@ -9252,7 +9258,7 @@ void PlanItemGroupWindow::func_slot64()
  * @brief Restore the prior item pair and return to the parent window.
  * @return Always two.
  */
-u8 PlanItemGroupWindow::func_slotb4()
+u8 PlanItemGroupWindow::on_cancel()
 {
     if (unk14c == 1)
     {
@@ -9260,7 +9266,7 @@ u8 PlanItemGroupWindow::func_slotb4()
         return 2;
     }
 
-    AssignedInventorGrid* parent = static_cast<AssignedInventorGrid*>(func_slot44());
+    AssignedInventorGrid* parent = static_cast<AssignedInventorGrid*>(get_parent_window());
 
     if (parent != 0)
     {
@@ -9270,12 +9276,12 @@ u8 PlanItemGroupWindow::func_slotb4()
         {
             if (state->plan_item_group_window != 0)
             {
-                state->plan_item_group_window->func_slot20(0);
+                state->plan_item_group_window->set_visible(0);
             }
 
             if (state->inventory_item_type_list != 0)
             {
-                state->inventory_item_type_list->func_slot20(0);
+                state->inventory_item_type_list->set_visible(0);
             }
 
             state = unka8;
@@ -9293,10 +9299,10 @@ u8 PlanItemGroupWindow::func_slotb4()
 
         if (marker != 0)
         {
-            marker->unkad = 1;
+            marker->draws_enabled = 1;
         }
 
-        D_001B643C->unk10->unk14->set_focus_window(parent);
+        g_menu_runtime->unk10->unk14->set_focus_window(parent);
     }
 
     return 2;
@@ -9306,7 +9312,7 @@ u8 PlanItemGroupWindow::func_slotb4()
  * @brief Open the related list while the selection widget is active.
  * @return Zero for a missing or inactive selector; one after opening the list.
  */
-u8 PlanItemGroupWindow::func_slotb0()
+u8 PlanItemGroupWindow::on_confirm()
 {
     FieldSelectionWidget* selector = unkac;
 
@@ -9324,21 +9330,21 @@ u8 PlanItemGroupWindow::func_slotb0()
 
     set_selector_opacity(selector, 64.0f);
     unkac->get_selection();
-    unk150->func_slot10c(1, 1);
-    unk150->func_slot110(1);
-    ItemCreationControlState* controls = D_001B643C->unk0c;
+    unk150->set_list_visible(1, 1);
+    unk150->set_input_active(1);
+    ItemCreationControlState* controls = g_menu_runtime->unk0c;
 
     if (controls != 0)
     {
         controls->unk9a = 1;
     }
 
-    D_001B643C->unk10->unk14->set_focus_window(unk150);
+    g_menu_runtime->unk10->unk14->set_focus_window(unk150);
     return 1;
 }
 
 /** @brief Refresh the selected mode colors, marker, and related list. */
-void PlanItemGroupWindow::func_slot6c()
+void PlanItemGroupWindow::on_down_repeat()
 {
     if (unkac != 0 && unkac->move_selection(1) != 1)
     {
@@ -9368,12 +9374,12 @@ void PlanItemGroupWindow::func_slot6c()
 
         u8 selection = (u8)unkac->get_selection();
         unk150->func_slot11c(1, selection);
-        unk150->func_slot10c(1, 0);
+        unk150->set_list_visible(1, 0);
     }
 }
 
 /** @brief Refresh the previous mode colors, marker, and related list. */
-void PlanItemGroupWindow::func_slot68()
+void PlanItemGroupWindow::on_up_repeat()
 {
     if (unkac != 0 && unkac->move_selection(0) != 1)
     {
@@ -9403,7 +9409,7 @@ void PlanItemGroupWindow::func_slot68()
 
         u8 selection = (u8)unkac->get_selection();
         unk150->func_slot11c(1, selection);
-        unk150->func_slot10c(1, 0);
+        unk150->set_list_visible(1, 0);
     }
 }
 
@@ -9423,12 +9429,12 @@ static inline float row_offset(float index, float step)
  * @param associated Full resource source word.
  * @return Always 1.
  */
-s32 PlanItemGroupWindow::func_slotf4(u32 associated)
+s32 PlanItemGroupWindow::create_widgets(u32 associated)
 {
     unkfc[2] = 26.0f;
     unkfc[0] = 20.0f;
     unkfc[1] = 74.0f;
-    func_002CE760(this, associated, 0, 9, 2200, 20.0f, 72.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 2200, 20.0f, 72.0f, 0.0f);
     unkbc = new (0) LibPanel;
     lib_panel_init_rectangle(unkbc, 1, 0.0f, 2.0f, 600.0f, 56.0f, 88.0f);
     lib_container_attach_widget(window_container, unkbc);
@@ -9446,10 +9452,10 @@ s32 PlanItemGroupWindow::func_slotf4(u32 associated)
         float marker_y = 16.0f + offset;
         unk128[index * 2]->init_resource_rectangle(210.0f, marker_y, 0.0f, 0.0f, (s32)associated, 0x7E4, 0);
         lib_container_attach_widget(window_container, unk128[index * 2]);
-        unk11c[index] = new (0) LibObject172410;
+        unk11c[index] = new (0) LibItemCodeWidget;
         lib_item_code_init_rectangle(unk11c[index], 226.0f, y, 323.99997f, 21.599998f, 0, 0, 0);
         unk11c[index]->set_scale(0.9f, 0.9f);
-        LibObject172410* display = unk11c[index];
+        LibItemCodeWidget* display = unk11c[index];
         display->unkfa = 1;
         display->needs_redraw = 1;
         set_text_spacing(unk11c[index], -1.0f);
@@ -9458,7 +9464,7 @@ s32 PlanItemGroupWindow::func_slotf4(u32 associated)
         unk128[index * 2 + 1] = new (0) LibTextWidget;
         unk128[index * 2 + 1]->init_resource_rectangle(526.0f, marker_y, 0.0f, 0.0f, (s32)associated, 0x7E4, 1);
         lib_container_attach_widget(window_container, unk128[index * 2 + 1]);
-        unk140[index] = new (0) LibObject174F20;
+        unk140[index] = new (0) LibNumberWidget;
         unk140[index]->init_numeric_resource_rectangle(534.0f, marker_y, 28.0f, 24.0f, 99, (s32)associated, 1);
         lib_container_attach_widget(window_container, unk140[index]);
     }
@@ -9481,8 +9487,8 @@ s32 PlanItemGroupWindow::func_slotf4(u32 associated)
         lib_container_attach_widget(window_container, unkc8[index]);
         func_0036F1A0(&texts, unkc8[index]);
         unke0[index] = new (0) ItemCreationOptionResourceDisplay;
-        void* allocation = field_get_aligned_allocation(D_001B643C->unk20, 14);
-        FieldResourceRecord* record = field_find_resource_record(D_001B643C->unk20, index + 50);
+        void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 14);
+        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, index + 50);
         unke0[index]->image_buffer = allocation;
         unke0[index]->image_slot = 14;
         unke0[index]->init_image_display(16.0f, y, record);
@@ -9564,9 +9570,9 @@ PlanItemGroupWindow::PlanItemGroupWindow(ItemCreationSelectedDisplayState* state
  * @brief Reset the choice displays and return to the parent when enabled.
  * @return Always two.
  */
-u8 InventionPolicyWindow::func_slotb4()
+u8 InventionPolicyWindow::on_cancel()
 {
-    func_slot20(0);
+    set_visible(0);
     unkcc->reset_selection();
 
     if (unkcc != 0)
@@ -9599,7 +9605,7 @@ u8 InventionPolicyWindow::func_slotb4()
                 FieldGridSelector* marker = unka8->unkb4;
                 marker->LibMovementState::alpha = 128.0f;
                 marker->geometry_dirty = 1;
-                D_001B643C->unk10->unk14->set_focus_window(unka8);
+                g_menu_runtime->unk10->unk14->set_focus_window(unka8);
             }
 
             break;
@@ -9613,7 +9619,7 @@ u8 InventionPolicyWindow::func_slotb4()
  * @brief Handle the confirmed invention choice.
  * @return Zero for a missing or inactive selector, three when a dialog or the grid takes over, otherwise one.
  */
-u8 InventionPolicyWindow::func_slotb0()
+u8 InventionPolicyWindow::on_confirm()
 {
     u16 selected;
     s32 key;
@@ -9635,7 +9641,7 @@ u8 InventionPolicyWindow::func_slotb0()
 
     selected = this->unkcc->get_selection();
     u8 group = this->unka8->unk1f0;
-    this->func_slot20(0);
+    this->set_visible(0);
     this->unkcc->reset_selection();
 
     if (this->unkcc != 0)
@@ -9670,7 +9676,7 @@ u8 InventionPolicyWindow::func_slotb0()
                 FieldGridSelector* marker = this->unka8->unkb4;
                 marker->LibMovementState::alpha = 128.0f;
                 marker->geometry_dirty = 1;
-                D_001B643C->unk10->unk14->set_focus_window(this->unka8);
+                g_menu_runtime->unk10->unk14->set_focus_window(this->unka8);
             }
         }
         else if (this->unkdc != 0)
@@ -9679,12 +9685,12 @@ u8 InventionPolicyWindow::func_slotb0()
 
             if (parent->unkac != 0)
             {
-                parent->unkac->unkad = 0;
+                parent->unkac->draws_enabled = 0;
             }
 
             if (parent->unkb0 != 0)
             {
-                parent->unkb0->unkad = 0;
+                parent->unkb0->draws_enabled = 0;
             }
 
             ItemCreationSelectedDisplayState* state = this->selection_state;
@@ -9694,10 +9700,10 @@ u8 InventionPolicyWindow::func_slotb0()
             {
                 if (this->unka8->unkb4 != 0)
                 {
-                    this->unka8->unkb4->unkad = 1;
+                    this->unka8->unkb4->draws_enabled = 1;
                 }
 
-                D_001B643C->unk10->unk14->set_focus_window(this->unka8);
+                g_menu_runtime->unk10->unk14->set_focus_window(this->unka8);
                 return 3;
             }
 
@@ -9746,8 +9752,8 @@ u8 InventionPolicyWindow::func_slotb0()
             if (available <= 0)
             {
                 MissingMaterialsDialog* popup = new (0) MissingMaterialsDialog;
-                popup->func_slotf4(this->selection_state->get_resource_slot());
-                popup->func_slot40(this->unka8);
+                popup->create_widgets(this->selection_state->get_resource_slot());
+                popup->set_parent_window(this->unka8);
                 this->selection_state->add_child(popup);
                 this->selection_state->set_focus_window(popup);
                 return 3;
@@ -9758,9 +9764,9 @@ u8 InventionPolicyWindow::func_slotb0()
             current->line_item_ids[(u8)slot][1] = 0;
             current->line_item_ids[(u8)slot][0] = 0;
             func_0035D7C0(this->unkdc, 2);
-            D_001B643C->unk10->unk14->set_focus_window(this->unkdc);
-            this->unkdc->func_slot20(1);
-            this->unke0->func_slot20(1);
+            g_menu_runtime->unk10->unk14->set_focus_window(this->unkdc);
+            this->unkdc->set_visible(1);
+            this->unke0->set_visible(1);
         }
 
         break;
@@ -9772,7 +9778,7 @@ u8 InventionPolicyWindow::func_slotb0()
 }
 
 /** @brief Move the selector and refresh the choice colors and target marker. */
-void InventionPolicyWindow::func_slot6c()
+void InventionPolicyWindow::on_down_repeat()
 {
     if (this->unkcc != 0 && this->unkcc->move_selection(1) != 1)
     {
@@ -9801,7 +9807,7 @@ void InventionPolicyWindow::func_slot6c()
 }
 
 /** @brief Move the selector and refresh the choice colors and target marker. */
-void InventionPolicyWindow::func_slot68()
+void InventionPolicyWindow::on_up_repeat()
 {
     if (this->unkcc != 0 && this->unkcc->move_selection(0) != 1)
     {
@@ -9834,9 +9840,9 @@ void InventionPolicyWindow::func_slot68()
  * @param associated Full resource source word.
  * @return Zero without a parent, otherwise one.
  */
-s32 InventionPolicyWindow::func_slotf4(u32 associated)
+s32 InventionPolicyWindow::create_widgets(u32 associated)
 {
-    unka8 = static_cast<AssignedInventorGrid*>(func_slot44());
+    unka8 = static_cast<AssignedInventorGrid*>(get_parent_window());
 
     if (unka8 == 0)
     {
@@ -9847,7 +9853,7 @@ s32 InventionPolicyWindow::func_slotf4(u32 associated)
     unkc0[0] = 224.0f;
     unkc0[1] = 302.0f;
     unkc0[2] = 380.0f;
-    FieldMenuWindow::func_slot10(associated, unkbc, unkc0[0], 14);
+    FieldMenuWindow::create_container(associated, unkbc, unkc0[0], 14);
     unkb0 = new (0) LibPanel;
     lib_panel_init_rectangle(unkb0, 0, 0.0f, 0.0f, 204.0f, 100.0f, 88.0f);
     lib_container_attach_widget(window_container, unkb0);
@@ -10011,9 +10017,9 @@ void item_creation_update_skill_labels(CreationSkillWindow* object, u16 selected
  * @brief Reset the skill selection and handle the current return mode.
  * @return Always two.
  */
-u8 CreationSkillWindow::func_slotb4()
+u8 CreationSkillWindow::on_cancel()
 {
-    func_slot20(0);
+    set_visible(0);
     skill_selector->reset_selection();
     item_creation_update_skill_labels(this, 0);
 
@@ -10025,7 +10031,7 @@ u8 CreationSkillWindow::func_slotb4()
             FieldGridSelector* marker = unkac->unkb4;
             marker->LibMovementState::alpha = 128.0f;
             marker->geometry_dirty = 1;
-            D_001B643C->unk10->unk14->set_focus_window(unkac);
+            g_menu_runtime->unk10->unk14->set_focus_window(unkac);
         }
 
         break;
@@ -10053,7 +10059,7 @@ enum PlanModeValue
     PLAN_MODE_VALUE_FIXED = 1
 };
 
-u8 CreationSkillWindow::func_slotb0()
+u8 CreationSkillWindow::on_confirm()
 {
     FieldSelectionWidget* selector = skill_selector;
 
@@ -10083,7 +10089,7 @@ u8 CreationSkillWindow::func_slotb0()
         return 3;
     }
 
-    func_slot20(0);
+    set_visible(0);
     skill_selector->reset_selection();
     item_creation_update_skill_labels(this, 0);
     PlanModeValue fixed = PLAN_MODE_VALUE_FIXED;
@@ -10114,19 +10120,19 @@ u8 CreationSkillWindow::func_slotb0()
 
                 if (parent->unkac != 0)
                 {
-                    parent->unkac->unkad = 0;
+                    parent->unkac->draws_enabled = 0;
                 }
 
                 if (parent->unkb0 != 0)
                 {
-                    parent->unkb0->unkad = 0;
+                    parent->unkb0->draws_enabled = 0;
                 }
 
                 if (count <= 0)
                 {
                     MissingMaterialsDialog* popup = new (0) MissingMaterialsDialog;
-                    popup->func_slotf4(selection_state->get_resource_slot());
-                    popup->func_slot40(unkac);
+                    popup->create_widgets(selection_state->get_resource_slot());
+                    popup->set_parent_window(unkac);
                     selection_state->add_child(popup);
                     selection_state->set_focus_window(popup);
                     return 3;
@@ -10138,8 +10144,8 @@ u8 CreationSkillWindow::func_slotb0()
                 state->line_item_ids[(u8)group][1] = 0;
                 state->line_item_ids[(u8)group][0] = 0;
                 func_0035D7C0(unke0, 0);
-                unke0->func_slot20(1);
-                unke4->func_slot20(1);
+                unke0->set_visible(1);
+                unke4->set_visible(1);
                 return 1;
             }
 
@@ -10169,7 +10175,7 @@ u8 CreationSkillWindow::func_slotb0()
             FieldGridSelector* marker = unkac->unkb4;
             marker->LibMovementState::alpha = 128.0f;
             marker->geometry_dirty = 1;
-            D_001B643C->unk10->unk14->set_focus_window(unkac);
+            g_menu_runtime->unk10->unk14->set_focus_window(unkac);
         }
 
         break;
@@ -10183,7 +10189,7 @@ u8 CreationSkillWindow::func_slotb0()
 /**
  * @brief Refresh the creation-skill display after selection movement.
  */
-void CreationSkillWindow::func_slot6c()
+void CreationSkillWindow::on_down_repeat()
 {
     if (skill_selector != 0 && skill_selector->move_selection(1) != 1)
     {
@@ -10195,7 +10201,7 @@ void CreationSkillWindow::func_slot6c()
 /**
  * @brief Refresh the creation-skill display after selection movement.
  */
-void CreationSkillWindow::func_slot68()
+void CreationSkillWindow::on_up_repeat()
 {
     if (skill_selector != 0 && skill_selector->move_selection(0) != 1)
     {
@@ -10209,16 +10215,16 @@ void CreationSkillWindow::func_slot68()
  * @param associated Full resource source word.
  * @return Zero without a parent, otherwise one.
  */
-s32 CreationSkillWindow::func_slotf4(u32 associated)
+s32 CreationSkillWindow::create_widgets(u32 associated)
 {
-    unkac = static_cast<AssignedInventorGrid*>(func_slot44());
+    unkac = static_cast<AssignedInventorGrid*>(get_parent_window());
 
     if (unkac == 0)
     {
         return 0;
     }
 
-    FieldMenuWindow::func_slot10(associated, 312.0f, 224.0f, 14);
+    FieldMenuWindow::create_container(associated, 312.0f, 224.0f, 14);
     panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 96.0f, 248.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -10311,9 +10317,9 @@ static inline void restrict_channels(u32& mask, u8 value)
 }
 
 /** @brief Refresh the selected groups and clear assignments outside their permitted channels. */
-void AssignedInventorGrid::func_slot5c()
+void AssignedInventorGrid::update()
 {
-    ItemCreationSelectedDisplayState* state = static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14);
+    ItemCreationSelectedDisplayState* state = static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14);
 
     for (s32 index = 0; index < state->line_count; index++)
     {
@@ -10356,34 +10362,34 @@ void AssignedInventorGrid::func_slot5c()
         if (selected)
         {
             this->unk1fc[index] = selected + 0x3457;
-            lib_text_set_resource(this->unk194[index], this->func_slot54(), this->unk1fc[index], 0);
+            lib_text_set_resource(this->unk194[index], this->get_resource_slot(), this->unk1fc[index], 0);
         }
         else
         {
             this->unk1fc[index] = 0x15FDD;
-            lib_text_set_resource(this->unk194[index], this->func_slot54(), this->unk1fc[index], 0);
+            lib_text_set_resource(this->unk194[index], this->get_resource_slot(), this->unk1fc[index], 0);
         }
 
         if (selected == 8)
         {
             this->unk208[index] = 0x15FD6;
-            lib_text_set_resource(this->unk1a0[index], this->func_slot54(), this->unk208[index], 0);
+            lib_text_set_resource(this->unk1a0[index], this->get_resource_slot(), this->unk208[index], 0);
             this->unk1a0[index]->set_tint(0x505050);
         }
         else if (status)
         {
             this->unk208[index] = status + 0x15FD3;
-            lib_text_set_resource(this->unk1a0[index], this->func_slot54(), this->unk208[index], 0);
+            lib_text_set_resource(this->unk1a0[index], this->get_resource_slot(), this->unk208[index], 0);
             this->unk1a0[index]->set_tint(0x808080);
         }
         else
         {
             this->unk208[index] = 0x15FDD;
-            lib_text_set_resource(this->unk1a0[index], this->func_slot54(), this->unk208[index], 0);
+            lib_text_set_resource(this->unk1a0[index], this->get_resource_slot(), this->unk208[index], 0);
             this->unk1a0[index]->set_tint(0x808080);
         }
 
-        LibObject174F20* image = this->unk1ac[index];
+        LibNumberWidget* image = this->unk1ac[index];
         image->numeric_value = state->line_fol_costs[index];
         image->needs_redraw = 1;
     }
@@ -10455,7 +10461,7 @@ void func_00360FD0(AssignedInventorGrid* object)
 
             if (details != 0)
             {
-                details->func_slot20(0);
+                details->set_visible(0);
                 details->toggle_state = 0;
             }
 
@@ -10489,7 +10495,7 @@ static inline void update_selection_markers(Window* object, u32 enabled)
     {
         if (enabled)
         {
-            if (object == D_001B643C->unk10->unk14->get_focus_window())
+            if (object == g_menu_runtime->unk10->unk14->get_focus_window())
             {
                 if (object->unkb4 == object->unkac)
                 {
@@ -10515,7 +10521,7 @@ static inline void update_selection_markers(Window* object, u32 enabled)
     {
         if (enabled)
         {
-            if (object == D_001B643C->unk10->unk14->get_focus_window())
+            if (object == g_menu_runtime->unk10->unk14->get_focus_window())
             {
                 if (object->unkb4 == object->unkb0)
                 {
@@ -10537,7 +10543,7 @@ static inline void update_selection_markers(Window* object, u32 enabled)
         }
     }
 
-    object->func_slot20(enabled);
+    object->set_visible(enabled);
 }
 
 /**
@@ -10569,7 +10575,7 @@ void func_00361220(AssignedInventorGrid* object)
             object->unk10c[index]->visible = 0;
         }
 
-        if (object->unka8->line_count != 0 && object->unkb4->unkad != 0)
+        if (object->unka8->line_count != 0 && object->unkb4->draws_enabled != 0)
         {
             switch (selected)
             {
@@ -10662,8 +10668,8 @@ void func_003614B0(AssignedInventorGrid* object)
         if (inventor_option_code != 0)
         {
             portrait_index = (u8)inventor_resource_index(inventor_option_code);
-            allocation = field_get_aligned_allocation(D_001B643C->unk20, portrait_index);
-            record = field_find_resource_record(D_001B643C->unk20, 0x51);
+            allocation = field_get_aligned_allocation(g_menu_runtime->unk20, portrait_index);
+            record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
             object->unk13c[slot_index]->replace_image(allocation, record, portrait_index);
             object->unk13c[slot_index]->visible = 1;
             object->unk190++;
@@ -10681,7 +10687,7 @@ void func_003614B0(AssignedInventorGrid* object)
  * @brief Apply the selected three-component item.
  * @return Action status.
  */
-u8 AssignedInventorGrid::func_slotbc()
+u8 AssignedInventorGrid::on_square()
 {
     if (unk214 == 0)
     {
@@ -10753,20 +10759,20 @@ u8 AssignedInventorGrid::func_slotbc()
         return 3;
     }
 
-    u32 value = checked_fol(D_001B643C->unk00);
+    u32 value = checked_fol(g_menu_runtime->unk00);
     ItemCreationSelectedDisplayState* state = unka8;
 
     if (value < state->line_fol_costs[2] + (state->line_fol_costs[0] + state->line_fol_costs[1]))
     {
         InsufficientFolDialog* popup = new (0) InsufficientFolDialog;
-        popup->func_slotf4(unka8->get_resource_slot());
-        popup->func_slot40(this);
+        popup->create_widgets(unka8->get_resource_slot());
+        popup->set_parent_window(this);
         unka8->add_child(popup);
         unka8->set_focus_window(popup);
 
         if (unkb4 != 0)
         {
-            unkb4->unkad = 0;
+            unkb4->draws_enabled = 0;
         }
 
         return 3;
@@ -10804,11 +10810,11 @@ u8 AssignedInventorGrid::func_slotbc()
 
     if (unkb4 != 0)
     {
-        unkb4->unkad = 0;
+        unkb4->draws_enabled = 0;
     }
 
     child = unk214;
-    child->func_slot20(1);
+    child->set_visible(1);
     LibTextWidget* first = child->yes_label;
     first->tint = ITEM_CREATION_COLOR_BRIGHT;
     first->needs_redraw = 1;
@@ -10817,7 +10823,7 @@ u8 AssignedInventorGrid::func_slotbc()
     second->needs_redraw = 1;
     child->selection_marker->set_underline_target(child->no_label);
     child->choice_selector->set_selection(1);
-    D_001B643C->unk10->unk14->set_focus_window(unk214);
+    g_menu_runtime->unk10->unk14->set_focus_window(unk214);
     return 1;
 }
 
@@ -10825,7 +10831,7 @@ u8 AssignedInventorGrid::func_slotbc()
  * @brief Toggle information for the selected inventor.
  * @return One when available, or zero for a non-inventor cell or missing state.
  */
-u8 AssignedInventorGrid::func_slotb8()
+u8 AssignedInventorGrid::on_triangle()
 {
     u8 active;
 
@@ -10852,7 +10858,7 @@ u8 AssignedInventorGrid::func_slotb8()
     if (details != 0)
     {
         active = !details->toggle_state;
-        details->func_slot20(active);
+        details->set_visible(active);
         details->toggle_state = active;
     }
 
@@ -10863,7 +10869,7 @@ u8 AssignedInventorGrid::func_slotb8()
  * @brief Restore the active selection window or leave item selection.
  * @return Two when handled; zero when inactive.
  */
-u8 AssignedInventorGrid::func_slotb4()
+u8 AssignedInventorGrid::on_cancel()
 {
     ItemCreationSelectedDisplayState* state = unka8;
 
@@ -10923,8 +10929,8 @@ u8 AssignedInventorGrid::func_slotb4()
         }
 
         unka8->set_focus_window(other);
-        unkac->unkad = 0;
-        unkb0->unkad = 0;
+        unkac->draws_enabled = 0;
+        unkb0->draws_enabled = 0;
 
         for (s32 index = 0; index < 9; index++)
         {
@@ -10954,7 +10960,7 @@ u8 AssignedInventorGrid::func_slotb4()
         {
             ItemCreationSelectedDisplayState* state = unka8;
             state->requested_window_group = 0;
-            switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), state->unk1f0, 0, 0);
+            switch_music_track(g_field_context_ref->context->sounds, state->unk1f0, 0, 0);
             state = unka8;
             state->swap_destination_grid = 0;
             state->swap_source_grid = 0;
@@ -11042,7 +11048,7 @@ static inline u16 assigned_selection_skill_mask(AssignedInventorGrid* object)
  * @brief Open the selected line's skill or policy window, or start swapping an inventor.
  * @return Zero when inactive, one when handled, or three when unavailable.
  */
-u8 AssignedInventorGrid::func_slotb0()
+u8 AssignedInventorGrid::on_confirm()
 {
     ItemCreationSelectedDisplayState* state = this->unka8;
 
@@ -11086,9 +11092,9 @@ u8 AssignedInventorGrid::func_slotb0()
             FieldGridSelector* marker = this->unkb4;
             marker->LibMovementState::alpha = 64.0f;
             marker->geometry_dirty = 1;
-            this->unk1e8->func_slot20(1);
-            static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14)->selected_line_index = this->unk1f0;
-            D_001B643C->unk10->unk14->set_focus_window(this->unk1e8);
+            this->unk1e8->set_visible(1);
+            static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14)->selected_line_index = this->unk1f0;
+            g_menu_runtime->unk10->unk14->set_focus_window(this->unk1e8);
         }
 
         return 1;
@@ -11141,7 +11147,7 @@ u8 AssignedInventorGrid::func_slotb0()
             if (index >= 0 && index < 4)
             {
                 choice->unkac = index;
-                LibContainer* container = choice->func_slot58();
+                LibContainer* container = choice->get_container();
 
                 if (container != 0)
                 {
@@ -11150,9 +11156,9 @@ u8 AssignedInventorGrid::func_slotb0()
                 }
             }
 
-            this->unk1ec->func_slot20(1);
-            static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14)->selected_line_index = this->unk1f0;
-            D_001B643C->unk10->unk14->set_focus_window(this->unk1ec);
+            this->unk1ec->set_visible(1);
+            static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14)->selected_line_index = this->unk1f0;
+            g_menu_runtime->unk10->unk14->set_focus_window(this->unk1ec);
         }
 
         return 1;
@@ -11249,7 +11255,7 @@ u8 func_003623C0(AssignedInventorGrid* object, u8 line_index)
 }
 
 /** @brief Move the active nine-slot marker right and refresh its selected detail. */
-void AssignedInventorGrid::func_slotac()
+void AssignedInventorGrid::on_right()
 {
     if (unkb4 == unkb0 || unka8->inventor_swap_stage == 1)
     {
@@ -11298,7 +11304,7 @@ void AssignedInventorGrid::func_slotac()
 }
 
 /** @brief Move the active nine-slot marker left and refresh its selected detail. */
-void AssignedInventorGrid::func_slota8()
+void AssignedInventorGrid::on_left()
 {
     if (unkb4 == unkb0 || unka8->inventor_swap_stage == 1)
     {
@@ -11347,7 +11353,7 @@ void AssignedInventorGrid::func_slota8()
 }
 
 /** @brief Move to the related window from the last row or move the grid marker down. */
-void AssignedInventorGrid::func_slota4()
+void AssignedInventorGrid::on_down()
 {
     bool inactive = !unkb4->LibMovementState::arrived;
 
@@ -11361,7 +11367,7 @@ void AssignedInventorGrid::func_slota4()
 
     if (base == index || base + 1 == index || base + 2 == index || base + 3 == index || base + 4 == index)
     {
-        AvailableInventorGrid* other = static_cast<AvailableInventorGrid*>(func_slot44());
+        AvailableInventorGrid* other = static_cast<AvailableInventorGrid*>(get_parent_window());
 
         if (base == index)
         {
@@ -11407,7 +11413,7 @@ void AssignedInventorGrid::func_slota4()
         }
 
         func_00360E60(this, 0);
-        D_001B643C->unk10->unk14->set_focus_window(other);
+        g_menu_runtime->unk10->unk14->set_focus_window(other);
         resident_sound_play(g_sound, 0, 0, 0, 127, 64, 0);
     }
     else if (unkb4 != 0 && unkb4->process_direction(1) != 1)
@@ -11418,7 +11424,7 @@ void AssignedInventorGrid::func_slota4()
 }
 
 /** @brief Move to the related window from the first row or move the grid marker up. */
-void AssignedInventorGrid::func_slota0()
+void AssignedInventorGrid::on_up()
 {
     bool inactive = !unkb4->LibMovementState::arrived;
 
@@ -11431,7 +11437,7 @@ void AssignedInventorGrid::func_slota0()
 
     if (index >= 0 && index < 5)
     {
-        AvailableInventorGrid* other = static_cast<AvailableInventorGrid*>(func_slot44());
+        AvailableInventorGrid* other = static_cast<AvailableInventorGrid*>(get_parent_window());
 
         if (other->unkb4 != 0)
         {
@@ -11446,7 +11452,7 @@ void AssignedInventorGrid::func_slota0()
         }
 
         func_00360E60(this, 0);
-        D_001B643C->unk10->unk14->set_focus_window(other);
+        g_menu_runtime->unk10->unk14->set_focus_window(other);
         resident_sound_play(g_sound, 0, 0, 0, 127, 64, 0);
     }
     else if (unkb4 != 0 && unkb4->process_direction(0) != 1)
@@ -11456,24 +11462,24 @@ void AssignedInventorGrid::func_slota0()
     }
 }
 
-void AssignedInventorGrid::func_slot74()
+void AssignedInventorGrid::on_right_repeat()
 {
-    func_slotac();
+    on_right();
 }
 
-void AssignedInventorGrid::func_slot70()
+void AssignedInventorGrid::on_left_repeat()
 {
-    func_slota8();
+    on_left();
 }
 
-void AssignedInventorGrid::func_slot6c()
+void AssignedInventorGrid::on_down_repeat()
 {
-    func_slota4();
+    on_down();
 }
 
-void AssignedInventorGrid::func_slot68()
+void AssignedInventorGrid::on_up_repeat()
 {
-    func_slota0();
+    on_up();
 }
 
 /**
@@ -11481,7 +11487,7 @@ void AssignedInventorGrid::func_slot68()
  * @param associated Associated source passed to the Field setup and the labels.
  * @return Zero without a selection state, otherwise one.
  */
-s32 AssignedInventorGrid::func_slotf4(u32 associated)
+s32 AssignedInventorGrid::create_widgets(u32 associated)
 {
     if (this->unka8 == 0)
     {
@@ -11489,7 +11495,7 @@ s32 AssignedInventorGrid::func_slotf4(u32 associated)
     }
 
     this->unk1f1 = this->unka8->line_count;
-    FieldMenuWindow::func_slot14(associated, 0, 9, 2000, 16.0f, 234.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 2000, 16.0f, 234.0f, 0.0f);
     LibWidgetColors4C5590 colors = {0};
     colors.values[0] = 0xBCA4B4;
     colors.values[1] = 0xBCA4B4;
@@ -11559,7 +11565,7 @@ s32 AssignedInventorGrid::func_slotf4(u32 associated)
     {
         this->unk194[row] = new (0) LibTextWidget;
         this->unk1a0[row] = new (0) LibTextWidget;
-        this->unk1ac[row] = new (0) LibObject174F20;
+        this->unk1ac[row] = new (0) LibNumberWidget;
         this->unk1b8[row] = new (0) LibTextWidget;
         this->unk1c4[row] = new (0) LibTextWidget;
         this->unk1d0[row] = new (0) LibTextWidget;
@@ -11597,8 +11603,8 @@ s32 AssignedInventorGrid::func_slotf4(u32 associated)
         lib_container_attach_widget(this->window_container, this->unk1dc[row]);
     }
 
-    void* allocation = field_get_aligned_allocation(D_001B643C->unk20, 0);
-    FieldResourceRecord* record = field_find_resource_record(D_001B643C->unk20, 45);
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
+    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 45);
 
     for (s32 index = 0; index < 9; index++)
     {
@@ -11611,10 +11617,10 @@ s32 AssignedInventorGrid::func_slotf4(u32 associated)
         image->image_buffer = allocation;
         image->image_slot = 0;
         image->init_image_display(6.0f + 72.0f * (index % 3), y, record);
-        image->unk50.unk34 = 2.0f;
-        image->unk50.unk30 = 2.0f;
+        image->animation.scale_y = 2.0f;
+        image->animation.scale_x = 2.0f;
         image->needs_redraw = 1;
-        image->unk34 = 3;
+        image->depth_offset = 3;
         lib_container_attach_widget(this->window_container, image);
         this->unkb8[index] = image;
     }
@@ -11634,23 +11640,23 @@ s32 AssignedInventorGrid::func_slotf4(u32 associated)
             switch (column)
             {
             case 0:
-                image->init_image_display(230.0f, top, field_find_resource_record(D_001B643C->unk20, 83));
+                image->init_image_display(230.0f, top, field_find_resource_record(g_menu_runtime->unk20, 83));
                 break;
             case 1:
-                image->init_image_display(230.0f, bottom, field_find_resource_record(D_001B643C->unk20, 84));
+                image->init_image_display(230.0f, bottom, field_find_resource_record(g_menu_runtime->unk20, 84));
                 break;
             case 2:
-                image->init_image_display(259.0f, top, field_find_resource_record(D_001B643C->unk20, 85));
+                image->init_image_display(259.0f, top, field_find_resource_record(g_menu_runtime->unk20, 85));
                 break;
             case 3:
-                image->init_image_display(259.0f, bottom, field_find_resource_record(D_001B643C->unk20, 86));
+                image->init_image_display(259.0f, bottom, field_find_resource_record(g_menu_runtime->unk20, 86));
                 break;
             }
 
-            image->unk50.unk34 = 2.0f;
-            image->unk50.unk30 = 2.0f;
+            image->animation.scale_y = 2.0f;
+            image->animation.scale_x = 2.0f;
             image->needs_redraw = 1;
-            image->unk34 = 3;
+            image->depth_offset = 3;
             lib_container_attach_widget(this->window_container, image);
             this->unkdc[column + row * 4] = image;
         }
@@ -11671,23 +11677,23 @@ s32 AssignedInventorGrid::func_slotf4(u32 associated)
             switch (column)
             {
             case 0:
-                image->init_image_display(302.0f, top, field_find_resource_record(D_001B643C->unk20, 83));
+                image->init_image_display(302.0f, top, field_find_resource_record(g_menu_runtime->unk20, 83));
                 break;
             case 1:
-                image->init_image_display(302.0f, bottom, field_find_resource_record(D_001B643C->unk20, 84));
+                image->init_image_display(302.0f, bottom, field_find_resource_record(g_menu_runtime->unk20, 84));
                 break;
             case 2:
-                image->init_image_display(450.0f, top, field_find_resource_record(D_001B643C->unk20, 85));
+                image->init_image_display(450.0f, top, field_find_resource_record(g_menu_runtime->unk20, 85));
                 break;
             case 3:
-                image->init_image_display(450.0f, bottom, field_find_resource_record(D_001B643C->unk20, 86));
+                image->init_image_display(450.0f, bottom, field_find_resource_record(g_menu_runtime->unk20, 86));
                 break;
             }
 
-            image->unk50.unk34 = 2.0f;
-            image->unk50.unk30 = 2.0f;
+            image->animation.scale_y = 2.0f;
+            image->animation.scale_x = 2.0f;
             image->needs_redraw = 1;
-            image->unk34 = 3;
+            image->depth_offset = 3;
             lib_container_attach_widget(this->window_container, image);
             this->unk10c[column + row * 4] = image;
         }
@@ -11705,15 +11711,15 @@ s32 AssignedInventorGrid::func_slotf4(u32 associated)
 
         if (code == 0)
         {
-            data = field_get_aligned_allocation(D_001B643C->unk20, 0);
-            resource = field_find_resource_record(D_001B643C->unk20, 32);
+            data = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
+            resource = field_find_resource_record(g_menu_runtime->unk20, 32);
             kind = 0;
         }
         else
         {
             kind = (u8)inventor_resource_index(code);
-            data = field_get_aligned_allocation(D_001B643C->unk20, kind);
-            resource = field_find_resource_record(D_001B643C->unk20, 81);
+            data = field_get_aligned_allocation(g_menu_runtime->unk20, kind);
+            resource = field_find_resource_record(g_menu_runtime->unk20, 81);
             this->unk190++;
         }
 
@@ -11726,11 +11732,11 @@ s32 AssignedInventorGrid::func_slotf4(u32 associated)
         image->image_buffer = data;
         image->image_slot = kind;
         image->init_image_display(10.0f + 72.0f * (index % 3), y, resource);
-        image->unk50.unk34 = 1.0f;
-        image->unk50.unk30 = 1.0f;
+        image->animation.scale_y = 1.0f;
+        image->animation.scale_x = 1.0f;
         image->needs_redraw = 1;
         lib_container_attach_widget(this->window_container, image);
-        image->unk34 = 3;
+        image->depth_offset = 3;
         this->unk13c[index] = image;
     }
 
@@ -11829,7 +11835,7 @@ AssignedInventorGrid::~AssignedInventorGrid()
 /** @brief Initialize the assigned-inventor selection window and clear its owned arrays. */
 AssignedInventorGrid::AssignedInventorGrid()
 {
-    func_slotec(1);
+    set_direction_presses(1);
     unka8 = 0;
     unkac = 0;
     unkb0 = 0;
@@ -11973,7 +11979,7 @@ static inline void highlight_current_row(AvailableInventorGrid* object)
  * @brief Restore the fourteen-slot selection window or leave item selection.
  * @return Two when handled, zero when inactive.
  */
-u8 AvailableInventorGrid::func_slotb4()
+u8 AvailableInventorGrid::on_cancel()
 {
     ItemCreationSelectedDisplayState* state = unka8;
 
@@ -12018,8 +12024,8 @@ u8 AvailableInventorGrid::func_slotb4()
         other->unkb4 = other->unkac;
         func_00361220(other);
         unka8->set_focus_window(other);
-        unkac->unkad = 0;
-        unkb0->unkad = 0;
+        unkac->draws_enabled = 0;
+        unkb0->draws_enabled = 0;
 
         for (s32 index = 0; index < 14; index++)
         {
@@ -12049,7 +12055,7 @@ u8 AvailableInventorGrid::func_slotb4()
         {
             ItemCreationSelectedDisplayState* state = unka8;
             state->requested_window_group = 0;
-            switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), state->unk1f0, 0, 0);
+            switch_music_track(g_field_context_ref->context->sounds, state->unk1f0, 0, 0);
             state = unka8;
             state->swap_destination_grid = 0;
             state->swap_source_grid = 0;
@@ -12146,7 +12152,7 @@ static inline void apply_selected_index(ItemCreationSelectedDisplayState* state,
  * @brief Toggle information for the selected available inventor.
  * @return One when state is attached, zero otherwise.
  */
-u8 AvailableInventorGrid::func_slotb8()
+u8 AvailableInventorGrid::on_triangle()
 {
     u8 flag;
 
@@ -12168,7 +12174,7 @@ u8 AvailableInventorGrid::func_slotb8()
     if (display)
     {
         flag = !display->toggle_state;
-        display->func_slot20(flag);
+        display->set_visible(flag);
         display->toggle_state = flag;
     }
 
@@ -12199,7 +12205,7 @@ static inline void highlight_selected_row(AvailableInventorGrid* object, s16 ind
 }
 
 /** @brief Move the fourteen-slot marker right and refresh its selected detail. */
-void AvailableInventorGrid::func_slotac()
+void AvailableInventorGrid::on_right()
 {
     if (unkb4 != 0 && unkb4->process_direction(2) != 1)
     {
@@ -12213,7 +12219,7 @@ void AvailableInventorGrid::func_slotac()
 }
 
 /** @brief Move the fourteen-slot marker left and refresh its selected detail. */
-void AvailableInventorGrid::func_slota8()
+void AvailableInventorGrid::on_left()
 {
     if (unkb4 != 0 && unkb4->process_direction(3) != 1)
     {
@@ -12254,7 +12260,7 @@ static inline u8 related_row(s16 index)
 }
 
 /** @brief Transfer a supported row to the related window or move the marker down. */
-void AvailableInventorGrid::func_slota4()
+void AvailableInventorGrid::on_down()
 {
     FieldGridSelector* marker = unkb4;
     ItemCreationSelectedDisplayState* state = unka8;
@@ -12269,7 +12275,7 @@ void AvailableInventorGrid::func_slota4()
             selected = 2;
         }
 
-        AssignedInventorGrid* other = static_cast<AssignedInventorGrid*>(func_slot44());
+        AssignedInventorGrid* other = static_cast<AssignedInventorGrid*>(get_parent_window());
 
         if (other->unkb4 != 0)
         {
@@ -12279,7 +12285,7 @@ void AvailableInventorGrid::func_slota4()
         func_00360FD0(other);
         func_00360E60(other, 1);
         func_00364090(this, 0);
-        D_001B643C->unk10->unk14->set_focus_window(other);
+        g_menu_runtime->unk10->unk14->set_focus_window(other);
         resident_sound_play(g_sound, 0, 0, 0, 127, 64, 0);
         return;
     }
@@ -12333,7 +12339,7 @@ static inline u8 centered_related_row(u8 index)
 }
 
 /** @brief Transfer a supported row to the related window or move the marker up. */
-void AvailableInventorGrid::func_slota0()
+void AvailableInventorGrid::on_up()
 {
     FieldGridSelector* marker = unkb4;
     s16 index = selected_row(marker);
@@ -12348,7 +12354,7 @@ void AvailableInventorGrid::func_slota0()
             selected = centered_related_row(selected);
         }
 
-        AssignedInventorGrid* other = static_cast<AssignedInventorGrid*>(func_slot44());
+        AssignedInventorGrid* other = static_cast<AssignedInventorGrid*>(get_parent_window());
 
         if (other->unkb4 != 0)
         {
@@ -12358,7 +12364,7 @@ void AvailableInventorGrid::func_slota0()
         func_00360FD0(other);
         func_00360E60(other, 1);
         func_00364090(this, 0);
-        D_001B643C->unk10->unk14->set_focus_window(other);
+        g_menu_runtime->unk10->unk14->set_focus_window(other);
         resident_sound_play(g_sound, 0, 0, 0, 127, 64, 0);
         return;
     }
@@ -12374,24 +12380,24 @@ void AvailableInventorGrid::func_slota0()
     }
 }
 
-void AvailableInventorGrid::func_slot74()
+void AvailableInventorGrid::on_right_repeat()
 {
-    func_slotac();
+    on_right();
 }
 
-void AvailableInventorGrid::func_slot70()
+void AvailableInventorGrid::on_left_repeat()
 {
-    func_slota8();
+    on_left();
 }
 
-void AvailableInventorGrid::func_slot6c()
+void AvailableInventorGrid::on_down_repeat()
 {
-    func_slota4();
+    on_down();
 }
 
-void AvailableInventorGrid::func_slot68()
+void AvailableInventorGrid::on_up_repeat()
 {
-    func_slota0();
+    on_up();
 }
 
 /**
@@ -12413,8 +12419,8 @@ void func_00364D20(AvailableInventorGrid* object)
         if (inventor_option_code != 0)
         {
             portrait_index = (u8)inventor_resource_index(inventor_option_code);
-            allocation = field_get_aligned_allocation(D_001B643C->unk20, portrait_index);
-            record = field_find_resource_record(D_001B643C->unk20, 0x51);
+            allocation = field_get_aligned_allocation(g_menu_runtime->unk20, portrait_index);
+            record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
             object->unkf0[slot_index]->replace_image(allocation, record, portrait_index);
             object->unkf0[slot_index]->visible = 1;
         }
@@ -12440,14 +12446,14 @@ void func_00364E00(AvailableInventorGrid* object, u32 enabled)
  * @param associated Full resource source word.
  * @return Zero without a selected state, one after setup.
  */
-s32 AvailableInventorGrid::func_slotf4(u32 associated)
+s32 AvailableInventorGrid::create_widgets(u32 associated)
 {
     if (this->unka8 == 0)
     {
         return 0;
     }
 
-    FieldMenuWindow::func_slot14(associated, 0, 9, 2000, 16.0f, 72.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 2000, 16.0f, 72.0f, 0.0f);
     LibWidgetColors4C5590 colors = {0};
     colors.values[0] = 0xBCA4B4;
     colors.values[1] = 0xBCA4B4;
@@ -12465,8 +12471,8 @@ s32 AvailableInventorGrid::func_slotf4(u32 associated)
 
     float x = 6.0f;
     float y = 6.0f;
-    void* allocation = field_get_aligned_allocation(D_001B643C->unk20, 0);
-    FieldResourceRecord* record = field_find_resource_record(D_001B643C->unk20, 0x2D);
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
+    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 0x2D);
 
     for (s32 index = 0; index < 14; index++)
     {
@@ -12474,8 +12480,8 @@ s32 AvailableInventorGrid::func_slotf4(u32 associated)
         widget->image_buffer = allocation;
         widget->image_slot = 0;
         widget->init_image_display(6.0f + 61.7142868f * (index % 7), 6.0f + 72.0f * (index / 7), record);
-        widget->unk50.unk30 = 1.71428573f;
-        widget->unk50.unk34 = 2.0f;
+        widget->animation.scale_x = 1.71428573f;
+        widget->animation.scale_y = 2.0f;
         widget->needs_redraw = 1;
         widget->visible = 0;
         lib_container_attach_widget(this->window_container, widget);
@@ -12492,23 +12498,23 @@ s32 AvailableInventorGrid::func_slotf4(u32 associated)
 
         if (value == 0)
         {
-            allocation = field_get_aligned_allocation(D_001B643C->unk20, 0);
-            record = field_find_resource_record(D_001B643C->unk20, 0x20);
+            allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
+            record = field_find_resource_record(g_menu_runtime->unk20, 0x20);
             resource = 0;
         }
         else
         {
             resource = inventor_resource_index(value);
-            allocation = field_get_aligned_allocation(D_001B643C->unk20, resource);
-            record = field_find_resource_record(D_001B643C->unk20, 0x51);
+            allocation = field_get_aligned_allocation(g_menu_runtime->unk20, resource);
+            record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
         }
 
         ItemCreationOptionResourceDisplay* widget = new (0) ItemCreationOptionResourceDisplay;
         widget->image_buffer = allocation;
         widget->image_slot = resource;
         widget->init_image_display(x + 61.7142868f * (index % 7), y + 72.0f * (index / 7), record);
-        widget->unk50.unk30 = 0.856999993f;
-        widget->unk50.unk34 = 1.0f;
+        widget->animation.scale_x = 0.856999993f;
+        widget->animation.scale_y = 1.0f;
         widget->needs_redraw = 1;
         lib_container_attach_widget(this->window_container, widget);
         this->unkf0[index] = widget;
@@ -12717,7 +12723,7 @@ void item_creation_initialize_expansion_costs(WorkshopExpansionWindow* object, u
 /**
  * @brief Move the panel grid in direction one and refresh its selected entry.
  */
-void WorkshopExpansionWindow::func_slot6c()
+void WorkshopExpansionWindow::on_down_repeat()
 {
     if (unkd8 > 1)
     {
@@ -12733,7 +12739,7 @@ void WorkshopExpansionWindow::func_slot6c()
 /**
  * @brief Move the panel grid in direction zero and refresh its selected entry.
  */
-void WorkshopExpansionWindow::func_slot68()
+void WorkshopExpansionWindow::on_up_repeat()
 {
     if (unkd8 > 1)
     {
@@ -12750,14 +12756,14 @@ void WorkshopExpansionWindow::func_slot68()
  * @brief Disable and reset the panel selection, then return to its associated parent.
  * @return Always two.
  */
-u8 WorkshopExpansionWindow::func_slotb4()
+u8 WorkshopExpansionWindow::on_cancel()
 {
     if (unkdc != 0)
     {
         set_grid_visible(unkdc, 0);
     }
 
-    func_slot20(0);
+    set_visible(0);
 
     if (unkdc != 0)
     {
@@ -12765,7 +12771,7 @@ u8 WorkshopExpansionWindow::func_slotb4()
     }
 
     func_00365F20(this);
-    ItemCreationMainMenu* parent = static_cast<ItemCreationMainMenu*>(func_slot44());
+    ItemCreationMainMenu* parent = static_cast<ItemCreationMainMenu*>(get_parent_window());
 
     if (parent != 0)
     {
@@ -12777,13 +12783,13 @@ u8 WorkshopExpansionWindow::func_slotb4()
             marker->geometry_dirty = 1;
         }
 
-        D_001B643C->unk10->unk14->set_focus_window(parent);
+        g_menu_runtime->unk10->unk14->set_focus_window(parent);
     }
 
     return 2;
 }
 
-u8 WorkshopExpansionWindow::func_slotb0()
+u8 WorkshopExpansionWindow::on_confirm()
 {
     u8 rejected;
     ItemCreationSelectedDisplayState* selected;
@@ -12828,7 +12834,7 @@ u8 WorkshopExpansionWindow::func_slotb0()
 
     if (rejected == 0)
     {
-        ResidentCheckedRecord* record = D_001B643C->unk00;
+        ResidentCheckedRecord* record = g_menu_runtime->unk00;
         s32 checksum = record->checksum;
         const u8* end = (const u8*)&record->checksum;
 
@@ -12853,7 +12859,7 @@ u8 WorkshopExpansionWindow::func_slotb0()
         if (cost <= (u32)value)
         {
             value -= cost;
-            ResidentCheckedRecord* stored = D_001B643C->unk00;
+            ResidentCheckedRecord* stored = g_menu_runtime->unk00;
             const u8* stored_end = (const u8*)&stored->checksum;
             s32 stored_checksum = stored->checksum;
 
@@ -12863,7 +12869,7 @@ u8 WorkshopExpansionWindow::func_slotb0()
                 stored->encoded_fol = value ^ 0x7CE3C7F7;
                 stored->checksum_seed = resident_next_random_word();
                 stored_end = (const u8*)&stored->checksum;
-                stored->checksum = lib_compute_checksum(stored->checksum_seed, stored->unk26, stored_end - stored->unk26);
+                stored->checksum = lib_compute_checksum(stored->checksum_seed, stored->checksummed, stored_end - stored->checksummed);
             }
 
             if (this->unk10c != index)
@@ -12942,15 +12948,15 @@ void func_00365F20(WorkshopExpansionWindow* object)
 
             if (index == selected)
             {
-                object->unke0->move_grid_underline(lib_text_measure_bounds(widget)->width, (s16)index);
+                object->unke0->move_grid_underline((s16)index, lib_text_measure_bounds(widget)->width);
                 widget->tint = 0x288080;
                 widget->needs_redraw = 1;
                 FieldMenuWindow* text =
-                    static_cast<FieldMenuWindow*>(D_001B643C->unk10->unk14->get_help_window());
+                    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window());
 
                 if (text)
                 {
-                    text->func_slot60(0x352F);
+                    text->show_help(0x352F);
                 }
             }
             else
@@ -12993,7 +12999,7 @@ void func_00366050(WorkshopExpansionWindow* object)
                     if (index != object->unk10c)
                     {
                         ItemCreationListNode* node = func_0036F160(&object->numbers, index);
-                        LibObject174F20* other = static_cast<LibObject174F20*>(node->value);
+                        LibNumberWidget* other = static_cast<LibNumberWidget*>(node->value);
 
                         if (other != 0)
                         {
@@ -13015,7 +13021,7 @@ void func_00366050(WorkshopExpansionWindow* object)
 
                         if (object->unk10d < 3)
                         {
-                            LibObject174F20* valueDisplay = object->unk120;
+                            LibNumberWidget* valueDisplay = object->unk120;
                             valueDisplay->numeric_value = object->additional_line_costs[object->unk10d];
                             valueDisplay->needs_redraw = 1;
                         }
@@ -13034,8 +13040,8 @@ void func_00366050(WorkshopExpansionWindow* object)
 
             if (object->unke4 != 0)
             {
-                LibObject174F20* display;
-                u32 value = checked_fol(D_001B643C->unk00);
+                LibNumberWidget* display;
+                u32 value = checked_fol(g_menu_runtime->unk00);
                 display = object->unke4;
                 display->numeric_value = value;
                 display->needs_redraw = 1;
@@ -13071,7 +13077,7 @@ static inline float expansion_row_offset(float row, float spacing)
  * @param associated Full resource source word.
  * @return One after setup, or zero without a selected workshop state or workshop id.
  */
-s32 WorkshopExpansionWindow::func_slotf4(u32 associated)
+s32 WorkshopExpansionWindow::create_widgets(u32 associated)
 {
     if (unka8 == 0)
     {
@@ -13085,7 +13091,7 @@ s32 WorkshopExpansionWindow::func_slotf4(u32 associated)
 
     unk10d = unka8->line_count;
     item_creation_initialize_expansion_costs(this, workshop_id);
-    FieldMenuWindow::func_slot10(associated, 280.0f, 78.0f, 16);
+    FieldMenuWindow::create_container(associated, 280.0f, 78.0f, 16);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 344.0f, 388.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -13101,21 +13107,21 @@ s32 WorkshopExpansionWindow::func_slotf4(u32 associated)
     lib_container_attach_widget(window_container, right);
     lib_container_attach_widget(window_container, footer_left);
     lib_container_attach_widget(window_container, footer_right);
-    unke4 = new (0) LibObject174F20;
-    u32 value = checked_fol(D_001B643C->unk00);
+    unke4 = new (0) LibNumberWidget;
+    u32 value = checked_fol(g_menu_runtime->unk00);
     unke4->init_numeric_resource_rectangle(112.0f, 350.0f, 126.0f, 24.0f, value, (s32)associated, 0);
-    LibObject174F20* value_display = unke4;
+    LibNumberWidget* value_display = unke4;
     value_display->tint = 0x288080;
     value_display->needs_redraw = 1;
     lib_container_attach_widget(window_container, unke4);
-    ItemCreationClass172870* first = new (0) ItemCreationClass172870;
+    LibMarker* first = new (0) LibMarker;
     lib_marker_init_rectangle(first, 24.0f, 52.0f, 288.0f, 5.0f);
-    first->unk50 = 0x606060;
+    first->fill_color = 0x606060;
     first->needs_redraw = 1;
     lib_container_attach_widget(window_container, first);
-    ItemCreationClass172870* second = new (0) ItemCreationClass172870;
+    LibMarker* second = new (0) LibMarker;
     lib_marker_init_rectangle(second, 24.0f, 338.0f, 288.0f, 5.0f);
-    second->unk50 = 0x606060;
+    second->fill_color = 0x606060;
     second->needs_redraw = 1;
     lib_container_attach_widget(window_container, second);
 
@@ -13138,7 +13144,7 @@ s32 WorkshopExpansionWindow::func_slotf4(u32 associated)
             unkd0[unkd8] = option;
             u32 cost = facility_costs[index];
             LibTextWidget* text = new (0) LibTextWidget;
-            LibObject174F20* quantity = new (0) LibObject174F20;
+            LibNumberWidget* quantity = new (0) LibNumberWidget;
             text->init_resource_rectangle(62.0f, expansion_row_y((u32)unkd8, 30.0f), 0.0f, 0.0f,
                                 (s32)associated, 0x3672 + index, 0);
             quantity->init_numeric_resource_rectangle(160.0f, expansion_row_y((u32)unkd8, 30.0f), 126.0f, 24.0f, cost,
@@ -13155,7 +13161,7 @@ s32 WorkshopExpansionWindow::func_slotf4(u32 associated)
     {
         unk10c = unkd8;
         unk11c = new (0) LibTextWidget;
-        unk120 = new (0) LibObject174F20;
+        unk120 = new (0) LibNumberWidget;
         unk11c->init_resource_rectangle(62.0f, expansion_row_y((u32)unkd8, 30.0f), 0.0f, 0.0f,
                               (s32)associated, 0x1B71, 0);
         unk120->init_numeric_resource_rectangle(160.0f, expansion_row_y((u32)unkd8, 30.0f), 126.0f, 24.0f,
@@ -13179,7 +13185,7 @@ s32 WorkshopExpansionWindow::func_slotf4(u32 associated)
     {
         FieldGridUnderline* marker = new (0) FieldGridUnderline;
         unke0 = marker;
-        unke0->init_grid_underline(62.0f, 67.0f, 48.0f, 1.0f, unkdc, 0x288080);
+        unke0->init_grid_underline(unkdc, 0x288080, 62.0f, 67.0f, 48.0f, 1.0f);
         lib_container_attach_widget(window_container, unke0);
         func_0036EFB0(&markers, unke0);
     }
@@ -13192,17 +13198,17 @@ s32 WorkshopExpansionWindow::func_slotf4(u32 associated)
         set_grid_visible(grid, 0);
     }
 
-    func_slot20(0);
+    set_visible(0);
     func_00366050(this);
     return 1;
 }
 
 /** @brief Refresh the displayed Fol after validating the stored amount. */
-void WorkshopExpansionWindow::func_slot5c()
+void WorkshopExpansionWindow::update()
 {
     if (this->unke4 != 0)
     {
-        LibObject174F20* display;
+        LibNumberWidget* display;
         u32 value = checked_fol(g_field_context_ref->settings_record);
         display = this->unke4;
         display->numeric_value = value;
@@ -13237,10 +13243,10 @@ WorkshopExpansionWindow::WorkshopExpansionWindow()
 }
 
 /** @brief Refresh the three option labels and their visibility. */
-void DevelopmentTeamsWindow::func_slot5c()
+void DevelopmentTeamsWindow::update()
 {
     ItemCreationSelectedDisplayState* state =
-        static_cast<ItemCreationSelectedDisplayState*>(D_001B643C->unk10->unk14);
+        static_cast<ItemCreationSelectedDisplayState*>(g_menu_runtime->unk10->unk14);
 
     for (s32 index = 0; index < 3; ++index)
     {
@@ -13250,11 +13256,11 @@ void DevelopmentTeamsWindow::func_slot5c()
 
             if (code)
             {
-                lib_text_set_resource(unk140[index], func_slot54(), code + 0x3457, 0);
+                lib_text_set_resource(unk140[index], get_resource_slot(), code + 0x3457, 0);
             }
             else
             {
-                lib_text_set_resource(unk140[index], func_slot54(), 0x15FDD, 0);
+                lib_text_set_resource(unk140[index], get_resource_slot(), 0x15FDD, 0);
             }
 
             unk140[index]->visible = 1;
@@ -13307,8 +13313,8 @@ void func_00366F10(DevelopmentTeamsWindow* object)
                     if (value != 0)
                     {
                         resource = team_inventor_resource_index(value);
-                        void* allocation = field_get_aligned_allocation(D_001B643C->unk20, (u8)resource);
-                        FieldResourceRecord* record = field_find_resource_record(D_001B643C->unk20, 0x51);
+                        void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, (u8)resource);
+                        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
                         object->unkcc[slot]->image_slot = resource;
                         object->unkcc[slot]->replace_image(allocation, record, 0);
                         object->unkcc[slot]->visible = 1;
@@ -13323,8 +13329,8 @@ void func_00366F10(DevelopmentTeamsWindow* object)
                     if (value != 0)
                     {
                         resource = team_inventor_resource_index(value);
-                        void* allocation = field_get_aligned_allocation(D_001B643C->unk20, (u8)resource);
-                        FieldResourceRecord* record = field_find_resource_record(D_001B643C->unk20, 0x51);
+                        void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, (u8)resource);
+                        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
                         object->unka8[index]->image_slot = resource;
                         object->unka8[index]->replace_image(allocation, record, 0);
                         object->unka8[index]->visible = 1;
@@ -13356,7 +13362,7 @@ static inline void set_resource_scalar(FieldBevelPanel* resource, float value)
  * @param associated Object associated with the window.
  * @return One when the selection state is present, otherwise zero.
  */
-s32 DevelopmentTeamsWindow::func_slotf4(u32 associated)
+s32 DevelopmentTeamsWindow::create_widgets(u32 associated)
 {
     if (unk120 == 0)
     {
@@ -13364,7 +13370,7 @@ s32 DevelopmentTeamsWindow::func_slotf4(u32 associated)
     }
 
     unk125 = unk120->line_count;
-    FieldMenuWindow::func_slot10(associated, 288.0f, 78.0f, 17);
+    FieldMenuWindow::create_container(associated, 288.0f, 78.0f, 17);
     LibWidgetColors4C5590 colors = {0};
     colors.values[0] = 0xBCA4B4;
     colors.values[1] = 0xBCA4B4;
@@ -13383,8 +13389,8 @@ s32 DevelopmentTeamsWindow::func_slotf4(u32 associated)
     unk104[2] = new (0) FieldBevelPanel(window_container, 1);
     create_coloured_panel(unk104[2], 0xBC, 0x18, &colors, 0.0f, rows[2], 230.0f, 72.0f);
     set_resource_scalar(unk104[2], 40.0f);
-    void* allocation = field_get_aligned_allocation(D_001B643C->unk20, 0);
-    FieldResourceRecord* record = field_find_resource_record(D_001B643C->unk20, 16);
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
+    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 16);
     float inset = 10.0f;
 
     for (s32 index = 0; index < 9; index++)
@@ -13400,9 +13406,9 @@ s32 DevelopmentTeamsWindow::func_slotf4(u32 associated)
         display->init_image_display(inset + 66.0f * (index % 3), 4.0f + 75.0f * (index / 3), record);
         lib_container_attach_widget(window_container, display);
         unka8[index] = display;
-        unka8[index]->unk34 = 3;
-        display->unk50.unk34 = 1.0f;
-        display->unk50.unk30 = 1.0f;
+        unka8[index]->depth_offset = 3;
+        display->animation.scale_y = 1.0f;
+        display->animation.scale_x = 1.0f;
         display->needs_redraw = 1;
         inset += 6.0f;
     }
@@ -13467,8 +13473,8 @@ s32 DevelopmentTeamsWindow::func_slotf4(u32 associated)
     unk104[6] = new (0) FieldBevelPanel(window_container, 1);
     create_coloured_panel(unk104[6], 0xBC, 0x18, &colors, 0.0f, 226.0f, 336.0f, 161.0f);
     set_resource_scalar(unk104[6], 40.0f);
-    allocation = field_get_aligned_allocation(D_001B643C->unk20, 0);
-    record = field_find_resource_record(D_001B643C->unk20, 16);
+    allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
+    record = field_find_resource_record(g_menu_runtime->unk20, 16);
     inset = 4.0f;
     s32 columns = 4;
 
@@ -13484,8 +13490,8 @@ s32 DevelopmentTeamsWindow::func_slotf4(u32 associated)
         display->image_buffer = allocation;
         display->image_slot = 0;
         display->init_image_display(inset + 44.57f * (index % columns), 236.0f + 78.0f * (index / columns), record);
-        display->unk50.unk30 = 0.6857f;
-        display->unk50.unk34 = 1.0f;
+        display->animation.scale_x = 0.6857f;
+        display->animation.scale_y = 1.0f;
         display->needs_redraw = 1;
         lib_container_attach_widget(window_container, display);
         unkcc[index] = display;
@@ -13542,9 +13548,9 @@ DevelopmentTeamsWindow::DevelopmentTeamsWindow()
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 WorkshopFacilitiesWindow::func_slotf4(u32 associated)
+s32 WorkshopFacilitiesWindow::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 16.0f, 288.0f, 17);
+    FieldMenuWindow::create_container(associated, 16.0f, 288.0f, 17);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 266.0f, 176.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -13553,7 +13559,7 @@ s32 WorkshopFacilitiesWindow::func_slotf4(u32 associated)
     heading->set_horizontal_align(1);
     heading->set_vertical_align(1);
     lib_container_attach_widget(window_container, heading);
-    ItemCreationClass172870* divider = new (0) ItemCreationClass172870;
+    LibMarker* divider = new (0) LibMarker;
     lib_marker_init_rectangle(divider, heading->extent.unk00, 44.0f, lib_text_measure_bounds(heading)->width, 4.0f);
     func_420D20(divider, 0x505050);
     lib_container_attach_widget(window_container, divider);
@@ -13601,14 +13607,14 @@ WorkshopFacilitiesWindow::~WorkshopFacilitiesWindow()
  * @param associated Full resource source word.
  * @return Zero without the selection state, otherwise one.
  */
-s32 WorkshopNameWindow::func_slotf4(u32 associated)
+s32 WorkshopNameWindow::create_widgets(u32 associated)
 {
     if (selection_state == 0)
     {
         return 0;
     }
 
-    FieldMenuWindow::func_slot10(associated, 16.0f, 220.0f, 17);
+    FieldMenuWindow::create_container(associated, 16.0f, 220.0f, 17);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 266.0f, 64.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -13651,7 +13657,7 @@ void func_00368370(ItemCreationMainMenu* object)
 
             if (index == selected)
             {
-                object->selection_marker->move_grid_underline(lib_text_measure_bounds(widget)->width, (s16)index);
+                object->selection_marker->move_grid_underline((s16)index, lib_text_measure_bounds(widget)->width);
                 object->selection_marker->visible = 1;
                 widget->tint = ITEM_CREATION_COLOR_SELECTED;
                 widget->needs_redraw = 1;
@@ -13664,11 +13670,11 @@ void func_00368370(ItemCreationMainMenu* object)
                 }
 
                 FieldMenuWindow* text =
-                    static_cast<FieldMenuWindow*>(D_001B643C->unk10->unk14->get_help_window());
+                    static_cast<FieldMenuWindow*>(g_menu_runtime->unk10->unk14->get_help_window());
 
                 if (text)
                 {
-                    text->func_slot60(selected);
+                    text->show_help(selected);
                 }
             }
             else
@@ -13854,9 +13860,9 @@ static inline void store_workshop_line(ItemCreationRuntimeData* state, u8 worksh
 }
 
 /** @brief Move the selector in its second direction and refresh the choice labels. */
-void ItemCreationMainMenu::func_slot6c()
+void ItemCreationMainMenu::on_down_repeat()
 {
-    if (!func_slot28())
+    if (!is_input_locked())
     {
         if (choice_selector->process_direction(1) != 1)
         {
@@ -13866,9 +13872,9 @@ void ItemCreationMainMenu::func_slot6c()
 }
 
 /** @brief Move the selector in its first direction and refresh the choice labels. */
-void ItemCreationMainMenu::func_slot68()
+void ItemCreationMainMenu::on_up_repeat()
 {
-    if (!func_slot28())
+    if (!is_input_locked())
     {
         if (choice_selector->process_direction(0) != 1)
         {
@@ -13881,9 +13887,9 @@ void ItemCreationMainMenu::func_slot68()
  * @brief Restore the prior display.
  * @return Zero while blocked, otherwise two.
  */
-u8 ItemCreationMainMenu::func_slotb4()
+u8 ItemCreationMainMenu::on_cancel()
 {
-    if (func_slot28())
+    if (is_input_locked())
     {
         return 0;
     }
@@ -13896,9 +13902,9 @@ u8 ItemCreationMainMenu::func_slotb4()
  * @brief Confirm the selected choice and open its related window or record action.
  * @return Zero while blocked or for an unknown choice, three for an unavailable third choice, otherwise one.
  */
-u8 ItemCreationMainMenu::func_slotb0()
+u8 ItemCreationMainMenu::on_confirm()
 {
-    if (func_slot28())
+    if (is_input_locked())
     {
         return 0;
     }
@@ -13913,7 +13919,7 @@ u8 ItemCreationMainMenu::func_slotb0()
     }
 
     state = static_cast<ItemCreationSelectedDisplayState*>(
-        D_001B643C->unk10->unk14);
+        g_menu_runtime->unk10->unk14);
 
     if (!state)
     {
@@ -13924,12 +13930,12 @@ u8 ItemCreationMainMenu::func_slotb0()
     {
     case 0:
         state->requested_window_group = 1;
-        switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), state->unk1f0, 0, 0);
+        switch_music_track(g_field_context_ref->context->sounds, state->unk1f0, 0, 0);
         break;
     case 1:
         {
             set_selector_opacity(selector, 64.0f);
-            WorkshopExpansionWindow* panel = static_cast<WorkshopExpansionWindow*>(func_slot4c());
+            WorkshopExpansionWindow* panel = static_cast<WorkshopExpansionWindow*>(get_next_window());
 
             if (panel)
             {
@@ -13938,8 +13944,8 @@ u8 ItemCreationMainMenu::func_slotb0()
                     set_grid_visible(panel->unkdc, 1);
                 }
 
-                panel->func_slot20(1);
-                D_001B643C->unk10->unk14->set_focus_window(panel);
+                panel->set_visible(1);
+                g_menu_runtime->unk10->unk14->set_focus_window(panel);
             }
 
             break;
@@ -13951,7 +13957,7 @@ u8 ItemCreationMainMenu::func_slotb0()
         }
 
         state->requested_window_group = 3;
-        switch_music_track(reinterpret_cast<FieldSoundList*>(g_field_context_ref->context->sounds), state->unk1f0, 0, 0);
+        switch_music_track(g_field_context_ref->context->sounds, state->unk1f0, 0, 0);
         break;
     case 3:
         break;
@@ -13967,9 +13973,9 @@ u8 ItemCreationMainMenu::func_slotb0()
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 ItemCreationMainMenu::func_slotf4(u32 associated)
+s32 ItemCreationMainMenu::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot10(associated, 16.0f, 78.0f, 17);
+    FieldMenuWindow::create_container(associated, 16.0f, 78.0f, 17);
     LibPanel* panel = new (0) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 266.0f, 140.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
@@ -14012,7 +14018,7 @@ s32 ItemCreationMainMenu::func_slotf4(u32 associated)
     func_0036F040(&grids, choice_selector);
     FieldGridUnderline* marker = new (0) FieldGridUnderline;
     selection_marker = marker;
-    selection_marker->init_grid_underline(22.0f, 18.0f, 215.99998f, 1.0f, choice_selector, 0x288080);
+    selection_marker->init_grid_underline(choice_selector, 0x288080, 22.0f, 18.0f, 215.99998f, 1.0f);
     lib_container_attach_widget(window_container, selection_marker);
     func_0036EFB0(&markers, selection_marker);
     func_00368370(this);
@@ -14028,7 +14034,7 @@ ItemCreationMainMenu::~ItemCreationMainMenu()
  * @brief Set a status message and reset its timed scroll.
  * @param text_key Absolute text key from 0x32CB through 0x32D2, or a signed relative index.
  */
-void ItemCreationStatusBanner::func_slot60(s32 text_key)
+void ItemCreationStatusBanner::show_help(s32 text_key)
 {
     s32 key = text_key;
 
@@ -14041,7 +14047,7 @@ void ItemCreationStatusBanner::func_slot60(s32 text_key)
     {
         scroll_started = 0;
         message_hold_count = 0;
-        u32 associated = func_slot54();
+        u32 associated = get_resource_slot();
         lib_text_set_resource(message_text, associated, key, 1);
         LibTextExtent* bounds = lib_text_measure_bounds(message_text);
         message_scroll_span = (s32)bounds->width + 6;
@@ -14049,21 +14055,21 @@ void ItemCreationStatusBanner::func_slot60(s32 text_key)
 }
 
 /** @brief Hold, then advance and wrap the horizontal status message. */
-void ItemCreationStatusBanner::func_slot5c()
+void ItemCreationStatusBanner::update()
 {
     LibTextWidget* position = message_text;
-    float x = position->unk18.unk00;
-    float y = position->unk18.unk04;
-    float z = position->unk18.unk08;
-    float w = position->unk18.unk0c;
+    float x = position->rect.x;
+    float y = position->rect.y;
+    float z = position->rect.width;
+    float w = position->rect.height;
     float start;
 
     if (this->scroll_started == 0)
     {
-        position->unk18.unk00 = this->message_start_x;
-        position->unk18.unk04 = y;
-        position->unk18.unk08 = z;
-        position->unk18.unk0c = w;
+        position->rect.x = this->message_start_x;
+        position->rect.y = y;
+        position->rect.width = z;
+        position->rect.height = w;
         position->needs_redraw = 1;
         this->message_hold_count++;
 
@@ -14084,10 +14090,10 @@ void ItemCreationStatusBanner::func_slot5c()
         x = start + this->message_frame_width + 2.0f;
     }
 
-    position->unk18.unk00 = x;
-    position->unk18.unk04 = y;
-    position->unk18.unk08 = z;
-    position->unk18.unk0c = w;
+    position->rect.x = x;
+    position->rect.y = y;
+    position->rect.width = z;
+    position->rect.height = w;
     position->needs_redraw = 1;
 }
 
@@ -14096,13 +14102,13 @@ void ItemCreationStatusBanner::func_slot5c()
  * @param associated Full resource source word.
  * @return Zero when an allocation failed, otherwise one.
  */
-s32 ItemCreationStatusBanner::func_slotf4(u32 associated)
+s32 ItemCreationStatusBanner::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot14(associated, 0, 9, 1400, 16.0f, 16.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 1400, 16.0f, 16.0f, 0.0f);
     message_text = new (0) LibTextWidget;
     LibTextWidget* footer = new (0) LibTextWidget;
-    message_frame = new (0) ItemCreationClass1746A0;
-    unkd0 = new (0) ItemCreationClass1746A0;
+    message_frame = new (0) LibScissorWidget;
+    unkd0 = new (0) LibScissorWidget;
 
     if (message_text == 0 || message_frame == 0 || unkd0 == 0)
     {
@@ -14134,7 +14140,7 @@ s32 ItemCreationStatusBanner::func_slotf4(u32 associated)
     footer->draw_scale = 0.65f;
     footer->needs_redraw = 1;
     lib_container_attach_widget(window_container, footer);
-    func_slot60(0);
+    show_help(0);
     return 1;
 }
 
@@ -14148,39 +14154,39 @@ ItemCreationStatusBanner::~ItemCreationStatusBanner()
  * @param associated Full resource source word.
  * @return Always one.
  */
-s32 ItemCreationBackground::func_slotf4(u32 associated)
+s32 ItemCreationBackground::create_widgets(u32 associated)
 {
-    FieldMenuWindow::func_slot14(associated, 0, 9, 1200, 16.0f, 16.0f, 0.0f);
+    FieldMenuWindow::create_placed_container(associated, 0, 9, 1200, 16.0f, 16.0f, 0.0f);
     left_display = new (0) ItemCreationOptionResourceDisplay;
     middle_display = new (0) ItemCreationOptionResourceDisplay;
     right_display = new (0) ItemCreationOptionResourceDisplay;
-    void* allocation = field_get_aligned_allocation(D_001B643C->unk20, 11);
+    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 11);
     left_display->image_buffer = allocation;
     middle_display->image_buffer = allocation;
     right_display->image_buffer = allocation;
     left_display->image_slot = 11;
     middle_display->image_slot = 11;
     right_display->image_slot = 11;
-    FieldResourceRecord* record = field_find_resource_record(D_001B643C->unk20, 5);
+    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 5);
     left_display->init_image_display(0.0f, 0.0f, record);
-    record = field_find_resource_record(D_001B643C->unk20, 6);
+    record = field_find_resource_record(g_menu_runtime->unk20, 6);
     middle_display->init_image_display(256.0f, 0.0f, record);
-    record = field_find_resource_record(D_001B643C->unk20, 7);
+    record = field_find_resource_record(g_menu_runtime->unk20, 7);
     right_display->init_image_display(512.0f, 0.0f, record);
     ItemCreationOptionResourceDisplay* display = left_display;
-    display->unk50.unk44 = 200.0f;
-    display->unk50.unk48 = 200.0f;
-    display->unk50.unk4c = 200.0f;
+    display->animation.red = 200.0f;
+    display->animation.green = 200.0f;
+    display->animation.blue = 200.0f;
     display->needs_redraw = 1;
     display = middle_display;
-    display->unk50.unk44 = 200.0f;
-    display->unk50.unk48 = 200.0f;
-    display->unk50.unk4c = 200.0f;
+    display->animation.red = 200.0f;
+    display->animation.green = 200.0f;
+    display->animation.blue = 200.0f;
     display->needs_redraw = 1;
     display = right_display;
-    display->unk50.unk44 = 200.0f;
-    display->unk50.unk48 = 200.0f;
-    display->unk50.unk4c = 200.0f;
+    display->animation.red = 200.0f;
+    display->animation.green = 200.0f;
+    display->animation.blue = 200.0f;
     display->needs_redraw = 1;
     display = left_display;
     display->draw_alpha = 80.0f;
@@ -14548,7 +14554,7 @@ void item_creation_advance_inventor_transfer(ItemCreationSelectedDisplayState* o
 
             if (object->unk40 != 0)
             {
-                object->unk40->global_variables[object->pending_transfer_source_inventor_option_code] = placement_code;
+                object->unk40->variables[object->pending_transfer_source_inventor_option_code] = placement_code;
             }
         }
 
@@ -14558,7 +14564,7 @@ void item_creation_advance_inventor_transfer(ItemCreationSelectedDisplayState* o
 
             if (object->unk40 != 0)
             {
-                object->unk40->global_variables[object->pending_transfer_destination_inventor_option_code] = placement_code;
+                object->unk40->variables[object->pending_transfer_destination_inventor_option_code] = placement_code;
             }
         }
 
@@ -14585,7 +14591,7 @@ void item_creation_advance_inventor_transfer(ItemCreationSelectedDisplayState* o
         if (transfer_window != 0)
         {
             const float* position;
-            LibClass175030* display;
+            LibMovingWidget* display;
             float x;
             float y;
             transfer_window->workshop_selection->selected_workshop_id = source_workshop_id;
@@ -15202,7 +15208,7 @@ void item_creation_build_transfer_inventor_list(ItemCreationSelectedDisplayState
 
         do
         {
-            s32 placement_code = object->unk40->global_variables[inventor_option_code];
+            s32 placement_code = object->unk40->variables[inventor_option_code];
 
             if (placement_code > 1 && placement_code == workshop_location_code(selected_workshop_id))
             {
@@ -15286,7 +15292,7 @@ void item_creation_restore_workshop_assignments(ItemCreationSelectedDisplayState
 
         for (code = 32; code <= 59; code++)
         {
-            s32 value = object->unk40->global_variables[code];
+            s32 value = object->unk40->variables[code];
 
             if (value > 1)
             {
@@ -15577,12 +15583,12 @@ void func_0036B1E0(ItemCreationSelectedDisplayState* object, u32 enabled)
             object->set_focus_window(object->inventor_transfer_window);
         }
 
-        object->inventor_transfer_window->func_slot20(enabled);
+        object->inventor_transfer_window->set_visible(enabled);
     }
 
     if (object->source_inventor_strip != 0)
     {
-        object->source_inventor_strip->func_slot20(enabled);
+        object->source_inventor_strip->set_visible(enabled);
 
         if (enabled != 0)
         {
@@ -15592,7 +15598,7 @@ void func_0036B1E0(ItemCreationSelectedDisplayState* object, u32 enabled)
 
     if (object->destination_inventor_strip != 0)
     {
-        object->destination_inventor_strip->func_slot20(enabled);
+        object->destination_inventor_strip->set_visible(enabled);
 
         if (enabled != 0)
         {
@@ -15602,7 +15608,7 @@ void func_0036B1E0(ItemCreationSelectedDisplayState* object, u32 enabled)
 
     if (object->status_banner != 0 && enabled != 0)
     {
-        object->status_banner->func_slot60(0x32CD);
+        object->status_banner->show_help(0x32CD);
     }
 }
 
@@ -15635,7 +15641,7 @@ void func_0036B360(ItemCreationSelectedDisplayState* object, u32 enabled)
             }
         }
 
-        resource->func_slot20(enabled);
+        resource->set_visible(enabled);
 
         if (enabled != 0)
         {
@@ -15660,7 +15666,7 @@ void func_0036B360(ItemCreationSelectedDisplayState* object, u32 enabled)
 
     if (object->development_control_panel != 0)
     {
-        object->development_control_panel->func_slot20(enabled);
+        object->development_control_panel->set_visible(enabled);
     }
 
     if (object->control_help != 0)
@@ -15670,32 +15676,32 @@ void func_0036B360(ItemCreationSelectedDisplayState* object, u32 enabled)
             object->control_help->func_003598E0(3, enabled);
         }
 
-        object->control_help->func_slot20(enabled);
+        object->control_help->set_visible(enabled);
     }
 
     if (object->inventor_status_window != 0)
     {
-        object->inventor_status_window->func_slot20(0);
+        object->inventor_status_window->set_visible(0);
     }
 
     if (object->abort_development_dialog != 0)
     {
-        object->abort_development_dialog->func_slot20(0);
+        object->abort_development_dialog->set_visible(0);
     }
 
     ItemDetailsWindow* actor = object->item_details_window;
 
     if (actor != 0)
     {
-        actor->func_slot20(0);
-        actor->unke8->unkab = 0;
+        actor->set_visible(0);
+        actor->unke8->visible = 0;
     }
 
     ItemSubmissionDialog* colors = object->item_submission_dialog;
 
     if (colors != 0)
     {
-        colors->func_slot20(0);
+        colors->set_visible(0);
         colors->choice_selector->set_selection(1);
 
         if (colors->choice_selector != 0)
@@ -15720,7 +15726,7 @@ void func_0036B360(ItemCreationSelectedDisplayState* object, u32 enabled)
 
     if (object->inadequate_line_dialog != 0)
     {
-        object->inadequate_line_dialog->func_slot20(0);
+        object->inadequate_line_dialog->set_visible(0);
     }
 
     ItemCreationStatusBanner* message = object->status_banner;
@@ -15729,23 +15735,23 @@ void func_0036B360(ItemCreationSelectedDisplayState* object, u32 enabled)
     {
         if (message->heading_text != 0)
         {
-            lib_text_set_resource(message->heading_text, message->func_slot54(), 0x1B89, 0);
+            lib_text_set_resource(message->heading_text, message->get_resource_slot(), 0x1B89, 0);
             float heading_width = lib_text_measure_bounds(message->heading_text)->width;
             message->heading_width = heading_width;
             message->message_frame_x = 18.0f + heading_width;
             message->message_frame_width = 640.0f - (16.0f + (32.0f + message->message_frame_x));
             message->message_start_x = 24.0f + message->heading_width;
             float width = message->message_frame_width;
-            ItemCreationClass1746A0* frame = message->message_frame;
-            frame->unk18.unk00 = message->message_frame_x;
-            frame->unk18.unk04 = 0.0f;
-            frame->unk18.unk08 = width;
-            frame->unk18.unk0c = 56.0f;
+            LibScissorWidget* frame = message->message_frame;
+            frame->rect.x = message->message_frame_x;
+            frame->rect.y = 0.0f;
+            frame->rect.width = width;
+            frame->rect.height = 56.0f;
             frame->unk50 = 0;
             frame->needs_redraw = 1;
         }
 
-        object->status_banner->func_slot60(0x32D0);
+        object->status_banner->show_help(0x32D0);
     }
 }
 
@@ -15763,7 +15769,7 @@ void func_0036B6E0(ItemCreationSelectedDisplayState* object, u32 enabled)
             object->control_help->func_003598E0(2, enabled);
         }
 
-        object->control_help->func_slot20(enabled);
+        object->control_help->set_visible(enabled);
     }
 
     if (object->assigned_inventor_grid != 0)
@@ -15826,33 +15832,33 @@ void func_0036B6E0(ItemCreationSelectedDisplayState* object, u32 enabled)
 
     if (inventor_information != 0)
     {
-        inventor_information->func_slot20(0);
+        inventor_information->set_visible(0);
         inventor_information->toggle_state = 0;
     }
 
     if (object->creation_skill_window != 0)
     {
-        object->creation_skill_window->func_slot20(0);
+        object->creation_skill_window->set_visible(0);
     }
 
     if (object->invention_policy_window != 0)
     {
-        object->invention_policy_window->func_slot20(0);
+        object->invention_policy_window->set_visible(0);
     }
 
     if (object->start_inventing_dialog != 0)
     {
-        object->start_inventing_dialog->func_slot20(0);
+        object->start_inventing_dialog->set_visible(0);
     }
 
     if (object->plan_item_group_window != 0)
     {
-        object->plan_item_group_window->func_slot20(0);
+        object->plan_item_group_window->set_visible(0);
     }
 
     if (object->inventory_item_type_list != 0)
     {
-        object->inventory_item_type_list->func_slot20(0);
+        object->inventory_item_type_list->set_visible(0);
     }
 
     ItemCreationStatusBanner* status_banner = object->status_banner;
@@ -15861,23 +15867,23 @@ void func_0036B6E0(ItemCreationSelectedDisplayState* object, u32 enabled)
     {
         if (status_banner->heading_text != 0)
         {
-            lib_text_set_resource(status_banner->heading_text, status_banner->func_slot54(), 0x32C9, 0);
+            lib_text_set_resource(status_banner->heading_text, status_banner->get_resource_slot(), 0x32C9, 0);
             float title_width = lib_text_measure_bounds(status_banner->heading_text)->width;
             status_banner->heading_width = title_width;
             status_banner->message_frame_x = 18.0f + title_width;
             status_banner->message_frame_width = 640.0f - (16.0f + (32.0f + status_banner->message_frame_x));
             status_banner->message_start_x = 24.0f + status_banner->heading_width;
             float message_frame_width = status_banner->message_frame_width;
-            ItemCreationClass1746A0* message_frame = status_banner->message_frame;
-            message_frame->unk18.unk00 = status_banner->message_frame_x;
-            message_frame->unk18.unk04 = 0.0f;
-            message_frame->unk18.unk08 = message_frame_width;
-            message_frame->unk18.unk0c = 56.0f;
+            LibScissorWidget* message_frame = status_banner->message_frame;
+            message_frame->rect.x = status_banner->message_frame_x;
+            message_frame->rect.y = 0.0f;
+            message_frame->rect.width = message_frame_width;
+            message_frame->rect.height = 56.0f;
             message_frame->unk50 = 0;
             message_frame->needs_redraw = 1;
         }
 
-        object->status_banner->func_slot60(0x32D2);
+        object->status_banner->show_help(0x32D2);
     }
 }
 
@@ -15897,7 +15903,7 @@ void func_0036BA10(ItemCreationSelectedDisplayState* object, u32 enabled)
             set_grid_visible(main_menu->choice_selector, enabled);
         }
 
-        main_menu->func_slot20(enabled);
+        main_menu->set_visible(enabled);
 
         if (enabled != 0)
         {
@@ -15910,7 +15916,7 @@ void func_0036BA10(ItemCreationSelectedDisplayState* object, u32 enabled)
 
     if (object->workshop_facilities_window != 0)
     {
-        object->workshop_facilities_window->func_slot20(enabled);
+        object->workshop_facilities_window->set_visible(enabled);
     }
 
     WorkshopExpansionWindow* expansion_window = object->workshop_expansion_window;
@@ -15922,12 +15928,12 @@ void func_0036BA10(ItemCreationSelectedDisplayState* object, u32 enabled)
             set_grid_visible(expansion_window->unkdc, 0);
         }
 
-        expansion_window->func_slot20(0);
+        expansion_window->set_visible(0);
     }
 
     if (object->development_teams_window != 0)
     {
-        object->development_teams_window->func_slot20(enabled);
+        object->development_teams_window->set_visible(enabled);
 
         if (enabled != 0)
         {
@@ -15937,7 +15943,7 @@ void func_0036BA10(ItemCreationSelectedDisplayState* object, u32 enabled)
 
     if (object->workshop_name_window != 0)
     {
-        object->workshop_name_window->func_slot20(enabled);
+        object->workshop_name_window->set_visible(enabled);
     }
 
     ItemCreationStatusBanner* status_banner = object->status_banner;
@@ -15946,23 +15952,23 @@ void func_0036BA10(ItemCreationSelectedDisplayState* object, u32 enabled)
     {
         if (status_banner->heading_text != 0)
         {
-            lib_text_set_resource(status_banner->heading_text, status_banner->func_slot54(), 0x32C8, 0);
+            lib_text_set_resource(status_banner->heading_text, status_banner->get_resource_slot(), 0x32C8, 0);
             float title_width = lib_text_measure_bounds(status_banner->heading_text)->width;
             status_banner->heading_width = title_width;
             status_banner->message_frame_x = 18.0f + title_width;
             status_banner->message_frame_width = 640.0f - (16.0f + (32.0f + status_banner->message_frame_x));
             status_banner->message_start_x = 24.0f + status_banner->heading_width;
             float message_frame_width = status_banner->message_frame_width;
-            ItemCreationClass1746A0* message_frame = status_banner->message_frame;
-            message_frame->unk18.unk00 = status_banner->message_frame_x;
-            message_frame->unk18.unk04 = 0.0f;
-            message_frame->unk18.unk08 = message_frame_width;
-            message_frame->unk18.unk0c = 56.0f;
+            LibScissorWidget* message_frame = status_banner->message_frame;
+            message_frame->rect.x = status_banner->message_frame_x;
+            message_frame->rect.y = 0.0f;
+            message_frame->rect.width = message_frame_width;
+            message_frame->rect.height = 56.0f;
             message_frame->unk50 = 0;
             message_frame->needs_redraw = 1;
         }
 
-        object->status_banner->func_slot60(0x32CB);
+        object->status_banner->show_help(0x32CB);
 
         if (object->entry_mode == 0 && object->main_menu != 0)
         {
@@ -15970,7 +15976,7 @@ void func_0036BA10(ItemCreationSelectedDisplayState* object, u32 enabled)
 
             if (menu_index == 2)
             {
-                object->status_banner->func_slot60(0x32CD);
+                object->status_banner->show_help(0x32CD);
             }
         }
     }
@@ -15991,7 +15997,7 @@ void item_creation_activate_window_group(ItemCreationSelectedDisplayState* objec
 {
     if (object->resource_window != 0)
     {
-        field_cancel_model_request(object->resource_window);
+        object->resource_window->cancel_request();
         object->resource_window_release_pending = 1;
     }
 
@@ -16012,18 +16018,18 @@ void item_creation_activate_window_group(ItemCreationSelectedDisplayState* objec
         func_0036B1E0(object, 0);
         func_0036B360(object, 0);
         func_0036B6E0(object, 1);
-        object->background->func_slot58()->set_codes_and_z(0, 9, 0.0f, 1200, 0);
-        object->status_banner->func_slot58()->set_codes_and_z(0, 9, 0.0f, 1400, 0);
-        object->control_help->func_slot58()->set_codes_and_z(0, 9, 0.0f, 1800, 0);
+        object->background->get_container()->set_codes_and_z(0, 9, 0.0f, 1200, 0);
+        object->status_banner->get_container()->set_codes_and_z(0, 9, 0.0f, 1400, 0);
+        object->control_help->get_container()->set_codes_and_z(0, 9, 0.0f, 1800, 0);
         break;
     case 2:
         func_0036BA10(object, 0);
         func_0036B6E0(object, 0);
         func_0036B1E0(object, 0);
         func_0036B360(object, 1);
-        object->background->func_slot58()->set_codes_and_z(20, 0, 0.0f, 0, 0);
-        object->status_banner->func_slot58()->set_codes_and_z(19, 0, 0.0f, 0, 0);
-        object->control_help->func_slot58()->set_codes_and_z(18, 0, 0.0f, 0, 0);
+        object->background->get_container()->set_codes_and_z(20, 0, 0.0f, 0, 0);
+        object->status_banner->get_container()->set_codes_and_z(19, 0, 0.0f, 0, 0);
+        object->control_help->get_container()->set_codes_and_z(18, 0, 0.0f, 0, 0);
         object->runtime_data_update_countdown = 360;
         break;
     case 3:
@@ -16185,7 +16191,7 @@ void item_creation_schedule_inventor_resource(ItemCreationSelectedDisplayState* 
 
             if (object->resource_window != 0)
             {
-                field_cancel_model_request(object->resource_window);
+                object->resource_window->cancel_request();
                 object->resource_window_release_pending = 1;
             }
 
@@ -16199,7 +16205,7 @@ void item_creation_schedule_inventor_resource(ItemCreationSelectedDisplayState* 
 
             if (object->resource_window != 0)
             {
-                field_cancel_model_request(object->resource_window);
+                object->resource_window->cancel_request();
                 object->resource_window_release_pending = 1;
             }
 
@@ -16217,27 +16223,13 @@ void item_creation_schedule_inventor_resource(ItemCreationSelectedDisplayState* 
     }
 }
 
-/** Partial native animation (only the attachment fields used here). */
-struct ItemCreationRuntimeAnimation
-{
-    u8 unk00[0xC0];
-    void* unkc0;
-    u8 unkc4[0x2C];
-    u8 unkf0;
-};
-/** Partial resident animation owner reached through the field context's object 0x38. */
-struct ItemCreationAnimationOwner
-{
-    u8 unk00[0x5A4];
-    ItemCreationRuntimeAnimation* unk5a4;
-};
 /** Partial runtime section 1: the wide-screen flag at 0x18C. */
 struct ItemCreationRuntimeSection1
 {
     u8 unk00[0x18C];
     u8 unk18c;
 };
-/** Partial view of D_001B643C's geometry receiver at 0x1C. */
+/** Partial view of g_menu_runtime's geometry receiver at 0x1C. */
 struct ItemCreationRuntime643CGeometry
 {
     u8 unk00[0x1C];
@@ -16245,35 +16237,21 @@ struct ItemCreationRuntime643CGeometry
 };
     /** Attachment for the window-group animation. */
     // TODO: volatile is only known to match (keeps the attach argument a separate temp); find the real cause.
-    extern void* volatile D_001B6694;
+    extern void* volatile g_screen_overlay_depth;
     extern s16 D_0036F400[][2];
     extern s16 D_0036F402[][2];
-
-    s32 field_request_model_resources(FieldStatusModelWindow* object, s32 first, s32 second);
-
-    void orbit_model_camera(FieldStatusModelWindow* object, float first, float second, float third, float fourth, float fifth);
 
     void reset_inventor_states(FieldLineTargets* object);
 
     void func_40B7E0(ItemCreationRuntimeData* records);
 
 /**
- * @brief View a status window as its float-state block.
- * @param object Status window.
- * @return Same object.
+ * @brief Find the field's display script, which owns the screen transitions.
+ * @return Display script.
  */
-static inline FieldFloatState5C* window_float_state(FieldStatusModelWindow* object)
+static inline FieldDisplayScript* animation_owner()
 {
-    return reinterpret_cast<FieldFloatState5C*>(object);
-}
-
-/**
- * @brief Find the resident animation owner through the field context.
- * @return Animation owner.
- */
-static inline ItemCreationAnimationOwner* animation_owner()
-{
-    return reinterpret_cast<ItemCreationAnimationOwner*>(g_field_context_ref->context->script);
+    return g_field_context_ref->context->script;
 }
 
 /**
@@ -16313,7 +16291,7 @@ static inline void initialize_vector(LibVector4* vector, float x, float y, float
  */
 static inline void set_window_geometry(FieldStatusModelWindow* window, float a, float b, float c, float d, float e)
 {
-    start_model_orbit(window_float_state(window), a, b, c, d, e);
+    window->start_orbit(a, b, c, d, e);
 }
 
 /**
@@ -16322,11 +16300,11 @@ static inline void set_window_geometry(FieldStatusModelWindow* window, float a, 
  * @param attachment Object to attach.
  * @param phase Animation phase.
  */
-static inline void attach_animation(ItemCreationAnimationOwner* owner, void* attachment, u8 phase)
+static inline void attach_animation(FieldDisplayScript* owner, void* attachment, u8 phase)
 {
-    ItemCreationRuntimeAnimation* animation = owner->unk5a4;
-    animation->unkc0 = attachment;
-    animation->unkf0 = phase;
+    FieldColorTransition* animation = owner->effects.transition;
+    animation->depth = reinterpret_cast<s32>(attachment);
+    animation->draw_bucket_default = phase;
 }
 
 /** @brief Advance display transitions and active target animation. */
@@ -16334,7 +16312,7 @@ void ItemCreationSelectedDisplayState::update()
 {
     if (resource_window_release_pending)
     {
-        if (resource_window && is_model_idle(resource_window))
+        if (resource_window && resource_window->is_idle())
         {
             if (resource_window)
             {
@@ -16351,21 +16329,21 @@ void ItemCreationSelectedDisplayState::update()
         resource_window = new(0) FieldStatusModelWindow;
         LibVector4 vector;
         initialize_vector(&vector, 400.0f, -400.0f, 500.0f, 1.0f);
-        reinterpret_cast<ItemCreationRuntime643CGeometry*>(D_001B643C)->unk1c->set_translation_vector(&vector);
+        reinterpret_cast<ItemCreationRuntime643CGeometry*>(g_menu_runtime)->unk1c->set_translation_vector(&vector);
         resource_window->animating = 1;
-        field_replace_model_camera(resource_window, reinterpret_cast<ItemCreationRuntime643CGeometry*>(D_001B643C)->unk1c);
-        field_attach_model_display(resource_window);
+        resource_window->replace_camera(reinterpret_cast<ItemCreationRuntime643CGeometry*>(g_menu_runtime)->unk1c);
+        resource_window->attach_display();
         ItemCreationRuntimeSection1* section = reinterpret_cast<ItemCreationRuntimeSection1*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
 
         if (pending_resource_key > 487)
         {
             if (pending_secondary_resource_key)
             {
-                field_request_model_resources(resource_window, pending_resource_key, pending_secondary_resource_key);
+                resource_window->request_resources(pending_resource_key, pending_secondary_resource_key);
             }
             else
             {
-                field_request_model_resource(resource_window, pending_resource_key);
+                resource_window->request_resource(pending_resource_key);
             }
 
             s32 difference = 0;
@@ -16390,7 +16368,7 @@ void ItemCreationSelectedDisplayState::update()
         }
         else
         {
-            field_request_model_resource(resource_window, pending_resource_key);
+            resource_window->request_resource(pending_resource_key);
 
             if (section->unk18c)
             {
@@ -16486,7 +16464,7 @@ void ItemCreationSelectedDisplayState::update()
 
                                 if (resource_window)
                                 {
-                                    field_cancel_model_request(resource_window);
+                                    resource_window->cancel_request();
                                     resource_window_release_pending = 1;
                                 }
 
@@ -16494,7 +16472,7 @@ void ItemCreationSelectedDisplayState::update()
                                 pending_resource_key = 0;
                                 inventor_resource_countdown = 0;
                                 InventionSuccessDialog* popup = new(0) InventionSuccessDialog;
-                                popup->func_slotf4(get_resource_slot());
+                                popup->create_widgets(get_resource_slot());
                                 FieldMenuController::add_child(popup);
                                 FieldMenuController::focus = popup;
                                 resident_sound_play(g_sound, 18, 0, 0, 127, 64, 0);
@@ -16516,7 +16494,7 @@ void ItemCreationSelectedDisplayState::update()
 
                                 if (resource_window)
                                 {
-                                    field_cancel_model_request(resource_window);
+                                    resource_window->cancel_request();
                                     resource_window_release_pending = 1;
                                 }
 
@@ -16524,7 +16502,7 @@ void ItemCreationSelectedDisplayState::update()
                                 pending_resource_key = 0;
                                 inventor_resource_countdown = 0;
                                 func_003500D0(inadequate_line_dialog, (u8)index);
-                                inadequate_line_dialog->func_slot20(1);
+                                inadequate_line_dialog->set_visible(1);
                                 FieldMenuController::focus = inadequate_line_dialog;
                                 resident_sound_play(g_sound, 3, 0, 0, 127, 64, 0);
                                 break;
@@ -16553,7 +16531,7 @@ void ItemCreationSelectedDisplayState::update()
                                 }
 
                                 unk191[index][0] = 90;
-                                s32 value = checked_fol(D_001B643C->unk00);
+                                s32 value = checked_fol(g_menu_runtime->unk00);
 
                                 if (value < 0)
                                 {
@@ -16566,14 +16544,14 @@ void ItemCreationSelectedDisplayState::update()
                                 {
                                     if (display->unkd0)
                                     {
-                                        LibObject174F20* quantity = display->unkd0;
+                                        LibNumberWidget* quantity = display->unkd0;
                                         quantity->numeric_value = value;
                                         quantity->needs_redraw = 1;
                                     }
 
                                     if (display->unkd8)
                                     {
-                                        LibObject174F20* quantity = display->unkd8;
+                                        LibNumberWidget* quantity = display->unkd8;
                                         quantity->numeric_value = value;
                                         quantity->needs_redraw = 1;
                                     }
@@ -16593,7 +16571,7 @@ void ItemCreationSelectedDisplayState::update()
                     if (resource_window)
                     {
                         resource_motion_offset -= 0.9f;
-                        orbit_model_camera(resource_window, resource_placement_radius, 0.34906584f, 1.5707964f, resource_motion_offset, 0.75f * resource_placement_offset);
+                        resource_window->orbit_camera(resource_placement_radius, 0.34906584f, 1.5707964f, resource_motion_offset, 0.75f * resource_placement_offset);
                     }
 
                     s32 previous = runtime_data_update_countdown--;
@@ -16610,19 +16588,19 @@ void ItemCreationSelectedDisplayState::update()
         if (window_group_snapshot != requested_window_group)
         {
             window_group_change_pending = 1;
-            start_screen_transition(reinterpret_cast<FieldDisplayScript*>(animation_owner()), 0, 0, 0x80000000, 0, 0, 0, 4.0f, 0.0f, 0.0f);
-            attach_animation(animation_owner(), D_001B6694, 10);
+            start_screen_transition(animation_owner(), 0, 0, 0x80000000, 0, 0, 0, 4.0f, 0.0f, 0.0f);
+            attach_animation(animation_owner(), g_screen_overlay_depth, 10);
             update_phase = 3;
         }
 
         break;
     case 3:
     {
-        ItemCreationRuntimeAnimation* animation = animation_owner()->unk5a4;
+        FieldColorTransition* animation = animation_owner()->effects.transition;
 
         if (!animation || !(is_transition_running(animation) & 0xFF))
         {
-            if (!resource_window_release_pending || !resource_window || (is_model_idle(resource_window) & 0xFF))
+            if (!resource_window_release_pending || !resource_window || (resource_window->is_idle() & 0xFF))
             {
                 if (window_group_change_pending)
                 {
@@ -16641,8 +16619,8 @@ void ItemCreationSelectedDisplayState::update()
     {
         item_creation_activate_window_group(this, requested_window_group);
         window_group_change_pending = 0;
-        start_screen_transition(reinterpret_cast<FieldDisplayScript*>(animation_owner()), 0, 0x80000000, 0, 0, 0, 0, 4.0f, 0.0f, 0.0f);
-        attach_animation(animation_owner(), D_001B6694, 10);
+        start_screen_transition(animation_owner(), 0, 0x80000000, 0, 0, 0, 0, 4.0f, 0.0f, 0.0f);
+        attach_animation(animation_owner(), g_screen_overlay_depth, 10);
         update_phase = 3;
         break;
     }
@@ -16683,13 +16661,13 @@ s32 ItemCreationSelectedDisplayState::init_windows()
 {
     background = new (0) ItemCreationBackground;
     status_banner = new (0) ItemCreationStatusBanner;
-    background->func_slotf4(unk34);
+    background->create_widgets(unk34);
     FieldMenuController::add_child(background);
-    background->func_slot40(0);
-    status_banner->func_slotf4(unk34);
+    background->set_parent_window(0);
+    status_banner->create_widgets(unk34);
     FieldMenuController::add_child(status_banner);
     help = status_banner;
-    status_banner->func_slot40(background);
+    status_banner->set_parent_window(background);
 
     if (entry_mode == 0)
     {
@@ -16717,37 +16695,37 @@ s32 ItemCreationSelectedDisplayState::init_windows()
         inventor_transfer_window = new (0) InventorTransferWindow;
         source_inventor_strip = new (0) SourceInventorStrip;
         destination_inventor_strip = new (0) DestinationInventorStrip;
-        main_menu->func_slot48(workshop_expansion_window);
-        main_menu->func_slotf4(unk34);
+        main_menu->set_next_window(workshop_expansion_window);
+        main_menu->create_widgets(unk34);
         FieldMenuController::add_child(main_menu);
-        workshop_name_window->func_slotf4(unk34);
+        workshop_name_window->create_widgets(unk34);
         FieldMenuController::add_child(workshop_name_window);
         workshop_facilities_window->selection_state = this;
-        workshop_facilities_window->func_slotf4(unk34);
+        workshop_facilities_window->create_widgets(unk34);
         FieldMenuController::add_child(workshop_facilities_window);
         workshop_expansion_window->unka8 = this;
         workshop_expansion_window->workshop_id = workshop_id;
-        workshop_expansion_window->func_slot40(main_menu);
-        workshop_expansion_window->func_slotf4(unk34);
+        workshop_expansion_window->set_parent_window(main_menu);
+        workshop_expansion_window->create_widgets(unk34);
         FieldMenuController::add_child(workshop_expansion_window);
         development_teams_window->unk120 = this;
-        development_teams_window->func_slotf4(unk34);
+        development_teams_window->create_widgets(unk34);
         FieldMenuController::add_child(development_teams_window);
-        control_help->func_slotf4(unk34);
+        control_help->create_widgets(unk34);
         FieldMenuController::add_child(control_help);
         available_inventor_grid->unka8 = this;
-        available_inventor_grid->func_slot40(assigned_inventor_grid);
-        available_inventor_grid->func_slotf4(unk34);
+        available_inventor_grid->set_parent_window(assigned_inventor_grid);
+        available_inventor_grid->create_widgets(unk34);
         FieldMenuController::add_child(available_inventor_grid);
         assigned_inventor_grid->unka8 = this;
-        assigned_inventor_grid->func_slot40(available_inventor_grid);
+        assigned_inventor_grid->set_parent_window(available_inventor_grid);
         assigned_inventor_grid->unk1e8 = creation_skill_window;
         assigned_inventor_grid->unk1ec = invention_policy_window;
         assigned_inventor_grid->unk214 = start_inventing_dialog;
-        assigned_inventor_grid->func_slotf4(unk34);
+        assigned_inventor_grid->create_widgets(unk34);
         FieldMenuController::add_child(assigned_inventor_grid);
         inventor_information_window->selection_state = this;
-        inventor_information_window->func_slotf4(unk34);
+        inventor_information_window->create_widgets(unk34);
         FieldMenuController::add_child(inventor_information_window);
         CreationSkillWindow* skill_window;
         InventoryItemTypeList* skill_item_types;
@@ -16755,8 +16733,8 @@ s32 ItemCreationSelectedDisplayState::init_windows()
         skill_window = creation_skill_window;
         skill_window->unke0 = plan_item_group_window;
         skill_window->unke4 = skill_item_types;
-        creation_skill_window->func_slot40(assigned_inventor_grid);
-        creation_skill_window->func_slotf4(unk34);
+        creation_skill_window->set_parent_window(assigned_inventor_grid);
+        creation_skill_window->create_widgets(unk34);
         FieldMenuController::add_child(creation_skill_window);
         InventionPolicyWindow* policy_window;
         InventoryItemTypeList* policy_item_types;
@@ -16764,64 +16742,64 @@ s32 ItemCreationSelectedDisplayState::init_windows()
         policy_window = invention_policy_window;
         policy_window->unkdc = plan_item_group_window;
         policy_window->unke0 = policy_item_types;
-        invention_policy_window->func_slot40(assigned_inventor_grid);
-        invention_policy_window->func_slotf4(unk34);
+        invention_policy_window->set_parent_window(assigned_inventor_grid);
+        invention_policy_window->create_widgets(unk34);
         FieldMenuController::add_child(invention_policy_window);
-        start_inventing_dialog->func_slot40(assigned_inventor_grid);
-        start_inventing_dialog->func_slotf4(unk34);
+        start_inventing_dialog->set_parent_window(assigned_inventor_grid);
+        start_inventing_dialog->create_widgets(unk34);
         FieldMenuController::add_child(start_inventing_dialog);
-        plan_item_group_window->func_slot40(assigned_inventor_grid);
+        plan_item_group_window->set_parent_window(assigned_inventor_grid);
         plan_item_group_window->unk150 = inventory_item_type_list;
-        plan_item_group_window->func_slotf4(unk34);
+        plan_item_group_window->create_widgets(unk34);
         FieldMenuController::add_child(plan_item_group_window);
-        inventory_item_type_list->func_slot40(plan_item_group_window);
+        inventory_item_type_list->set_parent_window(plan_item_group_window);
         inventory_item_type_list->unk21c = plan_item_group_window;
-        inventory_item_type_list->func_slot104(unk34);
+        inventory_item_type_list->create_list_widgets(unk34);
         FieldMenuController::add_child(inventory_item_type_list);
         development_lines_window->unka8 = this;
-        development_lines_window->func_slot40(control_help);
+        development_lines_window->set_parent_window(control_help);
         development_lines_window->unk110 = item_submission_dialog;
         development_lines_window->unk114 = item_details_window;
         development_lines_window->unk118 = inadequate_line_dialog;
         development_lines_window->unk1c0 = abort_development_dialog;
-        development_lines_window->func_slotf4(unk34);
+        development_lines_window->create_widgets(unk34);
         FieldMenuController::add_child(development_lines_window);
         item_submission_dialog->selection_state = this;
-        item_submission_dialog->func_slot40(development_lines_window);
-        item_submission_dialog->func_slot48(item_details_window);
-        item_submission_dialog->func_slotf4(unk34);
+        item_submission_dialog->set_parent_window(development_lines_window);
+        item_submission_dialog->set_next_window(item_details_window);
+        item_submission_dialog->create_widgets(unk34);
         FieldMenuController::add_child(item_submission_dialog);
         item_details_window->unka8 = this;
-        item_details_window->func_slot40(development_lines_window);
-        item_details_window->func_slot48(control_help);
-        item_details_window->func_slotf4(unk34);
+        item_details_window->set_parent_window(development_lines_window);
+        item_details_window->set_next_window(control_help);
+        item_details_window->create_widgets(unk34);
         FieldMenuController::add_child(item_details_window);
         development_control_panel->unka8 = this;
-        development_control_panel->func_slotf4(unk34);
+        development_control_panel->create_widgets(unk34);
         FieldMenuController::add_child(development_control_panel);
         inventor_status_window->selection_state = this;
-        inventor_status_window->func_slotf4(unk34);
+        inventor_status_window->create_widgets(unk34);
         FieldMenuController::add_child(inventor_status_window);
         abort_development_dialog->selection_state = this;
-        abort_development_dialog->func_slotf4(unk34);
+        abort_development_dialog->create_widgets(unk34);
         FieldMenuController::add_child(abort_development_dialog);
-        inadequate_line_dialog->func_slot40(development_lines_window);
-        inadequate_line_dialog->func_slotf4(unk34);
+        inadequate_line_dialog->set_parent_window(development_lines_window);
+        inadequate_line_dialog->create_widgets(unk34);
         FieldMenuController::add_child(inadequate_line_dialog);
         inventor_transfer_window->selection_state = this;
-        inventor_transfer_window->func_slot40(source_inventor_strip);
-        inventor_transfer_window->func_slot48(destination_inventor_strip);
-        inventor_transfer_window->func_slotf4(unk34);
+        inventor_transfer_window->set_parent_window(source_inventor_strip);
+        inventor_transfer_window->set_next_window(destination_inventor_strip);
+        inventor_transfer_window->create_widgets(unk34);
         FieldMenuController::add_child(inventor_transfer_window);
         source_inventor_strip->unkc4 = this;
         source_inventor_strip->unka8 = 1;
-        source_inventor_strip->func_slot40(inventor_transfer_window);
-        source_inventor_strip->func_slotf4(unk34);
+        source_inventor_strip->set_parent_window(inventor_transfer_window);
+        source_inventor_strip->create_widgets(unk34);
         FieldMenuController::add_child(source_inventor_strip);
         destination_inventor_strip->unkc4 = this;
         destination_inventor_strip->unka8 = 2;
-        destination_inventor_strip->func_slot40(inventor_transfer_window);
-        destination_inventor_strip->func_slotf4(unk34);
+        destination_inventor_strip->set_parent_window(inventor_transfer_window);
+        destination_inventor_strip->create_widgets(unk34);
         FieldMenuController::add_child(destination_inventor_strip);
         item_creation_activate_window_group(this, 0);
         focus = main_menu;
@@ -16835,31 +16813,31 @@ s32 ItemCreationSelectedDisplayState::init_windows()
         workshop_full_dialog = new (0) WorkshopFullDialog;
         workshop_selection_window = new (0) WorkshopSelectionWindow;
         inventor_talents_window->selection_state = this;
-        inventor_talents_window->func_slotf4(unk34);
+        inventor_talents_window->create_widgets(unk34);
         FieldMenuController::add_child(inventor_talents_window);
         workshop_inventor_strip->selection_state = this;
-        workshop_inventor_strip->func_slotf4(unk34);
-        workshop_inventor_strip->func_slot48(inventor_talents_window);
-        workshop_inventor_strip->func_slot40(workshop_selection_window);
+        workshop_inventor_strip->create_widgets(unk34);
+        workshop_inventor_strip->set_next_window(inventor_talents_window);
+        workshop_inventor_strip->set_parent_window(workshop_selection_window);
         FieldMenuController::add_child(workshop_inventor_strip);
         pending_inventor_summary->unka8 = this;
-        pending_inventor_summary->func_slotf4(unk34);
+        pending_inventor_summary->create_widgets(unk34);
         FieldMenuController::add_child(pending_inventor_summary);
         assign_inventor_dialog->unkc4 = pending_inventor_summary->unkb8;
-        assign_inventor_dialog->func_slotf4(unk34);
+        assign_inventor_dialog->create_widgets(unk34);
         FieldMenuController::add_child(assign_inventor_dialog);
-        assign_inventor_dialog->func_slot20(0);
-        workshop_full_dialog->func_slotf4(unk34);
+        assign_inventor_dialog->set_visible(0);
+        workshop_full_dialog->create_widgets(unk34);
         FieldMenuController::add_child(workshop_full_dialog);
-        workshop_full_dialog->func_slot20(0);
-        workshop_selection_window->func_slot40(assign_inventor_dialog);
-        workshop_selection_window->func_slot48(workshop_inventor_strip);
+        workshop_full_dialog->set_visible(0);
+        workshop_selection_window->set_parent_window(assign_inventor_dialog);
+        workshop_selection_window->set_next_window(workshop_inventor_strip);
         workshop_selection_window->workshop_full_dialog = workshop_full_dialog;
-        workshop_selection_window->func_slotf4(unk34);
+        workshop_selection_window->create_widgets(unk34);
         FieldMenuController::add_child(workshop_selection_window);
-        assign_inventor_dialog->func_slot40(workshop_selection_window);
-        workshop_full_dialog->func_slot40(workshop_selection_window);
-        status_banner->func_slot60(0x32CF);
+        assign_inventor_dialog->set_parent_window(workshop_selection_window);
+        workshop_full_dialog->set_parent_window(workshop_selection_window);
+        status_banner->show_help(0x32CF);
         item_creation_activate_window_group(this, 4);
         focus = workshop_selection_window;
     }
@@ -16963,7 +16941,7 @@ static inline ItemCreationInventorRecord* saved_inventor_record(u8 index)
  * @brief Initialize workshop assignments and tally contracted inventors.
  * @return One on success, zero when required runtime data is missing.
  */
-u8 ItemCreationSelectedDisplayState::func_00264110()
+u8 ItemCreationSelectedDisplayState::setup()
 {
     unk40 = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
 
@@ -16996,7 +16974,7 @@ u8 ItemCreationSelectedDisplayState::func_00264110()
         line_count = workshop->line_count;
     }
 
-    unk1f0 = g_field_context_ref->context->sounds->music_track;
+    unk1f0 = g_field_context_ref->context->sounds->music;
     item_creation_restore_workshop_assignments(this);
     item_creation_restore_workshop_skill_flags(this);
     func_00369EB0(this);
@@ -17030,13 +17008,13 @@ ItemCreationSelectedDisplayState::ItemCreationSelectedDisplayState()
     unk34 = 0;
     window_setup_ready = 0;
     resource_buffer_slots = 0;
-    resource_buffer_slots = D_001B643C->unk20;
+    resource_buffer_slots = g_menu_runtime->unk20;
     unk40 = 0;
     update_phase = 0;
     entry_mode = 0;
     requested_window_group = 0;
     window_group_snapshot = 0;
-    entry_mode = D_001B643C->unk10->unk1a;
+    entry_mode = g_menu_runtime->unk10->unk1a;
     record_selection = 0;
     window_group_change_pending = 0;
     workshop_id = 0;
@@ -17389,14 +17367,14 @@ float func_0036E7B0(void* object)
 }
 
 /** @brief Run the default container state hook. */
-void LibContainer::func_00412C40()
+void LibContainer::update_state()
 {
 }
 
-/** @brief Restore the stored transform state byte. */
+/** @brief Draw in the default bucket. */
 void LibCallbackTransform::set_default_draw_bucket()
 {
-    draw_bucket = unka8;
+    draw_bucket = default_draw_bucket;
 }
 
 /**
@@ -17412,7 +17390,7 @@ void LibDmaCallbacks::on_packet_notify(u32 value)
  * @param source Owning row collection, unused by the base implementation.
  * @return Zero.
  */
-float ItemCreationClass185030::func_slot18(LibClass1721F0* source)
+float ItemCreationClass185030::func_slot18(LibRowContainer* source)
 {
     return 0.0f;
 }
@@ -17422,35 +17400,37 @@ void LibMovementState::on_arrived()
 {
 }
 
-/** @brief Perform the default window callback at slot 0x5C. */
-void FieldMenuWindow::func_slot5c()
+/** @brief Run the window's per-frame work; the base window does nothing. */
+void FieldMenuWindow::update()
 {
 }
 
-/** @brief Perform the default window callback at slot 0x70. */
-void FieldMenuWindow::func_slot70()
+/** @brief Handle left on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_left_repeat()
 {
 }
 
-/** @brief Perform the default window callback at slot 0x74. */
-void FieldMenuWindow::func_slot74()
+/** @brief Handle right on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_right_repeat()
 {
 }
 
 /**
- * @brief Perform the default window action.
- * @return Zero.
+ * @brief Handle a press of the configured confirm button.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldMenuWindow::func_slotb0()
+u8 FieldMenuWindow::on_confirm()
 {
     return 0;
 }
 
 /**
- * @brief Perform the default alternate window action.
- * @return Zero.
+ * @brief Handle a press of the configured cancel button.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
  */
-u8 FieldMenuWindow::func_slotb4()
+u8 FieldMenuWindow::on_cancel()
 {
     return 0;
 }
@@ -17534,7 +17514,7 @@ void ItemCreationSelectedDisplayState::set_help_window(void* value)
  * @brief Store the signed state byte.
  * @param value State byte to store.
  */
-void ItemCreationSelectedDisplayState::func_00263CA0(s8 value)
+void ItemCreationSelectedDisplayState::set_menu_argument(s8 value)
 {
     menu_argument = value;
 }
@@ -17543,7 +17523,7 @@ void ItemCreationSelectedDisplayState::func_00263CA0(s8 value)
  * @brief Read the signed state byte.
  * @return Stored state byte.
  */
-s8 ItemCreationSelectedDisplayState::func_00263CB0()
+s8 ItemCreationSelectedDisplayState::get_menu_argument()
 {
     return menu_argument;
 }

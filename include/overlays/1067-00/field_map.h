@@ -8,7 +8,7 @@
 class FieldMapWindow;
 struct LibAnimation;
 class LibCamera;
-class LibClass178F30;
+class LibUpdateListObject;
 class LibContainer;
 class LibLightList;
 class LibScene;
@@ -78,7 +78,7 @@ public:
  * The field map: the area's map image with markers for the player, the actors and the event shapes, a caption and the
  * area's exploration progress. Its packet completion callback is at 0x90 (0x13E0 bytes).
  */
-class FieldMapWindow : public LibClass172000, public FieldCallback
+class FieldMapWindow : public LibSecondPassTransform, public FieldCallback
 {
 public:
     /**
@@ -179,6 +179,24 @@ public:
      */
     u32 update_fade_colour(s32 highlighted);
 
+    /**
+     * @brief Drop the map's caption and progress texts and release their container and the system text slot; they
+     *        are built again a few frames after the map is shown again.
+     */
+    void release_texts();
+
+    /**
+     * @brief Test whether the map only shows the cells the player has explored.
+     * @return One when the map image is loaded and flagged FIELD_MAP_IMAGE_EXPLORED_CELLS.
+     */
+    s32 shows_explored_cells();
+
+    /**
+     * @brief Drop the map's caption and pick the script text shown in its place.
+     * @param key Text key in the field script's text slot, or -1 for none.
+     */
+    void set_caption(u32 key);
+
     u8 unk94[0xC];
     float matrix[4][4];
     FieldVec4A focus;
@@ -218,7 +236,7 @@ public:
     u32 caption_key;
     u32 progress_key;
     s32 text_delay;
-    LibClass178F30* draw_list;
+    LibUpdateListObject* draw_list;
     LibLightList* lights;
     LibCamera* camera;
     LibTransform* camera_target;

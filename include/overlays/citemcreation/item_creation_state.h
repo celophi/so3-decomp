@@ -52,7 +52,7 @@ typedef struct ItemCreationSelectedDisplayState
      * @brief Prepare record selection and count available option records.
      * @return One on success, zero when required runtime data is missing.
      */
-    virtual u8 func_00264110();
+    virtual u8 setup();
 
     /**
      * @brief Store the associated state pointer.
@@ -82,13 +82,13 @@ typedef struct ItemCreationSelectedDisplayState
      * @brief Store the signed state byte.
      * @param value State byte to store.
      */
-    virtual void func_00263CA0(s8 value);
+    virtual void set_menu_argument(s8 value);
 
     /**
      * @brief Read the signed state byte.
      * @return Stored state byte.
      */
-    virtual s8 func_00263CB0();
+    virtual s8 get_menu_argument();
 
     /**
      * @brief Read the selected-display state flag.

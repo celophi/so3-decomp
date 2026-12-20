@@ -18,7 +18,7 @@
 #include "overlays/lib/clip_region.h"
 
 class LibCameraContext;
-class LibClass1748D0;
+class LibPacketTransform;
 struct LibPacketQueue;
 struct LibScreenVertex;
 class LibTextureCache;
@@ -78,9 +78,9 @@ void func_003EF8A0(void);
  * @param alignment Buffer alignment in bytes.
  * @return Selected allocated buffer, or null when allocation fails.
  */
-void* func_00433880(u32 size, u32 alignment);
+void* lib_allocate_highest(u32 size, u32 alignment);
 
-/** Mode byte the screen-space drawing reads; LibClass172080's quads scale texture v by 16/13 for 1 and 8/13 for 2. */
+/** Mode byte the screen-space drawing reads; LibExpandingRings's quads scale texture v by 16/13 for 1 and 8/13 for 2. */
 extern u8 D_001B655C;
 
 /**
@@ -94,7 +94,7 @@ extern u8 D_001B655C;
  * @param blend Nonzero to alpha blend.
  * @param fan Nonzero for a triangle fan, zero for a strip.
  */
-void func_0044D9C0(LibClass1748D0* object, s32 count, const LibScreenVertex* vertices, u32 depth, u32 color,
+void func_0044D9C0(LibPacketTransform* object, s32 count, const LibScreenVertex* vertices, u32 depth, u32 color,
                               s32 blend, s32 fan);
 
 /**
@@ -102,7 +102,7 @@ void func_0044D9C0(LibClass1748D0* object, s32 count, const LibScreenVertex* ver
  * test, and the clamp mode.
  * @param object Object whose packet to extend.
  */
-void func_0044E080(LibClass1748D0* object);
+void func_0044E080(LibPacketTransform* object);
 
 /**
  * @brief Evaluate the degree-thirteen VU0 sine approximation.

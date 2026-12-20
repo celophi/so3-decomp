@@ -136,7 +136,7 @@ LibMoviePlayer::LibMoviePlayer(s32 width, s32 height)
     this->width = width;
     this->height = height;
     decoder.func_004162F0(width, height);
-    decoder.state->func_00419330(width, height);
+    decoder.state->allocate_frames(width, height);
     decoder.func_00416200(LIB_MPEG_CALLBACK_ERROR, 0, reinterpret_cast<LibMpegStreamCallback>(func_00414DB0), &decoder);
     decoder.func_00416200(LIB_MPEG_CALLBACK_BACKGROUND, 0, reinterpret_cast<LibMpegStreamCallback>(func_00414AC0), &stream);
     decoder.func_00416200(LIB_MPEG_CALLBACK_BACKGROUND, 1, reinterpret_cast<LibMpegStreamCallback>(func_004149B0), &stream);
@@ -149,7 +149,7 @@ LibMoviePlayer::LibMoviePlayer(s32 width, s32 height)
     LibRenderer* renderer = static_cast<LibRenderer*>(g_renderer);
     renderer->insert_node_after(renderer->sentinel.next, this, -1);
     set_type_id(LIB_TYPE_ID_MOVIE_PLAYER);
-    unk65 = 0;
+    build_pass = 0;
     set_draw_flags(LIB_DRAW_FLAG_0400);
     unk15E7A4 = 0;
     thread = new (0) LibMovieThread;
@@ -197,8 +197,8 @@ void LibMoviePlayer::render()
  */
 void LibMoviePlayer::build_packet(const void* matrix, void* context)
 {
-    unk63 = 0;
-    unk62 = 0;
+    packet_built = 0;
+    packet_done = 0;
 
     if (unk15E795)
     {
@@ -207,7 +207,7 @@ void LibMoviePlayer::build_packet(const void* matrix, void* context)
 
         if (unk15E7A4)
         {
-            unk63 = 1;
+            packet_built = 1;
         }
     }
 }

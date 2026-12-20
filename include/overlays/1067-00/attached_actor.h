@@ -9,17 +9,6 @@ struct FieldVec4A;
 struct FieldVec4B;
 class LibTransform;
 
-/** View of the LibLight that a FieldLightActor drives: its look-at target and its colour. */
-struct FieldLightView
-{
-    u8 unk00[0x208];
-    class LibTransform* parent_transform;
-    u8 unk20c[4];
-    void* look_at_target;
-    u8 unk214[0xC];
-    FieldVec4B color;
-};
-
 /**
  * Actor that drives a light: a light created by the script or a named light of the map's scene. It can make the
  * light look at another object and fade the light's intensity (the w of its colour) over time.
@@ -89,6 +78,13 @@ public:
      */
     virtual void bind_transform(LibTransform* target);
 
+    /**
+     * @brief Set the light's intensity at once, or fade it there over a duration.
+     * @param target Intensity to reach.
+     * @param duration Fade duration in ticks; zero sets it at once.
+     */
+    void set_intensity(float target, float duration);
+
     float intensity;
     float intensity_step;
     float intensity_time;
@@ -109,7 +105,7 @@ public:
     FieldObject* followed_object;
     u8 unk3a8[8];
     FieldVec4A follow_offset;
-    void* saved_look_at_target;
+    LibTransform* saved_look_at_target;
     LibTransform* follow_transform;
 };
 

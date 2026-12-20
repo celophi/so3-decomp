@@ -18,15 +18,7 @@
 #include "overlays/1067-00/menu_screen.h"
 #include "overlays/1067-00/menu_runtime.h"
 
-struct FieldMenuRuntimeView
-{
-    u8 unk00[4];
-    s32 unk04;
-    u8 unk08[4];
-    void* unk0c;
-};
-
-extern FieldMenuRuntimeView* D_001B643C;
+extern FieldMenuRuntime* g_menu_runtime;
 
 FieldDisplayModeRequest::~FieldDisplayModeRequest()
 {
@@ -91,7 +83,7 @@ void set_display_mode(void* object, u16 mode)
             owner->menu_display_ready = 1;
         }
 
-        static_cast<FieldMenuOwner*>(D_001B643C->unk0c)->fit_display();
+        g_menu_runtime->owner->fit_display();
         break;
     case 1:
         if (owner->display)
@@ -113,8 +105,7 @@ void set_display_mode(void* object, u16 mode)
 
         if (g_field_context_ref->context->script)
         {
-            g_field_runtime->character_names =
-                static_cast<FieldCharacterNames*>(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script));
+            g_field_runtime->character_names = g_field_context_ref->context->script;
         }
 
         break;
@@ -153,7 +144,7 @@ void FieldMenuDisplay::clear_vram()
     }
 }
 
-void func_004DD310(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
+void lib_set_screen_clear_color(LibCameraContext* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
 
 void func_004E02C0(LibCameraContext* display, float alpha);
 
@@ -186,8 +177,8 @@ u8 FieldMenuDisplay::enter_menu_display()
     this->display->configure_screen(1, 1, 0, 0, 1, 1, 0, 1, 640, 224);
     this->display->configure_screen(2, 0, 0, 0, 0, 0, 0, 0, 640, 224);
     this->display->configure_screen(3, 0, 0, 0, 0, 0, 0, 0, 640, 224);
-    func_004DD310(this->display, 0, 0, 0, 0, 0x80);
-    func_004DD310(this->display, 1, 0, 0, 0, 0x80);
+    lib_set_screen_clear_color(this->display, 0, 0, 0, 0, 0x80);
+    lib_set_screen_clear_color(this->display, 1, 0, 0, 0, 0x80);
     this->display->configure_buffers(GS_PSMCT32, 640, 224, GS_DEPTH_TEST_GEQUAL, GS_PSMZ24);
     this->display->configure_display(GS_PSMCT24, 640, 224);
     LibDisplayArea* area = &this->display->display_area;
@@ -232,8 +223,7 @@ u8 FieldMenuDisplay::enter_menu_display()
         return 0;
     }
 
-    g_field_runtime->character_names =
-        static_cast<FieldCharacterNames*>(reinterpret_cast<FieldDisplayScript*>(g_field_context_ref->context->script));
+    g_field_runtime->character_names = g_field_context_ref->context->script;
     s32 half_height = this->display->display_area.height / 2;
     s32 half_width = this->display->display_area.width / 2;
     LibCamera* camera = g_scene_camera;
@@ -310,7 +300,7 @@ s32 rebuild_screen_text(void* object, u16 mode)
             FieldPacketDrawer* text = g_screen_text;
             text->shared_font = 1;
             text->font_image = static_cast<u8*>(font);
-            g_screen_text->depth = D_001B6694;
+            g_screen_text->depth = g_screen_overlay_depth;
             g_screen_text->unk18 = 1;
             g_screen_text->load_font();
         }

@@ -6,25 +6,20 @@
 #include "overlays/1067-00/event_shapes.h"
 
 class FieldCharacterActor;
-struct FieldReflectionView;
-struct FieldStreamRequestView;
-struct FieldCharacterReflectionView;
-struct FieldCharacterMotionView;
-struct FieldCharacterEventView;
-struct FieldCharacterLookAtView;
-struct FieldObject32710Result;
-struct FieldState634;
-struct FieldState820;
-struct FieldStateAD;
+class FieldFootPlacement;
+class FieldMorphFade;
+class FieldReflectionObject;
+struct FieldLookAtState;
+class FieldExtraMatrixTransform;
 struct FieldVec4A;
 struct FieldVec4B;
 
 /**
- * @brief Update target flags for marked list entries.
- * @param object List owner.
- * @param value Selects whether to clear or set the flag.
+ * @brief Show or hide every model part of a reflection.
+ * @param object Reflection.
+ * @param value Nonzero to show.
  */
-void set_reflection_visible(FieldReflectionView* object, bool value);
+void set_reflection_visible(FieldReflectionObject* object, u8 value);
 
 /**
  * @brief Free the helpers setup_actor_helpers creates (feet, eye blend, morphs, face state, map effect) and clear
@@ -35,62 +30,19 @@ void set_reflection_visible(FieldReflectionView* object, bool value);
 void release_actor_helpers(FieldCharacterActor* actor, s32 mode);
 
 /**
- * @brief Show or hide the actor, then its shadow's marked entries.
- * @param object Character actor.
- * @param enable Whether the actor is visible.
- * @param update Nonzero to store the setting on the actor.
- */
-void set_character_visible(FieldCharacterReflectionView* object, bool enable, s32 update);
-
-/**
- * @brief FieldCharacterActor's copy_from: run FieldAnimatedActor's and, when it succeeds, set up the actor's helpers.
- * @param object Actor to set up.
- * @return 1 when set up; otherwise 0.
- */
-s32 character_actor_copy_from(void* object);
-
-/**
  * @brief Set up an actor's feet, look-at helper, blend state, morph fades, face state and map effect from its models.
  * @param object Actor to set up.
  */
 void setup_actor_helpers(void* object);
 
 /**
- * @brief Play the actor's idle motion, then go back to its default (or alternate idle) key table and movement state 0.
- * @param object Actor to reset.
- */
-void reset_to_idle(FieldCharacterMotionView* object);
-
-/**
  * @brief Get the head of the actor's look-at helper.
  * @param object Actor.
  * @return The head, or null when the actor has no look-at helper.
  */
-FieldObject32710Result* get_look_at_head(FieldCharacterLookAtView* object);
+FieldExtraMatrixTransform* get_look_at_head(FieldCharacterActor* object);
 
-/**
- * @brief Load the 'CHAR' model of every alternative model node, then make sure the actor's own model has a flagged
- * node, refresh the actor and parent its transform to the field root's.
- * @param object Actor to update.
- * @param key Load key passed through to the base load.
- * @return 1 on success, 0 when the actor is not ready or the node can't be allocated.
- */
-s32 load_alternative_models(void* object, s32 key);
-
-/**
- * @brief Report the list kind a stream request goes in.
- * @param object Request.
- * @return Always 9.
- */
-s32 stream_request_list_kind(FieldStreamRequestView* object);
-
-/**
- * @brief Detach a stream request and add it to the resident release queue.
- * @param object Request to release.
- */
-void release_to_resident_queue(FieldStreamRequestView* object);
-
-/** How FieldCharacterActor::update_movement moves the actor. */
+/** How FieldCharacterActor::step_motion moves the actor. */
 enum FieldMoveMode
 {
     MOVE_MODE_NONE = 0,
@@ -238,6 +190,34 @@ public:
     virtual s32 reload_after_hold();
 
     /**
+     * @brief Load the 'CHAR' model of every alternative model node, then make sure the actor's own model has a flagged
+     * node, refresh the actor and parent its transform to the field root's.
+     * @param key Load key passed through to the base load.
+     * @return 1 on success, 0 when the actor is not ready or the node can't be allocated.
+     */
+    virtual s32 load_resource(s32 key);
+
+    /**
+     * @brief Run FieldAnimatedActor's copy and, when it succeeds, set up the actor's helpers.
+     * @param other Actor to copy.
+     * @return 1 when set up; otherwise 0.
+     */
+    virtual s32 copy_from(void* other);
+
+    /**
+     * @brief Show or hide the actor, then its shadow's marked entries.
+     * @param enable Nonzero to show the actor.
+     * @param update Nonzero to store the setting on the actor.
+     */
+    virtual void set_visible(u8 enable, s32 update);
+
+    /** @brief Clear the actor command queue, and pick the track back up when the actor moves along one. */
+    virtual void clear_commands();
+
+    /** @brief Play the actor's idle motion, then go back to its default (or alternate idle) key table and movement state 0. */
+    virtual void play_idle_motion();
+
+    /**
      * @brief Set the colour of each renderable entry's first kind 6 link to white or black, following the lit flag.
      *
      * Runs only while the refresh flag is set and clears it once the colour is white.
@@ -274,11 +254,50 @@ public:
     void send_face_event(u8 mouth_shape, float weight);
 
     /**
+     * @brief Switch the actor to MOVE_MODE_TRACK, remembering the mode it leaves, and reset its key table unless
+     *        TRACK_UPDATE_KEEP_KEY_TABLE is set.
+     * @param flags TRACK_UPDATE_ bits, stored as update_mode.
+     * @param value Lean scale.
+     */
+    void start_track_mode(u8 flags, float value);
+
+    /**
+     * @brief End the actor's event: go back to the movement mode it had before the event, turn back to its pre-event
+     *        rotation unless told not to, and hold the face for 15 ticks.
+     */
+    virtual void end_event();
+
+    /**
+     * @brief Set the movement state; MOVE_STATE_SCRIPTED also clears the eye blend's morph weight and value.
+     * @param state Movement state.
+     */
+    void set_character_move_state(s32 state);
+
+    /**
      * @brief Per-frame step run after the actor's timers: update both feet, then play a step sound for each foot that
      *        has just touched down.
      * @return Whether a step sound was queued.
      */
     bool update_footsteps();
+
+    /**
+     * @brief Test whether the actor counts as present: it isn't streamed, or its load was requested.
+     * @return True when the actor isn't streamed or its load was requested.
+     */
+    bool is_resident() const
+    {
+        if (!is_streamed)
+        {
+            return true;
+        }
+
+        if (load_requested)
+        {
+            return true;
+        }
+
+        return false;
+    }
 
     /**
      * @brief Steer the actor towards a target, turning away from walls in front of it.
@@ -320,7 +339,7 @@ public:
     /**
      * @brief Work out the actor's move for this frame from its movement mode, then update its face and attached objects.
      */
-    void update_movement();
+    virtual void step_motion();
 
     /**
      * @brief Run the base unload, then let go of the actor's shape models, held request and motion state.
@@ -363,7 +382,7 @@ public:
     FieldVec4B home_position;
     float move_speed;
     float idle_time;
-    FieldListObject* reflection;
+    FieldReflectionObject* reflection;
     float unk54c;
     float unk550;
     float ground_height;
@@ -376,14 +395,14 @@ public:
     float steer_heading;
     float steer_offset;
     u32 head_entry;
-    void* left_foot;
-    void* right_foot;
+    FieldFootPlacement* left_foot;
+    FieldFootPlacement* right_foot;
     FieldFaceBlendState* eye_blend;
-    void* look_at;
+    FieldLookAtState* look_at;
     void* map_effect;
-    void* mouth_morphs[4];
+    FieldMorphFade* mouth_morphs[4];
     FieldFaceCells* face;
-    void* expression_morphs[6];
+    FieldMorphFade* expression_morphs[6];
     float pushed_distance;
     s32 step_sound;
     u8 move_mode;

@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "overlays/1067-00/script_inventor_commands.h"
 #include "overlays/1067-00/named_actor.h"
+#include "overlays/1067-00/script_object.h"
 #include "overlays/1067-00/script_party_commands.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "main/resident_data.h"
@@ -8,6 +9,7 @@
 #include "overlays/lib/game_state.h"
 #include "overlays/lib/sound_effects.h"
 #include "overlays/lib/system_settings.h"
+#include "overlays/1067-00/field_runtime.h"
 
 
 /**
@@ -48,7 +50,8 @@ static inline u32 script_settings_fol(LibSystemSettings* settings)
 }
 
 /**
- * @brief Store a new Fol amount, limited to 0 through 99999999, when the settings checksum is valid, and reseal the checksum.
+ * @brief Store a new Fol amount, limited to 0 through 99999999, when the settings checksum is valid, and reseal the
+ *        checksum.
  * @param settings System settings.
  * @param value Fol to store.
  */
@@ -70,7 +73,7 @@ static inline void script_set_settings_fol(LibSystemSettings* settings, s32 valu
  * @param section Resident entry 4.
  * @param key Key to add.
  */
-static inline void script_add_recent_key(FieldNameSection* section, s16 key)
+static inline void script_add_recent_key(FieldRuntimeValues* section, s16 key)
 {
     for (s32 i = 0; i < 20; i++)
     {
@@ -89,15 +92,15 @@ static inline void script_add_recent_key(FieldNameSection* section, s16 key)
 }
 
 /**
- * @brief Add the character to the first free party slot, restoring its stored inventor record when there is one or
+ * @brief Add the character to the first free party slot, restoring its stored reserve record when there is one or
  * setting it up fresh otherwise, then refresh the character state if the first three slots changed.
  * @param character_id Character to add.
  */
-void FieldScriptCommandState::add_to_party(s32 character_id)
+void FieldScript::add_to_party(s32 character_id)
 {
     LibCharacterRecord* records;
     s32 free_index;
-    FieldInventorStore* inventors;
+    FieldRuntimeValues* reserve;
     s32 i;
     s32* previous;
     ResidentEntryTable* table;
@@ -133,8 +136,8 @@ void FieldScriptCommandState::add_to_party(s32 character_id)
     party[0] = records[0].character_id;
     party[1] = records[1].character_id;
     party[2] = records[2].character_id;
-    inventors = (FieldInventorStore*)resident_find_entry(table, 4);
-    saved_records = inventors->records;
+    reserve = (FieldRuntimeValues*)resident_find_entry(table, 4);
+    saved_records = reserve->reserve_records;
 
     for (i = 0; i < 10; i++)
     {
@@ -142,16 +145,16 @@ void FieldScriptCommandState::add_to_party(s32 character_id)
         {
             LibCharacterRecord* record = &saved_records[i];
             memcpy_guess(&records[free_index], record, sizeof(LibCharacterRecord));
-            LibCharacterEquipment* saved_equipment = &((LibCharacterEquipment*)((u8*)inventors + 0xCF90))[i];
+            LibCharacterEquipment* saved_equipment = &((LibCharacterEquipment*)((u8*)reserve + 0xCF90))[i];
             memcpy_guess(&equipment[free_index], saved_equipment, sizeof(LibCharacterEquipment));
-            func_004076D0(record, saved_equipment, 0);
+            lib_init_character(record, saved_equipment, 0);
             break;
         }
     }
 
     if (records[free_index].character_id != character_id)
     {
-        func_004076D0(&records[free_index], &equipment[free_index], character_id);
+        lib_init_character(&records[free_index], &equipment[free_index], character_id);
     }
 
     changed = false;
@@ -168,7 +171,7 @@ void FieldScriptCommandState::add_to_party(s32 character_id)
 
     if (changed)
     {
-        reinterpret_cast<FieldScript*>(this)->refresh_field_character_state();
+        refresh_field_character_state();
     }
 }
 
@@ -177,7 +180,7 @@ void FieldScriptCommandState::add_to_party(s32 character_id)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::add_character_to_party(u32 count)
+s32 FieldScript::add_character_to_party(u32 count)
 {
     s32 character_id = *current;
 
@@ -197,7 +200,7 @@ s32 FieldScriptCommandState::add_character_to_party(u32 count)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::add_fol(u32 count)
+s32 FieldScript::add_fol(u32 count)
 {
     s32 amount = *current++;
 
@@ -219,7 +222,7 @@ s32 FieldScriptCommandState::add_fol(u32 count)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::is_character_in_party(u32 count)
+s32 FieldScript::is_character_in_party(u32 count)
 {
     s32 character_id = *current;
     LibCharacterRecord* record = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
@@ -246,7 +249,7 @@ s32 FieldScriptCommandState::is_character_in_party(u32 count)
  * @param count Number of command operand words.
  * @return One, or zero when the settings are missing.
  */
-s32 FieldScriptCommandState::add_relationship_value(u32 count)
+s32 FieldScript::add_relationship_value(u32 count)
 {
     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
 
@@ -261,47 +264,87 @@ s32 FieldScriptCommandState::add_relationship_value(u32 count)
     u8 row = word >> 8;
     s32 amount = (s8)*(float*)current;
 
-    func_004577A0(settings, row, column, func_00457980(settings, row, column) + amount);
-    result = func_00457980(settings, row, column);
+    lib_set_relationship(settings, row, column, lib_get_relationship(settings, row, column) + amount);
+    result = lib_get_relationship(settings, row, column);
     return 1;
 }
 
-s32 FieldScriptCommandState::func_0021CBA0(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::change_sound(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::func_0021CBB0(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::stop_sound(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::func_0021CBC0(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_sound_object(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::func_0021CBD0(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::create_positioned_sound_object(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::func_0021CBE0(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::queue_music_track(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::func_0021CBF0(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::select_music_track(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::func_0021CC00(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::start_default_track(u32 count)
 {
     return 1;
 }
 
-s32 FieldScriptCommandState::func_0021CC10(u32 count)
+/**
+ * @brief Skip this command; the display script runs it.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldScript::switch_music(u32 count)
 {
     return 1;
 }
@@ -311,7 +354,7 @@ s32 FieldScriptCommandState::func_0021CC10(u32 count)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::set_inventor_state_two(u32 count)
+s32 FieldScript::set_inventor_state_two(u32 count)
 {
     script_set_inventor_state(*current, 2);
     return 1;
@@ -323,7 +366,7 @@ s32 FieldScriptCommandState::set_inventor_state_two(u32 count)
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::store_sealed_flag(u32 count)
+s32 FieldScript::store_sealed_flag(u32 count)
 {
     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
 
@@ -343,13 +386,13 @@ s32 FieldScriptCommandState::store_sealed_flag(u32 count)
  * @param count Number of command operand words, one key each.
  * @return Always 1.
  */
-s32 FieldScriptCommandState::add_recent_keys(u32 count)
+s32 FieldScript::add_recent_keys(u32 count)
 {
     for (u32 i = 0; i < count; i++, current++)
     {
-        if (!test_script_flag((ResidentContextScript*)this, *current))
+        if (!test_script_flag(this, *current))
         {
-            FieldNameSection* section = (FieldNameSection*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+            FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
             script_add_recent_key(section, *current);
         }
     }

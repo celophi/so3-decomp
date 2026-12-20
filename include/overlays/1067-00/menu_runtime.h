@@ -6,13 +6,16 @@
 #include "overlays/1067-00/menu_screen.h"
 #include "overlays/1067-00/screen_drawer.h"
 
+class FieldCallback;
 class FieldMenuOwner;
-struct FieldMenuManager;
-struct FieldObject153E00;
-struct FieldMenuCallbackView;
-class LibLookAtTransform;
+class FieldResourceRequestHandler;
+struct LibCharacterEquipment;
+struct LibCharacterRecord;
+struct LibSystemSettings;
+class FieldMenuManager;
 class FieldDelayedDisplaySwitch;
 class FieldMenuDisplayCamera;
+class LibCamera;
 class LibLight;
 class LibLightList;
 class LibListObject;
@@ -38,9 +41,13 @@ enum FieldMenuId
     FIELD_MENU_CLOSE = 0xFF
 };
 
-/** Values of a window's menu argument: keep the current argument, or close without fading the field back in. */
+/**
+ * Bits of a menu argument: no saving (the main menu away from a save point), close without fading the field back
+ * in, or (from a window) keep the current argument.
+ */
 enum FieldMenuArgument
 {
+    FIELD_MENU_NO_SAVE = 0x8,
     FIELD_MENU_CLOSE_WITHOUT_FADE = 0x40,
     FIELD_MENU_KEEP_ARGUMENT = 0x80
 };
@@ -53,28 +60,6 @@ enum FieldMenuArgument
 s32 field_close_menu_without_fade(void* object);
 
 /**
- * @brief Report the fixed type value for this receiver.
- * @param object Receiver to inspect.
- * @return Always 3.
- */
-s32 func_00263680(FieldObject153E00* object);
-
-/**
- * @brief Set the callback a menu owner notifies with its result flags when the menu is gone, and a second value.
- * @param owner Menu owner.
- * @param callback FieldCallback to notify.
- * @param second Value stored next to it.
- */
-void field_set_menu_callback(FieldMenuCallbackView* owner, void* callback, void* second);
-
-/**
- * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
- * @return Always 0.
- */
-s32 func_00261D20(void* object);
-
-/**
  * @brief Set the menu the manager loads and its argument; argument bit 3 clears the manager's unk88.
  * @param manager Menu manager.
  * @param menu FieldMenuId to load.
@@ -82,22 +67,6 @@ s32 func_00261D20(void* object);
  * @return Always 1.
  */
 s32 field_select_menu(FieldMenuManager* manager, s32 menu, u32 argument);
-
-/** Target rectangle of a screen transition in screen pixels: x, y, width, height. */
-struct FieldTransitionRect
-{
-    s32 bounds[4];
-};
-
-/** Partial screen transition effect with its target rectangle. */
-struct FieldScreenTransition
-{
-    u8 unk00[0xB0];
-    FieldTransitionRect rect;
-    s32 depth;
-    u8 unkc4[0x2C];
-    u8 unkf0;
-};
 
 /**
  * Opens a field menu: waits until the heap has room, creates the menu systems and the menu display, runs the menu and
@@ -114,6 +83,12 @@ public:
     FieldMenuOwner(s32 requested_menu, u32 argument);
 
     virtual ~FieldMenuOwner();
+
+    /**
+     * @brief Report this owner's default list kind.
+     * @return Always 3.
+     */
+    virtual s32 get_default_list_kind();
 
     /** @brief Release the display camera's look-at transform. */
     virtual void func_slot1c();
@@ -152,7 +127,7 @@ public:
     u8 create_buffer_slots();
 
     /**
-     * @brief Create the menu runtime shared through D_001B643C.
+     * @brief Create the menu runtime shared through g_menu_runtime.
      * @return True when it was created.
      */
     u8 create_runtime();
@@ -213,19 +188,35 @@ public:
     void close_menu();
 
     /**
-     * @brief Reset the owner for a menu: save the allocation heap and the context's menu flag, then create the menu
-     *        display.
+     * @brief Set the callback the owner notifies with its result flags when the menu is gone, and a second value.
+     * @param callback Callback to notify.
+     * @param value Value stored next to it.
+     */
+    void set_result_callback(FieldCallback* callback, void* value);
+
+    /**
+     * @brief Report whether this owner runs the main menu.
+     * @return Whether the owner was opened for FIELD_MENU_MAIN.
+     */
+    bool opened_main_menu() const
+    {
+        return is_main_menu;
+    }
+
+    /**
+     * @brief Reset the owner for a menu: save the allocation heap and the context's single-payload flag, then create
+     *        the menu display.
      * @param requested_menu FieldMenuId to open.
      * @param argument Menu argument.
      */
     void prepare(s32 requested_menu, u32 argument);
 
     FieldResourceRequestHandler* request_handler;
-    struct FieldMenuManager* menu_manager;
+    FieldMenuManager* menu_manager;
     s32 menu;
     u32 menu_argument;
-    u32 result_callback;
-    u32 unk28;
+    FieldCallback* result_callback;
+    void* result_value;
     u8 unk2c;
     u8 is_main_menu;
     u8 field_hidden;
@@ -235,7 +226,7 @@ public:
     u16 step;
     u8 unk3a[2];
     FieldMenuDisplay* menu_display;
-    u8 unk40;
+    u8 closed_without_fade;
     u8 unk41[3];
     FieldDisplayModeRequest* display_owner;
     float close_delay;
@@ -244,13 +235,13 @@ public:
     FieldDelayedDisplaySwitch* display_switch;
     u32 saved_heap;
     LibLight* light;
-    u8 saved_menu_flag;
+    u8 saved_single_payload;
     u8 unk61[3];
     LibLightList* previous_lights;
     LibLightList* lights;
     u8 started;
     u8 unk6d;
-    u8 unk6e;
+    u8 refresh_characters;
     u8 unk6f;
     FieldBufferSlots* buffers;
     u8 unk74;
@@ -279,6 +270,29 @@ public:
     u8 systems_created;
     u8 first_selection;
     float open_delay;
+};
+
+/** Menu runtime shared through g_menu_runtime, with vtable D_153D40 in main data. */
+class FieldMenuRuntime
+{
+public:
+    LibSystemSettings* settings;
+    LibCharacterRecord* characters;
+    LibCharacterEquipment* equipment;
+    FieldMenuOwner* owner;
+    FieldMenuManager* manager;
+    FieldResourceRequestHandler* request;
+    u32 unk18;
+    LibCamera* camera;
+    FieldBufferSlots* buffers;
+
+    /**
+     * @brief Look up the resident entries the menus read.
+     * @param manager Menu manager.
+     */
+    FieldMenuRuntime(FieldMenuManager* manager);
+
+    virtual ~FieldMenuRuntime();
 };
 
 #endif

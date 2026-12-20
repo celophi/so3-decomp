@@ -129,8 +129,8 @@ void LibDrawWidget::func_004624E0(LibDrawRecord* record)
     float offset_x = runtime->screen_offset_x;
     float scale_y = runtime->screen_scale_y;
     float offset_y = runtime->screen_offset_y;
-    float x = owner->translation.x + unk18.unk00 - unk78;
-    float y = owner->translation.y + unk18.unk04 - unk7c;
+    float x = owner->translation.x + rect.x - unk78;
+    float y = owner->translation.y + rect.y - unk7c;
     // TODO: Declared before they're assigned, top before right, for the target's register order; a guessed shape.
     s32 left;
     s32 top;
@@ -198,7 +198,7 @@ void LibDrawWidget::func_004624E0(LibDrawRecord* record)
     u32 fill = color | alpha_bits;
     offset = g_field_runtime->unk544;
     packet = reinterpret_cast<u64*>(unk60);
-    s32 depth = container->unka4;
+    s32 depth = container->depth;
     shadow_depth = depth + 4;
     s32 glyph_depth = depth + 5;
 
@@ -302,10 +302,10 @@ void LibDrawWidget::func_00462C70(LibDrawRecord* record)
     float x;
     float left = record->left;
     float scale_x = runtime->screen_scale_x;
-    float world_x = position.x + unk18.unk00 - unk78;
+    float world_x = position.x + rect.x - unk78;
     x = runtime->screen_offset_x + scale_x * (world_x + left);
     float step = (record->right - left) / (9.0f * (u32)record->glyph);
-    float world_y = position.y + unk18.unk04 - unk7c;
+    float world_y = position.y + rect.y - unk7c;
     float top = world_y + record->top;
     float alpha = (draw_alpha * lib_widget_container_alpha(container)) / 128.0f;
     u32 color = record->color;
@@ -319,7 +319,7 @@ void LibDrawWidget::func_00462C70(LibDrawRecord* record)
     u32 shadow = (color == 0 || !unkf9) ? 0 : alpha_bits | draw_color;
 
     u32 count = record->glyph;
-    s32 depth = lib_container_transform(container).unka4;
+    s32 depth = lib_container_transform(container).depth;
     u32 fill = color | alpha_bits;
     s32 shadow_depth = depth + 4;
     s32 glyph_depth = depth + 5;
@@ -416,11 +416,11 @@ void LibDrawWidget::func_00462FC0(LibDrawRecord* record)
         FieldRuntime* runtime = g_field_runtime;
         float alpha = (draw_alpha * lib_widget_container_alpha(owner)) / 128.0f;
         float scale_x = runtime->screen_scale_x;
-        float world_x = owner->translation.x + unk18.unk00 - unk78;
+        float world_x = owner->translation.x + rect.x - unk78;
         float x = runtime->screen_offset_x + scale_x * (pad + (world_x + record->left));
         float step = (12.0f + gap) * scale_x;
         float scale_y = runtime->screen_scale_y;
-        float world_y = owner->translation.y + unk18.unk04 - unk7c;
+        float world_y = owner->translation.y + rect.y - unk7c;
         top = world_y + record->top;
         float offset_y = runtime->screen_offset_y;
         s32 top_y = (s32)(offset_y + scale_y * (top - 12.0f));
@@ -443,7 +443,7 @@ void LibDrawWidget::func_00462FC0(LibDrawRecord* record)
         }
 
         color |= alpha_bits;
-        s32 depth = transform.unka4;
+        s32 depth = transform.depth;
         s32 shadow_depth = depth + 4;
         s32 glyph_depth = depth + 5;
         u64* packet = reinterpret_cast<u64*>(unk68);
@@ -534,7 +534,7 @@ void LibDrawWidget::align_records_vertically(LibDrawRecord* records, s32 count)
 {
     if (vertical_align != 0)
     {
-        float offset = unk18.unk0c - (pen_y - unk8c);
+        float offset = rect.height - (pen_y - unk8c);
 
         if (vertical_align == LIB_ALIGN_CENTER)
         {
@@ -565,7 +565,7 @@ void LibDrawWidget::func_004637A0(LibDrawRecord* records, s32 count)
 {
     if (horizontal_align != 0)
     {
-        float shift = unk18.unk08 - (pen_x - unk88 - unk90);
+        float shift = rect.width - (pen_x - unk88 - unk90);
 
         if (horizontal_align == 1)
         {
@@ -1261,10 +1261,10 @@ void LibDrawWidget::set_rectangle(float x, float y, float width, float height)
         height = LIB_DRAW_WIDGET_DEFAULT_EXTENT;
     }
 
-    unk18.unk00 = x;
-    unk18.unk04 = y;
-    unk18.unk08 = width;
-    unk18.unk0c = height;
+    rect.x = x;
+    rect.y = y;
+    rect.width = width;
+    rect.height = height;
 }
 
 /** @brief Hand the drawing storage to the resident release queue. */
@@ -1360,7 +1360,7 @@ LibDrawWidget::LibDrawWidget()
     extent.width = 0.0f;
     extent.unk04 = 0.0f;
     extent.unk00 = 0.0f;
-    unk38 = 10;
+    kind = 10;
     unkf8 = 0;
     unkf9 = 1;
     unkfa = 0;
@@ -1379,7 +1379,7 @@ LibDrawWidget::LibDrawWidget()
 }
 
 /** @brief Destroy the widget. */
-LibObject174F20::~LibObject174F20()
+LibNumberWidget::~LibNumberWidget()
 {
 }
 
@@ -1388,7 +1388,7 @@ LibObject174F20::~LibObject174F20()
  * @param object Numeric widget to measure.
  * @return Extent of the laid-out number.
  */
-LibTextExtent* func_00464C20(LibObject174F20* object)
+LibTextExtent* func_00464C20(LibNumberWidget* object)
 {
     LibDrawRecord records[0x40];
     object->begin_layout(records, 0.0f);
@@ -1399,15 +1399,15 @@ LibTextExtent* func_00464C20(LibObject174F20* object)
 }
 
 /** @brief Lay the number out in the scratchpad and draw it, once; the largest s32 means no number. */
-void LibObject174F20::draw()
+void LibNumberWidget::draw()
 {
     if (numeric_value == 0x7FFFFFFF)
     {
-        unk3b = 0;
+        packet_ready = 0;
         return;
     }
 
-    if (!unk3b)
+    if (!packet_ready)
     {
         lib_restore_texture_cache(static_cast<LibRenderer*>(g_renderer));
         LibDrawRecord* records = reinterpret_cast<LibDrawRecord*>(0x70000000);
@@ -1416,7 +1416,7 @@ void LibObject174F20::draw()
         func_004637A0(records, record_count);
         align_records_vertically(records, record_count);
         draw_records(records, record_count);
-        unk3b = 1;
+        packet_ready = 1;
     }
 }
 
@@ -1460,7 +1460,7 @@ typedef struct LibNumericResourceState
  * @param height Rectangle height.
  * @return One when initialization succeeds, otherwise zero.
  */
-s32 lib_numeric_widget_init_rectangle(LibObject174F20* object, u32 value, s32 slot, u8 flag, float x, float y, float width, float height)
+s32 lib_numeric_widget_init_rectangle(LibNumberWidget* object, u32 value, s32 slot, u8 flag, float x, float y, float width, float height)
 {
     LibNumericResourceState* state = (LibNumericResourceState*)object;
     state->flag = flag;
