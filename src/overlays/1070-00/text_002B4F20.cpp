@@ -9,8 +9,70 @@
 #include "overlays/1067-00/arc_effect.h"
 #include "overlays/1067-00/rigid_body.h"
 #include "overlays/1067-00/field_delta.h"
+#include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/target_shapes.h"
+#include "main/resident_data.h"
+#include "vu0.h"
+#include "overlays/lib/vector_inlines.h"
+#include "overlays/lib/camera_context.h"
+#include "main/utility.h"
+#include "overlays/1067-00/field_class_154E20_inlines.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/corner_boxes.h"
+#include "overlays/1067-00/field_change.h"
+#include "overlays/1067-00/field_transition.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/lib/transform.h"
+#include "overlays/1067-00/field_random.h"
+#include "overlays/1067-00/plane_intersect_vu0.h"
+#include "overlays/1067-00/project_triangle_vu0.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/scene.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "sdk/main/libc_0013C6D0.h"
+#include "overlays/1067-00/point_velocity_vu0.h"
+#include "overlays/1067-00/triangle_plane_vu0.h"
+#include "ee.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/model_entries.h"
+#include "overlays/1067-00/segment_clamp_vu0.h"
+#include "overlays/lib/matrix_vu0.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/lib/shape.h"
+#include "overlays/lib/shape_vu0.h"
+#include "overlays/lib/transform_inlines.h"
+#include "overlays/1067-00/rigid_step_vu0.h"
+#include "overlays/1067-00/triangle_overlap_vu0.h"
+#include "overlays/1067-00/segment_midpoint_vu0.h"
+#include "overlays/1067-00/contact_impulse_vu0.h"
+#include "overlays/1067-00/rigid_integrate_vu0.h"
+#include "overlays/lib/quaternion_vu0.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/1067-00/dust_effect.h"
+#include "overlays/1067-00/character_actor.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/lib/clip_region.h"
+#include "overlays/lib/grid_frame_vu0.h"
+#include "overlays/1067-00/menu_screen.h"
+#include "main/main.h"
+#include "overlays/1067-00/field_packet.h"
+#include "overlays/lib/render_channels.h"
+#include "sdk/main/libgraph_0012EAC8.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "overlays/lib/render_buffer.h"
+#include "overlays/lib/lib.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/lib/camera.h"
+#include "gs.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/1067-00/menu_runtime.h"
+#include "overlays/1067-00/skill_status.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/text_widget.h"
+#include "main/heap.h"
+#include "overlays/lib/tooltip_frame.h"
 
-extern void* __vt__16FieldClass16AB70;
+extern void* __vt__7LibLink;
 extern u8 D_16CF78[];
 extern u8 D_16D0B0[];
 extern u8 D_174660[];
@@ -123,7 +185,9 @@ void func_4EABF0(void);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B4F20);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B50C0);
+FieldDisplayModeRequest::~FieldDisplayModeRequest()
+{
+}
 
 s32 func_002B5150(void* object)
 {
@@ -277,7 +341,9 @@ void func_002B6D00(LibDrawSettings* settings)
     settings->unk14 = 0.0f;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B6D60);
+FieldFootstepDustParticles::~FieldFootstepDustParticles()
+{
+}
 
 s32 func_002B6DE0(void* object)
 {
@@ -299,15 +365,81 @@ s32 func_002B6E20(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B6E30);
+/**
+ * @brief Copy the live cells into the output, grow the vf26/vf27 bounds, fade each cell in to its limit and then out
+ *        again (retiring it once transparent), and move and grow it.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldParticleOutput records.
+ * @return Entries used.
+ */
+s32 FieldFootstepDustParticles::fill_batch(s32 capacity, void* output)
+{
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    s32 processed = 0;
+
+    while (processed < capacity && cursor < cell_count)
+    {
+        if (!live_cells->test(cursor))
+        {
+            cursor++;
+            continue;
+        }
+
+        FieldFootstepDustParticle* cell = reinterpret_cast<FieldFootstepDustParticle*>(cells + cursor * sizeof(FieldFootstepDustParticle));
+        record->position.set(cell->position);
+        record->colour.set(cell->color);
+        record->size.x = 0.0f;
+        record->size.y = record->size.z = cell->size;
+        record->size.w = 0.0f;
+        // TODO: Nothing loads vf1 first, so the bounds grow by whatever vf1 last held; I think the game dropped the load.
+        vu0_extend_bounds_vf1();
+        float alpha;
+
+        if (cell->fading)
+        {
+            alpha = cell->alpha - 50.0f * g_frame_seconds;
+
+            if (alpha <= 0.0f)
+            {
+                alpha = 0.0f;
+                live_cells->reset(cursor);
+            }
+        }
+        else
+        {
+            float current = cell->alpha;
+            float limit = cell->alpha_limit;
+            alpha = 400.0f * g_frame_seconds + current;
+
+            if (!(alpha < limit))
+            {
+                cell->fading = 1;
+                alpha = limit;
+            }
+        }
+
+        cell->alpha = alpha;
+        record->colour.w = alpha;
+        // TODO: The game adds through FieldVec4B's operator, so I think the cell's position really is a FieldVec4B.
+        reinterpret_cast<FieldVec4B&>(cell->position) += cell->velocity * g_frame_seconds;
+        float size = cell->size;
+        size += 0.1f * g_frame_seconds;
+        cell->size = size;
+        processed += columns;
+        record += columns;
+        cursor++;
+    }
+
+    return processed;
+}
 
 void func_002B7070(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B7080);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", spawn_grey_cells__11FieldEffectFPC10FieldVec4APC10FieldVec4Ai);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B7260);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", kick_up_dust__11FieldEffectFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B7560);
 
@@ -315,13 +447,16 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B76
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B76E0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B7740);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B77B0);
+/** @brief Destroy the object. */
+FieldFootstepDustEffect::~FieldFootstepDustEffect()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B7820);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B7900);
+FieldFootstepDustController::~FieldFootstepDustController()
+{
+}
 
 void func_002B79A0(void* receiver)
 {
@@ -329,7 +464,16 @@ void func_002B79A0(void* receiver)
     object->unk1c_0 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B79C0);
+/**
+ * @brief Advance the active cells' frame vectors and playback state into an output batch.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+ */
+void FieldAnimatedFootstepDustParticleBatch::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
+{
+    advance_frame_batch<FieldFootstepDustParticle>(this, capacity, output, preserve_row_vector);
+}
 
 void func_002B8040(FieldPointerValueState2C* object, const u8* source, u32 value)
 {
@@ -484,7 +628,15 @@ void func_002B8270(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B8280);
+FieldFootstepDustParticleArray::FieldFootstepDustParticleArray()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    sub_elements = 0;
+    sub_element_storage = 0;
+}
 
 FieldEntry90* func_002B82E0(const FieldEntryArray90At14* object, s32 index)
 {
@@ -535,7 +687,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B83
 
 void* func_002B8920(void* receiver)
 {
-    *(void**)receiver = &__vt__16FieldClass16AB70;
+    *(void**)receiver = &__vt__7LibLink;
     *(void**)receiver = D_16CF78;
     *(void**)receiver = D_16D0B0;
     *(void**)receiver = D_174280;
@@ -544,7 +696,12 @@ void* func_002B8920(void* receiver)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B8960);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B89E0);
+FieldFootstepDustParticleArray::~FieldFootstepDustParticleArray()
+{
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] sub_element_storage;
+}
 
 float func_002B8AC0(void* object)
 {
@@ -563,11 +720,14 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B90
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9080);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B90F0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", __dt__15SkillStatusTextFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9150);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9160);
+/** @brief Destroy the object. */
+FieldStreamParticles::~FieldStreamParticles()
+{
+}
 
 s32 func_002B91D0(void* object)
 {
@@ -600,11 +760,228 @@ FieldEntry50* func_002B9230(const FieldEntryArray50At14* object, s32 index)
     return &object->entries[index];
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9250);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", fill_batch__20FieldStreamParticlesFiPv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9770);
+/**
+ * @brief Copy a colour through a pointer to it.
+ * @param destination Colour receiving the copy.
+ * @param source Colour to copy.
+ */
+static inline void set_drift_colour(FieldVec4A* destination, const FieldVec4A* source)
+{
+    *destination = *source;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9A10);
+/**
+ * @brief Set a particle's colour to black with the given alpha.
+ * @param particle Particle to update.
+ * @param alpha Alpha component.
+ */
+static inline void set_drift_alpha(FieldStreamParticle* particle, float alpha)
+{
+    set_drift_colour(&particle->colour, &FieldVec4A(0.0f, 0.0f, 0.0f, alpha));
+}
+
+/**
+ * @brief Set a particle's brightness.
+ * @param particle Particle to update.
+ * @param brightness New brightness.
+ */
+static inline void set_drift_brightness(FieldStreamParticle* particle, float brightness)
+{
+    particle->brightness = brightness;
+}
+
+/**
+ * @brief Measure the vector's xyz length.
+ * @param v Vector to measure.
+ * @return Length of the xyz components.
+ */
+static inline float drift_length(const FieldVec4B& v)
+{
+    FieldVec4A out;
+    vu0_length_xyz(&out, &v);
+    return out.x;
+}
+
+/**
+ * @brief Measure a vector's xyz length.
+ * @param v Vector to measure.
+ * @return Length of the xyz components.
+ */
+static inline float drift_distance(const FieldVec4B& v)
+{
+    return drift_length(v);
+}
+
+/** A stream cell's secondary element: the far end of its line and the cell's velocity. */
+struct FieldStreamTrail
+{
+    u8 unk00[0x10];
+    FieldVec4A position;
+    u8 unk20[0x10];
+    FieldVec4A velocity;
+};
+
+
+/**
+ * @brief Start a batch of cells on random points of the ring at the tube's entry, one per unit of the grid's speed
+ *        scale.
+ *
+ * Stops early when the grid has no free cell.
+ */
+void FieldStreamEffect::spawn_particles_on_arc()
+{
+    FieldStreamParticle* particle = 0;
+    s32 index = 0;
+    s32 count = static_cast<FieldStreamParticles*>(particle_grid)->speed_scale;
+
+    for (s32 i = 0; i < count;)
+    {
+        FieldVec4B position;
+        copy_vector(reinterpret_cast<LibVector4*>(&position), reinterpret_cast<const LibVector4*>(&FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f)));
+        float along;
+        float angle = random_angle();
+        along = 0.5f * -length;
+        float radius = this->radius * lib_cosine_degree9(angle);
+        position.x = direction_x * along + direction_z * radius;
+        position.y = this->radius * lib_sine_degree9(angle);
+        position.z = direction_z * along - direction_x * radius;
+        position += centre;
+        s32 slot = image_model->claim_cell(reinterpret_cast<const LibVector4*>(&position),
+                                                reinterpret_cast<LibCommonGridCell**>(&particle), &index);
+
+        if (slot == -1)
+        {
+            return;
+        }
+
+        FieldStreamTrail* cell = static_cast<FieldStreamTrail*>(particle_grid->cell_at(slot, 0));
+        cell->position = reinterpret_cast<const FieldVec4A&>(position);
+        float scale = random_hundredths(80, 120);
+        along = scale * speed;
+        position.x = direction_x * along;
+        position.y = 0.0f;
+        position.z = direction_z * along;
+        cell->velocity = reinterpret_cast<const FieldVec4A&>(position);
+        particle->speed = drift_distance(position);
+        set_drift_brightness(particle, resident_random_range(196, 255));
+        FieldStreamParticle* claimed = particle;
+        claimed->distance = 0.0f;
+        claimed->size = 6.0f;
+        claimed->lit = 0;
+        set_drift_alpha(claimed, 128.0f);
+        i++;
+    }
+}
+
+enum
+{
+    FIELD_STREAM_BOOSTED = 1 << 0,
+    FIELD_STREAM_FILLED = 1 << 1
+};
+
+/**
+ * @brief Update the base; fill the whole tube with cells once, then start new cells at its entry on a timer, and
+ *        boost or calm the grid as the script's grid effect flag changes.
+ */
+void FieldStreamEffect::update()
+{
+    FieldEffect::update();
+
+    if (model_created)
+    {
+        if (!(flags & FIELD_STREAM_FILLED))
+        {
+            flags |= FIELD_STREAM_FILLED;
+            FieldVec4B position;
+            position.w = 1.0f;
+            FieldStreamParticle* particle = 0;
+            s32 index = 0;
+            float step = spawn_interval * (this->speed * g_frame_seconds);
+
+            for (float offset = 0.0f; offset < length; offset += step)
+            {
+                copy_vector(reinterpret_cast<LibVector4*>(&position), reinterpret_cast<const LibVector4*>(&FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f)));
+                float angle = random_angle();
+                float along = 0.5f * -length + offset;
+                float radius = this->radius * lib_cosine_degree9(angle);
+                position.x = direction_x * along + direction_z * radius;
+                position.y = this->radius * lib_sine_degree9(angle);
+                position.z = direction_z * along - direction_x * radius;
+                position += centre;
+                s32 slot = image_model->claim_cell(reinterpret_cast<const LibVector4*>(&position),
+                                             reinterpret_cast<LibCommonGridCell**>(&particle), &index);
+
+                if (slot == -1)
+                {
+                    break;
+                }
+
+                FieldStreamTrail* cell = static_cast<FieldStreamTrail*>(particle_grid->cell_at(slot, 0));
+                cell->position = reinterpret_cast<const FieldVec4A&>(position);
+                float scale = random_hundredths(80, 120);
+                along = scale * speed;
+                position.x = direction_x * along;
+                position.y = 0.0f;
+                position.z = direction_z * along;
+                cell->velocity = reinterpret_cast<const FieldVec4A&>(position);
+                particle->speed = drift_distance(position);
+                set_drift_brightness(particle, resident_random_range(196, 255));
+                FieldStreamParticle* claimed = particle;
+                claimed->distance = 0.0f;
+                claimed->size = 6.0f;
+                claimed->lit = 0;
+                set_drift_alpha(claimed, 128.0f);
+            }
+        }
+
+        float ticks = g_frame_ticks;
+        spawn_timer -= ticks;
+
+        if (spawn_timer <= 0.0f)
+        {
+            spawn_timer = spawn_interval;
+            spawn_particles_on_arc();
+        }
+
+        FieldDisplayScript* context = g_field_context_ref->context->script;
+        FieldStreamParticles* grid = static_cast<FieldStreamParticles*>(particle_grid);
+
+        if (!(flags & FIELD_STREAM_BOOSTED) && context->variables[SCRIPT_VAR_GRID_EFFECT])
+        {
+            flags |= FIELD_STREAM_BOOSTED;
+            grid->boosted = 1;
+        }
+
+        if ((flags & FIELD_STREAM_BOOSTED) && !context->variables[SCRIPT_VAR_GRID_EFFECT])
+        {
+            flags &= ~FIELD_STREAM_BOOSTED;
+            grid->boosted = 0;
+        }
+
+        float scale = grid->speed_scale;
+
+        if (flags & FIELD_STREAM_BOOSTED)
+        {
+            if (scale < 12.0f)
+            {
+                scale += 0.25f;
+            }
+        }
+        else if (!(scale <= 1.0f))
+        {
+            scale -= 0.1f;
+
+            if (scale < 1.0f)
+            {
+                scale = 1.0f;
+            }
+        }
+
+        grid->speed_scale = scale;
+    }
+}
 
 /**
  * @brief Set up the object's placement, count, angle and colour.
@@ -633,7 +1010,10 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9E
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9F20);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9F80);
+/** @brief Destroy the object. */
+FieldStreamEffect::~FieldStreamEffect()
+{
+}
 
 void func_002B9FF0(void* object)
 {
@@ -779,7 +1159,16 @@ void func_002BA3E0(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BA3F0);
+/** @brief Clear the links, owner and buffers. */
+FieldStreamParticleArray::FieldStreamParticleArray()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    sub_elements = 0;
+    sub_element_storage = 0;
+}
 
 u32 func_002BA450(void* object)
 {
@@ -819,7 +1208,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BA4
 
 void* func_002BAA50(void* receiver)
 {
-    *(void**)receiver = &__vt__16FieldClass16AB70;
+    *(void**)receiver = &__vt__7LibLink;
     *(void**)receiver = D_16CF78;
     *(void**)receiver = D_16D0B0;
     *(void**)receiver = D_174660;
@@ -828,7 +1217,13 @@ void* func_002BAA50(void* receiver)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BAA90);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BAB10);
+/** @brief Free the buffers, then destroy the object. */
+FieldStreamParticleArray::~FieldStreamParticleArray()
+{
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] sub_element_storage;
+}
 
 float func_002BABF0(void* object)
 {
@@ -956,9 +1351,44 @@ void func_002BEF40(void* receiver, u32 enabled)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BEF60);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF0F0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", face_touches_corner__12FieldBoxTestFii);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF1A0);
+/**
+ * @brief Report whether an edge's two faces together touch the other edge's faces at least four times.
+ * @param edge Edge whose faces' touch lists are searched.
+ * @param other Edge whose faces are looked for.
+ * @return True when at least four matches are found.
+ */
+bool FieldBoxTest::edge_touches_edge(s32 edge, s32 other)
+{
+    s8 count = 0;
+    s8 first = g_box_edge_faces[other][0];
+    s8 second = g_box_edge_faces[other][1];
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        for (s32 j = 0; j < 6; j++)
+        {
+            s8 value = face_touches[g_box_edge_faces[edge][i]][j];
+
+            if (value == 0xFF)
+            {
+                break;
+            }
+
+            if (first == value)
+            {
+                count++;
+            }
+            else if (second == value)
+            {
+                count++;
+            }
+        }
+    }
+
+    return count >= 4;
+}
 
 /**
  * @brief Mark each corner whose three adjoining faces are all done; other corner flags are left as they are.
@@ -1026,15 +1456,167 @@ void FieldBoxTest::mark_done_corners()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF350);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF630);
+/**
+ * @brief Report whether a list walk is back at the list's sentinel.
+ * @param node Current node.
+ * @param sentinel List sentinel.
+ * @return True at the sentinel.
+ */
+static inline bool field_list_at_end(const LibListSentinel* node, const LibListSentinel* sentinel)
+{
+    if (sentinel == node)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+static const float FLOAT_MAX = 3.4028235e38f;
+
+/**
+ * @brief Transform each of the body's shapes by its matrix and work out the box around all of them: the corners of
+ *        each box shape, or the box around each sphere shape.
+ * @param min Receives the minimum corner.
+ * @param max Receives the maximum corner.
+ */
+void FieldRigidBody::compute_bounds(FieldVec4A* min, FieldVec4A* max)
+{
+    FieldVec4A extent;
+    const FieldVec4A& lowest = FieldVec4A(FLOAT_MAX);
+    *min = lowest;
+    const FieldVec4A& highest = FieldVec4A(-FLOAT_MAX);
+    *max = highest;
+    vu0_load_bounds_vf1_vf2(min, max);
+    LibListSentinel* node = &shapes.sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (field_list_at_end(node, &shapes.sentinel))
+        {
+            break;
+        }
+
+        FieldBoundingShape* shape = reinterpret_cast<FieldBoundingShape*>(node);
+
+        if (shape->shape_type == LIB_SHAPE_KIND_BOX)
+        {
+            FieldBoundingBox* box = static_cast<FieldBoundingBox*>(shape);
+            box->apply_transform(transform_matrix);
+
+            for (s32 i = 0; i < BOX_CORNER_COUNT; i++)
+            {
+                vu0_extend_bounds_vf1_vf2(&box->world_corners[i]);
+            }
+        }
+        else
+        {
+            FieldBoundingSphere* sphere = static_cast<FieldBoundingSphere*>(shape);
+            sphere->apply_transform(transform_matrix);
+            extent.x = sphere->radius;
+            extent.y = sphere->radius;
+            extent.z = sphere->radius;
+            vu0_extend_bounds_vf1_vf2_box(&sphere->world_center, &extent);
+        }
+    }
+
+    vu0_store_bounds_vf1_vf2(min, max);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF7B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF8F0);
+/**
+ * @brief Run the base handler, free the contact table, drop the transform and shapes, and mark the body unloaded.
+ * @param value Release mode; the release ring passes zero.
+ */
+void FieldRigidBody::unload(s32 value)
+{
+    FieldActor::unload(value);
+    delete contacts;
+    contacts = 0;
+    transform = 0;
+    shape_root = 0;
+    shapes.release_nodes();
+    is_unloaded = 1;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF950);
+/**
+ * @brief Push a body: add a direction to its linear momentum, scaled by an amount times its mass over 60.
+ * @param actor Body to push.
+ * @param direction Direction of the push.
+ * @param amount Push strength.
+ */
+void add_scaled_direction(FieldRigidBody* actor, const FieldVec4A* direction, float amount)
+{
+    float step = 0.016666668f * (amount * actor->mass);
+    float x = direction->x * step;
+    float y = direction->y * step;
+    float z = direction->z * step;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF9B0);
+    // TODO: The cast only makes the position load number first; the w copy is in the target too.
+    actor->linear_momentum.x = static_cast<float>(actor->linear_momentum.x) + x;
+    actor->linear_momentum.y += y;
+    actor->linear_momentum.z += z;
+    actor->linear_momentum.w = actor->linear_momentum.w;
+}
+
+/**
+ * @brief Test whether a list walk is back at the sentinel.
+ * @param sentinel List sentinel.
+ * @param node Current node.
+ * @return True at the sentinel.
+ */
+static inline bool list_at_end(const LibListSentinel* sentinel, const LibListSentinel* node)
+{
+    if (sentinel == node)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Restore the initial position and rotation, stop the body, rebuild the world inverse inertia and mark every
+ *        shape for transforming again.
+ * @param flag Unused.
+ */
+void FieldRigidBody::reset_to_initial_pose(s32 flag)
+{
+    LibMatrix44Value rotation_matrix;
+    LibMatrix44Value transposed;
+
+    position = initial_position;
+    rotation = initial_rotation;
+    push_transform();
+    stop_motion();
+    vu0_start_microprogram_720_vf5(&rotation);
+    matrix_row_vector(rotation_matrix, 3).x = 0.0f;
+    matrix_row_vector(rotation_matrix, 3).y = 0.0f;
+    matrix_row_vector(rotation_matrix, 3).z = 0.0f;
+    matrix_row_vector(rotation_matrix, 3).w = 1.0f;
+    vu0_wait_microprogram();
+    vu0_store_rows_vf8_vf10(&rotation_matrix);
+    ee_transpose_matrix(&transposed, &rotation_matrix);
+    vu0_multiply_matrix_output_first(&transposed, &transposed, &inverse_inertia);
+    vu0_multiply_matrix_output_first(&world_inverse_inertia, &transposed, &rotation_matrix);
+
+    LibListSentinel* node = &shapes.sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (list_at_end(&shapes.sentinel, node))
+        {
+            break;
+        }
+
+        reinterpret_cast<FieldBoundingShape*>(node)->clear_transformed_flag();
+    }
+}
 
 /**
  * @brief Intersect a ray with a sphere.
@@ -1096,11 +1678,64 @@ void func_002BFCD0(void* object, const FieldVec4A* const* points, FieldVec4A* cl
     vu0_segment_closest_points(&closest[0], &closest[1]);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BFDC0);
+/**
+ * @brief Intersect a line with a plane.
+ * @param plane 16-byte aligned plane: normal in x, y and z, distance in w.
+ * @param origin 16-byte aligned point on the line.
+ * @param direction 16-byte aligned line direction.
+ * @param output 16-byte aligned destination; receives the intersection with w = 1.
+ */
+void intersect_line_plane(const void* plane, const void* origin, const void* direction, void* output)
+{
+    vu0_intersect_plane(plane, origin, direction, output);
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BFE10);
+/**
+ * @brief Compute the plane through a triangle.
+ * @param triangle Three 16-byte aligned points.
+ * @param plane 16-byte aligned destination: unit normal in x, y and z, distance in w.
+ */
+void triangle_plane(const FieldVec4A* triangle, FieldVec4A* plane)
+{
+    vu0_triangle_plane(&triangle[0], &triangle[1], &triangle[2], plane);
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BFEF0);
+/**
+ * @brief Compute the ground plane under a point from the ground heights at three nearby points.
+ * @param owner Requesting object; unused.
+ * @param position Point to sample around.
+ * @param plane Receives the ground plane.
+ */
+void ground_plane_at(void* owner, const FieldVec4A* position, FieldVec4A* plane)
+{
+    FieldVec4A triangle[3];
+    float height;
+
+    triangle[0] = *position;
+    triangle[1] = *position;
+    triangle[2] = *position;
+    triangle[0].z += 3.0f;
+    triangle[0].x -= 1.5f;
+    triangle[1].x -= 3.0f;
+    triangle[1].z -= 1.5f;
+
+    if (g_field_context_ref->context->loader->ground_height_within_step(&triangle[0], &height))
+    {
+        triangle[0].y = height;
+    }
+
+    if (g_field_context_ref->context->loader->ground_height_within_step(&triangle[1], &height))
+    {
+        triangle[1].y = height;
+    }
+
+    if (g_field_context_ref->context->loader->ground_height_within_step(&triangle[2], &height))
+    {
+        triangle[2].y = height;
+    }
+
+    triangle_plane(triangle, plane);
+}
 
 /**
  * @brief Find a free contact record, unless an active one is within 2.5 of the point.
@@ -1185,26 +1820,258 @@ void func_002C0500(void* object, const FieldVec4A* vector, const FieldVec4A* nor
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C0600);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", apply_force__14FieldRigidBodyFPC10FieldVec4BPC10FieldVec4BPC10FieldVec4Bf);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C0A40);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", move_contacts__14FieldRigidBodyFPC10FieldVec4BPv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C0D00);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C16E0);
+/**
+ * @brief Subtract the first three components of two vectors, keeping the first vector's w.
+ * @param out Receives the difference.
+ * @param a Vector to subtract from.
+ * @param b Vector to subtract.
+ */
+static inline void vector_subtract(FieldVec4A* out, const FieldVec4A* a, const FieldVec4A* b)
+{
+    out->x = a->x - b->x;
+    out->y = a->y - b->y;
+    out->z = a->z - b->z;
+    out->w = a->w;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C1990);
+/**
+ * @brief Offset a sphere sample point by the sphere's centre.
+ * @param out Receives the world point.
+ * @param offset Sample offset; its w is kept.
+ * @param center Sphere centre.
+ */
+static inline void sphere_point(FieldVec4A* out, const FieldVec4B& offset, const FieldVec4A& center)
+{
+    FieldVec4B sum(offset);
+    sum.x += center.x;
+    sum.y += center.y;
+    sum.z += center.z;
+    *out = reinterpret_cast<FieldVec4A&>(sum);
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C1B20);
+/**
+ * @brief Push each dome point of a sphere shape that sank below the ground back out along the ground's normal.
+ * @param shape Shape to handle.
+ */
+void FieldRigidBody::push_sphere_out_of_ground(FieldBoundingShape* shape)
+{
+    FieldBoundingSphere* sphere = static_cast<FieldBoundingSphere*>(shape);
+    const FieldVec4A* center = &sphere->world_center;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C1BE0);
+    for (s32 i = 0; i < 25; i++)
+    {
+        FieldContact* contact;
+        FieldVec4A point;
+        float height;
+
+        sphere_point(&point, sphere->dome_points[i], *center);
+        contact = find_free_contact(&point);
+
+        if (contact &&
+            g_field_context_ref->context->loader->ground_height_within_step(&point, &height) &&
+            height <= point.y)
+        {
+            FieldVec4A plane;
+            FieldVec4A hit;
+            FieldVec4A offset;
+            const FieldVec4A& ground = FieldVec4A(point.x, height, point.z, 1.0f);
+            ground_plane_at(this, &ground, &plane);
+            intersect_line_plane(&plane, center, &FieldVec4A(-plane.x, -plane.y, -plane.z, 1.0f), &hit);
+            point.x = hit.x - center->x;
+            point.y = hit.y - center->y;
+            point.z = hit.z - center->z;
+            point.w = 1.0f;
+            lib_normalize4(&point.x);
+            vu0_add_scaled_xyz(&point, &point, center, sphere->radius);
+            vector_subtract(&hit, &hit, &point);
+            offset = plane;
+            offset.w = 1.0f;
+            lib_normalize4(&offset.x);
+            float length = field_vector_length(hit);
+            offset.w = 1.0f;
+            offset.x *= length;
+            offset.y *= length;
+            offset.z *= length;
+
+            if (resolve_contact(contact, 0, &point, &plane, &offset))
+            {
+                contact->kind = FIELD_CONTACT_GROUND;
+            }
+        }
+    }
+}
+
+/**
+ * @brief Push each corner of a kind-0 shape that sank below the ground back out along the ground's normal.
+ * @param shape Shape to handle.
+ */
+void FieldRigidBody::push_box_out_of_ground(FieldBoundingShape* shape)
+{
+    FieldBoundingBox* box = static_cast<FieldBoundingBox*>(shape);
+
+    for (s32 i = 0; i < BOX_CORNER_COUNT; i++)
+    {
+        FieldContact* contact;
+        const FieldVec4A* point = &box->world_corners[i];
+        contact = find_free_contact(point);
+        float height;
+
+        if (contact &&
+            g_field_context_ref->context->loader->ground_height_within_step(point, &height) &&
+            height <= point->y)
+        {
+            FieldVec4A plane;
+            FieldVec4A offset;
+            FieldVec4A ground(point->x, height, point->z, 1.0f);
+            ground_plane_at(this, &ground, &plane);
+            offset = plane;
+            offset.w = 1.0f;
+            lib_normalize4(&offset.x);
+            float depth = point->y - height;
+            offset.x *= depth;
+            offset.y *= depth;
+            offset.z *= depth;
+            offset.w = 1.0f;
+
+            if (resolve_contact(contact, 0, point, &plane, &offset))
+            {
+                contact->kind = FIELD_CONTACT_GROUND;
+            }
+        }
+    }
+}
+
+/**
+ * @brief Transform every attached shape by the body's matrix, then run its kind's handler.
+ */
+void FieldRigidBody::transform_shapes()
+{
+    if (shapes_frozen)
+    {
+        return;
+    }
+
+    LibListSentinel* node = &shapes.sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&shapes.sentinel == node)
+        {
+            break;
+        }
+
+        FieldBoundingShape* shape = reinterpret_cast<FieldBoundingShape*>(node);
+        shape->apply_transform(transform_matrix);
+
+        switch (shape->shape_type)
+        {
+        case LIB_SHAPE_KIND_BOX:
+            push_box_out_of_ground(shape);
+            break;
+        case LIB_SHAPE_KIND_SPHERE:
+            push_sphere_out_of_ground(shape);
+            break;
+        }
+    }
+}
+
+/**
+ * @brief Record a contact between two spheres of a body along the line through their centres.
+ * @param first First sphere.
+ * @param second Second sphere.
+ * @return One when a contact was recorded, zero when none is free or close enough to an existing one.
+ */
+s32 FieldRigidBody::record_sphere_pair_contact(FieldBoundingSphere* first, FieldBoundingSphere* second, void* unused3, void* unused4)
+{
+    const FieldVec4A* first_centre = &first->world_center;
+    const FieldVec4A* second_centre = &second->world_center;
+    FieldVec4A normal;
+    normal.x = first_centre->x - second_centre->x;
+    normal.y = first_centre->y - second_centre->y;
+    normal.z = first_centre->z - second_centre->z;
+    normal.w = 1.0f;
+    lib_normalize4(&normal.x);
+    FieldVec4A point;
+    vu0_add_scaled_xyz(&point, &normal, first_centre, -first->radius);
+    FieldContact* contact = find_free_contact(&point);
+
+    if (!contact)
+    {
+        return 0;
+    }
+
+    FieldVec4A offset;
+    vu0_add_scaled_xyz(&offset, &normal, second_centre, second->radius);
+    offset.x = offset.x - point.x;
+    offset.y -= point.y;
+    offset.z -= point.z;
+    // TODO: The self-assignment keeps the game's reload and store of w; probably an element-wise vector copy originally.
+    offset.w = offset.w;
+
+    if (record_sphere_contact(contact, &point, &normal, &offset))
+    {
+        return 1;
+    }
+
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C1D60);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C2640);
+/**
+ * @brief Record a contact against a target between two spheres of a body along the line through their centres.
+ * @param first First sphere.
+ * @param second Second sphere.
+ * @param unused3 Not used.
+ * @param unused4 Not used.
+ * @param target Target passed on with the contact.
+ * @return One when a contact was recorded, zero when none is free or close enough to an existing one.
+ */
+u8 FieldRigidBody::record_target_sphere_contact(FieldBoundingSphere* first, FieldBoundingSphere* second, void* unused3, void* unused4, FieldRigidBody* target)
+{
+    const FieldVec4A* first_centre = &first->world_center;
+    const FieldVec4A* second_centre = &second->world_center;
+    FieldVec4A normal;
+    normal.x = first_centre->x - second_centre->x;
+    normal.y = first_centre->y - second_centre->y;
+    normal.z = first_centre->z - second_centre->z;
+    normal.w = 1.0f;
+    lib_normalize4(&normal.x);
+    FieldVec4A point;
+    vu0_add_scaled_xyz(&point, &normal, first_centre, -first->radius);
+    FieldContact* contact = find_free_contact(&point);
+
+    if (!contact)
+    {
+        return 0;
+    }
+
+    FieldVec4A offset;
+    vu0_add_scaled_xyz(&offset, &normal, second_centre, second->radius);
+    offset.x = offset.x - point.x;
+    offset.y -= point.y;
+    offset.z -= point.z;
+    // TODO: The self-assignment keeps the game's reload and store of w; probably an element-wise vector copy originally.
+    offset.w = offset.w;
+
+    if (resolve_contact(contact, target, &point, &normal, &offset))
+    {
+        return 1;
+    }
+
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C27D0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C31F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C3BA0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", collide_boxes__14FieldRigidBodyFP16FieldBoundingBoxP16FieldBoundingBoxP20FieldShapeDescriptorP20FieldShapeDescriptorP14FieldRigidBody);

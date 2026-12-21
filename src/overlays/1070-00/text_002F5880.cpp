@@ -1,5 +1,16 @@
 #include "include_asm.h"
 #include "overlays/1070-00/text_002F5880.h"
+#include "overlays/1067-00/item_use.h"
+#include "main/resident_data.h"
+#include "main/system.h"
+#include "main/utility.h"
+#include "main/entry_table.h"
+#include "overlays/lib/character_record.h"
+#include "overlays/lib/system_settings.h"
+#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/lib/sound_effects.h"
+#include "overlays/lib/item_allocation.h"
 
 struct FieldClampState
 {
@@ -33,13 +44,129 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002F5880", func_002F59
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002F5880", func_002F9A60);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002F5880", func_002FFC40);
+/**
+ * @brief Decode base MP, flagging the record when its checksum fails.
+ * @param record Character record.
+ * @return Base MP, or zero for an invalid checksum.
+ */
+u32 decode_base_mp(LibCharacterRecord* record)
+{
+    u32 first = record->encoded_base_mp;
+    u32 salt = record->encoded_max_mp;
+    u32 key = character_checksum_salt(record);
+    u32 encoded = record->encoded_mp;
+    u32 checksum = record->mp_checksum;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002F5880", func_002FFCE0);
+    if (checksum != ((first + salt) ^ encoded ^ key))
+    {
+        u32 flags = record->encoded_flags;
+        s32 flag_salt = record->encoded_experience;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002F5880", func_002FFD80);
+        if (record->flags_experience_checksum == ((flags + key) ^ flag_salt ^ key))
+        {
+            record->encoded_flags = ((flags ^ LIB_CHARACTER_XOR_WORD) | 1) ^ LIB_CHARACTER_XOR_WORD;
+            s32 current_salt = record->encoded_experience;
+            record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ current_salt) ^ record->checksum_salt;
+        }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002F5880", func_002FFE20);
+        return 0;
+    }
+
+    return first ^ LIB_CHARACTER_XOR_WORD;
+}
+
+/**
+ * @brief Decode maximum MP, flagging the record when its checksum fails.
+ * @param record Character record.
+ * @return Maximum MP, or zero for an invalid checksum.
+ */
+u32 decode_max_mp(LibCharacterRecord* record)
+{
+    u32 first = record->encoded_base_mp;
+    u32 salt = record->encoded_max_mp;
+    u32 key = character_checksum_salt(record);
+    u32 encoded = record->encoded_mp;
+    u32 checksum = record->mp_checksum;
+
+    if (checksum != ((first + salt) ^ encoded ^ key))
+    {
+        u32 flags = record->encoded_flags;
+        s32 flag_salt = record->encoded_experience;
+
+        if (record->flags_experience_checksum == ((flags + key) ^ flag_salt ^ key))
+        {
+            record->encoded_flags = ((flags ^ LIB_CHARACTER_XOR_WORD) | 1) ^ LIB_CHARACTER_XOR_WORD;
+            s32 current_salt = record->encoded_experience;
+            record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ current_salt) ^ record->checksum_salt;
+        }
+
+        return 0;
+    }
+
+    return salt ^ LIB_CHARACTER_XOR_WORD;
+}
+
+/**
+ * @brief Decode base HP, flagging the record when its checksum fails.
+ * @param record Character record.
+ * @return Base HP, or zero for an invalid checksum.
+ */
+u32 decode_base_hp(LibCharacterRecord* record)
+{
+    u32 first = record->encoded_base_hp;
+    u32 salt = record->encoded_max_hp;
+    u32 key = character_checksum_salt(record);
+    u32 encoded = record->encoded_hp;
+    u32 checksum = record->hp_checksum;
+
+    if (checksum != ((first + salt) ^ encoded ^ key))
+    {
+        u32 flags = record->encoded_flags;
+        s32 flag_salt = record->encoded_experience;
+
+        if (record->flags_experience_checksum == ((flags + key) ^ flag_salt ^ key))
+        {
+            record->encoded_flags = ((flags ^ LIB_CHARACTER_XOR_WORD) | 1) ^ LIB_CHARACTER_XOR_WORD;
+            s32 current_salt = record->encoded_experience;
+            record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ current_salt) ^ record->checksum_salt;
+        }
+
+        return 0;
+    }
+
+    return first ^ LIB_CHARACTER_XOR_WORD;
+}
+
+/**
+ * @brief Decode maximum HP, flagging the record when its checksum fails.
+ * @param record Character record.
+ * @return Maximum HP, or zero for an invalid checksum.
+ */
+u32 decode_max_hp(LibCharacterRecord* record)
+{
+    u32 first = record->encoded_base_hp;
+    u32 salt = record->encoded_max_hp;
+    u32 key = character_checksum_salt(record);
+    u32 encoded = record->encoded_hp;
+    u32 checksum = record->hp_checksum;
+
+    if (checksum != ((first + salt) ^ encoded ^ key))
+    {
+        u32 flags = record->encoded_flags;
+        s32 flag_salt = record->encoded_experience;
+
+        if (record->flags_experience_checksum == ((flags + key) ^ flag_salt ^ key))
+        {
+            record->encoded_flags = ((flags ^ LIB_CHARACTER_XOR_WORD) | 1) ^ LIB_CHARACTER_XOR_WORD;
+            s32 current_salt = record->encoded_experience;
+            record->flags_experience_checksum = ((record->encoded_flags + record->checksum_salt) ^ current_salt) ^ record->checksum_salt;
+        }
+
+        return 0;
+    }
+
+    return salt ^ LIB_CHARACTER_XOR_WORD;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002F5880", func_002FFEC0);
 

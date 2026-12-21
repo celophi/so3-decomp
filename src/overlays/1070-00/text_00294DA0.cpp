@@ -4,6 +4,23 @@
 #include "overlays/1070-00/text_002B4F20.h"
 #include "ee.h"
 #include "vu0.h"
+#include "overlays/1067-00/scene_particles.h"
+#include "overlays/1067-00/delayed_link_list.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/particle_history.h"
+#include "overlays/lib/row_fill.h"
+#include "main/resident_data.h"
+#include "overlays/lib/emission_vu0.h"
+#include "overlays/lib/grid_frame_vu0.h"
+#include "overlays/lib/grid_frame.h"
+#include "overlays/lib/particle_grid.h"
+#include "overlays/lib/particle_step.h"
+#include "overlays/lib/particle_step_vu0.h"
+#include "overlays/lib/vector_inlines.h"
+#include "overlays/lib/vector.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/grid_cells.h"
+#include "overlays/lib/lights.h"
 
 /** Partial request guard containing its blocking byte. */
 struct FieldRequestGuard6610
@@ -112,26 +129,7 @@ void func_115C20(s32 arg0, const char* file, s32 arg2, s32 arg3, s32 arg4, s32 a
 /** The string "progparticles.h". */
 extern char D_3357D0[];
 
-void func_00294DA0(FieldRequestState294DA0* object)
-{
-    FieldEntry1C* entry = &object->unk1c[object->unk32];
-
-    if (entry->rounded_unk04())
-    {
-        func_104320(g_request_queue, entry->unk0c, entry->rounded_unk04(), 0x80000000,
-                    object->unk28, static_cast<FieldRequestObserver294DA0*>(object), entry->byte_count(), 0, 1);
-        entry->unk10 = func_103AF0(g_request_queue, entry->unk0c, entry->rounded_unk04(), 0x80000000, entry->byte_count(), 0);
-        func_139128(D_335660, entry->unk0c, entry->rounded_unk04(), entry->rounded_unk04() + entry->byte_count(), entry->byte_count());
-
-        if (object->unk2c != -1)
-        {
-            func_002BAF30(D_001B64B0->context->unke4, object->unk2c);
-        }
-
-        object->unk2c = func_002BAFB0(D_001B64B0->context->unke4, D_335680, &object->unk15, 1);
-        object->unk15 = 1;
-    }
-}
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00294DA0", func_00294DA0__FP23FieldRequestState294DA0);
 
 void func_00294FE0(FieldFlagState34* object)
 {
@@ -187,236 +185,11 @@ FieldClass16C970::~FieldClass16C970()
     }
 }
 
-void FieldClass16C970::func_slot1c(s32 flag)
-{
-    switch (unk15)
-    {
-    case 0:
-        if (!flag && unk1c)
-        {
-            func_13DAA0(0);
-            FieldEntry1C* record = &unk1c[unk32];
-            s32 size = func_002069A0(this, record->unk00 + 0x80, 1);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00294DA0", func_slot1c__16FieldClass16C970Fi);
 
-            if (size)
-            {
-                record->unk04 = size;
-                record->unk08_0 = 0;
-                func_slot3c();
-            }
-        }
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00294DA0", func_slot20__16FieldClass16C970Fv);
 
-        break;
-    case 1:
-        if (flag == 1)
-        {
-            for (s32 i = 0; i < unk31; i++)
-            {
-                FieldEntry1C* record = &unk1c[i];
-                u32 word = record->unk00;
-                u32 size = record->rounded_unk04();
-                func_103FD0(g_request_queue, record->unk0c, size, 0x80000000, word, 0);
-            }
-
-            unk15 = 9;
-        }
-        else
-        {
-            FieldEntry1C* record = &unk1c[unk32];
-            u32 word = record->unk00;
-            u32 size = record->rounded_unk04();
-
-            if (!func_103AF0(g_request_queue, record->unk0c, size, 0x80000000, word, 0))
-            {
-                func_slot0c(0);
-            }
-        }
-
-        break;
-    case 9:
-        if (!flag)
-        {
-            func_slot3c();
-        }
-
-        break;
-    case 10:
-    {
-        bool done = true;
-        FieldEntry1C* records = unk1c;
-
-        for (s32 i = 0; i < unk31; i++)
-        {
-            FieldEntry1C* record = &records[i];
-            u32 word = record->unk00;
-            u32 size = record->rounded_unk04();
-            record->unk10 = func_103AF0(g_request_queue, record->unk0c, size, 0x80000000, word, 0);
-
-            if (record->unk10)
-            {
-                done = false;
-            }
-        }
-
-        if (D_001B6610->unkf17b || func_102D90(g_request_queue))
-        {
-            done = false;
-        }
-
-        if (done)
-        {
-            for (s32 i = 0; i < unk24; i++, records++)
-            {
-                func_0021A970(records);
-            }
-
-            unk32 = 0;
-            unk15 = 0;
-            func_139128(D_335690);
-        }
-
-        break;
-    }
-    case 7:
-    {
-        bool done = true;
-        FieldEntry1C* record = unk1c;
-
-        for (s32 i = 0; i < unk31; i++, record++)
-        {
-            u32 word = record->unk00;
-            u32 size = record->rounded_unk04();
-            record->unk10 = func_103AF0(g_request_queue, record->unk0c, size, 0x80000000, word, 0);
-
-            if (record->unk10)
-            {
-                done = false;
-            }
-        }
-
-        if (D_001B6610->unkf17b || func_102D90(g_request_queue))
-        {
-            done = false;
-        }
-
-        if (done)
-        {
-            if (unk10)
-            {
-                func_4D7EB0(this);
-            }
-
-            func_slot10();
-            func_139128(D_3356B0);
-        }
-
-        break;
-    }
-    }
-
-    func_slot40();
-}
-
-s32 FieldClass16C970::func_slot20()
-{
-    s32 result = 0;
-    FieldEntry1C* entries = unk1c;
-
-    switch (unk15)
-    {
-    case 1:
-    {
-        for (s32 i = 0; i < unk31; i++)
-        {
-            FieldEntry1C* entry = &entries[i];
-
-            if (!entry->unk08_0)
-            {
-                func_103FD0(g_request_queue, entry->unk0c, entry->rounded_unk04(),
-                    0x80000000, entry->byte_count(), 0);
-            }
-        }
-
-        unk15 = 10;
-        break;
-    }
-    case 10:
-        break;
-    case 9:
-        if (D_001B6610->unkf17b || func_102D90(g_request_queue))
-        {
-            break;
-        }
-    default:
-    {
-        for (s32 i = 0; i < unk31; i++)
-        {
-            if (entries[i].rounded_unk04())
-            {
-                result = 1;
-                break;
-            }
-        }
-
-        for (s32 i = 0; i < unk24; i++)
-        {
-            func_0021A970(&entries[i]);
-        }
-
-        unk15 = 0;
-        unk32 = 0;
-        break;
-    }
-    }
-
-    if (result != 1)
-    {
-        for (s32 i = 0; i < unk31; i++)
-        {
-            if (entries[i].rounded_unk04())
-            {
-                result = 2;
-                break;
-            }
-        }
-    }
-
-    if (result == 1)
-    {
-        func_139128(D_3356D0);
-    }
-
-    return result;
-}
-
-s32 FieldClass16C970::func_slot24()
-{
-    if (unk15 != 1)
-    {
-        if (unk10)
-        {
-            func_4D7EB0(this);
-        }
-
-        func_slot10();
-        func_139128(D_3356F0);
-        return 1;
-    }
-
-    FieldEntry1C* entry = unk1c;
-
-    for (s32 i = 0; i < unk31; i++, entry++)
-    {
-        if (!entry->unk08_0)
-        {
-            func_103FD0(g_request_queue, entry->unk0c, entry->rounded_unk04(),
-                0x80000000, entry->byte_count(), 0);
-        }
-    }
-
-    unk15 = 7;
-    return 0;
-}
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00294DA0", func_slot24__16FieldClass16C970Fv);
 
 void func_00295A10(FieldEntryArray295A10* object)
 {
@@ -4572,9 +4345,196 @@ FieldEntryTail0029E550* func_0029E550(FieldEntryOwner0029E550* object, s32 index
     return &object->unk14[index];
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00294DA0", func_0029E580);
+/**
+ * @brief Position a row using optional linear and angular steps.
+ * @param object Grid settings whose count (minus one) gives the row length.
+ * @param cell Cell supplying the initial position and color.
+ * @param row First element of the row.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
+ * @param position_step Displacement subtracted per element, or null to copy the cell position.
+ * @param angle_pair Initial two angles in radians, or null for linear stepping only.
+ * @param axis_radii Initial per-axis radii used with the two angles.
+ * @param angle_step Change subtracted from the two angles per element.
+ * @param radius_step Change subtracted from the three radii per element.
+ */
+void position_secondary_row(RowFillOwner* object, RowFillCell* cell, RowFillElement* row, s32 index,
+                            const RowFillVector* position_step, const RowFillVector* angle_pair,
+                         const RowFillVector* axis_radii,
+                         const RowFillVector* angle_step, const RowFillVector* radius_step)
+{
+    if (object->secondary_emitter != 0)
+    {
+        cell->secondary_emission_timer = object->secondary_emission_interval;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00294DA0", func_0029E990);
+    bool copy_color = false;
+
+    if (object->trail_color_mode != FIELD_TRAIL_COLOR_KEEP && object->trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
+    {
+        copy_color = true;
+    }
+
+    if (position_step != 0)
+    {
+        if (angle_pair != 0)
+        {
+            const RowFillCell* source_cell = cell;
+            RowFillVector position;
+            RowFillVector radii;
+            RowFillVector angles;
+            LibVector4 second_trig;
+            LibVector4 first_trig;
+            s32 count = object->columns - 1;
+            angles.packed = angle_pair->packed;
+            radii.packed = axis_radii->packed;
+            lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
+            lib_compute_sine_cosine_pair(angles.floats[1], &second_trig);
+            float previous_x = first_trig.z * (radii.floats[0] * second_trig.z);
+            float previous_y = radii.floats[1] * first_trig.w;
+            float previous_z = first_trig.z * (radii.floats[2] * second_trig.w);
+            position.packed = source_cell->position().packed;
+            position.floats[3] = 1.0f;
+
+            for (s32 i = 0; i < count; i++)
+            {
+                angles.floats[0] -= angle_step->floats[0];
+                angles.floats[1] -= angle_step->floats[1];
+                radii.floats[0] -= radius_step->floats[0];
+                radii.floats[1] -= radius_step->floats[1];
+                radii.floats[2] -= radius_step->floats[2];
+                lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
+                lib_compute_sine_cosine_pair(angles.floats[1], &second_trig);
+                float x = first_trig.z * (radii.floats[0] * second_trig.z);
+                position.floats[0] += x - previous_x;
+                previous_x = x;
+                float y = radii.floats[1] * first_trig.w;
+                position.floats[1] += y - previous_y;
+                previous_y = y;
+                float z = first_trig.z * (radii.floats[2] * second_trig.w);
+                position.floats[2] += z - previous_z;
+                previous_z = z;
+                position.floats[0] -= position_step->floats[0];
+                position.floats[1] -= position_step->floats[1];
+                position.floats[2] -= position_step->floats[2];
+                row->position.packed = position.packed;
+
+                if (copy_color)
+                {
+                    row->color = source_cell->color;
+                }
+
+                row->frame_vector.packed = 0;
+
+                if (index != 0)
+                {
+                    row->frame_vector.floats[0] = object->particle_size;
+                }
+
+                row++;
+            }
+        }
+        else
+        {
+            s32 count = object->columns - 1;
+            RowFillVector position;
+            position.packed = cell->position().packed;
+
+            for (s32 i = 0; i < count; i++)
+            {
+                position.floats[0] -= position_step->floats[0];
+                position.floats[1] -= position_step->floats[1];
+                position.floats[2] -= position_step->floats[2];
+                row->position.packed = position.packed;
+
+                if (copy_color)
+                {
+                    row->color = cell->color;
+                }
+
+                row->frame_vector.packed = 0;
+
+                if (index != 0)
+                {
+                    row->frame_vector.floats[0] = object->particle_size;
+                }
+
+                row++;
+            }
+        }
+    }
+    else
+    {
+        s32 count = object->columns - 1;
+
+        for (s32 i = 0; i < count; i++)
+        {
+            row->position = cell->position();
+
+            if (copy_color)
+            {
+                row->color = cell->color;
+            }
+
+            row->frame_vector.packed = 0;
+            row++;
+        }
+    }
+}
+
+/**
+ * @brief Fill a row of secondary elements from a cell (or an explicit vector).
+ * @param cell Cell whose vectors are copied.
+ * @param row First secondary element of the row.
+ * @param index Unused.
+ * @param source Vector copied to each element, or null to use the cell's.
+ */
+void FieldGridEmitter120::fill_secondary_row(FieldGridCell120* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
+{
+    if (secondary_emitter != 0)
+    {
+        cell->secondary_emission_timer = secondary_emission_interval;
+    }
+
+    bool copy_color = false;
+
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
+    {
+        copy_color = true;
+    }
+
+    s32 count = columns - 1;
+
+    if (source == 0)
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            row->position = cell->position();
+
+            if (copy_color)
+            {
+                row->color = cell->color;
+            }
+
+            row->frame_vector.packed = 0;
+            row++;
+        }
+    }
+    else
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            row->position = *source;
+
+            if (copy_color)
+            {
+                row->color = cell->color;
+            }
+
+            row->frame_vector.packed = 0;
+            row++;
+        }
+    }
+}
 
 void func_0029EA90(FieldState29EA90* object, float value)
 {
@@ -6330,9 +6290,194 @@ FieldEntryTail002A1860* func_002A1860(FieldEntryOwner002A1860* object, s32 index
     return &object->unk14[index];
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00294DA0", func_002A1890);
+/**
+ * @brief Position a secondary row using optional linear and angular steps.
+ * @param cell Cell supplying the initial position and color.
+ * @param row First secondary element of the row.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
+ * @param position_step Displacement subtracted per element, or null to copy the cell position.
+ * @param angle_pair Initial two angles in radians, or null for linear stepping only.
+ * @param axis_radii Initial per-axis radii used with the two angles.
+ * @param angle_step Change subtracted from the two angles per element.
+ * @param radius_step Change subtracted from the three radii per element.
+ */
+void FieldGridEmitterB0::position_secondary_row(FieldGridCellB0* cell, FieldGridSubElement* row, s32 index,
+                                              const FieldVector4* position_step, const FieldVector4* angle_pair, const FieldVector4* axis_radii,
+                                              const FieldVector4* angle_step, const FieldVector4* radius_step)
+{
+    if (secondary_emitter != 0)
+    {
+        cell->secondary_emission_timer = secondary_emission_interval;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00294DA0", func_002A1CA0);
+    bool copy_color = false;
+
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
+    {
+        copy_color = true;
+    }
+
+    if (position_step != 0)
+    {
+        if (angle_pair != 0)
+        {
+            const FieldGridCellB0* source_cell = cell;
+            FieldVector4 position;
+            FieldVector4 radii;
+            FieldVector4 angles;
+            LibVector4 second_trig;
+            LibVector4 first_trig;
+            s32 count = columns - 1;
+            angles.packed = angle_pair->packed;
+            radii.packed = axis_radii->packed;
+            lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
+            lib_compute_sine_cosine_pair(angles.floats[1], &second_trig);
+            float previous_x = first_trig.z * (radii.floats[0] * second_trig.z);
+            float previous_y = radii.floats[1] * first_trig.w;
+            float previous_z = first_trig.z * (radii.floats[2] * second_trig.w);
+            position.packed = source_cell->position().packed;
+            position.floats[3] = 1.0f;
+
+            for (s32 i = 0; i < count; i++)
+            {
+                angles.floats[0] -= angle_step->floats[0];
+                angles.floats[1] -= angle_step->floats[1];
+                radii.floats[0] -= radius_step->floats[0];
+                radii.floats[1] -= radius_step->floats[1];
+                radii.floats[2] -= radius_step->floats[2];
+                lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
+                lib_compute_sine_cosine_pair(angles.floats[1], &second_trig);
+                float x = first_trig.z * (radii.floats[0] * second_trig.z);
+                position.floats[0] += x - previous_x;
+                previous_x = x;
+                float y = radii.floats[1] * first_trig.w;
+                position.floats[1] += y - previous_y;
+                previous_y = y;
+                float z = first_trig.z * (radii.floats[2] * second_trig.w);
+                position.floats[2] += z - previous_z;
+                previous_z = z;
+                position.floats[0] -= position_step->floats[0];
+                position.floats[1] -= position_step->floats[1];
+                position.floats[2] -= position_step->floats[2];
+                row->position.packed = position.packed;
+
+                if (copy_color)
+                {
+                    row->color = source_cell->color;
+                }
+
+                row->frame_vector.packed = 0;
+
+                if (index != 0)
+                {
+                    row->frame_vector.floats[0] = particle_size;
+                }
+
+                row++;
+            }
+        }
+        else
+        {
+            s32 count = columns - 1;
+            FieldVector4 position;
+            position.packed = cell->position().packed;
+
+            for (s32 i = 0; i < count; i++)
+            {
+                position.floats[0] -= position_step->floats[0];
+                position.floats[1] -= position_step->floats[1];
+                position.floats[2] -= position_step->floats[2];
+                row->position.packed = position.packed;
+
+                if (copy_color)
+                {
+                    row->color = cell->color;
+                }
+
+                row->frame_vector.packed = 0;
+
+                if (index != 0)
+                {
+                    row->frame_vector.floats[0] = particle_size;
+                }
+
+                row++;
+            }
+        }
+    }
+    else
+    {
+        s32 count = columns - 1;
+
+        for (s32 i = 0; i < count; i++)
+        {
+            row->position = cell->position();
+
+            if (copy_color)
+            {
+                row->color = cell->color;
+            }
+
+            row->frame_vector.packed = 0;
+            row++;
+        }
+    }
+}
+
+/**
+ * @brief Fill a row of secondary elements from a cell (or an explicit vector).
+ * @param cell Cell whose vectors are copied.
+ * @param row First secondary element of the row.
+ * @param index Unused.
+ * @param source Vector copied to each element, or null to use the cell's.
+ */
+void FieldGridEmitterB0::fill_secondary_row(FieldGridCellB0* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
+{
+    if (secondary_emitter != 0)
+    {
+        cell->secondary_emission_timer = secondary_emission_interval;
+    }
+
+    bool copy_color = false;
+
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
+    {
+        copy_color = true;
+    }
+
+    s32 count = columns - 1;
+
+    if (source == 0)
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            row->position = cell->position();
+
+            if (copy_color)
+            {
+                row->color = cell->color;
+            }
+
+            row->frame_vector.packed = 0;
+            row++;
+        }
+    }
+    else
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            row->position = *source;
+
+            if (copy_color)
+            {
+                row->color = cell->color;
+            }
+
+            row->frame_vector.packed = 0;
+            row++;
+        }
+    }
+}
 
 void func_002A1DA0(FieldState2A1DA0* object, float value)
 {
@@ -8088,4 +8233,136 @@ FieldEntryTail002A4AD0* func_002A4AD0(FieldEntryOwner002A4AD0* object, s32 index
     return &object->unk14[index];
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00294DA0", func_002A4B00);
+/**
+ * @brief Position a secondary row using optional linear and angular steps.
+ * @param cell Cell supplying the initial position and color.
+ * @param row First secondary element of the row.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
+ * @param position_step Displacement subtracted per element, or null to copy the cell position.
+ * @param angle_pair Initial two angles in radians, or null for linear stepping only.
+ * @param axis_radii Initial per-axis radii used with the two angles.
+ * @param angle_step Change subtracted from the two angles per element.
+ * @param radius_step Change subtracted from the three radii per element.
+ */
+void FieldGridEmitter90::position_secondary_row(FieldGridCell90* cell, FieldGridSubElement* row, s32 index,
+                                              const FieldVector4* position_step, const FieldVector4* angle_pair, const FieldVector4* axis_radii,
+                                              const FieldVector4* angle_step, const FieldVector4* radius_step)
+{
+    if (secondary_emitter != 0)
+    {
+        cell->secondary_emission_timer = secondary_emission_interval;
+    }
+
+    bool copy_color = false;
+
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
+    {
+        copy_color = true;
+    }
+
+    if (position_step != 0)
+    {
+        if (angle_pair != 0)
+        {
+            const FieldGridCell90* source_cell = cell;
+            FieldVector4 position;
+            FieldVector4 radii;
+            FieldVector4 angles;
+            LibVector4 second_trig;
+            LibVector4 first_trig;
+            s32 count = columns - 1;
+            angles.packed = angle_pair->packed;
+            radii.packed = axis_radii->packed;
+            lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
+            lib_compute_sine_cosine_pair(angles.floats[1], &second_trig);
+            float previous_x = first_trig.z * (radii.floats[0] * second_trig.z);
+            float previous_y = radii.floats[1] * first_trig.w;
+            float previous_z = first_trig.z * (radii.floats[2] * second_trig.w);
+            position.packed = source_cell->position().packed;
+            position.floats[3] = 1.0f;
+
+            for (s32 i = 0; i < count; i++)
+            {
+                angles.floats[0] -= angle_step->floats[0];
+                angles.floats[1] -= angle_step->floats[1];
+                radii.floats[0] -= radius_step->floats[0];
+                radii.floats[1] -= radius_step->floats[1];
+                radii.floats[2] -= radius_step->floats[2];
+                lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
+                lib_compute_sine_cosine_pair(angles.floats[1], &second_trig);
+                float x = first_trig.z * (radii.floats[0] * second_trig.z);
+                position.floats[0] += x - previous_x;
+                previous_x = x;
+                float y = radii.floats[1] * first_trig.w;
+                position.floats[1] += y - previous_y;
+                previous_y = y;
+                float z = first_trig.z * (radii.floats[2] * second_trig.w);
+                position.floats[2] += z - previous_z;
+                previous_z = z;
+                position.floats[0] -= position_step->floats[0];
+                position.floats[1] -= position_step->floats[1];
+                position.floats[2] -= position_step->floats[2];
+                row->position.packed = position.packed;
+
+                if (copy_color)
+                {
+                    row->color = source_cell->color;
+                }
+
+                row->frame_vector.packed = 0;
+
+                if (index != 0)
+                {
+                    row->frame_vector.floats[0] = particle_size;
+                }
+
+                row++;
+            }
+        }
+        else
+        {
+            s32 count = columns - 1;
+            FieldVector4 position;
+            position.packed = cell->position().packed;
+
+            for (s32 i = 0; i < count; i++)
+            {
+                position.floats[0] -= position_step->floats[0];
+                position.floats[1] -= position_step->floats[1];
+                position.floats[2] -= position_step->floats[2];
+                row->position.packed = position.packed;
+
+                if (copy_color)
+                {
+                    row->color = cell->color;
+                }
+
+                row->frame_vector.packed = 0;
+
+                if (index != 0)
+                {
+                    row->frame_vector.floats[0] = particle_size;
+                }
+
+                row++;
+            }
+        }
+    }
+    else
+    {
+        s32 count = columns - 1;
+
+        for (s32 i = 0; i < count; i++)
+        {
+            row->position = cell->position();
+
+            if (copy_color)
+            {
+                row->color = cell->color;
+            }
+
+            row->frame_vector.packed = 0;
+            row++;
+        }
+    }
+}

@@ -42,13 +42,94 @@ void func_002CE8E0(void* object);
 #include "overlays/1067-00/point_velocity_vu0.h"
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/script_sound_commands.h"
+#include "overlays/1067-00/corner_boxes.h"
+#include "overlays/1067-00/field_change.h"
+#include "overlays/1067-00/field_transition.h"
+#include "overlays/1067-00/target_shapes.h"
+#include "overlays/lib/counted_list.h"
+#include "vu0.h"
+#include "overlays/lib/transform.h"
+#include "overlays/1067-00/field_random.h"
+#include "overlays/1067-00/plane_intersect_vu0.h"
+#include "overlays/1067-00/project_triangle_vu0.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/scene.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "overlays/lib/vector_inlines.h"
+#include "sdk/main/libc_0013C6D0.h"
+#include "overlays/1067-00/triangle_plane_vu0.h"
+#include "ee.h"
+#include "overlays/1067-00/ray_sphere_vu0.h"
+#include "overlays/1067-00/segment_closest_vu0.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/1067-00/tangent_vu0.h"
+#include "overlays/1067-00/field_delta.h"
+#include "overlays/1067-00/segment_clamp_vu0.h"
+#include "overlays/lib/matrix_vu0.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/lib/shape.h"
+#include "overlays/lib/shape_vu0.h"
+#include "overlays/lib/transform_inlines.h"
+#include "overlays/1067-00/rigid_step_vu0.h"
+#include "overlays/1067-00/segment_midpoint_vu0.h"
+#include "overlays/1067-00/contact_impulse_vu0.h"
+#include "overlays/1067-00/rigid_integrate_vu0.h"
+#include "overlays/lib/quaternion_vu0.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/named_actor.h"
+#include "overlays/1067-00/height_map_object.h"
+#include "overlays/1067-00/item_panel.h"
+#include "sdk/main/libc_0013CA60.h"
+#include "overlays/lib/light_random.h"
+#include "main/entry_table.h"
+#include "sdk/main/libc_guess_0013CD50.h"
+#include "overlays/lib/animation.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/field_sounds_inlines.h"
+#include "overlays/1067-00/script_field_commands.h"
+#include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/field_context.h"
+#include "main/resident_data.h"
+#include "overlays/1067-00/field_camera.h"
+#include "overlays/1067-00/menu_camera.h"
+#include "overlays/1067-00/status_camera.h"
+#include "overlays/1067-00/transform_list.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/lib/battle_setup.h"
+#include "overlays/lib/game_state.h"
+#include "overlays/lib/lib.h"
+#include "overlays/lib/save_data.h"
+#include "overlays/1067-00/field_loader_storage.h"
+#include "clamp.h"
+#include "sdk/main/libc_guess_0013C948.h"
+#include "main/packet.h"
+#include "main/dma_queue.h"
+#include "main/sound_set.h"
+#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/battle_resource_preloader.h"
+#include "overlays/1067-00/curve_tracks.h"
+#include "overlays/1067-00/character_actor.h"
+#include "overlays/lib/tracks.h"
+#include "overlays/lib/quaternion_track.h"
+#include "overlays/1067-00/window_base.h"
+#include "overlays/1067-00/screen_transitions.h"
+#include "overlays/lib/camera.h"
+#include "overlays/lib/quaternion_inlines.h"
+#include "overlays/lib/light_list.h"
+#include "overlays/1067-00/field_light.h"
+#include "overlays/lib/transitions.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/1067-00/field_frame.h"
+#include "overlays/lib/item_allocation.h"
+#include "overlays/1067-00/menu_manager.h"
 
 void func_4815A0(void);
 
 void func_481620(void);
 
-extern void* g_container_registry;
-extern void* g_screen_overlay_depth;
+extern void* D_001B66A0;
+extern void* D_001B6694;
 
 void func_002D7D00(void* object);
 
@@ -64,7 +145,25 @@ extern void* g_quaternion_curve_track_pool;
 
 void func_4F4840(void* object);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C55D0);
+/**
+ * @brief Project a triangle onto an axis.
+ * @param object Unused.
+ * @param axis Axis to project onto.
+ * @param vertices The triangle's three vertices.
+ * @param min Receives the smallest projection.
+ * @param max Receives the largest projection.
+ */
+void project_triangle(void* object, const FieldVec4A* axis, const FieldVec4A* const* vertices, float* min, float* max)
+{
+    const FieldVec4A* first = vertices[0];
+    const FieldVec4A* second = vertices[1];
+    const FieldVec4A* third = vertices[2];
+    FieldVec4A range;
+
+    vu0_project_triangle(axis, first, second, third, &range);
+    *min = range.x;
+    *max = range.y;
+}
 
 /**
  * @brief Test two triangles for overlap by separating axes.
@@ -166,21 +265,223 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C63
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C6F30);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C7250);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", collide_with_bodies__14FieldRigidBodyFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C7460);
+static const float SPHERE_VOLUME_FACTOR = 4.1887903f;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C7620);
+static const float FLOAT_MAX = 3.4028235e38f;
+
+/**
+ * @brief Test whether a list walk is back at the sentinel.
+ * @param sentinel List sentinel.
+ * @param node Current node.
+ * @return True at the sentinel.
+ */
+static inline bool list_at_end(const LibListSentinel* sentinel, const LibListSentinel* node)
+{
+    if (sentinel == node)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Sum the body's shape volumes lying above a level, each scaled by the fraction of its height above it.
+ * @param level Height to measure from.
+ * @return The summed volume.
+ */
+float FieldRigidBody::submerged_volume(float level)
+{
+    float volume = 0.0f;
+    LibListSentinel* node = &shapes.sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (list_at_end(&shapes.sentinel, node))
+        {
+            break;
+        }
+
+        FieldBoundingShape* shape = reinterpret_cast<FieldBoundingShape*>(node);
+        float depth = -FLOAT_MAX;
+        // TODO: One pointer serves the box corners and the sphere's extent; with separate locals the sphere's
+        // lands in v0 instead of a3.
+        const FieldVec4A* data;
+
+        switch (shape->shape_type)
+        {
+        case LIB_SHAPE_KIND_BOX:
+        {
+            FieldBoundingBox* box = static_cast<FieldBoundingBox*>(shape);
+            data = box->world_corners;
+
+            for (s32 i = 0; i < BOX_CORNER_COUNT; i++)
+            {
+                depth = ee_max(data[i].y, depth);
+            }
+
+            if (depth <= level)
+            {
+                break;
+            }
+
+            depth = (depth - level) / (2.0f * (depth - box->world_center.y));
+
+            if (!(depth <= 1.0f))
+            {
+                depth = 1.0f;
+            }
+
+            FieldVec4B size = reinterpret_cast<const FieldVec4B&>(*box->source_record);
+            size *= 2.0f;
+            volume += depth * (size.z * (size.x * size.y));
+            break;
+        }
+        case LIB_SHAPE_KIND_SPHERE:
+        {
+            FieldBoundingSphere* sphere = static_cast<FieldBoundingSphere*>(shape);
+            float radius = sphere->radius;
+            depth = sphere->world_center.y + radius;
+
+            if (depth <= level)
+            {
+                break;
+            }
+
+            depth = (depth - level) / (2.0f * radius);
+
+            if (!(depth <= 1.0f))
+            {
+                depth = 1.0f;
+            }
+
+            data = reinterpret_cast<const FieldVec4A*>(sphere->source_record);
+            float size = data->x;
+            volume += depth * (SPHERE_VOLUME_FACTOR * (size * (size * size)));
+            break;
+        }
+        }
+    }
+
+    return volume;
+}
+
+/**
+ * @brief Push the body with the water: the normal at its position, scaled by half the sampled height over
+ * the time step, applied at the position's offset from the body.
+ * @param position Position to sample.
+ * @param grid Water grid.
+ */
+void FieldRigidBody::push_with_water_grid(const FieldVec4A* position, LibWaterGrid* grid)
+{
+    float velocity;
+    FieldVec4B normal;
+    FieldVec4B offset;
+    FieldVec4B force;
+    float height = lib_water_grid_sample(grid, reinterpret_cast<const LibVector4*>(position), &velocity, &normal);
+
+    offset = *reinterpret_cast<const FieldVec4B*>(position) - world_centre;
+    force = normal * (0.5f * height / time_step);
+
+    apply_force(&force, &offset, &normal, 0.0f);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C7720);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C7E30);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C7F60);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", apply_contacts__14FieldRigidBodyFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C84A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C8560);
+/**
+ * @brief Scale the first three components of a vector.
+ * @param output Receives the scaled components; may be the input.
+ * @param input Vector to scale.
+ * @param scale Factor to multiply by.
+ */
+static inline void scale_vector3(FieldVec4B* output, const FieldVec4B* input, float scale)
+{
+    output->x = input->x * scale;
+    output->y = input->y * scale;
+    output->z = input->z * scale;
+}
+
+/**
+ * @brief Add the first three components of two vectors, keeping the left vector's fourth.
+ * @param output Receives the sum; may be either input.
+ * @param left First vector.
+ * @param right Second vector.
+ */
+static inline void add_vector3(FieldVec4B* output, const FieldVec4B* left, const FieldVec4B* right)
+{
+    output->x = left->x + right->x;
+    output->y = left->y + right->y;
+    output->z = left->z + right->z;
+    output->w = left->w;
+}
+
+/**
+ * @brief Step an active body: refresh its matrix and previous position, run the contact passes, and store the average
+ * of the active contacts' vectors in the contact table with state 2.
+ */
+void FieldRigidBody::resolve_collisions()
+{
+    if (asleep || !is_active() || time_step == 0.0f)
+    {
+        return;
+    }
+
+    contact_flags = 0;
+    push_transform();
+    LibTransformOwner* owner = transform;
+
+    if (!owner->matrix_ready)
+    {
+        owner->update_transform_matrix();
+    }
+
+    transform_matrix = transform->get_transform_matrix();
+    previous_world_centre.set(*&world_centre);
+    lib_transform_vector(transform_matrix, &local_centre, &world_centre);
+    reinterpret_cast<s32*>(&contacts->average_correction)[3] = 0;
+    g_shape_test_mask = 1;
+    g_second_shape_test_mask = 1;
+    collide_with_map_shapes();
+
+    if (!(actor_flags & 0x8000000))
+    {
+        transform_shapes();
+    }
+
+    FieldContact* contact = contacts->records;
+    FieldVec4B sum(0.0f, 0.0f, 0.0f, 1.0f);
+    s32 count = 0;
+
+    for (s32 i = 0; i < FIELD_CONTACT_COUNT; i++, contact++)
+    {
+        if (contact->active)
+        {
+            count++;
+            FieldVec4B* total = &sum;
+            add_vector3(total, total, &contact->correction);
+        }
+    }
+
+    if (count > 0)
+    {
+        float scale = 1.0f / count;
+        scale_vector3(&sum, &sum, scale);
+        reinterpret_cast<FieldVec4B&>(contacts->average_correction).set(sum);
+        reinterpret_cast<s32*>(&contacts->average_correction)[3] = 2;
+    }
+
+    float_on_water();
+}
 
 /**
  * @brief Compute the velocity of a point on the body, with w set to one.
@@ -193,7 +494,7 @@ void FieldRigidBody::point_velocity(const FieldVec4A* point, FieldVec4A* velocit
     velocity->w = 1.0f;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C8790);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", step_motion__14FieldRigidBodyFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C9540);
 
@@ -203,28 +504,325 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C9A
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CA1E0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CA8F0);
+/** @brief Reset the body's vectors and state flags, then clear the contact table and its eight records. */
+void FieldRigidBody::stop_motion()
+{
+    linear_momentum = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    linear_velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    contacts->average_correction = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    angular_momentum = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    angular_velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    impulse = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    angular_impulse = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    asleep = 1;
+    neighbours_woken = 0;
+    collided = 0;
+    in_water = 0;
+    contact_flags = 0;
+    water_time = 0;
+    FieldContactTable* table = contacts;
+    memset(table->motion_samples, 0, sizeof(table->motion_samples));
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __dt__14FieldRigidBodyFv);
+    for (s32 i = 0; i < FIELD_CONTACT_COUNT; i++)
+    {
+        FieldContact* contact = &table->records[i];
+        contact->active = 0;
+        contact->correction = FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
+        contact->other_body = 0;
+        contact->kind = 0;
+    }
+}
+
+FieldRigidBody::~FieldRigidBody()
+{
+    shapes.release_nodes();
+    delete contacts;
+    contacts = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CACA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CAEA0);
+FieldLightingTask::~FieldLightingTask()
+{
+}
 
 s32 func_002CAF30(void* object)
 {
     return 2;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CAF40);
+/** Makes a display current a few frames after it was created, then releases itself. */
+class FieldDelayedDisplaySwitch : public LibListObject
+{
+public:
+    /** @brief Destroy the object. */
+    virtual ~FieldDelayedDisplaySwitch();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CAFA0);
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 2.
+     */
+    virtual s32 get_default_list_kind();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", step_move_1__22FieldMenuDisplayCameraFv);
+    /** @brief Count frames; on the fourth, make the stored display current and queue this object for release. */
+    virtual void update();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CB160);
+    /**
+     * @brief Create the object for a display.
+     * @param display Display to make current.
+     */
+    FieldDelayedDisplaySwitch(LibListObject* display) : display(display), frames(0)
+    {
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", step_move_3__22FieldMenuDisplayCameraFv);
+    LibListObject* display;
+    u8 frames;
+};
+
+
+/** @brief Count frames; on the fourth, make the stored display current and queue this object for release. */
+void FieldDelayedDisplaySwitch::update()
+{
+    if (3 < ++frames)
+    {
+        g_display_manager->current_display = display;
+        lib_object_detach_owner(this);
+        resident_enqueue_object(g_resident_release_queues, this);
+    }
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", update__22FieldMenuDisplayCameraFv);
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", step_glide__22FieldMenuDisplayCameraFv);
+
+/**
+ * @brief Add the first three components of a point to a transformed vector.
+ * @param value Transformed vector.
+ * @param point Point to add.
+ * @return The sum, with value's fourth component.
+ */
+static inline FieldVec4B translate(const FieldVec4A& value, const FieldVec4B& point)
+{
+    FieldVec4B result(value);
+    result.x += point.x;
+    result.y += point.y;
+    result.z += point.z;
+    return result;
+}
+
+/**
+ * @brief Build a unit quaternion from an axis and angle.
+ * @param rotation Receives the quaternion.
+ * @param axis_angle Axis in x, y and z, angle in radians in w.
+ */
+static inline void axis_rotation(FieldVec4B* rotation, const FieldVec4B& axis_angle)
+{
+    const LibVector4* axis = reinterpret_cast<const LibVector4*>(&axis_angle);
+    lib_quaternion_from_axis_angle(rotation, axis);
+    lib_normalize_quaternion(rotation);
+}
+
+extern float g_menu_spin_degrees;
+
+/** FieldMenuDisplayCamera::view_angle_fade: raise or lower the orbit tilt by one step this frame, then go idle. */
+enum FieldMenuViewAngleFade
+{
+    MENU_VIEW_ANGLE_INCREASE = 0,
+    MENU_VIEW_ANGLE_DECREASE = 1,
+    MENU_VIEW_ANGLE_IDLE = 0x80
+};
+
+/** FieldMenuDisplayCamera::move: the camera move update runs each frame. */
+enum FieldMenuCameraMove
+{
+    MENU_CAMERA_MOVE_NONE = 0,
+    MENU_CAMERA_MOVE_GLIDE = 1,
+    MENU_CAMERA_MOVE_ORBIT = 2,
+    MENU_CAMERA_MOVE_TURN = 3
+};
+
+/**
+ * Menu camera that eases towards target positions and orientations: moves glide to a position, orbit the look-at point
+ * or turn around it by a set of angles.
+ */
+class FieldMenuDisplayCamera : public LibCamera
+{
+public:
+    /**
+     * @brief Create the camera with no move, no target orientation and the view angle fade idle.
+     * @param context Display context.
+     */
+    FieldMenuDisplayCamera(void* context) : LibCamera(context)
+    {
+        target_orientation = FieldVec4C(0.0f);
+        target_translation.clear();
+        look_at_point.clear();
+        orbit_start.clear();
+        move = MENU_CAMERA_MOVE_NONE;
+        move_elapsed = 0.0f;
+        move_time = 0.0f;
+        turn_angles.clear();
+        unk8ec = 0.0f;
+        unk8e8 = 0.0f;
+        view_angle_fade = MENU_VIEW_ANGLE_IDLE;
+        view_angle = 0.0f;
+    }
+
+    /** @brief Destroy the camera. */
+    virtual ~FieldMenuDisplayCamera();
+
+    /** @brief Fade the view angle, run the current camera move, face the look-at point and update the camera. */
+    virtual void update();
+
+    /**
+     * @brief Move the camera and its target position.
+     * @param value New position.
+     */
+    virtual void set_translation_vector(const LibVector4* value);
+
+    /**
+     * @brief Move the camera and its target position.
+     * @param value New position.
+     */
+    virtual void copy_translation(const LibVector4* value);
+
+    /**
+     * @brief Turn the camera and its target orientation.
+     * @param value New orientation.
+     */
+    virtual void set_orientation(const LibVector4* value);
+
+    /**
+     * @brief Turn the camera and its target orientation.
+     * @param value New orientation.
+     */
+    virtual void copy_orientation(const LibVector4* value);
+
+    /**
+     * @brief Report the camera kind.
+     * @return Always 2.
+     */
+    virtual s32 get_camera_kind();
+
+    /** @brief Keep a copy of the screen bounds. */
+    void save_screen_bounds();
+
+    /** @brief Glide the position towards the target position. */
+    void step_glide();
+
+    /** @brief Orbit the look-at point, spinning by the shared orbit angle and tilted by the view angle. */
+    void step_orbit();
+
+    /** @brief Turn around the look-at point by a share of the turn angles each frame, easing the position towards the result. */
+    void step_turn();
+
+    /**
+     * @brief Turn the camera to face a point.
+     * @param point Point to face.
+     * @param roll Roll angle in radians.
+     * @param apply Nonzero to turn the camera now; zero only sets the target orientation.
+     */
+    void look_at(const FieldVec4B* point, float roll, s32 apply);
+
+    /**
+     * @brief Move a value towards its target over the move's remaining time.
+     * @param value Value to move.
+     * @param target Target value.
+     * @param snap Distance per second under which the value jumps to the target.
+     * @return One while the value is still moving, otherwise zero.
+     */
+    s32 approach(float* value, const float* target, float snap);
+
+    FieldVec4C target_orientation;
+    FieldVec4B target_translation;
+    FieldVec4B look_at_point;
+    FieldVec4B orbit_start;
+    u8 move;
+    u8 unk8c1[0xF];
+    FieldVec4B turn_angles;
+    float move_time;
+    float move_elapsed;
+    float unk8e8;
+    float unk8ec;
+    FieldVec4B saved_screen_min;
+    FieldVec4B saved_screen_max;
+    float view_angle;
+    u8 view_angle_fade;
+    u8 unk915[0x2B];
+};
+
+
+/** @brief Orbit the look-at point, spinning by the shared orbit angle and tilted by the view angle. */
+void FieldMenuDisplayCamera::step_orbit()
+{
+    if (move_time <= 0.0f)
+    {
+        return;
+    }
+
+    if (move_time <= move_elapsed)
+    {
+        move = MENU_CAMERA_MOVE_NONE;
+        return;
+    }
+
+    FieldVec4B offset = orbit_start - look_at_point;
+    FieldVec4B rotation;
+    FieldVec4B tilt;
+    FieldVec4B spin;
+    g_menu_spin_degrees += 0.4f;
+    axis_rotation(&tilt, FieldVec4B(1.0f, 0.0f, 0.0f, view_angle));
+    axis_rotation(&spin, FieldVec4B(0.0f, 1.0f, 0.0f, 0.017453292f * g_menu_spin_degrees));
+    rotation = multiply_rotations(spin, tilt);
+    lib_normalize_quaternion(&rotation);
+    LibMatrix44Value matrix = lib_quaternion_to_scaled_matrix(rotation);
+    lib_transpose_matrix(matrix);
+    vu0_start_microprogram_830_matrix(&matrix);
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(&matrix);
+    offset = translate(lib_multiply_vector_matrix(offset, matrix), look_at_point);
+    transform_dirty = 1;
+    copy_vector(&translation, &offset);
+
+    if (g_menu_spin_degrees >= 360.0f)
+    {
+        g_menu_spin_degrees = 0.0f;
+    }
+}
+
+/** @brief Turn around the look-at point by a share of the turn angles each frame, easing the position towards the result. */
+void FieldMenuDisplayCamera::step_turn()
+{
+    if (move_time <= 0.0f)
+    {
+        return;
+    }
+
+    if (move_time <= this->move_elapsed)
+    {
+        move = MENU_CAMERA_MOVE_NONE;
+        return;
+    }
+
+    FieldVec4B offset = orbit_start - look_at_point;
+    FieldVec4B angles = turn_angles * (1.0f / move_time) * move_elapsed;
+    FieldVec4B rotation;
+    move_elapsed += 1.0f;
+    lib_quaternion_from_euler(&rotation, &angles.x);
+    LibMatrix44Value matrix = lib_quaternion_to_scaled_matrix(rotation);
+    lib_transpose_matrix(matrix);
+    vu0_start_microprogram_830_matrix(&matrix);
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(&matrix);
+    offset = translate(lib_multiply_vector_matrix(offset, matrix), look_at_point);
+    target_translation.set(offset);
+    target_orientation.set(rotation);
+    approach(&offset.x, &target_translation.x, 0.1f);
+    approach(&offset.y, &target_translation.y, 0.1f);
+    approach(&offset.z, &target_translation.z, 0.1f);
+    transform_dirty = 1;
+    copy_vector(&translation, &offset);
+}
 
 void func_002CB620(void* object)
 {
@@ -233,9 +831,70 @@ void func_002CB620(void* object)
     *(FieldVec4B*)(bytes + 0x900) = *(const FieldVec4A*)(bytes + 0x2A0);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", look_at__22FieldMenuDisplayCameraFPC10FieldVec4Bfi);
+/**
+ * @brief Turn the camera to face a point.
+ * @param point Point to face.
+ * @param roll Roll angle in radians.
+ * @param apply Nonzero to turn the camera now; zero only sets the target orientation.
+ */
+void FieldMenuDisplayCamera::look_at(const FieldVec4B* point, float roll, s32 apply)
+{
+    FieldVec4B position(*reinterpret_cast<const FieldVec4B*>(&translation));
+    FieldVec4B direction = *point - position;
+    LibMatrix44Value matrix;
+    lib_matrix_look_at(&matrix, &position, &direction, roll);
+    FieldVec4B rotation;
+    lib_matrix_to_quaternion(&rotation, &matrix);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CB710);
+    if (apply)
+    {
+        target_orientation.set(rotation);
+        transform_dirty = 1;
+        copy_vector(&orientation, reinterpret_cast<const LibVector4*>(&rotation));
+    }
+    else
+    {
+        target_orientation.set(rotation);
+    }
+}
+
+/**
+ * @brief Move a value towards its target over the move's remaining time.
+ * @param value Value to move.
+ * @param target Target value.
+ * @param snap Distance per second under which the value jumps to the target.
+ * @return One while the value is still moving, otherwise zero.
+ */
+s32 FieldMenuDisplayCamera::approach(float* value, const float* target, float snap)
+{
+    float delta;
+    float size;
+    float step;
+
+    if (move_time <= 0.0f)
+    {
+        return 0;
+    }
+
+    delta = *target - *value;
+
+    if (delta == 0.0f)
+    {
+        return 0;
+    }
+
+    step = delta / move_time * field_frame_ticks();
+    size = ee_abs(step);
+
+    if (size < snap / move_time * field_frame_ticks())
+    {
+        *value = *target;
+        return 0;
+    }
+
+    *value = *value + step;
+    return 1;
+}
 
 /**
  * @brief Invoke the callback at offset 0x10 on the receiver's field at 0x4C.
@@ -247,7 +906,7 @@ void func_002CB7A0(void* object)
     callback->callback();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CB7D0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", field_close_menu_without_fade__FPv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CB840);
 
@@ -261,7 +920,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CB9
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CBA50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CBED0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", field_free_preloads_for_menu__FPv);
 
 /**
  * @brief Report whether the heap has room: one 4000 KiB block, two 2000 KiB blocks, or one 2000 KiB block and two
@@ -368,7 +1027,15 @@ FieldVector* func_002CC6F0(FieldVector* vector, float value)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CC710);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CC800);
+/** @brief Give the renderer back the light list the owner replaced, and release the owner's scene light. */
+void FieldMenuOwner::restore_light_list()
+{
+    g_light_list = previous_lights;
+    static_cast<LibRenderer*>(g_renderer)->light_list = g_light_list;
+    g_light_list->manager = g_display_manager;
+    resident_enqueue_object(g_resident_release_queues, light);
+    light = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CC850);
 
@@ -393,9 +1060,45 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CCE
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __dt__22FieldMenuDisplayCameraFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD120);
+extern FieldMenuRuntime* g_menu_runtime;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __dt__16FieldMenuRuntimeFv);
+/** @brief Release the request handler, the menu manager, the buffer slots and the menu runtime. */
+void FieldMenuOwner::release_systems()
+{
+    if (request_handler)
+    {
+        lib_object_detach_owner(request_handler);
+        request_handler->release();
+        request_handler = 0;
+    }
+
+    if (menu_manager)
+    {
+        lib_object_detach_owner(menu_manager);
+        menu_manager->release();
+        menu_manager = 0;
+    }
+
+    if (buffers)
+    {
+        buffers->release();
+        buffers = 0;
+    }
+
+    if (g_menu_runtime)
+    {
+        if (g_menu_runtime)
+        {
+            delete g_menu_runtime;
+            g_menu_runtime = 0;
+        }
+    }
+}
+
+/** @brief Destroy the runtime. */
+FieldMenuRuntime::~FieldMenuRuntime()
+{
+}
 
 /**
  * @brief Create the request handler, the menu manager, the buffer slots and the menu runtime.
@@ -436,11 +1139,33 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD4
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD5C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD660);
+/** @brief Destroy the menu owner. */
+FieldMenuOwner::~FieldMenuOwner()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD6F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __ct__14FieldMenuOwnerFiUi);
+/**
+ * @brief Look up the resident save section, note whether this is the main menu, then prepare the owner.
+ * @param requested_menu FieldMenuId to open; FIELD_MENU_MAIN sets is_main_menu.
+ * @param argument Menu argument.
+ */
+FieldMenuOwner::FieldMenuOwner(s32 requested_menu, u32 argument)
+{
+    resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+
+    if (requested_menu == FIELD_MENU_MAIN)
+    {
+        is_main_menu = 1;
+    }
+    else
+    {
+        is_main_menu = 0;
+    }
+
+    prepare(requested_menu, argument);
+}
 
 s32 func_002CD940(void* object)
 {
@@ -532,7 +1257,11 @@ void func_002CEEB0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CEEE0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CF990);
+/** @brief Release the listed objects and destroy the inherited list. */
+FieldOccluderList::~FieldOccluderList()
+{
+    release_nodes();
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CFA20);
 
@@ -598,9 +1327,14 @@ s32 func_002D1DE0(const FieldBitCountState* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D1E40);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2140);
+FieldPooledFloatTrack::~FieldPooledFloatTrack()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __ct__21FieldPooledFloatTrackFv);
+/** @brief Construct the track. */
+FieldPooledFloatTrack::FieldPooledFloatTrack()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2220);
 
@@ -626,9 +1360,14 @@ s32 func_002D2490(const FieldBitCountState* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D24F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2800);
+FieldPooledVectorTrack::~FieldPooledVectorTrack()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __ct__22FieldPooledVectorTrackFv);
+/** @brief Construct the track. */
+FieldPooledVectorTrack::FieldPooledVectorTrack()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D28E0);
 
@@ -654,9 +1393,14 @@ s32 func_002D2B50(const FieldBitCountState* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2BB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2EB0);
+FieldPooledSlerpQuaternionTrack::~FieldPooledSlerpQuaternionTrack()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __ct__31FieldPooledSlerpQuaternionTrackFv);
+/** @brief Construct the track. */
+FieldPooledSlerpQuaternionTrack::FieldPooledSlerpQuaternionTrack()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D2F80);
 
@@ -680,7 +1424,10 @@ s32 func_002D3180(const FieldBitCountState* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D31E0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __ct__23FieldPooledHermiteTrackFv);
+/** @brief Construct the keyframe object. */
+FieldPooledHermiteTrack::FieldPooledHermiteTrack()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D3550);
 
@@ -702,9 +1449,14 @@ s32 func_002D36F0(const FieldBitCountState* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D3750);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D3A60);
+FieldPooledHermiteVectorTrack::~FieldPooledHermiteVectorTrack()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __ct__29FieldPooledHermiteVectorTrackFv);
+/** @brief Construct the track. */
+FieldPooledHermiteVectorTrack::FieldPooledHermiteVectorTrack()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D3B30);
 
@@ -728,7 +1480,9 @@ s32 func_002D3D30(const FieldBitCountState* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D3D90);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D4080);
+FieldPooledFloatQuaternionTrack::~FieldPooledFloatQuaternionTrack()
+{
+}
 
 extern u8 D_17BB30[];
 extern u8 D_17ACD0[];
@@ -767,7 +1521,9 @@ s32 func_002D42B0(const FieldBitCountState* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D4310);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D4610);
+FieldPooledQuaternionCurveTrack::~FieldPooledQuaternionCurveTrack()
+{
+}
 
 void* func_002D4670(void* object)
 {
@@ -797,7 +1553,9 @@ s32 func_002D4850(const FieldBitCountState* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D48B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D4BC0);
+FieldPooledPackedQuaternionTrack::~FieldPooledPackedQuaternionTrack()
+{
+}
 
 void* func_002D4C20(void* object)
 {
@@ -823,7 +1581,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D4E
 void func_002D4E80(void* object)
 {
     func_002D7D00(object);
-    func_002D7EA0(g_container_registry, object);
+    func_002D7EA0(D_001B66A0, object);
 }
 
 void func_002D4EB0(void)
@@ -840,7 +1598,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D4E
 void func_002D4F30(void* object)
 {
     func_002D70E0(object);
-    func_002D7E50(g_screen_overlay_depth, object);
+    func_002D7E50(D_001B6694, object);
 }
 
 struct ResetVector90_002C55D0 { u8 pad[0x90]; FieldVec4B value; };
@@ -851,9 +1609,153 @@ void func_002D4F60(void* object)
     func_002D6D10((FieldSequenceState20*)object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D4FA0);
+/**
+ * @brief Scale all four components of a vector.
+ * @param scale Factor to multiply by.
+ * @param vector Vector to scale.
+ * @return The scaled vector.
+ */
+static inline FieldVec4B track_vector_scaled(float scale, const FieldVec4B& vector)
+{
+    FieldVec4B value(vector);
+    return value *= scale;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", get_end_delta__14LibVectorTrackCFPv);
+/**
+ * @brief Subtract the first three components of one vector from another.
+ * @param left Vector to subtract from.
+ * @param right Vector to subtract.
+ * @return left minus right, keeping left's fourth component.
+ */
+static inline FieldVec4B track_vector_difference(const FieldVec4B& left, const FieldVec4B& right)
+{
+    FieldVec4B value(left);
+    value.x -= right.x;
+    value.y -= right.y;
+    value.z -= right.z;
+    return value;
+}
+
+/**
+ * @brief Evaluate the track at a key and cache the value and its change per second.
+ * @param key Evaluation key.
+ * @return Evaluated vector.
+ */
+FieldVec4A FieldVectorTrack::evaluate(float key)
+{
+    s32 lower;
+    s32 upper;
+    float wrapped_key;
+    u8 extrapolate;
+
+    if (!keys || !state.key_count)
+    {
+        return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    if (state.search_index >= state.key_capacity)
+    {
+        state.search_index = 0;
+    }
+
+    if (state.key_count == 1 && (!(key < static_cast<FieldVectorKey*>(keys)[0].value.w) || state.before_mode != LIB_TRACK_END_USE_PRE_START_KEY))
+    {
+        return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldVectorKey*>(keys)[0].value);
+    }
+
+    if (key < static_cast<FieldVectorKey*>(keys)[0].value.w && state.before_mode == LIB_TRACK_END_USE_PRE_START_KEY)
+    {
+        upper = 0;
+        wrapped_key = key;
+        lower = -1;
+    }
+    else
+    {
+        wrapped_key = fold_key(key);
+
+        if (state.before_mode == LIB_TRACK_END_HOLD && state.cycle_count < 0)
+        {
+            return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldVectorKey*>(keys)[0].value);
+        }
+
+        if (state.after_mode == LIB_TRACK_END_HOLD && state.cycle_count > 0)
+        {
+            return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldVectorKey*>(keys)[state.key_count - 1].value);
+        }
+
+        extrapolate = find_segment(wrapped_key, &lower, &upper);
+
+        if (extrapolate)
+        {
+            wrapped_key = key;
+        }
+    }
+
+    if (state.segment_lower != lower || state.segment_upper != upper)
+    {
+        state.segment_lower = lower;
+        state.segment_upper = upper;
+        FieldVec4B* first = lower >= 0 ? &static_cast<FieldVectorKey*>(keys)[lower].value : &single_key;
+        history.clear_samples();
+        history.push_sample(first->w, reinterpret_cast<const FieldVec4A*>(first));
+        s32 last = state.key_count - 1;
+        s32 upper_index = upper;
+
+        if (upper_index == last && ((!(key < static_cast<FieldVectorKey*>(keys)[0].value.w) && state.after_mode == LIB_TRACK_END_CYCLE_TO_FIRST) ||
+            (key < static_cast<FieldVectorKey*>(keys)[0].value.w && state.before_mode == LIB_TRACK_END_CYCLE_TO_FIRST)))
+        {
+            FieldVectorKey* entries = static_cast<FieldVectorKey*>(keys);
+            FieldVectorKey* second = entries + upper_index;
+            history.push_sample(second->value.w, reinterpret_cast<const FieldVec4A*>(&entries[0].value));
+        }
+        else if (lower < upper_index)
+        {
+            FieldVectorKey* second = static_cast<FieldVectorKey*>(keys) + upper_index;
+            history.push_sample(second->value.w, reinterpret_cast<const FieldVec4A*>(&second->value));
+        }
+        else
+        {
+            FieldVectorKey* second = static_cast<FieldVectorKey*>(keys) + last;
+            history.push_sample(second->value.w, reinterpret_cast<const FieldVec4A*>(&static_cast<FieldVectorKey*>(keys)[upper_index].value));
+        }
+    }
+
+    FieldVec4B result = history.sample(wrapped_key);
+
+    if ((state.before_mode == LIB_TRACK_END_OFFSET_CYCLE && state.cycle_count < 0) || (state.after_mode == LIB_TRACK_END_OFFSET_CYCLE && state.cycle_count > 0))
+    {
+        FieldVec4B delta = track_vector_difference(static_cast<FieldVectorKey*>(keys)[state.key_count - 1].value, static_cast<FieldVectorKey*>(keys)[0].value);
+        result += track_vector_scaled((float)state.cycle_count, delta);
+    }
+
+    rate = track_vector_scaled(1.0f / g_frame_ticks, track_vector_difference(result, last_value));
+    last_value = result;
+    return *reinterpret_cast<FieldVec4A*>(&result);
+}
+
+/**
+ * @brief Subtract the first three components.
+ * @param left Vector to subtract from.
+ * @param right Vector to subtract.
+ * @return Difference, keeping the left vector's fourth component.
+ */
+static inline FieldVec4A sequence_difference(const FieldVec4B& left, const FieldVec4B& right)
+{
+    FieldVec4A value;
+    *(unsigned __int128*)&value = *(const unsigned __int128*)&left;
+    value.x -= right.x;
+    value.y -= right.y;
+    value.z -= right.z;
+    return value;
+}
+
+void FieldVectorTrack::get_total_change(FieldVec4B* output) const
+{
+    if (keys != 0)
+    {
+        *output = sequence_difference(static_cast<const FieldVectorKey*>(keys)[state.key_count - 1].value, static_cast<const FieldVectorKey*>(keys)[0].value);
+    }
+}
 
 void func_002D5500(const void* object, void* result)
 {
@@ -882,4 +1784,7 @@ void func_002D5570(const FieldFloat4C* object, float* result)
     *result = object->unk4c;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D5580);
+FieldQuaternionHistory::FieldQuaternionHistory()
+{
+    unk00 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}

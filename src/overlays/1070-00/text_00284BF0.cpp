@@ -7,6 +7,68 @@
 #include "overlays/1067-00/foot_placement.h"
 #include "overlays/1067-00/script_list_window.h"
 #include "overlays/1067-00/retained_resource_loader.h"
+#include "overlays/1067-00/camera_shake.h"
+#include "overlays/1067-00/field_transition.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/lib/animation.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/vector_inlines.h"
+#include "vu0.h"
+#include "overlays/1067-00/door_state.h"
+#include "overlays/1067-00/enemy_actor.h"
+#include "overlays/1067-00/height_map_object.h"
+#include "main/resident_data.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/animation_channels.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "main/main.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/1067-00/actor_commands.h"
+#include "overlays/1067-00/attached_actor.h"
+#include "overlays/1067-00/target_shapes.h"
+#include "overlays/1067-00/track_actor.h"
+#include "overlays/1067-00/field_sounds_inlines.h"
+#include "overlays/lib/light_random.h"
+#include "overlays/lib/model.h"
+#include "overlays/1067-00/actor_face.h"
+#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/script_actor_commands.h"
+#include "overlays/lib/light.h"
+#include "overlays/1067-00/resource_loader_list.h"
+#include "overlays/1067-00/named_actor.h"
+#include "overlays/1067-00/release_rings.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "sdk/main/libc_guess_0013CD50.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/1067-00/field_light.h"
+#include "overlays/1067-00/script_field_commands_inlines.h"
+#include "overlays/1067-00/field_loader_storage.h"
+#include "overlays/1067-00/retained_field.h"
+#include "overlays/lib/texture_scroll_channel.h"
+#include "overlays/1067-00/field_camera.h"
+#include "overlays/lib/transform_vu0.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
+#include "overlays/1067-00/character_actor.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/label_widgets.h"
+#include "overlays/lib/transform_owner_inlines.h"
+#include "overlays/lib/marker_widget_inlines.h"
+#include "overlays/lib/selection_box_inlines.h"
+#include "overlays/lib/movement_widget_inlines.h"
+#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/field_change.h"
+#include "overlays/1067-00/field_map.h"
+#include "overlays/lib/lod_controller.h"
+#include "overlays/1067-00/record_selection.h"
+#include "overlays/1067-00/menu_manager.h"
+#include "overlays/1067-00/menu_runtime.h"
+#include "main/system.h"
+#include "main/utility.h"
+#include "overlays/1067-00/field_random.h"
+#include "overlays/1067-00/map_effects.h"
+#include "overlays/lib/palette_blend_channel.h"
 
 extern void* D_001B6620;
 
@@ -18,7 +80,7 @@ extern FieldContextRef* D_001B64B0;
 
 void func_4EA1E0(void);
 
-extern void* g_renderer;
+extern void* D_001B661C;
 
 u32 func_120ED0(void* object);
 
@@ -54,7 +116,7 @@ void func_0020A000(FieldContext58* context, u32 first, u32 second);
 
 void func_00223580(void* owner, void* object);
 
-extern void* __vt__16FieldClass16AB80;
+extern void* __vt__15LibListSentinel;
 
 void func_4441E0(void* object);
 
@@ -155,7 +217,28 @@ struct FieldThreeFloatValueSource
     float unk24;
 };
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00284BF0);
+/**
+ * @brief Wait while the selected actor has command-list activity.
+ * @param count Argument count (unused).
+ * @return Zero while waiting, otherwise one.
+ */
+s32 FieldDisplayScript::wait_for_actor(u32 count)
+{
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(find_owner());
+
+    if (!actor)
+    {
+        return 1;
+    }
+
+    if (actor->is_resident() && actor->commands.is_finished())
+    {
+        delay = 1.0f;
+        return 0;
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00284CA0);
 
@@ -195,7 +278,7 @@ FieldVector* func_00286060(FieldVector* vector, float value)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00286080);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00286190);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __dt__16FieldScriptLightFv);
 
 void func_00286210(void* destination, const void* source)
 {
@@ -213,13 +296,147 @@ void func_00286230(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00286260);
+static const float DOOR_OPEN_FRAME = 30.0f;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00286320);
+/**
+ * @brief Let go of the door's actor and swing the door shut, or shut it at once when the speed is zero. A door opened
+ * moments ago stays open.
+ * @param object Door to close.
+ * @param sound Close sound: a sound number, zero for the door kind's default, or -1 for none.
+ * @param speed Swing speed; zero closes the door at once.
+ */
+void close_door(FieldDoor* object, s32 sound, float speed)
+{
+    object->actor = 0;
+    object->key = -1;
+    object->close_sound = sound;
+
+    if (speed == 0.0f)
+    {
+        pose_scene_node(object, object->door_node, 0.0f, 1);
+        object->state = DOOR_STATE_CLOSED;
+    }
+    else if (object->open_timer > 0.0f)
+    {
+        object->open_timer = 1.0f;
+    }
+    else
+    {
+        if (object->state == DOOR_STATE_SWING_SHUT || object->state == DOOR_STATE_CLOSED)
+        {
+            return;
+        }
+
+        object->state = DOOR_STATE_SWING_SHUT;
+        object->swing_speed = speed;
+        object->frame = DOOR_OPEN_FRAME;
+
+        if (object->kind == DOOR_KIND_AUTO)
+        {
+            play_close_sound(object);
+        }
+    }
+}
+
+/**
+ * @brief Let go of the door's actor and swing the door open, or open it at once when the speed is zero.
+ * @param object Door to open.
+ * @param sound Open sound: a sound number, zero for the door kind's default, or -1 for none.
+ * @param speed Swing speed; zero opens the door at once.
+ */
+void open_door(FieldDoor* object, s32 sound, float speed)
+{
+    object->actor = 0;
+    object->key = -1;
+    object->open_sound = sound;
+
+    if (speed == 0.0f)
+    {
+        object->frame = DOOR_OPEN_FRAME;
+        object->state = DOOR_STATE_OPEN;
+        return;
+    }
+
+    object->open_timer = 2.0f;
+
+    if (object->state == DOOR_STATE_SWING_OPEN || object->state == DOOR_STATE_OPEN)
+    {
+        return;
+    }
+
+    object->state = DOOR_STATE_SWING_OPEN;
+    object->swing_speed = speed;
+    object->frame = 0.0f;
+    play_open_sound(object);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002863A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002865D0);
+/**
+ * @brief Have an actor open a door: unless the door is automatic, walk the actor to the stand point on its side of
+ * the door (or the other side's, when only that side has a knob) and remember the side; an automatic door starts
+ * opening at once.
+ * @param object Door to open.
+ * @param position Actor's position relative to the door.
+ * @param actor Actor opening the door.
+ * @param key ID of the actor, kept as the door's key.
+ * @param sound Open sound: a sound number, zero for the door kind's default, or -1 for none.
+ */
+void open_door_for_actor(FieldDoor* object, const FieldVec4A* position, FieldActor* actor, s32 key, s32 sound)
+{
+    object->actor = actor;
+    object->key = key;
+    object->open_sound = sound;
+    object->open_timer = 0.0f;
+    object->frame = 4.0f;
+
+    if (object->kind != DOOR_KIND_AUTO)
+    {
+        FieldVec4A point = lib_multiply_matrix_vector(object->door_matrix, *position);
+        object->on_back_side = !(point.x < 0.0f);
+        const FieldVec4B* target;
+
+        if (!object->on_back_side)
+        {
+            if (object->front_knob)
+            {
+                target = &object->front_stand_point;
+            }
+            else
+            {
+                target = &object->back_stand_point;
+            }
+        }
+        else
+        {
+            if (object->back_knob)
+            {
+                target = &object->back_stand_point;
+            }
+            else
+            {
+                target = &object->front_stand_point;
+            }
+        }
+
+        point = reinterpret_cast<const FieldVec4A&>(*target);
+        actor->actor_flags |= ACTOR_FLAG_NO_COLLISION;
+        actor->actor_flags &= ~(ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_DEFLECTED);
+        FieldMotionTrack* track = actor->motion_track;
+        FieldVec4A one(1.0f);
+        track->append(&point, &one, &one, 2.0f);
+        track->rebuild(&actor->position.x, 0);
+        actor->set_motion_state(0, 0.0f);
+        object->state = DOOR_STATE_APPROACH;
+    }
+    else
+    {
+        object->state = DOOR_STATE_OPENING;
+        play_open_sound(object);
+    }
+
+    actor->actor_flags |= 0x10000;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00286780);
 
@@ -227,7 +444,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00286A
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00286CA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00287440);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", setup_door_geometry__FP9FieldDoor);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00287DD0);
 
@@ -236,7 +453,7 @@ s32 func_00288030(void* object)
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00288040);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __dt__16FieldMoviePlayerFv);
 
 void func_002880B0(unsigned __int128* destination, const unsigned __int128* source)
 {
@@ -269,17 +486,17 @@ void* func_00288210(void* object)
 {
     FieldClassStateAB80* state = (FieldClassStateAB80*)object;
     func_00288250(object);
-    state->vtable = &__vt__16FieldClass16AB80;
+    state->vtable = &__vt__15LibListSentinel;
     state->unk04 = 0;
     state->unk08 = 0;
     return object;
 }
 
-extern void* __vt__16FieldClass16AB70;
+extern void* __vt__7LibLink;
 
 void* func_00288250(void* object)
 {
-    *(void**)object = &__vt__16FieldClass16AB70;
+    *(void**)object = &__vt__7LibLink;
     return object;
 }
 
@@ -765,15 +982,50 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B5
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B6B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __dt__20FieldRecordSelectionFv);
+/** @brief Destroy the record selection through its native virtual destructor. */
+FieldRecordSelection::~FieldRecordSelection()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B7B0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B810);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028BA40);
+/** @brief Scroll both offsets a 64-unit cycle per second and apply them to the targets. */
+void FieldScrollPairEffect::update()
+{
+    u += 1.0666667f * g_frame_ticks;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028BB10);
+    if (u >= 64.0f)
+    {
+        u = 0.0f;
+    }
+
+    v -= 1.0666667f * g_frame_ticks;
+
+    if (v <= -64.0f)
+    {
+        v = 0.0f;
+    }
+
+    targets[0]->x_offset = u;
+    targets[1]->y_offset = v;
+    targets[2]->x_offset = u;
+    targets[3]->y_offset = v;
+}
+
+/** @brief Advance the offset, wrapping it at 128, and apply it to the target. */
+void FieldScrollEffect::update()
+{
+    offset += speed * g_frame_ticks;
+
+    if (offset >= 128.0f)
+    {
+        offset = 0.0f;
+    }
+
+    target->x_offset = offset;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028BB60);
 
@@ -818,7 +1070,29 @@ void FieldLookAtState::apply_look_at_settings(s32 index, u8 mode, u8 flags, floa
     nod_falling = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028C910);
+extern const char g_look_neck_bone_name[];
+
+extern const char g_look_spine_bone_name[];
+
+extern const char g_look_head_bone_name[];
+
+/**
+ * @brief Bind the look-at helper to an actor and find the actor's head and spine entries.
+ * @param actor Actor whose entries to find; falls back to the neck when there is no spine entry.
+ */
+void FieldLookAtState::bind_to_actor(FieldAnimatedActor* actor)
+{
+    target_object = 0;
+    this->actor = actor;
+    LibEntryManager* entries = static_cast<LibEntryManager*>(this->actor->scene);
+    head = static_cast<FieldExtraMatrixTransform*>(lib_find_named_entry(entries, g_look_head_bone_name));
+    spine = static_cast<FieldExtraMatrixTransform*>(lib_find_named_entry(entries, g_look_spine_bone_name));
+
+    if (!spine)
+    {
+        spine = static_cast<FieldExtraMatrixTransform*>(lib_find_named_entry(entries, g_look_neck_bone_name));
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028C990);
 
@@ -849,7 +1123,272 @@ void FieldFaceBlendState::set_mode_and_rates(float rate, float target, s32 mode)
     this->mode = mode;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028CC60);
+enum
+{
+    EYE_CELLS_PER_ROW = 3
+};
+
+/**
+ * @brief Store a sub-target's whole-number offset.
+ * @param target Sub-target to update.
+ * @param x Horizontal offset.
+ * @param y Vertical offset.
+ */
+static inline void field_set_offset(LibTextureScrollChannel* target, s32 x, s32 y)
+{
+    target->x_offset = x;
+    target->y_offset = y;
+}
+
+/**
+ * @brief Advance the blend state by a frame: move both coordinate pairs and apply them, pass the stored value to the
+ * child, run the blink weight and pick the eye cell.
+ */
+void FieldFaceBlendState::advance_frame()
+{
+    for (s32 i = 0; i < 2; i++)
+    {
+        if (coordinates[i].w > 0.0f)
+        {
+            coordinates[i].w -= g_frame_ticks;
+
+            if (coordinates[i].w <= 0.0f)
+            {
+                coordinates[i].w = 0.0f;
+                coordinates[i].x = coordinate_rates[i].z;
+                coordinates[i].y = coordinate_rates[i].w;
+            }
+            else
+            {
+                coordinates[i].x += coordinate_rates[i].x * g_frame_ticks;
+                coordinates[i].y += coordinate_rates[i].y * g_frame_ticks;
+            }
+        }
+
+        if (coordinates[i].x == 0.0f && coordinates[i].y == 0.0f)
+        {
+            continue;
+        }
+
+        if (this->model)
+        {
+            float x = coordinates[i].x;
+            LibModel* model = this->model;
+
+            if (i)
+            {
+                model->uv_offsets[4] = x;
+            }
+            else
+            {
+                model->uv_offsets[2] = x;
+            }
+
+            float y = coordinates[i].y;
+            model = this->model;
+
+            if (i)
+            {
+                model->uv_offsets[5] = y;
+            }
+            else
+            {
+                model->uv_offsets[3] = y;
+            }
+        }
+        else if (offset_node)
+        {
+            if (i == 0)
+            {
+                FieldFaceOffsetNode* target = offset_node;
+                target->offset = coordinates[i];
+
+                if (target->offset.x != 0.0f || target->offset.y != 0.0f)
+                {
+                    if (target->hide_state == 0)
+                    {
+                        if (target->shown != 1 && target->object)
+                        {
+                            target->object->keep_unloaded = 1;
+                        }
+
+                        target->shown = 1;
+                        target->hide_state = 0;
+                    }
+                }
+                else if (target->shown)
+                {
+                    target->hide_state = 2;
+                }
+            }
+        }
+        else
+        {
+            if (second_pair_target && i == 0)
+            {
+                field_set_offset(second_pair_target, coordinates[i].x, coordinates[i].y);
+            }
+
+            if (first_pair_target && i == 1)
+            {
+                field_set_offset(first_pair_target, coordinates[i].x, coordinates[i].y);
+            }
+        }
+    }
+
+    LibImageSequenceChannel* child = this->child;
+
+    if (child && value && value < child->sequence->entry_count)
+    {
+        child->frame = value;
+    }
+
+    if (morph && mode != 10)
+    {
+        if (blink_timer < 0.0f)
+        {
+            float weight;
+            blink_timer -= blink_rate * (20.0f * g_frame_ticks);
+
+            if (blink_timer <= -200.0f)
+            {
+                lib_morph_target_set_weight(morph, 0.0f);
+                blink_timer = resident_random_range((8 - mode) * 10 + 5, (mode - 8) * 200 + 60);
+            }
+            else
+            {
+                if (mode == EYE_MODE_MANUAL)
+                {
+                    blink_timer = -100.0f;
+                    weight = eyelid_weight;
+
+                    if (weight < eyelid_goal)
+                    {
+                        weight += blink_rate * (20.0f * g_frame_ticks);
+
+                        if (weight > eyelid_goal)
+                        {
+                            weight = eyelid_goal;
+                        }
+                    }
+                    else if (weight > eyelid_goal)
+                    {
+                        weight -= blink_rate * (20.0f * g_frame_ticks);
+
+                        if (weight < eyelid_goal)
+                        {
+                            weight = eyelid_goal;
+                        }
+                    }
+                }
+                else if (blink_timer > -100.0f)
+                {
+                    if (mode == EYE_MODE_OPEN)
+                    {
+                        weight = 100.0f - -1.0f * blink_timer;
+                    }
+                    else
+                    {
+                        weight = -1.0f * blink_timer;
+                    }
+                }
+                else
+                {
+                    if (mode == EYE_MODE_CLOSED || mode == EYE_MODE_OPEN)
+                    {
+                        blink_timer = -100.0f;
+                    }
+
+                    if (mode == EYE_MODE_OPEN)
+                    {
+                        weight = 0.0f;
+                    }
+                    else
+                    {
+                        weight = 200.0f + blink_timer;
+                    }
+                }
+
+                lib_morph_target_set_weight(morph, weight);
+                eyelid_weight = weight;
+            }
+        }
+        else
+        {
+            blink_timer -= g_frame_ticks;
+        }
+    }
+
+    if (cells)
+    {
+        const LibImageSequenceHeader* sequence = cells->sequence;
+        u8 cell;
+
+        switch (mode)
+        {
+        case EYE_MODE_OPEN:
+            cell = eye_row * EYE_CELLS_PER_ROW;
+            break;
+
+        case EYE_MODE_CLOSED:
+            cell = eye_row * EYE_CELLS_PER_ROW + 2;
+            break;
+
+        case EYE_MODE_MANUAL:
+            cell = eyelid_goal;
+
+            if (cell >= 3)
+            {
+                cell = 2;
+            }
+
+            break;
+
+        default:
+            if (blink_timer > 0.0f)
+            {
+                blink_timer -= g_frame_ticks;
+
+                if (blink_timer <= 0.0f)
+                {
+                    blink_timer = 0.0f;
+                }
+
+                blink_frame = 0;
+            }
+            else if (blink_timer > -100.0f)
+            {
+                blink_frame++;
+
+                if (blink_frame >= 3)
+                {
+                    blink_frame--;
+                    blink_timer = -100.0f;
+                }
+            }
+            else
+            {
+                blink_frame--;
+
+                if (blink_frame == 0)
+                {
+                    blink_timer = resident_random_range((8 - mode) * 10 + 5, (8 - mode) * 200 + 60);
+                }
+            }
+
+            cell = eye_row * EYE_CELLS_PER_ROW + blink_frame;
+
+            if (cell >= sequence->entry_count)
+            {
+                cell = 0;
+            }
+
+            break;
+        }
+
+        cells->frame = cell;
+    }
+}
 
 /**
  * @brief Construct the blend state for an actor.
@@ -885,28 +1424,147 @@ FieldFaceBlendState* FieldFaceBlendState::init_for_actor(FieldAnimatedActor* act
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028D390);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028D6C0);
+/** @brief Step the fade, then release the latch once the target's weight is zero or less. */
+void FieldLatchedMorphFade::update()
+{
+    step_fade();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028D790);
+    if (latched && target->weight <= 0.0f)
+    {
+        latched = 0;
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028D870);
+/**
+ * @brief Start fading toward a weight unless a fade is latched and the target's weight is still positive.
+ * @param goal_weight Weight to reach.
+ * @param frames Frames to take, or zero to set the weight at once.
+ */
+void FieldLatchedMorphFade::start(float goal_weight, float frames)
+{
+    if (latched || g_frame_ticks == 0.0f || target->weight <= 0.0f)
+    {
+        latched = 1;
+        begin_fade(goal_weight, frames);
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028D910);
+/** @brief Step the fade by a frame and apply the weight while it is positive. */
+void FieldMorphFade::update()
+{
+    step_fade();
+}
+
+/**
+ * @brief Start fading toward a weight; does nothing while the game is paused.
+ * @param goal_weight Weight to reach.
+ * @param frames Frames to take, or zero to set the weight at once.
+ */
+void FieldMorphFade::start(float goal_weight, float frames)
+{
+    begin_fade(goal_weight, frames);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028D990);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __ct__18FieldFootPlacementFP19FieldCharacterActorPCcPCcPCc);
+/**
+ * @brief Measure the vector's xyz length.
+ * @param v Displacement vector.
+ * @return Length of the xyz components.
+ */
+static inline float field_length(const FieldVec4B& v)
+{
+    FieldVec4A out;
+    vu0_length_xyz(&out, &v);
+    return out.x;
+}
+
+/**
+ * @brief Find the actor's foot, toe and step-marker transforms and measure the foot's distance to the marker.
+ * @param owner Actor whose transforms to find.
+ * @param foot_name Foot transform's name.
+ * @param toe_name Toe transform's name.
+ * @param step_name Step marker's name.
+ */
+FieldFootPlacement::FieldFootPlacement(FieldCharacterActor* owner, const char* foot_name, const char* toe_name,
+                                       const char* step_name)
+{
+    reset_targets();
+    actor = owner;
+    LibEntryManager* entries = actor->scene;
+    foot = static_cast<LibTransform*>(lib_find_named_entry(entries, foot_name));
+    toe = static_cast<LibTransform*>(lib_find_named_entry(entries, toe_name));
+    step = static_cast<LibTransform*>(lib_find_named_entry(entries, step_name));
+
+    if (!step || !foot || !toe)
+    {
+        step_distance = 0.0f;
+    }
+    else
+    {
+        lib_invalidate_transform_chain(foot);
+
+        if (!foot->matrix_ready)
+        {
+            foot->update_transform_matrix();
+        }
+
+        FieldVec4B from;
+        field_transform_position(foot, &from);
+        lib_invalidate_transform_chain(step);
+
+        if (!step->matrix_ready)
+        {
+            step->update_transform_matrix();
+        }
+
+        FieldVec4B offset;
+        field_transform_position(step, &offset);
+        offset -= from;
+        step_distance = field_length(offset);
+    }
+
+    unk90 = ground_height = actor->ground_height;
+    unka8 = 0;
+    just_lifted = 0;
+    lifted = 1;
+    just_landed = 0;
+    landed = 1;
+    holding_step = 0;
+    channel_key = -1;
+    channel = 0;
+    lift_hold = 0.0f;
+    land_hold = 0.0f;
+    height_offset = 0.0f;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028E350);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028E380);
+/**
+ * @brief Return how many bytes a resource stream may decode this frame.
+ * @param object Unused.
+ * @return 1 KiB for each of the 242 visible lines the frame drawer has not reached yet, at least 1 KiB.
+ */
+s32 stream_decode_budget(const ResidentContextRef* object)
+{
+    s32 result = (0xF2 - g_frame_drawer->frame_start_line % 0x106) * 1024;
+
+    if (result < 0x400)
+    {
+        result = 0x400;
+    }
+
+    return result;
+}
 
 s32 func_0028E3C0(void* object)
 {
     return D_001B64B0->context->unk38->unk5c8 != 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028E3E0);
+FieldTrackActor::~FieldTrackActor()
+{
+}
 
 void func_0028E440(FieldFlag2F0* object)
 {
@@ -936,7 +1594,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028E7
 s32 func_0028E900(void* object)
 {
     FieldWordSource540* state = (FieldWordSource540*)object;
-    state->unk424 = func_120ED0(g_renderer);
+    state->unk424 = func_120ED0(D_001B661C);
     return 1;
 }
 
@@ -1036,9 +1694,18 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028FC
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028FCF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __ct__20FieldEventSkipPromptFv);
+/** @brief Start with no window or resource slot, then open the window. */
+FieldEventSkipPrompt::FieldEventSkipPrompt()
+{
+    window = 0;
+    resource_slot = 0;
+    state = 0;
+    open_list_window();
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028FE30);
+FieldEnableSceneEntryCommand::~FieldEnableSceneEntryCommand()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028FED0);
 
@@ -1054,7 +1721,15 @@ s32 func_0028FFA0(const FieldTwoFloatValueSource* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028FFD0);
+/**
+ * @brief Set the actor's draw layers.
+ * @return Always one.
+ */
+s32 FieldSetDrawLayersCommand::execute()
+{
+    static_cast<FieldActorCommandList*>(owner)->actor->set_draw_layers(layers);
+    return 1;
+}
 
 s32 func_00290010(const FieldValueSource* object)
 {
@@ -1062,7 +1737,15 @@ s32 func_00290010(const FieldValueSource* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __dt__28FieldHandToUpdateListCommandFv);
+/** @brief Delete the object unless the list took it. */
+FieldHandToUpdateListCommand::~FieldHandToUpdateListCommand()
+{
+    if (!appended)
+    {
+        delete object;
+        object = 0;
+    }
+}
 
 /**
  * @brief Append the object to the actor's update list.
@@ -1129,11 +1812,68 @@ s32 func_002902E0(const FieldByteValueSource10* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00290310);
+/**
+ * @brief Store the cell on the actor's eye blend and show it on the blend's child sheet when the sheet has that many
+ * cells.
+ * @return Always one.
+ */
+s32 FieldSetFaceCellCommand::execute()
+{
+    FieldFaceBlendState* blend = static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor)->eye_blend;
+    LibImageSequenceChannel* child;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00290360);
+    if (blend != 0)
+    {
+        blend->value = cell;
+        child = blend->child;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002903B0);
+        if (child != 0 && blend->value < child->sequence->entry_count)
+        {
+            child->frame = blend->value;
+        }
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Move the actor's eye blend coordinates toward the command's goals.
+ * @return Always one.
+ */
+s32 FieldMoveFaceCoordinatesCommand::execute()
+{
+    FieldFaceBlendState* blend = static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor)->eye_blend;
+
+    if (blend != 0)
+    {
+        blend->move_coordinates(second_x, second_y, first_x, first_y, frames);
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Look up the keyed object and attach the actor to it.
+ * @return Always one.
+ */
+s32 FieldAttachActorCommand::execute()
+{
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
+    FieldObject* parent;
+
+    if (key == 0xFFFFFFFF)
+    {
+        parent = 0;
+    }
+    else
+    {
+        parent = g_field_context_ref->context->object_manager->find_object_by_id(key & 0x7FFFFFFF, 0xFFFFFFFF);
+    }
+
+    s32 keep_offset = (key & 0x80000000) != 0;
+    actor->attach_to_parent(parent, name[0] ? name : 0, 0, keep_offset);
+    return 1;
+}
 
 s32 func_00290450(const FieldValueSource* object)
 {
@@ -1237,7 +1977,32 @@ s32 func_00290D70(const FieldValueSource* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00290DA0);
+/**
+ * @brief Apply the packed index, mode and flags and the three floats to the actor's look-at helper.
+ * @return Always one.
+ */
+s32 FieldLookAtCommand::execute()
+{
+    FieldLookAtState* look_at = static_cast<FieldLookAtState*>(static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor)->look_at);
+    u32 packed;
+    s32 index;
+
+    if (look_at == 0)
+    {
+        return 1;
+    }
+
+    packed = this->packed;
+    index = packed & 0xFFFF;
+
+    if (index == 0xFFFF)
+    {
+        index = -1;
+    }
+
+    look_at->apply_look_at_settings(index, (packed >> 16) & 0xFF, packed >> 24, reach, turn_rate, gesture_rate);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00290E20);
 
@@ -1264,7 +2029,43 @@ s32 func_00291370(FieldFlagCallback10* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002913B0);
+/**
+ * @brief Store the actor's colour.
+ * @param actor Actor to tint.
+ * @param color New colour.
+ */
+static inline void set_color(FieldActor* actor, const FieldVec4B& color)
+{
+    reinterpret_cast<FieldVec4B&>(actor->color) = color;
+}
+
+/**
+ * @brief Fade the actor's colour from the start to the end colour over the duration, keeping its alpha.
+ * @return One once the end colour is reached, zero while fading.
+ */
+s32 FieldColorFadeCommand::execute()
+{
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
+
+    elapsed += g_frame_ticks;
+
+    if (!(elapsed < duration))
+    {
+        end.w = actor->color.w;
+        set_color(actor, end);
+        actor->actor_flags &= ~ACTOR_FLAG_COLOR_FADING;
+        return 1;
+    }
+
+    FieldVec4B color;
+    color = delta * (elapsed / duration);
+    color += start;
+    color.w = actor->color.w;
+    set_color(actor, color);
+    actor->apply_blend_mode((void*)-1);
+    actor->actor_flags |= ACTOR_FLAG_COLOR_FADING;
+    return 0;
+}
 
 s32 func_002914F0(FieldFlagCallback10* object)
 {
@@ -1295,7 +2096,21 @@ s32 func_00291560(void* receiver)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002915A0);
+/**
+ * @brief Wait while the loader's context entry for the actor's object id is active.
+ * @return Zero while waiting, otherwise one.
+ */
+s32 FieldWaitDoorCommand::execute()
+{
+    if (is_actor_using_door(g_field_context_ref->context->loader->current_object,
+                            static_cast<FieldActorCommandList*>(owner)->actor->object_id))
+    {
+        static_cast<FieldActorCommandList*>(owner)->delay = 1.0f;
+        return 0;
+    }
+
+    return 1;
+}
 
 /** Forward the context target and two receiver values to its helper. */
 s32 func_00291610(void* receiver)
@@ -1314,13 +2129,91 @@ s32 func_00291890(const FieldValueSource* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", execute__31FieldRestartIdleCommandsCommandFv);
+/**
+ * @brief Once the actor can be used, mark its node list, clear and restart it, and refresh a flagged actor.
+ * @return One once applied, zero while waiting.
+ */
+s32 FieldRestartIdleCommandsCommand::execute()
+{
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldAnimatedActor* actor = static_cast<FieldAnimatedActor*>(list->actor);
+    FieldIdleCommandList* nodes = actor->idle_commands;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", execute__28FieldWaitIdleCommandsCommandFv);
+    if (!actor->is_active() || !nodes)
+    {
+        list->delay = 1.0f;
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", execute__29FieldStartIdleCommandsCommandFv);
+    nodes->restart_idle = 1;
+    nodes->release_nodes();
+    refresh_command_list_state(nodes);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00291A70);
+    if (actor->type_flags & FIELD_TYPE_CHARACTER)
+    {
+        reset_key_table(static_cast<FieldCharacterActor*>(actor), 0);
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Wait until the actor can be used and its node list isn't held.
+ * @return One once ready, zero while waiting.
+ */
+s32 FieldWaitIdleCommandsCommand::execute()
+{
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldAnimatedActor* actor = static_cast<FieldAnimatedActor*>(list->actor);
+    FieldIdleCommandList* nodes = actor->idle_commands;
+
+    if (!actor->is_active() || !nodes || nodes->running)
+    {
+        list->delay = 1.0f;
+        return 0;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Once the actor can be used, pass the operand to its node list and keep its low byte.
+ * @return One once applied, zero while waiting.
+ */
+s32 FieldStartIdleCommandsCommand::execute()
+{
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldAnimatedActor* actor = static_cast<FieldAnimatedActor*>(list->actor);
+
+    if (!actor->is_active())
+    {
+        list->delay = 1.0f;
+        return 0;
+    }
+
+    start_queued_commands(actor->idle_commands, options);
+    actor->motion_options = options;
+    return 1;
+}
+
+/**
+ * @brief Store the byte in the actor's child at offset 0x144, retrying every frame until it exists.
+ * @return One once stored, zero while the child is missing.
+ */
+s32 FieldSetTrackRepeatModeCommand::execute()
+{
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldMotionTrack* track = list->actor->motion_track;
+
+    if (track != 0)
+    {
+        track->repeat_mode = repeat_mode;
+        return 1;
+    }
+
+    list->delay = 1.0f;
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00291AB0);
 
@@ -1328,9 +2221,64 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00291B
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00291C70);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00291D30);
+/**
+ * @brief Scale the actor from its scale on the first frame to the target scale over the duration.
+ * @return One once the target scale is reached, zero while scaling.
+ */
+s32 FieldScaleCommand::execute()
+{
+    FieldActor* actor = static_cast<FieldActor*>(static_cast<FieldActorCommandList*>(owner)->actor);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00291E90);
+    if (elapsed == 0.0f)
+    {
+        start_scale = actor->scale;
+        start_scale.w = 1.0f;
+    }
+
+    elapsed += g_frame_ticks;
+
+    if (!(elapsed < duration))
+    {
+        actor->set_scale(target_scale);
+        return 1;
+    }
+
+    FieldVec4A scale;
+    scale.x = start_scale.x + elapsed * (target_scale.x - start_scale.x) / duration;
+    scale.y = start_scale.y + elapsed * (target_scale.y - start_scale.y) / duration;
+    scale.z = start_scale.z + elapsed * (target_scale.z - start_scale.z) / duration;
+    scale.w = 1.0f;
+    actor->set_scale(scale);
+    return 0;
+}
+
+/**
+ * @brief Turn the actor towards the keyed object, offset by the stored vector.
+ * @return Always 1.
+ */
+s32 FieldFaceObjectCommand::execute()
+{
+    FieldObject* target = reinterpret_cast<FieldObject*>(
+        g_field_context_ref->context->object_manager->find_object_by_id(key, (u32)-1));
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
+
+    if (target != 0)
+    {
+        const FieldVec4B& position = reinterpret_cast<const FieldVec4B&>(actor->position);
+        FieldVec4B direction(target->position);
+        direction = direction - position + reinterpret_cast<const FieldVec4B&>(offset);
+
+        if (!actor->has_actor_flags(ACTOR_FLAG_FLYING))
+        {
+            direction.y = 0.0f;
+        }
+
+        direction.w = 0.0f;
+        actor->face_direction(&direction, duration);
+    }
+
+    return 1;
+}
 
 /**
  * @brief Start the turn and clear the actor's vector at offset 0x1A0.
@@ -1384,9 +2332,64 @@ s32 FieldSetPositionCommand::execute()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292110);
+/**
+ * @brief Pass the script offset and the actor's event word to the field script.
+ * @return Always one.
+ */
+s32 FieldSelectEventCommand::execute()
+{
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", execute__16FieldClass152D90Fv);
+    g_field_context_ref->context->script->select_packet(offset, (actor->object_id << 16) | 0x201);
+    return 1;
+}
+
+/**
+ * @brief Store the wander centre, drop and ground offset that movement mode 1 uses.
+ * @param actor Actor to update.
+ * @param center Wander centre.
+ * @param drop Wander drop.
+ * @param ground_offset Wander ground offset.
+ */
+static inline void set_wander_parameters(FieldCharacterActor* actor, const FieldVec4A& center, float drop, float ground_offset)
+{
+    actor->wander_center = center;
+    actor->wander_drop = drop;
+    actor->wander_ground_offset = ground_offset;
+}
+
+/**
+ * @brief Store the mode and copy the parameters that mode uses.
+ * @return Always one.
+ */
+s32 FieldMovementModeCommand::execute()
+{
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor);
+
+    actor->move_mode = mode;
+
+    if (actor->move_mode == MOVE_MODE_WANDER)
+    {
+        actor->wander_target.w = 0.0f;
+    }
+
+    switch (mode)
+    {
+    case MOVE_MODE_WANDER:
+        set_wander_parameters(actor, wander_center, wander_drop, wander_ground_offset);
+        set_move_speed(actor, move_speed);
+        break;
+    case MOVE_MODE_FOLLOW:
+        actor->follow_target_id = follow_target_id;
+        actor->follow_min_distance = follow_min_distance;
+        actor->follow_max_distance = follow_max_distance;
+        set_move_speed(actor, move_speed);
+        actor->formation_rotation = formation_rotation;
+        break;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Test the states selected by the flags.
@@ -1515,9 +2518,62 @@ s32 func_00292480(FieldFlagCallback10* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002924C0);
+/**
+ * @brief Fade the actor's alpha towards the target over the duration, holding ACTOR_FLAG_ALPHA_FADING meanwhile.
+ * @return One when complete, otherwise zero.
+ */
+s32 FieldAlphaFadeCommand::execute()
+{
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
+    FieldVec4B value(actor->color);
+    float w;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __ct__21FieldAlphaFadeCommandFfUif);
+    if (elapsed == 0.0f)
+    {
+        start_alpha = value.w;
+    }
+
+    actor->actor_flags |= ACTOR_FLAG_ALPHA_FADING;
+    elapsed += g_frame_ticks;
+
+    if (duration != 0.0f && !(duration <= elapsed))
+    {
+        w = start_alpha + (elapsed * (target_alpha - start_alpha)) / duration;
+    }
+    else
+    {
+        w = target_alpha;
+    }
+
+    value.w = w;
+    // TODO: the copy's dead stack store says the vector at 0x50 is a FieldVec4B here, but FieldObject declares it
+    // FieldVec4A (its constructor's chained assignment needs that).
+    reinterpret_cast<FieldVec4B&>(actor->color) = value;
+    actor->apply_blend_mode((void*)blend_arg);
+
+    if (duration <= elapsed)
+    {
+        actor->actor_flags &= ~ACTOR_FLAG_ALPHA_FADING;
+        return 1;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Initialize the scalar command.
+ * @param value Target value.
+ * @param word Word passed to the actor callback.
+ * @param duration Duration.
+ */
+FieldAlphaFadeCommand::FieldAlphaFadeCommand(float value, u32 word, float duration)
+{
+    code = 0x10013;
+    this->duration = duration;
+    elapsed = 0.0f;
+    blend_arg = word;
+    target_alpha = value;
+}
 
 /** Partial receiver with an object pointer at offset 0x7C. */
 struct FieldPointerAt7C
@@ -1577,9 +2633,9 @@ s32 FieldActorCommandList::is_finished()
     return static_cast<FieldCommandNode*>(reinterpret_cast<FieldListLinks*>(sentinel.next))->code != 0x100AB;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292730);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __dt__22FieldActorCommandSoundFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292840);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __dt__20FieldTrackActorSoundFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292960);
 
@@ -1681,7 +2737,9 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002947
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00294800);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002948A0);
+FieldAlphaFadeCommand::~FieldAlphaFadeCommand()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00294940);
 

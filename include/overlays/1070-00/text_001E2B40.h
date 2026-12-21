@@ -2,6 +2,7 @@
 #define SO3_OVERLAYS_1070_00_TEXT_001E2B40_H
 
 #include "overlays/1070-00/text_00284BF0.h"
+#include "overlays/lib/counted_list.h"
 
 /** Detach a receiver through the external owner interface. */
 void func_4D7EB0(void* object);
@@ -28,38 +29,8 @@ public:
     virtual void callback(s32 value);
 };
 
-/** Partial destruction interface of the primary polymorphic ancestor. */
-class FieldClass16AB70
-{
-public:
-    FieldClass16AB70()
-    {
-    }
-
-    virtual ~FieldClass16AB70()
-    {
-    }
-};
-
-/** Partial primary base with two words initialized to zero. */
-class FieldClass16AB80 : public FieldClass16AB70
-{
-public:
-    /** Initialize the two observed words. */
-    FieldClass16AB80() : unk04(0), unk08(0)
-    {
-    }
-
-    virtual ~FieldClass16AB80()
-    {
-    }
-
-    u32 unk04;
-    u32 unk08;
-};
-
 /** Partial primary base with control bytes and a word at offset 0x10. */
-class FieldClass16AB90 : public FieldClass16AB80
+class FieldClass16AB90 : public LibListSentinel
 {
 public:
     /** Initialize the observed control fields. */

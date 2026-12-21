@@ -32,6 +32,8 @@ options:
   find_file_boundaries: false
   disasm_unknown: true
   gp_value: 0x1bdff0
+  global_vram_start: 0x1B6000
+  global_vram_end: 0x1B7000
   # MWLDPS2 rejects the sized <function>.NON_MATCHING symbol splat's nonmatching
   # macro adds to every assembly function, so this module redefines it as empty.
   # The nonmatching lines stay in the .s files for the tools that read them.
@@ -73,6 +75,7 @@ segments:
       - [0x112D80, cpp, text_002F5880]
       - [0x122D90, cpp, text_00305890]
       - [0x133330, cpp, text_00315E30]
+      - [0x139520, pad, text_end]
       # Field's data starts here, and its rodata starts at 0x325830. These code
       # files are 64 KB slices, not the original files, so only rodata a compiled
       # file really owns gets a .rodata entry; the rest stays as raw pieces.

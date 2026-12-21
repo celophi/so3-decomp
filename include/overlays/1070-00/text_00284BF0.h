@@ -1102,7 +1102,7 @@ s32 func_0028FFA0(const FieldTwoFloatValueSource* object);
  * @return Always 1.
  */
 /**
- * @brief Initialize the receiver with the FieldClass16AB70 vtable.
+ * @brief Initialize the receiver with the LibLink vtable.
  * @param object Object to initialize.
  * @return The initialized object pointer.
  */

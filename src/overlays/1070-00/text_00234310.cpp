@@ -1,6 +1,57 @@
 #include "include_asm.h"
 #include "overlays/1070-00/text_00234310.h"
 #include "overlays/1070-00/text_00284BF0.h"
+#include "overlays/1067-00/grid_effect.h"
+#include "overlays/1067-00/character_actor.h"
+#include "overlays/lib/grid_emitter.h"
+#include "main/resident_data.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/follow_camera.h"
+#include "overlays/1067-00/field_camera.h"
+#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/field_frame.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/lib/vector_inlines.h"
+#include "vu0.h"
+#include "overlays/1067-00/script_windows.h"
+#include "overlays/1067-00/field_settings.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/marker.h"
+#include "overlays/lib/string_label.h"
+#include "overlays/lib/camera_context.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/moving_widget_inlines.h"
+#include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/lib/message_window_inlines.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/lib/transform_owner_inlines.h"
+#include "overlays/lib/marker_widget_inlines.h"
+#include "overlays/lib/selection_box_inlines.h"
+#include "overlays/lib/movement_widget_inlines.h"
+#include "overlays/lib/string_label_inlines.h"
+#include "overlays/lib/resource_widget_inlines.h"
+#include "overlays/lib/label_widgets.h"
+#include "overlays/lib/message_window.h"
+#include "overlays/1067-00/event_shapes.h"
+#include "overlays/lib/save_data.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
+#include "angle.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/target_shapes.h"
+#include "overlays/1067-00/screen_transitions.h"
+#include "ee.h"
+#include "overlays/lib/image_capture.h"
+#include "overlays/1067-00/field_packet.h"
+#include "overlays/lib/clip_region.h"
+#include "overlays/lib/transitions.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/1067-00/field_change.h"
+#include "overlays/1067-00/menu_camera.h"
 
 void func_494D80(void* object);
 
@@ -232,11 +283,111 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_002359
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00235BD0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00235D20);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", test_cylinder_shape__24FieldScriptCylinderShapeFPC10FieldVec4BUcf);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00235EA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00236070);
+/**
+ * @brief Test a shape condition's buttons and facing range.
+ *
+ * The condition's low halfword holds button bits; a nonzero high halfword instead selects the configured action (1),
+ * walk (2), menu (3) or cancel (4) button.
+ * @param condition Buttons and facing range.
+ * @param mask Buttons pressed.
+ * @param position Position used by relative angle conditions.
+ * @param center Center used by relative angle conditions.
+ * @param direction Direction in radians.
+ * @return One when the condition succeeds, otherwise zero.
+ */
+s32 test_angular_interval(FieldButtonCondition* condition, u32 mask, const FieldVec4B* position, const FieldVec4B* center,
+                             float direction)
+{
+    u32 bits;
+
+    if ((condition->buttons & 0xFFFF0000) == 0)
+    {
+        bits = condition->buttons & 0xFFFF;
+    }
+    else
+    {
+        switch (condition->buttons >> 16)
+        {
+        case 1:
+            bits = g_field_context_ref->settings_record->confirm_buttons;
+            break;
+        case 2:
+            bits = g_field_context_ref->settings_record->cancel_buttons;
+            break;
+        case 3:
+            bits = g_field_context_ref->settings_record->alternate_buttons;
+            break;
+        case 4:
+            bits = g_field_context_ref->settings_record->extra_buttons;
+            break;
+        }
+    }
+
+    if (!(mask & bits))
+    {
+        return 0;
+    }
+
+    if (condition->flags & CONDITION_FACING_CENTRE)
+    {
+        float start = direction - condition->facing_range / 2.0f;
+        float angle = atan2f(center->z - position->z, center->x - position->x) - HALF_PI;
+
+        for (;;)
+        {
+            float delta = direction - angle;
+
+            if (ee_abs(delta) <= PI)
+            {
+                break;
+            }
+
+            if (!(delta <= 0.0f))
+            {
+                angle += TWO_PI;
+            }
+            else
+            {
+                angle -= TWO_PI;
+            }
+        }
+
+        if (start <= angle && !(start + condition->facing_range <= angle))
+        {
+            return 1;
+        }
+    }
+    else
+    {
+        float delta = direction - condition->facing;
+
+        if (ee_abs(delta) > PI)
+        {
+            if (delta < 0.0f)
+            {
+                direction += TWO_PI;
+            }
+            else
+            {
+                direction -= TWO_PI;
+            }
+        }
+
+        float half = condition->facing_range / 2.0f;
+        float center = condition->facing;
+
+        if (center - half <= direction && !(center + half <= direction))
+        {
+            return 1;
+        }
+    }
+
+    return 0;
+}
 
 void func_002362D0(void* receiver)
 {
@@ -349,33 +500,189 @@ s32 func_00237BE0(void* object)
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00237BF0);
+/** @brief Release the listed objects, detach this node and queue it for release. */
+void FieldEffectList::release()
+{
+    release_nodes();
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00237C40);
+/** @brief Destroy the field node and its secondary list. */
+FieldEffectList::~FieldEffectList()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", reset_objects__16FieldClass154E90Fv);
+/** @brief Make every listed effect create its model again on its next update. */
+void FieldEffectList::reset_objects()
+{
+    FieldListLinks* node = list_head();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", clear_objects__16FieldClass154E90Fv);
+    for (;;)
+    {
+        node = node->next;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", release_objects__16FieldClass154E90Fv);
+        if (list_head() == node)
+        {
+            break;
+        }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", enable_objects__16FieldClass154E90Fi);
+        static_cast<FieldEffect*>(node)->restart();
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", find_object__16FieldClass154E90FUiP16FieldClass154EF0);
+/** @brief Retire every listed effect's grid cells. */
+void FieldEffectList::clear_objects()
+{
+    FieldListLinks* node = list_head();
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (list_head() == node)
+        {
+            break;
+        }
+
+        static_cast<FieldEffect*>(node)->clear_cells();
+    }
+}
+
+/**
+ * @brief Release every listed effect: those kept on release only drop their model and grid, the rest are released.
+ */
+void FieldEffectList::release_objects()
+{
+    FieldListLinks* node = list_head()->next;
+
+    for (;;)
+    {
+        if (list_head() == node)
+        {
+            break;
+        }
+
+        FieldEffect* object = static_cast<FieldEffect*>(node);
+        node = node->next;
+
+        if (object->keep_on_release)
+        {
+            object->release_model_and_grid();
+        }
+        else
+        {
+            object->release();
+        }
+    }
+}
+
+/**
+ * @brief Hide or show every listed effect's image model.
+ * @param hidden Nonzero to hide the models.
+ */
+void FieldEffectList::set_objects_hidden(s32 hidden)
+{
+    FieldListLinks* node = list_head();
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (list_head() == node)
+        {
+            break;
+        }
+
+        static_cast<FieldEffect*>(node)->set_hidden(hidden);
+    }
+}
+
+/**
+ * @brief Find the next listed object with a key.
+ * @param key Key to look for.
+ * @param after Object to continue after, or null to search from the start.
+ * @return The object found, or null.
+ */
+FieldEffect* FieldEffectList::find_object(u32 key, FieldEffect* after)
+{
+    FieldListLinks* node;
+
+    if (after == 0)
+    {
+        node = list_head();
+    }
+    else
+    {
+        node = after;
+    }
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (list_head() == node)
+        {
+            break;
+        }
+
+        if (key == static_cast<FieldEffect*>(node)->key)
+        {
+            return static_cast<FieldEffect*>(node);
+        }
+    }
+
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00237F00);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", has_set_bits__16FieldClass154EF0Fv);
+/**
+ * @brief Report whether any grid cell is live.
+ * @return One when a cell is live, otherwise zero.
+ */
+s32 FieldEffect::has_set_bits()
+{
+    if (particle_grid != 0)
+    {
+        FieldGridBitset* live_cells = particle_grid->get_live_cells();
+        s32 words = live_cells->words;
+        u64* word = live_cells->bits;
+
+        for (s32 i = 0; i < words; i++, word++)
+        {
+            if (!*word)
+            {
+                continue;
+            }
+
+            return 1;
+        }
+    }
+
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00237FF0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00238110);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", __dt__11FieldEffectFv);
+FieldEffect::~FieldEffect()
+{
+    release_model_and_grid();
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", __ct__11FieldEffectFv);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00238380);
+/** @brief Start with no model or grid and every state bit clear. */
+FieldEffect::FieldEffect()
+{
+    image_model = 0;
+    particle_grid = 0;
+    prewarm_pending = 0;
+    prewarm = 0;
+    model_created = 0;
+    released = 0;
+    keep_on_release = 0;
+}
 
 /** Initialize the shared context's float transition state. */
 s32 func_00238390(void)
@@ -689,9 +996,17 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023B2
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023B300);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023B980);
+FieldDisplayClearer::~FieldDisplayClearer()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023BA10);
+/** @brief Clear the area on the display, then detach and delete this object. */
+void FieldDisplayClearer::update()
+{
+    g_display->queue_rect_copy(x, y, width, height);
+    lib_object_detach_owner(this);
+    release();
+}
 
 s32 func_0023BA60(void* object)
 {
@@ -738,7 +1053,12 @@ void func_0023BB30(FieldConditionalLinkA0* object)
     object->unk70 &= ~0x10;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023BB70);
+/** @brief Reset the base motion, then reselect entry zero. */
+void FieldFollowMotion::reset_motion()
+{
+    FieldTransformMotion::reset_motion();
+    select_target(0, 1);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023BC00);
 
@@ -764,17 +1084,134 @@ void func_0023BCA0(FieldConditionalLinkA0* object, void* target)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023BCD0);
+/**
+ * @brief Report whether the motion is busy.
+ * @return True while moving along the track, while the height eases, or while the position is short of its target.
+ */
+bool FieldFollowMotion::is_busy() const
+{
+    if (FieldTransformMotion::is_busy()) return true;
+    if (motion_flags & CAMERA_HEIGHT_EASING) return true;
+    return moving;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023BD30);
+/**
+ * @brief Store the followed object and update the following flag; a new object is moved to at once.
+ * @param target Object to follow, or null.
+ * @param option Passed to move_to_target.
+ */
+void FieldFollowMotion::set_target(void* target, u32 option)
+{
+    followed_actor = static_cast<FieldActor*>(target);
+    interpolating = 0;
+
+    if (target == 0)
+    {
+        motion_flags &= ~CAMERA_FOLLOWING_TARGET;
+        followed_key = -1;
+    }
+    else
+    {
+        motion_flags |= CAMERA_FOLLOWING_TARGET;
+        move_to_target(option);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023BDA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023BE50);
+/**
+ * @brief Stop following the object and ease the target height to a value.
+ * @param target Height to reach.
+ * @param duration Frames the change takes.
+ */
+void FieldFollowMotion::set_height_target(float target, float duration)
+{
+    height_rate = target - target_position.y;
+    float zero = 0.0f;
+    if (duration != zero) height_rate = height_rate / duration;
+    height_end = target;
+    height_time = duration;
+    motion_flags = (motion_flags & ~CAMERA_FOLLOWING_TARGET) | CAMERA_HEIGHT_EASING;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023BEA0);
+/**
+ * @brief Add the follower's offset, rotated by the target's orientation, to a position.
+ * @param offset Offset to rotate.
+ * @param target Followed object.
+ * @param position Position to move.
+ */
+static inline void field_add_target_offset(const void* offset, FieldActor* target, FieldVec4B* position)
+{
+    LibMatrix44Value matrix;
+    FieldVec4B rotated;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023BF60);
+    vu0_start_microprogram_720_vf5(&target->rotation);
+    matrix_row_vector(matrix, 3).x = 0.0f;
+    matrix_row_vector(matrix, 3).y = 0.0f;
+    matrix_row_vector(matrix, 3).z = 0.0f;
+    matrix_row_vector(matrix, 3).w = 1.0f;
+    vu0_wait_microprogram();
+    vu0_store_rows_vf8_vf10(&matrix);
+    lib_transform_vector(&matrix, offset, &rotated);
+    *position += rotated;
+}
+
+/**
+ * @brief Add the follower's offset, rotated by the followed object's orientation, to a position.
+ * @param target Followed object.
+ * @param position Position to move.
+ */
+void FieldFollowMotion::add_rotated_offset(FieldActor* target, FieldVec4B* position)
+{
+    field_add_target_offset(&target_offset, target, position);
+}
+
+/**
+ * @brief Read the target's position: its transform's translation when it has a model, otherwise its stored position.
+ * @param target Followed object.
+ * @param position Receives the position.
+ */
+static inline void field_target_position(FieldActor* target, FieldVec4B* position)
+{
+    if (target->has_parent())
+    {
+        LibTransform* transform = static_cast<LibTransform*>(target->transform);
+
+        if (transform)
+        {
+            if (!transform->matrix_ready)
+            {
+                transform->update_transform_matrix();
+            }
+
+            position->x = transform->base_transform.m[0][3];
+            position->y = transform->base_transform.m[1][3];
+            position->z = transform->base_transform.m[2][3];
+            position->w = 1.0f;
+        }
+        else
+        {
+            position->set(target->position);
+        }
+    }
+    else
+    {
+        position->set(target->position);
+    }
+}
+
+/**
+ * @brief Read the followed object's position.
+ * @param target Followed object.
+ * @param position Receives the position.
+ */
+void FieldFollowMotion::get_followed_position(FieldActor* target, FieldVec4B* position)
+{
+    if (target)
+    {
+        field_target_position(target, position);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023C010);
 
@@ -849,7 +1286,47 @@ void func_0023D4E0(void)
     func_4EABF0();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023D500);
+/** GIF A+D packet with the transition's texture, blend, test and depth buffer state. */
+struct FieldTransitionStatePacket
+{
+    GsGifTag tag;
+    GsRegisterValue registers[7];
+};
+
+
+/**
+ * @brief Add the drawing state packet to the transition's packet: TEXFLUSH, TEXCLUT, TEX1_2, ALPHA_2, TEST_2, TEXA
+ * and the display's depth buffer as ZBUF_2.
+ */
+void FieldColorTransition::add_drawing_state()
+{
+    FieldTransitionStatePacket* state =
+        reinterpret_cast<FieldTransitionStatePacket*>(resident_packet_reserve(packet, 8));
+
+    if (state == 0)
+    {
+        return;
+    }
+
+    state->tag.tag = GIF_TAG_NREG(1) | GIF_TAG_EOP | 7;
+    state->tag.registers = 0;
+    state->tag.fields.register0 = GIF_REGISTER_AD;
+    state->registers[0].data = 1;
+    state->registers[0].address = GS_REGISTER_TEXFLUSH;
+    state->registers[1].data = 4;
+    state->registers[1].address = GS_REGISTER_TEXCLUT;
+    state->registers[2].data = 0x61;
+    state->registers[2].address = GS_REGISTER_TEX1_2;
+    state->registers[3].data = 0x44;
+    state->registers[3].address = GS_REGISTER_ALPHA_2;
+    state->registers[4].data = 0x5000D;
+    state->registers[4].address = GS_REGISTER_TEST_2;
+    state->registers[5].data = 0x8000008080ULL;
+    state->registers[5].address = GS_REGISTER_TEXA;
+    state->registers[6].data = g_display->get_depth_buffer(0);
+    state->registers[6].address = GS_REGISTER_ZBUF_2;
+    resident_packet_align_cursor(packet, reinterpret_cast<u8*>(state + 1));
+}
 
 /**
  * @brief Set the receiver flag and forward its optional adjusted pointer.
@@ -885,7 +1362,7 @@ void func_0023DDC0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023DE00);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023E0C0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", start__20FieldColorTransitionFUiUifScUiff);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023E220);
 
@@ -895,7 +1372,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023E3
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023E410);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023E560);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", __dt__16FieldScreenStripFv);
 
 void func_0023E5D0(void* object)
 {
@@ -1077,7 +1554,10 @@ s32 func_00243BA0(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00243BB0);
+/** @brief Destroy the object. */
+FieldChangeRequest::~FieldChangeRequest()
+{
+}
 
 /** Initialize the receiver, then process it through the shared owner. */
 void func_00243C40(void* object)

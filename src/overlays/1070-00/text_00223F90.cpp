@@ -3,6 +3,80 @@
 #include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/lib/tracks.h"
 #include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/sprite_grid_effect.h"
+#include "overlays/1067-00/field_camera.h"
+#include "overlays/1067-00/cell_drift_vu0.h"
+#include "overlays/lib/grid_frame_vu0.h"
+#include "ee.h"
+#include "main/resident_data.h"
+#include "vu0.h"
+#include "main/object.h"
+#include "overlays/lib/grid_emitter.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/lib/camera_context.h"
+#include "overlays/1067-00/field_delta.h"
+#include "overlays/1067-00/field_random.h"
+#include "main/utility.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
+#include "overlays/1067-00/field_class_154E20_inlines.h"
+#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/resource_requests.h"
+#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/field_change.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/1067-00/menu_manager.h"
+#include "overlays/1067-00/menu_runtime.h"
+#include "angle.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector_inlines.h"
+#include "overlays/1067-00/enemy_actor.h"
+#include "overlays/1067-00/event_actor.h"
+#include "overlays/1067-00/field_transition.h"
+#include "overlays/1067-00/shadow_object.h"
+#include "overlays/1067-00/foot_placement.h"
+#include "overlays/1067-00/height_map_object.h"
+#include "overlays/1067-00/target_shapes.h"
+#include "overlays/1067-00/idle_command_list.h"
+#include "overlays/1067-00/shape_channel.h"
+#include "overlays/1067-00/field_frame.h"
+#include "overlays/lib/clip_region.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/scene_objects.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "overlays/lib/shape.h"
+#include "overlays/lib/shape_vu0.h"
+#include "overlays/lib/transform_inlines.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/lib/model.h"
+#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/actor_face.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/battle_resource_preloader.h"
+#include "overlays/1067-00/resource_loader_list.h"
+#include "clamp.h"
+#include "overlays/lib/quaternion_track.h"
+#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/script_flow_commands.h"
+#include "overlays/1067-00/battle_start.h"
+#include "overlays/1067-00/named_actor.h"
+#include "overlays/1067-00/field_script.h"
+#include "main/input.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/retained_field.h"
+#include "overlays/1067-00/camera_shake.h"
+#include "overlays/1067-00/pad_vibration.h"
+#include "overlays/lib/character.h"
+#include "main/sound.h"
+#include "main/sound_set.h"
+#include "main/system.h"
+#include "main/entry_table.h"
+#include "overlays/lib/image_capture.h"
+#include "overlays/lib/save_data.h"
+#include "overlays/1067-00/field_settings.h"
 
 /** Partial callback interface with a method at offset 0x58. */
 class FieldCallbackDispatch58
@@ -570,9 +644,127 @@ bool LibFloatCurveTrack::append_curve_key(const float* value, const float* in_ta
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00224630);
+/**
+ * @brief Evaluate the track with cached interpolation, wrapping and endpoint extrapolation.
+ * @param key Sort value.
+ * @return Evaluated value; updates the cached value and its scaled change.
+ */
+float FieldHermiteTrack::evaluate(float key)
+{
+    s32 lower;
+    s32 upper;
+    float wrapped_key;
+    u8 extrapolate;
+    float result;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00224A50);
+    if (!keys || !key_count)
+    {
+        return 0.0f;
+    }
+
+    if (search_index >= key_capacity)
+    {
+        search_index = 0;
+    }
+
+    if (key_count == 1 && (!(key < keys[0].key) || this->before_mode != 6))
+    {
+        return keys[0].value;
+    }
+
+    extrapolate = 0;
+
+    if (key < keys[0].key && this->before_mode == LIB_TRACK_END_USE_PRE_START_KEY)
+    {
+        upper = 0;
+        wrapped_key = key;
+        lower = -1;
+    }
+    else
+    {
+        wrapped_key = fold_key(key);
+
+        if (this->cycle_count)
+        {
+            if (this->before_mode == LIB_TRACK_END_HOLD && this->cycle_count < 0)
+            {
+                return keys[0].value;
+            }
+
+            if (this->after_mode == LIB_TRACK_END_HOLD && this->cycle_count > 0)
+            {
+                return keys[key_count - 1].value;
+            }
+        }
+
+        extrapolate = find_segment(wrapped_key, &lower, &upper);
+
+        if (extrapolate)
+        {
+            wrapped_key = key;
+        }
+    }
+
+    if (!extrapolate)
+    {
+        if (segment_lower != lower || segment_upper != upper)
+        {
+            segment_lower = lower;
+            segment_upper = upper;
+            FieldHermiteKey* first = lower >= 0 ? keys + lower : &single_key;
+            s32 last = key_count - 1;
+
+            if (upper == last && ((!(key < keys[0].key) && after_mode == LIB_TRACK_END_CYCLE_TO_FIRST) ||
+                                (key < keys[0].key && before_mode == LIB_TRACK_END_CYCLE_TO_FIRST)))
+            {
+                FieldHermiteKey* entries = keys;
+                segment.set_segment(&first->value, &first->out_tangent, &entries[0].value, &entries[0].in_tangent,
+                                   first->key, entries[upper].key);
+            }
+            else if (lower < upper)
+            {
+                FieldHermiteKey* second = keys + upper;
+                segment.set_segment(&first->value, &first->out_tangent, &second->value, &second->in_tangent, first->key, second->key);
+            }
+            else
+            {
+                FieldHermiteKey* second = keys + last;
+                segment.set_segment(&first->value, &first->out_tangent, &second->value, &second->in_tangent, first->key, second->key);
+            }
+        }
+
+        result = lib_float_segment_interpolate(&segment, wrapped_key);
+
+        if (this->cycle_count && ((before_mode == LIB_TRACK_END_OFFSET_CYCLE && this->cycle_count < 0) || (after_mode == LIB_TRACK_END_OFFSET_CYCLE && this->cycle_count > 0)))
+        {
+            float delta = keys[key_count - 1].value - keys[0].value;
+            result += delta * cycle_count;
+        }
+    }
+    else if (wrapped_key < key)
+    {
+        s32 count = key_count;
+        FieldHermiteKey* entries = keys;
+        FieldHermiteKey* last_entry = entries + (count - 1);
+        FieldHermiteKey* previous_entry = entries + (count - 2);
+        float last_key = last_entry->key;
+        float previous_key = previous_entry->key;
+        float slope = entries[count - 1].in_tangent / (last_key - previous_key);
+        result = entries[count - 1].value + slope * (key - last_key);
+    }
+    else
+    {
+        FieldHermiteKey* entries = keys;
+        float first_key = entries[0].key;
+        result = entries[0].value + (entries[0].out_tangent / (entries[1].key - first_key)) * (key - first_key);
+    }
+
+    rate = g_inverse_frame_ticks * (result - last_value);
+    last_value = result;
+    return result;
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", set_segment__19FieldHermiteSegmentFPCfPCfPCfPCfff);
 
 /**
  * @brief Normalize a key across the cached span and store its signed period count.
@@ -751,7 +943,49 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002274
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002277F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002278B0);
+extern void* g_menu_overlay_slot[];
+
+/**
+ * @brief Decode an overlay request into the overlay area and start it, or retain the loader for the menu.
+ * @param arg Completed record loader.
+ */
+void FieldResourceRequestHandler::on_notify(void* arg)
+{
+    if (request_mode == FIELD_REQUEST_MODE_OVERLAY)
+    {
+        FieldResourceLoader* loader = static_cast<FieldResourceLoader*>(arg);
+        ResidentResourceHeader* source = loader->requests->resource_header();
+        void* destination = g_menu_overlay_slot[0];
+
+        if (destination)
+        {
+            resident_decode_resource_block(g_resident_resource_decoder, source, destination, 0);
+            FlushCache(0);
+            resident_system_init_overlay(resident_get_system(), destination, 4, source->decoded_size);
+        }
+
+        request_mode = 0;
+
+        if (loader)
+        {
+            lib_object_detach_owner(loader);
+            loader->release();
+        }
+
+        overlay_was_ready = 1;
+        overlay_ready = 1;
+
+        if (next_file_key)
+        {
+            start_keyed_resource_request(next_file_key, next_request_mode);
+        }
+    }
+    else
+    {
+        completed_loader = static_cast<FieldResourceLoader*>(arg);
+        request_completed = 1;
+    }
+}
 
 void func_002279E0(FieldWordByteState30* object, u32 value, u8 state)
 {
@@ -759,9 +993,51 @@ void func_002279E0(FieldWordByteState30* object, u32 value, u8 state)
     object->unk34 = state;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __dt__27FieldResourceRequestHandlerFv);
+/** @brief Release the owned buffers and destroy the request handler. */
+FieldResourceRequestHandler::~FieldResourceRequestHandler()
+{
+    s32 i;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __ct__27FieldResourceRequestHandlerFv);
+    for (i = 0; i < FIELD_OWNED_BUFFER_COUNT; i++)
+    {
+        if (owned_buffers[i])
+        {
+            delete[] owned_buffers[i];
+            owned_buffers[i] = 0;
+        }
+    }
+}
+
+/**
+ * @brief Set the key to -1 and clear the request state, parallel arrays, and loader pointers.
+ */
+FieldResourceRequestHandler::FieldResourceRequestHandler()
+{
+    file_key = -1;
+    request_mode = 0;
+    request_completed = 0;
+    overlay_ready = 0;
+    notification_pending = 0;
+    overlay_was_ready = 0;
+    unk24 = 0;
+    menu = 0;
+    receiver = 0;
+    unk38 = 0;
+    completed_loader = 0;
+    next_file_key = 0;
+    next_request_mode = 0;
+    unk40 = 0;
+
+    for (s32 index = 0; index < FIELD_OWNED_BUFFER_COUNT; index++)
+    {
+        owned_buffers[index] = 0;
+        unk6c[index] = 0;
+    }
+
+    buffer_slots = 0;
+    request_loader = 0;
+    prefetch_loader = 0;
+}
 
 void func_00227BC0(void* object)
 {
@@ -779,15 +1055,23 @@ void func_00228020(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00228030);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __dt__24FieldKeyedResourceLoaderFv);
+/**
+ * @brief Detach the keyed loader, then destroy its record-loader base.
+ */
+FieldKeyedResourceLoader::~FieldKeyedResourceLoader()
+{
+    lib_object_detach_owner(this);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00228190);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002283A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002283B0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002283C0);
+/** @brief Stop the pad vibration. */
+FieldPadVibration::~FieldPadVibration()
+{
+    resident_pad_set_vibration(g_input_system, 0, 0, 0);
+}
 
 /**
  * @brief Detach the receiver, then process it through the shared owner.
@@ -832,18 +1116,96 @@ void func_002286C0(FieldFloatResetState1C* object)
     object->unk20 = 0.0f;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002286E0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __dt__27FieldPlayerShadowStripSetupFv);
 
 s32 func_00228770(void* object)
 {
     return 14;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", update__16FieldClass152320Fv);
+/** Switches the player's shadow models between blended and plain strips; vtable D_152320 in main data. */
+class FieldPlayerShadowStripSetup : public FieldListObject
+{
+public:
+    FieldPlayerShadowStripSetup()
+    {
+        pending = 0;
+        count = 0;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00228850);
+        for (s32 i = 0; i < 4; i++)
+        {
+            models[i] = 0;
+        }
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002288E0);
+    virtual ~FieldPlayerShadowStripSetup();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 14.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Reapply the models' draw setup once while the owner allows it, then clear the request. */
+    virtual void update();
+
+    LibModel* models[4];
+    FieldObject* owner;
+    s8 count;
+    u8 pending : 1;
+    u8 blended : 1;
+    u8 unk29_2_7 : 6;
+    u8 unk2a[2];
+};
+
+
+/** @brief Reapply the models' draw setup once while the owner allows it, then clear the request. */
+void FieldPlayerShadowStripSetup::update()
+{
+    if (pending && (owner->is_hidden ? false : true))
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            if (blended)
+            {
+                models[i]->use_blended_strips();
+            }
+            else
+            {
+                models[i]->use_plain_strips();
+            }
+        }
+    }
+
+    pending = 0;
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", on_notify__25FieldPlayerMotionCallbackFPv);
+
+/**
+ * @brief On a slope of 0.3 or more, raise the movement state to 2 (walking) or 3 (running), unless the actor uses the
+ *        alternate idle.
+ * @param state Movement state word.
+ */
+void FieldPlayerActor::update_movement_state(s32* state)
+{
+    if (uses_alternate_idle)
+    {
+        return;
+    }
+
+    if (*state == 0)
+    {
+        if (!(slope < 0.3f))
+        {
+            *state = 2;
+        }
+    }
+    else if (!(slope < 0.3f))
+    {
+        *state = 3;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00228960);
 
@@ -865,7 +1227,19 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00228D
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00228D80);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00228FD0);
+/**
+ * @brief Test whether the object may act now: the base test passes and the field has a current object.
+ * @return True when it may.
+ */
+bool FieldPlayerActor::is_active()
+{
+    if (!FieldCharacterActor::is_active())
+    {
+        return false;
+    }
+
+    return g_field_context_ref->context->loader->current_object ? true : false;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00229020);
 
@@ -888,25 +1262,452 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022A4
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022A710);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022B200);
+/** @brief Reset the player to its idle animation, then load its animations until they are all loaded. */
+void FieldPlayerActor::play_idle_motion()
+{
+    FieldCharacterActor::play_idle_motion();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022B250);
+    while (!load_next_animations())
+    {
+    }
+}
+
+/**
+ * @brief Pick an actor's step sound kind from the current map: 1 when the map has no auxiliary file, otherwise 9.
+ * @param actor Actor to update.
+ */
+static inline void pick_step_sound_kind(FieldCharacterActor* actor)
+{
+    FieldLoader* loader = g_field_context_ref->context->loader;
+    FieldResourceDescriptor* resource = &g_field_resources[loader->map_index];
+
+    if (resource->auxiliary_file_offset == 0)
+    {
+        actor->step_sound_kind = 1;
+    }
+    else
+    {
+        actor->step_sound_kind = 9;
+    }
+}
+
+/** @brief Pick the step sound kind from the current map: 1 when the map has no auxiliary file, otherwise 9. */
+void FieldPlayerActor::select_step_sound_kind()
+{
+    pick_step_sound_kind(this);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022B2A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022B670);
+/**
+ * @brief Unless the actor is on an edge, test the field's conditional shapes with the buttons pressed this frame.
+ * @return One when a shape dispatched its event, otherwise zero.
+ */
+s32 FieldPlayerActor::run_contact_handler()
+{
+    ResidentContext* context;
+    u32 buttons;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022B6D0);
+    if (actor_flags & ACTOR_FLAG_ON_EDGE)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022B8A0);
+    context = g_field_context_ref->context;
+    buttons = context->input->pressed[0];
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022B900);
+    if (buttons != 0)
+    {
+        return context->event_shapes->test_conditional_shapes(this, buttons);
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Test whether a sphere moved by the actor's transform touches the record of an earlier shape hit.
+ * @param actor Actor whose transform moves the sphere.
+ * @param sphere Aligned sphere: centre in xyz, radius in w.
+ * @param hit Copy of the shape test result that found the record.
+ * @return Whether the sphere touches the record.
+ */
+bool sphere_touches_record(FieldPlayerActor* actor, const LibVector4* sphere, const LibShapeTestResult* hit)
+{
+    LibTransform* transform = reinterpret_cast<LibTransform*>(hit->owner->transform);
+    g_shape_test_transform = transform;
+
+    if (!transform->matrix_ready)
+    {
+        transform->update_transform_matrix();
+    }
+
+    if (!transpose_is_current(transform))
+    {
+        transpose_transform(transform);
+    }
+
+    refresh_shape_scale(transform);
+    LibMatrix44Value transposed;
+    LibMatrix44Value inverse;
+    LibVector4 scales;
+    const LibMatrix44Value* matrix = &transform->transposed_transform;
+    float scale = shape_transform_matrices(actor->transform, &transposed, &inverse);
+    scales.x = transform->max_scale;
+    scales.y = scale;
+    vu0_load_shape_pair(matrix, &transposed, &scales);
+    return sphere_hits_record(hit->record, sphere, &transposed);
+}
+
+/**
+ * @brief Take the player off the edge: clear ACTOR_FLAG_ON_EDGE and ACTOR_FLAG_EDGE_CLIMBING, set bit 1 of the edge
+ *        shape's flags and show the models again.
+ */
+void FieldAnimatedActor::leave_edge()
+{
+    FieldPlayerActor* player = static_cast<FieldPlayerActor*>(this);
+
+    player->actor_flags &= ~(ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_EDGE_CLIMBING);
+
+    if (player->edge_contact.owner)
+    {
+        player->edge_contact.owner->shape_masks[0] |= 2;
+    }
+
+    player->set_models_visible(1);
+}
+
+/**
+ * @brief Get the length of a vector's xyz part.
+ * @param v Vector to measure.
+ * @return The length.
+ */
+static inline float vector_length_xyz(const FieldVec4B& v)
+{
+    FieldVec4A out;
+    vu0_length_xyz(&out, &v);
+    return out.x;
+}
+
+/**
+ * @brief Fill a motion callback.
+ * @param callback Callback to fill.
+ * @param owner Actor that plays the motion.
+ * @param key Animation id.
+ * @param index Edge step the motion leads to, or -1.
+ * @param reversed Whether to play it backwards.
+ */
+static inline void queue_motion(FieldPlayerMotionCallback* callback, FieldPlayerActor* owner, u16 key, s16 index, u8 reversed)
+{
+    callback->owner = owner;
+    callback->motion_key = key;
+    callback->next_edge_step = index;
+    callback->is_reversed = reversed;
+}
+
+extern s16 g_edge_step_next_forward[];
+
+extern s16 g_edge_step_next_backward[];
+
+extern u16 g_edge_step_animations[];
+
+/**
+ * @brief Move the actor by a velocity for this frame, or along the edge while ACTOR_FLAG_ON_EDGE is set.
+ * @param requested Requested velocity.
+ * @param mode Movement mode; the player's input passes one.
+ * @return The velocity actually applied.
+ */
+FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 mode)
+{
+    FieldVec4B moved(0.0f, 0.0f, 0.0f, 1.0f);
+
+    if (actor_flags_set(this, ACTOR_FLAG_ON_EDGE))
+    {
+        velocity = vector_ref(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
+        g_shape_test_mask = 2;
+        g_second_shape_test_mask = 0xFF;
+        position.w = 1.0f;
+        float height = g_field_context_ref->context->loader
+                           ->ground_height_at(reinterpret_cast<FieldVec4B*>(&position), 0);
+
+        if ((edge_step >= 3 && edge_step < 5 && height - 4.0f < position.y && !(4.0f + height <= position.y)) || edge_step == -1)
+        {
+            move_state = 0;
+            key_table = g_default_key_table;
+            edge_push_time = 0.0f;
+            coast_speed = 0.0f;
+            speed = 0.0f;
+            motion_list->set_parameters(motion_set, 4, 0.0f, 0.0f, edge_step == -1 ? 0.0f : 8.0f, 1.0f, -1.0f);
+            actor_flags &= ~(ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_EDGE_CLIMBING);
+
+            if (edge_contact.owner)
+            {
+                edge_contact.owner->shape_masks[0] |= 2;
+            }
+
+            set_models_visible(1);
+            velocity = edge_direction;
+            velocity.y = 0.0f;
+            query_ground_height();
+        }
+        else
+        {
+            bool turning = true;
+            u8 backward = edge_backward;
+            LibMatrix44Value rotation_matrix = lib_quaternion_to_matrix(reinterpret_cast<FieldVec4B&>(rotation));
+
+            if (edge_step >= 3)
+            {
+                float side = ee_abs(requested.x);
+                float forward = ee_abs(requested.z);
+
+                if (forward > side)
+                {
+                    edge_path_blocked = 0;
+                }
+                else if (forward < side)
+                {
+                    edge_path_blocked = 1;
+                }
+
+                if (!edge_path_blocked)
+                {
+                    if (requested.z > 0.0f)
+                    {
+                        backward = 0;
+                    }
+                    else if (requested.z < 0.0f)
+                    {
+                        backward = 1;
+                    }
+
+                    if (edge_step == 5)
+                    {
+                        edge_step = 3;
+                        motion_list->restart_current(0);
+
+                        u16 flags = 4;
+
+                        if (backward)
+                        {
+                            flags |= 3;
+                        }
+
+                        motion_list->set_parameters(motion_set | 0x360000, flags, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+                        FieldVec4B step(0.0f, 0.0f, -20.0f, 1.0f);
+                        turning = false;
+                        lib_transform_vector(&rotation_matrix, &step, &step);
+                        reinterpret_cast<FieldVec4B&>(position) += step;
+                    }
+                }
+                else
+                {
+                    if (requested.x < 0.0f)
+                    {
+                        backward = 0;
+                    }
+                    else if (requested.x > 0.0f)
+                    {
+                        backward = 1;
+                    }
+
+                    if (edge_step != 5)
+                    {
+                        edge_step = 5;
+                        motion_list->restart_current(0);
+
+                        u16 flags = 4;
+
+                        if (backward)
+                        {
+                            flags |= 3;
+                        }
+
+                        motion_list->set_parameters(motion_set | 0x330000, flags, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+                        FieldVec4B step(0.0f, 0.0f, 20.0f, 1.0f);
+                        turning = false;
+                        lib_transform_vector(&rotation_matrix, &step, &step);
+                        reinterpret_cast<FieldVec4B&>(position) += step;
+                    }
+                }
+            }
+            else
+            {
+                edge_path_blocked = 0;
+            }
+
+            if (turning)
+            {
+                if (edge_backward != backward)
+                {
+                    u16 key = g_edge_step_animations[edge_step * 3];
+                    u16 flags = 4;
+
+                    if (backward)
+                    {
+                        flags |= 2;
+                    }
+
+                    float start;
+
+                    if (motion_list->current)
+                    {
+                        LibAnimation* animation = motion_list->current->animation;
+                        float length = animation->length;
+                        start = field_wrap(motion_list->current->frame, length);
+                    }
+                    else
+                    {
+                        start = 0.0f;
+                    }
+
+                    motion_list->set_parameters(motion_set | (key << 16), flags, start, 0.0f, 0.0f, 1.0f, -1.0f);
+                }
+                else
+                {
+                    s32 next;
+
+                    if (backward)
+                    {
+                        next = g_edge_step_next_backward[edge_step * 3];
+                    }
+                    else
+                    {
+                        next = g_edge_step_next_forward[edge_step * 3];
+                    }
+
+                    u16 key = next == -1 ? 0xFFFF : g_edge_step_animations[next * 3];
+                    queue_motion(&motion_callback, this, key, next, edge_backward);
+                    motion_list->restart_current(&motion_callback);
+                }
+            }
+
+            edge_backward = backward;
+            g_shape_test_transform = edge_contact.transform;
+            bool blocked = false;
+
+            if (!edge_path_blocked)
+            {
+                if (requested.z > 0.0f && edge_step > 1)
+                {
+                    blocked = true;
+                    LibVector4 sphere;
+                    set_vector(&sphere, 0.0f, -185.0f, 30.0f, 30.0f);
+
+                    if (!sphere_touches_record(this, &sphere, reinterpret_cast<const LibShapeTestResult*>(&edge_contact)))
+                    {
+                        FieldVec4B probe(0.0f, -145.0f, 90.0f, 1.0f);
+                        lib_transform_vector(transform->get_transform_matrix(), &probe, &probe);
+                        float ground = g_field_context_ref->context->loader
+                                           ->ground_height_at(&probe, 0);
+
+                        if (probe.y - 10.0f < ground && !(30.0f + probe.y <= ground) && probe.y != ground)
+                        {
+                            motion_list->set_parameters(motion_set | 0x380000, 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+                            set_models_visible(0);
+                            edge_step = 1;
+                            actor_flags |= ACTOR_FLAG_EDGE_CLIMBING;
+                            FieldVec4B direction = edge_direction;
+                            direction.y = 0.0f;
+                            face_direction(&direction, 1.0f);
+                            velocity = edge_direction;
+                            velocity.y = 0.0f;
+                        }
+                        else
+                        {
+                            blocked = false;
+                        }
+                    }
+                }
+                else if (requested.z < 0.0f && edge_step > 1)
+                {
+                    blocked = true;
+                }
+            }
+
+            if (edge_step < 3)
+            {
+                FieldMotionList* motion = motion_list;
+                moved = motion->advance_selected(reinterpret_cast<void*>(edge_backward), 1.5f);
+            }
+            else
+            {
+                FieldVec4A probe;
+
+                if (requested.x > 0.0f)
+                {
+                    probe = vector_ref(FieldVec4A(60.0f, -50.0f, 30.0f, 30.0f));
+                }
+                else
+                {
+                    probe = vector_ref(FieldVec4A(-60.0f, -50.0f, 30.0f, 30.0f));
+                }
+
+                if ((!edge_path_blocked && !blocked) || (edge_path_blocked && !sphere_touches_record(this, reinterpret_cast<const LibVector4*>(&probe),
+                                                                                             reinterpret_cast<const LibShapeTestResult*>(&edge_contact))))
+                {
+                    moved.set(vector_ref(FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f)));
+                }
+                else
+                {
+                    moved = motion_list->advance_selected(reinterpret_cast<void*>(edge_backward), vector_length_xyz(requested));
+                }
+            }
+
+            if (edge_step != 5)
+            {
+                moved.x = 0.0f;
+            }
+            else
+            {
+                moved.y = 0.0f;
+            }
+
+            if (edge_step > 1)
+            {
+                moved.z = 0.0f;
+            }
+            else if (edge_backward)
+            {
+                if (edge_distance > 0.0f)
+                {
+                    moved.z *= 1.3f;
+                    edge_distance = edge_distance - moved.z;
+                }
+                else
+                {
+                    moved.z = 0.0f;
+                }
+            }
+            else
+            {
+                moved.z *= 1.3f;
+            }
+
+            lib_transform_vector(&rotation_matrix, &moved, &moved);
+            LibVector4& translation = waist_transform->translation;
+            translation.y = edge_root_height;
+
+            if (edge_step == 5)
+            {
+                translation.x = 0.0f;
+            }
+        }
+    }
+    else
+    {
+        moved = FieldAnimatedActor::move_by_velocity(requested, mode);
+    }
+
+    return moved;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022C3F0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022C8F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022D2B0);
+FieldPlayerActor::~FieldPlayerActor()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022D310);
 
@@ -916,7 +1717,35 @@ void func_0022D480(void* object)
     state->value204 &= ~0x40;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022D4A0);
+/**
+ * @brief Destroy the actor's two attached models and its owned effect object.
+ * @param object Actor whose models are released.
+ */
+static inline void release_attachments(FieldPlayerActor* object)
+{
+    for (s32 i = 0; i < 2; i++)
+    {
+        if (object->shadow_copies[i])
+        {
+            object->shadow_copies[i]->destroy();
+            object->shadow_copies[i] = 0;
+        }
+    }
+
+    if (object->strip_setup)
+    {
+        lib_object_detach_owner(object->strip_setup);
+        object->strip_setup->destroy();
+        object->strip_setup = 0;
+    }
+}
+
+/** @brief Destroy the two attached models and the owned effect object, then run the base handler. */
+void FieldPlayerActor::release()
+{
+    release_attachments(this);
+    FieldCharacterActor::release();
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022D540);
 
@@ -925,7 +1754,9 @@ s32 func_0022D5F0(void* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022D600);
+FieldPrecipitationGrid::~FieldPrecipitationGrid()
+{
+}
 
 s32 func_0022D680(void* object)
 {
@@ -952,11 +1783,116 @@ s32 func_0022D6C0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022D6D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __ct__22FieldPrecipitationCellFv);
+/** @brief Start with a zero vector and a zero scalar. */
+FieldPrecipitationCell::FieldPrecipitationCell()
+{
+    floor = 0.0f;
+    velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022DB20);
+FieldPrecipitationCell::~FieldPrecipitationCell()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022DBA0);
+/**
+ * @brief Move the live cells by their velocity, copy them into an output batch with the column offsets applied,
+ *        grow the vf26/vf27 bounds and retire cells whose time runs out above their height limit.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldParticleOutput records, one per column.
+ * @return Entries used.
+ */
+s32 FieldPrecipitationGrid::fill_batch(s32 capacity, void* output)
+{
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    s32 processed = 0;
+    float frame = g_frame_seconds;
+    FieldVec4A step;
+    step.w = 60.0f * frame;
+    // TODO: Named constants in this order are the only shape I found that gives the target's float registers.
+    float zero = 0.0f;
+    float decay = 2.0f * frame;
+    float offset = 500.0f;
+    float first_rise = 125.0f;
+    float third_rise = 50.0f;
+    float second_rise = 75.0f;
+    vu0_load_drift_step(&step);
+
+    while (processed < capacity && cursor < cell_count)
+    {
+        if (!live_cells->test(cursor))
+        {
+            cursor++;
+            continue;
+        }
+
+        FieldPrecipitationCell* cell = &cells[cursor];
+        FieldVec4A* position = &cell->position;
+        FieldVec4A* velocity = &cell->velocity;
+        vu0_load_cell_motion(position, velocity);
+        FieldVec4A* colour = &cell->color;
+        record->colour.set(*colour);
+        float life = cell->life;
+        record->colour.w = sprite_scale * life;
+        vu0_scale_cell_velocity();
+        record->size.y = record->size.z = cell->size;
+        vu0_move_cell();
+        *(u32*)&record->size.w = cell->variant & 0xFF;
+        vu0_store_vf1_twice(position, &record->position);
+        record->size.x = velocity->w;
+        vu0_extend_bounds_vf1();
+
+        for (s32 i = 1; i < columns; i++)
+        {
+            record[i].position = record[0].position;
+            record[i].colour = record[0].colour;
+            record[i].size = record[0].size;
+            FieldParticleOutput* copy = &record[i];
+
+            switch (i)
+            {
+            case 1:
+                copy->position.x -= offset;
+                copy->position.y += first_rise;
+                break;
+
+            case 2:
+                copy->position.z -= offset;
+                copy->position.y += second_rise;
+                break;
+
+            case 3:
+                copy->position.x -= offset;
+                copy->position.y += third_rise;
+                copy->position.z -= offset;
+                break;
+            }
+
+            if (columns - 1 == i)
+            {
+                vu0_load_vf1(&record[i]);
+                vu0_extend_bounds_vf1();
+            }
+        }
+
+        float limit = cell->floor;
+
+        if (cell->position.y > limit)
+        {
+            cell->life -= decay;
+
+            if (cell->life <= zero)
+            {
+                live_cells->reset(cursor);
+            }
+        }
+
+        processed += columns;
+        record += columns;
+        cursor++;
+    }
+
+    return processed;
+}
 
 void func_0022DE80(void* object)
 {
@@ -976,8 +1912,6 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022EA
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022EB80);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022EE90);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022EFE0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022F050);
 
@@ -1010,13 +1944,326 @@ void* func_0022F170(const void* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __dt__24FieldPrecipitationEffectFv);
+/** @brief Release both extra image models, then destroy the object. */
+FieldPrecipitationEffect::~FieldPrecipitationEffect()
+{
+    for (s32 i = 0; i < GRID_EFFECT_EXTRA_MODEL_COUNT; i++)
+    {
+        if (extra_models[i] != 0)
+        {
+            lib_image_model_release(extra_models[i]);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022F270);
+            if (extra_models[i] != 0)
+            {
+                lib_object_detach_owner(extra_models[i]);
+                extra_models[i]->destroy();
+                extra_models[i] = 0;
+            }
+        }
+    }
+}
+
+/** @brief Release both extra image models, the linked image model and any unborrowed grid. */
+void FieldPrecipitationEffect::release_model_and_grid()
+{
+    for (s32 i = 0; i < GRID_EFFECT_EXTRA_MODEL_COUNT; i++)
+    {
+        if (extra_models[i] != 0)
+        {
+            lib_image_model_release(extra_models[i]);
+        }
+
+        if (extra_models[i] != 0)
+        {
+            extra_models[i]->destroy();
+            extra_models[i] = 0;
+        }
+    }
+
+    if (image_model != 0)
+    {
+        lib_image_model_release(image_model);
+
+        if (image_model != 0)
+        {
+            image_model->destroy();
+            image_model = 0;
+        }
+    }
+
+    if (particle_grid != 0 && particle_grid->borrowed == 0)
+    {
+        delete particle_grid;
+        particle_grid = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022F360);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022F3F0);
+/**
+ * @brief Advance the active cells' frame vectors and playback state into an output batch.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+ */
+void FieldAnimatedPrecipitationBatch::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
+{
+    if (frame_header == 0)
+    {
+        return;
+    }
+
+    FieldGridOutputRecord* record = static_cast<FieldGridOutputRecord*>(output);
+    s32 columns = this->columns;
+    s32 index = cursor;
+    s32 cells = cell_count;
+    u64* words = live_cells->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word = words[word_index++];
+
+    if (skip_frame_playback != 0)
+    {
+        s32 consumed = 0;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &this->cells[index];
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                index++;
+                ee_prefetch(&this->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&record->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                record += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &this->cells[index];
+
+                if (sub_elements != 0)
+                {
+                    FieldGridFrameVector* previous = &sub_elements[index * (columns - 1)].frame_vector;
+
+                    if (preserve_row_vector == 0)
+                    {
+                        previous->packed = state->value.packed;
+                    }
+
+                    previous->components.frame_index = 0;
+                }
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                index++;
+                ee_prefetch(&this->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&record->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                record += columns;
+            }
+        }
+    }
+    else
+    {
+        s32 consumed = 0;
+        s32 frame_count = frame_header->frame_count;
+        s32 loop_mode = frame_header->loop_mode;
+        float frame_seconds = 1.0f / 60.0f;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &this->cells[index];
+                FieldGridFrameState* frame = &state->frame;
+                frame->remaining_time -= g_frame_seconds;
+                s32 frame_index = frame->frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                        case FIELD_GRID_FRAME_WRAP:
+                            frame_index = 0;
+                            break;
+
+                        case FIELD_GRID_FRAME_PING_PONG:
+                            frame->reverse = 1;
+                            frame_index--;
+                            break;
+
+                        case FIELD_GRID_FRAME_HOLD_LAST:
+                            frame_index--;
+                            break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&this->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&record->frame_vector);
+                record->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                record += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &this->cells[index];
+                FieldGridFrameState* frame = &state->frame;
+                frame->remaining_time -= g_frame_seconds;
+                s32 frame_index = frame->frame_index;
+
+                if (sub_elements != 0)
+                {
+                    FieldGridFrameVector* previous = &sub_elements[index * (columns - 1)].frame_vector;
+
+                    if (preserve_row_vector == 0)
+                    {
+                        previous->packed = state->value.packed;
+                    }
+
+                    previous->components.frame_index = frame_index;
+                }
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                        case FIELD_GRID_FRAME_WRAP:
+                            frame_index = 0;
+                            break;
+
+                        case FIELD_GRID_FRAME_PING_PONG:
+                            frame->reverse = 1;
+                            frame_index--;
+                            break;
+
+                        case FIELD_GRID_FRAME_HOLD_LAST:
+                            frame_index--;
+                            break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&this->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&record->frame_vector);
+                record->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                record += columns;
+            }
+        }
+    }
+}
 
 void func_0022FA30(FieldByteSourceState* object, const u8* source, u32 value)
 {
@@ -1171,7 +2418,16 @@ void func_0022FC60(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022FC70);
+/** @brief Start with no storage. */
+FieldPrecipitationCellArray::FieldPrecipitationCellArray()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    sub_elements = 0;
+    sub_element_storage = 0;
+}
 
 void* func_0022FCD0(const void* object, u32 index)
 {
@@ -1223,7 +2479,12 @@ void func_0022FD50(void* object, const void* source)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022FD90);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002302F0);
+FieldPrecipitationCellArray::~FieldPrecipitationCellArray()
+{
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] sub_element_storage;
+}
 
 float func_002303D0(void* object)
 {
@@ -1271,7 +2532,41 @@ void func_00230570(void)
     func_002090B0(D_001B64B0->context->unk58);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002305A0);
+/** @brief Reassign the sound banks to the party's characters and rebuild the battle resource requests. */
+void FieldDisplayScript::refresh_field_character_state()
+{
+    ResidentSoundBankSet* set = g_field_context_ref->context->sound_banks;
+
+    if (set)
+    {
+        if (resident_sound_bank_set_get_pending(set))
+        {
+            resident_sound_bank_set_apply_pending(set);
+            resident_sound_bank_set_cancel(set);
+        }
+
+        LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
+
+        for (s32 i = 0; i < 3; i++)
+        {
+            resident_sound_bank_set_assign(set, i, records[i].character_id);
+        }
+
+        s32 cost = resident_sound_bank_set_get_pick_cost(set);
+
+        if (cost > 0)
+        {
+            resident_sound_bank_set_pick_variants(set, cost + 300);
+        }
+
+        FieldBattleResourcePreloader* preloader = g_field_context_ref->context->battle_preloader;
+
+        if (preloader)
+        {
+            preloader->rebuild_requests();
+        }
+    }
+}
 
 s32 func_00230680(void)
 {
@@ -1317,7 +2612,21 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002308
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002308A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002309B0);
+/**
+ * @brief Forward an event value to the keyed field object.
+ * @param event Event value.
+ * @param identifier Field object key.
+ * @param value Scalar value.
+ */
+void FieldDisplayScript::send_object_face_event(u8 event, u32 identifier, float value)
+{
+    FieldObject* object = g_field_context_ref->context->object_manager->find_object_by_id(identifier, 8);
+
+    if (object && (object->type_flags & FIELD_TYPE_CHARACTER))
+    {
+        reinterpret_cast<FieldCharacterActor*>(object)->send_face_event(event, value);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00230A20);
 
@@ -1333,7 +2642,14 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002313
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231620);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002316B0);
+/**
+ * @brief Find the field object that owns the script.
+ * @return The owning field object, or null if none matches.
+ */
+FieldObject* FieldScriptContext::find_owner()
+{
+    return g_field_context_ref->context->object_manager->find_object_by_id((active_packet >> 16) & 0xFFFF, -1);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002316F0);
 
@@ -1452,7 +2768,17 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002339
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00233AA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00233AF0);
+/**
+ * @brief Clear every temporary flag (script keys 0x5000 and up).
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::clear_temporary_flags(u32 count)
+{
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    memset(values->temporary_flags, 0, sizeof(values->temporary_flags));
+    return 1;
+}
 
 /**
  * @brief Advance the receiver's word cursor and pass its values to a helper.

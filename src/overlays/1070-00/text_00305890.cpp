@@ -3,6 +3,44 @@
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/memory_card.h"
 #include "overlays/1067-00/save_data.h"
+#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_runtime.h"
+#include "overlays/lib/battle_setup.h"
+#include "overlays/lib/system_settings.h"
+#include "main/utility.h"
+#include "main/entry_table.h"
+#include "main/system.h"
+#include "main/release_queue.h"
+#include "main/resident_data.h"
+#include "main/input.h"
+#include "overlays/1067-00/field_duration.h"
+#include "overlays/1067-00/field_loader_storage.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "sdk/main/libc_guess_0013C948.h"
+#include "sdk/main/libc_0013C6D0.h"
+#include "sdk/main/libc_0013CA60.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/credits.h"
+#include "overlays/1067-00/battle_start.h"
+#include "overlays/1067-00/item_panel.h"
+#include "overlays/1067-00/menu_camera.h"
+#include "overlays/1067-00/paired_actors.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/script_sound_commands.h"
+#include "main/dma_queue.h"
+#include "overlays/lib/label_widgets.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/lib/transform_owner_inlines.h"
+#include "overlays/lib/transitions.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "overlays/lib/camera.h"
+#include "overlays/lib/render_buffer.h"
+#include "main/archive.h"
+#include "main/resource_queue.h"
+#include "overlays/lib/field_runtime.h"
 
 void func_137F40(void* object, s32 start, s32 size);
 
@@ -252,7 +290,35 @@ void func_0030A1B0(FieldTwoSlotState* object, s16 index)
     object->unk66 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", get_ready_slots__20BootBattleTrophyCardFv);
+/**
+ * @brief Report which memory card slots hold a ready card.
+ * @return LIB_CARD_SLOT_1 and LIB_CARD_SLOT_2 bits for the ready slots, or zero while the card object isn't ready.
+ */
+u16 FieldSaveLoadTask::get_ready_slots() const
+{
+    LibMemoryCardSlot* slots;
+    u16 mask;
+
+    if (!card->ready)
+    {
+        return 0;
+    }
+
+    slots = card->slots;
+    mask = 0;
+
+    if (slots[0].card_type == LIB_MEMORY_CARD_TYPE_PS2)
+    {
+        mask |= LIB_CARD_SLOT_1;
+    }
+
+    if (slots[1].card_type == LIB_MEMORY_CARD_TYPE_PS2)
+    {
+        mask |= LIB_CARD_SLOT_2;
+    }
+
+    return mask;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030A250);
 
@@ -266,11 +332,57 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030AB
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030AD80);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030AE10);
+FieldSaveLoadTask::~FieldSaveLoadTask()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030AEA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030AFA0);
+/**
+ * @brief Get a header from the object's header list, without a range check.
+ * @param object List owner.
+ * @param index Zero-based header index.
+ * @return The header.
+ */
+static inline FieldSaveHeader* listed_header(FieldSaveData* object, s32 index)
+{
+    return *(FieldSaveHeader**)counted_list_node_at(&object->headers, index);
+}
+
+/**
+ * @brief Add a save header to the header list, replacing the last one with the same save number.
+ * @param object Save state.
+ * @param entry Header to add.
+ */
+void add_save_header(FieldSaveData* object, FieldSaveHeader* entry)
+{
+    s32 found = -1;
+    u16 count = object->headers.count;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        FieldSaveHeader* other = listed_header(object, i);
+
+        if (other && other->save_number == entry->save_number)
+        {
+            found = i;
+        }
+    }
+
+    if (found != -1)
+    {
+        FieldSaveHeader* replaced = listed_header(object, found);
+
+        if (replaced)
+        {
+            delete replaced;
+        }
+
+        object->headers.remove_save_header_node(found);
+    }
+
+    object->headers.append_save_header_node(entry);
+}
 
 void func_0030B080(void* object)
 {
@@ -342,19 +454,146 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030C1
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030C1C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030C430);
+/**
+ * @brief Compare the first bytes of two strings.
+ * @param a First string, or null.
+ * @param b Second string, or null.
+ * @param size Byte count.
+ * @return Zero when the bytes match; size when either string is null, size + 1 on a mismatch.
+ */
+static inline s32 header_compare(const char* a, const char* b, s32 size)
+{
+    if (a == 0 || b == 0)
+    {
+        return size;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030C6A0);
+    for (s32 i = 0; i < size; i++)
+    {
+        if (a[i] != b[i])
+        {
+            return size + 1;
+        }
+    }
+
+    return 0;
+}
+
+extern u8 g_save_signature[];
+
+/**
+ * @brief Check a header's signature and CRC; the CRC is cleared while it is computed and stays cleared when it fails.
+ * @param header Save header.
+ * @return Whether both hold.
+ */
+static inline bool header_valid(FieldSaveHeader* header)
+{
+    bool ok = false;
+
+    if (header_compare((const char*)g_save_signature, (const char*)header, strlen((const char*)g_save_signature)) == 0)
+    {
+        u32 crc = header->header_crc;
+
+        if (header->valid_mark == SAVE_HEADER_VALID_MARK)
+        {
+            header->valid_mark = 0;
+        }
+
+        header->header_crc = 0;
+
+        if (crc == save_crc32((u8*)header, sizeof(*header)))
+        {
+            header->header_crc = crc;
+            ok = true;
+            header->valid_mark = SAVE_HEADER_VALID_MARK;
+        }
+        else
+        {
+            header->header_crc = 0;
+        }
+    }
+
+    return ok;
+}
+
+/**
+ * @brief Validate the loaded header and the second buffer's CRC, then decode it; the buffer is freed on failure.
+ * @param mode Unused.
+ * @return One when the data decoded completely, zero otherwise.
+ */
+u8 FieldSaveData::validate_and_decode_second(s32 mode)
+{
+    if (header_valid(&loaded_header) == 0)
+    {
+        return 0;
+    }
+
+    u32 crc = loaded_header.data_crc;
+    u32 actual = save_crc32(read_data, loaded_header.data_size);
+
+    if (actual != crc)
+    {
+        if (read_data)
+        {
+            delete[] read_data;
+            read_data = 0;
+        }
+
+        return 0;
+    }
+
+    scramble_seed = loaded_header.scramble_seed;
+
+    s32 size = scramble_save_data(read_data, data_size, 0);
+
+    if (size != data_size)
+    {
+        if (read_data)
+        {
+            delete[] read_data;
+            read_data = 0;
+        }
+
+        return 0;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Validate the file header and mark it valid when it passes.
+ * @param object Save state.
+ * @return One when the header is valid, zero otherwise.
+ */
+u8 validate_file_header(FieldSaveData* object)
+{
+    if (header_valid(object->file_header) == 0)
+    {
+        return 0;
+    }
+
+    object->file_header->valid_mark = SAVE_HEADER_VALID_MARK;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030C830);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030CE50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030CFD0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", seed_random__13FieldSaveDataFUi);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030D590);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030DC00);
+/**
+ * @brief Check a save header's signature and CRC.
+ * @param object Save state (unused).
+ * @param record Header to check.
+ * @return Whether both hold.
+ */
+bool is_header_valid(FieldSaveData* object, FieldSaveHeader* record)
+{
+    return header_valid(record);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030DD60);
 
@@ -432,19 +671,139 @@ u8 func_0030F690(void)
     return ((FieldStatusRoot64BC*)D_001B64BC)->unk20->unk140;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030F6A0);
+/**
+ * @brief Delete every save header read from the card and empty the header list.
+ * @param object Save state.
+ */
+static inline void delete_entries(FieldSaveData* object)
+{
+    void* entry = 0;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", __dt__13FieldSaveDataFv);
+    while (object->headers.pop_save_header_node(&entry))
+    {
+        if (entry)
+        {
+            delete (FieldSaveHeader*)entry;
+            entry = 0;
+        }
+    }
+
+    object->headers.clear_save_header_nodes();
+}
+
+/**
+ * @brief Delete every save header read from the card and empty the header list.
+ * @param object Save state.
+ */
+void clear_save_headers(FieldSaveData* object)
+{
+    delete_entries(object);
+}
+
+/** @brief Free the buffers and the list entries. */
+FieldSaveData::~FieldSaveData()
+{
+    if (icon_sys)
+    {
+        if (icon_sys)
+        {
+            delete icon_sys;
+            icon_sys = 0;
+        }
+    }
+
+    if (icon_sys_copy)
+    {
+        if (icon_sys_copy)
+        {
+            delete[] icon_sys_copy;
+            icon_sys_copy = 0;
+        }
+    }
+
+    if (data_buffer)
+    {
+        if (data_buffer)
+        {
+            delete[] data_buffer;
+            data_buffer = 0;
+        }
+    }
+
+    if (loaded_buffer)
+    {
+        if (loaded_buffer)
+        {
+            delete[] loaded_buffer;
+            loaded_buffer = 0;
+        }
+    }
+
+    delete_entries(this);
+
+    if (unk10a4)
+    {
+        if (unk10a4)
+        {
+            delete[] unk10a4;
+            unk10a4 = 0;
+        }
+    }
+
+    if (unk1118)
+    {
+        if (unk1118)
+        {
+            delete[] unk1118;
+            unk1118 = 0;
+        }
+    }
+
+    if (unk111c)
+    {
+        if (unk111c)
+        {
+            delete[] unk111c;
+            unk111c = 0;
+        }
+    }
+
+    if (file_header)
+    {
+        if (file_header)
+        {
+            delete file_header;
+            file_header = 0;
+        }
+    }
+
+    if (trophy_data)
+    {
+        if (trophy_data)
+        {
+            delete trophy_data;
+            trophy_data = 0;
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030F930);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", __dt__14LibTrophyFlagsFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030FD40);
-
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030FDB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030FE50);
+/** @brief Release the list nodes and head node storage. */
+FieldSaveHeaderList::~FieldSaveHeaderList()
+{
+    clear_save_header_nodes();
+
+    if (head != 0)
+    {
+        ::operator delete(head);
+        head = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030FED0);
 
@@ -480,7 +839,28 @@ s32 FieldCountedList::remove_save_header_node(s32 index)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_00310030);
+/**
+ * @brief Delete every node after the head node and reset the count.
+ */
+void FieldCountedList::clear_save_header_nodes()
+{
+    FieldListNode* node = head->next;
+
+    if (node == 0)
+    {
+        return;
+    }
+
+    while (node != 0)
+    {
+        FieldListNode* next = node->next;
+        delete node;
+        node = next;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 FieldIndexedListNode* func_003100B0(const FieldIndexedList* list, s32 index)
 {
@@ -499,19 +879,62 @@ FieldIndexedListNode* func_003100B0(const FieldIndexedList* list, s32 index)
     return node;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_003100F0);
+/**
+ * @brief Remove the first value from the list.
+ * @param value Receives the removed value.
+ * @return One when a value was removed, otherwise zero.
+ */
+s32 FieldCountedList::pop_save_header_node(void** value)
+{
+    FieldListNode* node = head->next;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_00310160);
+    if (node != 0)
+    {
+        *value = node->value;
+    }
+    else
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_00310170);
+    head->next = node->next;
+    delete node;
+    count--;
+    return 1;
+}
+
+/** @brief Destroy the object. */
+FieldSavePrompt::~FieldSavePrompt()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_00310200);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_00310550);
+/** @brief Detach and release the card task, then delete this object. */
+void FieldSavePrompt::release()
+{
+    if (card_task != 0)
+    {
+        lib_object_detach_owner(card_task);
+        card_task->release();
+        card_task = 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_003105C0);
+    delete this;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_00310630);
+/** @brief Clear the card task and the step, and script variable 0. */
+FieldSavePrompt::FieldSavePrompt()
+{
+    step = 0;
+    card_task = 0;
+    g_field_context_ref->context->script->variables[0] = 0;
+}
+
+/** @brief Destroy the object. */
+FieldCreditsScene::~FieldCreditsScene()
+{
+}
 
 s32 func_003106C0(void* object)
 {
@@ -526,11 +949,31 @@ void func_003108C0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_003108D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", release__14FieldImageQuadFv);
+/** @brief Detach this object, destroy its model and delete this object. */
+void FieldImageQuad::release()
+{
+    lib_object_detach_owner(this);
+
+    if (model != 0)
+    {
+        lib_object_detach_owner(this);
+        model->destroy();
+    }
+
+    model = 0;
+    delete this;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_003109B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", __dt__14FieldImageQuadFv);
+/** @brief Destroy the model. */
+FieldImageQuad::~FieldImageQuad()
+{
+    if (model != 0)
+    {
+        model->destroy();
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_00311180);
 

@@ -4,6 +4,86 @@
 #include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/character_resources.h"
 #include "overlays/1067-00/field_sounds.h"
+#include "overlays/1067-00/named_actor.h"
+#include "overlays/1067-00/field_transition.h"
+#include "overlays/1067-00/height_map_object.h"
+#include "overlays/1067-00/item_panel.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/scene.h"
+#include "sdk/main/libc_0013CA60.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "overlays/lib/vector_inlines.h"
+#include "overlays/lib/light_random.h"
+#include "main/entry_table.h"
+#include "sdk/main/libc_guess_0013CD50.h"
+#include "overlays/lib/shape.h"
+#include "overlays/lib/animation.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/field_sounds_inlines.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/1067-00/script_field_commands.h"
+#include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/script_object.h"
+#include "main/resident_data.h"
+#include "overlays/1067-00/event_actor.h"
+#include "overlays/1067-00/field_change.h"
+#include "overlays/1067-00/idle_command_list.h"
+#include "angle.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/lib/light_list.h"
+#include "overlays/lib/transform_owner_inlines.h"
+#include "main/sound.h"
+#include "overlays/1067-00/field_loader_storage.h"
+#include "overlays/1067-00/named_actor_inlines.h"
+#include "overlays/lib/depth_of_field.h"
+#include "sdk/main/libc_guess_0013C948.h"
+#include "main/system.h"
+#include "overlays/lib/save_data.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/1067-00/camera_motion.h"
+#include "overlays/1067-00/field_camera.h"
+#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/menu_camera.h"
+#include "overlays/1067-00/camera_commands.h"
+#include "overlays/1067-00/field_frame.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/label_widgets.h"
+#include "overlays/1067-00/resource_channel.h"
+#include "overlays/lib/message_window.h"
+#include "overlays/1067-00/field_message_windows.h"
+#include "overlays/lib/quaternion_inlines.h"
+#include "main/utility.h"
+#include "overlays/1067-00/grid_effect.h"
+#include "overlays/1067-00/attached_actor.h"
+#include "overlays/1067-00/music_loader.h"
+#include "ee.h"
+#include "overlays/1067-00/segment_clamp_vu0.h"
+#include "overlays/1067-00/field_settings.h"
+#include "overlays/1067-00/actor_commands.h"
+#include "overlays/1067-00/enemy_actor.h"
+#include "overlays/1067-00/target_shapes.h"
+#include "overlays/1067-00/track_actor.h"
+#include "overlays/1067-00/actor_face.h"
+#include "overlays/1067-00/transform_list.h"
+#include "main/archive.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "overlays/lib/transitions.h"
+#include "overlays/1067-00/resource_loader_list.h"
+#include "overlays/1067-00/field_archive.h"
+#include "overlays/1067-00/script_field_commands_inlines.h"
+#include "overlays/1067-00/model_actor.h"
+#include "types.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/emission.h"
+#include "overlays/lib/image_model.h"
+#include "main/release_queue.h"
+#include "overlays/1067-00/field_delta.h"
+#include "overlays/1067-00/animation_entries.h"
 
 void func_001FCE00(void);
 
@@ -105,17 +185,90 @@ static inline FieldStateListElement3C* find_state_element(FieldContext34* object
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00202FB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00203070);
+/**
+ * @brief Run the grandparent handler, then reload the actor resource.
+ * @return Zero when the grandparent handler fails, otherwise one.
+ */
+s32 FieldTreasureChest::reload()
+{
+    if (!FieldRigidBody::reload())
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002030C0);
+    load_resource(resource_key);
+    return 1;
+}
+
+/**
+ * @brief Run the base handler, then drop the lid and forget that it was shown open.
+ * @param value Release mode; the release ring passes zero.
+ */
+void FieldTreasureChest::unload(s32 value)
+{
+    FieldNamedActor::unload(value);
+    lid = 0;
+    lid_shown_open = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00203110);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00203180);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002033C0);
+extern const char g_chest_lid_name[];
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00203450);
+/**
+ * @brief Run the base handler, then rebind the scene and find the lid.
+ * @param other Passed to the base handler.
+ * @return One when the base handler and the lookup succeed, otherwise zero.
+ */
+s32 FieldTreasureChest::copy_from(void* other)
+{
+    if (!FieldShapedObject::copy_from(other))
+    {
+        return 0;
+    }
+
+    if (shape_channel)
+    {
+        bind_shape_transforms(shape_channel, scene);
+    }
+
+    lid = static_cast<LibOrientedTransform*>(lib_find_named_entry(scene, g_chest_lid_name));
+
+    if (!lid)
+    {
+        return 0;
+    }
+
+    lid_closed_orientation = reinterpret_cast<const FieldVec4B&>(lid->orientation);
+    show_lid_open();
+    return 1;
+}
+
+/**
+ * @brief Run the base handler, then find the lid and take its closed orientation.
+ * @param key Passed to the base handler.
+ * @return One when the base handler and the lookup succeed, otherwise zero.
+ */
+s32 FieldTreasureChest::load_resource(s32 key)
+{
+    if (!FieldActor::load_resource(key))
+    {
+        return 0;
+    }
+
+    lid = static_cast<LibOrientedTransform*>(lib_find_named_entry(scene, g_chest_lid_name));
+
+    if (!lid)
+    {
+        return 0;
+    }
+
+    lid_closed_orientation = reinterpret_cast<const FieldVec4B&>(lid->orientation);
+    show_lid_open();
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002034D0);
 
@@ -127,16 +280,68 @@ void func_00203690(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002036C0);
+/**
+ * @brief Test whether a chest has a model and shape root and is not hidden.
+ * @param actor Actor to test.
+ * @return True when it does.
+ */
+static inline bool actor_has_model(const FieldTreasureChest* actor)
+{
+    if (!actor->transform || !actor->shape_root || actor->is_hidden)
+    {
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * @brief Test whether the actor can be used.
+ * @return True when the base test passes, the chest has a model and shape root, and the lid exists.
+ */
+bool FieldTreasureChest::is_active()
+{
+    if (!FieldObject::is_active())
+    {
+        return false;
+    }
+
+    if (!actor_has_model(this))
+    {
+        return false;
+    }
+
+    return lid != 0;
+}
 
 void func_00203750(void)
 {
     func_001FCE00();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00203770);
+/** @brief Run the base handler, then clear the break, blink and fade state. */
+void FieldNamedActor::stop_motion()
+{
+    FieldRigidBody::stop_motion();
+    breaking = 0;
+    broken = 0;
+    fading = 0;
+    blinking = 0;
+    lifetime_running = 0;
+    break_stage = NAMED_ACTOR_INTACT;
+    blink_time = 0;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00203810);
+/** @brief Run the base handler unless the actor is breaking or broken. */
+void FieldNamedActor::resolve_collisions()
+{
+    u8 flags = breaking | broken;
+
+    if (flags == 0)
+    {
+        FieldRigidBody::resolve_collisions();
+    }
+}
 
 /**
  * @brief Run the shared update when either receiver flag is set.
@@ -151,7 +356,19 @@ void func_00203850(FieldBytePairOwner* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00203890);
+/**
+ * @brief Set or clear the asleep flag, running the wake script when the actor wakes.
+ * @param value New flag value.
+ */
+void FieldNamedActor::set_asleep(u8 value)
+{
+    if (asleep && !value)
+    {
+        run_wake_script();
+    }
+
+    asleep = value;
+}
 
 s32 func_00203900(void* object)
 {
@@ -208,15 +425,27 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00203D
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00204120);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__20FieldTransformMotionFv);
+FieldTransformMotion::~FieldTransformMotion()
+{
+    delete track;
+    track = 0;
+    delete commands;
+    commands = 0;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00204230);
+FieldMotionCommandList::~FieldMotionCommandList()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__22FieldCameraMotionTrackFv);
+/** @brief Release interpolation storage, then destroy the inherited list. */
+FieldCameraMotionTrack::~FieldCameraMotionTrack()
+{
+    release_timing();
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00204300);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002043B0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__22FieldSingleBlockLoaderFv);
 
 s32 func_00204470(void* object)
 {
@@ -345,7 +574,29 @@ void FieldLoaderManager::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002057A0);
+/**
+ * @brief Release every loader's requests and move the loaders to the field's loader list.
+ */
+void FieldLoaderManager::retire_loaders()
+{
+    FieldListLinks* node = list_head()->next;
+
+    for (;;)
+    {
+        FieldRangeLoader* loader = static_cast<FieldRangeLoader*>(node);
+
+        if (!node || list_head() == node)
+        {
+            break;
+        }
+
+        node = node->next;
+        loader->release_requests();
+        loader->request_state = FIELD_REQUEST_IDLE;
+        lib_object_detach_owner(loader);
+        g_field_context_ref->context->loader_list->append_node(loader, -1);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00205840);
 
@@ -377,7 +628,10 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002059
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__16FieldRangeLoaderFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00205B10);
+/** @brief Destroy the loader manager. */
+FieldLoaderManager::~FieldLoaderManager()
+{
+}
 
 s32 func_00205BD0(void* object)
 {
@@ -412,8 +666,6 @@ void FieldClass16C970::func_slot0c(void* arg)
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__16FieldClass16C940Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002069A0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00206A80);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00206A90);
 
@@ -511,11 +763,14 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00207C
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00207D10);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00207DB0);
+/** @brief Destroy the object. */
+FieldProxyActor::~FieldProxyActor()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00207E10);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00207EE0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__16FieldSoundObjectFv);
 
 void func_00207FE0(FieldFlagElement6D* object)
 {
@@ -537,7 +792,40 @@ void func_002082E0(FieldFlagElement69* object)
     object->unk69_1 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_00208320);
+/**
+ * @brief Set up a scene-entry sound: its id, sound and play values, and the emitter or the name of the scene entry
+ * to play it from.
+ * @param object Sound to set up.
+ * @param id Sound id, for the commands that change or stop it.
+ * @param emitter Emitter to play from, or zero to look up the named entry.
+ * @param name Name of the scene entry, 16 characters, or null for none.
+ * @param sound Sound number, with the bank kind in the top byte.
+ * @param volume Volume before the sound volume setting.
+ * @param low Value passed as the low half of the play request.
+ * @param value Value passed with the play request.
+ */
+void setup_scene_entry_sound(FieldSceneEntrySound* object, u32 id, u32 emitter, const void* name, u32 sound, u32 volume, u32 low,
+                   u32 value)
+{
+    object->id = id;
+    object->sound = sound;
+    object->volume = volume;
+    object->play_low = low;
+    object->play_value = value;
+
+    if (name != 0)
+    {
+        memcpy(object->entry_name, name, sizeof(object->entry_name));
+    }
+    else
+    {
+        memset(object->entry_name, 0, sizeof(object->entry_name));
+    }
+
+    object->entry_name_end = 0;
+    object->emitter = reinterpret_cast<void*>(emitter);
+    object->unk69_0 = 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_002083B0);
 
@@ -977,9 +1265,9 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020AB
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020AD50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020AEF0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__20FieldSceneEntrySoundFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020AFF0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__17FieldSegmentSoundFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020B120);
 
@@ -992,7 +1280,7 @@ void func_0020B1A0(FieldInitializedListElement* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020B1D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020B2E0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__22FieldScriptPlacedSoundFv);
 
 s32 func_0020B400(void* object)
 {
@@ -1039,7 +1327,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020C3
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020C3E0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020C3F0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __dt__25FieldDelayedDisplaySwitchFv);
 
 s32 func_0020C480(void* object)
 {
@@ -1090,9 +1378,31 @@ void func_0020CC50(unsigned __int128* out, const unsigned __int128* source)
     *out = *source;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020CC60);
+/**
+ * @brief Set the base colour factor of the actor's models while the current field object is loaded.
+ * @param object Actor.
+ * @param color_factor Colour factor to set.
+ */
+static inline void apply_color_factor(FieldNamedActor* object, const void* color_factor)
+{
+    FieldObject* current = g_field_context_ref->context->loader->current_object;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020CCB0);
+    if (object->transform != 0 && current != 0 && current->scene != 0)
+    {
+        object->set_base_color_factor(object->transform, color_factor);
+    }
+}
+
+/**
+ * @brief Set the base colour factor of the actor's models while the current field object is loaded.
+ * @param color_factor Colour factor to set.
+ */
+void FieldNamedActor::set_models_color_factor(const void* color_factor)
+{
+    apply_color_factor(this, color_factor);
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", wake_nearby_bodies__15FieldNamedActorFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020CD40);
 
@@ -1100,11 +1410,19 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020CE
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020CF70);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020D0F0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", turn_lighting_off__15FieldNamedActorFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020D240);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020D390);
+/** @brief Run the actor's wake script, when it has one. */
+void FieldNamedActor::run_wake_script()
+{
+    if (wake_script != 0)
+    {
+        g_field_context_ref->context->script
+            ->select_packet(wake_script, (object_id << 16) | 0x203);
+    }
+}
 
 void func_0020D3E0(void* unused, void* value)
 {
@@ -1116,15 +1434,110 @@ void func_0020D3E0(void* unused, void* value)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020D410);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020D670);
+/**
+ * @brief Out of the water, shake the camera for a hard enough impact, then run the base handler.
+ * @param position Impact point, passed to the base handler.
+ * @param impulse Impact impulse.
+ */
+void FieldNamedActor::on_impact(const FieldVec4A* position, const FieldVec4A* impulse)
+{
+    if (!in_water)
+    {
+        FieldVec4A length;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020D760);
+        vu0_length_xyz(&length, impulse);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020D7B0);
+        if (!(length.x < 300000.0f))
+        {
+            float strength = 3.3333333e-6f * length.x;
+
+            if (!(strength <= 5.0f))
+            {
+                strength = 5.0f;
+            }
+
+            start_camera_shake(g_field_context_ref->context->script, strength, 12.0f, 5.0f, 1.5f);
+        }
+
+        FieldNamedActorBase::on_impact(position, impulse);
+    }
+}
+
+/**
+ * @brief Fade the actor's colour from its current one.
+ * @param duration Fade time.
+ * @param target_color Colour the fade ends at.
+ * @param end_blend_mode Blend mode set when the fade ends, or -1 to keep the current one.
+ */
+void FieldNamedActor::start_color_fade_copy(float duration, const FieldVec4A& target_color, s32 end_blend_mode)
+{
+    start_color_fade(duration, target_color, end_blend_mode);
+}
+
+/**
+ * @brief Run the base unload, then clear the breaking bit and unk58c and detach the lighting task.
+ * @param value Release mode; the release ring passes zero.
+ */
+void FieldNamedActor::unload(s32 value)
+{
+    FieldRigidBody::unload(value);
+    breaking = 0;
+    unk58c = 0;
+
+    if (lighting_task != 0)
+    {
+        lib_object_detach_owner(lighting_task);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020D810);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020DAE0);
+static const float BROKEN_ACTOR_LIFT = 100000.0f;
+
+/**
+ * @brief Break the actor: at once, lifting it away, or by starting the 40-frame break fade unless it is already
+ *        breaking.
+ * @param object Named actor.
+ * @param flags Bit 0 breaks the actor at once.
+ */
+void break_named_actor(FieldRigidBody* object, u32 flags)
+{
+    FieldNamedActor* actor = static_cast<FieldNamedActor*>(object);
+
+    if (flags & 1)
+    {
+        actor->break_stage = NAMED_ACTOR_BROKEN;
+        actor->break_timer = 0.0f;
+        actor->lifetime = 0.0f;
+        actor->start_color_fade(0.0f, FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f), -1);
+        actor->position.y += BROKEN_ACTOR_LIFT;
+    }
+    else
+    {
+        if (actor->breaking || actor->broken)
+        {
+            return;
+        }
+
+        actor->break_stage = NAMED_ACTOR_EXPIRING;
+        actor->break_timer = 40.0f;
+        actor->start_break_fade(40.0f);
+        actor->turn_lighting_on();
+    }
+
+    actor->lifetime = 0.0f;
+    actor->breaking = 1;
+    actor->broken = 1;
+    actor->apply_blend_mode((void*)1);
+
+    FieldShapeDescriptor* pair = actor->shape_root;
+
+    if (pair != 0)
+    {
+        pair->shape_masks[0] = 0;
+        pair->shape_masks[1] = 0;
+    }
+}
 
 void func_0020DC30(void* object, FieldBytePair* pair, s8 first, s8 second)
 {
@@ -1153,7 +1566,24 @@ void func_0020DC50(FieldBytePairOwner* object)
     func_0020D810(object, 70.0f);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020DCE0);
+/** @brief When active, run the base motion update, or while breaking, cancel the displacement. */
+void FieldNamedActor::step_motion()
+{
+    if (is_active())
+    {
+        u8 flags = breaking | broken;
+
+        if (flags == 0)
+        {
+            FieldRigidBody::step_motion();
+        }
+        else
+        {
+            reinterpret_cast<FieldVec4B&>(correction) =
+                FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f) - reinterpret_cast<const FieldVec4B&>(displacement);
+        }
+    }
+}
 
 /**
  * @brief Test two nonzero words and the cleared bit-five flag at offset 0x8C.
@@ -1196,17 +1626,81 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020EA
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020EB10);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020EE70);
+/**
+ * @brief Take the transform owner's position and rotation until the initial pose is saved; run the base handler,
+ * add the shapes to the current object's shape channel, then save the initial pose once.
+ * @param transform_owner Transform owner.
+ * @param root Root shape owner.
+ * @param shape_data Shape data.
+ * @param body_friction Friction other bodies meet against this one.
+ */
+void FieldNamedActor::bind_source(void* transform_owner, void* root, void* shape_data, float body_friction)
+{
+    if (!initial_pose_saved)
+    {
+        position = static_cast<FieldObject*>(transform_owner)->position;
+        rotation = static_cast<FieldObject*>(transform_owner)->rotation;
+    }
+
+    FieldRigidBody::bind_source(transform_owner, root, shape_data, body_friction);
+    reinterpret_cast<FieldMapShapeChannel*>(static_cast<FieldActor*>(g_field_context_ref->context->loader->current_object)->shape_channel)
+        ->add_transform_attachment(shape_root);
+
+    if (!initial_pose_saved)
+    {
+        initial_position = position;
+        initial_rotation = rotation;
+        initial_pose_saved = 1;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020EF10);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020F180);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020F380);
+/**
+ * @brief Get the actor's bounding sphere in world space.
+ * @return Sphere centre, with the radius in w.
+ */
+FieldVec4B FieldNamedActor::world_bounding_sphere()
+{
+    if (!this->transform->matrix_ready)
+    {
+        this->transform->update_transform_matrix();
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", __ct__15FieldNamedActorFv);
+    LibTransform* transform = this->transform;
+    FieldVec4B sphere;
+    sphere.x = transform->base_transform.m[0][3];
+    sphere.y = transform->base_transform.m[1][3];
+    sphere.z = transform->base_transform.m[2][3];
+    sphere.w = 1.0f;
+    sphere += shape_root->bounding_sphere;
+    sphere.w = shape_root->bounding_sphere.w;
+    return sphere;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020F5A0);
+/** @brief Start intact with no settings, scripts, break flag, lighting task or linked actors, and no lifetime limit. */
+FieldNamedActor::FieldNamedActor()
+{
+    stop_motion();
+    lifetime = -1.0f;
+    settings = 0;
+    break_script = 0;
+    wake_script = 0;
+    unk58c = 0;
+    saved_mesh_flag = 0;
+    lighting_on = 0;
+    saved_model_flag = 0;
+    model_flag_cleared = 0;
+    held_by_linked_actors = 0;
+    awake_draw_flag = 0;
+    initial_pose_saved = 0;
+    break_flag = -1;
+    lighting_task = 0;
+    memset(linked_actors, 0, sizeof(linked_actors));
+    type_flags |= FIELD_TYPE_NAMED_ACTOR;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00202FB0", func_0020F600);
 

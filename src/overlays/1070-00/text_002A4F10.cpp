@@ -4,8 +4,49 @@
 #include "vu0.h"
 #include "ee.h"
 #include "overlays/lib/grid_cells.h"
+#include "overlays/1067-00/scene_particles.h"
+#include "overlays/1067-00/delayed_link_list.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/row_fill.h"
+#include "main/resident_data.h"
+#include "overlays/lib/emission_vu0.h"
+#include "overlays/lib/grid_frame_vu0.h"
+#include "overlays/lib/grid_frame.h"
+#include "overlays/lib/particle_grid.h"
+#include "overlays/lib/particle_step.h"
+#include "overlays/lib/particle_step_vu0.h"
+#include "overlays/lib/vector_inlines.h"
+#include "overlays/lib/vector.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/lights.h"
+#include "overlays/1067-00/timed_quads.h"
+#include "overlays/lib/model_entries.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/1067-00/foot_placement.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/render_buffer.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/1067-00/retained_field.h"
+#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/height_map_object.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/script_sound_commands.h"
+#include "main/decode_stream.h"
+#include "overlays/1067-00/field_archive.h"
+#include "overlays/lib/renderer.h"
+#include "main/system.h"
+#include "main/utility.h"
+#include "main/heap.h"
+#include "overlays/1067-00/menu_camera.h"
+#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/door_state.h"
+#include "overlays/1067-00/packet_drawer.h"
+#include "overlays/1067-00/context_resource_loader.h"
+#include "overlays/1067-00/resource_loader_list.h"
+#include "overlays/1067-00/script_field_commands_inlines.h"
 
-extern void* __vt__16FieldClass16AB70;
+extern void* __vt__7LibLink;
 extern u8 D_16CF78[];
 extern u8 D_16D0B0[];
 extern u8 D_1737F8[];
@@ -120,7 +161,60 @@ struct FieldParticleInputA0
     u32 unka4;
 };
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A4F10);
+/**
+ * @brief Fill a row of secondary elements from a cell (or an explicit vector).
+ * @param cell Cell whose vectors are copied.
+ * @param row First secondary element of the row.
+ * @param index Unused.
+ * @param source Vector copied to each element, or null to use the cell's.
+ */
+void FieldGridEmitter90::fill_secondary_row(FieldGridCell90* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
+{
+    if (secondary_emitter != 0)
+    {
+        cell->secondary_emission_timer = secondary_emission_interval;
+    }
+
+    bool copy_color = false;
+
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
+    {
+        copy_color = true;
+    }
+
+    s32 count = columns - 1;
+
+    if (source == 0)
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            row->position = cell->position();
+
+            if (copy_color)
+            {
+                row->color = cell->color;
+            }
+
+            row->frame_vector.packed = 0;
+            row++;
+        }
+    }
+    else
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            row->position = *source;
+
+            if (copy_color)
+            {
+                row->color = cell->color;
+            }
+
+            row->frame_vector.packed = 0;
+            row++;
+        }
+    }
+}
 
 void func_002A5010(u8* object, float value)
 {
@@ -315,9 +409,194 @@ u8* func_002A7D40(u8* object, s32 index)
     return entry;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A7D70);
+/**
+ * @brief Position a secondary row using optional linear and angular steps.
+ * @param cell Cell supplying the initial position and color.
+ * @param row First secondary element of the row.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
+ * @param position_step Displacement subtracted per element, or null to copy the cell position.
+ * @param angle_pair Initial two angles in radians, or null for linear stepping only.
+ * @param axis_radii Initial per-axis radii used with the two angles.
+ * @param angle_step Change subtracted from the two angles per element.
+ * @param radius_step Change subtracted from the three radii per element.
+ */
+void FieldGridEmitter60::position_secondary_row(FieldGridCell60* cell, FieldGridSubElement* row, s32 index,
+                                              const FieldVector4* position_step, const FieldVector4* angle_pair, const FieldVector4* axis_radii,
+                                              const FieldVector4* angle_step, const FieldVector4* radius_step)
+{
+    if (secondary_emitter != 0)
+    {
+        cell->secondary_emission_timer = secondary_emission_interval;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A8180);
+    bool copy_color = false;
+
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
+    {
+        copy_color = true;
+    }
+
+    if (position_step != 0)
+    {
+        if (angle_pair != 0)
+        {
+            const FieldGridCell60* source_cell = cell;
+            FieldVector4 position;
+            FieldVector4 radii;
+            FieldVector4 angles;
+            LibVector4 second_trig;
+            LibVector4 first_trig;
+            s32 count = columns - 1;
+            angles.packed = angle_pair->packed;
+            radii.packed = axis_radii->packed;
+            lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
+            lib_compute_sine_cosine_pair(angles.floats[1], &second_trig);
+            float previous_x = first_trig.z * (radii.floats[0] * second_trig.z);
+            float previous_y = radii.floats[1] * first_trig.w;
+            float previous_z = first_trig.z * (radii.floats[2] * second_trig.w);
+            position.packed = source_cell->position().packed;
+            position.floats[3] = 1.0f;
+
+            for (s32 i = 0; i < count; i++)
+            {
+                angles.floats[0] -= angle_step->floats[0];
+                angles.floats[1] -= angle_step->floats[1];
+                radii.floats[0] -= radius_step->floats[0];
+                radii.floats[1] -= radius_step->floats[1];
+                radii.floats[2] -= radius_step->floats[2];
+                lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
+                lib_compute_sine_cosine_pair(angles.floats[1], &second_trig);
+                float x = first_trig.z * (radii.floats[0] * second_trig.z);
+                position.floats[0] += x - previous_x;
+                previous_x = x;
+                float y = radii.floats[1] * first_trig.w;
+                position.floats[1] += y - previous_y;
+                previous_y = y;
+                float z = first_trig.z * (radii.floats[2] * second_trig.w);
+                position.floats[2] += z - previous_z;
+                previous_z = z;
+                position.floats[0] -= position_step->floats[0];
+                position.floats[1] -= position_step->floats[1];
+                position.floats[2] -= position_step->floats[2];
+                row->position.packed = position.packed;
+
+                if (copy_color)
+                {
+                    row->color = source_cell->color;
+                }
+
+                row->frame_vector.packed = 0;
+
+                if (index != 0)
+                {
+                    row->frame_vector.floats[0] = particle_size;
+                }
+
+                row++;
+            }
+        }
+        else
+        {
+            s32 count = columns - 1;
+            FieldVector4 position;
+            position.packed = cell->position().packed;
+
+            for (s32 i = 0; i < count; i++)
+            {
+                position.floats[0] -= position_step->floats[0];
+                position.floats[1] -= position_step->floats[1];
+                position.floats[2] -= position_step->floats[2];
+                row->position.packed = position.packed;
+
+                if (copy_color)
+                {
+                    row->color = cell->color;
+                }
+
+                row->frame_vector.packed = 0;
+
+                if (index != 0)
+                {
+                    row->frame_vector.floats[0] = particle_size;
+                }
+
+                row++;
+            }
+        }
+    }
+    else
+    {
+        s32 count = columns - 1;
+
+        for (s32 i = 0; i < count; i++)
+        {
+            row->position = cell->position();
+
+            if (copy_color)
+            {
+                row->color = cell->color;
+            }
+
+            row->frame_vector.packed = 0;
+            row++;
+        }
+    }
+}
+
+/**
+ * @brief Fill a row of secondary elements from a cell (or an explicit vector).
+ * @param cell Cell whose vectors are copied.
+ * @param row First secondary element of the row.
+ * @param index Unused.
+ * @param source Vector copied to each element, or null to use the cell's.
+ */
+void FieldGridEmitter60::fill_secondary_row(FieldGridCell60* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
+{
+    if (secondary_emitter != 0)
+    {
+        cell->secondary_emission_timer = secondary_emission_interval;
+    }
+
+    bool copy_color = false;
+
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
+    {
+        copy_color = true;
+    }
+
+    s32 count = columns - 1;
+
+    if (source == 0)
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            row->position = cell->position();
+
+            if (copy_color)
+            {
+                row->color = cell->color;
+            }
+
+            row->frame_vector.packed = 0;
+            row++;
+        }
+    }
+    else
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            row->position = *source;
+
+            if (copy_color)
+            {
+                row->color = cell->color;
+            }
+
+            row->frame_vector.packed = 0;
+            row++;
+        }
+    }
+}
 
 void func_002A8280(u8* object, float value)
 {
@@ -515,7 +794,15 @@ s32 func_002A8510(u8* object)
     return *(u32*)(object + 0x14) != 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__16FieldClass173A80Fv);
+FieldGrid120::FieldGrid120()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
+}
 
 u8* func_002A8580(u8* object, s32 index)
 {
@@ -554,7 +841,15 @@ s32 func_002A8600(u8* object)
     return *(u32*)(object + 0x14) != 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__16FieldClass1739B0Fv);
+FieldGridB0::FieldGridB0()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
+}
 
 u8* func_002A8670(u8* object, s32 index)
 {
@@ -593,7 +888,15 @@ s32 func_002A86F0(u8* object)
     return *(u32*)(object + 0x14) != 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__16FieldClass1738E0Fv);
+FieldGrid90::FieldGrid90()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
+}
 
 u8* func_002A8760(u8* object, s32 index)
 {
@@ -632,7 +935,15 @@ s32 func_002A87E0(u8* object)
     return *(u32*)(object + 0x14) != 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__16FieldClass173810Fv);
+FieldGrid60::FieldGrid60()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
+}
 
 u8* func_002A8850(u8* object, s32 index)
 {
@@ -675,60 +986,134 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A88
 
 void* func_002A8E50(void* receiver)
 {
-    *(void**)receiver = &__vt__16FieldClass16AB70;
+    *(void**)receiver = &__vt__7LibLink;
     *(void**)receiver = D_16CF78;
     *(void**)receiver = D_16D0B0;
     *(void**)receiver = D_1737F8;
     return receiver;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A8E90);
+FieldGridCell60::~FieldGridCell60()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__16FieldClass173810Fv);
+FieldGrid60::~FieldGrid60()
+{
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A8FF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A9560);
+FieldGridCell90::FieldGridCell90()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A95B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A9630);
+FieldGridCell90::~FieldGridCell90()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__16FieldClass1738E0Fv);
+FieldGrid90::~FieldGrid90()
+{
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A97A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A9D10);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__15FieldGridCellB0Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A9D60);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A9DF0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__15FieldGridCellB0Fv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__16FieldClass1739B0Fv);
+FieldGridB0::~FieldGridB0()
+{
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A9F70);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AA4E0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__16FieldGridCell120Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AA540);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AA5E0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__16FieldGridCell120Fv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__16FieldClass173A80Fv);
+FieldGrid120::~FieldGrid120()
+{
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AA770);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AACE0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__16FieldGridCell170Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AAD50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AAE00);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__16FieldGridCell170Fv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AAEC0);
+/**
+ * @brief Copy another grid's size and settings, reallocating this grid to match.
+ * @param other Grid to copy.
+ */
+void FieldGridEmitter60::copy_settings(const FieldGridEmitter60* other)
+{
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AAF90);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AB730);
+/**
+ * @brief Copy another grid's size and settings, reallocating this grid to match.
+ * @param other Grid to copy.
+ */
+void FieldGridEmitter90::copy_settings(const FieldGridEmitter90* other)
+{
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AB800);
 
@@ -736,7 +1121,31 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002ABF
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AC070);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AC850);
+/**
+ * @brief Copy another grid's size and settings, reallocating this grid to match.
+ * @param other Grid to copy.
+ */
+void FieldGridEmitter120::copy_settings(const FieldGridEmitter120* other)
+{
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AC920);
 
@@ -803,17 +1212,649 @@ s32 LibGrid30View::func_0049B200(s32 capacity, LibHistoryOutput30* output)
     return processed;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AD260);
+/**
+ * @brief Step the live particles of a grid with 0x90-byte cells (colliders, trails, no color fade) into draw
+ *        records.
+ * @param object Grid.
+ * @param capacity Draw records available.
+ * @param output Draw records; each live particle fills one row of the grid's columns.
+ * @return Draw records used.
+ */
+s32 step_kind1_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+{
+    s32 consumed = 0;
+    s32 index = object->index;
+    s32 columns = object->columns;
+    u64* words = object->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word;
+    s32 cells = object->cell_count;
+    active_word = words[word_index++];
+    float limit = object->emission_value;
+    vu0_set_emission_delta(g_frame_seconds);
+    bool trail = object->trail_spacing != 1.0f ? true : false;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AD7B0);
+    while (consumed < capacity && index < cells)
+    {
+        u64 active = active_word & mask;
+        mask <<= 1;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002ADE30);
+        if (mask == 0)
+        {
+            mask = 1;
+            active_word = words[word_index++];
+        }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AE630);
+        if (active == 0)
+        {
+            index++;
+            continue;
+        }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AE710);
+        LibGridCell90View* cell = &static_cast<LibGridCell90View*>(object->cells)[index];
+        void* position = &cell->position;
+        vu0_particle_load_position(position);
+        void* velocity = &cell->velocity;
+        vu0_particle_load_velocity(velocity);
+        void* travel = &cell->travel;
+        vu0_particle_load_travel(travel);
+        void* acceleration = &cell->acceleration;
+        vu0_particle_load_acceleration(acceleration);
+        vu0_particle_step(travel);
+        LibGridVector4* color = &cell->color;
+        output->color.packed = color->packed;
+        vu0_extend_bounds_vf1();
+        vu0_particle_store_position(output);
+        output += columns;
+        consumed += columns;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AEE50);
+        switch (object->emission_kind)
+        {
+            case FIELD_PARTICLE_END_AGE:
+                vu0_particle_store_motion(travel, position, velocity);
+
+                if (limit <= reinterpret_cast<float*>(travel)[3])
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitter90*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                    }
+                }
+
+                break;
+            case FIELD_PARTICLE_END_DISTANCE:
+            {
+                LibVector4 length;
+
+                vu0_particle_store_motion_travel_length(travel, position, velocity);
+                vu0_particle_store_travel_length(&length);
+
+                if (!(length.x < limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitter90*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                    }
+                }
+
+                break;
+            }
+            case FIELD_PARTICLE_END_HEIGHT:
+            {
+                LibVector4 local;
+
+                vu0_particle_to_local(&object->unk60);
+                vu0_particle_store_motion_local(travel, position, velocity, &local);
+
+                if (limit <= local.y)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitter90*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                    }
+                }
+
+                break;
+            }
+            case FIELD_PARTICLE_END_COLLISION:
+                vu0_particle_store_motion(travel, position, velocity);
+
+                if (g_grid_collider && g_grid_collider->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, color, travel, limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitter90*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+                    }
+                }
+
+                break;
+            default:
+                vu0_particle_store_motion(travel, position, velocity);
+                break;
+        }
+
+        if (trail)
+        {
+            LibGridParticleOutput20* first = output - columns;
+
+            vu0_particle_load_position(first);
+            vu0_particle_trail_start(object->trail_spacing);
+
+            for (s32 i = 1; i < columns; i++)
+            {
+                vu0_particle_trail_step(&first[i]);
+            }
+        }
+
+        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        {
+            reinterpret_cast<FieldGridEmitter90*>(object)->emit_secondary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+        }
+
+        index++;
+    }
+
+    object->index = index;
+    return consumed;
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", step_kind2_particles__FP14LibGridEmitteriP23LibGridParticleOutput20);
+
+static const float COLOR_CEILING = 255.0f;
+
+/**
+ * @brief Step the live particles of a grid with 0x120-byte cells (swirl, color fade, colliders, trails) into
+ *        draw records.
+ * @param object Grid.
+ * @param capacity Draw records available.
+ * @param output Draw records; each live particle fills one row of the grid's columns.
+ * @return Draw records used.
+ */
+s32 step_kind3_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+{
+    s32 consumed = 0;
+    s32 index = object->index;
+    s32 columns = object->columns;
+    u64* words = object->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word;
+    s32 cells;
+    active_word = words[word_index++];
+    cells = object->cell_count;
+    float limit = object->emission_value;
+    vu0_set_emission_delta(g_frame_seconds);
+    LibVector4 ceiling;
+    ceiling.x = COLOR_CEILING;
+    ceiling.y = COLOR_CEILING;
+    ceiling.z = COLOR_CEILING;
+    ceiling.w = COLOR_CEILING;
+    vu0_clear_grid_vf30();
+    vu0_load_grid_color_limit(&ceiling);
+    bool trail = object->trail_spacing != 1.0f ? true : false;
+
+    while (consumed < capacity && index < cells)
+    {
+        u64 active = active_word & mask;
+        mask <<= 1;
+
+        if (mask == 0)
+        {
+            mask = 1;
+            active_word = words[word_index++];
+        }
+
+        if (active == 0)
+        {
+            index++;
+            continue;
+        }
+
+        LibGridCell120View* cell = &static_cast<LibGridCell120View*>(object->cells)[index];
+        void* position = &cell->position;
+        vu0_particle_load_position(position);
+        LibGridVector4* angle = &cell->angle;
+        LibGridVector4* radius = &cell->radius;
+        vu0_particle_load_radius(radius);
+        vu0_particle_load_angle(angle);
+        void* radius_velocity = &cell->radius_velocity;
+        vu0_particle_load_radius_velocity(radius_velocity);
+        void* angle_velocity = &cell->angle_velocity;
+        vu0_particle_load_angle_velocity(angle_velocity);
+        void* velocity = &cell->velocity;
+        LibGridVector4* swirl = &cell->swirl;
+        vu0_particle_swirl_advance(velocity);
+        vu0_particle_store_radius(radius);
+        vu0_particle_store_angle(angle);
+        LibVector4 second;
+        LibVector4 first;
+        LibVector4 delta;
+        lib_compute_sine_cosine_pair(angle->floats[0], &first);
+        lib_compute_sine_cosine_pair(angle->floats[1], &second);
+        float x = first.z * (radius->floats[0] * second.z);
+        delta.x = x - swirl->floats[0];
+        swirl->floats[0] = x;
+        float y = radius->floats[1] * first.w;
+        delta.y = y - swirl->floats[1];
+        swirl->floats[1] = y;
+        float z = first.z * (radius->floats[2] * second.w);
+        delta.z = z - swirl->floats[2];
+        swirl->floats[2] = z;
+        vu0_particle_load_velocity(velocity);
+        void* travel = &cell->travel;
+        vu0_particle_load_travel(travel);
+        void* acceleration = &cell->acceleration;
+        vu0_particle_load_acceleration(acceleration);
+        void* color = &cell->color;
+        vu0_particle_load_color(color);
+        void* color_velocity = &cell->color_velocity;
+        vu0_particle_load_color_velocity(color_velocity);
+        vu0_particle_load_color_acceleration(&cell->color_acceleration);
+        vu0_particle_load_swirl_delta(&delta);
+        vu0_particle_load_radius_acceleration(&cell->radius_acceleration);
+        void* angle_acceleration = &cell->angle_acceleration;
+        vu0_particle_load_angle_acceleration(angle_acceleration);
+        vu0_particle_load_radius_velocity(radius_velocity);
+        vu0_particle_load_angle_velocity(angle_velocity);
+        vu0_particle_step_swirl(angle_acceleration);
+        vu0_particle_store_position(output);
+        vu0_particle_store_output_color(output);
+        output += columns;
+        consumed += columns;
+
+        switch (object->emission_kind)
+        {
+            case FIELD_PARTICLE_END_AGE:
+                vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
+                                               angle_velocity);
+
+                if (limit <= reinterpret_cast<float*>(travel)[3])
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitter120*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            case FIELD_PARTICLE_END_FADED:
+                vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
+                                               angle_velocity);
+
+                if (reinterpret_cast<float*>(color)[3] < 1.0f)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitter120*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            case FIELD_PARTICLE_END_DISTANCE:
+            {
+                LibVector4 length;
+
+                vu0_particle_store_swirl_state_travel_length(travel, position, velocity, color, color_velocity,
+                                                             radius_velocity, angle_velocity, angle_acceleration);
+                vu0_particle_store_travel_length(&length);
+
+                if (!(length.x < limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitter120*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            }
+            case FIELD_PARTICLE_END_HEIGHT:
+            {
+                LibVector4 local;
+
+                vu0_particle_store_radius_velocity(radius_velocity);
+                vu0_particle_store_angle_velocity(angle_velocity);
+                vu0_particle_to_local(&object->unk60);
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+                vu0_particle_store_local(&local);
+
+                if (limit <= local.y)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitter120*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            }
+            case FIELD_PARTICLE_END_COLLISION:
+                vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
+                                               angle_velocity);
+
+                if (g_grid_collider &&
+                    g_grid_collider->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, lib_grid_cell_color(cell), travel, limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitter120*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            default:
+                vu0_particle_store_swirl_state(travel, position, velocity, color, color_velocity, radius_velocity,
+                                               angle_velocity);
+                break;
+        }
+
+        if (trail)
+        {
+            LibGridParticleOutput20* first_point = output - columns;
+
+            vu0_particle_load_position(first_point);
+            vu0_particle_trail_start(object->trail_spacing);
+
+            for (s32 i = 1; i < columns; i++)
+            {
+                vu0_particle_trail_step(&first_point[i]);
+            }
+        }
+
+        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        {
+            reinterpret_cast<FieldGridEmitter120*>(object)->emit_secondary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+        }
+
+        index++;
+    }
+
+    object->index = index;
+    return consumed;
+}
+
+/**
+ * @brief Copy another grid's size, emission settings, frame data and the two words at 0xB0: the settings copy of
+ *        LibKind4Particles80 (vtable slot 0xB4, also inherited by LibSceneKind4Particles80).
+ * @param object Grid to update.
+ * @param other Grid to copy.
+ */
+void copy_kind4_settings(LibGridEmitterB0* object, const LibGridEmitterB0* other)
+{
+    object->cell_count = other->cell_count;
+    object->columns = other->columns;
+    object->resize(object->cell_count, object->columns);
+    object->particle_size = other->particle_size;
+    object->emission_value = other->emission_value;
+    object->trail_alpha_step = other->trail_alpha_step;
+    object->trail_spacing = other->trail_spacing;
+    object->primary_emitter = other->primary_emitter;
+    object->emission_kind = other->emission_kind;
+    object->trail_color_mode = other->trail_color_mode;
+    object->primary_emission_flags = other->primary_emission_flags;
+    object->primary_emission_count = other->primary_emission_count;
+    object->secondary_emitter = other->secondary_emitter;
+    object->secondary_emission_flags = other->secondary_emission_flags;
+    object->secondary_emission_count = other->secondary_emission_count;
+    object->secondary_emission_interval = other->secondary_emission_interval;
+    object->frame_header = other->frame_header;
+    object->frame_records = other->frame_records;
+    object->lights = other->lights;
+    object->colliders = other->colliders;
+}
+
+/**
+ * @brief Step the live particles of a grid with 0xB0-byte cells (force field, colliders, trails) into draw records.
+ * @param object Grid.
+ * @param capacity Draw records available.
+ * @param output Draw records; each live particle fills one row of the grid's columns.
+ * @return Draw records used.
+ */
+s32 step_kind4_particles(LibGridEmitterB0* object, s32 capacity, LibGridParticleOutput20* output)
+{
+    s32 consumed = 0;
+    s32 index = object->index;
+    s32 columns = object->columns;
+    u64* words = object->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word;
+    s32 cells;
+    active_word = words[word_index++];
+    cells = object->cell_count;
+    float limit = object->emission_value;
+    bool trail = object->trail_spacing != 1.0f ? true : false;
+    LibVector4 scratch;
+    LibVector4 corrected;
+
+    while (consumed < capacity && index < cells)
+    {
+        u64 active = active_word & mask;
+        mask <<= 1;
+
+        if (mask == 0)
+        {
+            mask = 1;
+            active_word = words[word_index++];
+        }
+
+        if (active == 0)
+        {
+            index++;
+            continue;
+        }
+
+        LibGridCellB0View* cell = &static_cast<LibGridCellB0View*>(object->cells)[index];
+        void* position = &cell->position;
+        vu0_particle_load_position(position);
+        void* velocity = &cell->velocity;
+        vu0_particle_load_velocity(velocity);
+        void* travel = &cell->travel;
+        vu0_particle_load_travel(travel);
+        void* acceleration = &cell->acceleration;
+        vu0_particle_load_acceleration(acceleration);
+        void* color = &cell->color;
+        vu0_particle_load_color(color);
+        void* color_velocity = &cell->color_velocity;
+        vu0_particle_load_color_velocity(color_velocity);
+        void* color_acceleration = &cell->color_acceleration;
+        vu0_particle_load_color_acceleration(color_acceleration);
+
+        if (object->lights && object->lights->has_positional)
+        {
+            object->lights->sum_lights((LibVector4*)position, (LibVector4*)velocity, &scratch);
+            vu0_particle_load_force(&scratch);
+        }
+
+        vu0_particle_step_with_force(color_acceleration);
+        vu0_particle_store_position(output);
+
+        if (object->colliders)
+        {
+            vu0_particle_store_velocity(velocity);
+
+            if (lib_collide_moving_point(object->colliders, (LibVector4*)position, (LibVector4*)output,
+                             (LibVector4*)velocity, &scratch, &corrected))
+            {
+                vu0_particle_load_bounce(&scratch);
+                vu0_particle_load_position(&corrected);
+                output->position.packed = *(unsigned __int128*)&corrected;
+                vu0_particle_add_bounce();
+            }
+        }
+
+        vu0_particle_store_output_color(output);
+        output += columns;
+        consumed += columns;
+
+        switch (object->emission_kind)
+        {
+            case FIELD_PARTICLE_END_AGE:
+                vu0_particle_store_state(travel, position, velocity, acceleration, color, color_velocity);
+
+                if (limit <= reinterpret_cast<float*>(travel)[3])
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            case FIELD_PARTICLE_END_FADED:
+                vu0_particle_store_state(travel, position, velocity, acceleration, color, color_velocity);
+
+                if (reinterpret_cast<float*>(color)[3] < 1.0f)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            case FIELD_PARTICLE_END_DISTANCE:
+            {
+                LibVector4 length;
+
+                vu0_particle_store_state_travel_length(travel, position, velocity, acceleration, color, color_velocity);
+                vu0_particle_store_travel_length(&length);
+
+                if (!(length.x < limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            }
+            case FIELD_PARTICLE_END_HEIGHT:
+            {
+                LibVector4 local;
+
+                vu0_particle_to_local(&object->unk60);
+                vu0_particle_store_state(travel, position, velocity, acceleration, color, color_velocity);
+                vu0_particle_store_local(&local);
+
+                if (limit <= local.y)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            }
+            case FIELD_PARTICLE_END_COLLISION:
+                vu0_particle_store_state(travel, position, velocity, acceleration, color, color_velocity);
+
+                if (g_grid_collider && g_grid_collider->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, &cell->color, travel, limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            default:
+                vu0_particle_store_state(travel, position, velocity, acceleration, color, color_velocity);
+                break;
+        }
+
+        if (trail)
+        {
+            LibGridParticleOutput20* first = output - columns;
+
+            vu0_particle_load_position(first);
+            vu0_particle_trail_start(object->trail_spacing);
+
+            for (s32 i = 1; i < columns; i++)
+            {
+                vu0_particle_trail_step(&first[i]);
+            }
+        }
+
+        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        {
+            reinterpret_cast<FieldGridEmitterB0*>(object)->emit_secondary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+        }
+
+        index++;
+    }
+
+    object->index = index;
+    return consumed;
+}
+
+/**
+ * @brief Start a grid's emission pass: reset its cursor, copy the source's transposed transform, update its colliders
+ *        and force, and load the force, frame time and color limit into VU0.
+ * @param object Grid.
+ * @param source Transform the grid emits from.
+ */
+void begin_kind4_pass(LibGridEmitterB0* object, LibTransform* source)
+{
+    object->index = 0;
+    object->unk60.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
+    object->unk70.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
+    object->unk80.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
+    object->unk90.packed = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
+
+    if (object->colliders)
+    {
+        object->colliders->run_against(source);
+    }
+
+    if (object->lights)
+    {
+        object->lights->transform_into(source);
+        vu0_load_grid_force(&object->lights->ambient);
+    }
+    else
+    {
+        vu0_clear_grid_force();
+    }
+
+    vu0_clear_grid_vf10();
+    vu0_set_emission_delta(g_frame_seconds);
+
+    FieldVec4A limit(COLOR_CEILING, COLOR_CEILING, COLOR_CEILING, COLOR_CEILING);
+    vu0_clear_grid_vf30();
+    vu0_load_grid_color_limit(&limit);
+}
 
 /**
  * @brief Copy another grid's size, emission settings and storage settings.
@@ -858,7 +1899,43 @@ void LibScriptedParticles::copy_settings(const LibClass173A40* source)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AF050);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B05D0);
+/**
+ * @brief Set up a grid's particle pass: restart its index, copy the source's transposed matrix, refresh its colliders
+ *        and force field (vf18 from the force, else zero), and load the pass constants (vf17, the frame delta in vf5,
+ *        vf30 and the 255 colour limit in vf29). Vtable slot 0x0C of LibScriptedParticles and LibSceneScriptedParticles.
+ * @param object Grid.
+ * @param source Transform the grid is attached to.
+ */
+void begin_scripted_pass(LibScriptedParticles* object, LibTransform* source)
+{
+    object->index = 0;
+    *(unsigned __int128*)&object->transform_rows[0] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[0];
+    *(unsigned __int128*)&object->transform_rows[1] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[1];
+    *(unsigned __int128*)&object->transform_rows[2] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[2];
+    *(unsigned __int128*)&object->transform_rows[3] = reinterpret_cast<const unsigned __int128*>(&source->transposed_transform)[3];
+
+    if (object->colliders)
+    {
+        (static_cast<LibColliderList*>(object->colliders))->run_against(source);
+    }
+
+    if (object->lights)
+    {
+        static_cast<LibLightPointerList*>(object->lights)->transform_into(source);
+        vu0_load_grid_force_vf18(&static_cast<LibLightPointerList*>(object->lights)->ambient);
+    }
+    else
+    {
+        vu0_clear_grid_force_vf18();
+    }
+
+    vu0_clear_grid_vf17();
+    vu0_set_emission_delta(g_frame_seconds);
+
+    FieldVec4A limit(COLOR_CEILING, COLOR_CEILING, COLOR_CEILING, COLOR_CEILING);
+    vu0_clear_grid_vf30();
+    vu0_load_grid_color_limit(&limit);
+}
 
 /** @brief Free the storage unless it's borrowed, then destroy the grid. */
 LibScriptedParticles::~LibScriptedParticles()
@@ -870,11 +1947,42 @@ LibScriptedParticles::~LibScriptedParticles()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__16FieldClass1736B0Fv);
+/** @brief Start with no storage. */
+FieldScriptedParticles::FieldScriptedParticles()
+{
+    swirl = 0;
+    borrowed_script = 0;
+    lights = 0;
+    colliders = 0;
+    script_opcodes = 0;
+    script_operands = 0;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B07F0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B0850);
+/**
+ * @brief Copy another grid's size and settings, reallocating this grid to match.
+ * @param other Grid to copy.
+ */
+void FieldGridEmitter170::copy_settings(const FieldGridEmitter170* other)
+{
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
+}
 
 void func_002B0920(void* destination, const void* source)
 {
@@ -992,9 +2100,22 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B21
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B2370);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B2540);
+FieldGrid170::FieldGrid170()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    active = 0;
+    rows = 0;
+    row_storage = 0;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B25A0);
+FieldGrid170::~FieldGrid170()
+{
+    delete[] cell_storage;
+    delete active;
+    delete[] row_storage;
+}
 
 float func_002B2680(void* object)
 {
@@ -1042,7 +2163,17 @@ void func_002B2710(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B2740);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B28C0);
+/** @brief Decode the next part of the stream once it is started and ready, until it is decoded. */
+void FieldArchiveLoader::update()
+{
+    if (started && ready && !decoded)
+    {
+        if (resident_continue_stream_decode(g_resident_resource_decoder, &stream, stream_decode_budget(g_field_context_ref)))
+        {
+            decoded = 1;
+        }
+    }
+}
 
 s32 func_002B2950(FieldArchiveListView* object, s32 first, s32 second)
 {
@@ -1124,13 +2255,83 @@ void func_002B2AB0(FieldArchiveListView* object, s32 first, s32 second)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B2B70);
+/**
+ * @brief Drop a reference from each loaded character and animation entry with a key, freeing the data of entries
+ * that reach zero.
+ * @param character_key Key of the CHAR and CTRA entries.
+ * @param animation_key Key of the ANIM entries.
+ */
+void FieldArchiveList::release_character_resources(s32 character_key, u32 animation_key)
+{
+    LibListSentinel* node = &sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&sentinel == node)
+        {
+            break;
+        }
+
+        FieldArchiveLoader* entry = reinterpret_cast<FieldArchiveLoader*>(node);
+        u8 started = entry->started;
+
+        if (started && (started ? entry->decoded : 1) &&
+            (((entry->kind == 'CHAR' || entry->kind == 'ATRC') &&
+              character_key == (u16)entry->resource_key) ||
+             (entry->kind == 'ANIM' && animation_key == (u16)entry->resource_key)))
+        {
+            entry->ref_count--;
+
+            if (entry->ref_count <= 0)
+            {
+                entry->ready = 0;
+                entry->decoded = 0;
+
+                if (entry->allocation)
+                {
+                    resident_queue_allocation_release(g_resident_release_queues, entry->allocation);
+                    entry->allocation = 0;
+                }
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B2CC0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3010);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3090);
+/**
+ * @brief Destroy every listed loader whose resource kind, resource key and key all match.
+ * @param kind Resource kind to match.
+ * @param resource_key Resource key to match.
+ * @param key Key to match.
+ */
+void FieldArchiveList::destroy_matching_listed(u32 kind, u32 resource_key, u32 key)
+{
+    FieldListLinks* current;
+    FieldListLinks* node = list_head()->next;
+
+    for (;;)
+    {
+        current = node;
+
+        if (!node || list_head() == node)
+        {
+            break;
+        }
+
+        node = node->next;
+        FieldArchiveLoader* entry = static_cast<FieldArchiveLoader*>(current);
+
+        if (kind == entry->kind && resource_key == entry->resource_key && key == entry->key)
+        {
+            static_cast<FieldListObject*>(current)->release();
+        }
+    }
+}
 
 u32 func_002B3140(FieldArchiveListView* object, u32 kind, u32 key)
 {
@@ -1157,9 +2358,111 @@ u32 func_002B3140(FieldArchiveListView* object, u32 kind, u32 key)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B31C0);
+/**
+ * @brief Decode a packed resource entry into a new buffer from the default heap.
+ * @param entry Entry whose packed data to decode.
+ * @return The new buffer, or null when the entry has no data or no buffer could be allocated.
+ */
+static inline u8* field_decode_resource(FieldArchiveLoader* entry)
+{
+    ResidentResourceHeader* source = (ResidentResourceHeader*)entry->buffer;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3310);
+    if (!source)
+    {
+        return 0;
+    }
+
+    void* heap = resident_exchange_allocation_heap(0);
+    u8* buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, source, 0, 1);
+    resident_exchange_allocation_heap(heap);
+
+    if (!buffer)
+    {
+        return 0;
+    }
+
+    resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)entry->buffer,
+                                   (void*)(((u32)buffer + 0x7F) & ~0x7F), 0);
+    return buffer;
+}
+
+/**
+ * @brief Find the data of a resource entry, decoding a packed CTRA entry into a new buffer.
+ * @param kind Resource kind to match.
+ * @param key Resource key to match.
+ * @param result Byte receiving 1 when the data was decoded into a new buffer and 0 otherwise, or null.
+ * @return The entry's data, the new buffer, or null when no matching entry exists or decoding fails.
+ */
+void* FieldArchiveList::find_entry_data(u32 kind, u32 key, s8* result)
+{
+    LibListSentinel* node = &this->sentinel;
+    LibListSentinel* sentinel = node;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (!node || sentinel == node)
+        {
+            break;
+        }
+
+        FieldArchiveLoader* entry = reinterpret_cast<FieldArchiveLoader*>(node);
+
+        if (kind != entry->kind || key != entry->resource_key)
+        {
+            continue;
+        }
+
+        if (kind == 'ATRC' && entry->started)
+        {
+            if (result)
+            {
+                *result = 1;
+            }
+
+            return field_decode_resource(entry);
+        }
+
+        if (result)
+        {
+            *result = 0;
+        }
+
+        return (void*)RESIDENT_ALIGN_RESOURCE(entry->allocation);
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Destroy the listed objects, keeping the ones flagged to stay when asked to.
+ * @param keep_flagged Nonzero keeps the objects with the stay flag.
+ */
+void FieldArchiveList::destroy_listed(s32 keep_flagged)
+{
+    FieldListLinks* current;
+    FieldListLinks* node = list_head()->next;
+
+    for (;;)
+    {
+        current = node;
+
+        if (!node || list_head() == node)
+        {
+            break;
+        }
+
+        node = node->next;
+
+        if (reinterpret_cast<FieldArchiveLoader*>(current)->persistent && keep_flagged)
+        {
+            continue;
+        }
+
+        static_cast<FieldListObject*>(current)->release();
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B33A0);
 
@@ -1178,20 +2481,80 @@ s32 func_002B3440(void* object)
     return 12;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__16FieldArchiveListFv);
+/** @brief Release every node still in the list. */
+FieldArchiveList::~FieldArchiveList()
+{
+    FieldListLinks* current;
+    FieldListLinks* node = list_head()->next;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3550);
+    for (;;)
+    {
+        current = node;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__24FieldTimedQuadControllerFv);
+        if (!node || list_head() == node)
+        {
+            break;
+        }
+
+        node = node->next;
+        static_cast<FieldListObject*>(current)->release();
+    }
+}
+
+/** @brief Release the timed quad records. */
+FieldTimedQuadController::~FieldTimedQuadController()
+{
+    for (s32 i = 0; i < RECORD_COUNT; i++)
+    {
+        if (records[i] != 0)
+        {
+            delete records[i];
+            records[i] = 0;
+        }
+    }
+}
 
 s32 func_002B3640(void* object)
 {
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3650);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", release__24FieldTimedQuadControllerFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3710);
+/**
+ * @brief Delete a rendering buffer and clear its owning pointer.
+ * @param buffer Owned rendering buffer, or null.
+ */
+static inline void field_delete_render_buffer(LibDrawBuffer*& buffer)
+{
+    delete buffer;
+    buffer = 0;
+}
+
+/** @brief Release all records and resources, then unset the texture and count. */
+void FieldTimedQuadController::release_resources()
+{
+    for (s32 i = 0; i < RECORD_COUNT; i++)
+    {
+        if (records[i] != 0)
+        {
+            delete records[i];
+            records[i] = 0;
+        }
+    }
+
+    field_release_slot_object(attached_object);
+
+    if (!renderer_external)
+    {
+        field_delete_render_buffer(renderer);
+    }
+
+    renderer = 0;
+    renderer_external = 0;
+    texture_index = -1;
+    record_count = 0;
+}
 
 void func_002B3800(void* receiver)
 {
@@ -1213,15 +2576,158 @@ void func_002B3820(void* receiver)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3840);
+/**
+ * @brief Offset a point by a vector.
+ * @param point Point to offset.
+ * @param offset Offset to add to x, y and z.
+ * @return Offset point.
+ */
+static inline FieldVec4B offset_point(const FieldVec4B& point, const FieldVec4A& offset)
+{
+    FieldVec4B result(point);
+    result.x += offset.x;
+    result.y += offset.y;
+    result.z += offset.z;
+    return result;
+}
+
+/**
+ * @brief Copy a quad corner.
+ * @param destination Corner to fill.
+ * @param source Corner to copy.
+ */
+static inline void copy_corner(FieldVec4A* destination, const FieldVec4A* source)
+{
+    *destination = *source;
+}
+
+/**
+ * @brief Return the planted foot position.
+ * @param foot Foot placement record.
+ * @return Foot position.
+ */
+static inline const FieldVec4B& planted_position(const FieldFootPlacement* foot)
+{
+    return foot->foot_position;
+}
+
+/**
+ * @brief Test whether an actor leaves no footprints.
+ * @param object Actor to test.
+ * @return 1 when it is on an edge or has its foot effects off, otherwise 0.
+ */
+static inline s32 is_hidden(const FieldActor* object)
+{
+    if (object->actor_flags & (ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_NO_FOOT_EFFECTS))
+    {
+        return 1;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Add a footprint quad under the first foot an actor has just lifted, faded by the actor's tint alpha.
+ * @param object Actor leaving the footprint.
+ * @param height Height added to each corner.
+ */
+void FieldTimedQuadController::add_footprint(FieldActor* object, float height)
+{
+    if (!started || !(object->type_flags & FIELD_TYPE_CHARACTER))
+    {
+        return;
+    }
+
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(object);
+
+    u8 hidden = is_hidden(object);
+
+    if (hidden)
+    {
+        return;
+    }
+
+    for (s32 side = 0; side < 2; side++)
+    {
+        FieldFootPlacement* foot = side == 0 ? actor->left_foot : actor->right_foot;
+
+        if (!foot || !foot->just_lifted)
+        {
+            continue;
+        }
+
+        if (!accepts_source(actor, foot))
+        {
+            continue;
+        }
+
+        LibMatrix44Value matrix;
+        vu0_start_microprogram_720_vf5(&actor->rotation);
+        matrix_row_vector(matrix, 3).x = 0.0f;
+        matrix_row_vector(matrix, 3).y = 0.0f;
+        matrix_row_vector(matrix, 3).z = 0.0f;
+        matrix_row_vector(matrix, 3).w = 1.0f;
+        vu0_wait_microprogram();
+        vu0_store_rows_vf8_vf10(&matrix);
+        vu0_load_matrix(&matrix);
+        FieldVec4B base = planted_position(foot);
+        base.y = foot->ground_height;
+        FieldVector4 vertices[4];
+
+        for (s32 i = 0; i < 4; i++)
+        {
+            FieldVec4A corner;
+
+            switch (i)
+            {
+            case 0:
+                copy_corner(&corner, &FieldVec4A(-9.0f, -2.0f, 20.0f, 1.0f));
+                break;
+            case 1:
+                copy_corner(&corner, &FieldVec4A(-9.0f, -2.0f, -20.0f, 1.0f));
+                break;
+            case 2:
+                copy_corner(&corner, &FieldVec4A(9.0f, -2.0f, 20.0f, 1.0f));
+                break;
+            case 3:
+                copy_corner(&corner, &FieldVec4A(9.0f, -2.0f, -20.0f, 1.0f));
+                break;
+            }
+
+            corner.y += height;
+            lib_transform_vector_loaded(&corner, &corner);
+            reinterpret_cast<FieldVec4B&>(vertices[i]) = offset_point(base, corner);
+        }
+
+        u8 alpha = actor->tint_flags >> 24;
+
+        if (!alpha)
+        {
+            alpha = 0x40;
+        }
+
+        add_quad(vertices, side, alpha);
+        return;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3B80);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3C90);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__24FieldTimedQuadControllerFv);
+/** @brief Initialize the quad pool and rendering state. */
+FieldTimedQuadController::FieldTimedQuadController()
+{
+    unk18 = 5;
+    memset(records, 0, sizeof(records));
+    texture_index = -1;
+    record_count = 0;
+    renderer = 0;
+    attached_object = 0;
+    renderer_external = 0;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B44A0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__19FieldFootprintModelFv);
 
 void func_002B4510(void* object)
 {
@@ -1284,7 +2790,18 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B48
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__26FieldContextResourceLoaderFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", finish_requests__26FieldContextResourceLoaderFv);
+/** @brief Notify the context callback and finish the loader requests. */
+void FieldContextResourceLoader::finish_requests()
+{
+    FieldCallback* child = completion_callback;
+
+    if (child != 0)
+    {
+        child->on_notify(this);
+    }
+
+    request_state = FIELD_REQUEST_COMPLETE;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B4910);
 

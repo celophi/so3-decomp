@@ -4,6 +4,81 @@
 #include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/field_script.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/event_actor.h"
+#include "overlays/1067-00/paired_actors.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/lib/panel.h"
+#include "main/utility.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/1067-00/event_shapes.h"
+#include "overlays/1067-00/animation_entries.h"
+#include "overlays/1067-00/battle_resource_preloader.h"
+#include "overlays/1067-00/field_change.h"
+#include "overlays/1067-00/height_map_object.h"
+#include "overlays/1067-00/item_panel.h"
+#include "overlays/1067-00/menu_camera.h"
+#include "overlays/1067-00/script_sound_commands.h"
+#include "overlays/1067-00/field_archive.h"
+#include "overlays/lib/scene.h"
+#include "main/decode.h"
+#include "main/system.h"
+#include "overlays/lib/renderer.h"
+#include "ee.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "main/main.h"
+#include "main/heap.h"
+#include "overlays/lib/render_channels.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/1067-00/field_packet.h"
+#include "overlays/1067-00/field_frame.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/vector_inlines.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/1067-00/field_loader_storage.h"
+#include "sdk/main/libc_guess_0013C948.h"
+#include "sdk/main/libc_guess_0013CD50.h"
+#include "angle.h"
+#include "overlays/lib/heap_probe.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "overlays/lib/save_data.h"
+#include "overlays/1067-00/follow_camera.h"
+#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/script_field_commands.h"
+#include "main/resident_data.h"
+#include "overlays/1067-00/field_transition.h"
+#include "overlays/1067-00/idle_command_list.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/lib/light_list.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/transform_owner_inlines.h"
+#include "main/sound.h"
+#include "vu0.h"
+#include "overlays/1067-00/named_actor_inlines.h"
+#include "overlays/lib/depth_of_field.h"
+#include "main/entry_table.h"
+#include "overlays/1067-00/camera_motion.h"
+#include "overlays/1067-00/field_camera.h"
+#include "overlays/1067-00/script_command_tables.h"
+#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/credits.h"
+#include "overlays/1067-00/glow_effects.h"
+#include "overlays/1067-00/fountain_effect.h"
+#include "overlays/1067-00/menu_windows.h"
+#include "overlays/1067-00/resource_buffer_loader.h"
+#include "overlays/1067-00/script_party_commands.h"
+#include "overlays/1067-00/sprite_grid_effect.h"
+#include "overlays/1067-00/status_camera.h"
+#include "overlays/lib/character.h"
+#include "overlays/lib/character_record.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/lib/item_allocation.h"
+#include "overlays/1067-00/retained_field.h"
 
 void func_4F87D0(void);
 
@@ -957,13 +1032,59 @@ s32 func_00244EC0(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00244ED0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", fill_command_tables__11FieldScriptFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00248B10);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00248D80);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00248E50);
+/**
+ * @brief Read a script variable word or a packed runtime flag.
+ * @param object Script holding the local variables.
+ * @param key Storage kind in the top nibble and index in the low 12 bits, or 0xFFFF for the result.
+ * @return Stored word or normalized flag value; zero for an unknown selector.
+ */
+static inline u32 read_script_value(FieldScript* object, s32 key)
+{
+    FieldRuntimeValues* values;
+    s32 index;
+
+    if (key == SCRIPT_KEY_RESULT)
+    {
+        return object->result;
+    }
+
+    values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+
+    switch (key & SCRIPT_KEY_KIND_MASK)
+    {
+    case SCRIPT_KEY_LOCAL:
+        return object->variables[key & SCRIPT_KEY_INDEX_MASK];
+    case SCRIPT_KEY_GLOBAL:
+        return values->variables[key & SCRIPT_KEY_INDEX_MASK];
+    case SCRIPT_KEY_FLAG:
+    case SCRIPT_KEY_FLAG_PAGE_2:
+    case SCRIPT_KEY_FLAG_PAGE_3:
+        index = (key & 0xFFFF) - SCRIPT_KEY_FLAG;
+        return (values->flags[index / 8] & (1 << (index % 8))) != 0;
+    case SCRIPT_KEY_TEMPORARY_FLAGS:
+        index = key & SCRIPT_KEY_INDEX_MASK;
+        return (values->temporary_flags[index / 8] & (1 << (index % 8))) != 0;
+    default:
+        return 0;
+    }
+}
+
+/**
+ * @brief Test one of the script's packed runtime flags.
+ * @param script Field script.
+ * @param key Flag number; only its low halfword is used.
+ * @return Nonzero when the flag is set.
+ */
+s32 test_script_flag(FieldScript* script, s32 key)
+{
+    return read_script_value(script, (u16)key + SCRIPT_KEY_FLAG) != 0;
+}
 
 /**
  * @brief Write a script variable word or packed runtime flag.
@@ -1005,7 +1126,16 @@ void FieldScript::write_script_variable(s32 key, u32 value)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00249170);
+/**
+ * @brief Read a script variable word or a packed runtime flag.
+ * @param object Script holding the local variables.
+ * @param key Storage kind in the top nibble and index in the low 12 bits, or 0xFFFF for the result.
+ * @return Stored word or normalized flag value; zero for an unknown selector.
+ */
+u32 read_script_variable(FieldScript* object, s32 key)
+{
+    return read_script_value(object, key);
+}
 
 FieldKeyedListElement18* func_002492E0(FieldContext38* object, u32 key)
 {
@@ -1060,7 +1190,37 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_002496
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00249890);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_002498A0);
+/**
+ * One-shot list object with vtable D_1507C0 in main data: on its first update it shows or hides the current map
+ * scene's kind-1 entries, then releases itself.
+ */
+class FieldSceneEntryVisibility : public FieldListObject
+{
+public:
+    /** @brief Destroy the object. */
+    virtual ~FieldSceneEntryVisibility();
+
+    /**
+     * @brief Report the list kind used when registration requests the default.
+     * @return Nine.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach the object and queue it for release. */
+    virtual void release();
+
+    /** @brief Remove the object, then show or hide the current map's scene entries by mode. */
+    virtual void update();
+
+    s32 mode;
+    float distance;
+};
+
+
+/** @brief Destroy the object. */
+FieldSceneEntryVisibility::~FieldSceneEntryVisibility()
+{
+}
 
 /**
  * @brief Initialize the receiver, then pass it to the shared owner.
@@ -1106,8 +1266,6 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024A2
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024A3C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024A710);
-
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024A770);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024A860);
@@ -1126,7 +1284,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024AF
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024B0A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024B100);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", update__12FieldMapTintFv);
 
 /**
  * @brief Initialize the receiver, then pass it to the shared owner.
@@ -1138,7 +1296,45 @@ void func_0024B3E0(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024B410);
+/**
+ * @brief Multiply the first three components of two vectors, keeping the left vector's fourth.
+ * @param left Vector to scale.
+ * @param right Per-component factors.
+ * @return The product.
+ */
+static inline FieldVec4B multiply_xyz(const FieldVec4B& left, const FieldVec4B& right)
+{
+    FieldVec4B result(left);
+    result.x *= right.x;
+    result.y *= right.y;
+    result.z *= right.z;
+    return result;
+}
+
+/**
+ * @brief Start tinting the map toward a colour over a duration, from the colours it has now.
+ * @param colour Packed red, green and blue, 128 for full; bit 24 instead goes back to the map's own lighting.
+ * @param duration Time the tint takes.
+ */
+void FieldMapTint::start_tint(u32 colour, float duration)
+{
+    if (colour & 0x1000000)
+    {
+        target_ambient.set(g_field_context_ref->context->loader->base_light_scale);
+        target_colour.set(FieldVec4B(1.0f, 1.0f, 1.0f, 1.0f));
+    }
+    else
+    {
+        target_colour.x = (colour & 0xFF) / 128.0f;
+        target_colour.y = ((colour >> 8) & 0xFF) / 128.0f;
+        target_colour.z = ((colour >> 16) & 0xFF) / 128.0f;
+        target_colour.w = 1.0f;
+        target_ambient = multiply_xyz(target_colour, g_field_context_ref->context->loader->base_light_scale);
+    }
+
+    target_ambient.w = 1.0f;
+    this->duration = duration;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024B5B0);
 
@@ -1201,40 +1397,223 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024C2
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024C6A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024C890);
+/**
+ * @brief Stop the script's camera shake, if it has one.
+ * @param count Argument count (unused).
+ * @return One.
+ */
+s32 FieldDisplayScript::stop_camera_shake(u32 count)
+{
+    FieldScriptAttachment* shake = find_attached_object(this, 5);
+
+    if (shake)
+    {
+        lib_object_detach_owner(shake);
+        shake->release();
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024C8E0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024C9E0);
+/** Delayed fade timer that the field's force fields mix in after their Lib base. */
+struct FieldTimedFade
+{
+    /** @brief Start with the fade stopped. */
+    FieldTimedFade()
+    {
+        fade.updating = 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024CA60);
+    u8 unk00[4];
+    FieldTimedValueState fade;
+};
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024CAD0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024CB50);
+/** LibCylinderField force field that removes itself once its fade runs out. */
+class FieldFadingCylinderField : public LibCylinderField, public FieldTimedFade
+{
+public:
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /**
+     * @brief Allocate storage through the Lib heap.
+     * @param size Bytes to allocate.
+     * @return The storage.
+     */
+    static void* operator new(u32 size);
+
+    FieldFadingCylinderField()
+    {
+    }
+
+    /** @brief Destroy the effect and its Lib bases. */
+    virtual ~FieldFadingCylinderField();
+
+    /** @brief Update the effect, then fade its minimum push out and remove it when the fade ends. */
+    virtual void update();
+};
+
+
+/** @brief Destroy the effect and its Lib bases. */
+FieldFadingCylinderField::~FieldFadingCylinderField()
+{
+}
+
+/** @brief Update the effect, then fade its minimum push out and remove it when the fade ends. */
+void FieldFadingCylinderField::update()
+{
+    LibCylinderField::update();
+    float value = min_push;
+
+    if (fade.update(&value))
+    {
+        g_field_context_ref->context->object_slots->request_object_slot_removal(this);
+    }
+    else
+    {
+        min_push = value;
+    }
+}
+
+/** LibRadialField force field that removes itself once its fade runs out. */
+class FieldFadingRadialField : public LibRadialField, public FieldTimedFade
+{
+public:
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /**
+     * @brief Allocate storage through the Lib heap.
+     * @param size Bytes to allocate.
+     * @return The storage.
+     */
+    static void* operator new(u32 size);
+
+    FieldFadingRadialField()
+    {
+    }
+
+    /** @brief Destroy the effect and its Lib bases. */
+    virtual ~FieldFadingRadialField();
+
+    /** @brief Update the effect, then fade its push out and remove it when the fade ends. */
+    virtual void update();
+};
+
+
+/** @brief Destroy the effect and its Lib bases. */
+FieldFadingRadialField::~FieldFadingRadialField()
+{
+}
+
+/** @brief Update the effect, then fade its push out and remove it when the fade ends. */
+void FieldFadingRadialField::update()
+{
+    LibRadialField::update();
+    float value = min_push;
+
+    if (fade.update(&value))
+    {
+        g_field_context_ref->context->object_slots->request_object_slot_removal(this);
+    }
+    else
+    {
+        min_push = value;
+    }
+}
 
 s32 func_0024CBC0(void* object)
 {
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024CBD0);
+/** LibDirectionalField force field that removes itself once its fade runs out. */
+class FieldFadingDirectionalField : public LibDirectionalField, public FieldTimedFade
+{
+public:
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024CC50);
+    /**
+     * @brief Allocate storage through the Lib heap.
+     * @param size Bytes to allocate.
+     * @return The storage.
+     */
+    static void* operator new(u32 size);
+
+    FieldFadingDirectionalField()
+    {
+    }
+
+    /** @brief Destroy the effect and its Lib bases. */
+    virtual ~FieldFadingDirectionalField();
+
+    /** @brief Update the effect, then fade its push out and remove it when the fade ends. */
+    virtual void update();
+};
+
+
+/** @brief Destroy the effect and its Lib bases. */
+FieldFadingDirectionalField::~FieldFadingDirectionalField()
+{
+}
+
+/** @brief Update the effect, then fade its push out and remove it when the fade ends. */
+void FieldFadingDirectionalField::update()
+{
+    LibDirectionalField::update();
+    float value = min_push;
+
+    if (fade.update(&value))
+    {
+        g_field_context_ref->context->object_slots->request_object_slot_removal(this);
+    }
+    else
+    {
+        min_push = value;
+    }
+}
 
 void func_0024CCC0(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024CCD0);
+/** @brief Release the occluder: drop its renderer occluder, detach it and delete it. */
+void FieldOccluder::release()
+{
+    release_renderer_occluder();
+    lib_object_detach_owner(this);
+    delete this;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024CD20);
+/** @brief Destroy the object. */
+FieldOccluder::~FieldOccluder()
+{
+}
 
 FieldClass16F080::~FieldClass16F080()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024CE20);
+void FieldDelayedCapsule::update()
+{
+    if (elapsed())
+    {
+        LibCapsuleShape::update();
+    }
+}
 
 s32 func_0024CEA0(void* object)
 {
@@ -1245,7 +1624,13 @@ FieldClass16F120::~FieldClass16F120()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024CF20);
+void FieldDelayedRect::update()
+{
+    if (elapsed())
+    {
+        LibRectCollider::update();
+    }
+}
 
 s32 func_0024CFA0(void* object)
 {
@@ -1256,9 +1641,17 @@ FieldClass16F1B0::~FieldClass16F1B0()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024D020);
+void FieldDelayedPlane::update()
+{
+    if (elapsed())
+    {
+        LibPlaneCollider::update();
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024D0A0);
+FieldMapTint::~FieldMapTint()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024D140);
 
@@ -1331,11 +1724,96 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024DF
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024DFB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024E050);
+/**
+ * @brief View one row of a FieldFountainEffect's rotation matrix.
+ * @param effect Effect holding the matrix.
+ * @param row Row index.
+ * @return The row.
+ */
+static inline FieldVec4A& effect_matrix_row(FieldFountainEffect* effect, s32 row)
+{
+    return matrix_row_vector(*reinterpret_cast<LibMatrix44Value*>(&effect->rotation_row0), row);
+}
+
+/**
+ * @brief Add a FieldFountainEffect effect placed, rotated and set up from the script's float arguments.
+ * @return Always 1.
+ */
+s32 FieldScript::add_rotated_effect()
+{
+    FieldFountainEffect* effect = new FieldFountainEffect;
+
+    if (!effect)
+    {
+        return 1;
+    }
+
+    FieldScriptStackWord* args = reinterpret_cast<FieldScriptStackWord*>(variables);
+    FieldVec4A position;
+    position.x = args[0].number;
+    position.y = args[1].number;
+    position.z = args[2].number;
+    position.w = 1.0f;
+    FieldVec4A rotation;
+    rotation.x = args[3].number;
+    rotation.y = args[4].number;
+    rotation.z = args[5].number;
+    rotation.w = args[6].number;
+    FieldFountainSettings settings;
+    settings.emit_interval = args[7].number;
+    settings.lifetime = args[8].number;
+    settings.fade_delay = args[9].number;
+    settings.speed = args[10].number;
+    settings.acceleration = args[11].number;
+    settings.size = args[12].number;
+    settings.growth = args[13].number;
+    settings.color = args[14].word;
+    settings.fade_time = args[15].number;
+    settings.image_kind = args[16].word;
+    settings.rise_speed = args[17].number;
+    settings.rise_acceleration = args[18].number;
+    effect->position = position;
+    effect->rotation = rotation;
+    vu0_start_microprogram_720_vf5(&effect->rotation);
+    effect_matrix_row(effect, 3).x = 0.0f;
+    effect_matrix_row(effect, 3).y = 0.0f;
+    effect_matrix_row(effect, 3).z = 0.0f;
+    effect_matrix_row(effect, 3).w = 1.0f;
+    vu0_wait_microprogram();
+    vu0_store_rows_vf8_vf10(&effect->rotation_row0);
+    effect->settings = settings;
+    g_field_context_ref->context->effects->append_node(effect, -1);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024E280);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024E340);
+/**
+ * @brief Create a FieldStreamEffect from the script variables and add it to the context's effect list.
+ * @return Always 1.
+ */
+s32 FieldScript::add_stream()
+{
+    FieldStreamEffect* panel = new FieldStreamEffect;
+
+    if (!panel)
+    {
+        return 1;
+    }
+
+    FieldScriptStackWord* args = reinterpret_cast<FieldScriptStackWord*>(variables);
+    float length = args[0].number;
+    float radius = args[1].number;
+    u32 spawn_interval = args[2].word;
+    float speed = args[3].number;
+    FieldVec4A position;
+    position.x = args[4].number;
+    position.y = args[5].number;
+    position.z = args[6].number;
+    panel->setup_placement(length, radius, spawn_interval, speed, &position, args[7].number, args[8].word);
+    g_field_context_ref->context->effects->append_node(panel, -1);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024E440);
 
@@ -1345,7 +1823,85 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024E5
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024E5F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024E6A0);
+/**
+ * @brief Restart a grid effect with new timing and size, optionally moving it.
+ * @param effect Effect to restart.
+ * @param count Word stored at 0x28.
+ * @param primitive Primitive value for the linked image model.
+ * @param start Value stored at 0x30.
+ * @param speed Value stored at 0x3C scaled by 100 / 60.
+ * @param size Value stored at 0x44.
+ * @param angle Angle in degrees, stored in radians.
+ * @param second Value for bit 1 of the flags at 0x68.
+ * @param position New position, or null to keep the current one.
+ */
+static inline void start_list_effect(FieldPrecipitationEffect* effect, s32 count, float primitive, float start, float speed, float size,
+                                     float angle, bool second, const FieldVec4A* position)
+{
+    effect->spawn_count = count;
+    effect->primitive_scale = primitive;
+    effect->ramp_and_wind.x = start;
+    effect->ramp_and_wind.w = (100.0f * speed) / 60.0;
+    effect->wind_heading = (2.0f * (3.1415927f * angle)) / 360.0f;
+    effect->land_on_ground = second;
+    effect->floor_height = size;
+
+    if (position)
+    {
+        effect->use_fixed_centre = 1;
+        effect->fixed_centre = *position;
+    }
+    else
+    {
+        effect->use_fixed_centre = 0;
+    }
+
+    if (effect->ramp_and_wind.x == 0.0f)
+    {
+        effect->prewarm_pending = 1;
+        effect->prewarm = 1;
+    }
+}
+
+/**
+ * @brief Restart the field's key-0 grid effect from the script's float arguments.
+ * @return Zero, with the wait at 0x14 set to 1, when the effect has no grid, otherwise 1.
+ */
+s32 FieldScript::restart_grid_effect()
+{
+    FieldPrecipitationEffect* effect =
+        static_cast<FieldPrecipitationEffect*>(g_field_context_ref->context->effects->find_object(0, 0));
+
+    if (effect)
+    {
+        FieldPrecipitationGrid* leaf = static_cast<FieldPrecipitationGrid*>(effect->particle_grid);
+
+        if (!leaf)
+        {
+            delay = 1.0f;
+            return 0;
+        }
+
+        FieldScriptStackWord* args = reinterpret_cast<FieldScriptStackWord*>(variables);
+        FieldVec4A position(args[5].number, args[6].number, args[7].number, args[8].number);
+        const FieldVec4A* target;
+
+        if (variables[4] & 1)
+        {
+            target = &position;
+        }
+        else
+        {
+            target = 0;
+        }
+
+        start_list_effect(effect, args[0].number, 0.0f, 1.0f, args[9].number, args[3].number, args[10].number,
+                          (variables[4] & 2) != 0, target);
+        leaf->default_height = args[3].number;
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024E8C0);
 
@@ -1379,7 +1935,9 @@ void func_0024F480(void* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024F4B0);
+FieldLoaderStart::~FieldLoaderStart()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024F540);
 
@@ -1427,7 +1985,24 @@ void func_0024FB90(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024FBC0);
+/**
+ * @brief Set the map's light scale, or start moving it to a target over a duration.
+ * @param loader Field loader holding the light scale.
+ * @param duration Time to reach the target; zero sets it at once.
+ * @param target Light scale to reach.
+ */
+void move_light_scale(FieldLoader* loader, float duration, const FieldVec4B* target)
+{
+    if (duration == 0.0f)
+    {
+        loader->light_scale.set(*target);
+        return;
+    }
+
+    loader->light_scale_time = duration;
+    loader->light_scale_rate = (*target - loader->light_scale) * (1.0f / duration);
+    loader->light_scale_target.set(*target);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024FC90);
 
@@ -1469,17 +2044,172 @@ void* func_00250440(FieldLoader* loader, const char* name)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00250490);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", lowest_ground_height__11FieldLoaderFPC10FieldVec4A);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00250550);
+/**
+ * @brief Return the absolute value of a float.
+ * @param value Operand.
+ * @return Absolute value.
+ */
+static inline float abs_float(float value)
+{
+    return __s_abs(value);
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00250680);
+static const float NO_HEIGHT = 3.4028235e38f;
+
+/**
+ * @brief Return the ground height nearest a point's height, falling back to the lowest one.
+ * @param position Point to test.
+ * @return The nearest height, the point's own height when none is reported, or zero without a current object.
+ */
+float FieldLoader::nearest_ground_height(const FieldVec4A* position)
+{
+    if (current_object == 0)
+    {
+        return 0.0f;
+    }
+
+    float heights[8];
+    FieldVec4A point = *position;
+    s32 count = static_cast<FieldMapObject*>(current_object)->collect_heights(&point, heights, 0, 1);
+    float nearest = NO_HEIGHT;
+    float best = nearest;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        float distance = abs_float(point.y - heights[i]);
+
+        if (distance < best)
+        {
+            best = distance;
+            nearest = heights[i];
+        }
+    }
+
+    if (nearest != NO_HEIGHT)
+    {
+        return nearest;
+    }
+
+    float lowest = NO_HEIGHT;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        lowest = ee_min(lowest, heights[i]);
+    }
+
+    if (lowest != NO_HEIGHT)
+    {
+        return lowest;
+    }
+
+    return point.y;
+}
+
+/**
+ * @brief Find the lowest ground height under a point within one frame's step of the point's height.
+ * @param position Point to test.
+ * @param height Receives the height when one is found.
+ * @return Nonzero when a height was found.
+ */
+bool FieldLoader::ground_height_within_step(const FieldVec4A* position, float* height)
+{
+    float heights[8];
+    bool found;
+    s32 count;
+    s32 i;
+    float lowest;
+
+    if (current_object == 0)
+    {
+        return false;
+    }
+
+    found = false;
+    count = static_cast<FieldMapObject*>(current_object)->collect_heights(position, heights, 50, 0);
+
+    if (count != 0)
+    {
+        lowest = NO_HEIGHT;
+
+        for (i = 0; i < count; i++)
+        {
+            if (ee_abs(position->y - heights[i]) < 50.0f * field_frame_ticks())
+            {
+                lowest = ee_min(lowest, heights[i]);
+            }
+        }
+
+        if (lowest != NO_HEIGHT)
+        {
+            *height = lowest;
+            found = true;
+        }
+    }
+
+    return found;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00250780);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00250B10);
+/**
+ * @brief Decode a program block into an overlay slot and initialize it.
+ * @param owner Unused.
+ * @param source Packed program block.
+ * @param index Program number; its overlay slot is three further on.
+ */
+static inline void load_program(void* owner, ResidentResourceHeader* source, s32 index)
+{
+    void* destination;
+    s32 slot = index + 3;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00250B90);
+    destination = g_overlay_slots[slot];
+
+    if (destination)
+    {
+        resident_decode_resource_block(g_resident_resource_decoder, source, destination, 0);
+        FlushCache(0);
+        resident_system_init_overlay(resident_get_system(), destination, slot, source->decoded_size);
+    }
+}
+
+/**
+ * @brief Decode a resource into the overlay slot three past the given index and initialize it there.
+ * @param owner Unused.
+ * @param source Encoded resource.
+ * @param index Overlay index; the slot used is index + 3.
+ */
+void load_program_overlay(void* owner, ResidentResourceHeader* source, s32 index)
+{
+    load_program(owner, source, index);
+}
+
+/**
+ * @brief Add every listed 'MAA' resource to the current map object's animations, under its key.
+ */
+void FieldLoader::register_aam_resources()
+{
+    FieldArchiveList* list = g_field_context_ref->context->archives;
+    LibListSentinel* node = &list->sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&list->sentinel == node)
+        {
+            break;
+        }
+
+        FieldArchiveLoader* entry = reinterpret_cast<FieldArchiveLoader*>(node);
+
+        if (entry->kind == 'MAA')
+        {
+            static_cast<FieldMapObject*>(current_object)->add_animation(reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(entry->allocation)), entry->resource_key);
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00250C20);
 

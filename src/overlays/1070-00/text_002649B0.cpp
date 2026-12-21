@@ -6,8 +6,59 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/heap_probe.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
+#include "overlays/1067-00/actor_base.h"
+#include "angle.h"
+#include "ee.h"
+#include "main/resident_data.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector_inlines.h"
+#include "vu0.h"
+#include "overlays/1067-00/map_shapes.h"
+#include "overlays/1067-00/field_camera.h"
+#include "overlays/1067-00/field_loader.h"
+#include "overlays/lib/clip_region.h"
+#include "overlays/lib/transitions.h"
+#include "overlays/lib/transform.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "overlays/lib/color_model.h"
+#include "overlays/lib/shape.h"
+#include "overlays/lib/shape_vu0.h"
+#include "overlays/lib/transform_inlines.h"
+#include "overlays/1067-00/field_delta.h"
+#include "overlays/1067-00/vector_load_vu0.h"
+#include "overlays/1067-00/map_object_inlines.h"
+#include "overlays/lib/camera_context.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/field_change.h"
+#include "overlays/lib/image_model.h"
+#include "main/main.h"
+#include "overlays/1067-00/field_class_154E20_inlines.h"
+#include "overlays/1067-00/field_sounds_inlines.h"
+#include "main/archive.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/1067-00/battle_start.h"
+#include "overlays/1067-00/target_shapes.h"
+#include "overlays/1067-00/sprite_grid_effect.h"
+#include "main/utility.h"
+#include "overlays/1067-00/segment_clamp_vu0.h"
+#include "overlays/1067-00/field_random.h"
+#include "overlays/1067-00/field_frame.h"
+#include "main/object_list.h"
+#include "overlays/lib/scene.h"
+#include "overlays/1067-00/grid_frame.h"
+#include "overlays/lib/grid_frame_vu0.h"
+#include "overlays/1067-00/animated_actor.h"
+#include "overlays/lib/vector.h"
+#include "overlays/1067-00/idle_command_list.h"
+#include "overlays/1067-00/glow_effects.h"
+#include "overlays/1067-00/field_transition.h"
+#include "overlays/1067-00/door_state.h"
+#include "overlays/1067-00/attached_actor.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/lib/light.h"
 
-extern void* __vt__16FieldClass16AB70;
+extern void* __vt__7LibLink;
 extern u8 D_16CF78[];
 extern u8 D_16D0B0[];
 extern u8 D_1708B0[];
@@ -119,11 +170,53 @@ void FieldActorBurstEffect::update()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00264A20);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00264AD0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", fill_batch__19FieldTrailParticlesFiPv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00264EF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265080);
+/**
+ * @brief Add the first three components of two vectors.
+ * @param left First vector, whose fourth component the sum keeps.
+ * @param right Second vector.
+ * @return The sum.
+ */
+static inline FieldVec4B field_add_xyz(const FieldVec4B& left, const FieldVec4A& right)
+{
+    FieldVec4B result(left);
+    float x = result.x;
+    result.x = x + right.x;
+    result.y += right.y;
+    result.z += right.z;
+    return result;
+}
+
+/** @brief Move the emit point above and ahead of the player, then run the base update and emit while live. */
+void FieldPlayerTrailEffect::update()
+{
+    if (!model_created)
+    {
+        FieldObject* focus = g_field_context_ref->context->player;
+        FieldVec4B offset(0.0f, -150.0f, 30.0f, 1.0f);
+        FieldVec4A rotation = focus->rotation;
+        LibMatrix44Value matrix;
+        vu0_start_microprogram_720_vf5(&rotation);
+        matrix_row_vector(matrix, 3).x = 0.0f;
+        matrix_row_vector(matrix, 3).y = 0.0f;
+        matrix_row_vector(matrix, 3).z = 0.0f;
+        matrix_row_vector(matrix, 3).w = 1.0f;
+        vu0_wait_microprogram();
+        vu0_store_rows_vf8_vf10(&matrix);
+        lib_transform_vector(&matrix, &offset, &offset);
+        reinterpret_cast<FieldVec4B&>(emit_position) = field_add_xyz(offset, focus->position);
+    }
+
+    FieldEffect::update();
+
+    if (model_created)
+    {
+        emit_step();
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002651D0);
 
@@ -146,7 +239,21 @@ void FieldSharedCameraImage::release_reference()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265470);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002655C0);
+/** @brief Release the image object and clear the held-object pointer if it refers to this object. */
+FieldSharedCameraImage::~FieldSharedCameraImage()
+{
+    if (image)
+    {
+        lib_object_detach_owner(image);
+        image->destroy();
+        image = 0;
+    }
+
+    if (g_shared_camera_image == this)
+    {
+        g_shared_camera_image = 0;
+    }
+}
 
 void FieldSharedCameraImage::release_held_object()
 {
@@ -158,11 +265,65 @@ void FieldSharedCameraImage::release_held_object()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __ct__22FieldSharedCameraImageFv);
+/** @brief Start with no image object, offset 0x18 at 3 and box extents of 100000. */
+FieldSharedCameraImage::FieldSharedCameraImage()
+{
+    unk18 = 3;
+    users = 0;
+    image = 0;
+    hit_box.extents = FieldVec4A(100000.0f, 100000.0f, 100000.0f, 1.0f);
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265800);
+/**
+ * @brief Copy the live cells into an output batch, grow the vf26/vf27 bounds, let them fall with a random sideways
+ *        jitter and retire cells that drop below their floor.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldParticleOutput records, one per column.
+ * @return Entries used.
+ */
+s32 FieldDustParticles::fill_batch(s32 capacity, void* output)
+{
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    s32 processed = 0;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265860);
+    while (processed < capacity && cursor < cell_count)
+    {
+        if (!live_cells->test(cursor))
+        {
+            cursor++;
+            continue;
+        }
+
+        FieldDustParticle* cell = reinterpret_cast<FieldDustParticle*>(cells + cursor * sizeof(FieldDustParticle));
+        record->position.set(cell->position);
+        vu0_load_vf1(&record->position);
+        FieldVec4A* attributes = &cell->colour;
+        record->colour.set(*attributes);
+        record->size.x = 0.0f;
+        record->size.y = record->size.z = cell->size;
+        record->size.w = 0.0f;
+        vu0_extend_bounds_vf1();
+        // TODO: three pointers to one position look odd, but the jitter pair has to stay a register copy to match
+        FieldVec4B* position = &cell->position;
+        position->y -= 25.0f * g_frame_seconds;
+        FieldVec4B* jitter = &cell->position;
+        jitter->x += 0.1f * resident_random_range(-25, 25);
+        FieldVec4B* drift = &cell->position;
+        drift->z += 0.1f * resident_random_range(-25, 25);
+        float floor = cell->floor;
+
+        if (cell->position.y < floor)
+        {
+            live_cells->reset(cursor);
+        }
+
+        record += columns;
+        cursor++;
+        processed += columns;
+    }
+
+    return processed;
+}
 
 /**
  * @brief Claim up to count grid cells at a position and give each a random grey colour, the strength and a random
@@ -200,24 +361,75 @@ void func_00265B90(FieldFlagAt20* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265BC0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265C70);
+FieldFallingDustEffect::~FieldFallingDustEffect()
+{
+    if (g_falling_dust_effect == this)
+    {
+        g_falling_dust_effect = 0;
+    }
+}
 
 void func_00265D00(void* object)
 {
     func_0026F6A0(object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265D20);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", burst__16FieldSparkEffectFPC10FieldVec4APC10FieldVec4A);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00266030);
+/** @brief Clear g_spark_effect if it refers to this object, then destroy the object. */
+FieldSparkEffect::~FieldSparkEffect()
+{
+    if (g_spark_effect == this)
+    {
+        g_spark_effect = 0;
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002660D0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", fill_batch__19FieldSmokeParticlesFiPv);
 
 void func_002662C0(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002662D0);
+/**
+ * @brief Copy a colour into a particle.
+ * @param destination Colour to write.
+ * @param source Colour to copy.
+ */
+static inline void set_spark_colour(FieldVec4A* destination, const FieldVec4A* source)
+{
+    *destination = *source;
+}
+
+/**
+ * @brief Claim particle cells at a position and launch each with a random grey colour, a size and the direction
+ *        scaled and jittered per axis.
+ * @param origin Position to claim the cells at.
+ * @param direction Base launch velocity.
+ * @param count Number of cells to claim.
+ */
+void FieldParticleEffect::launch_cells(const FieldVec4B* origin, const FieldVec4B* direction, s32 count)
+{
+    for (s32 i = 0; i < count; i++)
+    {
+        FieldSmokeParticle* cell;
+        s32 index = 0;
+
+        if (image_model->claim_cell(reinterpret_cast<const LibVector4*>(origin),
+                                      reinterpret_cast<LibCommonGridCell**>(&cell), &index) != -1)
+        {
+            float shade = field_random() % 64 + 64;
+            float alpha = field_random() % 48 + 64;
+            set_spark_colour(&cell->colour, &FieldVec4A(shade, shade, shade, alpha));
+            FieldVec4B velocity = *direction;
+            velocity.x = velocity.x * (field_random_spread(25) + 15) + (field_random_spread(20) - 10);
+            velocity.y = velocity.y * (field_random_spread(25) + 15) + (field_random_spread(20) - 10);
+            velocity.z = velocity.z * (field_random_spread(25) + 15) + (field_random_spread(20) - 10);
+            cell->velocity.set(velocity);
+            cell->size = (field_random_spread(190) + 90) / 100.0f;
+        }
+    }
+}
 
 void func_002668D0(FieldFlagAt20* object)
 {
@@ -231,11 +443,47 @@ void func_002668D0(FieldFlagAt20* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00266900);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002669B0);
+/** @brief Clear g_smoke_effect if it refers to this object, then destroy the object. */
+FieldSmokeEffect::~FieldSmokeEffect()
+{
+    if (g_smoke_effect == this)
+    {
+        g_smoke_effect = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00266A40);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00266E40);
+/**
+ * @brief Throw count debris cells from a position, each with a random size, a randomly scaled and shifted copy of a
+ *        velocity, and a ground height just below the nearest ground under the position.
+ * @param origin Position of the cells.
+ * @param direction Velocity each cell starts from.
+ * @param count Cells to claim.
+ * @param bright Nonzero to flicker the cells in the brighter range of greys.
+ */
+void FieldParticleEffect::scatter_cells(const FieldVec4A* origin, const FieldVec4A* direction, s32 count, u8 bright)
+{
+    for (s32 i = 0; i < count; i++)
+    {
+        FieldDebrisParticle* cell;
+        s32 index = 0;
+
+        if (image_model->claim_cell(reinterpret_cast<const LibVector4*>(origin), reinterpret_cast<LibCommonGridCell**>(&cell),
+                                      &index) != -1)
+        {
+            FieldLoader* scene = g_field_context_ref->context->loader;
+            cell->ground = 10.0f + scene->nearest_ground_height(origin);
+            cell->size = (field_random_spread(400) + 100) / 100.0f;
+            FieldVec4A velocity = *direction;
+            velocity.x = velocity.x * (field_random_spread(350) + 50) + (field_random_spread(100) - 50);
+            velocity.y = velocity.y * (field_random_spread(350) + 50) + (field_random_spread(100) - 50);
+            velocity.z = velocity.z * (field_random_spread(350) + 50) + (field_random_spread(100) - 50);
+            reinterpret_cast<FieldVec4A&>(cell->velocity) = velocity;
+            cell->bright = bright ? true : false;
+        }
+    }
+}
 
 void func_00267340(FieldFlagAt20* object)
 {
@@ -249,7 +497,14 @@ void func_00267340(FieldFlagAt20* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267370);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002673E0);
+/** @brief Clear g_debris_effect if it refers to this object, then destroy the object. */
+FieldDebrisEffect::~FieldDebrisEffect()
+{
+    if (g_debris_effect == this)
+    {
+        g_debris_effect = 0;
+    }
+}
 
 void func_00267470(void* destination, const void* source)
 {
@@ -258,7 +513,9 @@ void func_00267470(void* destination, const void* source)
     func_4DC5C0();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267490);
+FieldBurstParticles::~FieldBurstParticles()
+{
+}
 
 s32 func_00267510(void* object)
 {
@@ -282,13 +539,16 @@ s32 func_00267550(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267560);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002675C0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267630);
+/** @brief Destroy the object. */
+FieldActorBurstEffect::~FieldActorBurstEffect()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267690);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267770);
+FieldTrailParticles::~FieldTrailParticles()
+{
+}
 
 s32 func_002677E0(void* object)
 {
@@ -312,7 +572,10 @@ s32 func_00267820(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267830);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267890);
+/** @brief Destroy the object. */
+FieldPlayerTrailEffect::~FieldPlayerTrailEffect()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002678F0);
 
@@ -333,7 +596,9 @@ void FieldSharedCameraImage::reset_image()
     users = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267A40);
+FieldDustParticles::~FieldDustParticles()
+{
+}
 
 s32 func_00267AB0(void* object)
 {
@@ -361,15 +626,15 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267B
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267C20);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267D20);
-
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267D90);
 
 void func_00267DF0(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267E00);
+FieldSmokeParticles::~FieldSmokeParticles()
+{
+}
 
 s32 func_00267E80(void* object)
 {
@@ -393,11 +658,11 @@ s32 func_00267EC0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267ED0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267F30);
-
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267FA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002680A0);
+FieldDebrisParticles::~FieldDebrisParticles()
+{
+}
 
 s32 func_00268110(void* object)
 {
@@ -423,7 +688,16 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002681
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002681C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002682B0);
+/**
+ * @brief Advance the active cells' frame vectors and playback state into an output batch.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+ */
+void FieldAnimatedBurstParticleBatch::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
+{
+    advance_frame_batch<FieldPrecipitationCell>(this, capacity, output, preserve_row_vector);
+}
 
 void func_002688F0(FieldSourceFlag34* object, const u8* source, u32 value)
 {
@@ -440,7 +714,16 @@ void func_002688F0(FieldSourceFlag34* object, const u8* source, u32 value)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00268930);
+/**
+ * @brief Advance the active cells' frame vectors and playback state into an output batch.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+ */
+void FieldAnimatedSmokeParticleBatch::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
+{
+    advance_frame_batch<FieldPrecipitationCell>(this, capacity, output, preserve_row_vector);
+}
 
 void func_00268F70(FieldSourceFlag34* object, const u8* source, u32 value)
 {
@@ -457,7 +740,16 @@ void func_00268F70(FieldSourceFlag34* object, const u8* source, u32 value)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00268FB0);
+/**
+ * @brief Advance the active cells' frame vectors and playback state into an output batch.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+ */
+void FieldAnimatedSparkParticleBatch::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
+{
+    advance_frame_batch<FieldPrecipitationCell>(this, capacity, output, preserve_row_vector);
+}
 
 void func_002695F0(FieldSourceFlag34* object, const u8* source, u32 value)
 {
@@ -1302,7 +1594,15 @@ void func_0026A220(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026A230);
+FieldBurstParticleArray::FieldBurstParticleArray()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    sub_elements = 0;
+    sub_element_storage = 0;
+}
 
 void* func_0026A290(const void* object, u32 index)
 {
@@ -1355,7 +1655,15 @@ void func_0026A310(void* object, const void* source)
     ((FieldCallbackDispatch58*)object)->callback(destinationWords[3], destinationWords[4]);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026A350);
+FieldTrailParticleArray::FieldTrailParticleArray()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    sub_elements = 0;
+    sub_element_storage = 0;
+}
 
 void* func_0026A3B0(const void* object, u32 index)
 {
@@ -1403,7 +1711,15 @@ void func_0026A440(void* object, const void* source)
     ((FieldCallbackDispatch58*)object)->callback(destinationWords[3], destinationWords[4]);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026A480);
+FieldDustParticleArray::FieldDustParticleArray()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    sub_elements = 0;
+    sub_element_storage = 0;
+}
 
 void* func_0026A4E0(const void* object, u32 index)
 {
@@ -1451,7 +1767,15 @@ void func_0026A570(void* object, const void* source)
     ((FieldCallbackDispatch58*)object)->callback(destinationWords[3], destinationWords[4]);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026A5B0);
+FieldSmokeParticleArray::FieldSmokeParticleArray()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    sub_elements = 0;
+    sub_element_storage = 0;
+}
 
 void* func_0026A610(const void* object, u32 index)
 {
@@ -1499,7 +1823,15 @@ void func_0026A690(void* object, const void* source)
     ((FieldCallbackDispatch58*)object)->callback(destinationWords[3], destinationWords[4]);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026A6D0);
+FieldDebrisParticleArray::FieldDebrisParticleArray()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    sub_elements = 0;
+    sub_element_storage = 0;
+}
 
 void* func_0026A730(const void* object, u32 index)
 {
@@ -1547,7 +1879,15 @@ void func_0026A7C0(void* object, const void* source)
     ((FieldCallbackDispatch58*)object)->callback(destinationWords[3], destinationWords[4]);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026A800);
+FieldSparkParticleArray::FieldSparkParticleArray()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    sub_elements = 0;
+    sub_element_storage = 0;
+}
 
 void* func_0026A860(const void* object, u32 index)
 {
@@ -1597,58 +1937,120 @@ void func_0026A8E0(void* object, const void* source)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026A920);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __ct__18FieldSparkParticleFv);
+FieldSparkParticle::FieldSparkParticle()
+{
+    size = 1.0f;
+    floor = 0;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026AED0);
+FieldSparkParticle::~FieldSparkParticle()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026AF50);
+FieldSparkParticleArray::~FieldSparkParticleArray()
+{
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] sub_element_storage;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026B030);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __ct__19FieldDebrisParticleFv);
+FieldDebrisParticle::FieldDebrisParticle()
+{
+    timer = resident_random_range(60, 120);
+    bright = 0;
+    ground = 0;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026B620);
+FieldDebrisParticle::~FieldDebrisParticle()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026B6A0);
+FieldDebrisParticleArray::~FieldDebrisParticleArray()
+{
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] sub_element_storage;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026B780);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __ct__18FieldSmokeParticleFv);
+FieldSmokeParticle::FieldSmokeParticle()
+{
+    size = 1.0f;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026BD20);
+FieldSmokeParticle::~FieldSmokeParticle()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026BDA0);
+FieldSmokeParticleArray::~FieldSmokeParticleArray()
+{
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] sub_element_storage;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026BE80);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __ct__17FieldDustParticleFv);
+FieldDustParticle::FieldDustParticle()
+{
+    floor = 0;
+    size = 1.0f;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026C440);
+FieldDustParticle::~FieldDustParticle()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026C4C0);
+FieldDustParticleArray::~FieldDustParticleArray()
+{
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] sub_element_storage;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026C5A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __ct__18FieldTrailParticleFv);
+FieldTrailParticle::FieldTrailParticle()
+{
+    timer = 64.0f;
+    started = 1;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026CB70);
+FieldTrailParticle::~FieldTrailParticle()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026CBF0);
+FieldTrailParticleArray::~FieldTrailParticleArray()
+{
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] sub_element_storage;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026CCD0);
 
 void* func_0026D230(void* receiver)
 {
-    *(void**)receiver = &__vt__16FieldClass16AB70;
+    *(void**)receiver = &__vt__7LibLink;
     *(void**)receiver = D_16CF78;
     *(void**)receiver = D_16D0B0;
     *(void**)receiver = D_1708B0;
     return receiver;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026D270);
+FieldBurstParticle::~FieldBurstParticle()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026D2F0);
+FieldBurstParticleArray::~FieldBurstParticleArray()
+{
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] sub_element_storage;
+}
 
 float func_0026D3D0(void* object)
 {
@@ -1716,7 +2118,21 @@ s32 func_0026D540(void)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026D570);
+/**
+ * @brief Wait until the field's music loader has finished loading.
+ * @param count Number of command operand words; unused.
+ * @return Zero while loading, otherwise one.
+ */
+s32 FieldDisplayScript::wait_for_music_load(u32 count)
+{
+    if (is_music_loaded(g_field_context_ref->context->sounds) == 0)
+    {
+        delay = 1.0f;
+        return 0;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Pass the receiver's first source word and shared context to the helper.
@@ -1829,7 +2245,23 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026E2
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026E4B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026E530);
+/**
+ * @brief Flush the sound queue when a track is selected, then remember the selected track.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 FieldDisplayScript::select_music_track(u32 count)
+{
+    FieldSoundList* music = g_field_context_ref->context->sounds;
+
+    if (music->music >= 0)
+    {
+        resident_sound_flush_command_18(g_sound);
+    }
+
+    music->pending_music = music->music;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026E580);
 
@@ -1842,17 +2274,78 @@ s32 func_0026E770(void* object)
     return 3;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026E780);
+FieldDiscNotice::~FieldDiscNotice()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026E810);
+/**
+ * @brief Destroy an attachment's container and widgets, release its resource slot and reset its show delay to 15.
+ * @param attachment Attachment to reset.
+ */
+static inline void release_attachment_widgets(FieldDiscNotice& attachment)
+{
+    if (attachment.container)
+    {
+        if (attachment.container)
+        {
+            static_cast<LibCallbackTransform&>(*attachment.container).destroy();
+            attachment.container = 0;
+        }
+
+        for (s32 i = 0; i < 2; i++)
+        {
+            attachment.panels[i] = 0;
+            attachment.lines[i] = 0;
+        }
+    }
+
+    if (attachment.resource_slot != -1)
+    {
+        lib_release_resource_slot(g_field_runtime, attachment.resource_slot);
+        attachment.resource_slot = -1;
+    }
+
+    attachment.hidden = 0;
+    attachment.unk34_3 = 0;
+    attachment.show_delay = 15.0f;
+}
+
+/** @brief Release the widgets and resource slot, then detach and queue the object for release. */
+void FieldDiscNotice::release()
+{
+    release_attachment_widgets(*this);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026E8E0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026EBF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __ct__15FieldDiscNoticeFv);
+/** @brief Start with no container, widgets or resource slot, clear state bits and reset the show delay to 15. */
+FieldDiscNotice::FieldDiscNotice()
+{
+    container = 0;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026F3E0);
+    for (s32 i = 0; i < 2; i++)
+    {
+        panels[i] = 0;
+        lines[i] = 0;
+    }
+
+    resource_slot = -1;
+    read_notice_shown = 0;
+    flag_notice_shown = 0;
+    unk34_2 = 0;
+    unk34_3 = 0;
+    hidden = 0;
+    suppressed = 0;
+    show_delay = 15.0f;
+}
+
+FieldSparkParticles::~FieldSparkParticles()
+{
+}
 
 s32 func_0026F460(void* object)
 {
@@ -1874,7 +2367,57 @@ s32 func_0026F4A0(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026F4B0);
+/**
+ * @brief Copy the live cells into an output batch, grow the vf26/vf27 bounds, move them by their velocity under
+ *        gravity and retire cells that fall below their floor.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldParticleOutput records, one per column.
+ * @return Entries used.
+ */
+s32 FieldSparkParticles::fill_batch(s32 capacity, void* output)
+{
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    s32 processed = 0;
+
+    while (processed < capacity && cursor < cell_count)
+    {
+        if (!live_cells->test(cursor))
+        {
+            cursor++;
+            continue;
+        }
+
+        FieldSparkParticle* cell = reinterpret_cast<FieldSparkParticle*>(cells + cursor * sizeof(FieldSparkParticle));
+        record->position.set(cell->position);
+        vu0_load_vf1(&record->position);
+        FieldVec4A* attributes = &cell->colour;
+        record->colour.set(*attributes);
+        record->size.x = 0.0f;
+        record->size.y = record->size.z = cell->size;
+        record->size.w = 0.0f;
+        vu0_extend_bounds_vf1();
+        FieldVec4B* velocity = &cell->velocity;
+        FieldVec4B* position = &cell->position;
+        *position += *velocity * g_frame_seconds;
+        velocity->y += 980.665f * g_frame_seconds;
+
+        if (velocity->y > 0.0f)
+        {
+            float floor = cell->floor;
+
+            if (position->y > floor)
+            {
+                live_cells->reset(cursor);
+            }
+        }
+
+        processed += columns;
+        record += columns;
+        cursor++;
+    }
+
+    return processed;
+}
 
 void func_0026F690(void* object)
 {
@@ -1931,15 +2474,127 @@ FieldCopyValue14* func_00270000(FieldCopyValue14* destination, const FieldCopyVa
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00270040);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00270300);
+/** @brief Stop the actor through FieldActor, then reset the facing and velocity and zero both speeds. */
+void FieldAnimatedActor::stop_motion()
+{
+    FieldActor::stop_motion();
+    facing = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    coast_speed = 0;
+    speed = 0;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00270360);
+/** Entry of an actor's key table: a key, its value and the table it leads to. */
+struct FieldKeyTableEntry
+{
+    u16 key;
+    u16 value;
+    void* next;
+};
+
+
+/**
+ * @brief Look a key up in the actor's current key table.
+ * @param key Key to find.
+ * @param value Receives the entry's value.
+ * @param unused Unused.
+ * @param fallback Nonzero to use the table's first entry when the key is missing.
+ * @return The table the entry leads to, or null when it is missing or leads back to the current table.
+ */
+void* FieldAnimatedActor::find_key(s32 key, u16* value, s32 unused, s32 fallback)
+{
+    FieldKeyTableEntry* table = static_cast<FieldKeyTableEntry*>(key_table);
+    s32 i;
+
+    for (i = 1; table[i].key != 0xFFFF; i++)
+    {
+        if (key == table[i].key)
+        {
+            break;
+        }
+    }
+
+    if (table[i].key == 0xFFFF)
+    {
+        if (fallback)
+        {
+            i = 0;
+        }
+        else
+        {
+            return 0;
+        }
+    }
+
+    void* next = table[i].next;
+    *value = table[i].value;
+
+    if (key_table == next)
+    {
+        return 0;
+    }
+
+    return next;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00270400);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00270D70);
+/**
+ * @brief Restart the animation node kept by unload once its 'ANIM' resource is loaded.
+ * @param actor Actor to update.
+ * @param key Key of the kept animation.
+ */
+static inline void resume_saved_motion(FieldAnimatedActor* actor, s32 key)
+{
+    void* resource = g_field_context_ref->context->archives->find_entry_data('ANIM', key, 0);
+    u16 flags = actor->saved_motion_flags & ~0xC;
+    flags |= (u16)((actor->saved_motion.flags.repeat ? 4 : 0) | (actor->saved_motion.flags.bit4 ? 8 : 0));
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __dt__18FieldAnimatedActorFv);
+    if (resource)
+    {
+        actor->saved_motion.key = -1;
+        actor->motion_list->set_parameters(key, flags, actor->saved_motion.start_frame, actor->saved_motion.frame, 0.0f,
+                                           actor->saved_motion.speed, actor->saved_motion.end_frame);
+
+        if (!actor->saved_motion.callback)
+        {
+            FieldMotionList* list = actor->motion_list;
+            list->loop_count = actor->saved_motion.loop_count;
+            list->callback = 0;
+        }
+    }
+}
+
+/** @brief Advance the actor and its lists, then start the pending animation once its resource is loaded. */
+void FieldAnimatedActor::update()
+{
+    FieldActor::update();
+
+    if (idle_commands)
+    {
+        idle_commands->update_nodes();
+    }
+
+    if (motion_list)
+    {
+        motion_list->select_animation();
+    }
+
+    s32 key = saved_motion.key;
+
+    if (key != -1)
+    {
+        resume_saved_motion(this, key);
+    }
+}
+
+FieldAnimatedActor::~FieldAnimatedActor()
+{
+    delete idle_commands;
+    idle_commands = 0;
+    delete motion_list;
+    motion_list = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00270F50);
 
@@ -1959,13 +2614,41 @@ s32 FieldAnimatedActor::reload()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00271230);
+/** @brief Detach the actor and every actor attached to it, then run the base handler. */
+void FieldActor::release()
+{
+    attach_to_parent(0, 0, 0, false);
+    FieldListLinks* head = g_field_context_ref->context->object_manager->list_head();
+    FieldListLinks* current = head;
+
+    while (true)
+    {
+        current = current->next;
+
+        if (head == current)
+        {
+            break;
+        }
+
+        FieldActor* actor = static_cast<FieldActor*>(current);
+
+        if (actor->type_flags & FIELD_TYPE_ACTOR)
+        {
+            if (actor->has_parent() && this == actor->parent)
+            {
+                actor->attach_to_parent(0, 0, 0, false);
+            }
+        }
+    }
+
+    FieldObject::release();
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002712E0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00271420);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", set_entry_draw_layers__FPvUiiPv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002714A0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", set_draw_layers__10FieldActorFUi);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00271550);
 
@@ -2050,7 +2733,13 @@ void func_00271940(const FieldCallbackInput71940* object)
                                 (object->index << 16) | 0x204);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00271980);
+/** @brief Run the actor's talk script, then set the in-event flag. */
+void FieldActor::run_event_script()
+{
+    g_field_context_ref->context->script
+        ->select_packet(talk_script, (object_id << 16) | 0x203);
+    actor_flags |= ACTOR_FLAG_IN_EVENT;
+}
 
 /**
  * @brief Pass the receiver's value at offset 0x74 to its callback at 0x20.
@@ -2110,11 +2799,95 @@ void FieldActor::set_position(const FieldVec4A* value)
     correction = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00271E60);
+/**
+ * @brief Set the actor's rotation, aim its facing along the rotated z axis, and optionally interpolate the turn.
+ * @param object Actor to update.
+ * @param rotation New rotation.
+ * @param duration Interpolation duration; zero updates immediately.
+ */
+void set_rotation_and_facing(void* object, const FieldVector2624* rotation, float duration)
+{
+    FieldActor* actor = static_cast<FieldActor*>(object);
+    LibMatrix44Value matrix;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00271F80);
+    actor->turn_target = *reinterpret_cast<const FieldVec4A*>(rotation);
+    vu0_start_microprogram_720_vf5(&actor->turn_target);
+    matrix_row_vector(matrix, 3).x = 0.0f;
+    matrix_row_vector(matrix, 3).y = 0.0f;
+    matrix_row_vector(matrix, 3).z = 0.0f;
+    matrix_row_vector(matrix, 3).w = 1.0f;
+    vu0_wait_microprogram();
+    vu0_store_rows_vf8_vf10(&matrix);
+    FieldVec4B forward(0.0f, 0.0f, 1.0f, 1.0f);
+    lib_transform_vector(&matrix, &forward, &forward);
+    actor->facing = reinterpret_cast<const FieldVec4A&>(forward);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00272060);
+    if (duration == 0.0f)
+    {
+        actor->turn_duration = 0.0f;
+        actor->rotation = actor->turn_target;
+        set_physics_delay(actor, 2.0f);
+    }
+    else
+    {
+        actor->turn_start = actor->rotation;
+        actor->turn_duration = duration * actor->turn_duration_scale;
+        actor->turn_time = 0.0f;
+    }
+}
+
+/**
+ * @brief Update the actor heading, optionally interpolating it.
+ * @param actor Actor whose orientation to update.
+ * @param heading Heading in radians.
+ * @param duration Interpolation duration; zero updates immediately.
+ */
+void update_heading(FieldActor* actor, float heading, float duration)
+{
+    FieldVec4A direction;
+    FieldVec4A angles;
+    direction.x = -lib_sine(heading);
+    direction.y = 0.0f;
+    direction.z = lib_cosine(heading);
+    angles.x = 0.0f;
+    angles.y = 0.0f;
+    angles.z = 0.0f;
+    angles.w = 1.0f;
+    lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<LibVector4*>(&direction), 0.0f);
+    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(&actor->turn_target), &angles.x);
+    actor->facing = direction;
+
+    if (duration == 0.0f)
+    {
+        actor->turn_duration = 0.0f;
+        actor->rotation = actor->turn_target;
+        set_physics_delay(actor, 2.0f);
+    }
+    else
+    {
+        actor->turn_start = actor->rotation;
+        actor->turn_duration = duration * actor->turn_duration_scale;
+        actor->turn_time = 0.0f;
+    }
+}
+
+/**
+ * @brief Build the rotation that faces a direction.
+ * @param object Unused.
+ * @param direction Direction to face.
+ * @param rotation Receives the rotation quaternion.
+ * @param z_angle Roll around the direction.
+ */
+void rotation_facing_direction(void* object, const void* direction, float* rotation, float z_angle)
+{
+    float angles[4];
+    angles[0] = 0.0f;
+    angles[1] = 0.0f;
+    angles[2] = 0.0f;
+    angles[3] = 1.0f;
+    lib_direction_angles_xz(reinterpret_cast<LibVector4*>(angles), static_cast<const LibVector4*>(direction), z_angle);
+    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(rotation), angles);
+}
 
 /**
  * @brief Turn the actor to face a direction, optionally interpolating it.
@@ -2155,23 +2928,200 @@ void FieldActor::face_direction(const FieldVec4B* vector, float duration)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002721B0);
+/**
+ * @brief Select the shape layer for the actor's kind and query the scene's ground height at the actor's position.
+ * @return Ground height.
+ */
+float FieldActor::query_ground_height()
+{
+    FieldLoader* scene = g_field_context_ref->context->loader;
+    g_shape_test_mask = actor_kind == 0 ? 2 : 1;
+    g_second_shape_test_mask = 0xFF;
+    FieldVec4B probe = reinterpret_cast<const FieldVec4B&>(position);
+    probe.w = 1.0f;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00272260);
+    if (has_actor_flags(ACTOR_FLAG_AIRBORNE))
+    {
+        probe.y += 25.0f;
+        return scene->ground_height_at(&probe, 0);
+    }
+    else
+    {
+        return scene->ground_height_at(&probe, 0);
+    }
+}
+
+/**
+ * @brief Read a transform's position from its combined matrix.
+ * @param transform Transform to read.
+ * @param position Receives the position, with w set to one.
+ */
+static inline void field_carrier_position(const LibTransform* transform, FieldVec4B* position)
+{
+    position->x = transform->base_transform.m[0][3];
+    position->y = transform->base_transform.m[1][3];
+    position->z = transform->base_transform.m[2][3];
+    position->w = 1.0f;
+}
+
+/**
+ * @brief Measure the vector's squared xyz length.
+ * @param v Vector to measure.
+ * @return Squared length of the xyz components.
+ */
+static inline float field_length_squared(const FieldVec4B& v)
+{
+    FieldVec4A out;
+    vu0_length_squared_xyz(&v, &out);
+    return out.x;
+}
+
+/** @brief Apply the motion step, settle on the ground or follow the carrier, then sync the transform. */
+void FieldActor::apply_motion()
+{
+    FieldVec4B step = reinterpret_cast<const FieldVec4B&>(displacement) + reinterpret_cast<const FieldVec4B&>(correction);
+    reinterpret_cast<FieldVec4B&>(position) += step;
+
+    if (!parent)
+    {
+        if (!field_motion_flag(this, ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_RIGID_BODY))
+        {
+            float ground;
+
+            if (!field_motion_flag(this, 0x8000000) &&
+                (field_length_squared(step) || field_motion_flag(this, ACTOR_FLAG_AIRBORNE | ACTOR_FLAG_SNAP_TO_GROUND) || !actor_kind))
+            {
+                ground = query_ground_height();
+                actor_flags &= ~ACTOR_FLAG_SNAP_TO_GROUND;
+            }
+            else
+            {
+                ground = position.y;
+            }
+
+            if (field_motion_flag(this, ACTOR_FLAG_FLYING))
+            {
+                if (ground < position.y)
+                {
+                    position.y = ground;
+                }
+            }
+            else
+            {
+                if (field_motion_flag(this, ACTOR_FLAG_AIRBORNE))
+                {
+                    fall_speed += 0.05f * (980.665f * g_frame_seconds);
+                    fall_speed -= 0.01f * fall_speed * field_ticks();
+                    float height = previous_position.y + fall_speed * field_ticks();
+
+                    if (height < ground || field_motion_flag(this, ACTOR_FLAG_FALL_THROUGH))
+                    {
+                        ground = height;
+                    }
+                    else
+                    {
+                        fall_speed = -(fall_speed / 32.0f);
+
+                        if (fall_speed < 1.0f)
+                        {
+                            actor_flags &= ~ACTOR_FLAG_AIRBORNE;
+                            fall_speed = 0.0f;
+                        }
+                    }
+                }
+                else
+                {
+                    fall_speed = 0.0f;
+                }
+
+                position.y = ground;
+            }
+        }
+    }
+    else if (parent_stored_only)
+    {
+        FieldObject* carrier = parent;
+        const LibTransform* transform = static_cast<const LibTransform*>(carrier->transform);
+        FieldVec4B carrier_position;
+
+        if ((carrier->type_flags & (FIELD_TYPE_PROXY | FIELD_TYPE_TRACK)) || !transform)
+        {
+            carrier_position.set(parent->position);
+        }
+        else
+        {
+            field_carrier_position(transform, &carrier_position);
+        }
+
+        reinterpret_cast<FieldVec4B&>(position).set(carrier_position);
+    }
+
+    push_transform();
+    reinterpret_cast<FieldVec4B&>(displacement) =
+        reinterpret_cast<const FieldVec4B&>(position) - reinterpret_cast<const FieldVec4B&>(previous_position);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00272630);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273620);
+/** @brief Update the base actor and its node list, then advance the turn toward the target rotation. */
+void FieldActor::update()
+{
+    FieldShapedObject::update();
+    reinterpret_cast<FieldUpdateList*>(&commands)->update_nodes();
+
+    if (turn_duration == 0.0f)
+    {
+        return;
+    }
+
+    turn_time += g_frame_seconds;
+    lib_quaternion_slerp_async(reinterpret_cast<FieldVec4B*>(&rotation), reinterpret_cast<FieldVec4B*>(&turn_start),
+                               reinterpret_cast<FieldVec4B*>(&turn_target), turn_time / turn_duration);
+
+    if (!(turn_time < turn_duration))
+    {
+        turn_duration = 0.0f;
+        rotation = turn_target;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002736C0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273750);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __ct__10FieldActorFv);
+/** @brief Start with no motion, unit turn scale, no parent, the command list owned by this actor, and the actor type set. */
+FieldActor::FieldActor()
+{
+    commands.actor = this;
+    stop_motion();
+    actor_flags = 0;
+    motion_track = 0;
+    talk_script = 0;
+    touch_script = 0;
+    fall_speed = 0.0f;
+    forward_speed = 0;
+    actor_kind = 0;
+    facing = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    tint_flags = 0;
+    parent = 0;
+    saved_parent_transform = 0;
+    parent_stored_only = 0;
+    turn_duration_scale = 1.0f;
+    shape_data = 0;
+    owns_shape_resource = 0;
+    memset(&ground_contact, 0, sizeof(ground_contact));
+    memset(parent_entry_name, 0, 0x11);
+    type_flags |= FIELD_TYPE_ACTOR;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002739B0);
+inline FieldActorCommandList::~FieldActorCommandList()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273A10);
+FieldLightActor::~FieldLightActor()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273A70);
 
@@ -2224,7 +3174,9 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273F
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002740D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002746B0);
+FieldGlowParticles::~FieldGlowParticles()
+{
+}
 
 s32 func_00274720(void* object)
 {
@@ -2246,4 +3198,80 @@ s32 func_00274760(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00274770);
+/**
+ * @brief Get a glow's per-frame velocity.
+ * @param cell Glow to read.
+ * @return The glow's velocity.
+ */
+static inline FieldVec4B* field_glow_velocity(FieldGlowParticle* cell)
+{
+    return &cell->velocity;
+}
+
+/**
+ * @brief Move each live glow (and its tail) by its velocity, damping the velocity unless it floats; emit the glow and
+ *        its tail, grow the vf26/vf27 bounds, fade it with its timer and retire it when the timer runs out.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldParticleOutput records, two per glow.
+ * @return Entries used.
+ */
+s32 FieldGlowParticles::fill_batch(s32 capacity, void* output)
+{
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    s32 processed = 0;
+
+    while (processed < capacity && cursor < cell_count)
+    {
+        if (!live_cells->test(cursor))
+        {
+            cursor++;
+            continue;
+        }
+
+        FieldGlowParticle* cell = reinterpret_cast<FieldGlowParticle*>(cells + cursor * sizeof(FieldGlowParticle));
+
+        if (cell->trailing)
+        {
+            cell->tail += *field_glow_velocity(cell);
+
+            if (!cell->floating)
+            {
+                *field_glow_velocity(cell) *= 0.85f;
+            }
+        }
+
+        cell->position += *field_glow_velocity(cell);
+
+        if (!cell->floating)
+        {
+            *field_glow_velocity(cell) *= 0.75f;
+        }
+
+        record[0].position.set(cell->position);
+        vu0_load_vf1(&record[0].position);
+        FieldVec4B* attributes = &cell->colour;
+        record[0].colour.set(*attributes);
+        field_copy_vector(&record[0].size, FieldVec4B(cell->size, 0.0f, 0.0f, 1.0f));
+        vu0_extend_bounds_vf1();
+        FieldVec4B* tail = &cell->tail;
+        record[1].position.set(*tail);
+        field_copy_vector(&record[1].colour, FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
+        field_copy_vector(&record[1].size, FieldVec4B(cell->size, 0.0f, 0.0f, 1.0f));
+        FieldVec4B* colour = &cell->colour;
+        float duration = cell->duration;
+        colour->w = 128.0f * cell->timer / duration;
+        float timer = cell->timer;
+        cell->timer = timer - 60.0f * g_frame_seconds;
+
+        if (cell->timer <= 0.0f)
+        {
+            live_cells->reset(cursor);
+        }
+
+        record += columns;
+        cursor++;
+        processed += columns;
+    }
+
+    return processed;
+}

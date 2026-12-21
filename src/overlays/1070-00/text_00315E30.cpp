@@ -4,6 +4,38 @@
 #include "overlays/1067-00/object_slots.h"
 #include "overlays/lib/object_registry.h"
 #include "overlays/1067-00/credits.h"
+#include "main/resident_data.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "main/archive.h"
+#include "main/decode.h"
+#include "main/resource_queue.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/1067-00/workshop.h"
+#include "overlays/1067-00/event_actor.h"
+#include "overlays/1067-00/field_script.h"
+#include "overlays/1067-00/shop.h"
+#include "overlays/lib/item_allocation.h"
+#include "overlays/lib/code_widgets.h"
+#include "overlays/lib/game_state.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/status_window.h"
+#include "overlays/1067-00/battle_start.h"
+#include "overlays/1067-00/item_panel.h"
+#include "overlays/1067-00/menu_camera.h"
+#include "overlays/1067-00/paired_actors.h"
+#include "overlays/1067-00/save_data.h"
+#include "overlays/1067-00/script_sound_commands.h"
+#include "main/dma_queue.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/lib/label_widgets.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/lib/transform_owner_inlines.h"
+#include "overlays/lib/transitions.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "overlays/lib/camera.h"
+#include "overlays/lib/render_buffer.h"
+#include "overlays/lib/field_runtime.h"
 
 void func_4EABF0(void);
 
@@ -29,7 +61,46 @@ s32 func_00316440(void* object)
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00316450);
+/**
+ * @brief Update a scalar after a delay and report when its update timer expires.
+ * @param value Scalar receiving the saved increment on each active call.
+ * @return True when the active-update timer has expired.
+ */
+bool FieldTimedValueState::update(float* value)
+{
+    if (updating)
+    {
+        update_remaining -= g_frame_ticks;
+
+        if (update_remaining <= 0.0f)
+        {
+            return true;
+        }
+
+        *value += value_step;
+    }
+
+    if (!(delay_remaining <= 0.0f))
+    {
+        delay_remaining -= g_frame_ticks;
+
+        if (delay_remaining <= 0.0f)
+        {
+            updating = 1;
+
+            if (update_remaining != 0.0f)
+            {
+                value_step = *value / update_remaining;
+            }
+            else
+            {
+                update_remaining = 0.0f;
+            }
+        }
+    }
+
+    return false;
+}
 
 /**
  * @brief Detach and release every occupied object slot.
@@ -126,9 +197,24 @@ void FieldObjectSlotOwner::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", __dt__20FieldObjectSlotOwnerFv);
+/** @brief Release every stored object and destroy the intrusive owner base. */
+FieldObjectSlotOwner::~FieldObjectSlotOwner()
+{
+    for (s32 i = 0; i < SLOT_COUNT; i++)
+    {
+        field_release_slot_object(objects[i]);
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", __ct__20FieldObjectSlotOwnerFv);
+/** @brief Initialize the intrusive base and clear all slots and removal flags. */
+FieldObjectSlotOwner::FieldObjectSlotOwner()
+{
+    for (s32 i = 0; i < SLOT_COUNT; i++)
+    {
+        objects[i] = 0;
+        pending_removal[i] = 0;
+    }
+}
 
 void func_003169A0(FieldByteState60* object)
 {
@@ -153,7 +239,7 @@ void func_00316A00(void)
     func_4EABF0();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00316A20);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", render__19FieldPanelTransformFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00316A50);
 
@@ -199,7 +285,53 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003174
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00317570);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003177E0);
+static const u32 SHOP_PRICE_MAX = 99999999;
+
+enum
+{
+    ITEM_POMELLO_JUICE = 153,
+    ITEM_CARRY_LIMIT = 20
+};
+
+extern LibGameState* g_game_state;
+
+/**
+ * @brief Calculate the sale price of an item instance.
+ * @param transaction Shop transaction containing the play time used for pricing.
+ * @param identifier One-based allocation identifier.
+ * @return Sale price, or zero for an invalid or unsellable instance.
+ */
+s32 shop_get_sale_price(ShopTransaction* transaction, s16 identifier)
+{
+    ItemCreationAllocationRecord* allocation = transaction_allocation(g_game_state, identifier);
+
+    if (!allocation || !allocation->allocated)
+    {
+        return 0;
+    }
+
+    u32 price = lib_allocation_price(allocation);
+    u16 item_code = allocation->definition_index() + 1;
+
+    if (item_code == ITEM_POMELLO_JUICE)
+    {
+        price += transaction->play_time_seconds;
+
+        if (price > SHOP_PRICE_MAX)
+        {
+            price = SHOP_PRICE_MAX;
+        }
+    }
+
+    price = (s32)(0.2f * price);
+
+    if (price == 0)
+    {
+        price = 1;
+    }
+
+    return price;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00317970);
 
@@ -229,7 +361,23 @@ void func_00317FB0(void)
     func_003189D0();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00317FD0);
+/**
+ * @brief Create the target's finished items, then release the targets.
+ */
+void FieldNewItemTarget::finish_items()
+{
+    if (made_count > 0)
+    {
+        u8 creator = inventor_ids[lead_entry];
+
+        for (s32 index = 0; index < made_count; index++)
+        {
+            g_game_state->create_item(item_type, 0, creator, 0, true);
+        }
+    }
+
+    clear_and_update();
+}
 
 /**
  * @brief Advance the category-one development target by one step.
@@ -280,9 +428,58 @@ u8 func_003186B0(const FieldLineTargets* object, u8 key)
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00318700);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", reset_inventor_states__FP16FieldLineTargets);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00318750);
+/**
+ * @brief Add to an inventor's invention points, keeping them at most 99999999.
+ * @param amount Points to add.
+ * @param target Inventor to credit.
+ */
+static inline void add_invention_points(u32 amount, LibInventorRecord* target)
+{
+    amount += target->points;
+    target->points = amount < 100000000 ? amount : 99999999;
+}
+
+/**
+ * @brief Test whether an inventor is still taking part in the line.
+ * @param entry Line inventor.
+ * @return One unless the inventor dropped out.
+ */
+static inline u8 target_entry_active(const FieldLineInventor* entry)
+{
+    return entry->state != WORKSHOP_INVENTOR_DROPPED;
+}
+
+/**
+ * @brief Give every inventor still taking part the step's result, crediting each one's difficulty share on success.
+ * @param succeeded Whether the step succeeded.
+ */
+void FieldLineTargets::finish_targets(bool succeeded)
+{
+    FieldLineInventor* entry = entries;
+
+    for (s32 index = 0; index < inventor_count; index++, entry++)
+    {
+        if (target_entry_active(entry))
+        {
+            s32 state;
+
+            if (succeeded)
+            {
+                add_invention_points(entry->difficulty_share, entry->inventor);
+
+                state = WORKSHOP_INVENTOR_SUCCEEDED;
+            }
+            else
+            {
+                state = WORKSHOP_INVENTOR_FAILED;
+            }
+
+            entry->state = state;
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003187F0);
 
@@ -317,20 +514,208 @@ void FieldLineTargets::set_value_and_cost(u32 value)
     this->cost = cost > 0 ? cost : 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00318B40);
+extern const u16 g_creation_skill_items[];
+
+/**
+ * @brief Total the talents and other values of the inventors still taking part; owning the skill's item adds 20 talent.
+ */
+void FieldLineTargets::total_amounts()
+{
+    s32 first = 0;
+    s32 second = 0;
+    s32 third = 0;
+    s32 fourth = 0;
+    FieldLineInventor* entry = entries;
+
+    for (s32 i = 0; i < inventor_count; i++, entry++)
+    {
+        if (target_entry_active(entry))
+        {
+            first += entry->talent;
+            second += entry->unk0c;
+            third += entry->cost_percent;
+            fourth += entry->unk14;
+        }
+    }
+
+    u8 kind = skill;
+
+    if (kind > 0 && kind < 8)
+    {
+        s32 index = g_creation_skill_items[kind] - 1;
+        ItemCreationCategoryRecord* item = &g_game_state->item_types[index];
+
+        if (item->inventory_count > 0)
+        {
+            first += 20;
+        }
+    }
+
+    talent = first;
+    base_talent = first;
+    unk6c = second;
+    cost_percent = third;
+    unk7c = fourth;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00318C20);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00319060);
+enum
+{
+    WORKSHOP_FACTOR_SLOTS = 8,
+    WORKSHOP_REFINEMENT_CHANGES = 20,
+    WORKSHOP_SKILL_COUNT = 9
+};
+
+/**
+ * @brief Test whether an item instance has a factor that can be refined (one with a nonzero LibFactorRecord::unk14).
+ * @param identifier One-based allocation identifier.
+ * @return One when such a factor exists, otherwise zero (also for an invalid or free instance).
+ */
+u8 can_refine_item(s16 identifier)
+{
+    ItemCreationAllocationRecord* allocation = transaction_allocation(g_game_state, identifier);
+
+    if (!allocation || !allocation->allocated)
+    {
+        return 0;
+    }
+
+    s32 count = 0;
+
+    for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
+    {
+        s32 factor = lib_allocation_factor(allocation, index);
+
+        if (factor > 0 && factor != 700)
+        {
+            s32 record = factor - 1;
+
+            if (g_factor_records[record].unk14 > 0)
+            {
+                count++;
+            }
+        }
+    }
+
+    return count > 0;
+}
 
 void func_00319150(void)
 {
     func_003189D0();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00319170);
+/**
+ * @brief Apply the refinement target's factor changes to its allocation, then release the targets.
+ */
+void FieldRefinementTarget::apply_factor_changes()
+{
+    if (changes_done > 0)
+    {
+        ItemCreationAllocationRecord* record = this->item;
+        LibGameState* state = g_game_state;
+        lib_uncount_allocation_factors(state, record);
+        u16 code = record->definition_index() + 1;
+        ItemCreationCategoryRecord* item = &state->item_types[code - 1];
+        u8 count = item->modification_count + 1;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003192B0);
+        if (99 < count)
+        {
+            count = 99;
+        }
+
+        item->modification_count = count;
+        lib_allocation_initialize(record, code, count, factors, true, false);
+        lib_count_allocation_factors(state, record);
+        state->recount_item_type(code);
+    }
+
+    clear_and_update();
+}
+
+extern const u8 g_refinement_chances[WORKSHOP_REFINEMENT_CHANGES];
+
+extern const s16 g_factor_refinements[][WORKSHOP_REFINEMENT_CHANGES];
+
+/**
+ * @brief Advance the refinement development target by one step.
+ * @return Zero when nothing changed, one for a factor change, two once every planned change is done.
+ */
+s32 FieldRefinementTarget::advance_step()
+{
+    if (status[1] == 2)
+    {
+        return status[1];
+    }
+
+    set_inventors_working();
+    s32 result = 0;
+
+    if (pay_cost())
+    {
+        u16* factor = &factors[change_slots[changes_done]];
+        const s16* changes = g_factor_refinements[*factor - 1];
+        u8 candidates[WORKSHOP_REFINEMENT_CHANGES];
+        s32 count = 0;
+
+        for (s32 index = 0; index < WORKSHOP_REFINEMENT_CHANGES; index++)
+        {
+            if (changes[index] != 0)
+            {
+                candidates[count++] = index;
+            }
+        }
+
+        u8 pick = candidates[resident_random_below(count)];
+        s32 change = changes[pick];
+        s32 threshold = g_refinement_chances[pick];
+        s32 roll = resident_random_below(200);
+        s32 chance = threshold + talent / 10;
+
+        if (roll < chance)
+        {
+            result = 1;
+        }
+
+        if (result)
+        {
+            if (change == 0x7FFF)
+            {
+                *factor = 0;
+            }
+            else if (change > 0)
+            {
+                *factor = change;
+            }
+            else
+            {
+                u16* slot = factors;
+
+                for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++, slot++)
+                {
+                    if (*slot == 0)
+                    {
+                        *slot = -change;
+                        break;
+                    }
+                }
+            }
+
+            if (++changes_done >= change_count)
+            {
+                result = 2;
+            }
+        }
+
+        reduce_remaining_amounts();
+    }
+
+    finish_targets(result != 0);
+    step_count++;
+    status[1] = result;
+    return result;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003194A0);
 
@@ -343,9 +728,75 @@ void func_00319B60(void)
     func_003189D0();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00319B80);
+/**
+ * @brief Apply the upgrade target's factors to its allocation, consume its material, then release the targets.
+ */
+void FieldUpgradeTarget::apply_upgrade()
+{
+    if (factors_added > 0)
+    {
+        ItemCreationAllocationRecord* record = base;
+        LibGameState* state = g_game_state;
+        lib_uncount_allocation_factors(state, record);
+        u16 code = record->definition_index() + 1;
+        ItemCreationCategoryRecord* item = &state->item_types[code - 1];
+        u8 count = item->modification_count + 1;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00319CD0);
+        if (99 < count)
+        {
+            count = 99;
+        }
+
+        item->modification_count = count;
+        lib_allocation_initialize(record, code, count, factors, true, false);
+        lib_count_allocation_factors(state, record);
+        state->recount_item_type(code);
+        lib_remove_allocation(g_game_state, material_id);
+    }
+
+    clear_and_update();
+}
+
+extern const u16 g_upgrade_factors[];
+
+/**
+ * @brief Advance the upgrade development target by one step.
+ * @return One for a completed step, two once every step or factor slot is used.
+ */
+s32 FieldUpgradeTarget::advance_step()
+{
+    if (status[1] == 2)
+    {
+        return status[1];
+    }
+
+    set_inventors_working();
+    s32 result = 0;
+
+    if (pay_cost())
+    {
+        FieldUpgradeStep* step = &steps[steps_done++];
+        s32 index = step->factor - 1;
+        u16 factor = g_upgrade_factors[index];
+
+        if (factor != 0)
+        {
+            factors[empty_slots[factors_added++]] = factor;
+        }
+
+        result = 1;
+
+        if (steps_done >= upgrade_step_count || factors_added >= empty_count)
+        {
+            result = 2;
+        }
+    }
+
+    finish_targets(result != 0);
+    step_count++;
+    status[1] = result;
+    return result;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00319DE0);
 
@@ -384,7 +835,15 @@ void func_0031A780(void* object, float first, float second, float third, float f
     *(float*)(bytes + 0x74) = fifth;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031A7A0);
+/**
+ * @brief Attach the window's preview camera to the resident display manager.
+ */
+void FieldStatusModelWindow::attach_display()
+{
+    g_display_manager->append_node(display, -1);
+    g_display_manager->current_display = display;
+    display_attached = 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031A7F0);
 
@@ -429,15 +888,167 @@ s32 func_0031AA60(const FieldSignedHalfAt14* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031AA70);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031AC20);
+/**
+ * @brief Switch the window's model to one of its two animation sets.
+ * @param index Animation set, zero or one.
+ * @param blend Blend duration from the previous set, or zero to restart without blending.
+ * @return Starting frame after the switch, or zero when nothing changed.
+ */
+float FieldStatusModelWindow::switch_animation_set(s32 index, float blend)
+{
+    if (index < 0 || index > 1)
+    {
+        return 0.0f;
+    }
+
+    if (!animations[index])
+    {
+        return 0.0f;
+    }
+
+    s32 previous = animation_set;
+    animation_set = index;
+
+    if (animations[animation_set])
+    {
+        animations[animation_set]->started = 0;
+    }
+
+    if (animations[animation_set + 2])
+    {
+        animations[animation_set + 2]->started = 0;
+    }
+
+    if (animations[animation_set])
+    {
+        animation_length = animations[animation_set]->length;
+    }
+
+    if (animations[animation_set + 2] && animation_length < animations[animation_set + 2]->length)
+    {
+        animation_length = animations[animation_set + 2]->length;
+    }
+
+    if (animation_set == previous)
+    {
+        return 0.0f;
+    }
+
+    if (blend == 0.0f)
+    {
+        animation_frame = 0.0f;
+        return 0.0f;
+    }
+
+    if (animations[animation_set] && animations[previous])
+    {
+        animation_frame = lib_animation_prepare_transition(animations[animation_set], scene, animations[previous], blend);
+    }
+
+    if (animations[animation_set + 2] && animations[previous + 2])
+    {
+        lib_animation_prepare_transition(animations[animation_set + 2], linked_scene, animations[previous + 2], blend);
+    }
+
+    return animation_frame;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031ADE0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031AEF0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", cancel_request__22FieldStatusModelWindowFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031B020);
+static const u32 MODEL_REQUEST_TAG = 0x1357F;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031B1B0);
+/**
+ * @brief Allocate aligned buffers and request two model resources for an idle window.
+ * @param first_key Resident resource key of the first resource.
+ * @param second_key Resident resource key of the second resource.
+ * @return One when both requests are accepted, or zero when busy, an allocation fails or a submission fails.
+ */
+s32 FieldStatusModelWindow::request_resources(s32 first_key, s32 second_key)
+{
+    FieldModelRequests* state = (FieldModelRequests*)this;
+
+    if (status != MODEL_WINDOW_IDLE)
+    {
+        return 0;
+    }
+
+    state->first_key = first_key;
+    state->second_key = second_key;
+    state->first_buffer_address = (u32)memalign(64, resident_get_resource_size(g_resource_archive, first_key));
+
+    if (!state->first_buffer_address)
+    {
+        return 0;
+    }
+
+    state->second_buffer_address = (u32)memalign(64, resident_get_resource_size(g_resource_archive, second_key));
+
+    if (!state->second_buffer_address)
+    {
+        delete[] (u8*)state->first_buffer_address;
+        state->first_buffer_address = 0;
+        return 0;
+    }
+
+    if (!resident_queue_resource_request(g_resource_queue, first_key, (void*)state->first_buffer_address, MODEL_REQUEST_TAG, 1, 0, 0, 0, 1))
+    {
+        delete[] (u8*)state->first_buffer_address;
+        state->first_buffer_address = 0;
+        delete[] (u8*)state->second_buffer_address;
+        state->second_buffer_address = 0;
+        return 0;
+    }
+
+    if (!resident_queue_resource_request(g_resource_queue, second_key, (void*)state->second_buffer_address, MODEL_REQUEST_TAG, 1, 0, 0, 0, 1))
+    {
+        delete[] (u8*)state->second_buffer_address;
+        state->second_buffer_address = 0;
+        resident_cancel_resource_requests(g_resource_queue, first_key, state->first_buffer_address, 0, -1, 0);
+        status = MODEL_WINDOW_CANCELLING;
+        return 0;
+    }
+
+    status = MODEL_WINDOW_LOADING;
+    return 1;
+}
+
+/**
+ * @brief Allocate an aligned byte buffer and request a model resource for an idle window.
+ * @param key Resident resource key.
+ * @return One when the request is accepted, or zero when busy, allocation fails or submission fails.
+ */
+s32 FieldStatusModelWindow::request_resource(s32 key)
+{
+    FieldModelRequests* state = (FieldModelRequests*)this;
+
+    if (status != MODEL_WINDOW_IDLE)
+    {
+        return 0;
+    }
+
+    state->first_key = key;
+    state->second_key = 0;
+    state->first_buffer_address = (u32)memalign(64, resident_get_resource_size(g_resource_archive, key));
+
+    if (!state->first_buffer_address)
+    {
+        return 0;
+    }
+
+    state->second_buffer_address = 0;
+
+    if (!resident_queue_resource_request(g_resource_queue, key, (void*)state->first_buffer_address, MODEL_REQUEST_TAG, 1, 0, 0, 0, 1))
+    {
+        delete[] (u8*)state->first_buffer_address;
+        state->first_buffer_address = 0;
+        return 0;
+    }
+
+    status = MODEL_WINDOW_LOADING;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031B280);
 
@@ -447,6 +1058,38 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031BA
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031BD50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", __dt__22FieldStatusModelWindowFv);
+FieldStatusModelWindow::~FieldStatusModelWindow()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", __ct__22FieldStatusModelWindowFv);
+/** @brief Initialize window state, owned transform storage, and homogeneous vectors. */
+FieldStatusModelWindow::FieldStatusModelWindow()
+{
+    status = MODEL_WINDOW_IDLE;
+    first_buffer_address = 0;
+    second_buffer_address = 0;
+    scene_data = 0;
+    linked_scene_data = 0;
+    animation_data[0] = 0;
+    animation_data[1] = 0;
+    animation_data[2] = 0;
+    animation_data[3] = 0;
+    scene = 0;
+    linked_scene = 0;
+    animations[0] = 0;
+    animations[1] = 0;
+    animations[2] = 0;
+    animations[3] = 0;
+    previous_display = 0;
+    second_animations = 0;
+    root_transform = 0;
+    animating = 0;
+    display_attached = 0;
+    orbiting = 0;
+    display = 0;
+    animation_length = 0;
+    clear_vector(&model_position);
+    model_position.w = 1.0f;
+    clear_vector(&model_orientation);
+    model_orientation.w = 1.0f;
+}

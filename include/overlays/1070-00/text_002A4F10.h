@@ -36,7 +36,7 @@ typedef struct FieldResetState24
 class FieldVector1FAD90;
 
 /** Partial destruction interface of the particle allocator ancestor. */
-class FieldClass16CF78 : public FieldClass16AB70
+class FieldClass16CF78 : public LibLink
 {
 public:
     /** Destroy the allocator-family receiver. */

@@ -4,8 +4,41 @@
 #include "overlays/lib/vector.h"
 #include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/paired_actors.h"
+#include "overlays/1067-00/enemy_actor.h"
+#include "overlays/1067-00/named_actor.h"
+#include "overlays/1067-00/glow_effects.h"
+#include "main/resident_data.h"
+#include "vu0.h"
+#include "overlays/lib/vector_inlines.h"
+#include "overlays/lib/heap_probe.h"
+#include "main/utility.h"
+#include "overlays/1067-00/field_class_154E20_inlines.h"
+#include "overlays/1067-00/named_actor_inlines.h"
+#include "overlays/lib/grid_frame_vu0.h"
+#include "ee.h"
+#include "sdk/main/libc_guess_0013C948.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/curve_tracks.h"
+#include "overlays/1067-00/character_actor.h"
+#include "overlays/lib/tracks.h"
+#include "clamp.h"
+#include "overlays/1067-00/fountain_effect.h"
+#include "overlays/1067-00/particle_effects.h"
+#include "overlays/lib/camera_context.h"
+#include "overlays/1067-00/segment_clamp_vu0.h"
+#include "overlays/1067-00/field_random.h"
+#include "overlays/1067-00/hit_effects.h"
+#include "overlays/1067-00/target_shapes.h"
+#include "sdk/main/libc_guess_0013CD50.h"
+#include "sdk/main/libc_0013C6D0.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/matrix_vu0.h"
+#include "overlays/1067-00/field_sounds_inlines.h"
+#include "overlays/1067-00/grid_effect.h"
 
-extern void* __vt__16FieldClass16AB70;
+extern void* __vt__7LibLink;
 extern u8 D_16CF78[];
 extern u8 D_16D0B0[];
 extern u8 D_1755D0[];
@@ -236,9 +269,31 @@ typedef struct FloatKeyScanOwner_text_002D55D0_30
     s16 count48;
 } FloatKeyScanOwner_text_002D55D0_30;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D55D0);
+FieldVectorHistory::FieldVectorHistory()
+{
+    unk00 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D5620);
+/**
+ * @brief Store a value and key in the two-entry history and count it, up to two.
+ * @param key Key to store.
+ * @param value Value to store.
+ */
+void FieldVectorHistory::push_sample(float key, const FieldVec4A* value)
+{
+    values[next_index] = *value;
+    keys[next_index] = key;
+
+    if (++next_index >= 2)
+    {
+        next_index = 0;
+    }
+
+    if (++sample_count > 2)
+    {
+        sample_count = 2;
+    }
+}
 
 /**
  * @brief Initialize the secondary receiver pointer and return the object.
@@ -253,11 +308,76 @@ FieldPointerAt10* func_002D56A0(FieldPointerAt10* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", on_append_key__17LibVectorKeyTrackFPC10FieldVec4Af);
+s32 FieldVectorKeyTrack::append_key_impl(const FieldVec4A* value, float key)
+{
+    if (keys == 0)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", on_replace_key__17LibVectorKeyTrackFifPC10FieldVec4A);
+    if (state.key_count >= state.key_capacity)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", read_key__17LibVectorKeyTrackCFiPfPvPvPv);
+    static_cast<FieldVectorKey*>(keys)[state.key_count].value = *value;
+    static_cast<FieldVectorKey*>(keys)[state.key_count].value.w = key;
+    state.span = key - static_cast<FieldVectorKey*>(keys)[0].value.w;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.key_count++;
+    return 1;
+}
+
+s32 FieldVectorKeyTrack::set_key_impl(s32 index, float key, const FieldVec4A* value)
+{
+    if (keys == 0)
+    {
+        return 0;
+    }
+
+    if (index >= state.key_capacity)
+    {
+        return 0;
+    }
+
+    static_cast<FieldVectorKey*>(keys)[index].value = *value;
+    static_cast<FieldVectorKey*>(keys)[index].value.w = key;
+
+    if (index == state.key_count - 1)
+    {
+        state.span = key - static_cast<FieldVectorKey*>(keys)[0].value.w;
+    }
+
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    return 1;
+}
+
+s32 FieldVectorKeyTrack::read_key(s32 index, float* key, FieldVec4B* value, FieldVec4B* first, FieldVec4B* second) const
+{
+    if (keys == 0)
+    {
+        return 0;
+    }
+
+    if (index >= state.key_capacity)
+    {
+        return 0;
+    }
+
+    if (key)
+    {
+        *key = static_cast<FieldVectorKey*>(keys)[index].value.w;
+    }
+
+    if (value)
+    {
+        *value = static_cast<const FieldVectorKey*>(keys)[index].value;
+    }
+
+    return 1;
+}
 
 /** Receiver field initialized by func_002D5890 before resetting its sequence. */
 struct FieldSequenceResetReceiver
@@ -276,7 +396,7 @@ void func_002D5890(FieldSequenceResetReceiver* object)
     func_002D78D0((FieldSequenceState40*)object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D58D0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", evaluate__23FieldHermiteVectorTrackFf);
 
 /**
  * @brief Append a keyframe.
@@ -345,7 +465,34 @@ bool LibVectorCurveTrack::replace_curve_key(s32 index, float key, const FieldVec
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D6240);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", replace_key__19LibVectorCurveTrackFifPCvPCvPCv);
+/**
+ * @brief Return a vector, or a zeroed fallback when it is missing.
+ * @param vector Optional vector.
+ * @param zero Storage for the zero vector.
+ * @return The vector, or zero after clearing it.
+ */
+static inline const FieldVec4A* track_vector(const FieldVec4A* vector, FieldVec4A* zero)
+{
+    if (!vector)
+    {
+        zero->x = 0.0f;
+        zero->y = 0.0f;
+        zero->z = 0.0f;
+        zero->w = 0.0f;
+        return zero;
+    }
+
+    return vector;
+}
+
+s32 FieldHermiteVectorTrack::set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
+{
+    FieldVec4A zero_first;
+    FieldVec4A zero_second;
+    second = track_vector(second, &zero_second);
+    first = track_vector(first, &zero_first);
+    return set_tangent_key(index, key, value, first, second);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D6320);
 
@@ -405,7 +552,44 @@ void func_002D64B0(const void* object, void* result)
     *(FieldVec4B*)result = *(const FieldVec4A*)((const u8*)object + 0xC0);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", get_end_delta__19LibVectorCurveTrackCFPv);
+/**
+ * @brief Subtract the first three components.
+ * @param left Vector to subtract from.
+ * @param right Vector to subtract.
+ * @return Difference, keeping the left vector's fourth component.
+ */
+static inline FieldVec4A sequence_difference(const FieldVec4B& left, const FieldVec4B& right)
+{
+    FieldVec4A value;
+    *(unsigned __int128*)&value = *(const unsigned __int128*)&left;
+    value.x -= right.x;
+    value.y -= right.y;
+    value.z -= right.z;
+    return value;
+}
+
+/**
+ * @brief Return a FieldHermiteVectorTrackBase keyframe.
+ * @param object Track.
+ * @param index Entry index.
+ * @return Entry.
+ */
+static inline const FieldHermiteVectorKey* track_entry(const FieldHermiteVectorTrackBase* object, s32 index)
+{
+    return &static_cast<const FieldHermiteVectorKey*>(object->keys)[index];
+}
+
+/**
+ * @brief Return the difference between the endpoint vectors.
+ * @param output Receives the difference; unchanged when there are no entries.
+ */
+void FieldHermiteVectorTrackBase::get_total_change(FieldVec4B* output) const
+{
+    if (keys != 0)
+    {
+        *output = sequence_difference(track_entry(this, state.key_count - 1)->value, track_entry(this, 0)->value);
+    }
+}
 
 FieldPointerAt4C* func_002D6550(FieldPointerAt4C* object)
 {
@@ -492,7 +676,7 @@ void func_002D66F0(FieldResetState04* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D6710);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D67C0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", free_keys__29FieldQuaternionCurveTrackBaseFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D6810);
 
@@ -861,11 +1045,22 @@ void* func_002D7460(const FieldPointerAt04* object)
     return object->unk04;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D7470);
+/**
+ * @brief Release owned keyframe storage and clear the keyframe pointer.
+ */
+void FieldFloatTrackBase::free_keys()
+{
+    if (!state.external_keys)
+    {
+        delete[] static_cast<FieldFloatKey*>(keys);
+    }
+
+    keys = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D74C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D7570);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", free_keys__29FieldFloatQuaternionTrackBaseFv);
 
 /**
  * @brief Normalize a key across the cached span and store its signed period count.
@@ -1144,7 +1339,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D7D
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D7D50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D7E00);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", free_keys__30FieldPackedQuaternionTrackBaseFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D7E50);
 
@@ -1152,7 +1347,12 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D7E
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D7EF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", __ct__21FieldHermiteTrackBaseFv);
+/** @brief Clear the pooled flag and reset the keyframe state. */
+FieldHermiteTrackBase::FieldHermiteTrackBase()
+{
+    pooled = false;
+    reset();
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D7FD0);
 
@@ -1161,7 +1361,11 @@ void* func_002D80B0(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D80C0);
+FieldHermiteVectorTrackBase::FieldHermiteVectorTrackBase()
+{
+    state.pooled = false;
+    reset();
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D8130);
 
@@ -1310,7 +1514,11 @@ void func_002D8430(FieldFloatSequenceState24* object, s32 count, FieldFloatValue
     object->range14 = last->value - object->entries[0].value;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D8480);
+FieldFloatTrackBase::FieldFloatTrackBase()
+{
+    state.pooled = false;
+    reset();
+}
 
 /**
  * @brief Invoke the receiver's callback at vtable offset 0x70.
@@ -1374,11 +1582,15 @@ void* func_002D86C0(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", __ct__20FieldVectorTrackBaseFv);
+FieldVectorTrackBase::FieldVectorTrackBase()
+{
+    state.pooled = false;
+    reset();
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D8740);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", wrap_key__29FieldSlerpQuaternionTrackBaseCFf);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D87D0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", find_value__29FieldSlerpQuaternionTrackBaseFf);
 
 float func_002D8830(const FieldFloatValueSequence38* object)
 {
@@ -1483,7 +1695,11 @@ void* func_002D8AF0(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D8B00);
+FieldSlerpQuaternionTrackBase::FieldSlerpQuaternionTrackBase()
+{
+    state.pooled = false;
+    reset();
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D8B70);
 
@@ -1553,33 +1769,294 @@ s32 LibVectorCurveTrack::insert_curve_key(s32 index, float key, const FieldVec4A
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", on_set_single_key__16LibFloatKeyTrackFPCff);
+void FieldFloatKeyTrack::add_key_impl(const float* value, float key)
+{
+    set_before_mode(6);
+    single_key.value = *value;
+    single_key.key = key;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", read_key__16LibFloatKeyTrackCFiPfPvPvPv);
+s32 FieldFloatKeyTrack::read_key(s32 index, float* key, float* value, float* first, float* second) const
+{
+    if (keys == 0)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", on_insert_key__16LibFloatKeyTrackFifPCf);
+    if (index >= state.key_capacity)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", on_replace_key__16LibFloatKeyTrackFifPCf);
+    if (key)
+    {
+        *key = keys[index].key;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", on_append_key__16LibFloatKeyTrackFPCff);
+    if (value)
+    {
+        const FieldFloatKey* entries = keys;
+        *value = entries[index].value;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", on_set_single_key__17LibVectorKeyTrackFPC10FieldVec4Af);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", on_insert_key__17LibVectorKeyTrackFifPC10FieldVec4A);
+s32 FieldFloatKeyTrack::insert_key_impl(s32 index, float key, const float* value)
+{
+    s32 count;
+    s32 i;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", on_set_single_key__26LibSlerpQuaternionKeyTrackFPC10FieldVec4Af);
+    if (keys == 0)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", read_key__26LibSlerpQuaternionKeyTrackCFiPfPvPvPv);
+    count = state.key_count;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", on_insert_key__26LibSlerpQuaternionKeyTrackFifPC10FieldVec4A);
+    if (index >= count)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", on_replace_key__26LibSlerpQuaternionKeyTrackFifPC10FieldVec4A);
+    if (count >= state.key_capacity)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", on_append_key__26LibSlerpQuaternionKeyTrackFPC10FieldVec4Af);
+    for (i = count; i > index; i--)
+    {
+        keys[i] = keys[i - 1];
+    }
+
+    FieldFloatKey* entries = keys;
+    entries[index].value = *value;
+    keys[index].key = key;
+
+    if (index == state.key_count - 1)
+    {
+        state.span = key - keys[0].key;
+    }
+
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.key_count++;
+    return 1;
+}
+
+s32 FieldFloatKeyTrack::set_key_impl(s32 index, float key, const float* value)
+{
+    if (keys == 0)
+    {
+        return 0;
+    }
+
+    if (index >= state.key_capacity)
+    {
+        return 0;
+    }
+
+    FieldFloatKey* entries = keys;
+    entries[index].value = *value;
+    keys[index].key = key;
+
+    if (index == state.key_count - 1)
+    {
+        state.span = key - keys[0].key;
+    }
+
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    return 1;
+}
+
+s32 FieldFloatKeyTrack::append_key_impl(const float* value, float key)
+{
+    if (keys == 0)
+    {
+        return 0;
+    }
+
+    if (state.key_count >= state.key_capacity)
+    {
+        return 0;
+    }
+
+    FieldFloatKey* entries = keys;
+    entries[state.key_count].value = *value;
+    keys[state.key_count].key = key;
+    state.span = key - keys[0].key;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.key_count++;
+    return 1;
+}
+
+void FieldVectorKeyTrack::add_key_impl(const FieldVec4A* value, float key)
+{
+    set_before_mode(6);
+    single_key = *value;
+    single_key.w = key;
+}
+
+s32 FieldVectorKeyTrack::insert_key_impl(s32 index, float key, const FieldVec4A* value)
+{
+    s32 count;
+    s32 i;
+
+    if (keys == 0)
+    {
+        return 0;
+    }
+
+    count = state.key_count;
+
+    if (index >= count)
+    {
+        return 0;
+    }
+
+    if (count >= state.key_capacity)
+    {
+        return 0;
+    }
+
+    for (i = count; i > index; i--)
+    {
+        static_cast<FieldVectorKey*>(keys)[i] = static_cast<FieldVectorKey*>(keys)[i - 1];
+    }
+
+    static_cast<FieldVectorKey*>(keys)[index].value = *value;
+    static_cast<FieldVectorKey*>(keys)[index].value.w = key;
+
+    if (index == state.key_count - 1)
+    {
+        state.span = key - static_cast<FieldVectorKey*>(keys)[0].value.w;
+    }
+
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.key_count++;
+    return 1;
+}
+
+void FieldSlerpQuaternionKeyTrack::add_key_impl(const FieldVec4A* value, float key)
+{
+    set_before_mode(6);
+    single_value = *value;
+    single_key = key;
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", read_key__28FieldSlerpQuaternionKeyTrackCFiPfP10FieldVec4BP10FieldVec4BP10FieldVec4B);
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", insert_key_impl__28FieldSlerpQuaternionKeyTrackFifPC10FieldVec4A);
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", set_key_impl__28FieldSlerpQuaternionKeyTrackFifPC10FieldVec4A);
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", append_key_impl__28FieldSlerpQuaternionKeyTrackFPC10FieldVec4Af);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D9520);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D9570);
+/**
+ * @brief Evaluate the track at a key and cache the value and its change per second.
+ * @param key Evaluation key.
+ * @return Evaluated value.
+ */
+float FieldFloatTrack::evaluate(float key)
+{
+    s32 lower;
+    s32 upper;
+    float wrapped_key;
+    float result;
+    u8 extrapolate;
+
+    if (!keys || !state.key_count)
+    {
+        return 0.0f;
+    }
+
+    if (state.search_index >= state.key_capacity)
+    {
+        state.search_index = 0;
+    }
+
+    if (state.key_count == 1 && (!(key < keys[0].key) || state.before_mode != LIB_TRACK_END_USE_PRE_START_KEY))
+    {
+        return keys[0].value;
+    }
+
+    if (key < keys[0].key && state.before_mode == LIB_TRACK_END_USE_PRE_START_KEY)
+    {
+        upper = 0;
+        wrapped_key = key;
+        lower = -1;
+    }
+    else
+    {
+        wrapped_key = fold_key(key);
+
+        if (state.before_mode == LIB_TRACK_END_HOLD && state.cycle_count < 0)
+        {
+            return keys[0].value;
+        }
+
+        if (state.after_mode == LIB_TRACK_END_HOLD && state.cycle_count > 0)
+        {
+            return keys[state.key_count - 1].value;
+        }
+
+        extrapolate = find_segment(wrapped_key, &lower, &upper);
+
+        if (extrapolate)
+        {
+            wrapped_key = key;
+        }
+    }
+
+    if (state.segment_lower != lower || state.segment_upper != upper)
+    {
+        state.segment_lower = lower;
+        state.segment_upper = upper;
+        FieldFloatKey* first = lower >= 0 ? keys + lower : &single_key;
+        history.sample_count = 0;
+        history.next_index = 0;
+        history.unk08 = 0;
+        history.unk0c = 0;
+        history.add_sample(first->key, first->value);
+        s32 last = state.key_count - 1;
+        // Keep a separate index for the upper key to preserve register allocation.
+        s32 upper_index = upper;
+
+        if (upper_index == last && ((!(key < keys[0].key) && state.after_mode == LIB_TRACK_END_CYCLE_TO_FIRST) ||
+            (key < keys[0].key && state.before_mode == LIB_TRACK_END_CYCLE_TO_FIRST)))
+        {
+            FieldFloatKey* entries = keys;
+            history.add_sample(entries[upper_index].key, entries[0].value);
+        }
+        else if (lower < upper_index)
+        {
+            FieldFloatKey* second = keys + upper_index;
+            history.add_sample(second->key, second->value);
+        }
+        else
+        {
+            history.add_sample(keys[last].key, keys[upper_index].value);
+        }
+    }
+
+    result = history.sample(wrapped_key);
+
+    if ((state.before_mode == LIB_TRACK_END_OFFSET_CYCLE && state.cycle_count < 0) ||
+        (state.after_mode == LIB_TRACK_END_OFFSET_CYCLE && state.cycle_count > 0))
+    {
+        float delta = keys[state.key_count - 1].value - keys[0].value;
+        result += delta * state.cycle_count;
+    }
+
+    rate = (result - last_value) / g_frame_ticks;
+    last_value = result;
+    return result;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D9900);
 
@@ -1607,7 +2084,26 @@ void func_002D9A20(void* object, u8 mode)
     receiver->at52.hasModeFour = receiver->at52.lowMode == 4 || receiver->at52.highMode == 4;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D9A80);
+/**
+ * @brief Store a value and key in the two-entry history and count it, up to two.
+ * @param key Key to store.
+ * @param value Value to store.
+ */
+void FieldQuaternionHistory::push_sample(float key, const FieldVec4A* value)
+{
+    values[next_index] = *value;
+    keys[next_index] = key;
+
+    if (++next_index >= 2)
+    {
+        next_index = 0;
+    }
+
+    if (++sample_count > 2)
+    {
+        sample_count = 2;
+    }
+}
 
 /**
  * @brief Store a value and key in the two-entry history and count it, up to two.
@@ -1951,7 +2447,21 @@ u8 LibWordTrackBase::find_surrounding_keys(float key, s32* lower, s32* upper)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DA360);
+/** @brief Reset the sequence: no keys, both end modes cycling, the search indices cleared. */
+void FieldFloatQuaternionTrackBase::reset()
+{
+    keys = 0;
+    state.before_mode = LIB_TRACK_END_CYCLE;
+    state.after_mode = LIB_TRACK_END_CYCLE;
+    state.key_capacity = 0;
+    state.key_count = 0;
+    state.search_index = -1;
+    state.cycle_count = 0;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.extends_segment = 0;
+    state.external_keys = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DA3F0);
 
@@ -2228,7 +2738,7 @@ float func_002DAB40(const FieldSignedValueSequence18* object)
     return (float)last->value - (float)object->entries[0].value;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", quaternion_track_find_key_value__FP10FieldVec4AP22LibQuaternionTrackBasef);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", field_packed_track_find_value__FP10FieldVec4APC30FieldPackedQuaternionTrackBasef);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DAC90);
 
@@ -2267,9 +2777,9 @@ void* func_002DAD80(const FieldPointerAt04* object)
     return object->unk04;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DAD90);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", wrap_key__29FieldFloatQuaternionTrackBaseCFf);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DAE20);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", find_value__29FieldFloatQuaternionTrackBaseFf);
 
 float func_002DAE80(const FieldFloatValueSequence38* object)
 {
@@ -2322,7 +2832,10 @@ void* func_002DAF80(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DAF90);
+/** @brief Destroy the object. */
+FieldFountainParticles::~FieldFountainParticles()
+{
+}
 
 s32 func_002DB010(void* object)
 {
@@ -2344,13 +2857,13 @@ s32 func_002DB050(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DB060);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", fill_batch__22FieldFountainParticlesFiPv);
 
 void func_002DB250(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DB260);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", update__19FieldFountainEffectFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DB6A0);
 
@@ -2358,7 +2871,10 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DB7
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DB7F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DB860);
+/** @brief Destroy the object. */
+FieldFountainEffect::~FieldFountainEffect()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DB8D0);
 
@@ -2515,7 +3031,16 @@ void func_002DBC00(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DBC10);
+/** @brief Clear the links, owner and buffers. */
+FieldFountainParticleArray::FieldFountainParticleArray()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    sub_elements = 0;
+    sub_element_storage = 0;
+}
 
 FieldEntryA0* func_002DBC70(const FieldEntryArray14* object, s32 index)
 {
@@ -2566,25 +3091,46 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DBD
 
 void* func_002DC2B0(void* receiver)
 {
-    *(void**)receiver = &__vt__16FieldClass16AB70;
+    *(void**)receiver = &__vt__7LibLink;
     *(void**)receiver = D_16CF78;
     *(void**)receiver = D_16D0B0;
     *(void**)receiver = D_1755D0;
     return receiver;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DC2F0);
+/** @brief Destroy the object. */
+FieldFountainParticle::~FieldFountainParticle()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DC370);
+/** @brief Free the buffers, then destroy the object. */
+FieldFountainParticleArray::~FieldFountainParticleArray()
+{
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] sub_element_storage;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DC450);
+/**
+ * @brief Advance the active cells' frame vectors and playback state into an output batch.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+ */
+void FieldAnimatedFountainParticleBatch::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
+{
+    advance_frame_batch<FieldFountainParticle>(this, capacity, output, preserve_row_vector);
+}
 
 float func_002DCAD0(void* object)
 {
     return 1.0f;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DCAE0);
+/** @brief Destroy the object. */
+FieldPieceShatter::~FieldPieceShatter()
+{
+}
 
 /**
  * @brief Initialize the receiver, then pass it to the shared owner.
@@ -2598,7 +3144,10 @@ void func_002DCB80(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DCBB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DD1B0);
+/** @brief Destroy the actor. */
+FieldPieceFragment::~FieldPieceFragment()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DD220);
 
@@ -2620,11 +3169,164 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DE6
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DE940);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DE9B0);
+/**
+ * @brief Raise a cell and count down its delay; once the delay runs out, fade it.
+ * @param cell Cell to step.
+ * @return False once the cell has faded out.
+ */
+static inline bool capture_smoke_cell_rise(FieldCaptureSmokeParticle* cell)
+{
+    cell->position.y += cell->speed;
+    float ticks = g_frame_ticks;
+    cell->delay -= ticks;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DEB20);
+    if (cell->delay < 0.0f)
+    {
+        cell->alpha -= 2.0f * g_frame_ticks;
+        cell->colour.w = cell->alpha;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DECB0);
+        if (cell->alpha <= 0.0f)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/**
+ * @brief Move the live cells up, copy them into an output batch and grow the vf26/vf27 bounds; once their delay runs
+ *        out fade them and retire the transparent ones.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldParticleOutput records.
+ * @return Entries used.
+ */
+s32 FieldCaptureSmokeGrid::fill_batch(s32 capacity, void* output)
+{
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    s32 processed = 0;
+
+    while (processed < capacity && cursor < cell_count)
+    {
+        if (!live_cells->test(cursor))
+        {
+            cursor++;
+            continue;
+        }
+
+        FieldCaptureSmokeParticle* cell = reinterpret_cast<FieldCaptureSmokeParticle*>(cells + cursor * 64);
+        bool alive = capture_smoke_cell_rise(cell);
+        record->position.set(cell->position);
+        record->colour.set(cell->colour);
+        vu0_load_vf1(&record->position);
+        vu0_extend_bounds_vf1();
+
+        if (!alive)
+        {
+            live_cells->reset(cursor);
+        }
+
+        processed += columns;
+        record += columns;
+        cursor++;
+    }
+
+    return processed;
+}
+
+/** Grey smoke puffed around a captured board piece for 60 ticks; vtable D_15AA70 in main data. */
+class FieldCaptureSmokeEffect : public FieldParticleEffect
+{
+public:
+    /** @brief Start with a full 60-tick timer, no row and key 0x12. */
+    FieldCaptureSmokeEffect()
+    {
+        remaining_ticks = 60.0f;
+        particle_grid = 0;
+        key = 0x12;
+    }
+
+    /** @brief Destroy the object. */
+    virtual ~FieldCaptureSmokeEffect();
+
+    /**
+     * @brief Set the linked model to blended primitive kind 0 with fog off and a bounding sphere of radius 60000.
+     * @param target Linked model.
+     */
+    virtual void setup_model(LibImageModel* target);
+
+    /** @brief Start the effect once, then count its time down and add grid cells until it runs out. */
+    virtual void update();
+
+    /** @brief Place three grey cells at random spots around the anchor's transformed position. */
+    virtual void emit_step();
+
+    /** @brief Create the grid for this object. */
+    virtual void create_grid();
+
+    u8 unk28[8];
+    FieldVec4A offset;
+    LibTransformOwner* anchor;
+    float remaining_ticks;
+    u8 unk48[8];
+};
+
+
+/** @brief Place three grey cells at random spots around the anchor's transformed position. */
+void FieldCaptureSmokeEffect::emit_step()
+{
+    if (anchor != 0)
+    {
+        LibCommonGridCell* cell = 0;
+        FieldVec4A origin = offset;
+        lib_transform_vector(anchor->get_transform_matrix(), &origin, &origin);
+
+        for (s32 i = 0; i < 3; i++)
+        {
+            FieldVec4A position = origin;
+            position.x += resident_random_range(-20, 20);
+            position.z += resident_random_range(-20, 20);
+            cell = 0;
+            s32 value = 0;
+
+            if (image_model->claim_cell(reinterpret_cast<LibVector4*>(&position), &cell, &value) != -1)
+            {
+                float shade = resident_random_range(64, 255);
+                reinterpret_cast<FieldCaptureSmokeParticle*>(cell)->colour = FieldVec4A(shade, shade, shade, 128.0f);
+                float speed = 0.01f * resident_random_range(100, 200);
+                FieldCaptureSmokeParticle* smoke = reinterpret_cast<FieldCaptureSmokeParticle*>(cell);
+                smoke->speed = speed;
+                smoke->alpha = 128.0f;
+            }
+        }
+    }
+}
+
+/** @brief Start the effect once, then count its time down and add grid cells until it runs out. */
+void FieldCaptureSmokeEffect::update()
+{
+    if (!model_created)
+    {
+        create_model();
+        model_created = 1;
+    }
+    else
+    {
+        remaining_ticks -= g_frame_ticks;
+
+        if (remaining_ticks < 0.0f)
+        {
+            if (!has_set_bits())
+            {
+                release();
+            }
+        }
+        else
+        {
+            emit_step();
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DED70);
 
@@ -2640,31 +3342,81 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DF3
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DF440);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DF650);
+/** @brief Release the attachment, then detach the piece and queue it for release. */
+void FieldBoardPiece::release()
+{
+    if (attachment != 0)
+    {
+        attachment->release();
+        attachment = 0;
+    }
+
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DF6B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E0B00);
+/**
+ * @brief Destroy the square's display object, then delete its attachment unless it is shared.
+ * @param square Square to clear.
+ */
+static inline void release_square_attachments(FieldBoardSquare* square)
+{
+    if (square->display)
+    {
+        square->display->destroy();
+        square->display = 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E0B90);
+    if (!square->shared && square->attachment)
+    {
+        delete square->attachment;
+        square->attachment = 0;
+    }
+
+    square->attachment = 0;
+}
+
+/** @brief Destroy the display object, then delete the attachment unless it is shared. */
+void FieldBoardSquare::release_attachments()
+{
+    release_square_attachments(this);
+}
+
+/** @brief Release the display object and the attachment, then detach the square and queue it for release. */
+void FieldBoardSquare::release()
+{
+    release_square_attachments(this);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E0C30);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E0DD0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", update__16FieldBoardSquareFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E0E50);
+/** @brief Remove the actor from the field's object manager and forget it. */
+void FieldBoardObject::release_actor()
+{
+    if (actor != 0)
+    {
+        field_detach_and_release(g_field_context_ref->context->object_manager, actor);
+        actor = 0;
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E0E90);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", find_square__14FieldBoardGameFSc);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E0EF0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", find_piece__14FieldBoardGameFSc);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E0F50);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", mark_squares__14FieldBoardGameFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E0F90);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E1080);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E1180);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", add_pieces__14FieldBoardGameFPCScPCSci);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E1250);
 
@@ -2674,11 +3426,11 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E18
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E1C10);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E2BA0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", __dt__16FieldPieceClash2Fv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E2C50);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", __dt__16FieldPieceClash1Fv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E2D00);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", __dt__16FieldPieceClash0Fv);
 
 void func_002E2DB0(FieldFloatState4C* object)
 {
@@ -2690,7 +3442,10 @@ void func_002E2DB0(FieldFloatState4C* object)
     object->unk48 -= D_001B66B4;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E2DE0);
+/** @brief Destroy the object. */
+FieldCaptureSmokeGrid::~FieldCaptureSmokeGrid()
+{
+}
 
 s32 func_002E2E60(void* object)
 {
@@ -2720,13 +3475,22 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E2E
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E2F20);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E2F90);
+/** @brief Destroy the object. */
+FieldCaptureSmokeEffect::~FieldCaptureSmokeEffect()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E3000);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E30E0);
+/** @brief Destroy the object. */
+FieldBoardPiece::~FieldBoardPiece()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E3180);
+/** @brief Destroy the object. */
+FieldBoardSquare::~FieldBoardSquare()
+{
+}
 
 s32 func_002E3220(void* object)
 {
@@ -2735,7 +3499,7 @@ s32 func_002E3220(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", __dt__14FieldBoardGameFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E3340);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", advance_into_batch__38FieldAnimatedCaptureSmokeParticleBatchFiPvi);
 
 void func_002E3950(FieldPointerValueState2C* object, const u8* source, u32 value)
 {
@@ -2890,7 +3654,16 @@ void func_002E3B80(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E3B90);
+/** @brief Clear the links, owner and buffers. */
+FieldCaptureSmokeParticleArray::FieldCaptureSmokeParticleArray()
+{
+    track_bounds = 0;
+    cells = 0;
+    cell_storage = 0;
+    live_cells = 0;
+    sub_elements = 0;
+    sub_element_storage = 0;
+}
 
 FieldEntry40* func_002E3BF0(const FieldEntryArray40At14* object, s32 index)
 {
@@ -2939,11 +3712,24 @@ void func_002E3C70(void* object, const void* source)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E3CB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", __ct__25FieldCaptureSmokeParticleFv);
+/** @brief Start with a 60-frame delay. */
+FieldCaptureSmokeParticle::FieldCaptureSmokeParticle()
+{
+    delay = 60.0f;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E4250);
+/** @brief Destroy the object. */
+FieldCaptureSmokeParticle::~FieldCaptureSmokeParticle()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E42D0);
+/** @brief Free the buffers, then destroy the object. */
+FieldCaptureSmokeParticleArray::~FieldCaptureSmokeParticleArray()
+{
+    delete[] cell_storage;
+    delete live_cells;
+    delete[] sub_element_storage;
+}
 
 float func_002E43B0(void* object)
 {
@@ -2954,15 +3740,232 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E43
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E43D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E4660);
+/**
+ * @brief Create and register the field's singleton effect objects that don't exist yet.
+ * @return Always one.
+ */
+s32 create_singleton_effects(void)
+{
+    if (g_debris_effect == 0)
+    {
+        FieldDebrisEffect* object = new FieldDebrisEffect;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E4930);
+        if (object != 0)
+        {
+            g_debris_effect = object;
+            g_field_context_ref->context->effects->append_node(object, -1);
+        }
+    }
+
+    if (g_smoke_effect == 0)
+    {
+        FieldSmokeEffect* object = new FieldSmokeEffect;
+
+        if (object != 0)
+        {
+            g_smoke_effect = object;
+            g_field_context_ref->context->effects->append_node(object, -1);
+        }
+    }
+
+    if (g_spark_effect == 0)
+    {
+        FieldSparkEffect* object = new FieldSparkEffect;
+
+        if (object != 0)
+        {
+            g_spark_effect = object;
+            g_field_context_ref->context->effects->append_node(object, -1);
+        }
+    }
+
+    if (g_falling_dust_effect == 0)
+    {
+        FieldFallingDustEffect* object = new FieldFallingDustEffect;
+
+        if (object != 0)
+        {
+            g_falling_dust_effect = object;
+            g_field_context_ref->context->effects->append_node(object, -1);
+        }
+    }
+
+    if (g_shared_camera_image == 0)
+    {
+        FieldSharedCameraImage* object = new FieldSharedCameraImage;
+
+        if (object != 0)
+        {
+            g_shared_camera_image = object;
+            g_field_context_ref->context->controllers->append_node(object, -1);
+        }
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Store the named actor settings and set the body state bits they ask for.
+ * @param mask Settings, NAMED_ACTOR_ bits.
+ */
+void FieldNamedActorBase::apply_settings(u32 mask)
+{
+    this->settings = mask;
+
+    if (mask & NAMED_ACTOR_NO_NEIGHBOUR_WAKE)
+    {
+        wakes_neighbours = 0;
+    }
+
+    if (mask & NAMED_ACTOR_START_AWAKE)
+    {
+        asleep = 0;
+    }
+
+    if (mask & NAMED_ACTOR_SETTING_4)
+    {
+        grouped = 1;
+    }
+
+    if (mask & NAMED_ACTOR_START_HELD)
+    {
+        held = 1;
+    }
+
+    if (mask & NAMED_ACTOR_IGNORE_MAP_SHAPES)
+    {
+        ignore_map_shapes = 1;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E4A00);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E4ED0);
+/**
+ * @brief Read a vector's length through the VU0 helper.
+ * @param vector Vector to measure.
+ * @return Length of its x, y and z.
+ */
+static inline float vector_length(const FieldVec4A* vector)
+{
+    FieldVec4A length;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E5190);
+    vu0_length_xyz(&length, vector);
+    return length.x;
+}
+
+/**
+ * @brief Play the hit sound, then start the spark and dust effects for a strong enough hit.
+ * @param position Hit position.
+ * @param vector Hit vector.
+ */
+void FieldNamedActorBase::on_impact(const FieldVec4A* position, const FieldVec4A* vector)
+{
+    float strength = vector_length(vector);
+    play_hit_sound(position, strength);
+
+    if (g_debris_effect)
+    {
+        s32 count = (s32)(1e-5f * strength);
+
+        if (count > 0)
+        {
+            if (count > 12)
+            {
+                count = 12;
+            }
+
+            FieldVec4B direction = *reinterpret_cast<const FieldVec4B*>(vector);
+            direction.w = 1.0f;
+            lib_normalize4(&direction.x);
+
+            const FieldVec4A& centre = reinterpret_cast<const FieldVec4A&>(world_centre);
+            FieldVec4B offset;
+            offset.x = position->x - centre.x;
+            offset.y = position->y - centre.y;
+            offset.z = position->z - centre.z;
+            offset.w = 1.0f;
+            lib_normalize4(&offset.x);
+
+            vu0_add_scaled_xyz_output_last(&direction, &offset, &direction, 0.25f);
+
+            if (count > 8)
+            {
+                count = 8;
+            }
+
+            static_cast<FieldParticleEffect*>(g_debris_effect)
+                ->scatter_cells(position, &reinterpret_cast<const FieldVec4A&>(direction), count, (settings & NAMED_ACTOR_TAKES_BOMB) ? true : false);
+        }
+    }
+
+    if (g_smoke_effect)
+    {
+        s32 count = (s32)(5e-6f * strength);
+
+        if (count == 0 && !(strength <= 75000.0f))
+        {
+            count = 1;
+        }
+
+        if (count > 0)
+        {
+            FieldVec4B direction = *reinterpret_cast<const FieldVec4B*>(vector);
+            direction.w = 1.0f;
+            lib_normalize4(&direction.x);
+
+            const FieldVec4A& centre = reinterpret_cast<const FieldVec4A&>(world_centre);
+            FieldVec4B offset;
+            offset.x = position->x - centre.x;
+            offset.y = position->y - centre.y;
+            offset.z = position->z - centre.z;
+            offset.w = 1.0f;
+            lib_normalize4(&offset.x);
+
+            direction.x += offset.x;
+            direction.y = 0.0f;
+            direction.z += offset.z;
+            // TODO: Writing w back keeps the game's reload and store of it; probably an element-wise copy originally.
+            direction.w = direction.w;
+
+            offset.set(*reinterpret_cast<const FieldVec4B*>(position));
+            offset.y -= 12.0f;
+
+            if (count > 6)
+            {
+                count = 6;
+            }
+
+            static_cast<FieldParticleEffect*>(g_smoke_effect)->launch_cells(&offset, &direction, count);
+        }
+    }
+}
+
+/**
+ * @brief Find the shape whose name matches the fragment's name; FieldNamedActorBase::find_name_record out of line.
+ * @param group_ptr Pointer to the shape tree.
+ * @return Matching shape, or null when none matches.
+ */
+FieldShapeDescriptor* FieldPieceFragment::find_named_record(FieldShapeAttributes** group_ptr)
+{
+    FieldShapeDescriptor* entry;
+    FieldShapeAttributes* group = *group_ptr;
+    entry = reinterpret_cast<FieldShapeDescriptor*>(group + 1);
+    char buffer[17];
+
+    for (s32 index = 0; index < group->prefix.shape_count; index++, entry++)
+    {
+        const char* source = group->prefix.entries[entry->entry_index].name.text;
+        strncpy(buffer, source, 16);
+        buffer[16] = 0;
+
+        if (strcmp(buffer, name) == 0)
+        {
+            return entry;
+        }
+    }
+
+    return 0;
+}
 
 s32 func_002E5260(FieldConditionalFloat14* object)
 {

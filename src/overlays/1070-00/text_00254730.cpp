@@ -5,6 +5,103 @@
 #include "overlays/1067-00/height_map_object.h"
 #include "overlays/1067-00/field_map.h"
 #include "overlays/1067-00/animation_entries.h"
+#include "vu0.h"
+#include "overlays/1067-00/idle_command_list.h"
+#include "overlays/1067-00/event_actor.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/quaternion_inlines.h"
+#include "overlays/lib/vector_inlines.h"
+#include "overlays/1067-00/model_actor.h"
+#include "overlays/1067-00/field_camera.h"
+#include "overlays/1067-00/field_change.h"
+#include "overlays/1067-00/field_transition.h"
+#include "overlays/1067-00/target_shapes.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/lib/image_header.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/panel.h"
+#include "main/resident_data.h"
+#include "overlays/1067-00/field_packet.h"
+#include "overlays/lib/transitions.h"
+#include "overlays/lib/label_widgets.h"
+#include "overlays/lib/message_window.h"
+#include "overlays/lib/display_manager.h"
+#include "overlays/lib/light_list.h"
+#include "overlays/lib/camera.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/animation.h"
+#include "main/entry_table.h"
+#include "overlays/1067-00/field_frame.h"
+#include "overlays/1067-00/field_delta.h"
+#include "overlays/lib/character.h"
+#include "overlays/lib/save_data.h"
+#include "main/system.h"
+#include "overlays/lib/matrix_vu0.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/field_message_windows.h"
+#include "overlays/lib/model.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
+#include "angle.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/lib/transform_owner_inlines.h"
+#include "overlays/lib/resource_widget_inlines.h"
+#include "overlays/lib/display_manager_inlines.h"
+#include "overlays/1067-00/keyed_animation.h"
+#include "overlays/1067-00/character_actor.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/1067-00/map_shapes.h"
+#include "overlays/1067-00/door_state.h"
+#include "overlays/1067-00/scene_particles.h"
+#include "overlays/lib/shape.h"
+#include "sdk/main/libc_0013CA60.h"
+#include "sdk/main/libc_0013C6D0.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "overlays/lib/light.h"
+#include "overlays/1067-00/map_object_inlines.h"
+#include "main/decode.h"
+#include "overlays/1067-00/retained_field.h"
+#include "overlays/1067-00/animation_channels.h"
+#include "overlays/1067-00/curve_tracks.h"
+#include "overlays/lib/tracks.h"
+#include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/script_sound_commands.h"
+#include "overlays/1067-00/sprite_grid_effect.h"
+#include "main/utility.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/1067-00/segment_clamp_vu0.h"
+#include "overlays/1067-00/field_random.h"
+#include "main/object_list.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/image_model.h"
+#include "main/main.h"
+#include "overlays/1067-00/field_class_154E20_inlines.h"
+#include "overlays/1067-00/grid_frame.h"
+#include "overlays/1067-00/field_sounds_inlines.h"
+#include "overlays/lib/grid_frame_vu0.h"
+#include "ee.h"
+#include "overlays/1067-00/battle_start.h"
+#include "overlays/1067-00/battle_resource_preloader.h"
+#include "overlays/1067-00/shutdown_sequence.h"
+#include "main/sound.h"
+#include "main/sound_set.h"
+#include "main/heap.h"
+#include "main/resource_queue.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "overlays/lib/depth_of_field.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/1067-00/field_loader_storage.h"
+#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/event_shapes.h"
+#include "overlays/1067-00/item_panel.h"
+#include "overlays/1067-00/menu_camera.h"
+#include "overlays/1067-00/field_archive.h"
+#include "overlays/lib/render_channels.h"
+#include "sdk/main/libc_guess_0013C948.h"
+#include "sdk/main/libc_guess_0013CD50.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "overlays/1067-00/follow_camera.h"
 
 void func_43ACC0(void* object);
 
@@ -180,13 +277,62 @@ typedef struct FieldRelativeRecord18
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00254730);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00254FB0);
+/**
+ * @brief Ask every listed context resource loader to remove itself.
+ * @return True when every context resource loader was queued for removal.
+ */
+bool remove_context_loaders()
+{
+    FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
+    FieldListLinks* current;
+    FieldListLinks* node = manager->list_head()->next;
+    bool result = true;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00255060);
+    for (;;)
+    {
+        current = node;
+
+        if (null_node(node) || static_cast<void*>(&static_cast<LibUpdateList&>(*manager)) == node)
+        {
+            break;
+        }
+
+        node = node->next;
+
+        if (static_cast<FieldResourceLoadTask*>(current)->get_load_kind() == FIELD_LOAD_KIND_CONTEXT &&
+            !static_cast<FieldResourceLoadTask*>(current)->request_removal())
+        {
+            result = false;
+        }
+    }
+
+    return result;
+}
+
+extern void* g_particle_grid_ground;
+
+extern void* g_shadow_caster_ground;
+
+extern LibShadowGround* g_floor_query;
+
+extern FieldLinkGround* g_link_ground;
+
+/** @brief Stop the loader, release its buffers and worker thread, and clear the global ground hooks. */
+FieldLoader::~FieldLoader()
+{
+    release_resource_buffers(this, 0, 0);
+    delete[] buffers;
+    buffers = 0;
+    delete thread;
+    thread = 0;
+    g_link_ground = 0;
+    g_floor_query = 0;
+    g_shadow_caster_ground = 0;
+    g_particle_grid_ground = 0;
+    g_particle_step_ground = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00255180);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00255360);
 
 bool func_002553D0(void* object, const void* input, float* zero_output, float* small_output)
 {
@@ -278,10 +424,6 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00256F
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00257000);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002570E0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002570F0);
-
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00257100);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00257110);
@@ -319,13 +461,16 @@ void func_00258330(void* object)
     state->unk39_1 = 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00258350);
+/** @brief Destroy the battle start. */
+FieldBattleStart::~FieldBattleStart()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002583F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00258940);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00258950);
+FieldBoundingSphere::~FieldBoundingSphere()
+{
+}
 
 void func_002589F0(void* object, u32 value)
 {
@@ -352,9 +497,83 @@ void FieldBoundingSphere::apply_transform(const LibMatrix44Value* matrix)
     transformed = 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00258A80);
+/**
+ * @brief Move a centre by an offset.
+ * @param center Centre to move.
+ * @param offset Offset to add.
+ */
+static inline void add_center(FieldVec4B& center, const FieldVec4A& offset)
+{
+    center += offset;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00258CC0);
+/**
+ * @brief Reset one ring point of the sphere to (0, 0, 0, 1).
+ * @param object Sphere whose point is reset.
+ * @param n Receives the point's index.
+ * @param ring Ring index.
+ * @param i Point index in the ring.
+ * @return A copy of the point.
+ */
+static inline FieldVec4B reset_ring_point(FieldBoundingSphere* object, s32& n, s32 ring, s32 i)
+{
+    FieldVec4A origin(0.0f, 0.0f, 0.0f, 1.0f);
+    n = ring * 8 + i + 1;
+    return object->dome_points[n] = origin;
+}
+
+/**
+ * @brief Store the scaled radius and, with a matrix, build the dome points and put the centre at the matrix
+ * translation plus the record's centre; without one, use the record's centre.
+ * @param source Shape record; its first extent is the radius.
+ * @param matrix Optional placement matrix.
+ * @param scale Radius scale.
+ */
+void FieldBoundingSphere::build_from_record(FieldShapeRecord* source, const LibMatrix44Value* matrix, float scale)
+{
+    source_record = source;
+    radius = scale * source->half_x;
+
+    if (matrix)
+    {
+        float radius = source->half_x;
+        float pitch = 0.3926991f;
+        dome_points[0].set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
+        dome_points[0].y += radius;
+
+        for (s32 ring = 0; ring < 3; ring++, pitch += 0.3926991f)
+        {
+            float yaw = 0.0f;
+            float height = radius * lib_cosine(pitch);
+            float width = radius * lib_sine_degree9(pitch);
+
+            for (s32 i = 0; i < 8; i++)
+            {
+                s32 n;
+
+                reset_ring_point(this, n, ring, i);
+                dome_points[n].y += height;
+                dome_points[n].x += width * lib_cosine(yaw);
+                dome_points[n].z += width * lib_sine_degree9(yaw);
+                yaw += 0.7853982f;
+            }
+        }
+
+        center.x = matrix->m[0][3];
+        center.y = matrix->m[1][3];
+        center.z = matrix->m[2][3];
+        center.w = 1.0f;
+        const FieldVec4A* offset = &source->centre;
+        add_center(center, *offset);
+    }
+    else
+    {
+        center.set(source->centre);
+        center.w = 1.0f;
+    }
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", face_plane__16FieldBoundingBoxFi);
 
 void FieldBoundingBox::apply_transform(const LibMatrix44Value* matrix)
 {
@@ -433,7 +652,9 @@ void func_002590D0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002590F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00259180);
+FieldBoundingBox::~FieldBoundingBox()
+{
+}
 
 void func_00259220(void* object)
 {
@@ -539,7 +760,57 @@ void FieldHeightEntry::bind_grid(LibHeightGridTransform* grid)
     bottom = translation.y + lowest * scales.y;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00259920);
+/** Light flicker with vtable D_154BB0 in main data: eases the light's intensity towards random targets. */
+class FieldLightFlicker : public FieldListObject
+{
+public:
+    /** @brief Start with the widest flicker range. */
+    FieldLightFlicker()
+    {
+        range = 40;
+    }
+
+    /** @brief Destroy the object. */
+    virtual ~FieldLightFlicker();
+
+    /**
+     * @brief Report this flicker's default list kind.
+     * @return Always 4.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach the object and add it to the resident release queue. */
+    virtual void release();
+
+    /** @brief Step the intensity, and pick a new random target and duration when the current one runs out. */
+    virtual void update();
+
+    LibLight* light;
+    float base;
+    float intensity;
+    float target;
+    float step;
+    float timer;
+    float scale;
+    s32 range;
+};
+
+
+/** @brief Step the intensity, and pick a new random target and duration when the current one runs out. */
+void FieldLightFlicker::update()
+{
+    timer -= g_frame_ticks;
+    intensity += step;
+    light->color.w = intensity;
+
+    if (timer <= 0.0f)
+    {
+        intensity = target;
+        timer = resident_random_range(4, 20);
+        target = base + scale * (0.01f * resident_random_range(-range, range));
+        step = (target - intensity) / timer;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002599F0);
 
@@ -629,7 +900,35 @@ void start_map_animation(FieldKeyedFlagOwnerD8* object, u32 key, s32 value)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00259F10);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00259FD0);
+/**
+ * @brief Find the map object's door with a name.
+ * @param object Map object.
+ * @param name Door name, compared up to 16 characters.
+ * @return The door, or null.
+ */
+FieldDoor* find_door_by_name(FieldMapObject* object, const char* name)
+{
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&object->doors.sentinel);
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (!node || reinterpret_cast<FieldListLinks*>(&object->doors.sentinel) == node)
+        {
+            break;
+        }
+
+        FieldDoor* element = static_cast<FieldDoor*>(node);
+
+        if (!strncmp(element->name, name, 0x10))
+        {
+            return element;
+        }
+    }
+
+    return 0;
+}
 
 s32 func_0025A040(const FieldKeyedFlagOwnerD8* object, s32 key)
 {
@@ -677,7 +976,9 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025A2
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025A410);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025A6E0);
+FieldDoor::~FieldDoor()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025A770);
 
@@ -737,7 +1038,33 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025BE
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025C0A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025C1E0);
+/** Field list object that owns an allocation, with vtable D_154BD0 in main data. */
+class FieldDelayedAllocationRelease : public FieldListObject
+{
+public:
+    /** @brief Start without an allocation. */
+    FieldDelayedAllocationRelease()
+    {
+        allocation = 0;
+    }
+
+    virtual ~FieldDelayedAllocationRelease();
+
+    /** @brief Detach the object, then delete it through its virtual handler. */
+    virtual void update();
+
+    void* allocation;
+};
+
+
+/** @brief Queue the owned allocation for release, then destroy the object. */
+FieldDelayedAllocationRelease::~FieldDelayedAllocationRelease()
+{
+    if (allocation)
+    {
+        resident_queue_allocation_release(g_resident_release_queues, allocation);
+    }
+}
 
 /**
  * @brief Initialize the object, then invoke its callback at vtable offset 0x10.
@@ -795,7 +1122,111 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025CE
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025DDD0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025E7F0);
+#define MAP_UNITS_PER_PIXEL 19.53125f
+
+/**
+ * @brief Read an image header's height.
+ * @param header Image header.
+ * @return Height in pixels.
+ */
+static inline s16 header_height(const FieldMapImage* header)
+{
+    return header->height;
+}
+
+/**
+ * @brief Read an image header's width.
+ * @param header Image header.
+ * @return Width in pixels.
+ */
+static inline s16 header_width(const FieldMapImage* header)
+{
+    return header->width;
+}
+
+/**
+ * @brief Fit a requested view rectangle to the image: centre the image when it is smaller than the view, otherwise
+ * scroll it to the image's origin plus its offset, clamped to the image.
+ * @param x Requested left edge.
+ * @param y Requested top edge.
+ * @param width Requested width.
+ * @param height Requested height.
+ */
+void FieldMapWindow::fit_view(s32 x, s32 y, s32 width, s32 height)
+{
+    s32 view_x = x;
+    s32 view_y = y;
+    s32 view_width = width;
+    s32 view_height = height;
+    s32 image_width = header_width(map_image);
+
+    if (image_width < width)
+    {
+        view_x += (width - image_width) / 2;
+        view_width = map_image->width;
+    }
+
+    s32 image_height = header_height(map_image);
+
+    if (image_height < height)
+    {
+        view_y += (height - image_height) / 2;
+        view_height = map_image->height;
+    }
+
+    s32 scroll_x;
+
+    if (image_width < width)
+    {
+        scroll_x = 0;
+    }
+    else
+    {
+        scroll_x = map_image->origin_x + focus.x / MAP_UNITS_PER_PIXEL - width / 2.0f;
+
+        if (scroll_x < 0)
+        {
+            scroll_x = 0;
+        }
+
+        if (scroll_x + width >= image_width)
+        {
+            scroll_x = image_width - width;
+        }
+    }
+
+    s32 scroll_y;
+
+    if (image_height < height)
+    {
+        scroll_y = 0;
+    }
+    else
+    {
+        scroll_y = map_image->origin_y + -focus.z / MAP_UNITS_PER_PIXEL - height / 2.0f;
+
+        if (scroll_y < 0)
+        {
+            scroll_y = 0;
+        }
+
+        if (scroll_y + height >= image_height)
+        {
+            scroll_y = image_height - height;
+        }
+    }
+
+    this->view_x = view_x;
+    this->view_y = view_y;
+    this->view_width = view_width;
+    this->view_height = view_height;
+    this->scroll_x = scroll_x;
+    this->scroll_y = scroll_y;
+    request_x = x;
+    request_y = y;
+    request_width = width;
+    request_height = height;
+}
 
 /** Lookup values read from the receiver's referenced state. */
 struct FieldLookupState11C
@@ -829,7 +1260,29 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025FD
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00260140);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", __ct__17FieldNotifiedFlagFv);
+/** Receiver that only records that it was notified; the map completion window cuts its text short once it is. */
+class FieldNotifiedFlag : public FieldCallback
+{
+public:
+    /** @brief Start not notified. */
+    FieldNotifiedFlag();
+
+    /**
+     * @brief Record the notification.
+     * @param argument Unused.
+     */
+    virtual void on_notify(void* argument);
+
+    u8 notified : 1;
+    u8 unk04_1 : 7;
+};
+
+
+/** @brief Start not notified. */
+FieldNotifiedFlag::FieldNotifiedFlag()
+{
+    notified = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00260CA0);
 
@@ -868,7 +1321,53 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002614
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261590);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", update_nodes__16FieldClass150D50Fv);
+/**
+ * @brief After the wait frames, take over the finished animation's root rotation or translation when asked, then run
+ * the queued commands until the last one's animation ends.
+ */
+void FieldIdleCommandList::update_nodes()
+{
+    if (wait_frames != 0)
+    {
+        wait_frames--;
+    }
+    else
+    {
+        if (root_rotation_pending)
+        {
+            root_rotation_pending = 0;
+            apply_root_rotation();
+        }
+
+        if (root_translation_pending)
+        {
+            FieldVec4A position = *reinterpret_cast<const FieldVec4A*>(&actor->motion_list->current->animation_target->translation);
+            position.y = 0.0f;
+            lib_transform_vector(static_cast<LibTransformOwner*>(actor->transform)->get_transform_matrix(), &position, &position);
+            actor->set_position(&position);
+            root_translation_pending = 0;
+        }
+    }
+
+    if (running)
+    {
+        FieldCommandList::update_nodes();
+        FieldMotionList* animation = actor->motion_list;
+
+        if (animation && animation->current && animation->current->loop_count < 0 && animation->current->flags.completed)
+        {
+            if (use_root_rotation)
+            {
+                root_rotation_pending = 1;
+            }
+
+            if (node_count == 0)
+            {
+                running = 0;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261940);
 
@@ -879,15 +1378,27 @@ void func_00261A00(void* object, u32 value)
     state->unk3b4 = value;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261A10);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", apply_root_rotation__20FieldIdleCommandListFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261BF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261D90);
+/**
+ * @brief Refresh the state, then run the queued commands.
+ * @param arg Unused.
+ */
+void FieldIdleCommandList::on_notify(void* arg)
+{
+    refresh_command_list_state(this);
+    update_nodes();
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261DD0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", __dt__20FieldIdleCommandListFv);
+/** @brief Delete the listed objects and destroy the command list. */
+FieldIdleCommandList::~FieldIdleCommandList()
+{
+    release_nodes();
+}
 
 bool func_00261FC0(const void* object)
 {
@@ -900,10 +1411,6 @@ void* func_00261FD0(const FieldKeyedFloatState98* object)
 {
     return object->unk88;
 }
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261FE0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261FF0);
 
 s32 func_00262000(const void* source)
 {
@@ -935,9 +1442,58 @@ void func_00262060(FieldPointerReset66* object)
     object->unk10 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00262090);
+/** @brief Move the animation to its last frame and clear the target's pose deltas. */
+void FieldMotionNode::jump_to_last_frame()
+{
+    if (animation)
+    {
+        frame = animation->length - 1.0f;
+        lib_animation_apply_frame(animation, frame, 0);
+        LibAnimationTarget* state = animation_target;
+        state->has_translation = 0;
+        state->has_orientation = 0;
+        state->has_scale = 0;
+        clear_vector(&state->translation_delta);
+        state->translation_delta.w = 1.0f;
+        clear_vector(&state->orientation_delta);
+        state->orientation_delta.w = 1.0f;
+        clear_vector(&state->scale_delta);
+        state->scale_delta.w = 1.0f;
+        LibVector4 origin;
+        origin.x = 0.0f;
+        origin.y = 0.0f;
+        origin.z = 0.0f;
+        origin.w = 1.0f;
+        copy_vector(&animation_target->channel_translation, &origin);
+        LibVector4 zero;
+        zero.x = 0.0f;
+        zero.y = 0.0f;
+        zero.z = 0.0f;
+        zero.w = 0.0f;
+        copy_vector(&animation_target->channel_rotation, &zero);
+        copy_vector(&animation_target->channel_scale, &origin);
+    }
+    else
+    {
+        frame = 0.0f;
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00262160);
+/**
+ * @brief Evaluate the attached channel at the current frame.
+ * @return Evaluated value, or zero when no channel is attached.
+ */
+float FieldMotionNode::evaluate_channel()
+{
+    if (channel)
+    {
+        float value;
+        channel->evaluate(frame, &value);
+        return value;
+    }
+
+    return 0.0f;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002621B0);
 
@@ -947,7 +1503,31 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00262A
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00262CF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", __ct__15FieldMotionNodeFv);
+FieldMotionNode::FieldMotionNode()
+{
+    animation = 0;
+    animation_target = 0;
+    callback = 0;
+    root_bone = 0;
+    largest_mesh = 0;
+    channel = 0;
+    key = -1;
+    frame = 0.0f;
+    play_state = 2;
+    root_motion.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
+    unk64 = 0;
+    speed = 1.0f;
+    end_frame = -1.0f;
+    start_frame = 0.0f;
+    loop_count = -1;
+    flags.repeat = 0;
+    flags.owns_animation = 0;
+    flags.reverse = 0;
+    flags.channels_bound = 0;
+    flags.bit4 = 0;
+    flags.completed = 0;
+    flags.frame_applied = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00262FC0);
 
@@ -1000,18 +1580,129 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00263E
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00263EA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00264090);
+/**
+ * @brief Release the vector channel's owned entry array and clear its array pointer.
+ * @param channel Vector channel whose entry array is released.
+ */
+void free_channel_keys(LibTrackRoot* channel)
+{
+    LibSlerpQuaternionTrackBase* vector = static_cast<LibSlerpQuaternionTrackBase*>(channel);
+
+    if (!vector->state.external_keys)
+    {
+        delete[] vector->key_array;
+    }
+
+    vector->key_array = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002640E0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00264210);
+/** @brief Reset the sequence: no keys, both end modes cycling, the search indices cleared. */
+void FieldSlerpQuaternionTrackBase::reset()
+{
+    keys = 0;
+    state.before_mode = LIB_TRACK_END_CYCLE;
+    state.after_mode = LIB_TRACK_END_CYCLE;
+    state.key_capacity = 0;
+    state.key_count = 0;
+    state.search_index = -1;
+    state.cycle_count = 0;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.extends_segment = 0;
+    state.external_keys = 0;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002642A0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", __dt__16FieldImpactSoundFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002643C0);
+/** @brief Run the base handler, detach the object and delete it. */
+void FieldImpactSound::stop_or_suspend()
+{
+    FieldPlacedSound::stop_or_suspend();
+    lib_object_detach_owner(this);
+    release();
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00264410);
+/** @brief Drop the owner actor's playing hit sound count, then delete this object. */
+void FieldImpactSound::release()
+{
+    if (id != 0)
+    {
+        FieldNamedActorBase* found = static_cast<FieldNamedActorBase*>(
+            g_field_context_ref->context->object_manager->find_object_by_id(owner_id, 0x10000));
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00264490);
+        if (found != 0 && found->hit_sound_count > 0)
+        {
+            found->hit_sound_count--;
+        }
+    }
+
+    delete this;
+}
+
+/**
+ * @brief Get a cell's colour.
+ * @param cell Cell to read.
+ * @return The cell's colour.
+ */
+static inline FieldVec4A* field_particle_colour(FieldBurstParticle* cell)
+{
+    return &cell->colour;
+}
+
+/**
+ * @brief Move the live cells, copy them into an output batch, grow the vf26/vf27 bounds, and once their delay runs
+ *        out fade them and retire the transparent ones.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldParticleOutput records.
+ * @return Entries used.
+ */
+s32 FieldBurstParticles::fill_batch(s32 capacity, void* output)
+{
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    s32 processed = 0;
+
+    while (processed < capacity && cursor < cell_count)
+    {
+        if (!live_cells->test(cursor))
+        {
+            cursor++;
+            continue;
+        }
+
+        FieldBurstParticle* cell = reinterpret_cast<FieldBurstParticle*>(cells + cursor * sizeof(FieldBurstParticle));
+        // TODO: Nothing reads this copy, but the target keeps it and its stack slot.
+        FieldVec4B previous = cell->position;
+        FieldVec4B* velocity = &cell->velocity;
+        FieldVec4B* position = &cell->position;
+        *position += *velocity * g_frame_seconds;
+        record->position.set(cell->position);
+        vu0_load_vf1(&record->position);
+        FieldVec4A* attributes = &cell->colour;
+        record->colour.set(*attributes);
+        field_copy_vector(&record->size, FieldVec4B(0.0f, cell->size, cell->size, 0.0f));
+        vu0_extend_bounds_vf1();
+        record++;
+        float delay = cell->delay;
+        delay -= 60.0f * g_frame_seconds;
+        cell->delay = delay;
+
+        if (delay <= 0.0f)
+        {
+            field_particle_colour(cell)->w -= 8.0f * (60.0f * g_frame_seconds);
+
+            if (field_particle_colour(cell)->w <= 0.0f)
+            {
+                live_cells->reset(cursor);
+            }
+        }
+
+        cursor++;
+        processed += columns;
+    }
+
+    return processed;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00264680);

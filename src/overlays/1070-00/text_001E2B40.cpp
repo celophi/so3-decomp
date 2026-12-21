@@ -1,5 +1,126 @@
 #include "include_asm.h"
 #include "overlays/1070-00/text_001E2B40.h"
+#include "overlays/1067-00/shape_channel.h"
+#include "types.h"
+#include "overlays/lib/vector_inlines.h"
+#include "overlays/1067-00/bounds_sphere_vu0.h"
+#include "vu0.h"
+#include "overlays/1067-00/field_duration.h"
+#include "main/resident_data.h"
+#include "overlays/1067-00/menu_windows.h"
+#include "overlays/1067-00/menu_manager.h"
+#include "overlays/1067-00/menu_runtime.h"
+#include "overlays/1067-00/named_actor.h"
+#include "overlays/1067-00/field_save.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/string_label.h"
+#include "overlays/1067-00/grid_marker.h"
+#include "main/system.h"
+#include "main/object.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/1067-00/text_marker.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "overlays/lib/save_data.h"
+#include "overlays/lib/draw_widget.h"
+#include "overlays/lib/label_widgets.h"
+#include "overlays/lib/resource_widget_inlines.h"
+#include "overlays/lib/list_indicator_inlines.h"
+#include "overlays/lib/message_window_inlines.h"
+#include "overlays/lib/movement_widget_inlines.h"
+#include "main/sound.h"
+#include "overlays/lib/character_record.h"
+#include "overlays/lib/experience_table.h"
+#include "overlays/1067-00/hp_mp_gauge.h"
+#include "overlays/lib/item_allocation.h"
+#include "overlays/1067-00/selection_widgets.h"
+#include "overlays/lib/character.h"
+#include "overlays/lib/marker.h"
+#include "overlays/1067-00/camera_shake.h"
+#include "overlays/1067-00/field_camera.h"
+#include "overlays/lib/transform.h"
+#include "overlays/1067-00/field_random.h"
+#include "overlays/1067-00/field_delta.h"
+#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/animation_entries.h"
+#include "overlays/1067-00/height_map_object.h"
+#include "overlays/1067-00/menu_controller.h"
+#include "overlays/1067-00/window_base.h"
+#include "overlays/1067-00/map_object.h"
+#include "overlays/1067-00/release_rings.h"
+#include "main/release_queue.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "overlays/1067-00/character_actor.h"
+#include "overlays/lib/texture_scroll_channel.h"
+#include "overlays/lib/palette_blend_channel.h"
+#include "angle.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/model_entries.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/1067-00/actor_face.h"
+#include "overlays/1067-00/scene_particles.h"
+#include "overlays/1067-00/field_change.h"
+#include "overlays/1067-00/field_transition.h"
+#include "overlays/1067-00/foot_placement.h"
+#include "overlays/1067-00/idle_command_list.h"
+#include "overlays/1067-00/target_shapes.h"
+#include "overlays/1067-00/map_effects.h"
+#include "overlays/1067-00/shadow_object.h"
+#include "ee.h"
+#include "overlays/lib/transitions.h"
+#include "overlays/lib/shape.h"
+#include "overlays/lib/shape_vu0.h"
+#include "overlays/lib/transform_inlines.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/heap_probe.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
+#include "sdk/main/libc_0013CA60.h"
+#include "overlays/1067-00/field_frame.h"
+#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/script_actor_commands.h"
+#include "overlays/lib/light.h"
+#include "overlays/1067-00/attached_actor.h"
+#include "overlays/1067-00/enemy_actor.h"
+#include "overlays/1067-00/resource_loader_list.h"
+#include "overlays/1067-00/track_actor.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "sdk/main/libc_guess_0013CD50.h"
+#include "overlays/1067-00/field_light.h"
+#include "overlays/1067-00/script_field_commands_inlines.h"
+#include "overlays/1067-00/field_loader_storage.h"
+#include "overlays/1067-00/retained_field.h"
+#include "overlays/1067-00/map_shapes.h"
+#include "overlays/lib/moving_widget_inlines.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/battle_resource_preloader.h"
+#include "clamp.h"
+#include "overlays/lib/tracks.h"
+#include "overlays/lib/quaternion_track.h"
+#include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/rigid_body.h"
+#include "overlays/1067-00/event_actor.h"
+#include "overlays/1067-00/transform_list.h"
+#include "main/decode.h"
+#include "overlays/1067-00/item_panel.h"
+#include "overlays/lib/vector.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/scene_objects.h"
+#include "sdk/main/libc_0013C6D0.h"
+#include "overlays/lib/matrix.h"
+#include "overlays/lib/matrix_vu0.h"
+#include "overlays/1067-00/menu_camera.h"
+#include "overlays/1067-00/input_state.h"
+#include "overlays/1067-00/resource_buffer_loader.h"
+#include "overlays/1067-00/script_sound_commands.h"
+#include "overlays/lib/glow.h"
+#include "overlays/lib/color_fade.h"
+#include "main/entry_table.h"
+#include "main/utility.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/lib/render_buffer.h"
 
 void func_494D80(void* object);
 
@@ -40,7 +161,7 @@ extern u8 D_51E050[];
 extern char D_334380[];
 extern char D_16AAD0[];
 extern float D_001B66B4;
-extern void* g_renderer;
+extern void* D_001B661C;
 
 void func_120ED0(void* object);
 
@@ -338,7 +459,15 @@ struct FieldByteStore12C
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E2B40);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__17FieldShapedObjectFv);
+/** @brief Delete the optional channel and destroy the inherited field object. */
+FieldShapedObject::~FieldShapedObject()
+{
+    if (shape_channel)
+    {
+        delete shape_channel;
+        shape_channel = 0;
+    }
+}
 
 s32 func_001E2C20(void* object)
 {
@@ -540,15 +669,27 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E3A
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E3AB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__15FieldMenuCameraFv);
+/** @brief Release both owned list objects, then destroy the controller. */
+FieldMenuCamera::~FieldMenuCamera()
+{
+    if (saved_blur)
+    {
+        saved_blur->destroy();
+        saved_blur = 0;
+    }
+
+    if (saved_glow)
+    {
+        saved_glow->destroy();
+        saved_glow = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E41C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__16FieldClass16AB90Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E4390);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__16FieldClass16AB80Fv);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__16FieldClass16AB70Fv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E43F0);
 
 void func_001E4440(void* object)
 {
@@ -571,8 +712,6 @@ void func_001E4490(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E44A0);
-
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E44B0);
 
 void* func_001E4540(void* object)
@@ -584,7 +723,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E45
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E45F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E46F0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__24FieldGsRegisterTransformFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E4790);
 
@@ -599,11 +738,52 @@ void func_001E4A00(unsigned __int128* first, unsigned __int128* second, const un
     *first = value;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __as__14FieldBoxBoundsFRC14FieldBoxBounds);
+/**
+ * @brief Copy the corners, the sphere and the half size.
+ * @param other Box to copy.
+ * @return This box.
+ */
+FieldBoxBounds& FieldBoxBounds::operator=(const FieldBoxBounds& other)
+{
+    min = other.min;
+    max = other.max;
+    sphere = other.sphere;
+    half_size = other.half_size;
+    return *this;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E4A50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E4D90);
+/**
+ * @brief Set a box's sphere: the scaled sum of its corners, with the length of the scaled half diagonal as w.
+ * @param bounds Box whose corners are set.
+ * @param scale Scale for the sum and difference of the corners.
+ */
+static inline void field_set_bounds_sphere(FieldBoxBounds* bounds, float scale)
+{
+    FieldVec4A scale_vector;
+    scale_vector.x = scale;
+    bounds->sphere.x = scale * (bounds->min.x + bounds->max.x);
+    bounds->sphere.y = scale * (bounds->min.y + bounds->max.y);
+    bounds->sphere.z = scale * (bounds->min.z + bounds->max.z);
+    vu0_bounds_sphere(&bounds->sphere, &bounds->min, &bounds->max, &scale_vector);
+}
+
+/**
+ * @brief Set a box's corners, then derive the sphere around it and its half size.
+ * @param min Minimum corner.
+ * @param max Maximum corner.
+ */
+void FieldBoxBounds::set_box(const FieldVec4A* min, const FieldVec4A* max)
+{
+    reinterpret_cast<FieldVec4B&>(this->min) = *min;
+    reinterpret_cast<FieldVec4B&>(this->max) = *max;
+    field_set_bounds_sphere(this, 0.5f);
+    half_size.x = 0.5f * (this->max.x - this->min.x);
+    half_size.y = 0.5f * (this->max.y - this->min.y);
+    half_size.z = 0.5f * (this->max.z - this->min.z);
+    half_size.w = 1.0f;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E4EB0);
 
@@ -660,13 +840,102 @@ s32 func_001E5070(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5080);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5250);
+/**
+ * @brief Test whether the release ring is full.
+ * @param rings Queue to test.
+ * @return True when the write index has caught up with the read index.
+ */
+static inline bool release_full(const FieldReleaseRings* rings)
+{
+    return rings->release_read == rings->release_write;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E52C0);
+/**
+ * @brief Queue an object to be released.
+ * @param queue Release queue.
+ * @param object Object to queue; null succeeds without queueing.
+ * @return One when queued or null, zero when the ring is full.
+ */
+s32 field_release_queue_push(void* queue, void* object)
+{
+    FieldReleaseRings* rings = static_cast<FieldReleaseRings*>(queue);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__17FieldReleaseRingsFv);
+    if (object == 0)
+    {
+        return 1;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__17FieldReleaseRingsFv);
+    if (release_full(rings))
+    {
+        return 0;
+    }
+
+    rings->releases[rings->release_write++] = object;
+
+    if (rings->release_write >= RELEASE_RING_SIZE)
+    {
+        rings->release_write = 0;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Test whether the delete ring is full.
+ * @param rings Queue to test.
+ * @return True when the write index has caught up with the read index.
+ */
+static inline bool delete_full(const FieldReleaseRings* rings)
+{
+    return rings->delete_read == rings->delete_write;
+}
+
+/**
+ * @brief Queue an object to be deleted.
+ * @param queue Release queue.
+ * @param object Object to queue; null succeeds without queueing.
+ * @return One when queued or null, zero when the ring is full.
+ */
+s32 append_to_ring(void* queue, void* object)
+{
+    FieldReleaseRings* rings = static_cast<FieldReleaseRings*>(queue);
+
+    if (object == 0)
+    {
+        return 1;
+    }
+
+    if (delete_full(rings))
+    {
+        return 0;
+    }
+
+    rings->deletes[rings->delete_write++] = static_cast<FieldListObject*>(object);
+
+    if (rings->delete_write >= RELEASE_RING_SIZE)
+    {
+        rings->delete_write = 0;
+    }
+
+    rings->delete_count++;
+    return 1;
+}
+
+/** @brief Delete and release everything still queued, then destroy the queue. */
+FieldReleaseRings::~FieldReleaseRings()
+{
+    release_queued(0);
+}
+
+/** @brief Start both rings empty. */
+FieldReleaseRings::FieldReleaseRings()
+{
+    delete_write = 1;
+    delete_read = 0;
+    release_write = 1;
+    release_read = 0;
+    delete_count = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5440);
 
@@ -681,17 +950,156 @@ void func_001E5750(FieldCopy5750* object, const unsigned __int128* source)
     object->unk20 = *source;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5770);
+/**
+ * @brief Ramp the strength in (or fade it out and release the object once it reaches zero), pick a new random
+ *        target offset scaled by the strength every four time units, and drift the offset towards it.
+ */
+void FieldCameraShake::update()
+{
+    float level;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5AF0);
+    if (duration != 0.0f && !(elapsed < duration))
+    {
+        strength -= 0.1f * g_frame_ticks;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5B40);
+        if (strength <= 0.0f)
+        {
+            lib_object_detach_owner(this);
+            release();
+            return;
+        }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5BB0);
+        level = strength;
+    }
+    else
+    {
+        elapsed += g_frame_ticks;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__16FieldCameraShakeFv);
+        if (ramp_duration == 0.0f)
+        {
+            level = strength;
+        }
+        else if (!(ramp_elapsed < ramp_duration))
+        {
+            level = strength;
+        }
+        else
+        {
+            ramp_elapsed += g_frame_ticks;
+            level = previous_strength + (strength - previous_strength) * ramp_elapsed / ramp_duration;
+        }
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5D10);
+    retarget_timer -= speed * g_frame_ticks;
+
+    if (retarget_timer <= 0.0f)
+    {
+        s32 seed = field_random();
+        FieldVec4B target;
+        target.x = 0.075f * ((seed & 0xFF) % 20 - 10) * level;
+        target.y = 0.075f * ((seed >> 8 & 0xFF) % 20 - 10) * level;
+        target.z = 0.075f * ((seed >> 16 & 0xFF) % 20 - 10) * level;
+        target -= reinterpret_cast<const FieldVec4B&>(offset);
+        reinterpret_cast<FieldVec4B&>(offset_step) = target * (1.0f / (retarget_timer = 4.0f));
+    }
+
+    reinterpret_cast<FieldVec4B&>(offset) += reinterpret_cast<const FieldVec4B&>(offset_step) * speed * g_frame_ticks;
+    offset.w = 1.0f;
+    apply_offset();
+}
+
+/** @brief Clear the offset, apply it once more, then add this object to the resident queue. */
+void FieldCameraShake::release()
+{
+    offset = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    apply_offset();
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
+
+/**
+ * @brief Restart the shake, ramping from the current strength to a new one.
+ * @param strength Strength to shake at.
+ * @param duration Time before the shake fades out, or zero to shake until stopped.
+ * @param ramp_duration Time to reach the new strength, or zero to switch at once.
+ * @param speed How fast the offset moves and picks new targets.
+ */
+void FieldCameraShake::start(float strength, float duration, float ramp_duration, float speed)
+{
+    previous_strength = this->strength;
+    reset();
+    this->strength = strength;
+    this->duration = duration;
+    this->ramp_duration = ramp_duration;
+    this->speed = speed;
+}
+
+/** @brief Destroy the object. */
+FieldCameraShake::~FieldCameraShake()
+{
+}
+
+/** @brief Clear the queued object's state. */
+FieldCameraShake::FieldCameraShake()
+{
+    key = 5;
+    reset();
+}
+
+/**
+ * Update-list task that streams a character in or out, with vtable D_152EB0 in main data: it reloads the actor once
+ * enough memory is free, or unloads it after a short delay and then releases its resources.
+ */
+class FieldCharacterUnloadRequest : public FieldListObject
+{
+public:
+    /** @brief Start with no delays. */
+    FieldCharacterUnloadRequest()
+    {
+        release_delay = 0;
+        unload_delay = 0;
+    }
+
+    /** @brief Destroy the object. */
+    virtual ~FieldCharacterUnloadRequest();
+
+    /**
+     * @brief Report the list kind a stream request goes in.
+     * @return Always 9.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach the request and add it to the resident release queue. */
+    virtual void release();
+
+    /**
+     * @brief Step the request through its memory check, delay and release stages; free it when done or when the actor is gone.
+     */
+    virtual void update();
+
+    /**
+     * @brief Bind the request to an actor and remember the actor's id.
+     * @param actor Actor to bind.
+     * @param kind First stage (FieldStreamStage).
+     */
+    void bind(FieldCharacterActor* actor, u8 kind)
+    {
+        owner = actor;
+        stage = kind;
+        release_delay = 0;
+        actor_id = owner->object_id;
+    }
+
+    FieldCharacterActor* owner;
+    s32 actor_id;
+    s32 release_delay;
+    s32 unload_delay;
+    u8 stage;
+    u8 unk25[3];
+};
+
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__27FieldCharacterUnloadRequestFv);
 
 void func_001E5DA0(void* object)
 {
@@ -700,7 +1108,26 @@ void func_001E5DA0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5DC0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5E60);
+void FieldUpdateList::release_nodes()
+{
+    FieldListLinks* list = list_head();
+    FieldListLinks* current;
+    FieldListLinks* node = list->next;
+
+    for (;;)
+    {
+        current = node;
+
+        if (!node || list == node)
+        {
+            break;
+        }
+
+        node = node->next;
+        lib_object_detach_owner(current);
+        static_cast<FieldListObject*>(current)->release();
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5EE0);
 
@@ -709,8 +1136,6 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E60
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E6280);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E6410);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E6C20);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E6C80);
 
@@ -743,7 +1168,15 @@ void func_001E6D70(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__24FieldKeyedAnimationEntryFv);
+/** @brief Destroy the animation. */
+FieldKeyedAnimationEntry::~FieldKeyedAnimationEntry()
+{
+    if (animation)
+    {
+        animation->destroy();
+        animation = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E6E30);
 
@@ -755,22 +1188,55 @@ void func_001E7020(FieldKeyedFlagElement28* object, s32 value)
     object->unk2c_0 = 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__24FieldKeyedAnimationEntryFPvUi);
+/**
+ * @brief Start with no animation, waiting to load the given resource.
+ * @param data Animation resource, aligned to 128 bytes when loaded.
+ * @param key Key the owner looks this entry up by.
+ */
+FieldKeyedAnimationEntry::FieldKeyedAnimationEntry(void* data, u32 key)
+{
+    frame = 0;
+    unk20 = 0;
+    unk24 = 1.0f;
+    animation = 0;
+    playing = false;
+    pending = false;
+    this->key = 0;
+    this->data = 0;
+    this->data = data;
+    this->key = key;
+    pending = true;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E7110);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E7190);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__21FieldMapAnimationListFv);
+FieldMapAnimationList::~FieldMapAnimationList()
+{
+    if (animation)
+    {
+        animation->stop();
+
+        if (animation)
+        {
+            animation->destroy();
+            animation = 0;
+        }
+    }
+
+    release_nodes();
+}
 
 s32 func_001E73D0(void* object)
 {
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E73E0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E73F0);
+/** @brief Destroy the inherited input node. */
+FieldInputState::~FieldInputState()
+{
+}
 
 s32 func_001E7480(void* object)
 {
@@ -783,7 +1249,57 @@ void func_001E7490(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E74C0);
+/**
+ * @brief Read the pressure of one pad button.
+ * @param object Unused.
+ * @param slot Pad slot.
+ * @param button Single button bit.
+ * @return The button's pressure, 0 for no button or an unpressurised one, or -1 when the pad is not analog.
+ */
+s32 read_button_pressure(void* object, s32 slot, u32 button)
+{
+    u8 pressures[12];
+
+    if (!button)
+    {
+        return 0;
+    }
+
+    if (!resident_pad_get_pressures(g_input_system, slot, pressures, 0, 11))
+    {
+        return -1;
+    }
+
+    switch (button)
+    {
+    case 0x20:
+        return pressures[0];
+    case 0x80:
+        return pressures[1];
+    case 0x10:
+        return pressures[2];
+    case 0x40:
+        return pressures[3];
+    case 0x1000:
+        return pressures[4];
+    case 0x2000:
+        return pressures[5];
+    case 0x4000:
+        return pressures[6];
+    case 0x8000:
+        return pressures[7];
+    case 0x400:
+        return pressures[8];
+    case 0x800:
+        return pressures[9];
+    case 0x100:
+        return pressures[10];
+    case 0x200:
+        return pressures[11];
+    }
+
+    return 0;
+}
 
 void func_001E7600(void* object, s32 value)
 {
@@ -799,7 +1315,37 @@ void func_001E7600(void* object, s32 value)
     state->unk30 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E7630);
+/** @brief Read both pads' button masks and the first pad's sticks, then clear the latched presses. */
+void FieldInputState::update()
+{
+    if (0.0f == g_frame_ticks)
+    {
+        held[0] = 0;
+        held[1] = 0;
+        held_since_clear[0] = 0;
+        held_since_clear[1] = 0;
+        pressed[0] = 0;
+        pressed[1] = 0;
+        repeated[0] = 0;
+        repeated[1] = 0;
+    }
+    else
+    {
+        held[0] = resident_pad_get_held(g_input_system, 0);
+        held_since_clear[0] = resident_pad_get_held_since_clear(g_input_system, 0);
+        pressed[0] = resident_pad_get_pressed(g_input_system, 0);
+        repeated[0] = resident_pad_get_repeated(g_input_system, 0);
+    }
+
+    held[1] = resident_pad_get_held(g_input_system, 1);
+    held_since_clear[1] = resident_pad_get_held_since_clear(g_input_system, 1);
+    pressed[1] = resident_pad_get_pressed(g_input_system, 1);
+    repeated[1] = resident_pad_get_repeated(g_input_system, 1);
+    resident_pad_get_sticks(g_input_system, 0, &right_x, &right_y, &left_x, &left_y);
+    g_field_runtime->read_pads();
+    resident_pad_clear_latched(g_input_system, 0);
+    resident_pad_clear_latched(g_input_system, 1);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E7770);
 
@@ -982,7 +1528,66 @@ void func_001E7AA0(FieldFloatUpdate7AA0* object, float first, float second, floa
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E7AC0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", build_packet__26FieldReflectionShadowModelFPCvPv);
+/** type_id values of the reflection's model copies. */
+enum
+{
+    REFLECTION_MODEL_TYPE = 0x4007,
+    REFLECTION_SHADOW_MODEL_TYPE = 0x4008
+};
+
+/**
+ * Reflection's copy of a shadow model, drawn only while the reflection is shown, with vtables D_150FE0 and D_151094 in
+ * main data.
+ */
+class FieldReflectionShadowModel : public LibShadowModelCopy
+{
+public:
+    /** @brief Mark the model as a reflection copy with no reflection yet. */
+    FieldReflectionShadowModel()
+    {
+        reflection = 0;
+        mirror_matrix.set_identity();
+        type_id = REFLECTION_SHADOW_MODEL_TYPE;
+    }
+
+    /** @brief Destroy the model. */
+    virtual ~FieldReflectionShadowModel();
+
+    /**
+     * @brief Build the model's packet when the shared model has a resource and the reflection is shown.
+     * @param matrix Camera the model is drawn with.
+     * @param context Draw context.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    /**
+     * @brief Set this shadow model up for one of the caster's lights: the shadow plane, the light's shadow matrix, the
+     *        shadow's fade, then the packet.
+     * @param index Light number in the caster's shadow light list.
+     * @param matrix Camera.
+     * @param context Packet building context.
+     * @param scale Light weight scale.
+     */
+    virtual void build_light_shadow(s32 index, void* matrix, void* context, float scale);
+
+    void* reflection;
+    u8 unk874[0xC];
+    LibMatrix44Value mirror_matrix;
+};
+
+
+/**
+ * @brief Build the model's packet when the shared model has a resource and the reflection is shown.
+ * @param matrix Camera the model is drawn with.
+ * @param context Draw context.
+ */
+void FieldReflectionShadowModel::build_packet(const void* matrix, void* context)
+{
+    if (caster->resource && static_cast<FieldReflectionObject*>(reflection)->update_reflection())
+    {
+        LibShadowModelCopy::build_packet(matrix, context);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E82C0);
 
@@ -992,7 +1597,15 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E84
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E84B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", update__16FieldClass1511F0Fv);
+/** @brief Follow the source object once this frame, then allow the next frame's update. */
+void FieldReflectionObject::update()
+{
+    if (source_object)
+    {
+        update_reflection();
+        updated = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E8A70);
 
@@ -1000,9 +1613,46 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E8C
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E8E80);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E95E0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__20FieldReflectionModelFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", build_packet__20FieldReflectionModelFPCvPv);
+/** Reflection's copy of a model, drawn only while the reflection is shown, with vtables D_1510F0 and D_1511A4 in main data. */
+class FieldReflectionModel : public LibModel
+{
+public:
+    /** @brief Mark the model as a reflection copy with no reflection yet. */
+    FieldReflectionModel()
+    {
+        reflection = 0;
+        type_id = REFLECTION_MODEL_TYPE;
+    }
+
+    /** @brief Destroy the model. */
+    virtual ~FieldReflectionModel();
+
+    /**
+     * @brief Build the model's packet when the reflection is shown.
+     * @param matrix Camera the model is drawn with.
+     * @param context Draw context.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    void* reflection;
+    u8 unk824[0xC];
+};
+
+
+/**
+ * @brief Build the model's packet when the reflection is shown.
+ * @param matrix Camera the model is drawn with.
+ * @param context Draw context.
+ */
+void FieldReflectionModel::build_packet(const void* matrix, void* context)
+{
+    if (static_cast<FieldReflectionObject*>(reflection)->update_reflection())
+    {
+        LibModel::build_packet(matrix, context);
+    }
+}
 
 s32 func_001E96B0(void* object)
 {
@@ -1026,9 +1676,12 @@ void* func_001E96E0(void* object, void* value)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", destroy__12LibModelBaseFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E9740);
+/** @brief Destroy the model. */
+FieldReflectionObject::~FieldReflectionObject()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E97A0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", release__21FieldReflectionObjectFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E9850);
 
@@ -1085,9 +1738,18 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EB2
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__17FieldFollowMotionFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EB4A0);
+/** @brief Destroy the callback object. */
+FieldDisplayEffectRequest::~FieldDisplayEffectRequest()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EB530);
+/** @brief Apply the packed callback fields, then unlink and release this object. */
+void FieldDisplayEffectRequest::update()
+{
+    g_display_manager->set_display_effect(g_display, enabled != 0, unk19 != 0, unk1a != 0, level, 0xFFFFFF);
+    lib_object_detach_owner(this);
+    release();
+}
 
 s32 func_001EB5A0(void* object)
 {
@@ -1159,19 +1821,56 @@ void func_001EC4D0(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EC500);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", process_direction__24FieldSteppedGridSelectorFs);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EC700);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EC820);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", update__17FieldCursorParkerFv);
+/** @brief Run the cursor owner's states. */
+void FieldCursorParker::update()
+{
+    LibSelectionCursor* current;
+
+    switch (state)
+    {
+    case CURSOR_PARKER_IDLE:
+        break;
+    case CURSOR_PARKER_PARK:
+        current = cursor;
+
+        if (current->arrived)
+        {
+            current->position.x = CURSOR_PARK_POSITION;
+            current->position.y = CURSOR_PARK_POSITION;
+            current->arrived = 1;
+            current->geometry_dirty = 1;
+            cursor->draws_enabled = 0;
+            state = CURSOR_PARKER_PARKED;
+        }
+
+        break;
+    case CURSOR_PARKER_PARKED:
+        break;
+    case CURSOR_PARKER_READY:
+        break;
+    case 4:
+        break;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EC980);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001ECAA0);
+/** @brief Destroy the cursor owner. */
+FieldCursorParker::~FieldCursorParker()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__17FieldCursorParkerFv);
+/** @brief Start without a cursor. */
+FieldCursorParker::FieldCursorParker()
+    : cursor(0), state(0)
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001ECB90);
 
@@ -1231,7 +1930,37 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001ED6
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001ED680);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001ED750);
+/**
+ * @brief Clear the grid layout, start the cursor at a position and queue it for display.
+ * @param x Cursor's horizontal position.
+ * @param y Cursor's vertical position.
+ */
+void FieldGridSelector::init_grid_selector(float x, float y)
+{
+    width = 0;
+    height = 0;
+    layout = GRID_LAYOUT_LIST;
+    move_result = GRID_MOVE_DONE;
+    origin_x = CURSOR_PARK_POSITION;
+    origin_y = CURSOR_PARK_POSITION;
+    x_spacing = 0;
+    y_spacing = 0;
+    last_index = 0;
+    unk10e = 0;
+    row_count = 0;
+    index = 0;
+    selected = 0;
+    max_scroll = 0;
+    unk118 = 1;
+    wrap = 1;
+    short_last_row = 0;
+    saved_rows = 0;
+    saved_columns = 0;
+    saved_y_spacing = 0;
+    saved_x_spacing = 0;
+    init(1, 0, 0, x, y, 0.0f);
+    lib_queue_display_object(g_field_runtime, this);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001ED7F0);
 
@@ -1300,7 +2029,13 @@ s32 func_001EDB30(void* object)
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EDB40);
+/** @brief Destroy the cursor, detach this object and add it to the resident release queue. */
+void FieldCursorParker::release()
+{
+    cursor->destroy();
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EDB90);
 
@@ -1350,22 +2085,106 @@ void func_001EDC20(FieldTimeState* object, u32 seconds)
 
 void func_001EDCE0(void)
 {
-    func_120ED0(g_renderer);
+    func_120ED0(D_001B661C);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", second_digit__13FieldDurationFi);
+s16 FieldDuration::second_digit(s32 position)
+{
+    if (seconds <= 0)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", minute_digit__13FieldDurationFi);
+    switch (position)
+    {
+    case 0:
+        return seconds;
+    case 1:
+        return seconds % 10;
+    case 2:
+        return seconds / 10;
+    case 3:
+        break;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", hour_digit__13FieldDurationFi);
+    return -1;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", reset_seconds__13FieldDurationFUi);
+s16 FieldDuration::minute_digit(s32 position)
+{
+    if (minutes <= 0)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE010);
+    switch (position)
+    {
+    case 0:
+        return minutes;
+    case 1:
+        return minutes % 10;
+    case 2:
+        return minutes / 10;
+    case 3:
+        break;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE110);
+    return -1;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__13FieldDurationFv);
+s16 FieldDuration::hour_digit(s32 position)
+{
+    s16 value = hours;
+
+    if (value <= 0)
+    {
+        return 0;
+    }
+
+    switch (position)
+    {
+    case 0:
+        return value;
+    case 1:
+        return value % 10;
+    case 2:
+        value %= 100;
+        return value / 10;
+    case 3:
+        return value / 100;
+    }
+
+    return -1;
+}
+
+void FieldDuration::reset_seconds(u32 value)
+{
+    unk00 = hours = minutes = seconds = 0;
+    split_seconds(value);
+}
+
+void FieldDuration::load_play_time()
+{
+    u32 value = resident_input_get_seconds(g_input_system);
+
+    if (value == 0)
+    {
+        unk00 = hours = minutes = seconds = 0;
+    }
+    else
+    {
+        split_seconds(value);
+    }
+}
+
+FieldDuration::~FieldDuration()
+{
+}
+
+FieldDuration::FieldDuration()
+{
+    unk00 = hours = minutes = seconds = 0;
+}
 
 void func_001EE190(void* object, u32 value)
 {
@@ -1475,15 +2294,68 @@ s32 func_001EE2C0(void* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE2D0);
+/** @brief Destroy the cursor grid, release the cursor parker and destroy every window. */
+void FieldMenuController::destroy_menu()
+{
+    if (cursor_grid != 0)
+    {
+        cursor_grid->destroy();
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE370);
+    if (cursor_parker != 0)
+    {
+        cursor_parker->release();
+    }
+
+    void* child = 0;
+
+    while (windows.pop_window(&child))
+    {
+        static_cast<FieldMenuWindow*>(child)->destroy_window();
+    }
+}
+
+/**
+ * @brief Show or hide every widget of every window.
+ * @param flag Visibility flag.
+ */
+void FieldMenuController::set_windows_visible(u32 flag)
+{
+    for (FieldListNode* node = windows.head->next; node != 0; node = node->next)
+    {
+        static_cast<FieldMenuWindow*>(node->value)->set_lists_visible(flag, WINDOW_LIST_ALL);
+    }
+}
 
 void func_001EE3D0(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE3E0);
+/** @brief Park the cursor once it stops moving, then update every window once they are ready. */
+void FieldMenuController::update_windows()
+{
+    if (park_cursor == 1)
+    {
+        FieldGridSelector* grid = cursor_grid;
+
+        if (grid->is_moving() == false)
+        {
+            grid->position.x = CURSOR_PARK_POSITION;
+            grid->position.y = CURSOR_PARK_POSITION;
+            grid->arrived = 1;
+            grid->geometry_dirty = 1;
+            park_cursor = 0;
+        }
+    }
+
+    if (windows_ready() != false)
+    {
+        for (FieldListNode* node = windows.head->next; node != 0; node = node->next)
+        {
+            static_cast<FieldMenuWindow*>(node->value)->update();
+        }
+    }
+}
 
 void func_001EE490(void* object)
 {
@@ -1508,9 +2380,41 @@ s32 func_001EE530(void* object, s32 enabled)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE570);
+/**
+ * @brief Destroy every window of the menu.
+ * @return Always one.
+ */
+s32 FieldMenuController::release_children()
+{
+    void* child = 0;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE5E0);
+    while (windows.pop_window(&child))
+    {
+        static_cast<FieldMenuWindow*>(child)->destroy_window();
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Delete every window of the menu.
+ * @return Always one.
+ */
+s32 FieldMenuController::delete_children()
+{
+    FieldMenuWindow* child = 0;
+
+    while (windows.pop_window(reinterpret_cast<void**>(&child)))
+    {
+        if (child != 0)
+        {
+            delete child;
+            child = 0;
+        }
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE670);
 
@@ -1523,25 +2427,146 @@ void func_001EE7D0(void* object)
     ((FieldCallbackDispatch5C*)object)->callback();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__19FieldMenuControllerFv);
+FieldMenuController::~FieldMenuController()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__19FieldMenuControllerFv);
+FieldMenuController::FieldMenuController()
+{
+    focus = 0;
+    menu_argument = -128;
+    help = 0;
+    cursor_grid = 0;
+    park_cursor = 0;
+    cursor_parker = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE930);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EE9D0);
+FieldMenuWindowList::~FieldMenuWindowList()
+{
+    clear_windows();
+
+    if (head != 0)
+    {
+        ::operator delete(head);
+        head = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EEA50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EEB10);
+/**
+ * @brief Unlink and free a node.
+ * @param node Node to remove.
+ * @return One when the node was found, otherwise zero.
+ */
+s32 FieldCountedList::remove_window_node(FieldListNode* node)
+{
+    FieldListNode* previous = head;
+    FieldListNode* current = previous->next;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EEBA0);
+    if (current == 0 || node == 0)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EEC20);
+    while (current != node)
+    {
+        if (current->next == 0)
+        {
+            return 0;
+        }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EEC70);
+        previous = current;
+        current = current->next;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__15LibListReceiverFv);
+    previous->next = current->next;
+    delete current;
+    count--;
+    return 1;
+}
+
+/**
+ * @brief Delete every node after the head node and reset the count.
+ */
+void FieldCountedList::clear_windows()
+{
+    FieldListNode* node = head->next;
+
+    if (node == 0)
+    {
+        return;
+    }
+
+    while (node != 0)
+    {
+        FieldListNode* next = node->next;
+        delete node;
+        node = next;
+    }
+
+    head->next = 0;
+    count = 0;
+}
+
+/**
+ * @brief Find the node holding a value.
+ * @param value Value to find.
+ * @param after Node to search after, or null to search from the start.
+ * @return The matching node, or null.
+ */
+FieldListNode* FieldCountedList::find_window(void* value, FieldListNode* after)
+{
+    FieldListNode* node = head->next;
+
+    if (after != 0)
+    {
+        node = after->next;
+    }
+
+    while (node != 0)
+    {
+        if (value == node->value)
+        {
+            return node;
+        }
+
+        node = node->next;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Remove the first value from the list.
+ * @param value Receives the removed value.
+ * @return One when a value was removed, otherwise zero.
+ */
+s32 FieldCountedList::pop_window(void** value)
+{
+    FieldListNode* node = head->next;
+
+    if (node != 0)
+    {
+        *value = node->value;
+    }
+    else
+    {
+        return 0;
+    }
+
+    head->next = node->next;
+    delete node;
+    count--;
+    return 1;
+}
+
+/** @brief Destroy the list receiver. */
+LibListReceiver::~LibListReceiver()
+{
+}
 
 void func_001EED50(void* object, u32 value)
 {
@@ -1790,15 +2815,57 @@ void func_001EF040(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EF050);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", on_cancel__29FieldCommunicatorNoticeWindowFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EF0E0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", on_confirm__29FieldCommunicatorNoticeWindowFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EF170);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EF330);
+/**
+ * Notice that the compact communicator doesn't work inside Firewall, shown for Invention Info; vtable D_153ED0 in main
+ * data.
+ */
+class FieldCommunicatorNoticeWindow : public FieldMenuWindow
+{
+public:
+    /** @brief Create the window. */
+    FieldCommunicatorNoticeWindow()
+    {
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EF390);
+    /** @brief Destroy the window. */
+    virtual ~FieldCommunicatorNoticeWindow();
+
+    /**
+     * @brief Restore the parent window and hide this window.
+     * @return One.
+     */
+    virtual u8 on_confirm();
+
+    /**
+     * @brief Restore the parent window and hide this window.
+     * @return Two.
+     */
+    virtual u8 on_cancel();
+
+    /**
+     * @brief Create the panel and its text.
+     * @param slot Resource slot for the text.
+     * @return One after creating the displays, or zero when the panel allocation fails.
+     */
+    virtual s32 create_widgets(u32 slot);
+};
+
+
+FieldCommunicatorNoticeWindow::~FieldCommunicatorNoticeWindow()
+{
+}
+
+/** @brief Queue the window for release through its callback-transform base. */
+void FieldAttachedMessageWindow::destroy()
+{
+    resident_enqueue_object(g_resident_release_queues, static_cast<LibCallbackTransform*>(this));
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EF3C0);
 
@@ -1835,11 +2902,11 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EFA
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EFB10);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EFD30);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", update__25FieldDictionaryTermWindowFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EFD70);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EFFA0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", on_cancel__25FieldDictionaryTermWindowFv);
 
 void func_001F00D0(void* object, u32 value)
 {
@@ -1850,7 +2917,73 @@ void func_001F00D0(void* object, u32 value)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F00E0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F0470);
+/**
+ * Dictionary term window: the term's name and description over its explanation in a message window; vtable D_1540B0 in
+ * main data. Partial.
+ */
+class FieldDictionaryTermWindow : public FieldMenuWindow
+{
+public:
+    /**
+     * @brief Create the detail window for a menu controller.
+     * @param owner Controller that owns the window.
+     */
+    FieldDictionaryTermWindow(FieldMainMenu* owner)
+    {
+        controller = owner;
+        term_index = 0;
+        x = 0.0f;
+        y = 0.0f;
+        message = 0;
+        term_code = 0;
+        runtime_values = 0;
+    }
+
+    /** @brief Destroy the window. */
+    virtual ~FieldDictionaryTermWindow();
+
+    /** @brief Check whether this window is the controller's current one; nothing else is done. */
+    virtual void update();
+
+    /**
+     * @brief Close the details and give the input back to the list window.
+     * @return Always 2.
+     */
+    virtual u8 on_cancel();
+
+    /**
+     * @brief Create the detail panels and the name and description text.
+     * @param slot Resource slot for the text.
+     * @return One after creating the displays, or zero when the resident entry is missing.
+     */
+    virtual s32 create_widgets(u32 slot);
+
+    /** @brief Unlock the terms linked to the one being shown and add them to New Terms, then clear the shown code. */
+    void unlock_linked_terms();
+
+    /**
+     * @brief Show the selected term's name, description and explanation, or close them and refresh the list.
+     * @param visible Nonzero to show the details.
+     */
+    void show_details(u32 visible);
+
+    FieldMainMenu* controller;
+    LibTextWidget* name;
+    LibTextWidget* description;
+    FieldAttachedMessageWindow* message;
+    u16 term_index;
+    u8 unkba[2];
+    float x;
+    float y;
+    u16 term_code;
+    u8 unkc6[2];
+    FieldRuntimeValues* runtime_values;
+};
+
+
+FieldDictionaryTermWindow::~FieldDictionaryTermWindow()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F04D0);
 
@@ -1862,15 +2995,94 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F07
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F0930);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F0AF0);
+/** Text tints the menu windows use, packed as 0xBBGGRR with 0x80 for full intensity. */
+enum FieldMenuTint
+{
+    MENU_TINT_NORMAL = 0x808080,
+    MENU_TINT_HIGHLIGHT = 0x288080,
+    MENU_TINT_DISABLED = 0x505050,
+    MENU_TINT_GREEN = 0x508050,
+    MENU_TINT_RED = 0x505080,
+    MENU_TINT_LABEL = 0x806080
+};
+
+extern FieldMenuRuntime* g_menu_runtime;
+
+/** @brief While this is the focused window, run the list update and keep the selection marker on the selected row. */
+void FieldDictionaryListWindow::update()
+{
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
+    {
+        return;
+    }
+
+    FieldMenuListWindow::update();
+    LibWidget* row = row_texts[FieldMenuListNavigator::cursor_cell];
+
+    if (row == 0)
+    {
+        return;
+    }
+
+    if (row_count > 0)
+    {
+        set_selection_marker(static_cast<LibDrawWidget*>(row), MENU_TINT_NORMAL);
+    }
+    else
+    {
+        set_selection_marker(0, MENU_TINT_NORMAL);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F0B90);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F0CC0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F1220);
+/** @brief Destroy the list window. */
+FieldDictionaryListWindow::~FieldDictionaryListWindow()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__25FieldDictionaryListWindowFP13FieldMainMenu);
+/** Categories of the dictionary, in the category window's order. */
+enum FieldDictionaryCategory
+{
+    DICTIONARY_NEW_TERMS,
+    DICTIONARY_PLACES,
+    DICTIONARY_PEOPLE,
+    DICTIONARY_RACES,
+    DICTIONARY_MISCELLANEOUS,
+    DICTIONARY_CATEGORY_COUNT
+};
+
+/**
+ * @brief Create the list window for a menu controller.
+ * @param owner Controller that owns the window.
+ */
+FieldDictionaryListWindow::FieldDictionaryListWindow(FieldMainMenu* owner)
+{
+    FieldMenuListState::marker_tracks = 1;
+    controller = 0;
+    controller = owner;
+    name_x = 0.0f;
+    panel = 0;
+
+    for (s32 i = 0; i < 14; i++)
+    {
+        descriptions[i] = 0;
+    }
+
+    // TODO: The game builds and destroys an unused FieldMenuListWindow temporary here; I don't know why.
+    FieldMenuListWindow();
+    runtime_values = 0;
+    row_count = 0;
+    category = 0;
+
+    for (s32 i = 0; i < DICTIONARY_CATEGORY_COUNT; i++)
+    {
+        saved_start[i] = 0;
+        saved_selected[i] = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F1380);
 
@@ -1884,9 +3096,128 @@ void func_001F1520(void* object)
     func_001F1380(object, 0);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F1540);
+/**
+ * Dictionary category window: New Terms and the four term categories, filling the term list; vtable D_1542D0 in main
+ * data. Partial.
+ */
+class FieldDictionaryCategoryWindow : public FieldMenuWindow
+{
+public:
+    /**
+     * @brief Create the category window for a menu controller.
+     * @param owner Controller that owns the window.
+     */
+    FieldDictionaryCategoryWindow(FieldMainMenu* owner)
+    {
+        selector = 0;
+        marker = 0;
+        count = 0;
+        controller = owner;
+        runtime_values = 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F15C0);
+    /** @brief Destroy the window. */
+    virtual ~FieldDictionaryCategoryWindow();
+
+    /** @brief Step the category selector back. */
+    virtual void on_up_repeat();
+
+    /** @brief Step the category selector forward. */
+    virtual void on_down_repeat();
+
+    virtual u8 on_confirm();
+
+    /**
+     * @brief Close the window and hand focus back to its parent.
+     * @return Always 2.
+     */
+    virtual u8 on_cancel();
+
+    /**
+     * @brief Create the category panel, its rows, the selector and the marker.
+     * @param slot Resource slot for the text.
+     * @return One when the resident entry is present, or zero otherwise.
+     */
+    virtual s32 create_widgets(u32 slot);
+
+    /**
+     * @brief Step the category selector and refill the list window for the new category.
+     * @param direction Direction passed to the selector.
+     */
+    void step_category(u16 direction);
+
+    /**
+     * @brief Fill the controller's term list with the new terms, or with the unlocked terms of one category.
+     * @param category Zero for New Terms, 1 to 4 for a category table.
+     * @return Number of terms in the list.
+     */
+    u16 collect_terms(u16 category);
+
+    FieldSelectionWidget* selector;
+    FieldTextUnderline* marker;
+    u16 count;
+    u8 unkb2[2];
+    FieldRuntimeValues* runtime_values;
+    FieldMainMenu* controller;
+};
+
+
+/**
+ * @brief Close the window and hand focus back to its parent.
+ * @return Always 2.
+ */
+u8 FieldDictionaryCategoryWindow::on_cancel()
+{
+    set_visible(0);
+    FieldMenuWindow* parent = static_cast<FieldMenuWindow*>(get_parent_window());
+
+    if (parent != 0)
+    {
+        parent->on_focus_returned();
+        g_menu_runtime->manager->controller->set_focus_window(parent);
+    }
+
+    return 2;
+}
+
+/**
+ * @brief Collect the selected category's term codes and store their count in the list window.
+ * @param window Category window.
+ */
+static inline void fill_list(FieldDictionaryCategoryWindow* window)
+{
+    u16 category = window->selector->get_selection();
+    memset(window->controller->term_codes, 0, sizeof(window->controller->term_codes));
+    u16 count = window->collect_terms(category);
+    FieldDictionaryListWindow* list = static_cast<FieldDictionaryListWindow*>(window->get_next_window());
+
+    if (list != 0)
+    {
+        list->list_entry_count = count;
+    }
+}
+
+/**
+ * @brief Fill and show the term list for the selected category and give it the input.
+ * @return One, or zero without a controller.
+ */
+u8 FieldDictionaryCategoryWindow::on_confirm()
+{
+    if (controller == 0)
+    {
+        return 0;
+    }
+
+    set_visible(0);
+    u16 selected = selector->get_selection();
+    FieldDictionaryListWindow* list = static_cast<FieldDictionaryListWindow*>(get_next_window());
+    fill_list(this);
+    list->show_category(selected);
+    list->set_list_visible(1, 1);
+    list->set_input_active(1);
+    g_menu_runtime->manager->controller->set_focus_window(list);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F16F0);
 
@@ -1894,7 +3225,92 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F19
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F1E10);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F1E80);
+/**
+ * Card choice window: Save or Load, with Save greyed out where the game can't be saved; vtable D_1544D0 in main data.
+ * Partial.
+ */
+class FieldCardChoiceWindow : public FieldMenuWindow
+{
+public:
+    /** @brief Create the window with nothing selected, no widgets, at the origin. */
+    FieldCardChoiceWindow()
+    {
+        selected = -1;
+        origin.x = 0.0f;
+        origin.y = 0.0f;
+        grid = 0;
+        cursor = 0;
+        marker = 0;
+        selected_width = 0.0f;
+    }
+
+    /** @brief Destroy the window. */
+    virtual ~FieldCardChoiceWindow();
+
+    /**
+     * @brief Set the position the window opens from.
+     * @param x Horizontal position.
+     * @param y Vertical position.
+     */
+    void set_origin(float x, float y)
+    {
+        origin.x = x;
+        origin.y = y;
+    }
+
+    /** @brief While this is the current window, settle the cursor and follow the grid selection. */
+    virtual void update();
+
+    /** @brief Move the selection up, unless saving isn't allowed and Load is the only choice. */
+    virtual void on_up_repeat();
+
+    /** @brief Move the selection down, unless saving isn't allowed and Load is the only choice. */
+    virtual void on_down_repeat();
+
+    /**
+     * @brief Confirm the selected choice unless the system is marked as tampered.
+     * @return One.
+     */
+    virtual u8 on_confirm();
+
+    /**
+     * @brief Hide this window, restore its parent and queue this window for removal.
+     * @return Two.
+     */
+    virtual u8 on_cancel();
+
+    /**
+     * @brief Tint every choice and remember the selected choice's width.
+     * @param selected Selected choice index.
+     */
+    void update_choices(s32 selected);
+
+    /**
+     * @brief Create the four resource displays of the choice window.
+     * @return One after creating them, or zero when an allocation fails.
+     */
+    s32 create_resource_displays();
+
+    /**
+     * @brief Create the choice panel, its two labels, the marker, the grid and the cursor.
+     * @param slot Resource slot for the text.
+     * @return One after creating the displays, or zero when an allocation fails.
+     */
+    virtual s32 create_widgets(u32 slot);
+
+    FieldGridSelector* grid;
+    FieldGridSelector* cursor;
+    s16 selected;
+    u8 unkb2[2];
+    LibPoint2 origin;
+    float selected_width;
+    FieldGridUnderline* marker;
+};
+
+
+FieldCardChoiceWindow::~FieldCardChoiceWindow()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F1EE0);
 
@@ -1910,9 +3326,97 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F24
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F25B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F28F0);
+FieldDictionaryCategoryWindow::~FieldDictionaryCategoryWindow()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F2950);
+/** Tactics choice window: Tactics, Replace or Formation; vtable D_1543D0 in main data. Partial. */
+
+class FieldTacticsChoiceWindow : public FieldMenuWindow
+{
+public:
+    /** @brief Create the window with no widgets at the origin. */
+    FieldTacticsChoiceWindow()
+    {
+        grid = 0;
+        cursor = 0;
+        origin.x = 0.0f;
+        origin.y = 0.0f;
+    }
+
+    /** @brief Destroy the window. */
+    virtual ~FieldTacticsChoiceWindow();
+
+    /**
+     * @brief Set the position the window opens from.
+     * @param x Horizontal position.
+     * @param y Vertical position.
+     */
+    void set_origin(float x, float y)
+    {
+        origin.x = x;
+        origin.y = y;
+    }
+
+    /** @brief While this is the current window, park the cursor once it has arrived. */
+    virtual void update();
+
+    /** @brief Move the selection up and highlight the selected choice. */
+    virtual void on_up_repeat();
+
+    /** @brief Move the selection down and highlight the selected choice. */
+    virtual void on_down_repeat();
+
+    /**
+     * @brief Open the tactics menu at the selected page.
+     * @return Always 1.
+     */
+    virtual u8 on_confirm();
+
+    /**
+     * @brief Close the window and hand focus back to its parent.
+     * @return Always 2.
+     */
+    virtual u8 on_cancel();
+
+    /**
+     * @brief Create the option panel, its three labels, the grid, the cursor and the marker.
+     * @param slot Resource slot for the text.
+     * @return One after creating the displays, or zero when an allocation fails.
+     */
+    virtual s32 create_widgets(u32 slot);
+
+    /**
+     * @brief Create the three resource displays down the window's left edge.
+     * @return One after creating them, or zero when an allocation fails.
+     */
+    s32 create_resource_displays();
+
+    FieldGridSelector* grid;
+    FieldGridSelector* cursor;
+    FieldGridUnderline* marker;
+    LibPoint2 origin;
+};
+
+
+/** @brief While this is the focused window, park the cursor off screen once it has arrived. */
+void FieldTacticsChoiceWindow::update()
+{
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
+    {
+        return;
+    }
+
+    if (cursor->is_moving() == false)
+    {
+        cursor->draws_enabled = 0;
+        LibSelectionCursor* current = cursor;
+        current->position.x = CURSOR_PARK_POSITION;
+        current->position.y = CURSOR_PARK_POSITION;
+        current->arrived = 1;
+        current->geometry_dirty = 1;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F29D0);
 
