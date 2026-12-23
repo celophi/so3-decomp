@@ -37,7 +37,7 @@ struct FieldRecordSelection
 {
     LibCharacterRecord* records;
     void* equipment;
-    s8 slots[8];
+    s8 slots[LIB_CHARACTER_RECORD_COUNT];
     s8 count;
     s8 current;
     u8 active;

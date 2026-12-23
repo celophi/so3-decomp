@@ -853,10 +853,10 @@ s32 FieldScript::swap_party_slot(s32 slot, s32 character_id)
             memcpy((void*)(EE_SCRATCHPAD + 0x188), &equipment[slot], sizeof(LibCharacterEquipment));
             memcpy(&records[slot], &saved_records[i], sizeof(LibCharacterRecord));
             // TODO: reserve->reserve_equipment[i] adds the base before the index; only the byte offset adds it after.
-            memcpy(&equipment[slot], &((LibCharacterEquipment*)((u8*)reserve + 0xCF90))[i],
+            memcpy(&equipment[slot], &((LibCharacterEquipment*)((u8*)reserve + FIELD_RESERVE_EQUIPMENT_OFFSET))[i],
                          sizeof(LibCharacterEquipment));
             memcpy(&saved_records[i], (void*)(EE_SCRATCHPAD + 0xC4), sizeof(LibCharacterRecord));
-            memcpy(&((LibCharacterEquipment*)((u8*)reserve + 0xCF90))[i], (void*)(EE_SCRATCHPAD + 0x188),
+            memcpy(&((LibCharacterEquipment*)((u8*)reserve + FIELD_RESERVE_EQUIPMENT_OFFSET))[i], (void*)(EE_SCRATCHPAD + 0x188),
                          sizeof(LibCharacterEquipment));
             return 1;
         }
@@ -943,7 +943,7 @@ void FieldScript::remove_from_party(s32 character_id)
             FieldRuntimeValues* reserve = (FieldRuntimeValues*)resident_find_entry(table, 4);
             s32 free_index = -1;
             LibCharacterRecord* saved_records = reserve->reserve_records;
-            LibCharacterEquipment* saved_equipment = (LibCharacterEquipment*)((u8*)reserve + 0xCF90);
+            LibCharacterEquipment* saved_equipment = (LibCharacterEquipment*)((u8*)reserve + FIELD_RESERVE_EQUIPMENT_OFFSET);
 
             for (s32 j = 0; j < 10; j++)
             {

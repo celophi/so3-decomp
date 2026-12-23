@@ -86,6 +86,51 @@
 #include "main/heap.h"
 #include "overlays/1067-00/menu_camera.h"
 #include "overlays/1067-00/door_state.h"
+#include "overlays/1067-00/script_field_commands.h"
+#include "overlays/1067-00/item_panel.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/light_list.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/transform_owner_inlines.h"
+#include "overlays/1067-00/field_loader_storage.h"
+#include "overlays/1067-00/named_actor_inlines.h"
+#include "sdk/main/libc_guess_0013C948.h"
+#include "sdk/main/libc_guess_0013CD50.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/1067-00/camera_motion.h"
+
+/**
+ * @brief Return the motion a script camera command acts on.
+ * @param command_word The script command word; a zero high half selects the camera motion, otherwise its focus.
+ * @return The selected motion.
+ */
+static inline FieldTransformMotion* selected_motion(u32 command_word)
+{
+    FieldCamera* camera = g_field_context_ref->context->camera;
+    FieldTransformMotion* motion;
+
+    if (((command_word >> 16) & 0xFFFF) == 0)
+    {
+        motion = &camera->motion;
+    }
+    else
+    {
+        motion = &camera->focus;
+    }
+
+    return motion;
+}
+
+/**
+ * @brief Return the command list a script camera command queues on.
+ * @param command_word The script command word; a zero high half selects the camera motion, otherwise its focus.
+ * @return The selected motion's command list.
+ */
+static inline FieldMotionCommandList* selected_commands(u32 command_word)
+{
+    return selected_motion(command_word)->commands;
+}
 
 /**
  * @brief Find the next script record of a kind, starting at a byte offset.
@@ -840,7 +885,31 @@ float FieldHermiteTrack::evaluate(float key)
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", set_segment__19FieldHermiteSegmentFPCfPCfPCfPCfff);
+/**
+ * @brief Copy the segment's end values and tangents and cache its key range, using 1.0f when the range is empty.
+ * @param from_value Start value.
+ * @param from_tangent Start tangent.
+ * @param to_value End value.
+ * @param to_tangent End tangent.
+ * @param start Start key.
+ * @param end End key.
+ */
+void FieldHermiteSegment::set_segment(const float* from_value, const float* from_tangent, const float* to_value,
+                                      const float* to_tangent, float start, float end)
+{
+    start_value = *from_value;
+    start_key = start;
+    start_tangent = *from_tangent;
+    end_value = *to_value;
+    end_key = end;
+    end_tangent = *to_tangent;
+    key_span = end - start;
+
+    if (key_span == 0.0f)
+    {
+        key_span = 1.0f;
+    }
+}
 
 /**
  * @brief Normalize a key across the cached span and store its signed period count.
@@ -1129,7 +1198,42 @@ void func_00228020(void* object)
     ((u8*)object)[0x48] = 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", reset_requests__24FieldKeyedResourceLoaderFv);
+/**
+ * @brief Reset request slots, restore the start delay, and clear the initial slot index.
+ * Existing buffer addresses are cleared without freeing their storage.
+ */
+void FieldKeyedResourceLoader::reset_requests()
+{
+    s32 i;
+
+    if (requests)
+    {
+        for (i = 0; i < request_capacity; i++)
+        {
+            // TODO: this build's base loader records are four bytes longer, but the keyed loader steps by a plain
+            // request; maybe its array had its own type here.
+            FieldResourceRequest* record = &((FieldResourceRequest*)requests)[i];
+            record->file_key = -1;
+            record->buffer_base = 0;
+            record->request_address = 0;
+            record->is_loaded = 0;
+            record->release_when_done = 1;
+            record->borrows_buffer = 0;
+            record->is_unaligned = 0;
+            record->slot_index = 0;
+            record->kind = 0;
+        }
+    }
+
+    completion_callback = 0;
+    unk2f = 0;
+    request_count = 0;
+    current_request = 0;
+    load_kind = FIELD_LOAD_KIND_KEYED;
+    unk2f = 0;
+    start_delay = 2;
+    initial_request_slot = -1;
+}
 
 /**
  * @brief Detach the keyed loader, then destroy its record-loader base.
@@ -1159,7 +1263,42 @@ void func_00228480(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", update__17FieldPadVibrationFv);
+/** @brief Advance the timers and send the current motor levels to the pad. */
+void FieldPadVibration::update()
+{
+    s32 level;
+
+    elapsed += g_frame_ticks;
+
+    if (!(elapsed < duration))
+    {
+        lib_object_detach_owner(this);
+        release();
+        return;
+    }
+
+    if (ramp_duration > 0.0f)
+    {
+        ramp_elapsed += g_frame_ticks;
+        level = large_motor_start + ((float)large_motor - (float)large_motor_start) * (ramp_elapsed / ramp_duration);
+
+        if (!(ramp_elapsed < ramp_duration))
+        {
+            ramp_elapsed = 0.0f;
+            ramp_duration = 0.0f;
+            large_motor_start = large_motor;
+        }
+    }
+    else
+    {
+        level = large_motor_start;
+    }
+
+    if (field_system_settings()->vibration)
+    {
+        resident_pad_set_vibration(g_input_system, 0, small_motor, level);
+    }
+}
 
 void func_00228670(FieldFloatResetState1C* object, u8 first_state, u8 second_state, float first, float second)
 {
@@ -1223,7 +1362,33 @@ void FieldPlayerShadowStripSetup::update()
     pending = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", on_notify__25FieldPlayerMotionCallbackFPv);
+#pragma push
+#pragma inline_depth(6)
+/**
+ * @brief Play the next edge step's animation from the given frame, then make it the owner's edge step.
+ * @param arg Pointer to the frame to start from.
+ */
+void FieldPlayerMotionCallback::on_notify(void* arg)
+{
+    FieldPlayerActor* actor = owner;
+    FieldMotionList* motion = actor->motion_list;
+
+    if (next_edge_step != -1)
+    {
+        u16 flags = 4;
+
+        if (is_reversed)
+        {
+            flags |= 3;
+        }
+
+        float frame = *static_cast<float*>(arg);
+        motion->set_parameters((motion_key << 16) | actor->motion_set, flags, frame, frame, 0.0f, 1.0f, -1.0f);
+    }
+
+    owner->edge_step = next_edge_step;
+}
+#pragma pop
 
 /**
  * @brief On a slope of 0.3 or more, raise the movement state to 2 (walking) or 3 (running), unless the actor uses the
@@ -1284,9 +1449,219 @@ bool FieldPlayerActor::is_active()
     return g_field_context_ref->context->loader->current_object ? true : false;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", can_act__16FieldPlayerActorFi);
+/**
+ * @brief Check whether the actor may act on the field action button now.
+ * @param confirm Nonzero to only check the conditions; zero also needs the button and calls create_action_prompt.
+ * @return 1 when allowed (or create_action_prompt's result), otherwise 0. A pending one-shot block is cleared and
+ * returns 0.
+ */
+s32 FieldPlayerActor::can_act(s32 confirm)
+{
+    if (skip_next_action && !confirm)
+    {
+        skip_next_action = false;
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", resolve_collisions__16FieldPlayerActorFv);
+    ResidentContext* context = g_field_context_ref->context;
+    FieldDisplayScript* flags = context->script;
+    FieldLoader* loader = context->loader;
+
+    if (!loader)
+    {
+        return 1;
+    }
+
+    if (!loader->current_object)
+    {
+        return 1;
+    }
+
+    if (!(static_cast<FieldMapObject*>(loader->current_object)->map_flags & 0x1000))
+    {
+        FieldMapWindow* target = loader->map_window;
+
+        if (!target)
+        {
+            return 0;
+        }
+
+        if (!target->shows_explored_cells())
+        {
+            return 0;
+        }
+    }
+
+    if (g_field_context_ref->context->action_prompt_disabled)
+    {
+        return 0;
+    }
+
+    if (!test_script_flag(flags, 0x4E9) && !test_script_flag(flags, 0x80F) && !test_script_flag(flags, 0x810))
+    {
+        return 0;
+    }
+
+    if (confirm)
+    {
+        return 1;
+    }
+
+    if (g_field_context_ref->context->is_disc_notice_shown() ||
+        g_field_context_ref->context->action_prompt_active ||
+        // TODO: The 0xFFFF does nothing to a u16, but without it the button bits load after the mask. I think the
+        // original read the pressed buttons through a macro.
+        !(g_field_context_ref->context->input->pressed[0] &
+          (g_field_context_ref->settings_record->extra_buttons & 0xFFFF)))
+    {
+        return 0;
+    }
+
+    return create_action_prompt(0);
+}
+
+bool sphere_touches_record(FieldPlayerActor* actor, const LibVector4* sphere, const LibShapeTestResult* hit);
+
+/**
+ * @brief Test whether any of a vector's first three components is nonzero.
+ * @param vector Vector to test.
+ * @return True when x, y or z is nonzero.
+ */
+static inline bool is_nonzero_xyz(const FieldVec4A& vector)
+{
+    return vector.x != 0.0f || vector.y != 0.0f || vector.z != 0.0f;
+}
+
+s32 queue_camera_switch(void* object, void* handle, u32 flags, float duration);
+
+/**
+ * @brief Pick the ground entry under the player. Once the player has kept moving into a kind-3 shape for 30 ticks,
+ *        start the edge action for the side of the shape's record the player is on and keep a copy of the contact.
+ */
+void FieldPlayerActor::resolve_collisions()
+{
+    FieldMapShapeChannel* shape = static_cast<FieldMapShapeChannel*>(
+        static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object)->shape_channel);
+
+    if (shape && shape->get_shape()->data)
+    {
+        g_shape_test_mask = 0xFF;
+        g_second_shape_test_mask = 0xFF;
+        FieldVec4A query = position;
+        query.y -= 30.0f;
+        void* entry = find_camera_entry(shape, &query);
+
+        if (entry)
+        {
+            queue_camera_switch(g_field_context_ref->context->camera, entry, 4, 45.0f);
+        }
+    }
+
+    memset(&this->ground_contact, 0, sizeof(this->ground_contact));
+    this->FieldActor::resolve_collisions();
+
+    if (this->ground_contact.owner && !is_moving() && is_nonzero_xyz(facing) &&
+        this->ground_contact.owner->kind == 3 && !this->ground_contact.record->info.shape_type)
+    {
+        float ticks = g_frame_ticks;
+        this->edge_push_time += ticks;
+
+        if (this->edge_push_time >= 30.0f && this->waist_transform)
+        {
+            FieldShapeRecord* record = this->ground_contact.record;
+            LibTransform* transform = reinterpret_cast<LibTransform*>(this->ground_contact.owner->transform);
+
+            if (!transform->matrix_ready)
+            {
+                transform->update_transform_matrix();
+            }
+
+            LibMatrix44Value matrix;
+            vu0_start_microprogram_2d0_vf1_vf4(transform->get_transform_matrix());
+            vu0_wait_microprogram();
+            vu0_store_vf1_vf4(&matrix);
+            FieldVec4B local;
+            lib_transform_vector(&matrix, &position, &local);
+            const FieldVec4B& offset = reinterpret_cast<const FieldVec4B&>(record->centre);
+            local -= offset;
+
+            if (!(local.x < -record->half_x) && local.x <= record->half_x)
+            {
+                FieldVec4A direction;
+                LibVector4 sphere;
+
+                if (local.z > 0.0f)
+                {
+                    this->motion_list->set_parameters(this->motion_set | 0x340000, 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+                    this->edge_step = 0;
+                    this->edge_backward = 0;
+                    // TODO: Taking the temporary's address is what gives the game's stack slot and register-held address
+                    // here.
+                    const FieldVec4A* forward = &FieldVec4A(0.0f, 0.0f, -1.0f, 1.0f);
+                    direction = *forward;
+                }
+                else
+                {
+                    set_vector(&sphere, 0.0f, 80.0f, 30.0f, 30.0f);
+
+                    u8 touching =
+                        sphere_touches_record(this, &sphere, reinterpret_cast<const LibShapeTestResult*>(&this->ground_contact));
+
+                    if (!touching)
+                    {
+                        return;
+                    }
+
+                    this->motion_list->set_parameters(this->motion_set | 0x380000, 7, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+                    this->edge_step = 1;
+                    this->edge_backward = 1;
+                    // TODO: Taking the temporary's address is what gives the game's stack slot and register-held address
+                    // here.
+                    const FieldVec4A* forward = &FieldVec4A(0.0f, 0.0f, -1.0f, 1.0f);
+                    direction = *forward;
+                    FieldChannelVolume& volume = static_cast<FieldBoundShapeChannel*>(this->shape_channel)->volume;
+                    FieldVec4B* spheres = volume.spheres;
+                    float depth = ee_abs(local.z);
+                    depth += 30.0f + (record->half_z + spheres[0].w);
+                    this->edge_distance = depth;
+                }
+
+                this->set_models_visible(0);
+                matrix = lib_quaternion_to_matrix(reinterpret_cast<const FieldVec4B&>(transform->orientation));
+                lib_transform_vector(&matrix, &direction, &direction);
+                lib_normalize4(&direction.x);
+                direction.w = 0.0f;
+                face_direction(reinterpret_cast<const FieldVec4B*>(&direction), 0.25f);
+                this->edge_direction = direction;
+                this->actor_flags |= ACTOR_FLAG_ON_EDGE;
+                this->actor_flags &= ~ACTOR_FLAG_EDGE_CLIMBING;
+
+                if (this->waist_transform)
+                {
+                    this->edge_root_height = this->waist_transform->translation.y;
+                }
+                else
+                {
+                    this->edge_root_height = 0.0f;
+                }
+
+                this->edge_contact = this->ground_contact;
+                FieldShapeDescriptor* owner = this->edge_contact.owner;
+                owner->shape_masks[0] = owner->shape_masks[0] & ~2;
+                this->unk6d2_1 = 0;
+                this->edge_path_blocked = 0;
+            }
+            else
+            {
+                this->edge_push_time = 0.0f;
+            }
+        }
+
+        return;
+    }
+
+    this->edge_push_time = 0.0f;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002297A0);
 
@@ -1298,6 +1673,46 @@ FieldVector* func_00229DF0(FieldVector* vector, float x, float y, float z, float
     vector->w = w;
     return vector;
 }
+
+/**
+ * @brief Test whether the player can push an actor (ACTOR_FLAG_PLAYER_PUSHABLE).
+ * @param actor Actor to test.
+ * @return One when it can, otherwise zero.
+ */
+static inline s32 player_can_push(const FieldActor* actor)
+{
+    if (actor->actor_flags & ACTOR_FLAG_PLAYER_PUSHABLE)
+    {
+        return 1;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Push a character along the player's facing when it is player-pushable or following someone.
+ * @param player Player doing the push.
+ * @param actor Actor to push.
+ */
+static inline void push_actor(FieldPlayerActor* player, FieldActor* actor)
+{
+    if (!(actor->type_flags & FIELD_TYPE_CHARACTER))
+    {
+        return;
+    }
+
+    u8 pushable = player_can_push(actor);
+
+    if (pushable || static_cast<FieldCharacterActor*>(actor)->move_mode == MOVE_MODE_FOLLOW)
+    {
+        FieldVec4B direction = reinterpret_cast<const FieldVec4B&>(player->velocity);
+        direction.w = 1.0f;
+        lib_normalize4(&direction.x);
+        static_cast<FieldCharacterActor*>(actor)->start_push(&direction);
+    }
+}
+
+u8 character_query_move(FieldCharacterActor* actor, FieldShapeChannel* channel, FieldShapeResource* other, const FieldVec4A* position, const FieldVec4A* offset, FieldVec4A* out, FieldActor** target);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", query_move__16FieldPlayerActorFP17FieldShapeChannelP18FieldShapeResourcePC10FieldVec4APC10FieldVec4AP10FieldVec4APP10FieldActor);
 
@@ -2037,7 +2452,9 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022EE
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022F050);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __dt__21FieldScaledImageModelFv);
+FieldScaledImageModel::~FieldScaledImageModel()
+{
+}
 
 s32 func_0022F140(void* object)
 {
@@ -2120,7 +2537,41 @@ void FieldPrecipitationEffect::release_model_and_grid()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022F360);
+/**
+ * @brief Set or clear bit 0 of the draw flags of every linked image model.
+ * @param enabled Nonzero to set the flag.
+ */
+void FieldPrecipitationEffect::set_hidden(s32 enabled)
+{
+    s32 i;
+
+    if (image_model != 0)
+    {
+        if (enabled)
+        {
+            image_model->draw_flags |= 1;
+        }
+        else
+        {
+            image_model->draw_flags = image_model->draw_flags & ~1;
+        }
+    }
+
+    for (i = 0; i < GRID_EFFECT_EXTRA_MODEL_COUNT; i++)
+    {
+        if (extra_models[i] != 0)
+        {
+            if (enabled)
+            {
+                extra_models[i]->draw_flags |= 1;
+            }
+            else
+            {
+                extra_models[i]->draw_flags = extra_models[i]->draw_flags & ~1;
+            }
+        }
+    }
+}
 
 /**
  * @brief Advance the active cells' frame vectors and playback state into an output batch.
@@ -2613,24 +3064,27 @@ float func_002303D0(void* object)
     return 1.0f;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002303E0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002303F0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00230400);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00230410);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00230420);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00230430);
-
 float func_00230440(void* object)
 {
     return D_001B66B4;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00230450);
+/**
+ * @brief Load script data as FieldScript::load_script does, then clear the saved player state and the script label.
+ * @param data Script data.
+ * @param fallback_resources Resource data loaded when the script data has none.
+ * @param keep_state Nonzero keeps the instruction index, the delay and the stack.
+ */
+void FieldDisplayScript::load_script(void* data, void* fallback_resources, s32 keep_state)
+{
+    FieldScript::load_script(data, fallback_resources, keep_state);
+    return_position = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    return_rotation = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    return_camera_heading = 0.0f;
+    event_call_flags = 0;
+    rising_message_open = 0;
+    release_script_label(this);
+}
 
 s32 func_002304D0(void* object)
 {
@@ -2647,7 +3101,16 @@ s32 func_00230500(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", get_character_name__18FieldDisplayScriptFi);
+/**
+ * @brief Get a stored character name from the resident save section.
+ * @param index One-based character slot.
+ * @return The slot's fixed-width name.
+ */
+char* FieldDisplayScript::get_character_name(s32 index)
+{
+    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    return section->names[index - 1];
+}
 
 void func_00230570(void)
 {
@@ -2890,7 +3353,10 @@ void func_00231950(FieldCallbackDispatch98* object)
     func_4EAB40(object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __dt__24FieldSteppedGridSelectorFv);
+/** @brief Destroy the script context. */
+FieldDisplayScript::~FieldDisplayScript()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231A10);
 
@@ -2904,17 +3370,103 @@ void* func_00231BA0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __ct__18FieldScriptContextFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231C70);
+/**
+ * @brief Set the depth range of the active camera, or of a named scene camera.
+ * @param count Number of command operands; the second bound defaults to one million.
+ * @return Always one.
+ */
+s32 FieldDisplayScript::set_camera_depth_range(u32 count)
+{
+    float first = *(const float*)current++;
+    float second = 1000000.0f;
+    const char* name = 0;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231C80);
+    if (count > 1)
+    {
+        second = *(const float*)current++;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231C90);
+        if (count > 2)
+        {
+            name = (const char*)current;
+        }
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", queue_zoom_curve__18FieldDisplayScriptFUi);
+    set_depth_range(g_field_context_ref->context->camera, name, first, second);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", queue_near_fog__18FieldDisplayScriptFUi);
+#pragma push
+#pragma inline_depth(6)
+/**
+ * @brief Queue a zoom along a curve whose points stay in the script.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+s32 FieldDisplayScript::queue_zoom_curve(u32 count)
+{
+    u32 pair_count = (count - 2) >> 1;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231FD0);
+    if (pair_count == 0)
+    {
+        return 1;
+    }
+
+    FieldZoomCurveCommand* command = new FieldZoomCurveCommand;
+
+    if (command == 0)
+    {
+        delay = 1.0f;
+        return 1;
+    }
+
+    float first = *(float*)current++;
+    float second = (float)*current++;
+    FieldTimingPoint* pairs = (FieldTimingPoint*)current;
+    command->point_count = pair_count;
+    command->zoom = first;
+    command->duration = second;
+    command->points = pairs;
+    selected_commands(active_packet)->append_node(command, -1);
+    return 1;
+}
+#pragma pop
+
+#pragma push
+#pragma inline_depth(6)
+/**
+ * @brief Queue a near fog change.
+ * @param count Argument count (unused).
+ * @return Always one; allocation failure sets the cursor wait value to one.
+ */
+s32 FieldDisplayScript::queue_near_fog(u32 count)
+{
+    float first = *(float*)current++;
+    float second = (float)*current;
+    FieldSetNearFogCommand* command = new FieldSetNearFogCommand(first, second);
+
+    if (command == 0)
+    {
+        delay = 1.0f;
+        return 1;
+    }
+
+    selected_commands(active_packet)->append_node(command, -1);
+    return 1;
+}
+#pragma pop
+
+/**
+ * @brief Pass two float operands to the current resident field object.
+ * @param count Argument count (unused).
+ * @return One.
+ */
+s32 FieldDisplayScript::set_camera_sway(u32 count)
+{
+    float first = *(const float*)current++;
+    float second = *(const float*)current;
+    start_screen_offset(&g_field_context_ref->context->camera->motion, first, second);
+    return 1;
+}
 
 /**
  * @brief Set the camera's lean mode; turning leaning off eases the roll back to zero.
@@ -2941,7 +3493,54 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002320
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00232390);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00232490);
+/**
+ * @brief Set the camera's depth-of-field aperture (an f-number) at once, the active camera's copy clamped to
+ *        1..44, or ease it there over a number of frames, 15 unless the second operand gives one.
+ * @param count Operand count.
+ * @return One.
+ */
+s32 FieldDisplayScript::set_aperture(u32 count)
+{
+    float target = *(const float*)current++;
+    s32 steps = 15;
+
+    if (count > 1)
+    {
+        steps = (s32)*current;
+    }
+
+    FieldCamera* object = g_field_context_ref->context->camera;
+
+    if ((float)steps == 0.0f)
+    {
+        object->aperture = target;
+
+        if (object->active_camera)
+        {
+            float value = object->aperture;
+
+            if (value < 1.0f)
+            {
+                value = 1.0f;
+            }
+
+            if (!(value <= 44.0f))
+            {
+                value = 44.0f;
+            }
+
+            object->active_camera->aperture = value;
+        }
+    }
+    else
+    {
+        object->aperture_goal = target;
+        object->aperture_step = (target - object->aperture) / (float)steps;
+        object->aperture_ticks = (float)steps;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Copy the receiver's low bit into bit two of the shared flag byte.
@@ -2955,37 +3554,7 @@ s32 func_00232550(const FieldWordCursor540* object)
     return 1;
 }
 
-/**
- * @brief Return the motion a script camera command acts on.
- * @param command_word The script command word; a zero high half selects the camera motion, otherwise its focus.
- * @return The selected motion.
- */
-static inline FieldTransformMotion* selected_motion(u32 command_word)
-{
-    FieldCamera* camera = g_field_context_ref->context->camera;
-    FieldTransformMotion* motion;
 
-    if (((command_word >> 16) & 0xFFFF) == 0)
-    {
-        motion = &camera->motion;
-    }
-    else
-    {
-        motion = &camera->focus;
-    }
-
-    return motion;
-}
-
-/**
- * @brief Return the command list a script camera command queues on.
- * @param command_word The script command word; a zero high half selects the camera motion, otherwise its focus.
- * @return The selected motion's command list.
- */
-static inline FieldMotionCommandList* selected_commands(u32 command_word)
-{
-    return selected_motion(command_word)->commands;
-}
 
 /**
  * @brief Wait until the selected motion's command list is done.
@@ -3259,6 +3828,8 @@ s32 func_00233D70(const FieldWordSource540* object)
     D_001B64B0->context->unka4 = *object->unk540;
     return 1;
 }
+
+FieldBattleResourcePreloader* preload_battle_resources(FieldLoader* loader, u32 id, s32 level, u8 mode, s8 offset);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", request_resource__18FieldDisplayScriptFUi);
 

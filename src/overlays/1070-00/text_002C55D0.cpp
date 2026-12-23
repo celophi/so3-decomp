@@ -38,6 +38,10 @@ void func_002CE8E0(void* object);
 #include "overlays/1067-00/triangle_overlap_vu0.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "overlays/1067-00/rigid_body.h"
+#include "overlays/1067-00/shutdown_sequence.h"
+#include "overlays/1067-00/field_context.h"
+#include "main/resident_data.h"
+#include "main/object.h"
 #include "overlays/lib/model_entries.h"
 #include "overlays/1067-00/point_velocity_vu0.h"
 #include "overlays/1067-00/menu_runtime.h"
@@ -1577,7 +1581,10 @@ u8 FieldMenuOwner::is_window_closed()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CCE40);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __dt__22FieldMenuDisplayCameraFv);
+/** @brief Destroy the camera. */
+FieldMenuDisplayCamera::~FieldMenuDisplayCamera()
+{
+}
 
 
 /** @brief Release the request handler, the menu manager, the buffer slots and the menu runtime. */
@@ -1716,10 +1723,6 @@ s32 func_002CD9B0(void* object)
     return 3;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD9C0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD9D0);
-
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CD9E0);
 
 s32 func_002CDA70(void* object)
@@ -1727,7 +1730,20 @@ s32 func_002CDA70(void* object)
     return 9;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", update__21FieldShutdownSequenceFv);
+/** @brief Run the next shutdown stage; after the last one, ask the field to exit and release the sequence. */
+void FieldShutdownSequence::update()
+{
+    field_run_shutdown_stage(g_field_context_ref->context, stage);
+    stage++;
+
+    if (stage >= 4)
+    {
+        g_field_context_ref->context->state_flags.exit_requested = 1;
+        g_program_running = 0;
+        lib_object_detach_owner(this);
+        release();
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CDB10);
 
@@ -1759,7 +1775,21 @@ void func_002CE640(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", field_set_update_callback__FP15ResidentContextP14FieldMapChange);
+/**
+ * @brief Release the current update callback and retain its replacement.
+ * @param context Field context owning the callback.
+ * @param callback Replacement callback, or null.
+ */
+void field_set_update_callback(ResidentContext* context, FieldMapChange* callback)
+{
+    if (context->update_callback != 0)
+    {
+        context->update_callback->release_map_change();
+        context->update_callback = 0;
+    }
+
+    context->update_callback = callback;
+}
 
 /**
  * @brief Recalculate the scaled field increments and the runtime update rate.
@@ -1783,7 +1813,15 @@ static inline void field_apply_time_step(ResidentContext* context, float step)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", field_update_time_step__FP15ResidentContextf);
+/**
+ * @brief Recalculate the scaled field increments and the runtime update rate.
+ * @param context Field context retaining the step and its multiplier.
+ * @param step New unscaled increment; ordered values at or below zero retain the current one.
+ */
+void field_update_time_step(ResidentContext* context, float step)
+{
+    field_apply_time_step(context, step);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CE710);
 
@@ -1812,7 +1850,13 @@ void field_clear_flags_5000(void* object)
     func_137F40((u8*)object + 0x184, 0, 4);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __dt__21FieldDisplayBlendNodeFv);
+/** @brief Disable display blending and restore the default alpha. */
+FieldDisplayBlendNode::~FieldDisplayBlendNode()
+{
+    LibDisplay* state = g_display;
+    state->blend_enabled = 0;
+    state->blend_alpha = 0.5f;
+}
 
 s32 func_002D1C40(void* object)
 {
@@ -2112,7 +2156,20 @@ void func_002D4E00(void)
     func_4815A0();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", release_track__29FieldPooledHermiteVectorTrackFv);
+void FieldPooledHermiteVectorTrack::release_track()
+{
+    if (this != 0)
+    {
+        if (state.pooled)
+        {
+            return_to_pool();
+        }
+        else
+        {
+            delete this;
+        }
+    }
+}
 
 /**
  * @brief Clear the receiver state, then update it through the shared context.
@@ -2129,7 +2186,20 @@ void func_002D4EB0(void)
     func_481620();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", release_track__22FieldPooledVectorTrackFv);
+void FieldPooledVectorTrack::release_track()
+{
+    if (this != 0)
+    {
+        if (state.pooled)
+        {
+            return_to_pool();
+        }
+        else
+        {
+            delete this;
+        }
+    }
+}
 
 /**
  * @brief Reset receiver state, then update it through the shared context.

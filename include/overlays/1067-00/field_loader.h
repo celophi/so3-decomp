@@ -275,7 +275,9 @@ public:
     FieldMapWindow* map_window;
     u32 map_variant_row;
     u8* taken_script_data;
+#ifndef SO3_FIELD_1070
     u8* taken_script_messages;
+#endif
     u8 map_object_index;
     s8 map_object_count;
     s8 load_stage;

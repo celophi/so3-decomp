@@ -275,7 +275,7 @@ public:
     LibCharacterEquipment* record_inputs;
     u8 character_count;
     u8 unkb1[3];
-    s32 character_ids[8];
+    s32 character_ids[LIB_CHARACTER_RECORD_COUNT];
     FieldSteppedGridSelector* stepper;
     float step;
     float row_width;
@@ -293,9 +293,14 @@ public:
     u8 unkf9[3];
     FieldGaugeList objects;
     s16 unk108;
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) has four bytes fewer here; which ones is a guess.
+    u8 unk10a[6];
+#else
     u8 unk10a[8];
     u8 unk112[2];
-    FieldImageResourceWidget* status_icons[24];
+#endif
+    FieldImageResourceWidget* status_icons[3 * LIB_CHARACTER_RECORD_COUNT];
     float icon_brightness;
     u8 brightening;
     u8 unk179[7];

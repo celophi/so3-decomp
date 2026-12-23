@@ -1539,7 +1539,7 @@ void func_00298030(FieldDelayState240* object);
  * @brief Try an operation up to eight times while the receiver permits retries.
  * @param object Receiver holding the retry target's secondary base.
  * @param value Opaque value forwarded to the selected operation.
- * @param mode Nonzero selects func_45FF30; zero selects func_460280.
+ * @param mode Nonzero takes the highest free library block; zero calls lib_memalign.
  * @return First nonzero operation result, or zero after retries stop.
  */
 s32 func_00295AA0(FieldRetryState295AA0* object, u32 value, s32 mode);

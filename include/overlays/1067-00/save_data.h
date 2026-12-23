@@ -287,9 +287,16 @@ public:
     u8 load_mode;
     u8 unk63;
     s16 slot;
+    // The older Field build (1070-00) has no loaded slot.
+#ifndef SO3_FIELD_1070
     s16 loaded_slot;
+#endif
     u8 finished;
+#ifdef SO3_FIELD_1070
+    u8 unk67;
+#else
     u8 unk69[3];
+#endif
     s32 retry_count;
     s32 transfer_step;
     u8 single_slot;
@@ -327,7 +334,7 @@ struct FieldSaveHeader
     u32 data_crc;
     s32 save_id;
     s32 data_size;
-    u8 party_codes[8];
+    u8 party_codes[LIB_CHARACTER_RECORD_COUNT];
     u8 unk68[0x14];
     u8 packed;
     u8 game_cleared;

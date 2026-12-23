@@ -337,9 +337,95 @@ u16 FieldSaveLoadTask::get_ready_slots() const
     return mask;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", advance_load__17FieldSaveLoadTaskFv);
+/**
+ * @brief Advance the load: run the load step, start the card transfer, then wait for its result.
+ * @return -1 when the load step fails, 1 once the result arrived, otherwise 0 or the transfer's start result.
+ */
+s32 FieldSaveLoadTask::advance_load()
+{
+    s32 result = 0;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", advance_save__17FieldSaveLoadTaskFv);
+    switch (transfer_step)
+    {
+    case 0:
+        if (!save_data->load_requested)
+        {
+            result = request_selected_save(save_data);
+        }
+
+        if (!result)
+        {
+            return -1;
+        }
+
+        result = card->start_read(slot, get_file_request(save_data));
+
+        if (result == 0)
+        {
+            transfer_step++;
+        }
+
+        break;
+    case 1:
+        if (card->get_result(slot, &transfer_result))
+        {
+            transfer_step++;
+            result = 1;
+        }
+
+        break;
+    case 2:
+        break;
+    }
+
+    return result;
+}
+
+/**
+ * @brief Advance the save: pack the data, start the card write, then wait for its result.
+ * @return -1 when packing fails, otherwise the write's start or result code.
+ */
+s32 FieldSaveLoadTask::advance_save()
+{
+    s32 result = 0;
+
+    switch (transfer_step)
+    {
+    case 0:
+        if (!save_data->save_packed)
+        {
+            card->set_open_mode(SCE_WRONLY);
+            save_data->create_file = 0;
+            result = save_data->pack_save_data();
+        }
+
+        if (!result)
+        {
+            return -1;
+        }
+
+        result = card->start_write(slot, get_file_request(save_data));
+
+        if (result == 0)
+        {
+            transfer_step++;
+        }
+
+        break;
+    case 1:
+        result = card->get_result(slot, &transfer_result);
+
+        if (result && result == 1)
+        {
+            transfer_step++;
+            card->set_open_mode(SCE_CREAT | SCE_WRONLY);
+        }
+
+        break;
+    }
+
+    return result;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030A450);
 
@@ -411,11 +497,53 @@ static inline void check_slot_results(FieldSaveLoadTask* object, s32 slot)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", record_slot_result__17FieldSaveLoadTaskFis);
+/**
+ * @brief Record a slot's result and pick the slot to use next.
+ * @param slot Slot that reported.
+ * @param result Slot result.
+ */
+void FieldSaveLoadTask::record_slot_result(s32 slot, s16 result)
+{
+    slot_results[slot] = result;
+    slot_done[slot] = 1;
+
+    if (!load_mode)
+    {
+        check_slot_results(this, slot);
+    }
+    else if (!single_slot)
+    {
+        check_slot_results(this, slot);
+    }
+    else
+    {
+        step = SAVE_TASK_IDLE;
+        finished = 1;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030ABC0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", release__17FieldSaveLoadTaskFv);
+/** @brief Delete the save data, destroy the memory card object and queue this object for release. */
+void FieldSaveLoadTask::release()
+{
+    if (save_data)
+    {
+        if (save_data)
+        {
+            delete save_data;
+            save_data = 0;
+        }
+    }
+
+    if (card)
+    {
+        lib_object_detach_owner(card);
+        card->destroy();
+    }
+
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
 FieldSaveLoadTask::~FieldSaveLoadTask()
 {
@@ -513,9 +641,75 @@ enum
     SAVE_TROPHY_BITS_OFFSET = 0x4B4
 };
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", restore_trophy_flags__FP13FieldSaveData);
+/**
+ * @brief Copy the trophy flags read from the card into the system settings.
+ * @param object Save state holding the loaded trophy file.
+ */
+void restore_trophy_flags(FieldSaveData* object)
+{
+    if (object->trophy_data)
+    {
+        u8* source = object->trophy_data + SAVE_TROPHY_BITS_OFFSET;
+        LibTrophyFlags* flags = &object->settings->trophy_flags;
+        u8 bits[0x26];
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030BC20);
+        memset(bits, 0, sizeof(bits));
+        memcpy(bits, source, sizeof(bits));
+
+        for (s32 i = 0; i < LIB_TROPHY_COUNT; i++)
+        {
+            set_trophy_flag(flags, i, bits[i / 8] & (1 << (i % 8)));
+        }
+
+        flags->trophy_key = *(s32*)object->trophy_data;
+        memcpy(&flags->checksum_seed, source + sizeof(bits), 8);
+        object->settings->collection_loaded = 1;
+        object->settings->unk18D = 1;
+    }
+}
+
+#pragma push
+#pragma opt_rebuildconditionals off
+/**
+ * @brief Copy the trophy flags read from the card into the save state's own trophy flags and check their checksum.
+ * @param object Save state holding the loaded trophy file.
+ * @return One when the loaded flags pass their checksum, otherwise zero.
+ */
+s32 check_loaded_trophies(FieldSaveData* object)
+{
+    if (*(s32*)object->trophy_data == 0)
+    {
+        return 0;
+    }
+
+    u8* source = object->trophy_data + SAVE_TROPHY_BITS_OFFSET;
+    u8 bits[0x26];
+
+    memset(bits, 0, sizeof(bits));
+    memcpy(bits, source, sizeof(bits));
+
+    LibTrophyFlags* flags = &object->trophy_flags;
+
+    for (s32 i = 0; i < LIB_TROPHY_COUNT; i++)
+    {
+        set_trophy_flag(flags, i, bits[i / 8] & (1 << (i % 8)));
+    }
+
+    object->trophy_flags.trophy_key = *(s32*)object->trophy_data;
+    memcpy(&object->trophy_flags.checksum_seed, source + sizeof(bits), 8);
+
+    u32 seed = object->trophy_flags.checksum_seed;
+    u32 checksum;
+    lib_trophy_flags_checksum(&object->trophy_flags, &seed, &checksum);
+
+    if (object->trophy_flags.checksum == checksum)
+    {
+        return 1;
+    }
+
+    return 0;
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030BD80);
 
@@ -696,7 +890,51 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030C8
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", request_selected_save__FP13FieldSaveData);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", seed_random__13FieldSaveDataFUi);
+/** Words in a subtractive random table, numbered from 1. */
+enum
+{
+    RANDOM_WORDS = 55
+};
+
+/**
+ * @brief Regenerate the 55 words of a subtractive random table.
+ * @param random Random state.
+ */
+static inline void refresh_random_table(FieldRandomTable* random)
+{
+    for (s32 i = 1; i <= 24; i++)
+    {
+        random->table[i] -= random->table[i + 31];
+    }
+
+    for (s32 i = 25; i <= RANDOM_WORDS; i++)
+    {
+        random->table[i] -= random->table[i - 24];
+    }
+}
+
+/**
+ * @brief Seed the object's subtractive random sequence used to scramble the save data.
+ * @param seed Seed.
+ */
+void FieldSaveData::seed_random(u32 seed)
+{
+    random.table[RANDOM_WORDS] = seed;
+    u32 value = 1;
+
+    for (s32 i = 1; i <= RANDOM_WORDS - 1; i++)
+    {
+        s32 index = (21 * i) % RANDOM_WORDS;
+        random.table[index] = value;
+        value = seed - value;
+        seed = random.table[index];
+    }
+
+    refresh_random_table(&random);
+    refresh_random_table(&random);
+    refresh_random_table(&random);
+    random.index = RANDOM_WORDS;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030D590);
 
@@ -735,7 +973,70 @@ u8 func_0030E8C0(FieldSaveData* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", pack_save_data__13FieldSaveDataFv);
+/**
+ * @brief Pack the save data and set up its write: the pending header, the data, and the save header last.
+ * @return Always 1.
+ */
+u8 FieldSaveData::pack_save_data()
+{
+    find_largest_save_count();
+    written_save_number++;
+    save_count++;
+    memset(&save_header, 0, sizeof(save_header));
+    write_save(write_data);
+    s32 size = scramble_save_data(write_data, data_size, 1);
+    save_header.data_size = size;
+    save_header.scramble_seed = scramble_seed;
+    save_header.game_cleared = 1;
+    save_header.data_crc = save_crc32(write_data, size);
+    save_header.header_crc = save_crc32((u8*)&save_header, sizeof(save_header));
+    memcpy(&pending_header, &save_header, sizeof(save_header));
+    pending_header.save_id = 0;
+    pending_header.header_crc = 0;
+    pending_header.game_cleared = 0;
+
+    u8 suffix[0x40];
+    memset(suffix, 0, sizeof(suffix));
+    suffix[0] = '-';
+    sprintf((char*)suffix + 1, g_save_number_format, save_number);
+    field_save_set_name(this, g_save_directory_name, (const char*)suffix);
+
+    files[0].name = save_name;
+    files[0].data = &pending_header;
+    files[0].size = sizeof(pending_header);
+    files[0].offset = 0;
+
+    if (size < data_size)
+    {
+        files[1].name = save_name;
+        files[1].data = write_data;
+        files[1].size = size;
+        files[1].offset = sizeof(pending_header);
+        files[2].name = save_name;
+        files[2].data = 0;
+        files[2].size = data_size - size;
+        files[2].offset = size + sizeof(pending_header);
+        files[3].name = save_name;
+        files[3].data = &save_header;
+        files[3].size = sizeof(save_header);
+        files[3].offset = 0;
+        set_card_request(this, 4);
+    }
+    else
+    {
+        files[1].name = save_name;
+        files[1].data = write_data;
+        files[1].size = data_size;
+        files[1].offset = sizeof(pending_header);
+        files[2].name = save_name;
+        files[2].data = &save_header;
+        files[2].size = sizeof(save_header);
+        files[2].offset = 0;
+        set_card_request(this, 3);
+    }
+
+    return 1;
+}
 
 
 extern char g_icon_sys_file_name[];
@@ -764,7 +1065,116 @@ static inline u8 settings_game_cleared(LibSystemSettings* settings)
 
 extern FieldMenuRuntime* g_menu_runtime;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", pack_save_with_icons__FP13FieldSaveData);
+/**
+ * @brief Pack the save data and set up its write together with the icon file and the icon.sys copy: the pending
+ * header, the data (all of it, and no save header, when a new file is created), the icon files, and the save header
+ * last.
+ * @param object Save state.
+ * @return Always 1.
+ */
+u8 pack_save_with_icons(FieldSaveData* object)
+{
+    object->written_size = 0;
+    object->fill_icon_sys();
+    memcpy(object->icon_sys_copy, object->icon_sys, sizeof(LibIconSys));
+    object->icon_data = g_menu_runtime->buffers->get_aligned_buffer_slot(0);
+    object->icon_size = g_menu_runtime->buffers->get_buffer_slot_size(0);
+    object->find_largest_save_count();
+    object->written_save_number++;
+    object->save_count++;
+    memset(object->file_header, 0, sizeof(FieldSaveHeader));
+    memset(&object->save_header, 0, sizeof(object->save_header));
+    object->write_save(object->write_data);
+    s32 size = object->scramble_save_data(object->write_data, object->data_size, 1);
+    object->save_header.data_size = size;
+    object->save_header.scramble_seed = object->scramble_seed;
+    object->save_header.game_cleared = settings_game_cleared(object->settings);
+    object->save_header.data_crc = save_crc32(object->write_data, size);
+    object->save_header.header_crc = save_crc32((u8*)&object->save_header, sizeof(object->save_header));
+    memcpy(object->file_header, &object->save_header, sizeof(object->save_header));
+
+    u8 suffix[0x40];
+    memset(suffix, 0, sizeof(suffix));
+    suffix[0] = '-';
+    sprintf((char*)suffix + 1, g_save_number_format, object->save_number);
+    field_save_set_name(object, g_save_directory_name, (const char*)suffix);
+
+    memcpy(&object->pending_header, &object->save_header, sizeof(object->save_header));
+    object->pending_header.save_id = 0;
+    object->pending_header.header_crc = 0;
+    object->pending_header.game_cleared = 0;
+    object->files[0].name = object->save_name;
+    object->files[0].data = &object->pending_header;
+    object->files[0].size = sizeof(object->pending_header);
+    object->files[0].offset = 0;
+
+    if (object->create_file)
+    {
+        object->files[1].name = object->save_name;
+        object->files[1].data = object->write_data;
+        object->files[1].size = object->data_size;
+        object->files[1].offset = sizeof(object->pending_header);
+        object->files[2].name = const_cast<char*>(g_save_icon_file_name);
+        object->files[2].data = object->icon_data;
+        object->files[2].size = object->icon_size;
+        object->files[2].offset = 0;
+        object->files[3].name = g_icon_sys_file_name;
+        object->files[3].data = object->icon_sys_copy;
+        object->files[3].size = sizeof(LibIconSys);
+        object->files[3].offset = 0;
+        set_card_request(object, 4);
+        object->written_size = object->data_size;
+    }
+    else if (size < object->data_size)
+    {
+        object->files[1].name = object->save_name;
+        object->files[1].data = object->write_data;
+        object->files[1].size = size;
+        object->files[1].offset = sizeof(object->pending_header);
+        object->files[2].name = object->save_name;
+        object->files[2].data = 0;
+        object->files[2].size = object->data_size - size;
+        object->files[2].offset = size + sizeof(object->pending_header);
+        object->files[3].name = const_cast<char*>(g_save_icon_file_name);
+        object->files[3].data = object->icon_data;
+        object->files[3].size = object->icon_size;
+        object->files[3].offset = 0;
+        object->files[4].name = g_icon_sys_file_name;
+        object->files[4].data = object->icon_sys_copy;
+        object->files[4].size = sizeof(LibIconSys);
+        object->files[4].offset = 0;
+        object->files[5].name = object->save_name;
+        object->files[5].data = &object->save_header;
+        object->files[5].size = sizeof(object->save_header);
+        object->files[5].offset = 0;
+        set_card_request(object, 6);
+        object->written_size = size;
+    }
+    else
+    {
+        object->files[1].name = object->save_name;
+        object->files[1].data = object->write_data;
+        object->files[1].size = object->data_size;
+        object->files[1].offset = sizeof(object->pending_header);
+        object->files[2].name = const_cast<char*>(g_save_icon_file_name);
+        object->files[2].data = object->icon_data;
+        object->files[2].size = object->icon_size;
+        object->files[2].offset = 0;
+        object->files[3].name = g_icon_sys_file_name;
+        object->files[3].data = object->icon_sys_copy;
+        object->files[3].size = sizeof(LibIconSys);
+        object->files[3].offset = 0;
+        object->files[4].name = object->save_name;
+        object->files[4].data = &object->save_header;
+        object->files[4].size = sizeof(object->save_header);
+        object->files[4].offset = 0;
+        set_card_request(object, 5);
+        object->written_size = object->data_size;
+    }
+
+    object->save_packed = 1;
+    return 1;
+}
 
 /**
  * @brief Reset the list cursor and find the largest value at 0x3C among the list entries.
@@ -1118,9 +1528,125 @@ FieldImageQuad::~FieldImageQuad()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", scroll__12FieldCreditsFv);
+/** @brief Scroll the lines up, dropping each one that leaves the top, and move the models with them. */
+void FieldCredits::scroll()
+{
+    s32 i;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", fade_lines__12FieldCreditsFv);
+    for (i = 0; i < FIELD_CREDITS_LINE_COUNT; i++)
+    {
+        if (!(line_y[i] < -32.0f) && lines[i] != 0)
+        {
+            line_y[i] -= speed * g_frame_seconds;
+
+            if (line_y[i] < -32.0f)
+            {
+                lines[i]->destroy();
+                lines[i] = 0;
+                line_y[i] = -100.0f;
+            }
+            else
+            {
+                lines[i]->set_position(lines[i]->rect.x, line_y[i]);
+            }
+        }
+    }
+
+    for (s32 j = 0; j < FIELD_CREDITS_MODEL_COUNT; j++)
+    {
+        if (!(model_y[j] < -900.0f) && models[j] != 0)
+        {
+            model_y[j] -= 0.93333334f * speed * g_frame_seconds;
+
+            if (model_y[j] < -374.0f)
+            {
+                lib_object_detach_owner(models[j]);
+                models[j]->release();
+                models[j] = 0;
+
+                if (area_clips[j] != 0)
+                {
+                    lib_object_detach_owner(area_clips[j]);
+                    area_clips[j]->destroy();
+                    area_clips[j] = 0;
+                }
+
+                if (screen_clips[j] != 0)
+                {
+                    lib_object_detach_owner(screen_clips[j]);
+                    screen_clips[j]->destroy();
+                    screen_clips[j] = 0;
+                }
+
+                model_y[j] = -1000.0f;
+            }
+            else
+            {
+                FieldVec4A position = *reinterpret_cast<FieldVec4A*>(&models[j]->model->translation);
+                position.y = model_y[j];
+                models[j]->model->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
+            }
+        }
+    }
+}
+
+/** @brief Step each line's fade in, hold and fade out. */
+void FieldCredits::fade_lines()
+{
+    s32 i;
+
+    for (i = 0; i < FIELD_CREDITS_LINE_COUNT; i++)
+    {
+        FieldCreditsLineFade* fade = &fades[i];
+
+        if (fade->step != 0 && lines[i] != 0)
+        {
+            fade->time -= g_frame_seconds;
+
+            switch (fade->step)
+            {
+            case 1:
+                fade->alpha += 128.0f / fade->duration * g_frame_seconds;
+
+                if (fade->alpha >= 128.0f)
+                {
+                    fade->alpha = 128.0f;
+                    fade->step++;
+                }
+
+                lines[i]->set_position(fade->x, fade->y + fade->drift * (128.0f - fade->alpha));
+                lines[i]->set_alpha(fade->alpha);
+                break;
+            case 2:
+                if (fade->time <= fade->duration / 1.5f)
+                {
+                    fade->step++;
+                }
+
+                break;
+
+            case 3:
+                fade->alpha -= 192.0f / fade->duration * g_frame_seconds;
+
+                if (fade->alpha <= 0.0f)
+                {
+                    fade->alpha = 0.0f;
+                    fade->step = 0;
+                    lines[i]->destroy();
+                    lines[i] = 0;
+                }
+                else
+                {
+                    lines[i]->set_position(fade->x + 1.5f * (fade->drift * (128.0f - fade->alpha)), fade->y);
+                    lines[i]->set_alpha(fade->alpha);
+                }
+
+                break;
+
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_003115A0);
 
@@ -1134,7 +1660,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_00313B
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_00314010);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_00314C00);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", run_script__12FieldCreditsFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", measure_script__12FieldCreditsFPCff);
 

@@ -89,6 +89,17 @@
 #include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
 
+static const float PANEL_RESUME_DELAY = 10.0f;
+
+/**
+ * @brief Return resident state entry 4.
+ * @return Entry 4.
+ */
+static inline FieldRuntimeValues* resident_entry4()
+{
+    return reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+}
+
 /**
  * @brief Length of a vector's x, y and z.
  * @param v Vector to measure.
@@ -644,7 +655,29 @@ void FieldCountedList::clear_steppers()
     count = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E6EE0);
+/**
+ * @brief Remove the first value from the list.
+ * @param value Receives the removed value.
+ * @return One when a value was removed, otherwise zero.
+ */
+s32 FieldCountedList::pop_stepper(void** value)
+{
+    FieldListNode* node = head->next;
+
+    if (node != 0)
+    {
+        *value = node->value;
+    }
+    else
+    {
+        return 0;
+    }
+
+    head->next = node->next;
+    delete node;
+    count--;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E6F50);
 
@@ -682,7 +715,29 @@ void FieldCountedList::clear_grids()
     count = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E70F0);
+/**
+ * @brief Remove the first value from the list.
+ * @param value Receives the removed value.
+ * @return One when a value was removed, otherwise zero.
+ */
+s32 FieldCountedList::pop_grid(void** value)
+{
+    FieldListNode* node = head->next;
+
+    if (node != 0)
+    {
+        *value = node->value;
+    }
+    else
+    {
+        return 0;
+    }
+
+    head->next = node->next;
+    delete node;
+    count--;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E7160);
 
@@ -722,39 +777,219 @@ void FieldCountedList::clear_unused_list_2()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E7300);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E73A0);
+FieldWindowImageList::~FieldWindowImageList()
+{
+    clear_images();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E7420);
+    if (head != 0)
+    {
+        ::operator delete(head);
+        head = 0;
+    }
+}
+
+/**
+ * @brief Delete every node after the head node and reset the count.
+ */
+void FieldCountedList::clear_images()
+{
+    FieldListNode* node = head->next;
+
+    if (node == 0)
+    {
+        return;
+    }
+
+    while (node != 0)
+    {
+        FieldListNode* next = node->next;
+        delete node;
+        node = next;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E74A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E7540);
+FieldWindowUnusedList1::~FieldWindowUnusedList1()
+{
+    clear_unused_list_1();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E75C0);
+    if (head != 0)
+    {
+        ::operator delete(head);
+        head = 0;
+    }
+}
+
+/**
+ * @brief Delete every node after the head node and reset the count.
+ */
+void FieldCountedList::clear_unused_list_1()
+{
+    FieldListNode* node = head->next;
+
+    if (node == 0)
+    {
+        return;
+    }
+
+    while (node != 0)
+    {
+        FieldListNode* next = node->next;
+        delete node;
+        node = next;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E7640);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E76E0);
+FieldWindowLabelList::~FieldWindowLabelList()
+{
+    clear_labels();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E7760);
+    if (head != 0)
+    {
+        ::operator delete(head);
+        head = 0;
+    }
+}
+
+/**
+ * @brief Delete every node after the head node and reset the count.
+ */
+void FieldCountedList::clear_labels()
+{
+    FieldListNode* node = head->next;
+
+    if (node == 0)
+    {
+        return;
+    }
+
+    while (node != 0)
+    {
+        FieldListNode* next = node->next;
+        delete node;
+        node = next;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E77E0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E7880);
+FieldWindowNumberList::~FieldWindowNumberList()
+{
+    clear_numbers();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E7900);
+    if (head != 0)
+    {
+        ::operator delete(head);
+        head = 0;
+    }
+}
+
+/**
+ * @brief Delete every node after the head node and reset the count.
+ */
+void FieldCountedList::clear_numbers()
+{
+    FieldListNode* node = head->next;
+
+    if (node == 0)
+    {
+        return;
+    }
+
+    while (node != 0)
+    {
+        FieldListNode* next = node->next;
+        delete node;
+        node = next;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E7980);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E7A20);
+FieldWindowTextList::~FieldWindowTextList()
+{
+    clear_texts();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E7AA0);
+    if (head != 0)
+    {
+        ::operator delete(head);
+        head = 0;
+    }
+}
+
+/**
+ * @brief Delete every node after the head node and reset the count.
+ */
+void FieldCountedList::clear_texts()
+{
+    FieldListNode* node = head->next;
+
+    if (node == 0)
+    {
+        return;
+    }
+
+    while (node != 0)
+    {
+        FieldListNode* next = node->next;
+        delete node;
+        node = next;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E7B20);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E7BC0);
+FieldWindowScissorList::~FieldWindowScissorList()
+{
+    clear_scissors();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E7C40);
+    if (head != 0)
+    {
+        ::operator delete(head);
+        head = 0;
+    }
+}
+
+/**
+ * @brief Delete every node after the head node and reset the count.
+ */
+void FieldCountedList::clear_scissors()
+{
+    FieldListNode* node = head->next;
+
+    if (node == 0)
+    {
+        return;
+    }
+
+    while (node != 0)
+    {
+        FieldListNode* next = node->next;
+        delete node;
+        node = next;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E7CC0);
 
@@ -1376,20 +1611,50 @@ void func_002EA0E0(FieldFlagOwner4C* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EA110);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EA1E0);
+/**
+ * @brief Destroy the panel's model and draw buffer and delay its next update.
+ * @param object Panel.
+ */
+static inline void release_retained(FieldItemPanel* object)
+{
+    if (object->model != 0)
+    {
+        object->model->destroy();
+        object->model = 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EA280);
+    if (!object->buffer_attached)
+    {
+        delete object->draw_buffer;
+        object->draw_buffer = 0;
+    }
+
+    object->draw_buffer = 0;
+    object->buffer_attached = 0;
+    object->resume_delay = PANEL_RESUME_DELAY;
+}
+
+void FieldItemPanel::release_retained_objects()
+{
+    release_retained(this);
+}
+
+
+void FieldItemPanel::on_map_load(s32 flag)
+{
+    if (flag != 0 && !unk55_0)
+    {
+        resident_entry4()->fixed.chain_timer = 0.0f;
+    }
+
+    unk55_0 = flag;
+    previous_map_index = map_index;
+    map_index = g_field_context_ref->context->loader->map_index;
+    resume_delay = PANEL_RESUME_DELAY;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EA320);
 
-/**
- * @brief Return resident state entry 4.
- * @return Entry 4.
- */
-static inline FieldRuntimeValues* resident_entry4()
-{
-    return reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
-}
 
 void FieldItemPanel::step_timer()
 {
@@ -2139,11 +2404,14 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EE9
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EEDF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", destroy__15FieldTextBannerFv);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", destroy__23FieldFadingRowContainerFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EEFE0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __dt__21LibAggregateContainerFv);
+/** @brief Destroy the aggregate and the container. */
+LibAggregateContainer::~LibAggregateContainer()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EF210);
 
@@ -2160,79 +2428,33 @@ void* func_002EF540(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EF580);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EF710);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EF770);
-
-/** Alpha fade (0 to 128) mixed into a container; the two callbacks apply the alpha and the visibility. */
-class FieldAlphaFade
+/** Container registry: the banners register here. */
+struct FieldContainerRegistry
 {
-public:
-    float alpha;
-    float target_alpha;
-    u8 fading_to_target : 1;
-    u8 fading_in : 1;
-    u8 fading_out : 1;
-    u8 faded_out : 1;
-    u8 unused_bits : 4;
-    u8 pad09[3];
-
-    /** @brief Start with no transition flagged. */
-    FieldAlphaFade()
-    {
-        fading_to_target = 0;
-        fading_in = 0;
-        fading_out = 0;
-        target_alpha = 0;
-        faded_out = 0;
-    }
-
-    /**
-     * @brief Apply the fade's alpha.
-     * @param value Alpha, 0 to 128.
-     */
-    virtual void set_fade_alpha(float value) = 0;
-
-    /**
-     * @brief Show or hide the faded object.
-     * @param value Nonzero to show.
-     */
-    virtual void set_fade_visible(u8 value) = 0;
-
-    /**
-     * @brief Step the running fade by 16 alpha per frame tick and apply the new alpha.
-     * @return One while a fade is running, otherwise zero.
-     */
-    s32 step_fade();
+    u8 unk00[0x20];
+    LibContainer* banners[32];
 };
 
+extern FieldContainerRegistry* g_container_registry;
 
-/** Fading container with a panel that can be fitted around a line of text (a banner). */
-class FieldTextBanner : public LibContainer, public FieldAlphaFade
+struct LibTextWidget;
+
+/** Container with a panel that can be fitted around a line of text (a banner); it runs its own alpha fade. */
+class FieldTextBanner : public LibContainer
 {
 public:
-    /** @brief Initialize the container and its panel, and add the banner to the registry. */
+    /** @brief Initialize the container and its panel, add the banner to the registry and clear the fade. */
     FieldTextBanner();
 
     /** @brief Destroy the panel and the container. */
     virtual ~FieldTextBanner();
 
-    /**
-     * @brief Apply the fade's alpha to the container.
-     * @param value Alpha, 0 to 128.
-     */
-    virtual void set_fade_alpha(float value);
-
-    /**
-     * @brief Show or hide the container.
-     * @param value Nonzero to show.
-     */
-    virtual void set_fade_visible(u8 value);
-
     /** @brief Remove the banner from the registry and queue it for release. */
     virtual void destroy();
+
+    // TODO: what the banner does once it has faded out is unknown; nothing in this unit defines it.
+    /** @brief Called when a fade-out reaches zero alpha. */
+    virtual void on_faded_out();
 
     /**
      * @brief Place the container and create its panel, then store the supplied value.
@@ -2248,17 +2470,153 @@ public:
     s32 init_banner(u32 value, s8 mode, s32 transform, float x, float y, float width, float height);
 
     /**
-     * @brief Fit the panel around a text line, centred on the screen, shrinking the text when it is too wide.
-     * @param text Text line to measure and place.
+     * @brief Step the running fade by 16 alpha per frame tick and apply the new alpha.
+     * @return One while a fade is running, otherwise zero.
      */
-    void fit_banner_to_text(LibTextWidget* text);
+    s32 step_fade();
 
     LibPanel panel;
-    u32 unk190;
+    u32 unk184;
+    float fade_alpha;
+    float target_alpha;
+    u8 fading_to_target : 1;
+    u8 fading_in : 1;
+    u8 fading_out : 1;
+    u8 unused_bits : 5;
 };
 
+/**
+ * @brief Step the running fade by 16 alpha per frame tick and apply the new alpha.
+ * @return One while a fade is running, otherwise zero.
+ */
+s32 FieldTextBanner::step_fade()
+{
+    if (fading_to_target)
+    {
+        fade_alpha -= 16.0f * g_frame_ticks;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", init_banner__15FieldTextBannerFUiSciffff);
+        if (fade_alpha <= target_alpha)
+        {
+            fade_alpha = target_alpha;
+            fading_to_target = 0;
+
+            if (target_alpha == 0.0f)
+            {
+                visible = 0;
+            }
+        }
+
+        alpha = fade_alpha;
+        geometry_dirty = 1;
+        return 1;
+    }
+
+    if (fading_in)
+    {
+        fade_alpha += 16.0f * g_frame_ticks;
+
+        if (!(fade_alpha < 128.0f))
+        {
+            fade_alpha = 128.0f;
+            fading_in = 0;
+        }
+
+        alpha = fade_alpha;
+        geometry_dirty = 1;
+        return 1;
+    }
+
+    if (fading_out)
+    {
+        fade_alpha -= 16.0f * g_frame_ticks;
+
+        if (fade_alpha <= 0.0f)
+        {
+            fade_alpha = 0.0f;
+            on_faded_out();
+        }
+
+        alpha = fade_alpha;
+        geometry_dirty = 1;
+        return 1;
+    }
+
+    return 0;
+}
+
+/** @brief Remove the banner from the registry and queue it for release. */
+void FieldTextBanner::destroy()
+{
+    FieldContainerRegistry* registry = g_container_registry;
+
+    if (registry != 0)
+    {
+        for (s32 i = 0; i < 32; i++)
+        {
+            if (registry->banners[i] == this)
+            {
+                registry->banners[i] = 0;
+                break;
+            }
+        }
+    }
+
+    LibCallbackTransform::destroy();
+}
+
+/** @brief Initialize the container and its panel, add the banner to the registry and clear the fade. */
+FieldTextBanner::FieldTextBanner()
+{
+    type_id = 0x400E;
+    FieldContainerRegistry* registry = g_container_registry;
+
+    if (registry != 0)
+    {
+        for (s32 i = 0; i < 32; i++)
+        {
+            if (registry->banners[i] == 0)
+            {
+                registry->banners[i] = this;
+                break;
+            }
+        }
+    }
+
+    fading_to_target = 0;
+    fading_in = 0;
+    fading_out = 0;
+    target_alpha = 0;
+}
+
+/**
+ * @brief Place the container and create its panel, then store the supplied value.
+ * @param value Word to store after panel setup succeeds.
+ * @param mode Signed byte passed to the container transform setup.
+ * @param transform Third transform setup argument.
+ * @param x Container horizontal position.
+ * @param y Container vertical position.
+ * @param width Panel width.
+ * @param height Panel height.
+ * @return One on panel setup success, otherwise zero.
+ */
+s32 FieldTextBanner::init_banner(u32 value, s8 mode, s32 transform, float x, float y, float width, float height)
+{
+    lib_container_init(this, mode, x, y, 9, 0.0f, transform);
+    type_id = 0x400E;
+
+    if (lib_panel_init_rectangle(&panel, 0, 0.0f, 0.0f, width, height, 88.0f) == 0)
+    {
+        return 0;
+    }
+
+    panel.enabled = 1;
+    lib_container_attach_widget(this, &panel);
+    unk184 = value;
+    return 1;
+}
+
+
+
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EF980);
 
@@ -2317,7 +2675,17 @@ void func_002EFB40(FieldFlagAt12AC* object)
     func_4EABF0();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", render__21FieldImageUploadBatchFv);
+/** @brief Queue the prepared packets, with the completion callback on the last one. */
+void FieldImageUploadBatch::render()
+{
+    dma_pending = 1;
+
+    for (s32 index = 0; index < packet_count; index++)
+    {
+        FieldCallback* completion = index == packet_count - 1 ? static_cast<FieldCallback*>(this) : 0;
+        g_packet_queue->enqueue(LIB_PACKET_SEND_CHAIN, 0, reinterpret_cast<const void*>(packet_addresses[index]), 0, completion);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EFC20);
 
@@ -2526,7 +2894,67 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F3C
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F3D80);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", advance__16FieldMotionTrackFP10FieldVec4Bi);
+/**
+ * @brief Advance the track time by one frame and sample the track.
+ * @param output Sampled vector.
+ * @param unused Unused; callers pass 0.
+ * @return One when there is no track or a one-shot track finished, otherwise zero.
+ */
+bool FieldMotionTrack::advance(FieldVec4B* output, s32 unused)
+{
+    if (!track)
+    {
+        return true;
+    }
+
+    bool finished = false;
+
+    if (this->finished)
+    {
+        time -= g_frame_ticks;
+
+        if (time <= 0.0f)
+        {
+            time += 1.0f;
+            this->finished = 0;
+            cycles++;
+        }
+    }
+    else
+    {
+        time += g_frame_ticks;
+
+        if (!(time < end_time))
+        {
+            switch (repeat_mode)
+            {
+            case LIB_TRACK_END_EXTEND_SEGMENT:
+                finished = true;
+                time = end_time - 0.1f;
+                cycles++;
+                break;
+            case LIB_TRACK_END_CYCLE_TO_FIRST:
+                time -= end_time;
+                cycles++;
+                break;
+            case LIB_TRACK_END_PING_PONG:
+                time -= g_frame_ticks;
+                this->finished = 1;
+                cycles++;
+                break;
+            }
+        }
+    }
+
+    *output = track->evaluate(time);
+
+    if (finished)
+    {
+        clear();
+    }
+
+    return finished;
+}
 
 /** Keyed list node holding three vectors, with vtable D_15B8E0 in main data. */
 class FieldMotionKeyNode : public FieldListObject
@@ -2634,7 +3062,10 @@ FieldMotionTrack::~FieldMotionTrack()
     clear();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F4330);
+/** @brief Destroy the node. */
+FieldMotionKeyNode::~FieldMotionKeyNode()
+{
+}
 
 /**
  * @brief Initialize the receiver, then pass it to the shared owner.
@@ -2678,7 +3109,81 @@ void FieldCameraMotionTrack::release_timing()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F45D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", sample_at_distance__22FieldCameraMotionTrackFf);
+/**
+ * @brief Sample the track at a position along it.
+ * @param position Position along the track.
+ * @return Sampled vector, or zero without a track.
+ */
+FieldVec4A FieldCameraMotionTrack::sample_at_distance(float position)
+{
+    if (!track)
+    {
+        return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    float target = position * length_scale;
+    float span = track->get_span();
+    float step = span / duration / 50.0f;
+
+    step = target - travelled >= 0.0f ? step : -step;
+
+    FieldVec4A current = track->evaluate(track_key);
+    FieldVec4B previous = current;
+
+    for (;;)
+    {
+        if (step > 0.0f)
+        {
+            track_key += step;
+
+            if (!(track_key < span))
+            {
+                track_key = span - 1e-4f;
+                break;
+            }
+
+            reinterpret_cast<FieldVec4B&>(current) = track->evaluate(track_key);
+            FieldVec4B delta;
+            delta = reinterpret_cast<FieldVec4B&>(current) - previous;
+            float distance = travelled + vector_length(delta);
+
+            if (!(distance <= target))
+            {
+                track_key -= step;
+                break;
+            }
+
+            travelled = distance;
+            previous = current;
+        }
+        else
+        {
+            track_key += step;
+
+            if (track_key <= 0.0f)
+            {
+                track_key = 0.0f;
+                break;
+            }
+
+            reinterpret_cast<FieldVec4B&>(current) = track->evaluate(track_key);
+            FieldVec4B delta;
+            delta = reinterpret_cast<FieldVec4B&>(current) - previous;
+            float distance = travelled - vector_length(delta);
+
+            if (distance < target)
+            {
+                track_key -= step;
+                break;
+            }
+
+            travelled = distance;
+            previous = current;
+        }
+    }
+
+    return track->evaluate(track_key);
+}
 
 /**
  * @brief Advance by one step or one frame and sample the track.
@@ -2821,6 +3326,54 @@ FieldPooledHermiteTrack* field_take_hermite_track(LibTrackPool<FieldPooledHermit
 
 extern LibTrackPool<FieldPooledHermiteTrack>* g_float_curve_track_pool;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", build_track__21FieldActorMotionTrackFPf);
+/**
+ * @brief Build the scalar track and append the listed vectors.
+ * @param key Running sort value, advanced by 100 for each node.
+ */
+void FieldActorMotionTrack::build_track(float* key)
+{
+    if (speed_track)
+    {
+        speed_track->release_track();
+    }
+
+    speed_track = field_take_hermite_track(g_float_curve_track_pool);
+
+    if (!speed_track)
+    {
+        return;
+    }
+
+    speed_track->reset_cursor();
+    speed_track->allocate_keys(node_count + 1);
+    FieldListLinks* list = list_head();
+    FieldListLinks* current;
+    FieldListLinks* node = list->next;
+
+    if (!node || list == node)
+    {
+        return;
+    }
+
+    speed_track->append_float_curve_key(0.0f, static_cast<FieldMotionKeyNode*>(node)->key, 1.0f, 1.0f);
+
+    for (;;)
+    {
+        current = node;
+
+        if (!node || list == node)
+        {
+            break;
+        }
+
+        FieldMotionKeyNode* entry = static_cast<FieldMotionKeyNode*>(node);
+        *key += 100.0f;
+        track->append_key(&entry->value, &entry->in_tangent, &entry->out_tangent, *key);
+        speed_track->append_float_curve_key(*key, entry->key, 1.0f, 1.0f);
+        node = node->next;
+        lib_object_detach_owner(current);
+        static_cast<FieldListObject*>(current)->release();
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F5470);

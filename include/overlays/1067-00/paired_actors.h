@@ -804,7 +804,10 @@ public:
     FieldBoardPiece* opponent;
     FieldListObject* attachment;
     float timer;
+    // The older Field build (1070-00) has no leave delay.
+#ifndef SO3_FIELD_1070
     float leave_delay;
+#endif
     float appear_delay;
     s16 heading_offset;
     s16 next_heading_offset;

@@ -37,6 +37,13 @@
 #include "overlays/lib/render_buffer.h"
 #include "overlays/lib/field_runtime.h"
 
+enum
+{
+    WORKSHOP_FACTOR_SLOTS = 8,
+    WORKSHOP_REFINEMENT_CHANGES = 20,
+    WORKSHOP_SKILL_COUNT = 9
+};
+
 /**
  * @brief Test whether an inventor is still taking part in the line.
  * @param entry Line inventor.
@@ -269,7 +276,14 @@ void func_00316A00(void)
     func_4EABF0();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", render__19FieldPanelTransformFv);
+#pragma push
+#pragma optimization_level 4
+/** @brief Queue the object's DMA submission. */
+void FieldPanelTransform::render()
+{
+    resident_dma_queue_push(g_vif1_dma_queue, this);
+}
+#pragma pop
 
 /**
  * @brief Rebuild the panel's packet while the panel and its container are shown and the panel is pending.
@@ -368,7 +382,44 @@ void shop_clear_purchases(FieldHalfwordBuckets* object)
     object->unk2f0a = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", shop_decrease_quantity__FP15ShopTransactionUi);
+/**
+ * @brief Decrease the selected purchase quantity by one.
+ * @param transaction Shop transaction to update.
+ * @param code Item code in the low halfword.
+ * @return One on success, or zero for an invalid code or an empty quantity.
+ */
+s32 shop_decrease_quantity(ShopTransaction* transaction, u32 code)
+{
+    u16 item_code = code;
+    u8 valid = item_code > 0 && item_code <= ITEM_TYPE_COUNT;
+
+    if (!valid)
+    {
+        return 0;
+    }
+
+    u8* quantity = &transaction->purchase_quantities[item_code - 1];
+
+    if (*quantity == 0)
+    {
+        return 0;
+    }
+
+    --*quantity;
+    ItemCreationCategoryRecord* item = transaction_item_record(g_game_state, item_code);
+
+    if (g_item_catalog[item->catalog_index].unsellable)
+    {
+        --transaction->pending_unsellable_count;
+    }
+    else
+    {
+        --transaction->pending_sellable_count;
+    }
+
+    transaction->purchase_total -= shop_get_buy_price(transaction, code);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00317570);
 
@@ -419,7 +470,40 @@ s32 shop_get_sale_price(ShopTransaction* transaction, s16 identifier)
     return price;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", shop_get_buy_limit__FP15ShopTransactionUs);
+/**
+ * @brief Limit purchases by the per-item inventory capacity and finite shop stock.
+ * @param transaction Shop transaction; unused by this accessor.
+ * @param code One-based item code.
+ * @return Purchase limit, or zero when the code is invalid or the inventory is full.
+ */
+s32 shop_get_buy_limit(ShopTransaction* transaction, u16 code)
+{
+    ItemCreationCategoryRecord* item = transaction_item_record(g_game_state, code);
+
+    if (item == 0)
+    {
+        return 0;
+    }
+
+    s32 limit = ITEM_CARRY_LIMIT - static_cast<u8>(item->inventory_count + item->equipped_count);
+
+    if (limit <= 0)
+    {
+        return 0;
+    }
+
+    if (!g_item_catalog[item->catalog_index].unlimited_stock)
+    {
+        u8 stock = item->shop_stock;
+
+        if (stock < limit)
+        {
+            limit = stock;
+        }
+    }
+
+    return limit;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", shop_get_buy_price__FP15ShopTransactionUi);
 
@@ -466,7 +550,83 @@ static inline LibDynamicShop* transaction_dynamic_shop(LibGameState* state, u8 s
 
 extern const u16* g_shop_item_lists[42];
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", shop_init_transaction__FP15ShopTransactionUcUc);
+/**
+ * @brief Initialize the shop lists, pending purchases and price adjustments.
+ * @param transaction Shop transaction to initialize.
+ * @param shop_id One-based shop identifier from one through 42.
+ * @param discount_percent Purchase discount, capped at 99 percent.
+ * @return One on success, or zero for an invalid shop identifier.
+ */
+s32 shop_init_transaction(ShopTransaction* transaction, u8 shop_id, u8 discount_percent)
+{
+    u8 valid = shop_id > 0 && shop_id < 43;
+
+    if (!valid)
+    {
+        return 0;
+    }
+
+    memset(transaction, 0, sizeof(*transaction));
+    transaction->shop_id = shop_id;
+    transaction->shop_index = shop_id - 1;
+    transaction->dynamic_inventory_slot = lib_find_dynamic_shop(shop_id);
+    transaction->discount_percent = discount_percent < 100 ? discount_percent : 99;
+    transaction->play_time_seconds = resident_input_get_seconds(resident_system_get_input(resident_get_system()));
+    ShopItemList* all_items = &transaction->category_items[SHOP_CATEGORY_ALL];
+    u16* output = all_items->item_codes;
+    s32 count = 0;
+    const u16* catalog = g_shop_item_lists[transaction->shop_index];
+
+    while (true)
+    {
+        u16 item_code = *catalog++;
+
+        if (item_code == 0)
+        {
+            break;
+        }
+
+        *output++ = item_code;
+        ++count;
+    }
+
+    s32 slot = transaction->dynamic_inventory_slot;
+
+    if (slot != 0)
+    {
+        LibDynamicShop* shop = transaction_dynamic_shop(g_game_state, slot);
+
+        for (s32 i = 0; i < ITEM_TYPE_COUNT; i++)
+        {
+            u16 item_code = i + 1;
+
+            if (dynamic_shop_has_item(shop, item_code))
+            {
+                ItemCreationCategoryRecord* item = transaction_item_record(g_game_state, item_code);
+
+                if (item->shop_stock > 0)
+                {
+                    *output++ = item_code;
+                    ++count;
+                }
+            }
+        }
+    }
+
+    all_items->count = count;
+    const ShopItemList* list = &transaction->category_items[SHOP_CATEGORY_ALL];
+
+    for (s32 i = 0; i < list->count; i++)
+    {
+        u16 item_code = list->item_codes[i];
+        u8 category = transaction_item_category(&g_item_catalog[item_code - 1]);
+        ShopItemList* destination = &transaction->category_items[category];
+        destination->item_codes[destination->count] = item_code;
+        ++destination->count;
+    }
+
+    return 1;
+}
 
 void func_00317FB0(void)
 {
@@ -599,7 +759,22 @@ void FieldLineTargets::finish_targets(bool succeeded)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", reduce_remaining_amounts__16FieldLineTargetsFv);
+/**
+ * @brief When a roll below 200 beats the inventors' average unk6c, take one to a fifth of that average off the
+ * talent.
+ */
+void FieldLineTargets::reduce_remaining_amounts()
+{
+    s32 roll = resident_random_below(200);
+    s32 share = unk6c / inventor_count;
+
+    if (share < roll)
+    {
+        s32 remaining = talent - (resident_random_below(share / 5) + 1);
+
+        talent = remaining > 0 ? remaining : 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00318890);
 
@@ -690,14 +865,238 @@ void FieldLineTargets::total_amounts()
     unk7c = fourth;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", setup_workshop__24ItemCreationTargetPrefixFUcUcUcUcUcUcUc);
-
-enum
+/**
+ * @brief Find the profile of an inventor met in the world.
+ * @param index Inventor ID minus one.
+ * @return Profile at that index.
+ */
+static inline const LibInventorProfile* inventor_profile(s32 index)
 {
-    WORKSHOP_FACTOR_SLOTS = 8,
-    WORKSHOP_REFINEMENT_CHANGES = 20,
-    WORKSHOP_SKILL_COUNT = 9
-};
+    return &g_inventor_profiles[index];
+}
+
+/**
+ * @brief Find a party character's inventor profile.
+ * @param index Inventor ID minus LIB_FIRST_PARTY_INVENTOR.
+ * @return Profile at that index.
+ */
+static inline const LibPartyInventorProfile* party_inventor_profile(s32 index)
+{
+    return &g_party_inventor_profiles[index];
+}
+
+/**
+ * @brief Test whether an inventor is a party character.
+ * @param inventor_id Inventor ID.
+ * @return One for party characters' inventor IDs, otherwise zero.
+ */
+static inline u8 is_party_inventor(u8 inventor_id)
+{
+    return inventor_id >= LIB_FIRST_PARTY_INVENTOR;
+}
+
+/**
+ * @brief Read an inventor's last signed profile byte.
+ * @param inventor_id Inventor ID.
+ * @return The byte.
+ */
+static inline s32 inventor_unk05(u8 inventor_id)
+{
+    if (is_party_inventor(inventor_id))
+    {
+        return party_inventor_profile(inventor_id - LIB_FIRST_PARTY_INVENTOR)->unk0c;
+    }
+
+    return inventor_profile(inventor_id - 1)->unk05;
+}
+
+/**
+ * @brief Read the percentage an inventor adds to a development's Fol cost.
+ * @param inventor_id Inventor ID.
+ * @return Signed percentage.
+ */
+static inline s32 inventor_cost_percent(u8 inventor_id)
+{
+    if (is_party_inventor(inventor_id))
+    {
+        return party_inventor_profile(inventor_id - LIB_FIRST_PARTY_INVENTOR)->cost_percent;
+    }
+
+    return inventor_profile(inventor_id - 1)->cost_percent;
+}
+
+/**
+ * @brief Read an inventor's profile byte that FieldLineTargets::reduce_remaining_amounts averages.
+ * @param inventor_id Inventor ID.
+ * @return The byte.
+ */
+static inline u8 inventor_unk01(u8 inventor_id)
+{
+    if (is_party_inventor(inventor_id))
+    {
+        return party_inventor_profile(inventor_id - LIB_FIRST_PARTY_INVENTOR)->unk09;
+    }
+
+    return inventor_profile(inventor_id - 1)->unk01;
+}
+
+/**
+ * @brief Find an inventor by their one-based ID.
+ * @param state Game state.
+ * @param inventor_id One-based inventor ID.
+ * @return Inventor record.
+ */
+static inline LibInventorRecord* inventor_record(LibGameState* state, u8 inventor_id)
+{
+    return &state->inventors[inventor_id - 1];
+}
+
+/**
+ * @brief Test an optional one-based creation skill: one through nine.
+ * @param skill Creation skill.
+ * @return One when the skill is valid.
+ */
+static inline u8 valid_skill(u8 skill)
+{
+    return skill >= 1 && skill <= WORKSHOP_SKILL_COUNT;
+}
+
+/**
+ * @brief Test an optional inventor ID: zero or one through thirty-eight.
+ * @param inventor_id Inventor ID, or zero.
+ * @return One when the ID is valid.
+ */
+static inline u8 valid_inventor_id(u8 inventor_id)
+{
+    return inventor_id >= 1 && inventor_id < LIB_INVENTOR_COUNT + 1;
+}
+
+/**
+ * @brief Reset the targets and set them up for a workshop line and up to three inventors.
+ * @param kind Development kind.
+ * @param workshop One-based workshop ID from one through twelve.
+ * @param line Line index from zero through two.
+ * @param first First inventor ID, or zero.
+ * @param second Second inventor ID, or zero.
+ * @param third Third inventor ID, or zero.
+ * @param skill One-based creation skill from one through nine, or zero.
+ * @return One on success, or zero for an invalid argument.
+ */
+u8 ItemCreationTargetPrefix::setup_workshop(u8 kind, u8 workshop, u8 line, u8 first, u8 second, u8 third, u8 skill)
+{
+    for (s32 index = 0; index < LIB_LINE_INVENTOR_COUNT; index++)
+    {
+        FieldLineInventor* entry = &entries[index];
+        entry->inventor = 0;
+        entry->recipes = 0;
+        entry->talent = entry->unk0c = entry->cost_percent = entry->unk14 = entry->difficulty_share = 0;
+        entry->column = entry->recipe_count = entry->pick_count = entry->state = 0;
+    }
+
+    step_count = base_talent = talent = value = cost = unk6c = 0;
+    cost_percent = unk7c = 0;
+
+    for (s32 index = 0; index < LIB_LINE_INVENTOR_COUNT; index++)
+    {
+        inventor_ids[index] = 0;
+    }
+
+    this->kind = this->workshop = this->line = this->skill = inventor_count = status[0] = 0;
+    status[1] = status[2] = 0;
+    u8 valid = workshop > 0 && workshop <= LIB_WORKSHOP_COUNT;
+
+    if (!valid)
+    {
+        return 0;
+    }
+
+    if (line < 0 || 2 < line)
+    {
+        return 0;
+    }
+
+    if (first > 0 && !valid_inventor_id(first))
+    {
+        return 0;
+    }
+
+    if (second > 0 && !valid_inventor_id(second))
+    {
+        return 0;
+    }
+
+    if (third > 0 && !valid_inventor_id(third))
+    {
+        return 0;
+    }
+
+    if (skill > 0 && !valid_skill(skill))
+    {
+        return 0;
+    }
+
+    this->kind = kind;
+    this->workshop = workshop;
+    this->line = line;
+    inventor_ids[0] = first;
+    inventor_ids[1] = second;
+    inventor_ids[2] = third;
+    this->skill = skill;
+    FieldLineInventor* entry = entries;
+
+    for (s32 index = 0; index < LIB_LINE_INVENTOR_COUNT; index++)
+    {
+        s32 id = inventor_ids[index];
+
+        if (id != 0)
+        {
+            LibInventorRecord* inventor = inventor_record(g_game_state, id);
+            entry->column = index;
+            entry->inventor = inventor;
+            u8 talent = 0;
+            u8 valid_skill = this->skill > 0 && this->skill <= WORKSHOP_SKILL_COUNT;
+
+            if (valid_skill)
+            {
+                u8 inventor_id = inventor->id;
+
+                if (is_party_inventor(inventor_id))
+                {
+                    talent = party_inventor_profile(inventor_id - LIB_FIRST_PARTY_INVENTOR)->talents[this->skill - 1];
+                }
+                else
+                {
+                    const LibInventorProfile* record = inventor_profile(inventor_id - 1);
+
+                    if (this->skill == record->skill)
+                    {
+                        talent = record->talent;
+                    }
+                }
+            }
+
+            entry->talent = talent;
+            entry->unk0c = inventor_unk01(inventor->id);
+            entry->cost_percent = inventor_cost_percent(inventor->id);
+            entry->unk14 = inventor_unk05(inventor->id);
+
+            if (skill > 0 && entry->talent == 0)
+            {
+                entry->state = WORKSHOP_INVENTOR_DROPPED;
+            }
+            else
+            {
+                status[0]++;
+            }
+
+            inventor_count++;
+            entry++;
+        }
+    }
+
+    return 1;
+}
+
 
 /**
  * @brief Test whether an item instance has a factor that can be refined (one with a nonzero LibFactorRecord::unk14).
@@ -876,11 +1275,166 @@ static inline s32 split_share(s32& difficulty, u8 count)
     return share;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", setup_refinement_target__FP21FieldRefinementTargetUcUcUcUcUcUcs);
+/**
+ * @brief Set up the refinement development target for an item instance.
+ * @param object Refinement development target.
+ * @param workshop One-based workshop ID from one through twelve.
+ * @param line Line index from zero through two.
+ * @param first First inventor ID, or zero.
+ * @param second Second inventor ID, or zero.
+ * @param third Third inventor ID, or zero.
+ * @param skill One-based creation skill, or zero.
+ * @param identifier One-based allocation identifier of the item to refine.
+ * @return One on success, or zero for an invalid argument or an item without a qualifying factor.
+ */
+u8 setup_refinement_target(FieldRefinementTarget* object, u8 workshop, u8 line, u8 first, u8 second, u8 third, u8 skill, s16 identifier)
+{
+    object->item = 0;
+    object->item_id = 0;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", has_empty_factor_slot__Fs);
+    for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
+    {
+        object->factors[index] = 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", is_factor_material__Fs);
+    object->factor_count = 0;
+
+    for (s32 index = 0; index < 3; index++)
+    {
+        object->change_slots[index] = 0;
+    }
+
+    object->change_count = object->changes_done = 0;
+
+    if (!object->setup_workshop(WORKSHOP_KIND_REFINEMENT, workshop, line, first, second, third, skill))
+    {
+        return 0;
+    }
+
+    object->total_amounts();
+    ItemCreationAllocationRecord* allocation = transaction_allocation(g_game_state, identifier);
+
+    if (!allocation || !allocation->allocated)
+    {
+        return 0;
+    }
+
+    object->item = allocation;
+    object->item_id = identifier;
+    s32 count = 0;
+    u32 total = 0;
+    u8 slots[8];
+
+    for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
+    {
+        s32 factor = object->factors[index] = lib_allocation_factor(object->item, index);
+
+        if (factor > 0 && factor != 700)
+        {
+            object->factor_count++;
+            const LibFactorRecord* record = &g_factor_records[factor - 1];
+
+            if (record->unk14 > 0)
+            {
+                slots[count++] = index;
+            }
+
+            total += record->price;
+        }
+    }
+
+    if (count == 0)
+    {
+        return 0;
+    }
+
+    object->set_value_and_cost(total / object->factor_count);
+    object->change_count = resident_random_below(count < 4 ? count : 3) + 1;
+
+    for (s32 index = 0; index < object->change_count; index++)
+    {
+        s32 pick = resident_random_below(count);
+        object->change_slots[index] = slots[pick];
+        count--;
+
+        for (; pick < count; pick++)
+        {
+            slots[pick] = slots[pick + 1];
+        }
+    }
+
+    u16 code = object->item->definition_index() + 1;
+    s32 difficulty = g_item_catalog[code - 1].creation_difficulty;
+    s32 share = split_share(difficulty, object->status[0]);
+
+    FieldLineInventor* entry = object->entries;
+
+    for (s32 index = 0; index < object->inventor_count; index++, entry++)
+    {
+        if (target_entry_active(entry))
+        {
+            entry->difficulty_share = index == 0 ? difficulty : share;
+        }
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Test whether an item instance of category zero has an empty factor slot.
+ * @param identifier One-based allocation identifier.
+ * @return One when it has an empty factor slot, otherwise zero (also for an invalid or free instance).
+ */
+u8 has_empty_factor_slot(s16 identifier)
+{
+    ItemCreationAllocationRecord* allocation = transaction_allocation(g_game_state, identifier);
+
+    if (!allocation || !allocation_in_use(allocation) || transaction_item_category(&g_item_catalog[allocation->definition_index()]) != 0)
+    {
+        return 0;
+    }
+
+    s32 count = 0;
+
+    for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
+    {
+        if (lib_allocation_factor(allocation, index) == 0)
+        {
+            count++;
+        }
+    }
+
+    return count > 0;
+}
+
+/**
+ * @brief Test whether an item instance that is a synthesis material has a factor.
+ * @param identifier One-based allocation identifier.
+ * @return One when it has a factor, otherwise zero (also for an invalid or free instance).
+ */
+u8 is_factor_material(s16 identifier)
+{
+    ItemCreationAllocationRecord* allocation = transaction_allocation(g_game_state, identifier);
+
+    if (!allocation || !allocation_in_use(allocation) || !g_item_catalog[allocation->definition_index()].synthesis_material)
+    {
+        return 0;
+    }
+
+    s32 count = 0;
+
+    for (s32 index = 0; index < WORKSHOP_FACTOR_SLOTS; index++)
+    {
+        s32 factor = lib_allocation_factor(allocation, index);
+
+        if (factor > 0 && factor != 700)
+        {
+            count++;
+        }
+    }
+
+    return count > 0;
+}
 
 void func_00319B60(void)
 {

@@ -1236,7 +1236,31 @@ void* func_00277690(const FieldPointerOwner588* object)
     return object->unk588->unk48;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", queue_idle_animation__FP18FieldAnimatedActor);
+#pragma push
+#pragma inline_depth(6)
+/**
+ * @brief Queue the actor's 0x2E animation on its command list, then switch the list to mode 2, pick the actor's idle
+ * table and mark its player.
+ * @param actor Actor to update.
+ */
+void queue_idle_animation(FieldAnimatedActor* actor)
+{
+    FieldStartAnimationCommand* command = new FieldStartAnimationCommand(actor->motion_set | 0x2E0000, 1, 1.0f, 0.0f, -1.0f, 15.0f, 1);
+    actor->idle_commands->append_node(command, -1);
+
+    start_queued_commands(actor->idle_commands, 2);
+    actor->motion_options = MOTION_OPTION_ROOT_MOTION;
+    actor->key_table = actor->uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
+
+    if (actor->motion_list->current)
+    {
+        actor->motion_list->current->loop_count = 1;
+    }
+
+    actor->move_state = 0;
+    actor->motion_list->flags |= MOTION_FLAG_100;
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00277810);
 
@@ -2184,11 +2208,124 @@ static inline bool rectangle_enabled(const FieldScriptRectShape* shape)
     return false;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", update_overlapping_shapes__19FieldCharacterActorFUc);
+/**
+ * @brief Drop recorded shapes that were removed or disabled, then run the context's shape list for the actor and its
+ * slot-19 handler.
+ * @param kind Shape evaluation kind; zero also allows the actor's own handler.
+ * @return Bit 0 when a shape dispatched a command, bit 1 when the actor's handler fired.
+ */
+u8 FieldCharacterActor::update_overlapping_shapes(u8 kind)
+{
+    s32 i;
+
+    for (i = 0; i < 8; i++)
+    {
+        FieldEventShape* shape = shape_contacts[i].shape;
+
+        if (shape)
+        {
+            if (!(shape->shape_kind & EVENT_SHAPE_CONDITIONAL))
+            {
+                if (shape->shape_kind & EVENT_SHAPE_RECT)
+                {
+                    if (!rectangle_enabled(static_cast<FieldScriptRectShape*>(shape)))
+                    {
+                        shape_contacts[i].shape = 0;
+                    }
+                }
+                else
+                {
+                    if (!cylinder_enabled(static_cast<FieldScriptCylinderShape*>(shape)))
+                    {
+                        shape_contacts[i].shape = 0;
+                    }
+                }
+            }
+            else
+            {
+                shape_contacts[i].shape = 0;
+            }
+
+            if (shape->shape_kind & EVENT_SHAPE_RECT)
+            {
+                if ((static_cast<FieldScriptRectShape*>(shape)->triggers & EVENT_TRIGGER_ACTORS) != EVENT_TRIGGER_PLAYER || !g_field_context_ref->context->script->event_active)
+                {
+                    shape_contacts[i].active = 0;
+                }
+            }
+            else if ((static_cast<FieldScriptCylinderShape*>(shape)->triggers & EVENT_TRIGGER_ACTORS) != EVENT_TRIGGER_PLAYER || !g_field_context_ref->context->script->event_active)
+            {
+                shape_contacts[i].active = 0;
+            }
+        }
+        else
+        {
+            shape_contacts[i].active = 0;
+        }
+    }
+
+    u8 result = 0;
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (context->loader && context->loader->map_ready && (kind != 0 || !context->script->event_active) &&
+        test_script_shapes(context->event_shapes, this, kind))
+    {
+        result |= 1;
+    }
+
+    if (kind == 0)
+    {
+        context = g_field_context_ref->context;
+
+        if (!context->script->event_active && !context->action_prompt_active && run_contact_handler())
+        {
+            result |= 2;
+        }
+    }
+
+    for (i = 0; i < 8; i++)
+    {
+        if (!shape_contacts[i].active)
+        {
+            shape_contacts[i].shape = 0;
+        }
+    }
+
+    return result;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027C3B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027C460);
+#pragma push
+#pragma inline_depth(6)
+#pragma auto_inline on
+/**
+ * @brief Run the actor's base update unless the field is paused or the actor is busy.
+ * @return True while the actor reports itself busy, otherwise false.
+ */
+bool FieldCharacterActor::update_unless_paused()
+{
+    if (g_field_context_ref->context->state_flags.menu_open || field_event_skip_prompt_open(g_field_context_ref))
+    {
+        return 0;
+    }
+
+    if (!is_active())
+    {
+        if (motions_pending && !FieldAnimatedActor::load_next_animations() && !field_motion_flag(this, ACTOR_FLAG_FLYING) && !in_base_update)
+        {
+            in_base_update = 1;
+            position.y = query_ground_height();
+        }
+
+        this->FieldActor::update();
+        return 0;
+    }
+
+    in_base_update = 0;
+    return 1;
+}
+#pragma pop
 
 /**
  * @brief Reload the actor's resource, then reset its state flags.
@@ -2534,7 +2671,79 @@ s32 FieldDisplayScript::remove_resource_entries(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", wait_for_resource_loader__18FieldDisplayScriptFUi);
+/**
+ * @brief Wait until the resource loader with the operand key has finished.
+ * @param count Argument count (unused).
+ * @return Zero while waiting, otherwise one.
+ */
+s32 FieldDisplayScript::wait_for_resource_loader(u32 count)
+{
+    u32 key = *current;
+    u8 status = loader_state_for_key(g_field_context_ref->context->loader_manager, key, 0);
+
+    switch (status)
+    {
+    case 0xFE:
+    {
+        FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
+        FieldListLinks* node = manager->list_head();
+
+        while (true)
+        {
+            node = node->next;
+
+            if (manager->list_head() == node)
+            {
+                break;
+            }
+
+            FieldRangeLoader* loader = static_cast<FieldRangeLoader*>(node);
+            u8 kind = loader->get_load_kind();
+
+            if (!kind && key == loader->key)
+            {
+                delay = 1.0f;
+                return 0;
+            }
+        }
+
+        return 1;
+    }
+    case 5:
+        return 1;
+    case 0xFF:
+    {
+        FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
+        FieldListLinks* node = manager->list_head();
+
+        while (true)
+        {
+            node = node->next;
+
+            if (manager->list_head() == node)
+            {
+                break;
+            }
+
+            FieldRangeLoader* loader = static_cast<FieldRangeLoader*>(node);
+            u8 kind = loader->get_load_kind();
+
+            if (!kind && key == loader->key)
+            {
+                delay = 1.0f;
+                return 0;
+            }
+        }
+    }
+
+        break;
+    default:
+        delay = 1.0f;
+        return 0;
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027E880);
 
@@ -2871,7 +3080,7 @@ s32 FieldDisplayScript::create_light_actor(u32 count)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027F710);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027F7E0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", __dt__18LibLookAtTransformFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027F840);
 

@@ -55,7 +55,12 @@ typedef struct FieldRuntimeValues
         FieldFixedVariables fixed;
     };
 
+    // The older Field build (1070-00) keeps 0x2000 fewer flag bytes.
+#ifdef SO3_FIELD_1070
+    u8 bit_flags[0xA000];
+#else
     u8 bit_flags[0xC000];
+#endif
     u8 event_flags[0x100];
     s16 new_terms[20];
     char names[10][24];
@@ -75,5 +80,7 @@ typedef struct FieldRuntimeValues
     LibCharacterEquipment reserve_equipment[10];
     u8 unkDA58[0x88];
 } FieldRuntimeValues;
+
+#define FIELD_RESERVE_EQUIPMENT_OFFSET ((u32)&((FieldRuntimeValues*)0)->reserve_equipment)
 
 #endif

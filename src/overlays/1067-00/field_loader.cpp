@@ -38,8 +38,6 @@
 #include "overlays/1067-00/follow_camera.h"
 #include "overlays/1067-00/player_actor.h"
 
-void* lib_memalign(u32 alignment, u32 size);
-
 extern const char g_smcd_library_signature[];
 
 static const float PRELOAD_PAUSE_TICKS = 30.0f;

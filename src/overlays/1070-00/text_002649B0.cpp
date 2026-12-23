@@ -61,6 +61,29 @@
 #include "overlays/1067-00/character_actor.h"
 
 /**
+ * @brief Give the light back its saved look-at target and destroy the follow transform.
+ * @param actor Actor holding the follow transform.
+ */
+static inline void field_release_attached_transform(FieldLightActor* actor)
+{
+    if (actor->follow_transform)
+    {
+        if (actor->bound_node)
+        {
+            static_cast<LibLight*>(actor->bound_node)->look_at_target = actor->saved_look_at_target;
+        }
+
+        if (actor->follow_transform)
+        {
+            actor->follow_transform->destroy();
+            actor->follow_transform = 0;
+        }
+
+        actor->saved_look_at_target = 0;
+    }
+}
+
+/**
  * @brief Copy a colour into a particle.
  * @param destination Colour to write.
  * @param source Colour to copy.
@@ -201,7 +224,86 @@ void FieldActorBurstEffect::setup_model(LibImageModel* target)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", fill_batch__19FieldTrailParticlesFiPv);
+#pragma push
+#pragma inline_depth(6)
+/**
+ * @brief Move the live cells and emit two records each, a head ahead of the cell and its previous position; jitter
+ *        the velocity while emitting, else count the cells down and retire them.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldParticleOutput records, two per cell.
+ * @return Entries used.
+ */
+s32 FieldTrailParticles::fill_batch(s32 capacity, void* output)
+{
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    s32 processed = 0;
+
+    while (processed < capacity && cursor < cell_count)
+    {
+        if (!live_cells->test(cursor))
+        {
+            cursor++;
+            continue;
+        }
+
+        FieldTrailParticle* cell = reinterpret_cast<FieldTrailParticle*>(cells + cursor * sizeof(FieldTrailParticle));
+        FieldVec4B previous = cell->position;
+        FieldVec4B* velocity = &cell->velocity;
+        FieldVec4B* position = &cell->position;
+        *position += *velocity * g_frame_seconds;
+        FieldVec4B head;
+        head = *position + *velocity * g_frame_seconds * 4.0f;
+        record->position.set(head);
+        vu0_load_vf1(&record->position);
+        FieldVec4A* attributes = &cell->colour;
+        record->colour.set(*attributes);
+        field_copy_vector(&record->size, FieldVec4B(4.0f, 0.0f, 0.0f, 1.0f));
+        vu0_extend_bounds_vf1();
+        record++;
+        record->position.set(previous);
+        field_copy_vector(&record->colour, FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
+        field_copy_vector(&record->size, FieldVec4B(10.0f, 0.0f, 0.0f, 1.0f));
+        record++;
+        float alpha;
+
+        if (!fading)
+        {
+            alpha = 128.0f;
+
+            if (g_frame_seconds != 0.0f)
+            {
+                velocity->x += resident_random_range(-20, 20);
+                velocity->y += resident_random_range(-20, 20);
+                velocity->z += resident_random_range(-20, 20);
+            }
+        }
+        else
+        {
+            if (!cell->started)
+            {
+                cell->started = 1;
+            }
+
+            float timer = cell->timer;
+            timer -= 60.0f * g_frame_seconds;
+            cell->timer = timer;
+
+            if (timer <= 0.0f)
+            {
+                live_cells->reset(cursor);
+            }
+
+            alpha = 2.0f * timer;
+        }
+
+        cell->colour.w = alpha;
+        cursor++;
+        processed += columns;
+    }
+
+    return processed;
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00264EF0);
 
@@ -671,7 +773,104 @@ FieldSmokeEffect::~FieldSmokeEffect()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00266A40);
+/**
+ * @brief Get the ground height a debris cell is retired at.
+ * @param cell Cell to read.
+ * @return The ground height.
+ */
+static inline float field_debris_ground(const FieldDebrisParticle* cell)
+{
+    return cell->ground;
+}
+
+/**
+ * @brief Get whether a debris cell takes the brighter range of greys.
+ * @param cell Cell to read.
+ * @return Non-zero for the bright range.
+ */
+static inline s8 field_debris_bright(const FieldDebrisParticle* cell)
+{
+    return cell->bright;
+}
+
+/**
+ * @brief Get a debris cell's position.
+ * @param cell Cell to read.
+ * @return The cell's position.
+ */
+static inline FieldVec4B* field_debris_position(FieldDebrisParticle* cell)
+{
+    return &cell->position;
+}
+
+#pragma push
+#pragma inline_depth(5)
+/**
+ * @brief Emit each live debris cell as a head and a tail record, grow the vf26/vf27 bounds, move it under gravity
+ *        with a new random grey, and retire it when its timer runs out or it falls below its ground height.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldParticleOutput records, two per cell.
+ * @return Entries used.
+ */
+s32 FieldDebrisParticles::fill_batch(s32 capacity, void* output)
+{
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    s32 processed = 0;
+
+    while (processed < capacity && cursor < cell_count)
+    {
+        if (!live_cells->test(cursor))
+        {
+            cursor++;
+            continue;
+        }
+
+        FieldDebrisParticle* cell = reinterpret_cast<FieldDebrisParticle*>(cells + cursor * sizeof(FieldDebrisParticle));
+        record[0].position.set(cell->position);
+        vu0_load_vf1(&record[0].position);
+        FieldVec4B* attributes = &cell->colour;
+        record[0].colour.set(*attributes);
+        field_copy_vector(&record[0].size, FieldVec4B(cell->size, 0.0f, 0.0f, 0.0f));
+        vu0_extend_bounds_vf1();
+        FieldVec4B* velocity = &cell->velocity;
+        record[1].position = record[0].position - *velocity * g_frame_seconds * 2.0f;
+        FieldVec4B* colour = &cell->colour;
+        record[1].colour.set(*colour);
+        record[1].colour.w = 0.0f;
+        field_copy_vector(&record[1].size, FieldVec4B(cell->size, 0.0f, 0.0f, 0.0f));
+        *field_debris_position(cell) += *velocity * g_frame_seconds;
+        velocity->y += 980.665f * g_frame_seconds;
+        float shade;
+
+        if (field_debris_bright(cell) == 0)
+        {
+            shade = resident_random_range(0x60, 0xE0);
+        }
+        else
+        {
+            shade = resident_random_range(0x90, 0xFF);
+        }
+
+        field_copy_vector(&cell->colour, FieldVec4B(shade, shade, shade, 128.0f));
+        float timer = cell->timer - 60.0f * g_frame_seconds;
+
+        if (timer <= 0.0f || record->position.y > field_debris_ground(cell))
+        {
+            live_cells->reset(cursor);
+        }
+        else
+        {
+            cell->timer = timer;
+        }
+
+        record += columns;
+        cursor++;
+        processed += columns;
+    }
+
+    return processed;
+}
+#pragma pop
 
 /**
  * @brief Throw count debris cells from a position, each with a random size, a randomly scaled and shifted copy of a
@@ -2329,7 +2528,26 @@ s32 func_0026D430(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", wait_for_music_position__18FieldDisplayScriptFUi);
+/**
+ * @brief Wait while music plays and its position is below the next word.
+ * @param count Argument count (unused).
+ * @return Zero while waiting, otherwise one.
+ */
+s32 FieldDisplayScript::wait_for_music_position(u32 count)
+{
+    if (resident_sound_is_music_playing(g_sound, -1) != 0)
+    {
+        u32 progress = music_position(g_sound);
+
+        if (progress < *current)
+        {
+            delay = 1.0f;
+            return 0;
+        }
+    }
+
+    return 1;
+}
 
 /**
  * @brief Pass the receiver's source word and shared context to its helper.
@@ -2400,7 +2618,52 @@ s32 func_0026D600(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", wait_for_loader__18FieldDisplayScriptFUi);
+/**
+ * @brief Wait while the keyed callback or a matching scene-resource loader is still busy.
+ * @param count Number of command operand words; unused.
+ * @return Zero while waiting, otherwise one.
+ */
+s32 FieldDisplayScript::wait_for_loader(u32 count)
+{
+    u32 key = *current;
+    u8 status = loader_state_for_key(g_field_context_ref->context->loader_manager, key, 3);
+
+    switch (status)
+    {
+    case 5:
+        return 1;
+    case 0xFF:
+    {
+        FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
+        FieldListLinks* node = manager->list_head();
+
+        while (true)
+        {
+            node = node->next;
+
+            if (manager->list_head() == node)
+            {
+                break;
+            }
+
+            FieldRangeLoader* loader = static_cast<FieldRangeLoader*>(node);
+
+            if (loader->get_load_kind() == 3 && key == loader->key)
+            {
+                delay = 1.0f;
+                return 0;
+            }
+        }
+    }
+
+        break;
+    default:
+        delay = 1.0f;
+        return 0;
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026D740);
 
@@ -2478,13 +2741,35 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026DA
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026DCD0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026DF10);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", create_sound_object_with_vectors__18FieldDisplayScriptFUi);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026E0B0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026E200);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026E4B0);
+/**
+ * @brief Queue the script's music track after the playing one, or start the default track when none plays.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 FieldDisplayScript::queue_music_track(u32 count)
+{
+    u32 track = *current;
+    FieldSoundList* music = g_field_context_ref->context->sounds;
+
+    if (music->pending_music >= 0)
+    {
+        music->music_stopped = 0;
+        music->fade_queued = 1;
+        music->music_start_value = track;
+    }
+    else
+    {
+        switch_music_track(music, -1, 60, 0);
+    }
+
+    return 1;
+}
 
 /**
  * @brief Flush the sound queue when a track is selected, then remember the selected track.
@@ -2692,7 +2977,19 @@ void func_0026F690(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", update__20FieldSparkEffectBaseFv);
+#pragma push
+#pragma optimization_level 4
+/** @brief Run the base update, then slot 0x20 while bit 2 is set. */
+void FieldSparkEffectBase::update()
+{
+    FieldEffect::update();
+
+    if (model_created)
+    {
+        emit_step();
+    }
+}
+#pragma pop
 
 /**
  * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 2.
@@ -2726,7 +3023,25 @@ u32 FieldMotionKeyCallback::animation_key()
     return (move_state << 19) | (((u32)*next_table << 16) | actor->motion_set);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", on_notify__22FieldMotionKeyCallbackFPv);
+/**
+ * @brief Start the actor's keyed animation from an optional start time, then store the key's parts on the actor.
+ * @param arg Start time, or null for zero.
+ */
+void FieldMotionKeyCallback::on_notify(void* arg)
+{
+    const float* start = static_cast<const float*>(arg);
+    float time = 0.0f;
+
+    if (start)
+    {
+        time = *start;
+    }
+
+    actor->motion_list->set_parameters((move_state << 19) | (((u32)*next_table << 16) | actor->motion_set), 4,
+                                         0.0f, time, blend_time, 1.0f, -1.0f);
+    actor->key_table = next_table;
+    actor->set_move_state(move_state);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026F8E0);
 
@@ -2747,7 +3062,39 @@ void func_0026FB50(FieldKeyedFloatOwner3A0* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026FBF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026FEB0);
+#pragma push
+#pragma inline_depth(1)
+/**
+ * @brief Mark the actor unloaded, keep its current animation node for the reload and delete its lists.
+ * @param value Release mode; the release ring passes zero.
+ */
+void FieldAnimatedActor::unload(s32 value)
+{
+    FieldActor::unload(value);
+
+    if (motion_list)
+    {
+        saved_motion_flags = motion_list->flags;
+        FieldMotionNode* node = motion_list->current;
+
+        if (node)
+        {
+            saved_motion = *node;
+            saved_motion.clear_animation();
+        }
+        else
+        {
+            saved_motion.key = -1;
+        }
+    }
+
+    delete idle_commands;
+    idle_commands = 0;
+    delete motion_list;
+    motion_list = 0;
+    root_entry = 0;
+}
+#pragma pop
 
 FieldCopyValue14* func_00270000(FieldCopyValue14* destination, const FieldCopyValue14* source)
 {
@@ -3526,9 +3873,48 @@ FieldLightActor::~FieldLightActor()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273A70);
+/** @brief Release through the base, give the light back its look-at target, then destroy the follow transform and the light. */
+void FieldLightActor::release()
+{
+    FieldProxyActor::release();
+    field_release_attached_transform(this);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273B00);
+    if (light)
+    {
+        light->destroy();
+        light = 0;
+    }
+}
+
+/**
+ * @brief Restore the light actor's first position, rotation, intensity or colour.
+ * @param mask Bit 0 restores the position, bit 1 the rotation, bit 2 the intensity and bit 3 the colour.
+ */
+void FieldActor::restore_saved_transform(u8 mask)
+{
+    FieldLightActor* light_actor = static_cast<FieldLightActor*>(this);
+
+    if (mask & 1)
+    {
+        light_actor->position = light_actor->initial_position;
+    }
+
+    if (mask & 2)
+    {
+        light_actor->rotation = light_actor->initial_rotation;
+    }
+
+    if (mask & 4)
+    {
+        light_actor->intensity = light_actor->intensity_target = light_actor->initial_intensity;
+    }
+
+    if (mask & 8)
+    {
+        light_actor->color = reinterpret_cast<const FieldVec4A&>(light_actor->initial_red);
+        light_actor->apply_blend_mode(0);
+    }
+}
 
 /**
  * @brief Reattach the light when flagged, run the base handler, then follow the followed object again.
@@ -3566,7 +3952,24 @@ s32 FieldLightActor::reload()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273C80);
+
+/**
+ * @brief Run the base handler, detach the light, release the follow transform and flag the light for reattaching.
+ * @param value Release mode; the release ring passes zero.
+ */
+void FieldLightActor::unload(s32 value)
+{
+    FieldProxyActor::unload(value);
+
+    if (light)
+    {
+        lib_object_detach_owner(light);
+        light->parent_transform = 0;
+    }
+
+    field_release_attached_transform(this);
+    light_detached = 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273D20);
 
@@ -3589,7 +3992,37 @@ void func_00273EA0(FieldFloatTransition330* object, float value, float duration)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273EE0);
+/** @brief Run the base update, keep the follow transform on the followed object and step the intensity fade. */
+void FieldLightActor::update()
+{
+    FieldProxyActor::update();
+
+    if (!node_scene)
+    {
+        reinterpret_cast<FieldUpdateList*>(&commands)->update_nodes();
+    }
+
+    if (follow_transform)
+    {
+        follow_transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&followed_object->position));
+        follow_transform->update_transform_matrix();
+    }
+
+    if (intensity_time > 0.0f)
+    {
+        intensity_time -= g_frame_ticks;
+
+        if (intensity_time <= 0.0f)
+        {
+            intensity_time = 0.0f;
+            intensity = intensity_target;
+        }
+        else
+        {
+            intensity += intensity_step * g_frame_ticks;
+        }
+    }
+}
 
 /**
  * @brief Copy the receiver's float into its optional vector target and refresh it.

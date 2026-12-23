@@ -129,6 +129,52 @@
 #include "overlays/lib/render_channels.h"
 #include "overlays/lib/tooltip_frame.h"
 #include "gs.h"
+#include "main/decode_stream.h"
+#include "overlays/1067-00/field_archive.h"
+#include "main/heap.h"
+#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/door_state.h"
+
+/** Sizes of the dictionary's lists. */
+enum FieldDictionaryLimit
+{
+    NEW_TERM_SLOTS = 20,
+    DICTIONARY_VISIBLE_ROWS = 13,
+    DICTIONARY_LIST_ROWS = 15
+};
+
+/** type_id values of the reflection's model copies. */
+enum
+{
+    REFLECTION_MODEL_TYPE = 0x4007,
+    REFLECTION_SHADOW_MODEL_TYPE = 0x4008
+};
+
+/** Reflection's copy of a model, drawn only while the reflection is shown, with vtables D_1510F0 and D_1511A4 in main data. */
+class FieldReflectionModel : public LibModel
+{
+public:
+    /** @brief Mark the model as a reflection copy with no reflection yet. */
+    FieldReflectionModel()
+    {
+        reflection = 0;
+        type_id = REFLECTION_MODEL_TYPE;
+    }
+
+    /** @brief Destroy the model. */
+    virtual ~FieldReflectionModel();
+
+    /**
+     * @brief Build the model's packet when the reflection is shown.
+     * @param matrix Camera the model is drawn with.
+     * @param context Draw context.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    void* reflection;
+    u8 unk824[0xC];
+};
+
 
 extern FieldMenuRuntime* g_menu_runtime;
 
@@ -1213,7 +1259,12 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5E
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E60B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E6280);
+/** @brief Clear the first two object lists, then destroy the lists and the script context. */
+FieldSavedState::~FieldSavedState()
+{
+    list0.release_nodes();
+    list1.release_nodes();
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E6410);
 
@@ -1427,7 +1478,7 @@ void FieldInputState::update()
     resident_pad_clear_latched(g_input_system, 1);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E7770);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__26FieldReflectionShadowModelFv);
 
 s32 func_001E77E0(void* object)
 {
@@ -1616,11 +1667,30 @@ void func_001E7AA0(FieldFloatUpdate7AA0* object, float first, float second, floa
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E7AC0);
 
-/** type_id values of the reflection's model copies. */
-enum
-{
-    REFLECTION_MODEL_TYPE = 0x4007,
-    REFLECTION_SHADOW_MODEL_TYPE = 0x4008
+/** What a reflection part copies and how. */
+struct FieldReflectionPartState {
+    s8 copy_kind : 2;
+    u8 is_model : 1;
+    u8 is_physique : 1;
+    u8 unk4_7 : 4;
+
+    /**
+     * @brief Read the signed two-bit mode.
+     * @return The mode.
+     */
+    s32 mode() const
+    {
+        return copy_kind;
+    }
+};
+
+/** One part of a reflection: the source scene entry and its copy. */
+struct FieldReflectionPart {
+    LibTransform* target;
+    void* handle;
+    s32 index;
+    FieldReflectionPartState state;
+    u8 pad0d[3];
 };
 
 /**
@@ -1679,11 +1749,236 @@ void FieldReflectionShadowModel::build_packet(const void* matrix, void* context)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E82C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", set_models_visible__21FieldReflectionObjectFUc);
+/**
+ * @brief Show or hide the model parts that copy shadow models.
+ * @param enable Nonzero to show.
+ */
+void FieldReflectionObject::set_models_visible(u8 enable)
+{
+    for (int i = 0; i < count; i++)
+    {
+        if (items[i].state.is_model && items[i].state.mode())
+        {
+            LibTransform* target = items[i].target;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", set_reflection_visible__FP21FieldReflectionObjectUc);
+            if (enable)
+            {
+                target->draw_flags &= ~LIB_DRAW_HIDDEN;
+            }
+            else
+            {
+                target->draw_flags |= LIB_DRAW_HIDDEN;
+            }
+        }
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", update_reflection__21FieldReflectionObjectFv);
+/**
+ * @brief Show or hide every model part of a reflection.
+ * @param object Reflection.
+ * @param value Nonzero to show.
+ */
+void set_reflection_visible(FieldReflectionObject* object, u8 value)
+{
+    for (int i = 0; i < object->count; i++)
+    {
+        FieldReflectionPart* item = &object->items[i];
+
+        if (item->state.is_model)
+        {
+            if (value)
+            {
+                item->target->draw_flags &= ~LIB_DRAW_HIDDEN;
+            }
+            else
+            {
+                item->target->draw_flags |= LIB_DRAW_HIDDEN;
+            }
+        }
+    }
+}
+
+/**
+ * @brief Test whether a shape query found nothing.
+ * @param query Query whose w the shape test sets.
+ * @return Whether w is still zero.
+ */
+static inline bool query_missed(const FieldVec4B* query)
+{
+    return !query->w;
+}
+
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Once per frame, find the mirror shape the source stands on or in and follow it: on a floor stand on the
+ *        floor upside down, in a wall copy the wall's mirror matrix and mirror the position in its plane; then copy
+ *        the source's transforms to the parts. Without a mirror, hide the model parts again.
+ * @return Whether the reflection is shown.
+ */
+s32 FieldReflectionObject::update_reflection()
+{
+    if (updated)
+    {
+        return show_state != 0;
+    }
+
+    updated = 1;
+    FieldMapObject* focus = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);
+
+    if (focus && focus->shape_channel)
+    {
+        FieldUpdateList* list = &static_cast<FieldMapShapeChannel*>(focus->shape_channel)->mirror_nodes;
+        FieldPlaneShapeNode* node = reinterpret_cast<FieldPlaneShapeNode*>(list);
+        LibTransform* source = source_object->transform;
+
+        if (!source)
+        {
+            return 0;
+        }
+
+        FieldPlaneShapeNode* hit;
+        FieldVec4B query;
+
+        do
+        {
+            node = static_cast<FieldPlaneShapeNode*>(node->next);
+
+            if (reinterpret_cast<FieldPlaneShapeNode*>(list) == node)
+            {
+                break;
+            }
+
+            hit = node;
+            query.x = matrix_row_vector(source->base_transform, 0).w;
+            query.y = matrix_row_vector(source->base_transform, 1).w;
+            query.z = matrix_row_vector(source->base_transform, 2).w;
+            query.w = 1.0f;
+            node->is_point_in_cylinder(&query);
+        } while (query_missed(&query));
+
+        if (query.w)
+        {
+            switch (show_state)
+            {
+            case 0:
+                show_state++;
+                break;
+            case 1:
+                for (s32 i = 0; i < count; i++)
+                {
+                    if (items[i].state.is_model)
+                    {
+                        items[i].target->draw_flags &= ~LIB_DRAW_HIDDEN;
+                    }
+                }
+
+                show_state = 2;
+                break;
+            }
+
+            FieldObject* object = source_object;
+
+            if (object)
+            {
+                rotation = object->rotation;
+                scale = source_object->scale;
+                scale_changed = 1;
+
+                switch ((s32)query.w)
+                {
+                case 1:
+                    position.x = matrix_row_vector(source->base_transform, 0).w;
+                    position.y = matrix_row_vector(source->base_transform, 1).w;
+                    position.z = matrix_row_vector(source->base_transform, 2).w;
+                    position.w = 1.0f;
+                    position.y += query.y - position.y;
+                    scale.y *= -1.0f;
+                    break;
+                case 2:
+                    FieldExtraMatrixTransform* bound = static_cast<FieldExtraMatrixTransform*>(transform);
+
+                    if (bound)
+                    {
+                        bound->mirror_matrix.set(hit->mirror_matrix);
+                        bound->mirror_enabled = 1;
+                        rotation.y *= -1.0f;
+                        reinterpret_cast<FieldVec4B&>(position) =
+                            hit->mirror_point(source_object->position);
+                    }
+
+                    break;
+                }
+
+                transform->set_orientation(
+                    reinterpret_cast<const LibVector4*>(&rotation));
+                transform->set_translation_vector(
+                    reinterpret_cast<const LibVector4*>(&position));
+                transform->set_scale_vector(
+                    reinterpret_cast<const LibVector4*>(&scale));
+            }
+
+            for (s32 i = 1; i < count; i++)
+            {
+                FieldReflectionPart* item = &items[i];
+                FieldReflectionPartState* state = &item->state;
+
+                if (state->is_model)
+                {
+                    s32 mode = state->mode();
+
+                    switch (mode)
+                    {
+                    case 1:
+                        const LibMatrix44Value& matrix = hit->mirror_matrix;
+                        static_cast<FieldReflectionShadowModel*>(item->target)->mirror_matrix.set(matrix);
+                        break;
+                    }
+                }
+                else
+                {
+                    FieldExtraMatrixTransform* copy;
+                    FieldExtraMatrixTransform* target = static_cast<FieldExtraMatrixTransform*>(item->target);
+
+                    if (target)
+                    {
+                        copy = static_cast<FieldExtraMatrixTransform*>(item->handle);
+
+                        if (copy && !item->state.is_physique)
+                        {
+                            target->unk20c = copy->unk20c;
+                            lib_transform_set_visibility(target, copy->unk200);
+                            target->set_translation_vector(&copy->translation);
+                            target->set_orientation(&copy->orientation);
+                            target->set_scale_vector(&copy->scale);
+                            target->look_rotation.set(copy->look_rotation);
+                            target->look_enabled = 1;
+                            target->transform_dirty = 1;
+                        }
+                    }
+                }
+            }
+
+            return show_state != 0;
+        }
+    }
+
+    if (show_state)
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            if (items[i].state.is_model)
+            {
+                items[i].target->draw_flags |= LIB_DRAW_HIDDEN;
+            }
+        }
+
+        show_state = 0;
+    }
+
+    return show_state != 0;
+}
+#pragma pop
 
 /** @brief Follow the source object once this frame, then allow the next frame's update. */
 void FieldReflectionObject::update()
@@ -1697,36 +1992,36 @@ void FieldReflectionObject::update()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E8A70);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E8C40);
+#pragma push
+#pragma optimization_level 4
+#pragma auto_inline on
+/**
+ * @brief Count an entry's descendants.
+ * @param object Unused; passed down the recursion.
+ * @param manager Entry table.
+ * @param entry Entry whose descendants are counted.
+ * @return Number of entries below the entry.
+ */
+s32 count_entry_descendants(void* object, LibEntryManager* manager, s32 entry)
+{
+    s32 total = lib_get_entry_child_count(manager, entry);
+    s32 count = total;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        total += count_entry_descendants(object, manager, lib_get_entry_child_index(manager, entry, i));
+    }
+
+    return total;
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E8E80);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__20FieldReflectionModelFv);
-
-/** Reflection's copy of a model, drawn only while the reflection is shown, with vtables D_1510F0 and D_1511A4 in main data. */
-class FieldReflectionModel : public LibModel
+/** @brief Destroy the model. */
+FieldReflectionModel::~FieldReflectionModel()
 {
-public:
-    /** @brief Mark the model as a reflection copy with no reflection yet. */
-    FieldReflectionModel()
-    {
-        reflection = 0;
-        type_id = REFLECTION_MODEL_TYPE;
-    }
-
-    /** @brief Destroy the model. */
-    virtual ~FieldReflectionModel();
-
-    /**
-     * @brief Build the model's packet when the reflection is shown.
-     * @param matrix Camera the model is drawn with.
-     * @param context Draw context.
-     */
-    virtual void build_packet(const void* matrix, void* context);
-
-    void* reflection;
-    u8 unk824[0xC];
-};
+}
 
 
 /**
@@ -1762,18 +2057,31 @@ void* func_001E96E0(void* object, void* value)
     return value;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", destroy__12LibModelBaseFv);
-
 /** @brief Destroy the model. */
 FieldReflectionObject::~FieldReflectionObject()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", release__21FieldReflectionObjectFv);
+/** @brief Release the base object, then release every part's copy and free the parts. */
+void FieldReflectionObject::release()
+{
+    FieldObject::release();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E9850);
+    for (int i = 0; i < count; i++)
+    {
+        if (items[i].target)
+        {
+            items[i].target->destroy();
+            items[i].target = 0;
+        }
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E9860);
+    if (items)
+    {
+        delete[] items;
+        items = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E9870);
 
@@ -1792,7 +2100,44 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E9B
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E9C70);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E9DE0);
+extern LibCamera* g_scene_camera;
+
+#pragma push
+#pragma optimization_level 4
+#pragma inline_depth(6)
+#pragma auto_inline on
+/**
+ * @brief Set a camera's pixel aspect from the display size, widened for a 16:9 screen, then reset the scene camera to
+ * the plain 4:3 aspect and a 90 degree field of view.
+ * @param camera Camera to update, or null for the controller's own.
+ */
+void FieldCamera::set_pixel_aspect(LibCamera* camera)
+{
+    if (!camera)
+    {
+        camera = active_camera;
+    }
+
+    LibSystemSettings* settings =
+        (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+
+    if (settings->widescreen)
+    {
+        camera->pixel_aspect = (1.7777778f * (1.3333334f * (1.0714285f * (float)g_display->display_area.height) /
+                                              (float)g_display->display_area.width)) /
+                               1.3333334f;
+    }
+    else
+    {
+        camera->pixel_aspect =
+            (1.3333334f * (1.0714285f * (float)g_display->display_area.height)) / (float)g_display->display_area.width;
+    }
+
+    g_scene_camera->pixel_aspect =
+        (1.3333334f * (1.0714285f * (float)g_display->display_area.height)) / (float)g_display->display_area.width;
+    g_scene_camera->horizontal_fov = 1.5707964f;
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E9F30);
 
@@ -1827,9 +2172,46 @@ FieldVec4B FieldCamera::transform_direction(FieldVec4B direction)
     return direction;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EA1F0);
+/**
+ * @brief Queue a switch to a scene camera, unless it is the active one, keeping its name for the switch.
+ * @param object Field camera.
+ * @param handle Scene camera to switch to.
+ * @param flags Switch options; 4 aims the camera motion at the new camera over the duration.
+ * @param duration Time the aim takes.
+ * @return One when queued, zero when the camera is already active.
+ */
+s32 queue_camera_switch(void* object, void* handle, u32 flags, float duration)
+{
+    if (static_cast<FieldCamera*>(object)->active_camera == handle)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", queue_named_camera_switch__FP11FieldCameraPCcUi);
+    lib_copy_handle_entry_name(
+        static_cast<const LibEntryManager*>(g_field_context_ref->context->loader->current_object->scene), handle,
+        static_cast<FieldCamera*>(object)->next_camera_name);
+    static_cast<FieldCamera*>(object)->next_camera = static_cast<LibCamera*>(handle);
+    static_cast<FieldCamera*>(object)->next_flags = flags;
+    static_cast<FieldCamera*>(object)->next_duration = duration;
+    return 1;
+}
+
+void* find_scene_camera_entry(FieldLoader* loader, const char* name);
+
+/**
+ * @brief Queue a switch to the current scene's camera with a name.
+ * @param camera Field camera.
+ * @param name Camera name, up to 16 characters.
+ * @param flags Switch options.
+ * @return Always one.
+ */
+s32 queue_named_camera_switch(FieldCamera* camera, const char* name, u32 flags)
+{
+    camera->next_camera = static_cast<LibCamera*>(find_scene_camera_entry(g_field_context_ref->context->loader, name));
+    memcpy(camera->next_camera_name, name, 0x11);
+    camera->next_flags = flags;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EA2F0);
 
@@ -1941,11 +2323,30 @@ void FieldTextUnderline::set_underline_target(LibTextWidget* target)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EBCC0);
+/**
+ * @brief Attach the marker to a target text and place it there.
+ * @param target Text to follow, or null to place the marker at the origin with no size.
+ * @param color Packed marker color.
+ */
+void FieldTextUnderline::init_text_underline(LibTextWidget* target, u32 color)
+{
+    this->target = target;
+
+    if (this->target != 0)
+    {
+        lib_marker_init_rectangle(this, target->extent.unk00, target->extent.unk04, target->extent.width, UNDERLINE_HEIGHT);
+    }
+    else
+    {
+        lib_marker_init_rectangle(this, 0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    set_bright_color(color);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__24FieldImageResourceWidgetFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EBDC0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__18FieldTextUnderlineFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EBE20);
 
@@ -1961,7 +2362,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EC2
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EC300);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EC380);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __ct__18FieldGridUnderlineFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EC3F0);
 
@@ -2039,7 +2440,41 @@ void func_001ED200(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001ED220);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001ED4D0);
+#pragma push
+#pragma auto_inline on
+/**
+ * @brief Move the grid selection once the previous move has arrived.
+ * @param direction Direction to move in.
+ * @return One while still moving, otherwise the step's result.
+ */
+s16 FieldGridSelector::process_direction(s16 direction)
+{
+    if (LibMovementState::arrived == 0)
+    {
+        return 1;
+    }
+
+    move_result = GRID_MOVE_DONE;
+
+    switch (layout)
+    {
+    case GRID_LAYOUT_LIST:
+    case GRID_LAYOUT_GRID:
+        move_result = move_selection(direction);
+        break;
+    case GRID_LAYOUT_TWO_ROWS:
+        move_result = move_two_row_selection(direction);
+        break;
+    }
+
+    if (move_result != 1)
+    {
+        field_play_menu_sound(g_menu_runtime->manager, MENU_SOUND_CURSOR);
+    }
+
+    return move_result;
+}
+#pragma pop
 
 void func_001ED580(FieldDimensionState* object, float first, float second)
 {
@@ -3015,9 +3450,17 @@ void FieldAttachedMessageWindow::destroy()
     resident_enqueue_object(g_resident_release_queues, static_cast<LibCallbackTransform*>(this));
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", on_text_end__26FieldAttachedMessageWindowFv);
+/** @brief Play the menu sound and notify the attached window when the text ends. */
+void FieldAttachedMessageWindow::on_text_end()
+{
+    if (window != 0)
+    {
+        field_play_menu_sound(g_menu_runtime->manager, 1);
+        window->on_cancel();
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EF410);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__27FieldNotifyingMessageWindowFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EF4F0);
 
@@ -3133,11 +3576,91 @@ FieldDictionaryTermWindow::~FieldDictionaryTermWindow()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F04D0);
+/**
+ * @brief Position the name and description of every row, 28 units apart.
+ * @param start Vertical offset of the first row.
+ */
+void FieldDictionaryListWindow::set_scroll_position(float start)
+{
+    s32 row = 0;
+    float y = start + 16.0f;
+
+    do
+    {
+        LibWidget* row_widget = row_texts[row];
+        row_widget->rect.x = name_x;
+        row_widget->rect.y = y;
+        row_widget->needs_redraw = 1;
+        row_widget = descriptions[row];
+        row_widget->rect.x = 32.0f;
+        row_widget->rect.y = y;
+        row_widget->needs_redraw = 1;
+        y += 28.0f;
+        row++;
+    } while (row <= DICTIONARY_LIST_ROWS - 1);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F0540);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F0610);
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Show a category: size the visible rows, hide every row, then pull the category's saved scroll start and
+ *        selected row back inside the list before applying them.
+ * @param category Category to show.
+ */
+void FieldDictionaryListWindow::show_category(u8 category)
+{
+    row_count = 0;
+
+    if (FieldMenuListNavigator::list_entry_count >= DICTIONARY_VISIBLE_ROWS)
+    {
+        row_count = DICTIONARY_VISIBLE_ROWS;
+    }
+    else
+    {
+        row_count = FieldMenuListNavigator::list_entry_count;
+    }
+
+    configure_list_layout(&static_cast<FieldMenuListState&>(*this), 1, row_count, 378, 28);
+
+    for (s32 i = 0; i <= DICTIONARY_LIST_ROWS - 1; i++)
+    {
+        row_texts[i]->visible = 0;
+        descriptions[i]->visible = 0;
+    }
+
+    FieldMenuListNavigator::list_category = category;
+
+    while (FieldMenuListNavigator::list_entry_count < saved_start[FieldMenuListNavigator::list_category] + DICTIONARY_VISIBLE_ROWS)
+    {
+        if (saved_start[FieldMenuListNavigator::list_category] <= 0)
+        {
+            break;
+        }
+
+        saved_start[FieldMenuListNavigator::list_category]--;
+
+        if (saved_selected[FieldMenuListNavigator::list_category] > 0)
+        {
+            saved_selected[FieldMenuListNavigator::list_category]--;
+        }
+    }
+
+    while (saved_start[FieldMenuListNavigator::list_category] + saved_selected[FieldMenuListNavigator::list_category] >= FieldMenuListNavigator::list_entry_count)
+    {
+        if (saved_selected[FieldMenuListNavigator::list_category] <= 0)
+        {
+            break;
+        }
+
+        saved_selected[FieldMenuListNavigator::list_category]--;
+    }
+
+    configure_selection(FieldMenuListNavigator::list_entry_count, saved_start[FieldMenuListNavigator::list_category], saved_selected[FieldMenuListNavigator::list_category]);
+    this->category = category;
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", on_cancel__25FieldDictionaryListWindowFv);
 
@@ -3181,7 +3704,71 @@ void FieldDictionaryListWindow::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F0B90);
+static const float MENU_ALPHA_DIM = 64.0f;
+
+static const float MENU_ALPHA_FULL = 128.0f;
+
+
+/**
+ * @brief Show or hide the panel, the rows, the selection marker, the cursor and the scroll indicator.
+ * @param value Nonzero to show them.
+ * @param alternate Nonzero for a full-brightness cursor, zero for a dimmed one.
+ */
+void FieldDictionaryListWindow::set_list_visible(u32 value, u32 alternate)
+{
+    if (panel != 0)
+    {
+        panel->visible = value;
+    }
+
+    // TODO: guessed shape; only the explicit mask gives the row loop's single hoisted byte conversion.
+    for (s32 i = 0; i < row_count; i++)
+    {
+        row_texts[i]->visible = value & 0xFF;
+        descriptions[i]->visible = value & 0xFF;
+    }
+
+    if (row_count == DICTIONARY_VISIBLE_ROWS && controller->term_codes[row_count] != 0)
+    {
+        row_texts[row_count]->visible = value;
+        descriptions[row_count]->visible = value;
+    }
+
+    if (value != 0)
+    {
+        if (selection_marker != 0)
+        {
+            selection_marker->enabled = 1;
+        }
+    }
+    else if (selection_marker != 0)
+    {
+        selection_marker->enabled = 0;
+    }
+
+    if (FieldMenuListNavigator::list_cursor != 0)
+    {
+        FieldMenuListNavigator::list_cursor->visible = value;
+
+        if (alternate != 0)
+        {
+            LibMovingWidget* cursor = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
+            cursor->LibMovementState::alpha = MENU_ALPHA_FULL;
+            cursor->needs_redraw = 1;
+        }
+        else
+        {
+            LibMovingWidget* cursor = static_cast<LibMovingWidget*>(FieldMenuListNavigator::list_cursor);
+            cursor->LibMovementState::alpha = MENU_ALPHA_DIM;
+            cursor->needs_redraw = 1;
+        }
+    }
+
+    if (FieldMenuListNavigator::scroll_indicator != 0)
+    {
+        FieldMenuListNavigator::scroll_indicator->visible = value;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F0CC0);
 

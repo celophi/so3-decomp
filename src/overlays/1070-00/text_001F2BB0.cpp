@@ -88,6 +88,38 @@
 #include "overlays/lib/quaternion_track.h"
 #include "overlays/1067-00/particle_effects.h"
 
+/** Sizes of the party window. */
+enum FieldPartyLimit
+{
+    PARTY_RECORD_COUNT = LIB_CHARACTER_RECORD_COUNT,
+    PARTY_STATUS_ICON_COUNT = 3 * LIB_CHARACTER_RECORD_COUNT
+};
+
+/**
+ * @brief Copy a FieldVec4B into a FieldVec4A.
+ * @param destination Vector receiving the copy.
+ * @param source Vector to copy.
+ */
+static inline void field_store_vector(FieldVec4A& destination, const FieldVec4B& source)
+{
+    destination = reinterpret_cast<const FieldVec4A&>(source);
+}
+
+/**
+ * @brief Add a point's first three components to an offset.
+ * @param offset Offset, whose fourth component the sum keeps.
+ * @param point Point to add.
+ * @return The sum.
+ */
+static inline FieldVec4B field_offset_point(const FieldVec4A& offset, const FieldVec4B& point)
+{
+    FieldVec4B result(offset);
+    result.x += point.x;
+    result.y += point.y;
+    result.z += point.z;
+    return result;
+}
+
 /**
  * @brief Return the field camera.
  * @return The field context's camera.
@@ -628,15 +660,244 @@ FieldMainMenuInfoWindow::~FieldMainMenuInfoWindow()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", on_cancel__24FieldMainMenuPartyWindowFv);
+/**
+ * @brief Cancel the window, remembering the selection, and give the input back to the command window.
+ * @return Zero while stepping, otherwise two.
+ */
+u8 FieldMainMenuPartyWindow::on_cancel()
+{
+    if (stepping)
+    {
+        return 0;
+    }
+
+    selected = stepper->value;
+    selected_index = stepper->index;
+    static_cast<FieldMenuWindow*>(get_parent_window())->on_focus_returned();
+    set_lists_visible(0, WINDOW_LIST_GRIDS);
+    FieldMenuController* windows = g_menu_runtime->manager->controller;
+    windows->set_focus_window(get_parent_window());
+    static_cast<FieldMenuWindow*>(get_parent_window())->get_container()->set_codes_and_z(9, 0, 0.0f, 0, 0);
+    static_cast<FieldMenuWindow*>(static_cast<FieldMenuWindow*>(get_parent_window())->get_parent_window())->get_container()->set_codes_and_z(9, 0, 0.0f, 0, 0);
+    return 2;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F57A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F5890);
+/** @brief Step the selection down unless a step is already running, scrolling the panels at the bottom edge. */
+void FieldMainMenuPartyWindow::on_down_repeat()
+{
+    if (stepping)
+    {
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F5920);
+    if (stepper->value == PARTY_RECORD_COUNT - 1)
+    {
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F59B0);
+    s16 result = stepper->process_direction(1);
+
+    if (result == 1)
+    {
+        return;
+    }
+
+    // TODO: guessed shape; the empty branch keeps the repeated compare against 1 the original has.
+    if (result == 1)
+    {
+    }
+    else if (result == 3)
+    {
+        stepping = 1;
+        velocity = -step;
+        scroll_row++;
+    }
+}
+
+/** @brief Step the selection up unless a step is already running, scrolling the panels at the top edge. */
+void FieldMainMenuPartyWindow::on_up_repeat()
+{
+    if (stepping)
+    {
+        return;
+    }
+
+    if (!stepper->value)
+    {
+        return;
+    }
+
+    s16 result = stepper->process_direction(0);
+
+    if (result == 1)
+    {
+        return;
+    }
+
+    // TODO: guessed shape; the empty branch keeps the repeated compare against 1 the original has.
+    if (result == 1)
+    {
+    }
+    else if (result == 2)
+    {
+        stepping = 1;
+        velocity = step;
+        scroll_row--;
+    }
+}
+
+/**
+ * @brief Set a clip widget's rectangle and mark it for redrawing.
+ * @param clip Clip widget.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ * @param width Clip width.
+ * @param height Clip height.
+ */
+static inline void set_clip_rect(LibScissorWidget* clip, float x, float y, float width, float height)
+{
+    clip->rect.x = x;
+    clip->rect.y = y;
+    clip->rect.width = width;
+    clip->rect.height = height;
+    clip->unk50 = 0;
+    clip->needs_redraw = 1;
+}
+
+/**
+ * @brief Set a clip widget's rectangle to three rows of the given step and mark it for redrawing.
+ * @param clip Clip widget.
+ * @param y Vertical position.
+ * @param width Clip width.
+ * @param step Row step.
+ */
+static inline void set_clip_rows(LibScissorWidget* clip, float y, float width, float step)
+{
+    clip->rect.x = 0.0f;
+    clip->rect.y = y;
+    clip->rect.width = width;
+    clip->rect.height = 3.0f * step;
+    clip->unk50 = 0;
+    clip->needs_redraw = 1;
+}
+
+static const float MENU_ALPHA_DIM = 64.0f;
+
+static const float MENU_ALPHA_FULL = 128.0f;
+
+
+/** @brief Pulse the character markers, show the ticker labels while focused, and run the list step. */
+void FieldMainMenuPartyWindow::update()
+{
+    for (s32 i = 0; i < PARTY_STATUS_ICON_COUNT; i++)
+    {
+        FieldImageResourceWidget* marker = status_icons[i];
+
+        if (marker)
+        {
+            float brightness = icon_brightness;
+            marker->animation.red = brightness;
+            marker->animation.green = brightness;
+            marker->animation.blue = brightness;
+            marker->needs_redraw = 1;
+
+            if (brightening)
+            {
+                icon_brightness += 0.2f;
+
+                if (icon_brightness > MENU_ALPHA_FULL)
+                {
+                    brightening = 0;
+                }
+            }
+            else
+            {
+                icon_brightness -= 0.2f;
+
+                if (icon_brightness < MENU_ALPHA_DIM)
+                {
+                    brightening = 1;
+                }
+            }
+        }
+    }
+
+    FieldMainMenuHelpWindow* ticker = help_window;
+
+    if (ticker->party_focused == 1)
+    {
+        ticker->party_focused = 0;
+        ticker->upper_label->visible = 0;
+        ticker->lower_label->visible = 0;
+    }
+
+    if (g_menu_runtime->manager->controller->get_focus_window() != this)
+    {
+        return;
+    }
+
+    ticker = help_window;
+
+    if (!ticker->party_focused)
+    {
+        ticker->party_focused = 1;
+        ticker->upper_label->visible = 0;
+        ticker->lower_label->visible = 0;
+    }
+
+    set_lists_visible(1, WINDOW_LIST_GRIDS);
+
+    if (!stepping)
+    {
+        return;
+    }
+
+    if (!stepping)
+    {
+        return;
+    }
+
+    LibCallbackTransform& transform = *FieldMenuWindow::window_container;
+    float distance = 16.0f;
+    float x = transform.translation.x;
+    float y = transform.translation.y;
+
+    if (velocity > 0.0f)
+    {
+        y += distance;
+    }
+    else
+    {
+        y -= distance;
+    }
+
+    transform.set_position(x, y);
+
+    if (velocity < 0.0f)
+    {
+        distance *= -1.0f;
+    }
+
+    step_frames++;
+
+    distance = distance >= 0.0f ? distance : -distance;
+    float speed = velocity >= 0.0f ? velocity : -velocity;
+
+    if (step_frames >= static_cast<u16>(speed / distance))
+    {
+        help_window->scroll(velocity);
+        stepping = 0;
+        velocity = 0.0f;
+        step_frames = 0;
+        set_clip_rows(clip, step * scroll_row, row_width, step);
+    }
+    else
+    {
+        set_clip_rect(clip, 0.0f, 78.0f - y, row_width, 3.0f * step);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F5CD0);
 
@@ -669,7 +930,19 @@ u8 FieldMainMenuPartyWindow::load_characters()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", destroy_window__24FieldMainMenuPartyWindowFv);
+/** @brief Release the listed gauges, reset the list, then run the base handler. */
+void FieldMainMenuPartyWindow::destroy_window()
+{
+    FieldListObject* item = 0;
+
+    while (take_gauge(&objects, &item))
+    {
+        item->release();
+    }
+
+    clear_gauges(&objects);
+    FieldMenuWindow::destroy_window();
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F7680);
 
@@ -699,8 +972,8 @@ enum FieldInventionInfoMode
 /** Rows of the main menu's command window. */
 enum FieldMainMenuRow
 {
+    // TODO: this older build has one row fewer before Items; that it is a single Symbology row is a guess.
     MAIN_MENU_SYMBOLOGY,
-    MAIN_MENU_SKILLS,
     MAIN_MENU_ITEMS,
     MAIN_MENU_EQUIPMENT,
     MAIN_MENU_STATUS,
@@ -723,7 +996,54 @@ enum FieldMenuTint
     MENU_TINT_LABEL = 0x806080
 };
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", highlight_row__26FieldMainMenuCommandWindowFi);
+/**
+ * @brief Highlight the selected row and dim the others, leaving a greyed-out Invention Info row alone.
+ * @param selected Selected row index.
+ */
+void FieldMainMenuCommandWindow::highlight_row(s32 selected)
+{
+    s32 index = 0;
+    FieldListNode* node = texts.head->next;
+
+    if (underline)
+    {
+        underline->set_bright_color(MENU_TINT_HIGHLIGHT);
+    }
+
+    for (; node; node = node->next, index++)
+    {
+        LibDrawWidget* row = static_cast<LibDrawWidget*>(node->value);
+
+        if (index == selected)
+        {
+            if ((index == MAIN_MENU_INVENTION_INFO && this->invention_info_mode == INVENTION_INFO_NO_SIGNAL) ||
+                (index == MAIN_MENU_INVENTION_INFO && invention_info_mode == INVENTION_INFO_DISABLED))
+            {
+                if (underline)
+                {
+                    underline->set_underline_target(static_cast<LibTextWidget*>(row));
+                    underline->set_bright_color(MENU_TINT_DISABLED);
+                }
+            }
+            else
+            {
+                if (underline)
+                {
+                    underline->set_underline_target(static_cast<LibTextWidget*>(row));
+                }
+
+                row->tint = MENU_TINT_HIGHLIGHT;
+                row->needs_redraw = 1;
+            }
+        }
+        else if ((index != MAIN_MENU_INVENTION_INFO || invention_info_mode != INVENTION_INFO_NO_SIGNAL) &&
+                 (index != MAIN_MENU_INVENTION_INFO || invention_info_mode != INVENTION_INFO_DISABLED))
+        {
+            row->tint = MENU_TINT_NORMAL;
+            row->needs_redraw = 1;
+        }
+    }
+}
 
 /**
  * @brief Call the receiver's callback with 0xFF and 0x80, then return two.
@@ -755,7 +1075,51 @@ void func_001F8400(void* object)
     func_001F8420(object, 0);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", move_selection__26FieldMainMenuCommandWindowFUs);
+/**
+ * @brief Move the selection, jumping over the Invention Info row while it's hidden.
+ * @param direction Zero moves up, one moves down.
+ */
+void FieldMainMenuCommandWindow::move_selection(u16 direction)
+{
+    if (is_input_locked())
+    {
+        return;
+    }
+
+    if (!selector)
+    {
+        return;
+    }
+
+    // TODO: guessed shape; only a bool local gives the game's materialised sltu/xori test.
+    bool not_ready = !selector->arrived;
+
+    if (not_ready)
+    {
+        return;
+    }
+
+    selected_row = selector->get_selection();
+
+    if (selected_row == MAIN_MENU_DICTIONARY && direction == 1 && !invention_info_mode)
+    {
+        field_play_menu_sound(g_menu_runtime->manager, 0);
+        selector->set_selection(MAIN_MENU_CARD);
+        return;
+    }
+
+    if (selected_row == MAIN_MENU_CARD && direction == 0 && !invention_info_mode)
+    {
+        field_play_menu_sound(g_menu_runtime->manager, 0);
+        selector->set_selection(MAIN_MENU_DICTIONARY);
+        return;
+    }
+
+    if (selector->move_selection(direction) == 1)
+    {
+        return;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001F8540);
 
@@ -1023,11 +1387,67 @@ s32 take_gauge(void* object, FieldListObject** item)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FA1D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FA270);
+FieldOwnedObjectList::~FieldOwnedObjectList()
+{
+    clear_owned_objects(this);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FA2F0);
+    if (head != 0)
+    {
+        ::operator delete(head);
+        head = 0;
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FA370);
+/**
+ * @brief Delete every node after the head node and reset the count.
+ * @param object List to clear.
+ */
+void clear_owned_objects(void* object)
+{
+    FieldCountedList* list = (FieldCountedList*)object;
+    FieldListNode* node = list->head->next;
+
+    if (node == 0)
+    {
+        return;
+    }
+
+    while (node != 0)
+    {
+        FieldListNode* next = node->next;
+        delete node;
+        node = next;
+    }
+
+    list->head->next = 0;
+    list->count = 0;
+}
+
+/**
+ * @brief Remove the first object from a list.
+ * @param object List to take from.
+ * @param item Receives the removed object.
+ * @return One when an object was removed, otherwise zero.
+ */
+s32 take_owned_object(void* object, FieldListObject** item)
+{
+    FieldCountedList* list = (FieldCountedList*)object;
+    FieldListNode* node = list->head->next;
+
+    if (node != 0)
+    {
+        *item = (FieldListObject*)node->value;
+    }
+    else
+    {
+        return 0;
+    }
+
+    list->head->next = node->next;
+    delete node;
+    list->count--;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FA3E0);
 
@@ -1095,7 +1515,10 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FAB
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FAB50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FAB60);
+/** @brief Destroy the command and detach its inherited node. */
+FieldZoomCurveCommand::~FieldZoomCurveCommand()
+{
+}
 
 void func_001FAC00(void* object)
 {
@@ -1351,25 +1774,55 @@ s32 FieldSetTargetPositionCommand::execute()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FB3E0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FB470);
+/** @brief Destroy the command node. */
+FieldSetNearFogCommand::~FieldSetNearFogCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FB510);
+/** @brief Destroy the command node. */
+FieldSetZoomCommand::~FieldSetZoomCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FB5B0);
+/** @brief Destroy the command node. */
+FieldSetOffsetLengthCommand::~FieldSetOffsetLengthCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FB650);
+/** @brief Destroy the command node. */
+FieldWaitMotionCommand::~FieldWaitMotionCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FB6F0);
+/** @brief Destroy the command node. */
+FieldSetDistanceCommand::~FieldSetDistanceCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FB790);
+/** @brief Destroy the command node. */
+FieldSetHeightCommand::~FieldSetHeightCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FB830);
+/** @brief Destroy the command node. */
+FieldSetRollCommand::~FieldSetRollCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FB8D0);
+/** @brief Destroy the command and detach its inherited node. */
+FieldTurnYawCommand::~FieldTurnYawCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FB970);
+/** @brief Destroy the timer command and its inherited node. */
+FieldEventDelayCommand::~FieldEventDelayCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FBA10);
+/** @brief Destroy the command and its inherited node. */
+FieldStartMotionTrackCommand::~FieldStartMotionTrackCommand()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FBAB0);
 
@@ -1416,7 +1869,61 @@ enum
     FAST_FORWARD_AT_60_FPS = 0x1
 };
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", update__27FieldLinkFastForwardRequestFv);
+/**
+ * @brief Start the object's link lists and run them ahead by the stored ticks at 30 or 60 frames a second, then
+ * release the request; while the object's activation delay is still positive, wait.
+ */
+void FieldLinkFastForwardRequest::update()
+{
+    FieldObject* object = reinterpret_cast<FieldObject*>(
+        g_field_context_ref->context->object_manager->find_object_by_id(object_id, -1));
+
+    if (object)
+    {
+        if (!(object->activation_delay <= 0.0f))
+        {
+            return;
+        }
+
+        LibEntryManager* manager = object->scene;
+
+        if (manager)
+        {
+            s32 count = manager->header->count;
+            float frame_seconds = g_frame_seconds;
+
+            if (flags & FAST_FORWARD_AT_60_FPS)
+            {
+                g_frame_seconds = 1.0f / 60.0f;
+            }
+            else
+            {
+                g_frame_seconds = 1.0f / 30.0f;
+            }
+
+            for (s32 i = 0; i < count; i++)
+            {
+                LibManagedEntry* entries = manager->entries;
+
+                if (entries[i].metadata->kind == LIB_SCENE_ENTRY_LINK_LIST)
+                {
+                    FieldListObject* entry = static_cast<FieldListObject*>(entries[i].handle);
+                    static_cast<FieldDelayedLinkList*>(entries[i].handle)->delay = 0.0f;
+
+                    for (float remaining = ticks; remaining > 0.0f; remaining -= 60.0f * g_frame_seconds)
+                    {
+                        entry->update();
+                    }
+                }
+            }
+
+            g_frame_seconds = frame_seconds;
+        }
+    }
+
+    lib_object_detach_owner(this);
+    release();
+}
 
 /** Request that reloads its owner object once the field allows it, with vtable D_150F70 in main data. */
 class FieldReloadRequest : public FieldListObject
@@ -1441,7 +1948,66 @@ public:
 };
 
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", update__18FieldReloadRequestFv);
+/** @brief Reload the owner when it is still listed and the field allows it, then release the request. */
+void FieldReloadRequest::update()
+{
+    bool found;
+    FieldListLinks* head;
+    ResidentContext* context = g_field_context_ref->context;
+    ResidentContextStateFlags* flags = &context->state_flags;
+    u8 battle_starting = flags->battle_starting;
+    FieldListLinks* node;
+
+    if (!battle_starting)
+    {
+        head = context->object_manager->list_head();
+        node = head;
+        found = false;
+
+        for (;;)
+        {
+            node = node->next;
+
+            if (head == node)
+            {
+                break;
+            }
+
+            if (node == target)
+            {
+                found = true;
+                break;
+            }
+        }
+
+        if (found)
+        {
+            if (target->is_unloaded)
+            {
+                if (!battle_starting && !flags->menu_open && context->loader->map_ready)
+                {
+                    if (!target->reload())
+                    {
+                        return;
+                    }
+
+                    resident_drain_release_queues(g_resident_release_queues);
+                }
+                else
+                {
+                    return;
+                }
+            }
+
+            FieldObject* owner = target;
+            owner->is_unloaded = false;
+            owner->unload_pending = false;
+        }
+    }
+
+    lib_object_detach_owner(this);
+    release();
+}
 
 void func_001FC8E0(void* object)
 {
@@ -1794,7 +2360,16 @@ s32 func_001FE370(void* object)
     return 14;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FE380);
+/** @brief Reset the base motion, then the scale and the motion flags. */
+void FieldCameraMotion::reset_motion()
+{
+    FieldTransformMotion::reset_motion();
+    motion_flags = 0;
+    swaying = 0;
+    zoom = 1.0f;
+    zoom_goal = 1.0f;
+    saved_zoom = 1.0f;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FE430);
 
@@ -1826,11 +2401,99 @@ void func_001FE6D0(FieldFloatTransitions70* object, float target, float duration
     object->unk70 |= 0x200;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FE740);
+/**
+ * @brief Start the camera motion's screen offset, or with a zero x stop it and clear the offsets and velocities.
+ * @param motion Camera motion to update.
+ * @param x Horizontal offset; zero stops the offset.
+ * @param y Vertical offset.
+ */
+void start_screen_offset(FieldCameraMotion* motion, float x, float y)
+{
+    if (x == 0.0f)
+    {
+        motion->swaying = 0;
+        motion->sway_offset = FieldVec4A(0.0f);
+        FieldCamera* camera = g_field_context_ref->context->camera;
+        camera->focus.sway_offset = FieldVec4A(0.0f);
+        motion->sway_target = FieldVec4A(0.0f);
+        motion->sway_velocity = FieldVec4A(0.0f);
+    }
+    else
+    {
+        motion->swaying = 1;
+        motion->sway_amplitude = x;
+        motion->sway_speed = y;
+        motion->sway_timer = 0.0f;
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FE810);
+/**
+ * @brief Ease the camera's range to a target, or set it at once.
+ * @param target Range to reach, or zero for the camera's distance to the field camera's centre.
+ * @param duration Time the change takes; zero sets the range at once.
+ */
+void FieldCameraMotion::set_range_target(float target, float duration)
+{
+    if (target == 0.0f)
+    {
+        FieldVec4A measured;
+        FieldVec4A delta;
+        FieldVec4A length;
+        const FieldVec4A& center = g_field_context_ref->context->camera->focus.current_position;
+        delta = current_position;
+        delta.x -= center.x;
+        delta.y -= center.y;
+        delta.z -= center.z;
+        measured = delta;
+        vu0_length_xyz(&length, &measured);
+        range_target = length.x;
+    }
+    else
+    {
+        range_target = target;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FE900);
+    if (duration == 0.0f)
+    {
+        range = range_target;
+    }
+    else
+    {
+        range_time = duration;
+        range_rate = (range_target - range) / range_time;
+        motion_flags |= CAMERA_RANGE_EASING;
+    }
+}
+
+/**
+ * @brief Restore the saved scale, view offsets and field of view, return to the followed offset, clear the motion flags, turn back to the
+ * saved yaw and place the camera at the field camera's position plus its rotated offset.
+ */
+void FieldCameraMotion::restore_saved_view()
+{
+    zoom_goal = zoom = saved_zoom;
+    roll_goal = roll = saved_roll;
+    fov_goal = fov = saved_fov;
+    offset.set(follow_offset);
+    motion_flags &= ~(CAMERA_TURN_EASING | CAMERA_ROLL_EASING | CAMERA_HEIGHT_EASING | CAMERA_DISTANCE_EASING |
+               CAMERA_ZOOM_EASING | CAMERA_FOV_EASING);
+    turn_yaw(this, saved_rotation.y - rotation.y, 0.0f);
+
+    FieldVec4B quaternion;
+    FieldVec4B point;
+    FieldVec4B axis(0.0f, 1.0f, 0.0f, rotation.y);
+    lib_quaternion_from_axis_angle(&quaternion, reinterpret_cast<LibVector4*>(&axis));
+    orientation = reinterpret_cast<FieldVec4A&>(quaternion);
+    yaw_matrix = lib_quaternion_to_matrix(quaternion);
+    const FieldFollowMotion& camera = g_field_context_ref->context->camera->focus;
+    offset.w = 1.0f;
+    lib_transform_vector(&yaw_matrix, &offset, &point);
+    const FieldVec4A& origin = camera.current_position;
+    point += origin;
+    attached_transform->set_translation_vector(reinterpret_cast<LibVector4*>(&point));
+    current_position = reinterpret_cast<FieldVec4A&>(point);
+    target_position = reinterpret_cast<FieldVec4A&>(point);
+}
 
 void func_001FEA80(void* receiver)
 {
@@ -1842,7 +2505,20 @@ void func_001FEA80(void* receiver)
     object->destination140 = object->source130;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FEAB0);
+#pragma push
+#pragma inline_depth(5)
+#pragma opt_rebuildconditionals off
+/**
+ * @brief Report whether the motion is busy.
+ * @return True while interpolating or while the yaw, roll, height or distance is easing.
+ */
+bool FieldCameraMotion::is_busy() const
+{
+    if (FieldTransformMotion::is_busy()) return true;
+    return (motion_flags & (CAMERA_TURN_EASING | CAMERA_ROLL_EASING | CAMERA_HEIGHT_EASING | CAMERA_DISTANCE_EASING))
+           != 0;
+}
+#pragma pop
 
 void func_001FEB00(FieldFloatTransitions70* object, float target, float duration)
 {
@@ -1951,11 +2627,94 @@ void FieldCameraMotion::set_roll_target(float target, float duration)
     motion_flags |= CAMERA_ROLL_EASING;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FEE00);
+/**
+ * @brief Store a rotation, turn its yaw by the turn rate wrapped to one revolution, and rebuild the yaw quaternion.
+ * @param rotation Rotation to store; its y component is the yaw.
+ */
+void FieldCameraMotion::set_rotation(FieldVec4A rotation)
+{
+    this->rotation = rotation;
+    this->rotation.y += heading;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FEEA0);
+    if (this->rotation.y < 0.0f)
+    {
+        this->rotation.y += TWO_PI;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", aim_controller__17FieldCameraMotionFPvf);
+    if (this->rotation.y >= TWO_PI)
+    {
+        this->rotation.y -= TWO_PI;
+    }
+
+    float angle = this->rotation.y;
+    LibVector4 axis;
+    axis.x = 0.0f;
+    axis.y = 1.0f;
+    axis.w = angle;
+    axis.z = 0.0f;
+    lib_quaternion_from_axis_angle(reinterpret_cast<FieldVec4B*>(&turn_start), &axis);
+}
+
+/**
+ * @brief Rebuild the yaw quaternion and matrix from the stored yaw, then place the object at the camera origin plus its rotated offset.
+ */
+void FieldCameraMotion::update_placement()
+{
+    FieldVec4B quaternion;
+    FieldVec4B origin;
+    LibVector4 axis;
+    float angle = rotation.y;
+    axis.x = 0.0f;
+    axis.y = 1.0f;
+    axis.w = angle;
+    axis.z = 0.0f;
+    lib_quaternion_from_axis_angle(&quaternion, &axis);
+    turn_start = reinterpret_cast<FieldVec4A&>(quaternion);
+    yaw_matrix = lib_quaternion_to_matrix(quaternion);
+    turn_progress = 1.0f;
+    motion_flags &= ~CAMERA_TURN_EASING;
+    orientation = reinterpret_cast<FieldVec4A&>(quaternion);
+    FieldCamera* camera = g_field_context_ref->context->camera;
+    reinterpret_cast<FieldVec4A&>(origin) = camera->focus.target_position;
+    camera->focus.current_position = reinterpret_cast<FieldVec4A&>(origin);
+    this->offset.w = 1.0f;
+    const FieldVec4A& offset = reinterpret_cast<const FieldVec4A&>(this->offset);
+    field_store_vector(current_position, origin = field_offset_point(lib_multiply_matrix_vector(yaw_matrix, offset), origin));
+    target_position = reinterpret_cast<FieldVec4A&>(origin);
+}
+
+/**
+ * @brief Re-aim the camera from a source, then ease the offset height and distance, the field of view and the turn
+ * from their old values to the new ones.
+ * @param source Source passed to the controller's aim handler.
+ * @param duration Time the changes take.
+ */
+void FieldCameraMotion::aim_controller(void* source, float duration)
+{
+    LibCamera* camera = static_cast<LibCamera*>(attached_transform);
+    float fov = camera->horizontal_fov;
+    float turn = heading;
+    FieldVec4B offset = this->offset;
+    follow_transform(source, 0);
+    this->offset.set(offset);
+    offset = reinterpret_cast<const FieldVec4B&>(follow_offset) - offset;
+    height_rate = offset.y / duration;
+    height_end = follow_offset.y;
+    height_time = duration;
+    motion_flags |= CAMERA_HEIGHT_EASING;
+    distance_rate = offset.z / duration;
+    distance_end = follow_offset.z;
+    distance_time = duration;
+    motion_flags |= CAMERA_DISTANCE_EASING;
+    this->fov = fov;
+    fov_end = static_cast<LibCamera*>(attached_transform)->horizontal_fov;
+    fov_rate = (fov_end - fov) / duration;
+    fov_time = duration;
+    motion_flags |= CAMERA_FOV_EASING;
+    static_cast<LibCamera*>(attached_transform)->horizontal_fov = fov;
+    turn_yaw(this, heading - turn, duration);
+    motion_flags |= CAMERA_AIM_TURN;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FF130);
 
@@ -2002,9 +2761,89 @@ float FieldCameraMotion::measure_look_at_target(LibLookAtTransform* camera)
     return angle;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FF3B0);
+/**
+ * @brief Set the camera motion's yaw, wrapped to [0, 2pi): over a duration, or at once by rebuilding the matrix and
+ * placing the camera at the field origin plus its rotated offset.
+ * @param angle New yaw.
+ * @param duration Time the turn takes; zero or less applies it at once.
+ */
+void FieldCameraMotion::set_yaw(float angle, float duration)
+{
+    turn_progress = 0.0f;
+    turn_start = orientation;
+    rotation.y = angle;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FF540);
+    if (rotation.y >= TWO_PI)
+    {
+        rotation.y -= TWO_PI;
+    }
+
+    if (rotation.y < 0.0f)
+    {
+        rotation.y += TWO_PI;
+    }
+
+    if (duration > 0.0f)
+    {
+        turn_duration = duration;
+        motion_flags |= CAMERA_TURN_EASING;
+        return;
+    }
+
+    FieldVec4B quaternion;
+    FieldVec4B point;
+    FieldVec4B axis(0.0f, 1.0f, 0.0f, rotation.y);
+    lib_quaternion_from_axis_angle(&quaternion, reinterpret_cast<LibVector4*>(&axis));
+    yaw_matrix = lib_quaternion_to_matrix(quaternion);
+    offset.w = 1.0f;
+    lib_transform_vector(&yaw_matrix, &offset, &point);
+    const FieldVec4A& origin = g_field_context_ref->context->camera->focus.target_position;
+    field_store_vector(target_position, point += origin);
+    current_position = reinterpret_cast<FieldVec4A&>(point);
+}
+
+
+/**
+ * @brief Turn the camera motion's yaw by an angle, wrapped to [0, 2pi): over a duration, or at once by rebuilding the
+ * matrix and placing the camera at the field origin plus its rotated offset.
+ * @param object Camera motion.
+ * @param angle Angle to add to the yaw.
+ * @param duration Time the turn takes; zero or less applies it at once.
+ */
+void turn_yaw(FieldCameraMotion* object, float angle, float duration)
+{
+    object->turn_progress = 0.0f;
+    object->turn_start = object->orientation;
+    object->rotation.y += angle;
+
+    if (object->rotation.y >= TWO_PI)
+    {
+        object->rotation.y -= TWO_PI;
+    }
+
+    if (object->rotation.y < 0.0f)
+    {
+        object->rotation.y += TWO_PI;
+    }
+
+    if (duration > 0.0f)
+    {
+        object->turn_duration = duration;
+        object->motion_flags |= CAMERA_TURN_EASING;
+        return;
+    }
+
+    FieldVec4B quaternion;
+    FieldVec4B point;
+    FieldVec4B axis(0.0f, 1.0f, 0.0f, object->rotation.y);
+    lib_quaternion_from_axis_angle(&quaternion, reinterpret_cast<LibVector4*>(&axis));
+    object->yaw_matrix = lib_quaternion_to_matrix(quaternion);
+    object->offset.w = 1.0f;
+    lib_transform_vector(&object->yaw_matrix, &object->offset, &point);
+    const FieldVec4A& origin = g_field_context_ref->context->camera->focus.target_position;
+    field_store_vector(object->target_position, point += origin);
+    object->current_position = reinterpret_cast<FieldVec4A&>(point);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", move_behind_target__17FieldCameraMotionFP10FieldActorP10FieldVec4B);
 
@@ -2024,7 +2863,17 @@ bool FieldActor::is_active()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_001FF960);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_00200D70);
+bool FieldMapObject::is_active()
+{
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (!context->loader->map_ready || context->state_flags.menu_active || context->is_suspended)
+    {
+        return false;
+    }
+
+    return FieldObject::is_active();
+}
 
 /** @brief Delete the zoom curve, then destroy the base motion. */
 FieldCameraMotion::~FieldCameraMotion()
@@ -2033,7 +2882,31 @@ FieldCameraMotion::~FieldCameraMotion()
     zoom_curve = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_00200E70);
+/** @brief Start with no roll, unit zoom, the default offset behind and above the focus, and no turn or sway. */
+FieldCameraMotion::FieldCameraMotion()
+{
+    kind = 0;
+    roll = 0.0f;
+    zoom = 1.0f;
+    saved_roll = roll_goal = roll;
+    saved_zoom = zoom_goal = zoom;
+    turn_duration = 10.0f;
+    zoom_curve = 0;
+    offset = FieldVec4A(0.0f, -320.0f, 160.0f, 1.0f);
+    heading = 0;
+    rotation = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    turn_start = FieldVec4A(0.0f, 1.0f, 0.0f, 0.0f);
+    orientation = FieldVec4A(0.0f, 1.0f, 0.0f, 0.0f);
+    sway_target = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    sway_velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    turn_progress = 1.0f;
+    script_flag = 1;
+    swaying = 0;
+    unk12C = 0;
+    lean_mode = 0;
+    zoom_curve = 0;
+    yaw_matrix.set_identity();
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_00200FE0);
 
@@ -2048,7 +2921,16 @@ void func_00201180(void* object)
     func_43ACC0((u8*)object + 0x20);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", on_closed__27FieldNotifyingMessageWindowFv);
+/** @brief Destroy the window, then tell the receiver it closed. */
+void FieldNotifyingMessageWindow::on_closed()
+{
+    destroy();
+
+    if (receiver)
+    {
+        receiver->on_notify((void*)2);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_002011F0);
 
@@ -2067,9 +2949,117 @@ static inline bool message_hold_taken(const FieldDisplayScript* object)
     return object->event_active;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", init__24FieldRisingMessageWindowFP13FieldCallbackUiiUiScUi);
+/**
+ * @brief Set the window up below its resting place, play its opening sound and load its text.
+ * @param receiver Receiver told when the window closes.
+ * @param source Resource source word.
+ * @param key Text resource key.
+ * @param play_sound Nonzero to play an opening sound.
+ * @param sound_type Opening sound: 0 and 1 are plain chimes, 2 and 0x7F are kept until the window closes.
+ * @param hold Nonzero to take the field's message hold flag while the window is open.
+ */
+void FieldRisingMessageWindow::init(FieldCallback* receiver, u32 source, s32 key, u32 play_sound, s8 sound_type, u32 hold)
+{
+    holds_event = hold;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", func_002015E0);
+    if (holds_event)
+    {
+        FieldDisplayScript* object = g_field_context_ref->context->script;
+
+        if (!message_hold_taken(object))
+        {
+            object->event_active = 1;
+        }
+        else
+        {
+            holds_event = 0;
+        }
+    }
+
+    if (play_sound)
+    {
+        this->sound_type = sound_type;
+
+        switch (sound_type)
+        {
+        case 0:
+            resident_sound_play(g_sound, 6, 0, 0, 0x7F, 0x40, 0);
+            break;
+        case 1:
+            resident_sound_play(g_sound, 7, 0, 0, 0x7F, 0x40, 0);
+            break;
+        case 2:
+            sound = resident_sound_play(g_sound, 0x232, 0, 0, 0x7F, 0x40, 0);
+            pauses_music = 1;
+            break;
+        case 0x7F:
+            sound = resident_sound_play(g_sound, 0x22F, 0, 0, 0x7F, 0x40, 0);
+            pauses_music = 1;
+            break;
+        default:
+            resident_sound_play(g_sound, 6, 0, 0, 0x7F, 0x40, 0);
+            break;
+        }
+    }
+
+    this->receiver = receiver;
+
+    if (pauses_music)
+    {
+        FieldSoundList* music = g_field_context_ref->context->sounds;
+
+        if (music->music >= 0)
+        {
+            resident_sound_flush_command_18(g_sound);
+        }
+
+        music->pending_music = music->music;
+        switch_music_track(g_field_context_ref->context->sounds, -1, 0, 0);
+    }
+
+    y = 296.0f;
+    rise = 16.0f;
+    text.base_char_delay = text.char_delay = 0.001f;
+    text.pad_index = 0;
+    setup(source, key, 0, 48.0f, 296.0f, 544.0f, 60.0f, false);
+}
+
+/** @brief Destroy the window, tell the receiver how it closed and stop its sounds. */
+void FieldRisingMessageWindow::on_closed()
+{
+    if (holds_event)
+    {
+        g_field_context_ref->context->script->event_active = 0;
+    }
+
+    destroy();
+
+    if (receiver)
+    {
+        receiver->on_notify((void*)cut_requested);
+    }
+
+    if (sound >= 0)
+    {
+        resident_sound_stop(g_sound, sound, 0);
+    }
+
+    if (pauses_music)
+    {
+        FieldSoundList* music = g_field_context_ref->context->sounds;
+
+        if (music->pending_music >= 0)
+        {
+            music->music_stopped = 0;
+            music->fade_queued = 1;
+            music->music_start_value = 60;
+        }
+        else
+        {
+            switch_music_track(music, -1, 60, 0);
+        }
+    }
+}
 
 /** FieldTreasureChest::state values while the chest opens. */
 enum FieldChestState
@@ -2086,7 +3076,30 @@ enum FieldChestState
     CHEST_STATE_CLOSE_LID = 9
 };
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001F2BB0", on_notify__25FieldChestMessageCallbackFPv);
+#pragma push
+#pragma optimization_level 4
+#pragma inline_depth(6)
+/**
+ * @brief Move the chest on: check the reward after its message, finish when the message was cut short, or close the
+ *        lid after the notice.
+ * @param arg 0 for a message that closed normally, 1 for one cut short, 2 for the notice window.
+ */
+void FieldChestMessageCallback::on_notify(void* arg)
+{
+    switch ((s32)arg)
+    {
+    case 0:
+        owner->state = CHEST_STATE_CHECK_REWARD;
+        break;
+    case 1:
+        owner->state = CHEST_STATE_FINISHED;
+        break;
+    case 2:
+        owner->state = CHEST_STATE_CLOSE_LID;
+        break;
+    }
+}
+#pragma pop
 
 void func_00201760(void* object)
 {

@@ -283,7 +283,54 @@ s32 func_002B51C0(void* object, u32 value)
 
 extern FieldMenuRuntime* g_menu_runtime;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", set_display_mode__FPvUs);
+/**
+ * @brief Enter or leave the display mode: mode 0 starts it and opens the menu runtime; mode 1 releases the display and
+ * the screen text, reloads the field resources and points the runtime back at the script's character names.
+ * @param object FieldMenuDisplay owner.
+ * @param mode 0 to start, 1 to finish.
+ */
+void set_display_mode(void* object, u16 mode)
+{
+    FieldMenuDisplay* owner = static_cast<FieldMenuDisplay*>(object);
+
+    switch (mode)
+    {
+    case 0:
+        owner->mode_done = owner->enter_menu_display();
+
+        if (owner->mode_done)
+        {
+            owner->menu_display_ready = 1;
+        }
+
+        g_menu_runtime->owner->fit_display();
+        break;
+    case 1:
+        if (owner->display)
+        {
+            delete owner->display;
+            owner->display = 0;
+        }
+
+        if (g_screen_text)
+        {
+            delete g_screen_text;
+            g_screen_text = 0;
+        }
+
+        void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->resident_heap);
+        rebuild_field_display(g_field_context_ref->context, 0, 0x7F000000);
+        resident_exchange_allocation_heap(heap);
+        owner->mode_done = 1;
+
+        if (g_field_context_ref->context->script)
+        {
+            g_field_runtime->character_names = g_field_context_ref->context->script;
+        }
+
+        break;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B5340);
 
@@ -291,7 +338,15 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", enter_menu_
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B5A80);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", __dt__16FieldMenuDisplayFv);
+/** @brief Delete the display. */
+FieldMenuDisplay::~FieldMenuDisplay()
+{
+    if (display)
+    {
+        delete display;
+        display = 0;
+    }
+}
 
 void* func_002B5C80(void* object)
 {
@@ -330,7 +385,39 @@ void FieldStatusGauges::render()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", update_and_draw__17FieldStatusGaugesFbbb);
+/**
+ * @brief Update the transform while open; when its geometry is dirty, move it in front of its container.
+ * @param first Nonzero to update.
+ * @param second Nonzero marks the geometry dirty.
+ * @param third Unused.
+ */
+void FieldStatusGauges::update_and_draw(bool first, bool second, bool third)
+{
+    if (closed)
+    {
+        return;
+    }
+
+    packet_built = 0;
+
+    if (!first)
+    {
+        return;
+    }
+
+    if (second)
+    {
+        geometry_dirty = 1;
+    }
+
+    if (geometry_dirty)
+    {
+        draw_depth = 0xFFFFFE - (parent_container->unka0 << 4);
+        draw_packet(0, draw_depth, 128.0f);
+    }
+
+    packet_built = 1;
+}
 
 /**
  * @brief Initialize the transform at the origin with its codes and depth.
@@ -380,7 +467,29 @@ void func_002B6BC0(FieldFloatPair30* object, float first, float second)
     object->unk34 = second;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", set_gauge_character__23FieldStatusGaugeBuilderFUsff);
+/**
+ * @brief Pick the party member whose gauges are drawn and take the screen bounds from the display.
+ * @param id Character id; zero is rejected.
+ * @param x Unused.
+ * @param y Unused.
+ * @return True when the character was accepted.
+ */
+bool FieldStatusGaugeBuilder::set_gauge_character(u16 id, float x, float y)
+{
+    if (id == 0)
+    {
+        return false;
+    }
+
+    character_id = id;
+    party_records = g_menu_runtime->characters;
+    LibDisplay* display = g_display;
+    screen_left = GS_COORDINATE_CENTRE - display->display_area.width / 2;
+    screen_top = GS_COORDINATE_CENTRE - display->display_area.height / 2;
+    screen_right = GS_COORDINATE_CENTRE + display->display_area.width / 2;
+    screen_bottom = GS_COORDINATE_CENTRE + display->display_area.height / 2;
+    return true;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B6C80);
 
@@ -765,7 +874,9 @@ void* func_002B8920(void* receiver)
     return receiver;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B8960);
+FieldFootstepDustParticle::~FieldFootstepDustParticle()
+{
+}
 
 FieldFootstepDustParticleArray::~FieldFootstepDustParticleArray()
 {
@@ -803,7 +914,35 @@ public:
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", draw__16SkillStatusPanelFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9010);
+/** Partial LibTextWidget text widget with vtable D_15A010 in main data. */
+class SkillStatusText : public LibTextWidget
+{
+public:
+    /** @brief Destroy the object. */
+    virtual ~SkillStatusText();
+
+    /** @brief Build the text packet once while there is text; without text, mark it unbuilt. */
+    virtual void draw();
+};
+
+
+/** @brief Build the text packet once while there is text; without text, mark it unbuilt. */
+void SkillStatusText::draw()
+{
+    if (unk100 == 0)
+    {
+        packet_ready = 0;
+        return;
+    }
+
+    if (packet_ready == 0)
+    {
+        resident_heap_do_nothing();
+        layout_text();
+        draw_records(reinterpret_cast<LibDrawRecord*>(unk70), record_count);
+        packet_ready = 1;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9080);
 
@@ -1482,7 +1621,10 @@ void* func_002BAA50(void* receiver)
     return receiver;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BAA90);
+/** @brief Destroy the object. */
+FieldStreamParticle::~FieldStreamParticle()
+{
+}
 
 /** @brief Free the buffers, then destroy the object. */
 FieldStreamParticleArray::~FieldStreamParticleArray()
@@ -1694,7 +1836,53 @@ void FieldBoxFrame::fill_from_shape(FieldBoxFrameShape* shape, FieldBoxFrameBoun
     box_frame_move(&centre, transform->get_offset_translation());
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", face_touches_corner__12FieldBoxTestFii);
+#pragma push
+#pragma optimization_level 4
+#pragma inline_depth(5)
+/**
+ * @brief Report whether a face touches at least two of a corner's three faces (its touch list ends at 0xFF).
+ * @param corner Corner index.
+ * @param face Face index.
+ * @return One when at least two matches are found, otherwise zero.
+ */
+s32 FieldBoxTest::face_touches_corner(s32 corner, s32 face)
+{
+    s32 count = 0;
+    s32 i;
+
+    for (i = 0; i < 6; i++)
+    {
+        s8 value = face_touches[face][i];
+
+        if (value == 0xFF)
+        {
+            break;
+        }
+
+        if (value == g_box_corner_faces[corner][0])
+        {
+            count++;
+        }
+
+        if (value == g_box_corner_faces[corner][1])
+        {
+            count++;
+        }
+
+        if (value == g_box_corner_faces[corner][2])
+        {
+            count++;
+        }
+
+        if (count >= 2)
+        {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+#pragma pop
 
 /**
  * @brief Report whether an edge's two faces together touch the other edge's faces at least four times.
@@ -1808,7 +1996,26 @@ static inline float random_centered_hundredth()
     return 0.01f * (float)(field_random_spread(100) - 50);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", wake_body__FPv);
+#pragma push
+#pragma optimization_level 4
+#pragma inline_depth(5)
+/**
+ * @brief Wake a body with a small random angular push scaled by its mass, then refresh its transform and world centre.
+ * @param object Body to wake.
+ */
+void wake_body(void* object)
+{
+    FieldRigidBody* body = static_cast<FieldRigidBody*>(object);
+
+    body->set_asleep(0);
+    FieldVec4B push(random_centered_hundredth(), random_centered_hundredth(), random_centered_hundredth(), 1.0f);
+    push *= body->mass / 20000.0f;
+    reinterpret_cast<FieldVec4B&>(body->angular_momentum) += push;
+    body->contact_flags |= FIELD_CONTACT_NUDGE;
+    body->transform->update_transform_matrix();
+    lib_transform_vector(body->transform_matrix, &body->local_centre, &body->world_centre);
+}
+#pragma pop
 
 /**
  * @brief Report whether a list walk is back at the list's sentinel.
@@ -2241,7 +2448,305 @@ void FieldRigidBody::apply_force(const FieldVec4B* force, const FieldVec4B* offs
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", move_contacts__14FieldRigidBodyFPC10FieldVec4BPv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", resolve_contact__14FieldRigidBodyFP12FieldContactP14FieldRigidBodyPC10FieldVec4APC10FieldVec4APC10FieldVec4A);
+/**
+ * @brief Set bit 0 of the state word kept in the w slot of the contact table's header vector.
+ * @param table Contact table.
+ */
+static inline void mark_contact_state(FieldContactTable* table)
+{
+    reinterpret_cast<s32*>(&table->average_correction)[3] |= 1;
+}
+
+/**
+ * @brief Record a contact's offset and kind in a free contact record.
+ * @param contact Free contact record.
+ * @param point Contact point.
+ * @param offset Offset to the other surface.
+ * @param kind Contact kind.
+ * @param other Body on the other side, or null.
+ */
+static inline void fill_contact(FieldContact* contact, const FieldVec4A* point, const FieldVec4A* offset, u8 kind,
+                                FieldRigidBody* other)
+{
+    contact->position = *point;
+    reinterpret_cast<FieldVec4A&>(contact->correction) = *offset;
+    contact->kind = kind;
+    contact->other_body = other;
+    contact->active = 1;
+}
+
+/**
+ * @brief Test whether a direction points against a normal.
+ * @param direction Aligned direction.
+ * @param normal Aligned normal.
+ * @return Whether their dot product is negative.
+ */
+static inline bool vector_points_against(const void* direction, const FieldVec4A* normal)
+{
+    FieldVec4A dot;
+    vu0_dot_xyz(&dot, direction, normal);
+
+    if (dot.x < 0.0f)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Read the state word kept in the w slot of the contact table's header vector.
+ * @param table Contact table.
+ * @return The state: 2 after a step averaged the contact corrections, bit 0 once a body contact was recorded.
+ */
+static inline s32 contact_state(const FieldContactTable* table)
+{
+    return reinterpret_cast<const s32*>(&table->average_correction)[3];
+}
+
+/**
+ * @brief Test bits of the contact table's state word.
+ * @param table Contact table.
+ * @param mask Bits to test.
+ * @return Whether any of the bits is set.
+ */
+static inline bool contact_state_test(const FieldContactTable* table, s32 mask)
+{
+    if (contact_state(table) & mask)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Test whether the body is held by its flags or its contacts.
+ * @param body Body to test.
+ * @param direction Direction of the push, or null to accept any contact normal.
+ * @return Whether the body is held: its held flag, contact state 2, or an average correction the push points against.
+ */
+static inline bool body_is_held(FieldRigidBody* body, const void* direction)
+{
+    if (body->held)
+    {
+        return true;
+    }
+
+    s32 state = contact_state(body->contacts);
+
+    if (state & 2)
+    {
+        return true;
+    }
+
+    if (!direction)
+    {
+        return contact_state_test(body->contacts, 1);
+    }
+
+    if (!(state & 1))
+    {
+        return false;
+    }
+
+    if (body->contacts->average_correction.x == 0.0f && body->contacts->average_correction.y == 0.0f && body->contacts->average_correction.z == 0.0f)
+    {
+        return false;
+    }
+
+    return vector_points_against(direction, &body->contacts->average_correction);
+}
+
+/**
+ * @brief Scale a vector's first three components into another vector.
+ * @param out Receives the scaled components.
+ * @param vector Vector to scale.
+ * @param scale Scale.
+ */
+static inline void scale_xyz(FieldVec4A* out, const FieldVec4A* vector, float scale)
+{
+    out->x = vector->x * scale;
+    out->y = vector->y * scale;
+    out->z = vector->z * scale;
+}
+
+/** @brief Squared length of a vector's first three components. */
+static inline float length_squared3(const void* vector)
+{
+    FieldVec4A result;
+    vu0_length_squared_xyz(vector, &result);
+    return result.x;
+}
+
+static const float FIELD_FRICTION = 0.9f;
+
+#pragma push
+#pragma optimization_level 4
+#pragma inline_depth(5)
+/**
+ * @brief Resolve a contact between a body and a target: push both apart along the normal, then record the contact
+ * on whichever of them is free to move.
+ * @param contact Free contact slot.
+ * @param other Body the contact is against, or null for the field.
+ * @param point Contact point.
+ * @param normal Contact normal.
+ * @param offset Offset to the other surface.
+ * @return Always one.
+ */
+s32 FieldRigidBody::resolve_contact(FieldContact* contact, FieldRigidBody* other, const FieldVec4A* point, const FieldVec4A* normal, const FieldVec4A* offset)
+{
+    FieldVec4A velocity;
+    FieldVec4A other_velocity;
+    FieldVec4A arm;
+    FieldVec4A other_arm;
+    FieldVec4A dot;
+    float friction;
+
+    vu0_contact_arm_vf6(point, &world_centre, &angular_velocity, &linear_velocity, &arm, &velocity);
+
+    if (!other)
+    {
+        friction = FIELD_FRICTION;
+        vu0_contact_still_vf7(&other_velocity);
+    }
+    else
+    {
+        friction = other->friction;
+        vu0_contact_arm_vf7(&other->world_centre, &other->angular_velocity, &other->linear_velocity, &other_arm, &other_velocity);
+    }
+
+    vu0_contact_approach(normal, &dot);
+    FieldVec4A impulse(0.0f, 0.0f, 0.0f, 0.0f);
+    float approach = dot.x;
+    float scale;
+    FieldVec4A turn;
+    FieldVec4A other_turn;
+    FieldVec4A push;
+    FieldVec4A against;
+
+    if (approach < 0.0f)
+    {
+        float length_squared = length_squared3(normal);
+        scale = length_squared / mass;
+        vu0_cross_xyz(&turn, &arm, normal);
+        turn.w = 1.0f;
+        lib_transform_vector(&world_inverse_inertia, &turn, &turn);
+        vu0_cross_xyz(&turn, &turn, &arm);
+        turn.w = 1.0f;
+        scale += dot3(normal, &turn);
+
+        if (other)
+        {
+            scale += length_squared / other->mass;
+            vu0_cross_xyz(&other_turn, &other_arm, normal);
+            other_turn.w = 1.0f;
+            lib_transform_vector(&other->world_inverse_inertia, &other_turn, &other_turn);
+            vu0_cross_xyz(&other_turn, &other_turn, &other_arm);
+            other_turn.w = 1.0f;
+            scale += dot3(normal, &other_turn);
+        }
+
+        if (scale != 0.0f)
+        {
+            scale = -1.3f * approach / scale;
+            impulse.x = normal->x * scale;
+            impulse.y = normal->y * scale;
+            impulse.z = normal->z * scale;
+            apply_force(reinterpret_cast<const FieldVec4B*>(&impulse),
+                          reinterpret_cast<const FieldVec4B*>(&arm), reinterpret_cast<const FieldVec4B*>(normal),
+                          this->friction * friction);
+        }
+    }
+    else
+    {
+        scale = 0.0f;
+    }
+
+    if (other)
+    {
+        scale_xyz(&push, offset, -1.0f);
+        u8 held = 0;
+        held |= body_is_held(this, offset) ? 1 : 0;
+        held |= body_is_held(other, &push) ? 2 : 0;
+
+        if (scale != 0.0f && !other->held)
+        {
+            if (!(held & 2) || ((held & 2) && !(scale <= 75000.0f)))
+            {
+                impulse.x *= -1.0f;
+                impulse.y *= -1.0f;
+                impulse.z *= -1.0f;
+                scale_xyz(&against, normal, -1.0f);
+                against.w = 1.0f;
+                other->apply_force(reinterpret_cast<const FieldVec4B*>(&impulse),
+                              reinterpret_cast<const FieldVec4B*>(&other_arm),
+                              reinterpret_cast<const FieldVec4B*>(&against), this->friction * friction);
+                other->set_asleep(0);
+            }
+        }
+
+        switch (held)
+        {
+        case 0:
+        {
+            float speed = length3(&velocity);
+            float other_speed = length3(&other_velocity);
+            push.x = offset->x * (speed / (speed + other_speed));
+            push.y = offset->y * (speed / (speed + other_speed));
+            push.z = offset->z * (speed / (speed + other_speed));
+            move_contacts(reinterpret_cast<const FieldVec4B*>(&push), this);
+            fill_contact(contact, point, &push, FIELD_CONTACT_BODY, other);
+            mark_contact_state(contacts);
+            contact = other->find_free_contact(point);
+
+            if (!contact)
+            {
+                break;
+            }
+
+            float share = -other_speed / (speed + other_speed);
+            push.x = offset->x * share;
+            push.y = offset->y * share;
+            push.z = offset->z * share;
+            other->move_contacts(reinterpret_cast<const FieldVec4B*>(&push), this);
+            fill_contact(contact, point, &push, FIELD_CONTACT_BODY, this);
+            mark_contact_state(other->contacts);
+            break;
+        }
+        case 1:
+            contact = other->find_free_contact(point);
+
+            if (!contact)
+            {
+                break;
+            }
+
+            other->move_contacts(reinterpret_cast<const FieldVec4B*>(&push), this);
+            fill_contact(contact, point, &push, FIELD_CONTACT_BODY, 0);
+            mark_contact_state(other->contacts);
+            break;
+        case 2:
+        case 3:
+            move_contacts(reinterpret_cast<const FieldVec4B*>(offset), this);
+            fill_contact(contact, point, offset, FIELD_CONTACT_BODY, 0);
+            mark_contact_state(contacts);
+            break;
+        }
+    }
+    else
+    {
+        fill_contact(contact, point, offset, FIELD_CONTACT_FIELD, 0);
+    }
+
+    arm.x = point->x + offset->x;
+    arm.y = point->y + offset->y;
+    arm.z = point->z + offset->z;
+    arm.w = point->w;
+    on_impact(&arm, &impulse);
+    return 1;
+}
+#pragma pop
 
 /**
  * @brief Subtract the first three components of two vectors, keeping the first vector's w.

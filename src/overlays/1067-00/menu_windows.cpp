@@ -201,8 +201,8 @@ enum FieldTacticsPage
 /** Sizes of the party window. */
 enum FieldPartyLimit
 {
-    PARTY_RECORD_COUNT = 8,
-    PARTY_STATUS_ICON_COUNT = 24
+    PARTY_RECORD_COUNT = LIB_CHARACTER_RECORD_COUNT,
+    PARTY_STATUS_ICON_COUNT = 3 * LIB_CHARACTER_RECORD_COUNT
 };
 
 /** Header of a loaded menu resource. */

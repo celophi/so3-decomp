@@ -8,8 +8,13 @@
 /** Resources of the battle program, read into the preloader's first request. */
 enum
 {
+#ifdef SO3_FIELD_1070
+    FIELD_BATTLE_RESOURCE_MAIN = 0xC1F,
+    FIELD_BATTLE_RESOURCE_DATA = 0xC20
+#else
     FIELD_BATTLE_RESOURCE_MAIN = 0xD7E,
     FIELD_BATTLE_RESOURCE_DATA = 0xD7F
+#endif
 };
 
 enum

@@ -829,11 +829,14 @@ public:
      */
     virtual void reset();
 
+    // The older Field build (1070-00) has no key capacity slot.
+#ifndef SO3_FIELD_1070
     /**
      * @brief Read the number of keys the array can hold.
      * @return The key capacity.
      */
     virtual s16 get_key_capacity() const;
+#endif
 
     /**
      * @brief Default append handler.
@@ -895,6 +898,11 @@ public:
      * @return The value for key.
      */
     virtual float evaluate(float key) = 0;
+
+#ifdef SO3_FIELD_1070
+    // The older Field build (1070-00) gives the tangent add its slot here.
+    virtual void add_tangent_key(const float* x, const float* y, const float* z, float key) = 0;
+#endif
 
     /**
      * @brief Pure virtual append slot 31.
@@ -1182,7 +1190,12 @@ public:
      * @brief Free the buffer when this request owns it.
      * @return One if the buffer was freed, otherwise zero.
      */
+    // The older Field build (1070-00) gives requests no vtable.
+#ifdef SO3_FIELD_1070
+    s32 release_buffer();
+#else
     virtual s32 release_buffer();
+#endif
 };
 
 /**
@@ -1196,11 +1209,20 @@ public:
     /** @brief Initialize a request with neither completion nor cancellation pending. */
     FieldPreloadRequest();
 
+#ifdef SO3_FIELD_1070
+    /** @brief Clear the completion flag, then reset the base request. */
+    void reset_request()
+    {
+        read_complete = 0;
+        FieldResourceRequest::reset_request();
+    }
+#else
     /**
      * @brief Clear the preload flags and release the request's buffer.
      * @return The base request's release result.
      */
     virtual s32 release_buffer();
+#endif
 
     u8 read_complete : 1;
     u8 cancel_pending : 1;

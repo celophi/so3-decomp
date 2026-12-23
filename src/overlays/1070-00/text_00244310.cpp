@@ -1073,7 +1073,122 @@ s32 func_00244EC0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", fill_command_tables__11FieldScriptFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", game_flag_command__11FieldScriptFUiUi);
+/**
+ * @brief Find an item type's record.
+ * @param state Game state holding the item types.
+ * @param item_type Item type, 1 to 750.
+ * @return The record, or null for an out-of-range type.
+ */
+static inline ItemCreationCategoryRecord* item_type_record(LibGameState* state, u16 item_type)
+{
+    u8 valid = item_type > 0 && item_type <= ITEM_TYPE_COUNT;
+
+    if (valid)
+    {
+        return &state->item_types[item_type - 1];
+    }
+
+    return 0;
+}
+
+enum
+{
+    RUNTIME_FLAG_COUNT = 3072,
+    GAME_COMMAND_FLAG_BASE = 1900
+};
+
+/**
+ * @brief Read one packed runtime flag.
+ * @param values Runtime values holding the flags.
+ * @param bit Flag index; RUNTIME_FLAG_COUNT and above read as clear.
+ * @return One when the flag is set, otherwise zero.
+ */
+static inline u8 read_flag(FieldRuntimeValues* values, s32 bit)
+{
+    if (bit >= RUNTIME_FLAG_COUNT)
+    {
+        return 0;
+    }
+
+    return (values->flags[bit / 8] & (1 << (bit % 8))) != 0;
+}
+
+/**
+ * @brief Set or clear one packed runtime flag.
+ * @param values Runtime values holding the flags.
+ * @param bit Flag index; RUNTIME_FLAG_COUNT and above are ignored.
+ * @param value New flag state.
+ */
+static inline void write_flag(FieldRuntimeValues* values, s32 bit, bool value)
+{
+    if (bit < RUNTIME_FLAG_COUNT)
+    {
+        values->flags[bit / 8] = (values->flags[bit / 8] & ~(1 << (bit % 8))) | ((value != 0) << (bit % 8));
+    }
+}
+
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Set, clear and read a game flag, or add or remove items of a type.
+ *
+ * With bit 31 of first set, the rest of first numbers a flag after the first 1900: a positive second sets it, a
+ * negative one clears it. Otherwise second items of type first are added (positive) or removed (negative).
+ * @param first Flag number with bit 31 set, or item type.
+ * @param second Signed change.
+ * @return The flag's state, or the type's inventory count (-1 when an item can't be added).
+ */
+s32 FieldScript::game_flag_command(u32 first, u32 second)
+{
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+
+    if (first & 0x80000000)
+    {
+        s32 count = second;
+        u32 index = first & 0x7FFFFFFF;
+
+        if (count > 0)
+        {
+            write_flag(values, index + GAME_COMMAND_FLAG_BASE, true);
+        }
+        else if (count < 0)
+        {
+            write_flag(values, index + GAME_COMMAND_FLAG_BASE, false);
+        }
+
+        return read_flag(values, index + GAME_COMMAND_FLAG_BASE);
+    }
+
+    s32 count = second;
+
+    if (count > 0)
+    {
+        s16 result;
+
+        for (s32 i = 0; i < count; i++)
+        {
+            if (!(result = reinterpret_cast<LibGameState*>(g_game_state)->create_item(first, 0, 0, 0, true)))
+            {
+                break;
+            }
+        }
+
+        if (result == 0)
+        {
+            return -1;
+        }
+    }
+    else if (count < 0)
+    {
+        for (s32 i = 0; i > count; i--)
+        {
+            reinterpret_cast<LibGameState*>(g_game_state)->remove_unequipped_item(first);
+        }
+    }
+
+    return item_type_record(g_game_state, first)->inventory_count;
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00248D80);
 
@@ -1199,7 +1314,7 @@ FieldKeyedListElement18* func_002492E0(FieldContext38* object, u32 key)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00249320);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", load_script__11FieldScriptFPvPvi);
 
 void func_00249490(FieldByteTargets548* object, u8 value)
 {
@@ -1432,7 +1547,36 @@ s32 func_0024A1F0(const FieldPointerAt540* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024A220);
+/**
+ * @brief Script command: create an occluder node from the script's id, placement and size, and add it to the
+ * context's occluder list.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::add_occluder(u32 count)
+{
+    LibVector4 translation;
+    LibVector4 orientation;
+    FieldOccluder* object = new FieldOccluder;
+
+    if (object)
+    {
+        s32 id = *(const s32*)current++;
+        translation.x = *(const float*)current++;
+        translation.y = *(const float*)current++;
+        translation.z = *(const float*)current++;
+        orientation.x = *(const float*)current++;
+        orientation.y = *(const float*)current++;
+        orientation.z = *(const float*)current++;
+        orientation.w = *(const float*)current++;
+        float half_width = *(const float*)current++;
+        float half_depth = *(const float*)current++;
+        object->build_occluder(id, &translation, &orientation, half_width, half_depth, (*current & 1) != 0);
+        g_field_context_ref->context->occluders->append_node(object, -1);
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", add_force_field__18FieldDisplayScriptFUi);
 
@@ -1664,7 +1808,28 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024AC
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024AD80);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024AF90);
+/**
+ * @brief Script command: set the map's step ground kind and step sound bank, leaving either alone when negative.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_step_sounds(u32 count)
+{
+    s32 ground_kind = *current++;
+    s32 sound_bank = *(const s32*)current;
+
+    if (ground_kind >= 0)
+    {
+        g_field_context_ref->context->loader->step_ground_kind = ground_kind;
+    }
+
+    if (sound_bank >= 0)
+    {
+        g_field_context_ref->context->loader->step_sound_bank = sound_bank;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Script command: move the map's light scale to a target over a duration.
@@ -1708,7 +1873,69 @@ s32 FieldDisplayScript::queue_event_map_load(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", update__12FieldMapTintFv);
+#pragma push
+#pragma inline_depth(5)
+/** @brief Blend the ambient colour and the map's colour modulation toward the tint, then release once there. */
+void FieldMapTint::update()
+{
+    FieldMapObject* field = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);
+
+    if (!field)
+    {
+        lib_object_detach_owner(this);
+        release();
+        return;
+    }
+
+    FieldVec4B ambient;
+    FieldVec4B colour;
+
+    if (elapsed < duration || !field)
+    {
+        elapsed += g_frame_ticks;
+        ambient = (target_ambient - start_ambient) * (elapsed / duration) + start_ambient;
+        colour = (target_colour - start_colour) * (elapsed / duration) + start_colour;
+        // TODO: The fourth component starts from the ambient colour's, not the object colour's; I think that's a
+        // slip in the original.
+        colour.w = start_ambient.w + (target_colour.w - start_colour.w) * (elapsed / duration);
+    }
+    else
+    {
+        ambient.set(target_ambient);
+        colour.set(target_colour);
+        lib_object_detach_owner(this);
+        release();
+    }
+
+    LibLightList* lights = g_light_list;
+    float red;
+    float green;
+    float blue;
+    red = ambient.x;
+    blue = ambient.z;
+    green = ambient.y;
+
+    if (red < 0.0f)
+    {
+        red = 0.0f;
+    }
+
+    if (green < 0.0f)
+    {
+        green = 0.0f;
+    }
+
+    if (blue < 0.0f)
+    {
+        blue = 0.0f;
+    }
+
+    lights->ambient.x = red;
+    lights->ambient.y = green;
+    lights->ambient.z = blue;
+    field->set_colour_modulation(reinterpret_cast<const LibVector4*>(&colour));
+}
+#pragma pop
 
 /**
  * @brief Initialize the receiver, then pass it to the shared owner.
@@ -1778,7 +2005,30 @@ void func_0024B9C0(FieldLinkState41* object, FieldLinkTarget44* target)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024B9F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024BE80);
+/**
+ * @brief Reset the request slots and counts as the scene loader does, then the preload area, start delay and
+ *        auxiliary-file settings. Buffer addresses are cleared without freeing their storage.
+ */
+void FieldContextResourceLoader::reset_requests()
+{
+    if (requests != 0)
+    {
+        for (s32 i = 0; i < request_capacity; i++)
+        {
+            requests[i].reset_request();
+        }
+    }
+
+    completion_callback = 0;
+    keep_buffer = 0;
+    request_count = 0;
+    current_request = 0;
+    preload_area = 0;
+    keep_buffer = 1;
+    load_auxiliary = 0;
+    start_delay = 10;
+    auxiliary_policy = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024BF80);
 
@@ -1817,7 +2067,18 @@ s32 func_0024C130(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024C180);
+/**
+ * @brief Script command: set or clear a flag of the current map's shapes.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_map_shape_flag(u32 count)
+{
+    FieldShapedObject* object = static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object);
+    s32 id = *current++;
+    set_shape_record_flag(object, id, *(const u8*)current);
+    return 1;
+}
 
 /**
  * @brief Pass the receiver's source halfword to the shared context helper.
@@ -2214,7 +2475,59 @@ s32 func_0024DBD0(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024DBE0);
+/**
+ * @brief Store a new difficulty when the settings checksum is valid, and reseal the checksum.
+ * @param settings System settings.
+ * @param difficulty Difficulty to store.
+ */
+static inline void set_checked_difficulty(LibSystemSettings* settings, u8 difficulty)
+{
+    s32 size = (u8*)&settings->checksum - &settings->checksum_start;
+    u16 checksum = settings->checksum;
+
+    if (checksum == lib_compute_checksum(settings->key, &settings->checksum_start, size))
+    {
+        settings->difficulty = difficulty;
+        settings->key = resident_next_random_word();
+        settings->checksum = lib_compute_checksum(settings->key, &settings->checksum_start, size);
+    }
+}
+
+/**
+ * @brief Change the difficulty for a script, keeping the original in script variable 18 until it's restored.
+ * @return Always 1.
+ */
+s32 FieldScript::change_difficulty()
+{
+    s32 value = variables[0];
+    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(
+        resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+
+    if (value > 0)
+    {
+        if (section->variables[18] == 0)
+        {
+            section->variables[18] = checked_difficulty(settings) + 1;
+        }
+
+        set_checked_difficulty(settings, value - 1);
+    }
+    else if (value == 0)
+    {
+        if (section->variables[18] > 0)
+        {
+            set_checked_difficulty(settings, section->variables[18] - 1);
+            section->variables[18] = 0;
+        }
+    }
+    else
+    {
+        result = checked_difficulty(settings);
+    }
+
+    return 1;
+}
 
 /**
  * @brief Give each party slot the character in its variable, or clear it back to the party member, then refresh the
@@ -2454,7 +2767,51 @@ LibMovieThread::~LibMovieThread()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024EC40);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", test__18FieldMapGroundTestFPC10FieldVec4APfPf);
+/**
+ * @brief Test a point against the current field object's collision entries.
+ * @param point Point to test.
+ * @param height Receives the ground height.
+ * @param depth Receives the push depth.
+ * @return One when the first entry that reports ground has it below the point, otherwise zero.
+ */
+s32 FieldMapGroundTest::test(const FieldVec4A* point, float* height, float* depth)
+{
+    FieldMapObject* owner = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);
+
+    if (owner == 0)
+    {
+        return 0;
+    }
+
+    s32 i;
+    FieldHeightEntry* entry = owner->height_entries;
+
+    if (entry == 0)
+    {
+        return 0;
+    }
+
+    s32 count = owner->height_entry_count;
+
+    for (i = 0; i < count; i++, entry++)
+    {
+        float ground;
+
+        if (entry->query_height(point, &ground, 50))
+        {
+            if (ground < point->y)
+            {
+                *height = ground;
+                *depth = 0.5f;
+                return 1;
+            }
+
+            return 0;
+        }
+    }
+
+    return 0;
+}
 
 /**
  * @brief Delete the loader's worker thread.
@@ -2474,7 +2831,148 @@ static inline FieldDisplayScript* field_display()
     return g_field_context_ref->context->script;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", update__16FieldLoaderStartFv);
+/**
+ * @brief Wait out the countdown, then step the current object's animation through its first 128 frames, updating its
+ * kind-10 entry models, while the frame time allows; once every loader is idle, fade in, restore the hold flag and
+ * release the object.
+ */
+void FieldLoaderStart::update()
+{
+    g_field_context_ref->context->script->delay = 1.0f;
+    delay -= g_frame_ticks;
+
+    if (delay > 0.0f)
+    {
+        return;
+    }
+
+    if (!warmup_done)
+    {
+        FieldObject* current;
+
+        if (g_field_context_ref->context->loader)
+        {
+            current = g_field_context_ref->context->loader->current_object;
+        }
+        else
+        {
+            current = 0;
+        }
+
+        if (!current)
+        {
+            warmup_done = 1;
+            return;
+        }
+
+        LibScene* scene = static_cast<LibScene*>(current->scene);
+        LibAnimation* animation = static_cast<FieldMapObject*>(current)->animations->animation;
+
+        if (scene && animation)
+        {
+            s32 count = scene->header->count;
+
+            for (s32 i = 0; i < count; i++)
+            {
+                LibManagedEntry* entry = &scene->entries[i];
+
+                if (!entry->unk00 && entry->metadata->kind == 10)
+                {
+                    LibImageModel* image = static_cast<FieldSceneImageEntry*>(entry->handle)->image;
+
+                    if (image)
+                    {
+                        image->update_transform_matrix();
+                    }
+                }
+            }
+
+            for (s32 frame = warmup_frame; frame < 128; frame++)
+            {
+                lib_animation_apply(animation, frame, 2);
+
+                if (frame % 4 == 0)
+                {
+                    lib_renderer_update_lights(static_cast<LibRenderer*>(g_renderer));
+                }
+
+                for (s32 j = 0; j < count; j++)
+                {
+                    LibManagedEntry* entry = &scene->entries[j];
+
+                    if (!entry->unk00 && entry->metadata->kind == 10)
+                    {
+                        FieldSceneImageEntry* model = static_cast<FieldSceneImageEntry*>(entry->handle);
+
+                        if (model)
+                        {
+                            LibImageModel* image = model->image;
+
+                            if (image && (image->draw_flags & 0x10) && frame >= 60)
+                            {
+                                image->set_phase_period(2);
+                            }
+                            else
+                            {
+                                model->update();
+
+                                if (image)
+                                {
+                                    image->update();
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if ((s32)(TIMER0_COUNT / (s8)(resident_get_system()->progressive ? 2 : 1)) > 240)
+                {
+                    warmup_frame = frame;
+                    return;
+                }
+            }
+        }
+
+        warmup_done = 1;
+    }
+
+    FieldResourceLoaderList* owner = g_field_context_ref->context->loader_list;
+
+    FieldResourceLoadTask* task = reinterpret_cast<FieldResourceLoadTask*>(&owner->sentinel);
+
+    for (;;)
+    {
+        task = static_cast<FieldResourceLoadTask*>(task->next);
+
+        if (static_cast<void*>(&owner->sentinel) == task)
+        {
+            break;
+        }
+
+        if (task->get_load_kind() == FIELD_LOAD_KIND_SCRIPT)
+        {
+            return;
+        }
+    }
+
+    if (fade_in)
+    {
+        start_screen_transition(field_display(), 0, 0x80000000, 0, 0, 0, 0, 30.0f, 0.0f, 0.0f);
+    }
+
+    g_field_context_ref->context->script->event_active = saved_event_active;
+    g_field_context_ref->context->loader->map_ready = 1;
+
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (context->wait_skip_count < 10)
+    {
+        context->wait_skip_count = 10;
+    }
+
+    lib_object_detach_owner(this);
+    release();
+}
 
 void func_0024F480(void* object)
 {
@@ -2488,7 +2986,21 @@ FieldLoaderStart::~FieldLoaderStart()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024F540);
+#pragma push
+#pragma inline_depth(5)
+#pragma auto_inline on
+/** @brief Start the countdown and save then set the context's hold flag. */
+FieldLoaderStart::FieldLoaderStart()
+{
+    delay = 2.0f;
+    warmup_frame = 0;
+    saved_event_active = g_field_context_ref->context->script->event_active != 0;
+    g_field_context_ref->context->script->event_active = 1;
+    g_field_context_ref->context->script->delay = 1.0f;
+    warmup_done = 0;
+    fade_in = 0;
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024F630);
 
@@ -2602,7 +3114,58 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024FD
 
 static const float PRELOAD_PAUSE_TICKS = 30.0f;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", acquire_context_loader__11FieldLoaderFiUc);
+/**
+ * @brief Keep the context loader that already loads a resource with a policy, asking every other context loader to
+ * stop, or start a new one.
+ * @param resource_index Resource the context loader must load.
+ * @param policy Auxiliary policy the context loader must use.
+ * @return The kept or new context loader.
+ */
+FieldContextResourceLoader* FieldLoader::acquire_context_loader(s32 resource_index, u8 policy)
+{
+    FieldContextResourceLoader* found = 0;
+    FieldResourceLoaderList* owner = g_field_context_ref->context->loader_list;
+    FieldResourceLoadTask* task;
+    FieldResourceLoadTask* next;
+
+    for (next = reinterpret_cast<FieldResourceLoadTask*>(owner->sentinel.next);;)
+    {
+        task = next;
+
+        if (!next || static_cast<void*>(&owner->sentinel) == next)
+        {
+            break;
+        }
+
+        next = static_cast<FieldResourceLoadTask*>(next->next);
+
+        if (task->get_load_kind() == FIELD_LOAD_KIND_CONTEXT)
+        {
+            FieldContextResourceLoader* context_loader = static_cast<FieldContextResourceLoader*>(task);
+
+            if (resource_index == context_loader->resource_index && policy == context_loader->auxiliary_policy)
+            {
+                found = context_loader;
+            }
+            else
+            {
+                task->request_removal();
+            }
+        }
+    }
+
+    if (!found)
+    {
+        found = static_cast<FieldContextResourceLoader*>(start_field_transition(this, resource_index, 0, policy));
+    }
+    else
+    {
+        preload_paused = 1;
+        preload_pause_time = PRELOAD_PAUSE_TICKS;
+    }
+
+    return found;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024FFE0);
 

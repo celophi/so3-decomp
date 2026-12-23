@@ -12,7 +12,12 @@ struct LibFactorCounts;
 #define LIB_CODE_LIST_ENTRY_COUNT 32
 
 #define LIB_ALLOCATION_COUNT 3000
+// The older Field build (1070-00) knows two fewer inventors.
+#ifdef SO3_FIELD_1070
+#define LIB_INVENTOR_COUNT 36
+#else
 #define LIB_INVENTOR_COUNT 38
+#endif
 #define LIB_FIRST_PARTY_INVENTOR 29
 #define LIB_WORKSHOP_COUNT 12
 #define LIB_WORKSHOP_LINE_COUNT 3
@@ -882,6 +887,43 @@ struct LibResourceRecordC4
 /** Thirty-two-byte item definition with packed stats, factors and inventory flags. */
 struct ItemCreationCategoryDefinition
 {
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) packs its definitions differently. Only unlimited_stock, category,
+    // creation_difficulty, unsellable and synthesis_material are placed from its code; the rest are guesses.
+    u32 base_price : 24;
+    u32 stamina : 8;
+    u32 unlimited_stock : 1;
+    u32 unk04_1 : 3;
+    u32 attack : 14;
+    u32 hit : 14;
+    u32 equipment_mask : 10;
+    u32 category : 3;
+    u32 unused : 1;
+    u32 weapon_variant : 4;
+    u32 defense : 14;
+    u32 agility : 14;
+    u32 intelligence : 14;
+    u32 creation_skill_id : 3;
+    u32 unk0f_7 : 1;
+    u32 luck : 8;
+    u32 sort_order : 10;
+    u32 model_index : 10;
+    u32 usage_flags : 2;
+    u32 unk13_6 : 2;
+    u32 creation_difficulty : 7;
+    u32 initial_factor : 10;
+    u32 factor1 : 10;
+    u32 unk17_3 : 5;
+    u32 factor2 : 10;
+    u32 factor3 : 10;
+    u32 factor4 : 10;
+    u32 unk1b_high : 2;
+    u32 unsellable : 1;
+    u32 factor5 : 10;
+    u32 factor6 : 10;
+    u32 final_factor : 10;
+    u32 synthesis_material : 1;
+#else
     u32 base_price : 24;
     u32 stamina : 8;
     u32 attack : 14;
@@ -912,6 +954,7 @@ struct ItemCreationCategoryDefinition
     u32 creation_difficulty : 7;
     u32 creation_skill_id : 3;
     u32 unk1c_high : 12;
+#endif
 };
 
 /** Saved counts of the factors in the counted factor table, with checksums over the counts and the table. */

@@ -198,7 +198,10 @@ public:
         saved_keys = 0;
     }
 
+    // The older Field build (1070-00) keeps the speed track straight after the base.
+#ifndef SO3_FIELD_1070
     u8 unk8c[4];
+#endif
     FieldPooledHermiteTrack* speed_track;
     float move_speed;
     FieldSavedMotionKey* saved_keys;

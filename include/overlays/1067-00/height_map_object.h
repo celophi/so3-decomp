@@ -97,6 +97,10 @@ struct FieldHeightEntry
     LibHeightGridTransform* grid;
     s16 top;
     s16 bottom;
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) steps its height entries 0x1C apart; what the extra bytes hold isn't known.
+    u8 unk08[0x14];
+#endif
 };
 
 /** Area a height grid covers on the ground plane. */
@@ -238,7 +242,10 @@ public:
     u32 map_data;
     void* animation_data;
     u32 script_data;
+    // The older Field build (1070-00) keeps no script messages here or in the loader.
+#ifndef SO3_FIELD_1070
     u32 script_messages;
+#endif
     u32 map_flags;
     FieldHeightBounds cell_bounds;
     u32* cell_masks;

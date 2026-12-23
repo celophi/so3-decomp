@@ -24,7 +24,13 @@ struct LibPacketQueue;
 #define LIB_DISPLAY_PACKET_SET_COUNT 2
 
 /** Number of packet lists a display keeps: one per field in each set. */
+// TODO: the older Field build's (1070-00) display is 0x18 bytes shorter between 0x3C80 and 0x3E6C; one packet list
+// per set is a guess that fits.
+#ifdef SO3_FIELD_1070
+#define LIB_DISPLAY_PACKET_LIST_COUNT LIB_DISPLAY_PACKET_SET_COUNT
+#else
 #define LIB_DISPLAY_PACKET_LIST_COUNT (LIB_DISPLAY_PACKET_SET_COUNT * 2)
+#endif
 
 #define LIB_DISPLAY_SCREEN_COUNT 4
 

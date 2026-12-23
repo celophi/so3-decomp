@@ -179,9 +179,12 @@ public:
     float mouth_timer;
     float wait_timer;
     float text_delay;
+    // The older Field build (1070-00) queues no text, music or voice here.
+#ifndef SO3_FIELD_1070
     u32 pending_text_length;
     s16 pending_music;
     s16 pending_voice;
+#endif
     s8 voice_slot;
     u16 flags;
     u8 mouth_shape;

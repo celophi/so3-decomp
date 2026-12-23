@@ -7,6 +7,8 @@
 #include "overlays/1067-00/scene_particles.h"
 #include "overlays/1067-00/delayed_link_list.h"
 #include "overlays/lib/model.h"
+#include "overlays/lib/transitions.h"
+#include "overlays/lib/heap_probe.h"
 #include "overlays/lib/particle_history.h"
 #include "overlays/lib/row_fill.h"
 #include "main/resident_data.h"
@@ -111,12 +113,6 @@ void func_425100(void* object);
 extern void* D_001B6554;
 extern u8 D_001B6560;
 
-void func_460160();
-
-s32 func_45FF30(u32 value, s32 size);
-
-s32 func_460280(s32 size, u32 value);
-
 void* func_10E3B0();
 
 void* func_101570(void* value);
@@ -216,12 +212,12 @@ s32 func_00295AA0(FieldRetryState295AA0* object, u32 value, s32 mode)
 
         if (mode)
         {
-            func_460160();
-            result = func_45FF30(value, 0x40);
+            lib_settle_c_heap();
+            result = (s32)lib_allocate_highest(value, 0x40);
         }
         else
         {
-            result = func_460280(0x80, value);
+            result = (s32)lib_memalign(0x80, value);
         }
 
         if (result)

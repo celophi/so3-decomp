@@ -688,7 +688,7 @@ s32 FieldImageUploadBatch::unpack_entry(s32 index, LibImageFormat* output)
  */
 s32 FieldImageUploadBatch::store_in_empty_slot(void* image_buffer, void* hook)
 {
-    for (s32 index = 0; index < 32; index++)
+    for (s32 index = 0; index < FIELD_IMAGE_BATCH_SIZE; index++)
     {
         if (entries[index].image_buffer == 0)
         {
@@ -734,7 +734,7 @@ void FieldImageUploadBatch::build_packet(const void* matrix, void* context)
     dma_pending = 0;
     s32 count = 0;
 
-    for (s32 index = 0; index < 32; index++)
+    for (s32 index = 0; index < FIELD_IMAGE_BATCH_SIZE; index++)
     {
         if (entries[index].image_buffer)
         {
@@ -760,7 +760,7 @@ void FieldImageUploadBatch::build_packet(const void* matrix, void* context)
         g_texture_cache->stamp = 2;
     }
 
-    for (s32 index = 0; index < 32; index++)
+    for (s32 index = 0; index < FIELD_IMAGE_BATCH_SIZE; index++)
     {
         if (entries[index].image_buffer)
         {
@@ -918,7 +918,7 @@ FieldHookedImageWidget::~FieldHookedImageWidget()
 /** @brief Release the textures of the loaded images. */
 FieldImageUploadBatch::~FieldImageUploadBatch()
 {
-    for (s32 index = 0; index < 32; index++)
+    for (s32 index = 0; index < FIELD_IMAGE_BATCH_SIZE; index++)
     {
         if (entries[index].image_buffer != 0)
         {

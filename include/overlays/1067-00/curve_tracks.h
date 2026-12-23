@@ -435,7 +435,10 @@ public:
     /** @brief Reset the sequence fields and set both modes to one. */
     virtual void reset();
 
+    // The older Field build (1070-00) has no key capacity slot.
+#ifndef SO3_FIELD_1070
     virtual s16 get_key_capacity();
+#endif
 
     /**
      * @brief Handle a vector set with a key; the base implementation ignores it.
@@ -477,6 +480,11 @@ public:
      * @return Evaluated vector.
      */
     virtual FieldVec4A evaluate(float key) = 0;
+
+#ifdef SO3_FIELD_1070
+    // The older Field build (1070-00) gives the tangent add its slot here.
+    virtual void add_tangent_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key) = 0;
+#endif
 
     /**
      * @brief Append a keyframe.
@@ -849,7 +857,10 @@ public:
     /** @brief Reset the sequence fields and set both modes to one. */
     virtual void reset();
 
+    // The older Field build (1070-00) has no key capacity slot.
+#ifndef SO3_FIELD_1070
     virtual s16 get_key_capacity();
+#endif
 
     /**
      * @brief Handle a vector set with a key; the base implementation ignores it.
@@ -1188,7 +1199,10 @@ public:
     /** @brief Reset the sequence: no keys, both end modes cycling, the search indices cleared. */
     virtual void reset();
 
+    // The older Field build (1070-00) has no key capacity slot.
+#ifndef SO3_FIELD_1070
     virtual s16 get_key_capacity();
+#endif
 
     /**
      * @brief Handle a vector set with a key; the base implementation ignores it.
@@ -1462,7 +1476,10 @@ public:
 
     virtual void reset();
 
+    // The older Field build (1070-00) has no key capacity slot.
+#ifndef SO3_FIELD_1070
     virtual s16 get_key_capacity();
+#endif
 
     /**
      * @brief Handle a vector set with a key; the base implementation ignores it.
@@ -1682,7 +1699,10 @@ public:
 
     virtual void reset();
 
+    // The older Field build (1070-00) has no key capacity slot.
+#ifndef SO3_FIELD_1070
     virtual s16 get_key_capacity();
+#endif
 
     /**
      * @brief Handle a vector set with a key; the base implementation ignores it.
@@ -1903,7 +1923,10 @@ public:
     /** @brief Reset the sequence: no keys, both end modes cycling, the search indices cleared. */
     virtual void reset();
 
+    // The older Field build (1070-00) has no key capacity slot.
+#ifndef SO3_FIELD_1070
     virtual s16 get_key_capacity();
+#endif
 
     /**
      * @brief Handle a vector set with a key; the base implementation ignores it.
@@ -2128,7 +2151,10 @@ public:
     /** @brief Reset the sequence fields and set both modes to one. */
     virtual void reset();
 
+    // The older Field build (1070-00) has no key capacity slot.
+#ifndef SO3_FIELD_1070
     virtual s16 get_key_capacity();
+#endif
 
     /**
      * @brief Handle a keyframe with a key; the base implementation ignores it.

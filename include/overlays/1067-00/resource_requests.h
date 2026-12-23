@@ -17,6 +17,16 @@ enum
 
 class FieldResourceRequest;
 
+#ifdef SO3_FIELD_1070
+// TODO: the older Field build's (1070-00) loader records are four bytes longer than a request; what the extra word
+// holds is unknown.
+class FieldLoaderRequest : public FieldResourceRequest
+{
+public:
+    u8 unk18[4];
+};
+#endif
+
 /** Resource loader with 28-byte request slots and a secondary completion interface at offset 0x18. */
 class FieldResourceLoader : public FieldResourceLoadTask, public FieldCallback
 {
@@ -93,7 +103,11 @@ public:
      */
     FieldResourceRequest* append_resource_request(s32 file_key, u8 kind);
 
+#ifdef SO3_FIELD_1070
+    FieldLoaderRequest* requests;
+#else
     FieldResourceRequest* requests;
+#endif
     FieldCallback* completion_callback;
     s32 request_capacity;
     s32 request_priority;

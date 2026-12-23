@@ -1035,7 +1035,21 @@ float FieldComponentCurve::evaluate(float position)
                               delta * (3.0f * point->z + delta * (point[1].z - point->z) / width));
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", add_point__19FieldComponentCurveFff);
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Append a component pair to the preallocated curve array.
+ * @param first First component.
+ * @param second Second component.
+ * @return Index of the appended point.
+ */
+s32 FieldComponentCurve::add_point(float first, float second)
+{
+    points[count] = FieldVec4A(first, second, 0.0f, 1.0f);
+    count++;
+    return count - 1;
+}
+#pragma pop
 
 void func_00216870(void* object)
 {
@@ -1109,7 +1123,20 @@ void FieldEffect::clear_cells()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00216B90);
+void FieldEffect::set_hidden(s32 hidden)
+{
+    if (image_model != 0)
+    {
+        if (hidden)
+        {
+            image_model->draw_flags |= LIB_DRAW_HIDDEN;
+        }
+        else
+        {
+            image_model->draw_flags = image_model->draw_flags & ~LIB_DRAW_HIDDEN;
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00216BD0);
 
@@ -1234,7 +1261,41 @@ s32 FieldShapeNode::test_node(FieldShapeDescriptor* other)
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00217190);
+#pragma push
+#pragma inline_depth(5)
+#pragma opt_rotateloops off
+/**
+ * @brief Bind shape data and find the water grid among the model's children (object kind 7).
+ * @param shape Descriptor associated with the node.
+ * @param data Shape data supplying the records.
+ * @param index Starting record index.
+ */
+void FieldWaterShapeNode::bind_shape_data(FieldShapeDescriptor* shape, FieldShapeHeader* data, s32 index)
+{
+    shape_data = data;
+    descriptor = shape;
+    record_index = index;
+    LibTransformOwner* transform = shape->transform;
+
+    if (transform->type_id == 0x100)
+    {
+        LibModel* model = static_cast<LibModel*>(transform);
+        LibListSentinel* end = &model->children.sentinel;
+        LibListSentinel* node = model->children.sentinel.next;
+
+        while (end != node)
+        {
+            if (static_cast<LibListObject*>(node)->object_kind == 7)
+            {
+                water_grid = static_cast<LibWaterGrid*>(node);
+                return;
+            }
+
+            node = node->next;
+        }
+    }
+}
+#pragma pop
 
 /**
  * @brief Squared length of a vector's xyz part.
@@ -1879,11 +1940,15 @@ FieldPlaneShapeNode::~FieldPlaneShapeNode()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_002193E0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00219540);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00219550);
+/** @brief Destroy all shape lists and the inherited resource storage. */
+FieldMapShapeChannel::~FieldMapShapeChannel()
+{
+    release_nodes();
+    attachments.release_nodes();
+    mirror_nodes.release_nodes();
+    camera_zone_nodes.release_nodes();
+    water_nodes.release_nodes();
+}
 
 struct FieldFlagAt69F
 {
@@ -2072,9 +2137,48 @@ struct FieldShapeBlobHeader
 };
 
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", copy_channel__21FieldBlobShapeChannelFP17FieldShapeChannel);
+/**
+ * @brief Copy another channel's resource blob into new aligned storage and bind it.
+ * @param other Source channel.
+ */
+void FieldBlobShapeChannel::copy_channel(FieldShapeChannel* other)
+{
+    u8* data = static_cast<FieldBlobShapeChannel*>(other)->source_blob;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", bind_blob__21FieldBlobShapeChannelFPUc);
+    source_blob = data;
+
+    FieldShapeBlobHeader* blob = reinterpret_cast<FieldShapeBlobHeader*>(RESIDENT_ALIGN_RESOURCE(data));
+
+    blob_copy = static_cast<u8*>(lib_memalign(RESIDENT_RESOURCE_ALIGNMENT, blob->size));
+
+    if (blob_copy)
+    {
+        memcpy(reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)), blob, blob->size);
+        bind_shape_resource(this, reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)));
+    }
+}
+
+/**
+ * @brief Copy a resource blob into new aligned storage and bind it to the channel.
+ * @param data Resource blob, aligned up to 0x80 bytes before use.
+ * @return The bind result, or zero when the storage cannot be allocated.
+ */
+s32 FieldBlobShapeChannel::bind_blob(u8* data)
+{
+    source_blob = data;
+
+    FieldShapeBlobHeader* blob = reinterpret_cast<FieldShapeBlobHeader*>(RESIDENT_ALIGN_RESOURCE(data));
+
+    blob_copy = static_cast<u8*>(lib_memalign(RESIDENT_RESOURCE_ALIGNMENT, blob->size));
+
+    if (!blob_copy)
+    {
+        return 0;
+    }
+
+    memcpy(reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)), blob, blob->size);
+    return bind_shape_resource(this, reinterpret_cast<void*>(RESIDENT_ALIGN_RESOURCE(blob_copy)));
+}
 
 /** @brief Destroy the Lib list owner and detach the inherited field node. */
 FieldResourceLoaderList::~FieldResourceLoaderList()
@@ -2095,7 +2199,21 @@ s32 func_0021A960(void* object)
     return 12;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", release_buffer__20FieldResourceRequestFv);
+/**
+ * @brief Free the buffer when this request owns it.
+ * @return One if the buffer was freed, otherwise zero.
+ */
+s32 FieldResourceRequest::release_buffer()
+{
+    if (buffer_base && release_when_done)
+    {
+        delete reinterpret_cast<u8*>(buffer_base);
+        buffer_base = 0;
+        return 1;
+    }
+
+    return 0;
+}
 
 /**
  * @brief Poll every registered loader with the selected load kind to release its buffers.
@@ -2282,7 +2400,19 @@ void FieldResourceLoader::reset_requests()
     current_request = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", forget_unbuffered_reads__28FieldBattleResourcePreloaderFv);
+/** @brief Forget the finished reads of the requests that have no buffer any more. */
+void FieldBattleResourcePreloader::forget_unbuffered_reads()
+{
+    s32 index;
+
+    for (index = 0; index < BATTLE_PRELOAD_REQUEST_COUNT; index++)
+    {
+        if (requests[index].buffer_base == 0)
+        {
+            requests[index].read_complete = 0;
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021B180);
 
@@ -2689,7 +2819,78 @@ void FieldWireframeSet::update()
     transform_shapes();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", draw_shapes__17FieldWireframeSetFP14ResidentPacket);
+/**
+ * @brief Fade in each visible, transformed shape of a shown group and append its line segments.
+ * @param packet Packet to append to.
+ */
+void FieldWireframeSet::draw_shapes(ResidentPacket* packet)
+{
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&shapes.sentinel);
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (!node || reinterpret_cast<FieldListLinks*>(&shapes.sentinel) == node)
+        {
+            break;
+        }
+
+        FieldWireframeShape* item = static_cast<FieldWireframeShape*>(node);
+
+        if (!item->visible)
+        {
+            continue;
+        }
+
+        switch (item->group)
+        {
+        case 0:
+            if (!show_group0)
+            {
+                continue;
+            }
+
+            if (item->record->info.every_third_frame && frame_count % 3 != 0)
+            {
+                continue;
+            }
+
+            break;
+        case 1:
+            if (!show_group1)
+            {
+                continue;
+            }
+
+            break;
+        case 2:
+            if (!show_group2)
+            {
+                continue;
+            }
+
+            break;
+        }
+
+        if (!item->vertices_ready || g_field_context_ref->context->state_flags.menu_active)
+        {
+            continue;
+        }
+
+        if (item->opacity < 1.0f)
+        {
+            item->opacity += g_frame_ticks / 15.0f;
+        }
+
+        u32 color = (item->color & 0xFFFFFF) | ((u32)(128.0f * item->opacity) << 24);
+
+        for (s32 i = 0; i < item->edge_count; i++)
+        {
+            item->append_segment(packet, &item->world_vertices[item->edges[i].from], &item->world_vertices[item->edges[i].to], color);
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021E580);
 
@@ -2957,7 +3158,51 @@ FieldObjectManager::~FieldObjectManager()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00222090);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", submit_character_entries__14FieldListLinksFv);
+/**
+ * @brief Pass the renderable entries of each listed character's scene to the g_renderer manager.
+ *
+ * Inactive characters and characters without a scene are skipped. At most 32
+ * entries are collected per character.
+ */
+void FieldListLinks::submit_character_entries()
+{
+    void* entries[32];
+    FieldListLinks* link = this;
+
+    for (;;)
+    {
+        link = link->next;
+
+        if (!link || this == link)
+        {
+            break;
+        }
+
+        FieldObject* object = static_cast<FieldObject*>(link);
+
+        if ((object->type_flags & FIELD_TYPE_CHARACTER) && object->is_active())
+        {
+            LibEntryManager* table = (LibEntryManager*)object->scene;
+
+            if (table)
+            {
+                s32 count = 0;
+                void* entry = lib_find_renderable_entry(table, 0);
+
+                while (entry && count < 32)
+                {
+                    entries[count++] = entry;
+                    entry = lib_find_next_renderable_entry(table, entry);
+                }
+
+                if (count > 0)
+                {
+                    lib_renderer_cull_objects(g_renderer, count, entries);
+                }
+            }
+        }
+    }
+}
 
 /** @brief Clear the tint flags of every listed actor. */
 void FieldObjectManager::clear_actor_tint_flags()
@@ -3467,14 +3712,29 @@ void FieldListLinks::release_objects(s32 preserve_focus)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", clear__21FieldActorMotionTrackFv);
+/** @brief Clear the listed nodes and release both owned tracks. */
+void FieldActorMotionTrack::clear()
+{
+    FieldMotionTrack::clear();
+
+    if (speed_track)
+    {
+        speed_track->release_track();
+        speed_track = 0;
+    }
+}
 
 /** @brief Destroy the keyframe object. */
 FieldPooledHermiteTrack::~FieldPooledHermiteTrack()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", __ct__18FieldObjectManagerFv);
+/** @brief Build the bases, flag the list object and register the transform with the update list. */
+FieldObjectManager::FieldObjectManager() : last_match(0)
+{
+    list_flags |= 4;
+    g_update_list->append_node(&root_transform, -1);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00223950);
 
@@ -3526,7 +3786,16 @@ void func_00223AA0(void* object)
     func_00223D70(object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", add_key__17FieldHermiteTrackFPCfPCfPCff);
+void FieldHermiteTrack::add_key(const float* x, const float* y, const float* z, float key)
+{
+    float y_value;
+    float z_value;
+    z_value = (z == 0) ? 0.0f : *z;
+    z = &z_value;
+    y_value = (y == 0) ? 0.0f : *y;
+    y = &y_value;
+    add_tangent_key(x, y, z, key);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00223B20);
 

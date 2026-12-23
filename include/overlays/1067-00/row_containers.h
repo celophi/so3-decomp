@@ -10,6 +10,13 @@ class LibContainer;
 class LibWidgetAggregate;
 struct LibImageFormat;
 
+// The older Field build (1070-00) batches half as many images.
+#ifdef SO3_FIELD_1070
+#define FIELD_IMAGE_BATCH_SIZE 16
+#else
+#define FIELD_IMAGE_BATCH_SIZE 32
+#endif
+
 /** One image of an upload batch: its file, its hook, and the TEX0 words of its texture and palette once loaded. */
 typedef struct FieldImageBatchEntry
 {
@@ -137,8 +144,8 @@ public:
     u8 packet_buffer[0x1000];
     u64* packet_cursor;
     u8 unk10a4[4];
-    FieldImageBatchEntry entries[32];
-    u32 packet_addresses[64];
+    FieldImageBatchEntry entries[FIELD_IMAGE_BATCH_SIZE];
+    u32 packet_addresses[2 * FIELD_IMAGE_BATCH_SIZE];
     s32 packet_count;
     u8 drawn : 1;
     u8 stamp_textures_1 : 1;

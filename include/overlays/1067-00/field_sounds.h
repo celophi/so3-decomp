@@ -135,7 +135,9 @@ public:
         handle = SOUND_HANDLE_NONE;
         kind_flags = SOUND_KIND_BASE;
         stopping = 0;
+#ifndef SO3_FIELD_1070
         stop_sent = 0;
+#endif
         suspended = 0;
         started = 0;
         changes_pending = 0;
@@ -198,12 +200,19 @@ public:
     s32 pending_command1;
     s32 pending_delay;
     u8 stopping : 1;
+    // The older Field build (1070-00) has no stop_sent bit.
+#ifndef SO3_FIELD_1070
     u8 stop_sent : 1;
+#endif
     u8 changes_pending : 1;
     u8 suspended : 1;
     u8 started : 1;
     u8 keep_on_stop : 1;
+#ifdef SO3_FIELD_1070
+    u8 unk4c_5_7 : 3;
+#else
     u8 unk4c_6_7 : 2;
+#endif
     u8 unk4d[3];
     void* emitter;
 };
@@ -538,6 +547,10 @@ public:
     s32 music_start_value;
     FieldResourceLoader* music_loader;
     u8* upload_data;
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) has a word here; nothing ported uses it yet.
+    u32 unk1d0;
+#endif
     float music_level;
     float music_level_rate;
     float music_level_duration;

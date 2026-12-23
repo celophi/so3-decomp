@@ -43,6 +43,7 @@
 #include "overlays/lib/renderer.h"
 #include "overlays/1067-00/field_message_windows.h"
 #include "overlays/1067-00/list_window.h"
+#include "overlays/1067-00/vector_curve.h"
 
 /**
  * @brief Return a vector, or a zeroed fallback when it is missing.
@@ -576,7 +577,198 @@ void func_002D5890(FieldSequenceResetReceiver* object)
     func_002D78D0((FieldSequenceState40*)object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", evaluate__23FieldHermiteVectorTrackFf);
+/**
+ * @brief Add the first three components of two vectors.
+ * @param left First vector.
+ * @param right Vector to add.
+ * @return left plus right, keeping left's fourth component.
+ */
+static inline FieldVec4B sum(const FieldVec4B& left, const FieldVec4B& right)
+{
+    FieldVec4B value(left);
+    value.x += right.x;
+    value.y += right.y;
+    value.z += right.z;
+    return value;
+}
+
+/**
+ * @brief Return a keyframe's key.
+ * @param entry Keyframe.
+ * @return The key, stored in the value's fourth component.
+ */
+static inline float key_of(const FieldHermiteVectorKey* entry)
+{
+    return entry->value.w;
+}
+
+/**
+ * @brief Return a track's last keyframe.
+ * @param track Track with at least one keyframe.
+ * @return The last keyframe.
+ */
+static inline FieldHermiteVectorKey& last_entry(FieldHermiteVectorTrackBase* track)
+{
+    return static_cast<FieldHermiteVectorKey*>(track->keys)[track->state.key_count - 1];
+}
+
+/**
+ * @brief Scale all four components of a vector.
+ * @param scale Factor to multiply by.
+ * @param vector Vector to scale.
+ * @return The scaled vector.
+ */
+static inline FieldVec4B scaled(float scale, const FieldVec4B& vector)
+{
+    FieldVec4B value(vector);
+    return value *= scale;
+}
+
+/**
+ * @brief Subtract the first three components of one vector from another.
+ * @param left Vector to subtract from.
+ * @param right Vector to subtract.
+ * @return left minus right, keeping left's fourth component.
+ */
+static inline FieldVec4B difference(const FieldVec4B& left, const FieldVec4B& right)
+{
+    FieldVec4B value(left);
+    value.x -= right.x;
+    value.y -= right.y;
+    value.z -= right.z;
+    return value;
+}
+
+#pragma push
+#pragma inline_depth(5)
+/**
+ * @brief Evaluate the track at a key, extrapolating past either end, and cache the value and its change per frame.
+ * @param key Evaluation key.
+ * @return Evaluated vector.
+ */
+FieldVec4A FieldHermiteVectorTrack::evaluate(float key)
+{
+    s32 lower;
+    s32 upper;
+    float wrapped_key;
+    u8 extrapolate;
+    FieldVec4B result;
+
+    if (!keys || !state.key_count)
+    {
+        return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    if (state.search_index >= state.key_capacity)
+    {
+        state.search_index = 0;
+    }
+
+    if (state.key_count == 1 && (!(key < static_cast<FieldHermiteVectorKey*>(keys)[0].value.w) || state.before_mode != LIB_TRACK_END_USE_PRE_START_KEY))
+    {
+        return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldHermiteVectorKey*>(keys)[0].value);
+    }
+
+    extrapolate = 0;
+
+    if (key < static_cast<FieldHermiteVectorKey*>(keys)[0].value.w && state.before_mode == LIB_TRACK_END_USE_PRE_START_KEY)
+    {
+        upper = 0;
+        wrapped_key = key;
+        lower = -1;
+    }
+    else
+    {
+        wrapped_key = update_cycle_count(key);
+
+        if (state.cycle_count)
+        {
+            if (state.before_mode == LIB_TRACK_END_HOLD && state.cycle_count < 0)
+            {
+                return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldHermiteVectorKey*>(keys)[0].value);
+            }
+
+            if (state.after_mode == LIB_TRACK_END_HOLD && state.cycle_count > 0)
+            {
+                return *reinterpret_cast<FieldVec4A*>(&static_cast<FieldHermiteVectorKey*>(keys)[state.key_count - 1].value);
+            }
+        }
+
+        extrapolate = find_surrounding_keys(wrapped_key, &lower, &upper);
+
+        if (extrapolate)
+        {
+            wrapped_key = key;
+        }
+    }
+
+    if (!extrapolate)
+    {
+        if (state.segment_lower != lower || state.segment_upper != upper)
+        {
+            state.segment_lower = lower;
+            state.segment_upper = upper;
+            FieldHermiteVectorKey* first = lower >= 0 ? static_cast<FieldHermiteVectorKey*>(keys) + lower : &single_key;
+            s32 last = state.key_count - 1;
+
+            if (upper == last && ((!(key < static_cast<FieldHermiteVectorKey*>(keys)[0].value.w) && state.after_mode == LIB_TRACK_END_CYCLE_TO_FIRST) ||
+                                  (key < static_cast<FieldHermiteVectorKey*>(keys)[0].value.w && state.before_mode == LIB_TRACK_END_CYCLE_TO_FIRST)))
+            {
+                FieldHermiteVectorKey* entries = static_cast<FieldHermiteVectorKey*>(keys);
+                FieldHermiteVectorKey* second = entries + upper;
+                segment.set_segment(first->value.w, second->value.w, reinterpret_cast<const FieldVec4A*>(&first->value),
+                                      reinterpret_cast<const FieldVec4A*>(&first->out_tangent), reinterpret_cast<const FieldVec4A*>(&entries[0].value),
+                                      reinterpret_cast<const FieldVec4A*>(&entries[0].in_tangent));
+            }
+            else if (lower < upper)
+            {
+                FieldHermiteVectorKey* second = static_cast<FieldHermiteVectorKey*>(keys) + upper;
+                segment.set_segment(first->value.w, second->value.w, reinterpret_cast<const FieldVec4A*>(&first->value),
+                                      reinterpret_cast<const FieldVec4A*>(&first->out_tangent), reinterpret_cast<const FieldVec4A*>(&second->value),
+                                      reinterpret_cast<const FieldVec4A*>(&second->in_tangent));
+            }
+            else
+            {
+                FieldHermiteVectorKey* second = static_cast<FieldHermiteVectorKey*>(keys) + last;
+                segment.set_segment(first->value.w, second->value.w, reinterpret_cast<const FieldVec4A*>(&first->value),
+                                      reinterpret_cast<const FieldVec4A*>(&first->out_tangent), reinterpret_cast<const FieldVec4A*>(&second->value),
+                                      reinterpret_cast<const FieldVec4A*>(&second->in_tangent));
+            }
+        }
+
+        result = lib_vector_segment_interpolate(&segment, wrapped_key);
+
+        if (state.cycle_count && ((state.before_mode == LIB_TRACK_END_OFFSET_CYCLE && state.cycle_count < 0) ||
+            (state.after_mode == LIB_TRACK_END_OFFSET_CYCLE && state.cycle_count > 0)))
+        {
+            FieldVec4B delta =
+                difference(static_cast<FieldHermiteVectorKey*>(keys)[state.key_count - 1].value, static_cast<FieldHermiteVectorKey*>(keys)[0].value);
+            result += scaled((float)state.cycle_count, delta);
+        }
+    }
+    else
+    {
+        FieldVec4B slope;
+
+        if (wrapped_key < key)
+        {
+            slope = scaled(1.0f / (last_entry(this).value.w - key_of(static_cast<FieldHermiteVectorKey*>(keys) + (state.key_count - 2))),
+                           static_cast<FieldHermiteVectorKey*>(keys)[state.key_count - 1].in_tangent);
+            result = sum(static_cast<FieldHermiteVectorKey*>(keys)[state.key_count - 1].value, scaled(key - last_entry(this).value.w, slope));
+        }
+        else
+        {
+            slope = scaled(1.0f / (key_of(static_cast<FieldHermiteVectorKey*>(keys) + 1) - key_of(static_cast<FieldHermiteVectorKey*>(keys))),
+                           static_cast<FieldHermiteVectorKey*>(keys)[0].out_tangent);
+            result = sum(static_cast<FieldHermiteVectorKey*>(keys)[0].value, scaled(key - static_cast<FieldHermiteVectorKey*>(keys)[0].value.w, slope));
+        }
+    }
+
+    rate = scaled(g_inverse_frame_ticks, difference(result, last_value));
+    last_value = result;
+    return *reinterpret_cast<FieldVec4A*>(&result);
+}
+#pragma pop
 
 /**
  * @brief Append a keyframe.
@@ -607,7 +799,14 @@ bool LibVectorCurveTrack::append_curve_key(const FieldVec4A* value, const FieldV
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", add_key__23FieldHermiteVectorTrackFPC10FieldVec4APC10FieldVec4APC10FieldVec4Af);
+void FieldHermiteVectorTrack::add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
+{
+    FieldVec4A zero_first;
+    FieldVec4A zero_second;
+    second = track_vector(second, &zero_second);
+    first = track_vector(first, &zero_first);
+    add_tangent_key(value, first, second, key);
+}
 
 /**
  * @brief Replace an indexed keyframe.
@@ -898,7 +1097,15 @@ void func_002D69A0(FieldWords002D69A0* object)
     object->words[3] = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", evaluate_to__30FieldPackedQuaternionTrackBaseCFfP10FieldVec4B);
+/**
+ * @brief Evaluate the track at a key.
+ * @param key Evaluation key.
+ * @param output Receives the evaluated vector.
+ */
+void FieldPackedQuaternionTrackBase::evaluate_to(float key, FieldVec4B* output) const
+{
+    *output = evaluate(key);
+}
 
 void* func_002D6A10(const FieldPointerAt04* object)
 {
@@ -2311,7 +2518,12 @@ s32 FieldSlerpQuaternionKeyTrack::append_key_impl(const FieldVec4A* value, float
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", add_zero_key__15FieldFloatTrackFv);
+void FieldFloatTrack::add_zero_key()
+{
+    float zero = 0.0f;
+    add_key_impl(&zero, 0.0f);
+    set_before_mode(1);
+}
 
 /**
  * @brief Evaluate the track at a key and cache the value and its change per second.
@@ -2414,7 +2626,12 @@ float FieldFloatTrack::evaluate(float key)
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", add_zero_key__16FieldVectorTrackFv);
+void FieldVectorTrack::add_zero_key()
+{
+    FieldVec4A zero(0.0f, 0.0f, 0.0f, 0.0f);
+    add_key_impl(&zero, 0.0f);
+    set_before_mode(1);
+}
 
 /** Set the low packed mode at 0x22 and record whether either mode equals four. */
 void func_002D9960(void* object, u8 mode)
@@ -3593,6 +3810,35 @@ void func_002DCB80(void* object)
     func_121E80(D_001B6620, object);
 }
 
+s32 bind_piece_fragment(FieldPieceFragment* object, FieldActor* current, LibTransform* transform, const char* name, float first, float duration, u32 mask);
+
+/** Object IDs of the board's actor copies (from 1000) and of its effect copies (2000-3000, wrapping). */
+enum
+{
+    BOARD_ID_FIRST = 1000,
+    COPY_ID_FIRST = 2000,
+    COPY_ID_LAST = 3000
+};
+
+/**
+ * @brief Take the controller's next object ID for an actor copy.
+ * @param controller Controller handing out the IDs.
+ * @return The ID.
+ */
+static inline s32 next_copy_id(FieldBoardGame* controller)
+{
+    s32 id = controller->next_copy_id++;
+
+    if (controller->next_copy_id > COPY_ID_LAST)
+    {
+        controller->next_copy_id = COPY_ID_FIRST;
+    }
+
+    return id;
+}
+
+extern const char g_fragment_part_name[];
+
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", update__17FieldPieceShatterFv);
 
 /** @brief Destroy the actor. */
@@ -3620,7 +3866,25 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DE6
 
 extern s8 g_piece_beaten_types[];
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", link__15FieldPieceClashFP15FieldBoardPieceP15FieldBoardPiece);
+/**
+ * @brief Attach the effect to a node and its partner.
+ * @param node Node the effect starts from.
+ * @param partner The node's partner.
+ */
+void FieldPieceClash::link(FieldBoardPiece* node, FieldBoardPiece* partner)
+{
+    attacker = node;
+    defender = partner;
+
+    if (defender->piece_type == g_piece_beaten_types[attacker->piece_type * 16])
+    {
+        captures = 1;
+    }
+    else
+    {
+        captures = 0;
+    }
+}
 
 /**
  * @brief Raise a cell and count down its delay; once the delay runs out, fade it.
@@ -3829,7 +4093,26 @@ static inline float record_heading(FieldBoardGame* controller, const s8& key, s1
     return angle;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", start_appearing__15FieldBoardPieceFv);
+/**
+ * @brief Start a piece appearing: hide its actor, wait 10 ticks, and turn its square's actor to the square's
+ *        heading.
+ */
+void FieldBoardPiece::start_appearing()
+{
+    appear_delay = 10.0f;
+    FieldVec4B color = reinterpret_cast<FieldVec4B&>(actor->color);
+    color.w = 0.0f;
+    reinterpret_cast<FieldVec4B&>(actor->color) = color;
+    actor->apply_blend_mode(reinterpret_cast<void*>(2));
+    state.appearing = 1;
+    appear_step = 0;
+
+    if (square != 0)
+    {
+        float heading = record_heading(static_cast<FieldBoardGame*>(owner), key, heading_offset);
+        update_heading(square->actor, heading, 0.0f);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DEF10);
 
@@ -3837,7 +4120,25 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DEF
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DF000);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DF3D0);
+/**
+ * @brief Start the piece clashing with an opponent, unless it is captured or already clashing.
+ * @param other Opposing piece.
+ * @param counter Nonzero when this piece answers the other's clash.
+ * @param time Timer to start the clash with.
+ */
+void FieldBoardPiece::start_clash(FieldBoardPiece* other, s32 counter, float time)
+{
+    if (state.captured || state.clashing)
+    {
+        return;
+    }
+
+    state.clashing = 1;
+    state.counter_clash = counter;
+    clash_step = 0;
+    opponent = other;
+    timer = time;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DF440);
 
@@ -3905,7 +4206,47 @@ static inline void append_key(FieldMotionTrack* list, const FieldVec4A& position
     list->append(&position, &second, &third, key);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", return_actor__16FieldBoardSquareFii);
+/**
+ * @brief Place the square's actor at the square's position, either at once or by easing its list there.
+ * @param keep_height Nonzero to keep the position's height; zero raises it by 25.
+ * @param snap Nonzero to move the actor at once.
+ */
+void FieldBoardSquare::return_actor(s32 keep_height, s32 snap)
+{
+    FieldActorMotionTrack* list = static_cast<FieldActorMotionTrack*>(actor->motion_track);
+
+    if (list)
+    {
+        list->clear();
+    }
+
+    if (snap)
+    {
+        FieldVec4A position = this->position;
+
+        if (!keep_height)
+        {
+            position.y += 25.0f;
+        }
+
+        actor->set_position(&position);
+        return;
+    }
+
+    FieldVec4A position = actor->position;
+    append_key(list, position, FieldVec4A(1.0f), FieldVec4A(1.0f), 0.25f);
+    position = this->position;
+
+    if (!keep_height)
+    {
+        position.y += 25.0f;
+    }
+
+    append_key(list, position, FieldVec4A(1.0f), FieldVec4A(1.0f), 0.25f);
+    list->rebuild(&actor->position.x, 0);
+    list->move_speed = 0.5f;
+    actor->set_motion_state(1, 0.0f);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", update__16FieldBoardSquareFv);
 
@@ -4051,11 +4392,29 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E18
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E1C10);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", __dt__16FieldPieceClash2Fv);
+#pragma push
+#pragma inline_depth(5)
+/** @brief Destroy the object. */
+FieldPieceClash2::~FieldPieceClash2()
+{
+}
+#pragma pop
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", __dt__16FieldPieceClash1Fv);
+#pragma push
+#pragma inline_depth(5)
+/** @brief Destroy the object. */
+FieldPieceClash1::~FieldPieceClash1()
+{
+}
+#pragma pop
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", __dt__16FieldPieceClash0Fv);
+#pragma push
+#pragma inline_depth(5)
+/** @brief Destroy the object. */
+FieldPieceClash0::~FieldPieceClash0()
+{
+}
+#pragma pop
 
 void func_002E2DB0(FieldFloatState4C* object)
 {
@@ -4913,6 +5272,19 @@ public:
 };
 
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", on_notify__22FieldRisingMessageHoldFPv);
+/**
+ * @brief Clear the rising-message mark and the event mode it turned on, then delete this object.
+ * @param arg Unused.
+ */
+void FieldRisingMessageHold::on_notify(void* arg)
+{
+    if (restore_event_mode)
+    {
+        g_field_context_ref->context->script->event_active = 0;
+    }
+
+    g_field_context_ref->context->script->rising_message_open = 0;
+    delete this;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E5310);

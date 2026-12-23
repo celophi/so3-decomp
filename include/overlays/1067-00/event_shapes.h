@@ -141,6 +141,10 @@ public:
     float angle;
     u8 unk4c[4];
     LibMatrix44Value frame_matrix;
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) keeps 16 more bytes after the frame; nothing ported uses them yet.
+    u8 unk90[0x10];
+#endif
 };
 
 /** Box that fires on a button press while the actor faces the right way. */

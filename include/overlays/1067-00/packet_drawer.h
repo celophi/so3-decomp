@@ -56,9 +56,12 @@ public:
     FieldGsPacket* gs_packet;
     float bar_width;
     float bar_height;
+    // The older Field build (1070-00) has none of these three.
+#ifndef SO3_FIELD_1070
     s16 unk14;
     s16 unk16;
     s16 unk18;
+#endif
     s32 screen_left;
     s32 screen_top;
     s32 screen_right;

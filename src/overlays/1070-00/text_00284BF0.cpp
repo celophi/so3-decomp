@@ -79,6 +79,16 @@
 #include "overlays/1067-00/field_script.h"
 #include "main/input.h"
 #include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/item_panel.h"
+#include "overlays/1067-00/input_state.h"
+#include "overlays/1067-00/script_sound_commands.h"
+#include "ee.h"
+#include "overlays/lib/renderer.h"
+#include "main/sound_stream.h"
+#include "overlays/lib/save_data.h"
+#include "main/entry_table.h"
+#include "overlays/lib/movie_player.h"
+#include "overlays/1067-00/field_settings.h"
 
 extern void* D_001B6620;
 
@@ -288,6 +298,192 @@ FieldVector* func_00286060(FieldVector* vector, float value)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00286080);
 
+/**
+ * Light with vtable D_150670 in main data, created by the script command at 0x1F33E0. Its transform slots point at
+ * this overlay's copies.
+ */
+class FieldScriptLight : public LibLight
+{
+public:
+    virtual ~FieldScriptLight();
+
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /**
+     * @brief Default transform hook that performs no work.
+     */
+    virtual void render();
+
+    /**
+     * @brief Store the translation coordinates and mark the transform dirty.
+     * @param x Horizontal translation.
+     * @param y Vertical translation.
+     * @param z Third translation component.
+     */
+    virtual void set_translation(float x, float y, float z);
+
+    /**
+     * @brief Copy the translation vector and mark the transform dirty.
+     * @param value Translation vector to copy.
+     */
+    virtual void set_translation_vector(const LibVector4* value);
+
+    /**
+     * @brief Copy the translation vector and mark the transform dirty.
+     * @param value Translation vector to copy.
+     */
+    virtual void copy_translation(const LibVector4* value);
+
+    /**
+     * @brief Build the rotation quaternion from three angles and mark the transform dirty.
+     * @param x First rotation angle.
+     * @param y Second rotation angle.
+     * @param z Third rotation angle.
+     */
+    virtual void set_rotation(float x, float y, float z);
+
+    /**
+     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
+     * @param value Rotation angles to convert.
+     */
+    virtual void set_rotation_vector(const LibVector4* value);
+
+    /**
+     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
+     * @param value Rotation angles to convert.
+     */
+    virtual void convert_rotation(const LibVector4* value);
+
+    /**
+     * @brief Copy the rotation quaternion and mark the transform dirty.
+     * @param value Quaternion to copy.
+     */
+    virtual void set_orientation(const LibVector4* value);
+
+    /**
+     * @brief Copy the rotation quaternion and mark the transform dirty.
+     * @param value Quaternion to copy.
+     */
+    virtual void copy_orientation(const LibVector4* value);
+
+    /**
+     * @brief Store the quaternion components and mark the transform dirty.
+     * @param x First quaternion component.
+     * @param y Second quaternion component.
+     * @param z Third quaternion component.
+     * @param w Scalar quaternion component.
+     */
+    virtual void set_orientation_components(float x, float y, float z, float w);
+
+    /**
+     * @brief Store the scale components and mark the transform dirty.
+     * @param x Horizontal scale factor.
+     * @param y Vertical scale factor.
+     * @param z Third scale factor.
+     */
+    virtual void set_scale(float x, float y, float z);
+
+    /**
+     * @brief Copy the scale vector and mark the transform dirty.
+     * @param value Scale vector to copy.
+     */
+    virtual void set_scale_vector(const LibVector4* value);
+
+    /**
+     * @brief Copy the scale vector and mark the transform dirty.
+     * @param value Scale vector to copy.
+     */
+    virtual void copy_scale(const LibVector4* value);
+
+    /**
+     * @brief Clear the inherited state byte.
+     */
+    virtual void set_default_draw_bucket();
+
+    /**
+     * @brief Default output hook that returns zero.
+     * @param output Caller output; unused.
+     * @return Zero.
+     */
+    virtual s32 get_box_cull_center(void* output);
+
+    /**
+     * @brief Test whether the supplied value is negative.
+     * @param value Value to test.
+     * @param mode Additional caller mode; unused.
+     * @return One if the value is negative, otherwise zero.
+     */
+    virtual s32 set_fade_alpha(float value, float mode);
+
+    /**
+     * @brief Read the stored translation vector.
+     * @return Pointer to the translation vector.
+     */
+    virtual const LibVector4* get_bounding_sphere();
+
+    /**
+     * @brief Default matrix hook that performs no work.
+     * @param matrix Caller matrix; unused.
+     * @param context Caller context; unused.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    /**
+     * @brief Return the default transform creation result.
+     * @return Null.
+     */
+    virtual LibTransformOwner* clone();
+
+    /**
+     * @brief Default receiver hook that performs no work.
+     */
+    virtual void release_clone();
+
+    /**
+     * @brief Read the additional local translation.
+     * @return Stored translation vector; only xyz is used to build the offset matrix.
+     */
+    virtual const LibVector4* get_offset_translation() const;
+
+    /**
+     * @brief Read the additional local rotation.
+     * @return Stored quaternion in x, y, z, w order.
+     */
+    virtual const LibVector4* get_offset_rotation() const;
+
+    /**
+     * @brief Read the additional local scale.
+     * @return Stored scale vector; only xyz is used to build the offset matrix.
+     */
+    virtual const LibVector4* get_offset_scale() const;
+
+    /**
+     * @brief Return the object transformation matrix.
+     * @return Transformation matrix.
+     */
+    virtual const LibMatrix44Value* get_transform_matrix();
+
+    /**
+     * @brief Copy the look-at target and inherited transform state.
+     * @param source Transform to copy.
+     */
+    virtual void copy_look_at_state(const LibLookAtTransform* source);
+
+    u8 unk2a0[0x10];
+};
+
+
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __dt__16FieldScriptLightFv);
 
 void func_00286210(void* destination, const void* source)
@@ -380,7 +576,28 @@ void open_door(FieldDoor* object, s32 sound, float speed)
     play_open_sound(object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002863A0);
+#pragma push
+#pragma auto_inline on
+#pragma inline_depth(3)
+/**
+ * @brief Pose a scene node and all its children at the given animation time.
+ * @param object Door holding the animation and the scene entries.
+ * @param node Node to pose.
+ * @param time Animation time.
+ * @param flag Mode passed to the animation.
+ */
+void pose_scene_node(FieldDoor* object, u32 node, float time, s32 flag)
+{
+    lib_animation_apply_target(object->animation, reinterpret_cast<LibAnimationTarget*>(node), time, flag);
+    s32 index = lib_find_entry_index(object->entries, (void*)node);
+    s32 count = lib_get_entry_child_count(object->entries, index);
+
+    for (s32 i = 0; i < count; i++)
+    {
+        pose_scene_node(object, (u32)lib_get_entry_child(object->entries, index, i), time, flag);
+    }
+}
+#pragma pop
 
 /**
  * @brief Have an actor open a door: unless the door is automatic, walk the actor to the stand point on its side of
@@ -463,7 +680,10 @@ s32 func_00288030(void* object)
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __dt__16FieldMoviePlayerFv);
+/** @brief Destroy the movie player. */
+FieldMoviePlayer::~FieldMoviePlayer()
+{
+}
 
 void func_002880B0(unsigned __int128* destination, const unsigned __int128* source)
 {
@@ -982,24 +1202,148 @@ s32 func_0028B4E0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B4F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B500);
+/**
+ * @brief Find the character record with a character id.
+ * @param selection Selection with the character records to search.
+ * @param value Character id to find.
+ * @return Record index, or -1 if no record matches.
+ */
+s32 find_record_by_byte(FieldRecordSelection* selection, s8 value)
+{
+    s32 index;
+    s32 result = -1;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B510);
+    for (index = 0; index < LIB_CHARACTER_RECORD_COUNT; index++)
+    {
+        if (selection->records[(s16)index].character_id == value)
+        {
+            result = (s8)index;
+            break;
+        }
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", find_record_by_byte__FP20FieldRecordSelectionSc);
+    return result;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B590);
+/**
+ * @brief Move the current slot to the next filled one forward or backward, wrapping round, unless a move is already
+ * active, then mark a move active.
+ * @param selection Record selection.
+ * @param forward Nonzero to move forward.
+ */
+void advance_selection(FieldRecordSelection* selection, s32 forward)
+{
+    s32 index;
+    u8 found = 0;
+
+    if (selection->active)
+    {
+        return;
+    }
+
+    if (forward)
+    {
+        for (index = selection->current + 1; index < LIB_CHARACTER_RECORD_COUNT; index++)
+        {
+            if (selection->slots[index] > 0)
+            {
+                selection->current = index;
+                found = 1;
+                break;
+            }
+        }
+
+        if (found == 0)
+        {
+            for (index = 0; index < LIB_CHARACTER_RECORD_COUNT; index++)
+            {
+                if (selection->slots[index] > 0)
+                {
+                    selection->current = index;
+                    break;
+                }
+            }
+        }
+    }
+    else
+    {
+        for (index = selection->current - 1; index >= 0; index--)
+        {
+            if (selection->slots[index] > 0)
+            {
+                selection->current = index;
+                found = 1;
+                break;
+            }
+        }
+
+        if (found == 0)
+        {
+            for (index = LIB_CHARACTER_RECORD_COUNT - 1; index >= 0; index--)
+            {
+                if (selection->slots[index] > 0)
+                {
+                    selection->current = index;
+                    break;
+                }
+            }
+        }
+    }
+
+    selection->active = 1;
+}
 
 extern FieldMenuRuntime* g_menu_runtime;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", select_nonzero_entries__FP20FieldRecordSelection);
+/**
+ * @brief Take the menu's character and equipment records, fill a slot with each party character's id, and start on
+ * the menu's selected slot.
+ * @param selection Selection to fill.
+ * @return Zero when either record table is missing; otherwise one.
+ */
+s32 select_nonzero_entries(FieldRecordSelection* selection)
+{
+    s32 index;
+    selection->records = g_menu_runtime->characters;
+    selection->equipment = g_menu_runtime->equipment;
+
+    if (selection->records == 0 || selection->equipment == 0)
+    {
+        return 0;
+    }
+
+    for (index = 0; index < LIB_CHARACTER_RECORD_COUNT; index++)
+    {
+        LibCharacterRecord* record = &selection->records[index];
+        s32 character_id = record->character_id;
+        s16 limit_type = record->stat_limit_type;
+
+        if (limit_type == 0 && character_id != 0)
+        {
+            selection->count++;
+            selection->slots[index] = character_id;
+        }
+    }
+
+    selection->current = g_menu_runtime->manager->selected_character;
+    return 1;
+}
 
 /** @brief Destroy the record selection through its native virtual destructor. */
 FieldRecordSelection::~FieldRecordSelection()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B7B0);
+/** @brief Clear record links and slot bytes, then select no current slot. */
+FieldRecordSelection::FieldRecordSelection()
+{
+    records = 0;
+    equipment = 0;
+    memset(slots, 0, sizeof(slots));
+    count = 0;
+    current = -1;
+    active = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B810);
 
@@ -1434,7 +1778,130 @@ FieldFaceBlendState* FieldFaceBlendState::init_for_actor(FieldAnimatedActor* act
     return this;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", apply_face_cell__14FieldFaceCellsFv);
+/**
+ * @brief Pick the face's cell from its row and expression and store it into the target: mode 5 flaps between two
+ * cells while the expression is set, mode 6 steps toward the expression a few frames at a time and back.
+ */
+void FieldFaceCells::apply_face_cell()
+{
+    if (target == 0)
+    {
+        return;
+    }
+
+    u8 cell;
+
+    if (mode == 5)
+    {
+        if (expression > 0)
+        {
+            cell = (g_field_context_ref->context->update_count & 0x1F) / 16;
+        }
+        else
+        {
+            cell = 0;
+        }
+    }
+    else
+    {
+        s8 columns;
+        u8 column;
+
+        switch (mode)
+        {
+        case 3:
+            column = expression;
+
+            if (column >= 4)
+            {
+                column = 3;
+            }
+
+            columns = 4;
+            break;
+
+        case 7:
+            column = expression;
+            columns = 5;
+            break;
+
+        case 6:
+            if ((expression == 0 && stage == 0) || shown_expression != expression)
+            {
+                holding = 0;
+                timer = 0.0f;
+            }
+
+            if (timer > 0.0f)
+            {
+                timer -= g_frame_ticks;
+                column = stage;
+            }
+            else
+            {
+                timer = 0.0f;
+
+                if (expression == 0)
+                {
+                    holding = 0;
+
+                    if (stage > 0)
+                    {
+                        stage--;
+                    }
+
+                    timer = 4.0f;
+                    shown_expression = 0;
+                }
+                else if (holding && shown_expression == expression)
+                {
+                    stage--;
+                    s8 last = 1;
+
+                    if (close_fully)
+                    {
+                        last = 0;
+                    }
+
+                    if (stage <= last)
+                    {
+                        holding = 0;
+                        close_fully = (field_random() & 1) != 0;
+                    }
+
+                    timer = 4.0f;
+                }
+                else
+                {
+                    shown_expression = expression;
+                    stage++;
+                    s8 limit = 3;
+
+                    if (expression == 1 || expression == 2)
+                    {
+                        limit = 2;
+                    }
+
+                    if (stage >= limit)
+                    {
+                        stage = limit;
+                        timer = 6.0f;
+                        holding = 1;
+                    }
+                }
+
+                column = stage;
+            }
+
+            columns = 4;
+            break;
+        }
+
+        cell = column + columns * row;
+    }
+
+    target->frame = cell;
+}
 
 /** @brief Step the fade, then release the latch once the target's weight is zero or less. */
 void FieldLatchedMorphFade::update()
@@ -1592,7 +2059,16 @@ u8 func_0028E520(const FieldFlag2F0* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028E530);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", sign_inventor__11FieldScriptFUi);
+/**
+ * @brief Sign a contract with the inventor in the next script word.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldScript::sign_inventor(u32 count)
+{
+    script_set_inventor_contract(*current, LIB_INVENTOR_SIGNED);
+    return 1;
+}
 
 /**
  * @brief Read whether the settings' sealed record has its first byte set, when the record passes its checksum.
@@ -1609,7 +2085,26 @@ static inline u8 script_settings_sealed_flag(LibSystemSettings* settings)
     return (settings->sealed_record.game_cleared ^ LIB_RECORD_XOR_BYTE) != 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", store_sealed_flag__11FieldScriptFUi);
+/**
+ * @brief Store the settings' sealed flag, plus two when widescreen is on, masked by the next word if any, as the script
+ * result.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldScript::store_sealed_flag(u32 count)
+{
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
+
+    result = script_settings_sealed_flag(settings);
+    result |= settings->widescreen ? 2 : 0;
+
+    if (count)
+    {
+        result &= *current;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Put a key at the front of the recent key list unless it's already listed, dropping the oldest.
@@ -1634,7 +2129,24 @@ static inline void script_add_recent_key(FieldRuntimeValues* section, s16 key)
     section->new_terms[0] = key;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", add_recent_keys__11FieldScriptFUi);
+/**
+ * @brief Add each script key that isn't set yet to the recent key list.
+ * @param count Number of command operand words, one key each.
+ * @return Always 1.
+ */
+s32 FieldScript::add_recent_keys(u32 count)
+{
+    for (u32 i = 0; i < count; i++, current++)
+    {
+        if (!test_script_flag(this, *current))
+        {
+            FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+            script_add_recent_key(section, *current);
+        }
+    }
+
+    return 1;
+}
 
 /**
  * @brief Store the helper result in the receiver's word at offset 0x424.
@@ -1648,7 +2160,17 @@ s32 func_0028E900(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028E930);
+/**
+ * @brief Store a random value between the next two script words as the script result.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldScript::store_random_value(u32 count)
+{
+    s32 low = *current++;
+    result = resident_random_range(low, *current);
+    return 1;
+}
 
 /**
  * @brief Combine a script variable's truth value into the script result.
@@ -1761,7 +2283,35 @@ void FieldScript::select_packet(u32 offset, u32 packet)
     delay = 0.0f;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028F760);
+/**
+ * @brief Jump to one of two script targets, chosen by the guard at 0x424, skipping the command's operands.
+ * @param count Operand count supplied by the dispatcher.
+ * @return Always 0.
+ */
+s32 FieldScript::jump_on_guard(u32 count)
+{
+    FieldScript* script = this;
+    u32 set_packet = *current++ << 8;
+    u32 set_offset = *current++;
+    u32 clear_packet = *current++ << 8;
+    u32 clear_offset = *current;
+
+    script->instruction_index += count + 1;
+
+    if (result)
+    {
+        if (set_offset)
+        {
+            script->select_packet(set_offset, set_packet);
+        }
+    }
+    else if (clear_offset)
+    {
+        script->select_packet(clear_offset, clear_packet);
+    }
+
+    return 0;
+}
 
 /**
  * @brief Jump to a script target, skipping the command's operands.
@@ -2903,7 +3453,12 @@ s32 FieldActorCommandList::is_finished()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __dt__22FieldActorCommandSoundFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", __dt__20FieldTrackActorSoundFv);
+#pragma push
+#pragma inline_depth(6)
+FieldTrackActorSound::~FieldTrackActorSound()
+{
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292960);
 
@@ -2911,107 +3466,208 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292A
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292AA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292B40);
+#pragma push
+#pragma inline_depth(6)
+FieldSelectModelNodeCommand::~FieldSelectModelNodeCommand()
+{
+}
+#pragma pop
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292BE0);
+FieldPackedBytesCommand::~FieldPackedBytesCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292C80);
+FieldSetBreakFlagCommand::~FieldSetBreakFlagCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292D20);
+FieldRestoreTransformCommand::~FieldRestoreTransformCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292DC0);
+FieldSetFaceCellCommand::~FieldSetFaceCellCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292E60);
+FieldMoveFaceCoordinatesCommand::~FieldMoveFaceCoordinatesCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292F00);
+FieldAttachActorCommand::~FieldAttachActorCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00292FA0);
+FieldSetRightFootCommand::~FieldSetRightFootCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293040);
+FieldSetLeftFootCommand::~FieldSetLeftFootCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002930E0);
+FieldQueueIdleAnimationCommand::~FieldQueueIdleAnimationCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293180);
+FieldWaitThenReactCommand::~FieldWaitThenReactCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293220);
+FieldChangeSoundCommand::~FieldChangeSoundCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002932C0);
+FieldStopSoundCommand::~FieldStopSoundCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293360);
+FieldPlaySoundCommand::~FieldPlaySoundCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293400);
+FieldSetEyeBlendModeCommand::~FieldSetEyeBlendModeCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002934A0);
+FieldSetFaceMorphCommand::~FieldSetFaceMorphCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293540);
+FieldFollowObjectCommand::~FieldFollowObjectCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002935E0);
+FieldFadeLightIntensityCommand::~FieldFadeLightIntensityCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293680);
+FieldHoldBodyCommand::~FieldHoldBodyCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293720);
+FieldBreakNamedActorCommand::~FieldBreakNamedActorCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002937C0);
+FieldSelectMotionSetCommand::~FieldSelectMotionSetCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293860);
+FieldLookAtCommand::~FieldLookAtCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293900);
+FieldSetActorFeaturesCommand::~FieldSetActorFeaturesCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002939A0);
+FieldWaitColorFadeCommand::~FieldWaitColorFadeCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293A40);
+FieldColorFadeCommand::~FieldColorFadeCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293AE0);
+FieldWaitLandingCommand::~FieldWaitLandingCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293B80);
+FieldJumpCommand::~FieldJumpCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293C20);
+FieldCloseNearbyDoorCommand::~FieldCloseNearbyDoorCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293CC0);
+FieldWaitDoorCommand::~FieldWaitDoorCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293D60);
+FieldDriveNearestDoorCommand::~FieldDriveNearestDoorCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293E00);
+FieldSetTouchScriptCommand::~FieldSetTouchScriptCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293EA0);
+FieldSetTalkScriptCommand::~FieldSetTalkScriptCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293F40);
+FieldRestartIdleCommandsCommand::~FieldRestartIdleCommandsCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00293FE0);
+FieldWaitIdleCommandsCommand::~FieldWaitIdleCommandsCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00294080);
+FieldStartIdleCommandsCommand::~FieldStartIdleCommandsCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00294120);
+FieldSetTrackRepeatModeCommand::~FieldSetTrackRepeatModeCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002941C0);
+FieldStartTrackCommand::~FieldStartTrackCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00294260);
+FieldSetEnemyBehaviorCommand::~FieldSetEnemyBehaviorCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00294300);
+FieldScaleCommand::~FieldScaleCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002943A0);
+FieldFaceObjectCommand::~FieldFaceObjectCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00294440);
+FieldTurnCommand::~FieldTurnCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002944E0);
+FieldSetMoveSpeedCommand::~FieldSetMoveSpeedCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00294580);
+FieldSetPositionCommand::~FieldSetPositionCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00294620);
+FieldSelectEventCommand::~FieldSelectEventCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002946C0);
+FieldMovementModeCommand::~FieldMovementModeCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00294760);
+FieldWaitMovementCommand::~FieldWaitMovementCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00294800);
+FieldWaitAlphaFadeCommand::~FieldWaitAlphaFadeCommand()
+{
+}
 
 FieldAlphaFadeCommand::~FieldAlphaFadeCommand()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00294940);
+FieldRemoveActorCommand::~FieldRemoveActorCommand()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_002949E0);
+FieldSetTimerCommand::~FieldSetTimerCommand()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00294A80);
 

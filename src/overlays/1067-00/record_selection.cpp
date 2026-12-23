@@ -17,7 +17,7 @@ s32 find_record_by_byte(FieldRecordSelection* selection, s8 value)
     s32 index;
     s32 result = -1;
 
-    for (index = 0; index < 8; index++)
+    for (index = 0; index < LIB_CHARACTER_RECORD_COUNT; index++)
     {
         if (selection->records[(s16)index].character_id == value)
         {
@@ -47,7 +47,7 @@ void advance_selection(FieldRecordSelection* selection, s32 forward)
 
     if (forward)
     {
-        for (index = selection->current + 1; index < 8; index++)
+        for (index = selection->current + 1; index < LIB_CHARACTER_RECORD_COUNT; index++)
         {
             if (selection->slots[index] > 0)
             {
@@ -59,7 +59,7 @@ void advance_selection(FieldRecordSelection* selection, s32 forward)
 
         if (found == 0)
         {
-            for (index = 0; index < 8; index++)
+            for (index = 0; index < LIB_CHARACTER_RECORD_COUNT; index++)
             {
                 if (selection->slots[index] > 0)
                 {
@@ -83,7 +83,7 @@ void advance_selection(FieldRecordSelection* selection, s32 forward)
 
         if (found == 0)
         {
-            for (index = 7; index >= 0; index--)
+            for (index = LIB_CHARACTER_RECORD_COUNT - 1; index >= 0; index--)
             {
                 if (selection->slots[index] > 0)
                 {
@@ -141,7 +141,7 @@ FieldRecordSelection::FieldRecordSelection()
 {
     records = 0;
     equipment = 0;
-    memset(slots, 0, 8);
+    memset(slots, 0, sizeof(slots));
     count = 0;
     current = -1;
     active = 0;

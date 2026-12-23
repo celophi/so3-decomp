@@ -2379,7 +2379,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
                 s32 current = checked_counter(find_settings());
                 find_values()->variables[141] = current;
 
-                for (s32 i = 0; i < 8; i++, records++)
+                for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
                 {
                     if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                     {
@@ -2394,7 +2394,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
                 s32 current = checked_counter(find_settings());
                 find_values()->variables[142] = current;
 
-                for (s32 i = 0; i < 8; i++, records++)
+                for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
                 {
                     if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                     {
@@ -2409,7 +2409,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
                 s32 current = checked_counter(find_settings());
                 find_values()->variables[143] = current;
 
-                for (s32 i = 0; i < 8; i++, records++)
+                for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
                 {
                     if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                     {
@@ -2424,7 +2424,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
                 s32 current = checked_counter(find_settings());
                 find_values()->variables[144] = current;
 
-                for (s32 i = 0; i < 8; i++, records++)
+                for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
                 {
                     if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                     {
@@ -2439,7 +2439,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
                 s32 current = checked_counter(find_settings());
                 find_values()->variables[145] = current;
 
-                for (s32 i = 0; i < 8; i++, records++)
+                for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
                 {
                     if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                     {
@@ -2454,7 +2454,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
                 s32 current = checked_counter(find_settings());
                 find_values()->variables[146] = current;
 
-                for (s32 i = 0; i < 8; i++, records++)
+                for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
                 {
                     if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
                     {
@@ -2469,7 +2469,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
                 s32 current = checked_counter(find_settings());
                 find_values()->variables[147] = current;
 
-                for (s32 i = 0; i < 8; i++, records++)
+                for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
                 {
                     if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_DOWN))
                     {
@@ -2486,7 +2486,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
                 s32 current = checked_counter(find_settings());
                 find_values()->variables[148] = current;
 
-                for (s32 i = 0; i < 8; i++, records++)
+                for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
                 {
                     if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_DOWN))
                     {
@@ -2503,7 +2503,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
                 s32 current = checked_counter(find_settings());
                 find_values()->variables[149] = current;
 
-                for (s32 i = 0; i < 8; i++, records++)
+                for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
                 {
                     if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_DOWN))
                     {

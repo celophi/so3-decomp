@@ -351,7 +351,24 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00234B
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_002352D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", test_rect_bounds__FP20FieldMaskedRectShapePC10FieldVec4BUiff);
+/**
+ * @brief Test the shape condition and its expanded rectangular bounds.
+ * @param object Conditional rectangular shape.
+ * @param input Position and radius to test.
+ * @param mask Buttons pressed.
+ * @param direction Direction used by the angle condition.
+ * @param tolerance Vertical overlap allowance.
+ * @return Whether the condition and geometry tests succeed.
+ */
+bool test_rect_bounds(FieldMaskedRectShape* object, const FieldVec4B* input, u32 mask, float direction, float tolerance)
+{
+    if (test_angular_interval(&object->condition, mask, input, &object->centre, direction))
+    {
+        return field_inside_geometry(object, input, tolerance);
+    }
+
+    return false;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_002354D0);
 
@@ -395,7 +412,22 @@ static inline bool field_shape_accepts_kind(FieldScriptRectShape* object, u8 kin
     return true;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", test_rect_shape__20FieldScriptRectShapeFPC10FieldVec4BUcf);
+/**
+ * @brief Test the selected shape flag and its expanded rectangular bounds.
+ * @param input Position and radius to test.
+ * @param kind Actor kind (0 player, 1 character, 2 enemy).
+ * @param tolerance Vertical overlap allowance.
+ * @return Whether the flag and geometry tests succeed.
+ */
+bool FieldScriptRectShape::test_rect_shape(const FieldVec4B* input, u8 kind, float tolerance)
+{
+    if (field_shape_accepts_kind(this, kind))
+    {
+        return field_inside_geometry(this, input, tolerance);
+    }
+
+    return false;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00235940);
 
@@ -580,9 +612,141 @@ void func_002367C0(void* object)
 {
 }
 
+/**
+ * @brief Stop the actor.
+ * @param actor Actor to stop.
+ */
+static inline void field_clear_actor_vector(FieldActor* actor)
+{
+    const FieldVec4A& zero = FieldVec4A(0, 0, 0, 0);
+    actor->velocity = zero;
+}
+
+/** @brief Test vertical overlap and the radius bound against full xyz distance. */
+static inline bool field_inside_cylinder(FieldCylinderShapeBase* object, const FieldVec4B* input, float tolerance)
+{
+    float center_y = object->centre.y;
+    float y = input->y;
+
+    if (center_y < y - tolerance || center_y - object->height > y)
+    {
+        return false;
+    }
+
+    FieldVec4B difference;
+    difference = field_difference(object->centre, *input);
+
+    if (field_length_xyz(difference) < object->radius + input->w)
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+/** @brief Test a cylinder condition and its expanded radius bound. */
+static inline bool field_inside_conditional_cylinder(FieldMaskedCylinderShape* object, const FieldVec4B* input, u32 mask, float heading, float tolerance)
+{
+    if (test_angular_interval(&object->condition, mask, input, &object->centre, heading))
+    {
+        return field_inside_cylinder(object, input, tolerance);
+    }
+
+    return false;
+}
+
+/** @brief Test whether the condition pushes the actor toward the shape's centre. */
+static inline bool field_condition_moves(const FieldButtonCondition* condition)
+{
+    if (condition->flags & CONDITION_PUSH_BACK)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/** @brief Test whether traversal has reached the circular list sentinel. */
+static inline bool field_at_sentinel(FieldListLinks* head, FieldListLinks* node)
+{
+    if (head == node)
+    {
+        return true;
+    }
+
+    return false;
+}
+
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", test_conditional_shapes__19FieldEventShapeListFP10FieldActorUi);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", test_script_shapes__FP13LibUpdateListP10FieldActorUc);
+/**
+ * @brief Test the listed script shapes and dispatch commands for newly overlapping entries.
+ * @param list Circular shape list.
+ * @param actor Actor whose position, radius and height supply the query.
+ * @param kind Actor kind of the actor testing the shapes (0 player, 1 character, 2 enemy).
+ * @return Whether a new overlapping entry dispatched a command.
+ */
+bool test_script_shapes(LibUpdateList* list, FieldActor* actor, u8 kind)
+{
+    FieldEventShape* current = reinterpret_cast<FieldEventShape*>(list);
+    bool result = false;
+
+    while (true)
+    {
+        current = static_cast<FieldEventShape*>(current->next);
+
+        if (reinterpret_cast<FieldEventShape*>(list) == current)
+        {
+            break;
+        }
+
+        if (current->shape_kind & EVENT_SHAPE_CONDITIONAL)
+        {
+            continue;
+        }
+
+        FieldVec4B input(actor->position);
+        input.w = actor->radius;
+        float tolerance = actor->height;
+        void* receiver = current;
+        bool inside;
+
+        if (current->shape_kind & EVENT_SHAPE_RECT)
+        {
+            FieldScriptRectShape* rectangle = static_cast<FieldScriptRectShape*>(receiver);
+
+            if ((rectangle->triggers & EVENT_TRIGGER_ACTORS) == EVENT_TRIGGER_PLAYER && g_field_context_ref->context->script->event_active)
+            {
+                continue;
+            }
+
+            inside = rectangle->test_rect_shape(&input, kind, tolerance);
+        }
+        else
+        {
+            FieldScriptCylinderShape* cylinder = static_cast<FieldScriptCylinderShape*>(receiver);
+
+            if ((cylinder->triggers & EVENT_TRIGGER_ACTORS) == EVENT_TRIGGER_PLAYER && g_field_context_ref->context->script->event_active)
+            {
+                continue;
+            }
+
+            inside = cylinder->test_cylinder_shape(&input, kind, tolerance);
+        }
+
+        if (inside && static_cast<FieldCharacterActor*>(actor)->record_overlapping_shape(current))
+        {
+            g_field_context_ref->context->script->select_packet(
+                current->script_offset,
+                (current->event_arg & 0xFF) == 2 ? (actor->object_id << 16) | 0x201 : (current->event_arg << 8) | 1);
+            result = true;
+        }
+    }
+
+    return result;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00236CB0);
 
@@ -785,7 +949,18 @@ FieldEffect* FieldEffectList::find_object(u32 key, FieldEffect* after)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", update__15FieldEffectListFv);
+/** @brief Update the listed objects while a field object is current and the context isn't paused. */
+void FieldEffectList::update()
+{
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (context->loader->current_object == 0 || context->state_flags.menu_open || context->state_flags.battle_starting)
+    {
+        return;
+    }
+
+    update_nodes();
+}
 
 /**
  * @brief Report whether any grid cell is live.
@@ -1046,7 +1221,26 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00238C
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00238E70);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00238EB0);
+/**
+ * @brief Script command: open a field menu, and wait a frame.
+ * @param count Argument count; a third argument replaces the default fade time of 20.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::open_menu(u32 count)
+{
+    u32 menu = *current++;
+    u32 argument = *current++;
+    float fade_duration = 20.0f;
+
+    if (count > 2)
+    {
+        fade_duration = (float)*(s32*)current;
+    }
+
+    open_field_menu(g_field_context_ref->context->menu_camera, menu, argument, fade_duration);
+    delay = 1.0f;
+    return 1;
+}
 
 /**
  * @brief Update the shared field state using the receiver's float value.
@@ -1375,7 +1569,43 @@ void func_00239B90(void)
     func_4967C0();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00239BB0);
+void FieldScriptChoiceWindow::on_list_closed(s32 result)
+{
+    if (closed)
+    {
+        return;
+    }
+
+    closed = true;
+    // TODO: The game keeps result on the stack for the whole function, which only reading it through another type
+    // reproduces; I don't know what the original did here.
+    script->result = reinterpret_cast<u32&>(result);
+
+    if (result == 0)
+    {
+        if (cancel_choice.offset != 0)
+        {
+            script->select_packet(cancel_choice.offset, cancel_choice.packet << 8);
+        }
+    }
+    else
+    {
+        result--;
+
+        if (result >= 0 && choices[result].offset != 0)
+        {
+            script->select_packet(choices[result].offset, choices[result].packet << 8);
+        }
+    }
+
+    if (this == script->choice_window)
+    {
+        script->choice_window = 0;
+        destroy();
+    }
+
+    field_redraw_if_only_window(script, this);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00239D10);
 
@@ -1401,7 +1631,82 @@ void* func_00239ED0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00239F10);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00239F80);
+/** Script message window flags (FieldScriptMessageWindow::flags); the low byte comes from the show-message command. */
+enum
+{
+    MESSAGE_WINDOW_NO_MOUTH = 0x100,
+    MESSAGE_WINDOW_VOICED = 0x400
+};
+
+/**
+ * @brief Move the speaker's mouth: follow the voice line's progress while one plays, otherwise flap at random while
+ *        text is printing.
+ */
+void FieldScriptMessageWindow::move_mouth()
+{
+    if (FieldScriptWindow::key < 0 || (flags & MESSAGE_WINDOW_NO_MOUTH))
+    {
+        return;
+    }
+
+    s8 progress = script->get_voice_state(voice_slot);
+    float amount = mouth_amount;
+    LibSystemSettings* settings = field_system_settings();
+
+    if (((progress <= 0 || progress == 6) && !(flags & MESSAGE_WINDOW_VOICED)) || field_voice_mode(settings) == 2)
+    {
+        if (FieldScriptWindow::text_printing > 0)
+        {
+            mouth_timer -= g_frame_ticks;
+
+            if (mouth_timer <= 0.0f)
+            {
+                mouth_shape = resident_random_range(1, 5);
+                mouth_timer = resident_random_range(3, 10);
+            }
+        }
+        else
+        {
+            mouth_shape = 0;
+        }
+    }
+    else
+    {
+        if (voice_slot < 0)
+        {
+            return;
+        }
+
+        if (progress < 0)
+        {
+            return;
+        }
+
+        switch (progress)
+        {
+        case 1 ... 3:
+            mouth_shape = progress;
+            break;
+        case 4:
+            mouth_shape = 2;
+            break;
+        case 5:
+            mouth_shape = 4;
+            break;
+        case 6:
+            mouth_shape = 0;
+            break;
+        case 7:
+            amount = 0.5f * mouth_amount;
+            break;
+        default:
+            mouth_shape = 0;
+            break;
+        }
+    }
+
+    script->send_object_face_event(mouth_shape, FieldScriptWindow::key, amount);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023A190);
 
@@ -1451,7 +1756,86 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023AC
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023AC50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", wait_message_event__11FieldScriptFUi);
+/**
+ * @brief Script command: wait for an attached message window to reach a text event, or with slot -1 for the special
+ *        window to go away.
+ * @param count Number of argument words.
+ * @return One to continue, or zero to wait a frame.
+ */
+s32 FieldScript::wait_message_event(u32 count)
+{
+    s32 event = 0;
+    s32 slot = *current;
+
+    if (count > 1)
+    {
+        current++;
+        event = *current;
+    }
+
+    if (slot == -1)
+    {
+        if (event != 0)
+        {
+            return 1;
+        }
+
+        if (choice_window == 0)
+        {
+            return 1;
+        }
+    }
+    else
+    {
+        FieldScriptMessageWindow* window = windows[slot];
+
+        if (!window)
+        {
+            return 1;
+        }
+
+        if (window->closed)
+        {
+            return 1;
+        }
+
+        // TODO: The game takes the events' address again in each case; I don't know why the original did that.
+        switch (event)
+        {
+        case 1:
+        {
+            FieldMessageEvents* events = &window->events;
+
+            if (events->event1)
+            {
+                events->event1 = false;
+                return 1;
+            }
+
+            break;
+        }
+        case 2:
+        {
+            FieldMessageEvents* events = &window->events;
+
+            if (events->event2)
+            {
+                events->event2 = false;
+                return 1;
+            }
+
+            break;
+        }
+        case 3:
+            window->text.waiting = 0;
+            window->waiting = 0;
+            return 1;
+        }
+    }
+
+    delay = 1.0f;
+    return 0;
+}
 
 s32 func_0023B250(void* object)
 {
@@ -1774,7 +2158,31 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023D1
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", reset__22FieldTextureTransitionFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", __ct__22FieldTextureTransitionFv);
+#pragma push
+#pragma inline_depth(6)
+/** @brief Clear the attached objects and the buffer. */
+FieldTextureTransition::FieldTextureTransition()
+{
+    type_id = 0x400A;
+    draw_bucket_default = 10;
+    LibVector4 origin;
+    origin.w = 1.0f;
+    origin.x = 0.0f;
+    origin.y = 0.0f;
+    origin.z = g_screen_overlay_depth;
+    set_translation_vector(&origin);
+    capture_state = 0;
+    buffer = 0;
+
+    for (s32 i = 0; i < 16; i++)
+    {
+        captures[i] = 0;
+    }
+
+    capture_draw_bucket = 8;
+    FlushCache(0);
+}
+#pragma pop
 
 bool func_0023D480(const FieldSlotObject* object)
 {
@@ -1872,19 +2280,167 @@ void func_0023DDC0(void* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", update__20FieldColorTransitionFv);
+/**
+ * @brief Blend the colour for the time so far and advance the transition; once it is over, restart a two-way
+ * transition or destroy a finished one.
+ */
+void FieldColorTransition::update()
+{
+    if (g_field_context_ref->context->state_flags.battle_starting)
+    {
+        destroy();
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", start__20FieldColorTransitionFUiUifScUiff);
+    color = 0;
+
+    if (duration == 0.0)
+    {
+        color = end_color;
+    }
+    else
+    {
+        for (s32 shift = 0; shift < 32; shift += 8)
+        {
+            s32 from = (start_color >> shift) & 0xFF;
+            s32 to = (end_color >> shift) & 0xFF;
+            color |= (s32)(from + elapsed * (to - from) / duration) << shift;
+        }
+    }
+
+    if (elapsed < duration)
+    {
+        float step = fixed_step ? 1.0f : g_frame_ticks;
+
+        if (start_delay > 0.0f)
+        {
+            start_delay -= step;
+        }
+        else
+        {
+            elapsed += step;
+        }
+    }
+    else if ((mode == TRANSITION_STRIP || mode == TRANSITION_FAN) && !done)
+    {
+        done = 1;
+        elapsed = 0.0f;
+        color = start_color;
+    }
+    else if ((end_color & 0xFF000000) != 0x80000000)
+    {
+        destroy();
+        return;
+    }
+}
+
+#pragma push
+#pragma inline_depth(6)
+/**
+ * @brief Start the transition.
+ * @param from_color Start colour.
+ * @param to_color End colour; an alpha of 0x80 keeps the transition on screen once it is over.
+ * @param duration Time the transition runs for.
+ * @param mode TRANSITION_* shape.
+ * @param blend Blend mode index (0 to 2 pick ALPHA_2 entries 2, 7 and 1).
+ * @param angle Strip rotation, or the fan centre's horizontal offset.
+ * @param offset_y The fan centre's vertical offset.
+ * @return Always 1.
+ */
+s32 FieldColorTransition::start(u32 from_color, u32 to_color, float duration, s8 mode, u32 blend, float angle, float offset_y)
+{
+    color = from_color;
+    this->duration = duration;
+    this->mode = mode;
+    this->angle = angle;
+    this->offset_y = offset_y;
+    done = 0;
+    elapsed = 0.0f;
+    depth = g_screen_overlay_depth - 0x3F;
+    draw_bucket_default = 9;
+    elapsed = 0.0f;
+    blend_mode = blend;
+    color = from_color;
+    start_color = from_color;
+    end_color = to_color;
+
+    if (this->mode == TRANSITION_STRIP)
+    {
+        this->duration /= 2.0f;
+        float corner_angle = 2.3561945f + this->angle;
+
+        for (s32 i = 0; i < 4; i++)
+        {
+            corners[i].x = (s32)(1.5f * (0.75f * rect.width) * lib_cosine(corner_angle));
+            corners[i].y = (s32)(1.5f * (0.75f * rect.height) * -lib_sine(corner_angle));
+            corner_angle += 1.5707964f;
+        }
+    }
+
+    start_delay = 5.0f;
+    return 1;
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023E220);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023E2B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", reset__20FieldColorTransitionFv);
+#pragma push
+#pragma inline_depth(6)
+/** @brief Clear the timers and mode, cover the whole screen and allocate the packet. */
+inline void FieldColorTransition::reset()
+{
+    color = 0;
+    elapsed = 0.0f;
+    mode = 0;
+    draw_bucket_default = 9;
+    s32 half_width = g_display->display_area.width / 2;
+    s32 half_height = g_display->display_area.height / 2;
+    rect.y = 0;
+    rect.x = 0;
+    rect.width = half_width + half_width;
+    rect.height = half_height + half_height;
+    depth = g_screen_overlay_depth - 0x3F;
+    allocate_packet();
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", __ct__20FieldColorTransitionFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", __dt__16FieldScreenStripFv);
+/** One 64-pixel strip of a screen capture, allocated from the field heap; vtable 0x152560. */
+class FieldScreenStrip : public LibImageCapture
+{
+public:
+    /** @brief Set the capture's type. */
+    FieldScreenStrip()
+    {
+        type_id = 0x400D;
+    }
+
+    /**
+     * @brief Allocate storage from the field heap.
+     * @param size Size in bytes.
+     * @return Storage.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    virtual ~FieldScreenStrip();
+
+    u8 unk210[0x10];
+};
+
+
+/** @brief Destroy the capture. */
+FieldScreenStrip::~FieldScreenStrip()
+{
+}
 
 void func_0023E5D0(void* object)
 {
@@ -1894,10 +2450,6 @@ void func_0023E5D0(void* object)
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023E5E0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023E5F0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023E600);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023E610);
 
@@ -2105,7 +2657,24 @@ s32 func_0023F940(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_0023F950);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00242110);
+/**
+ * @brief Recover or check the party with the next script word's bits and, when a second word follows, its amount.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldScript::recover_party_command(u32 count)
+{
+    float value = 0.0f;
+    u32 word = *current++;
+
+    if (count > 1)
+    {
+        value = (s32)*current;
+    }
+
+    recover_party(this, word, value);
+    return 1;
+}
 
 /**
  * @brief Undo save_party: move each saved character back into its party slot, re-equip the party characters without
@@ -2149,7 +2718,70 @@ s32 FieldScript::restore_party(u32 count)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_002422E0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", swap_party_slot__11FieldScriptFii);
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Swap the party slot's record and equipment with the character's, searching the party first and then the
+ * stored reserve.
+ * @param slot Party slot to fill.
+ * @param character_id Character to move into the slot, 1 to 10.
+ * @return 1 when the records were swapped, 0 when the ID is out of range, already in the slot or not found.
+ */
+s32 FieldScript::swap_party_slot(s32 slot, s32 character_id)
+{
+    if (character_id <= 0 || character_id > 10)
+    {
+        return 0;
+    }
+
+    ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
+    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
+
+    if (records[slot].stat_limit_type == 0 && records[slot].character_id == character_id)
+    {
+        return 0;
+    }
+
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
+    {
+        if (records[i].stat_limit_type == 0 && records[i].character_id == character_id)
+        {
+            resident_heap_do_nothing();
+            memcpy((void*)(EE_SCRATCHPAD + 0xC4), &records[slot], sizeof(LibCharacterRecord));
+            memcpy((void*)(EE_SCRATCHPAD + 0x188), &equipment[slot], sizeof(LibCharacterEquipment));
+            memcpy(&records[slot], &records[i], sizeof(LibCharacterRecord));
+            memcpy(&equipment[slot], &equipment[i], sizeof(LibCharacterEquipment));
+            memcpy(&records[i], (void*)(EE_SCRATCHPAD + 0xC4), sizeof(LibCharacterRecord));
+            memcpy(&equipment[i], (void*)(EE_SCRATCHPAD + 0x188), sizeof(LibCharacterEquipment));
+            return 1;
+        }
+    }
+
+    FieldRuntimeValues* reserve = (FieldRuntimeValues*)resident_find_entry(table, 4);
+    LibCharacterRecord* saved_records = reserve->reserve_records;
+
+    for (s32 i = 0; i < 10; i++)
+    {
+        if (saved_records[i].stat_limit_type == 0 && saved_records[i].character_id == character_id)
+        {
+            resident_heap_do_nothing();
+            memcpy((void*)(EE_SCRATCHPAD + 0xC4), &records[slot], sizeof(LibCharacterRecord));
+            memcpy((void*)(EE_SCRATCHPAD + 0x188), &equipment[slot], sizeof(LibCharacterEquipment));
+            memcpy(&records[slot], &saved_records[i], sizeof(LibCharacterRecord));
+            // TODO: reserve->reserve_equipment[i] adds the base before the index; only the byte offset adds it after.
+            memcpy(&equipment[slot], &((LibCharacterEquipment*)((u8*)reserve + FIELD_RESERVE_EQUIPMENT_OFFSET))[i],
+                         sizeof(LibCharacterEquipment));
+            memcpy(&saved_records[i], (void*)(EE_SCRATCHPAD + 0xC4), sizeof(LibCharacterRecord));
+            memcpy(&((LibCharacterEquipment*)((u8*)reserve + FIELD_RESERVE_EQUIPMENT_OFFSET))[i], (void*)(EE_SCRATCHPAD + 0x188),
+                         sizeof(LibCharacterEquipment));
+            return 1;
+        }
+    }
+
+    return 0;
+}
+#pragma pop
 
 /**
  * @brief Move the character in the second script word into the party slot in the first, refreshing the character
@@ -2184,15 +2816,258 @@ static inline s32 character_flags(LibCharacterRecord* record)
     return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", revive_party__11FieldScriptFv);
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Clear the status flags of every regular party character that has one, and give it at least 1 HP and 1 MP.
+ */
+void FieldScript::revive_party()
+{
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", remove_from_party__11FieldScriptFi);
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
+    {
+        LibCharacterRecord* record = &records[i];
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", remove_character_from_party__11FieldScriptFUi);
+        if (record->stat_limit_type != 0 || record->character_id == 0)
+        {
+            continue;
+        }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", add_to_party__11FieldScriptFi);
+        if (!(character_flags(record) & 7))
+        {
+            continue;
+        }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", add_character_to_party__11FieldScriptFUi);
+        remove_character_flags(&records[i], 7);
+
+        if (character_hp(record) <= 0)
+        {
+            lower_hp(record, 1);
+        }
+
+        if (character_mp(record) <= 0)
+        {
+            lower_mp(record, 1);
+        }
+    }
+}
+#pragma pop
+
+/**
+ * @brief Take the character out of the party: reset its stored inventor copies, store it in the first free inventor
+ * slot, then, if no active character is left in the first three slots, move character 1 (or the first other active
+ * one) into slot 0 and refresh the character state.
+ * @param character_id Character to remove.
+ */
+void FieldScript::remove_from_party(s32 character_id)
+{
+    if (!character_id)
+    {
+        return;
+    }
+
+    ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
+    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
+
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
+    {
+        if (records[i].stat_limit_type == 0 && records[i].character_id == character_id)
+        {
+            revive_party();
+            FieldRuntimeValues* reserve = (FieldRuntimeValues*)resident_find_entry(table, 4);
+            s32 free_index = -1;
+            LibCharacterRecord* saved_records = reserve->reserve_records;
+            LibCharacterEquipment* saved_equipment = (LibCharacterEquipment*)((u8*)reserve + FIELD_RESERVE_EQUIPMENT_OFFSET);
+
+            for (s32 j = 0; j < 10; j++)
+            {
+                if (saved_records[j].character_id == character_id && saved_records[j].stat_limit_type == 0)
+                {
+                    lib_init_character(&saved_records[j], &saved_equipment[j], 0);
+                }
+
+                if (free_index == -1 && saved_records[j].character_id == 0)
+                {
+                    free_index = j;
+                }
+            }
+
+            if (free_index == -1)
+            {
+                return;
+            }
+
+            memcpy(&saved_records[free_index], &records[i], sizeof(LibCharacterRecord));
+            memcpy(&saved_equipment[free_index], &equipment[i], sizeof(LibCharacterEquipment));
+            lib_init_character(&records[i], &equipment[i], 0);
+            break;
+        }
+    }
+
+    for (s32 i = 0; i < 3; i++)
+    {
+        if (records[i].stat_limit_type == 0 && records[i].character_id != 0)
+        {
+            return;
+        }
+    }
+
+    s32 replacement = 0;
+    bool found = false;
+
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
+    {
+        if (records[i].stat_limit_type == 0 && records[i].character_id != 0)
+        {
+            if (records[i].character_id == 1)
+            {
+                memcpy(records, &records[i], sizeof(LibCharacterRecord));
+                memcpy(equipment, &equipment[i], sizeof(LibCharacterEquipment));
+                lib_init_character(&records[i], &equipment[i], 0);
+                found = true;
+                break;
+            }
+
+            if (!replacement)
+            {
+                replacement = i;
+            }
+        }
+    }
+
+    if (!found)
+    {
+        memcpy(records, &records[replacement], sizeof(LibCharacterRecord));
+        memcpy(equipment, &equipment[replacement], sizeof(LibCharacterEquipment));
+        lib_init_character(&records[replacement], &equipment[replacement], 0);
+    }
+
+    refresh_field_character_state();
+}
+
+/**
+ * @brief Take the character in the next script word (1 to 10) out of the party and of the inventor list.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldScript::remove_character_from_party(u32 count)
+{
+    s32 character_id = *current;
+
+    if (character_id <= 0 || character_id > 10)
+    {
+        return 1;
+    }
+
+    remove_from_party(character_id);
+    script_set_inventor_contract(party_inventor_id(character_id), LIB_INVENTOR_NOT_MET);
+    return 1;
+}
+
+/**
+ * @brief Add the character to the first free party slot, restoring its stored reserve record when there is one or
+ * setting it up fresh otherwise, then refresh the character state if the first three slots changed.
+ * @param character_id Character to add.
+ */
+void FieldScript::add_to_party(s32 character_id)
+{
+    LibCharacterRecord* records;
+    s32 free_index;
+    FieldRuntimeValues* reserve;
+    s32 i;
+    s32* previous;
+    ResidentEntryTable* table;
+    LibCharacterEquipment* equipment;
+    s32 party[3];
+    LibCharacterRecord* saved_records;
+    bool changed;
+
+    table = resident_get_entry_table(resident_get_system());
+    records = (LibCharacterRecord*)resident_find_entry(table, 2);
+    free_index = -1;
+
+    for (s32 index = 0; index < LIB_CHARACTER_RECORD_COUNT; index++)
+    {
+        if (records[index].stat_limit_type == 0 && records[index].character_id == character_id)
+        {
+            return;
+        }
+
+        if (free_index == -1 && records[index].character_id == 0)
+        {
+            free_index = index;
+        }
+    }
+
+    if (free_index == -1)
+    {
+        return;
+    }
+
+    equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
+    previous = party;
+    party[0] = records[0].character_id;
+    party[1] = records[1].character_id;
+    party[2] = records[2].character_id;
+    reserve = (FieldRuntimeValues*)resident_find_entry(table, 4);
+    saved_records = reserve->reserve_records;
+
+    for (i = 0; i < 10; i++)
+    {
+        if (saved_records[i].character_id == character_id && saved_records[i].stat_limit_type == 0)
+        {
+            LibCharacterRecord* record = &saved_records[i];
+            memcpy(&records[free_index], record, sizeof(LibCharacterRecord));
+            LibCharacterEquipment* saved_equipment = &((LibCharacterEquipment*)((u8*)reserve + FIELD_RESERVE_EQUIPMENT_OFFSET))[i];
+            memcpy(&equipment[free_index], saved_equipment, sizeof(LibCharacterEquipment));
+            lib_init_character(record, saved_equipment, 0);
+            break;
+        }
+    }
+
+    if (records[free_index].character_id != character_id)
+    {
+        lib_init_character(&records[free_index], &equipment[free_index], character_id);
+    }
+
+    changed = false;
+
+    for (i = 0; i < 3; i++)
+    {
+        if (*previous != records[i].character_id && records[i].character_id != 0)
+        {
+            changed = true;
+        }
+
+        previous++;
+    }
+
+    if (changed)
+    {
+        refresh_field_character_state();
+    }
+}
+
+/**
+ * @brief Add the character in the next script word (1 to 10) to the party and make them a party member inventor.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldScript::add_character_to_party(u32 count)
+{
+    s32 character_id = *current;
+
+    if (character_id <= 0 || character_id > 10)
+    {
+        return 1;
+    }
+
+    add_to_party(character_id);
+    script_set_inventor_contract(party_inventor_id(character_id), LIB_INVENTOR_PARTY_MEMBER);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00243270);
 
@@ -2340,7 +3215,9 @@ void func_00243C40(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00243C70);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", func_00243FC0);
+bool remove_context_loaders();
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00234310", __ct__18FieldChangeRequestFii);
 
 /**
  * @brief Switch the event camera with the next script word when its low nibble is 0 or 1, otherwise store whether

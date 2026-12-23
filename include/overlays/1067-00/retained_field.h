@@ -237,10 +237,17 @@ public:
     s16 battle_music;
     s16 battle_area;
     char camera_name[0x11];
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) keeps 0x40 more bytes after the camera name and has no unk8ec; what the
+    // bytes hold isn't known.
+    u8 unk8e9[0x40];
+#endif
     s8 camera_mode;
     u8 step_ground_kind;
     u8 step_sound_bank;
+#ifndef SO3_FIELD_1070
     u8 unk8ec;
+#endif
     u8 fixed_frame_step : 1;
     u8 script_map_flag : 1;
     u8 near_save_point : 1;

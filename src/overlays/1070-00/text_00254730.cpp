@@ -460,7 +460,15 @@ void func_00257130(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", sum_aligned_resource_sizes__Fv);
+/**
+ * @brief Sum the sizes of the two battle program resources, each rounded up to a 2,048-byte boundary.
+ * @return Combined aligned size.
+ */
+u32 sum_aligned_resource_sizes()
+{
+    return ((resident_get_resource_size(g_resource_archive, FIELD_BATTLE_RESOURCE_MAIN) + 0x7FF) & ~0x7FF)
+        + ((resident_get_resource_size(g_resource_archive, FIELD_BATTLE_RESOURCE_DATA) + 0x7FF) & ~0x7FF);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002571B0);
 
@@ -1077,7 +1085,19 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", collect_hei
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025B0F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", update__14FieldMapObjectFv);
+/** @brief Show the scene once it is loaded and the object is active, then update the object, doors and light flickers. */
+void FieldMapObject::update()
+{
+    if (show_scene_pending && is_active())
+    {
+        show_scene_pending = false;
+        lib_scene_set_hidden(scene, false);
+    }
+
+    FieldShapedObject::update();
+    doors.update_nodes();
+    light_flickers.update_nodes();
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025B370);
 
@@ -1107,7 +1127,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025BD
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025BE50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025C0A0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", __ct__14FieldMapObjectFv);
 
 /** Field list object that owns an allocation, with vtable D_154BD0 in main data. */
 class FieldDelayedAllocationRelease : public FieldListObject
@@ -1446,7 +1466,14 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002614
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002614D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002614E0);
+#pragma push
+#pragma optimization_level 4
+#pragma inline_depth(5)
+/** @brief Destroy the command node. */
+FieldStartAnimationCommand::~FieldStartAnimationCommand()
+{
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261590);
 
@@ -1513,7 +1540,22 @@ void func_00261A00(void* object, u32 value)
     state->unk3b4 = value;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", apply_root_rotation__20FieldIdleCommandListFv);
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Take over the current animation's root rotation: combine it, turned a quarter turn about y, with the actor's
+ * rotation and face that way.
+ */
+void FieldIdleCommandList::apply_root_rotation()
+{
+    FieldVec4B rotation = reinterpret_cast<const FieldVec4B&>(actor->motion_list->current->animation_target->orientation);
+    rotation = multiply_rotations(
+        multiply_rotations(rotation, FieldVec4B(0.0f, -lib_sine(0.7853982f), 0.0f, lib_cosine(0.7853982f))),
+        reinterpret_cast<const FieldVec4B&>(actor->rotation));
+    set_rotation_and_facing(actor, reinterpret_cast<const FieldVec4A*>(&rotation), 0.0f);
+    actor->facing = FieldVec4A(0.0f);
+}
+#pragma pop
 
 
 /**
@@ -1830,7 +1872,13 @@ void FieldSlerpQuaternionTrackBase::reset()
     state.external_keys = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", __dt__16FieldImpactSoundFv);
+#pragma push
+#pragma inline_depth(6)
+/** @brief Destroy the object through its base chain. */
+FieldImpactSound::~FieldImpactSound()
+{
+}
+#pragma pop
 
 /** @brief Run the base handler, detach the object and delete it. */
 void FieldImpactSound::stop_or_suspend()

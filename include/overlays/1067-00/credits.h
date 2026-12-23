@@ -242,8 +242,11 @@ public:
     FieldImageQuad* models[FIELD_CREDITS_MODEL_COUNT];
     LibClipRegion* area_clips[FIELD_CREDITS_MODEL_COUNT];
     LibClipRegion* screen_clips[FIELD_CREDITS_MODEL_COUNT];
+    // The older Field build (1070-00) plays no movie, has no start delay and keeps no centre.
+#ifndef SO3_FIELD_1070
     ResidentHeap* movie_heap;
     LibMoviePlayer* movie;
+#endif
     FieldCreditsLineFade fades[FIELD_CREDITS_LINE_COUNT];
     float line_y[FIELD_CREDITS_LINE_COUNT];
     float model_y[FIELD_CREDITS_MODEL_COUNT];
@@ -258,13 +261,17 @@ public:
     u8* texture_buffer;
     const float* script;
     s32 message_slot;
+#ifndef SO3_FIELD_1070
     s32 start_delay;
+#endif
     float wait;
     float pause_rate;
     float zoom;
     float x_scale;
     float base_scale;
+#ifndef SO3_FIELD_1070
     float center_x;
+#endif
     u8 widescreen;
     u8 unk1d39[3];
     float scroll_rate;

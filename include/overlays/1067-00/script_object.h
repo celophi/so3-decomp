@@ -1678,7 +1678,9 @@ public:
     FieldMovieSlot* movie_slot;
     FieldEventSkipPrompt* event_skip_prompt;
     s32 event_call_flags;
+#ifndef SO3_FIELD_1070
     u8 unk5dc[4];
+#endif
     FieldVec4A return_position;
     FieldVec4A return_rotation;
     float return_camera_heading;

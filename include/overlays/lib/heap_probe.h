@@ -24,6 +24,14 @@ void lib_transform_vector(const void* matrix, const void* vector, void* result);
 /** @brief Allocate and release temporary blocks before a buffer allocation. */
 void lib_settle_c_heap(void);
 
+/**
+ * @brief Allocate an aligned block from the C heap.
+ * @param alignment Byte alignment of the block.
+ * @param size Block size in bytes.
+ * @return The block, or null when the heap has no room.
+ */
+void* lib_memalign(u32 alignment, u32 size);
+
 /** @brief Free the shared font (archive resources 8 and 9) and remove it from the entry table. */
 void lib_release_shared_font(void);
 

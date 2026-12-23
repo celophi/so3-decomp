@@ -2616,11 +2616,21 @@ FieldGrid90::~FieldGrid90()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A97A0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__15FieldGridCellB0Fv);
+#pragma push
+#pragma inline_depth(7)
+FieldGridCellB0::FieldGridCellB0()
+{
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A9D60);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__15FieldGridCellB0Fv);
+#pragma push
+#pragma inline_depth(7)
+FieldGridCellB0::~FieldGridCellB0()
+{
+}
+#pragma pop
 
 FieldGridB0::~FieldGridB0()
 {
@@ -2631,11 +2641,21 @@ FieldGridB0::~FieldGridB0()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A9F70);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__16FieldGridCell120Fv);
+#pragma push
+#pragma inline_depth(7)
+FieldGridCell120::FieldGridCell120()
+{
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AA540);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__16FieldGridCell120Fv);
+#pragma push
+#pragma inline_depth(7)
+FieldGridCell120::~FieldGridCell120()
+{
+}
+#pragma pop
 
 FieldGrid120::~FieldGrid120()
 {
@@ -2646,11 +2666,21 @@ FieldGrid120::~FieldGrid120()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AA770);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__16FieldGridCell170Fv);
+#pragma push
+#pragma inline_depth(7)
+FieldGridCell170::FieldGridCell170()
+{
+}
+#pragma pop
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002AAD50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__16FieldGridCell170Fv);
+#pragma push
+#pragma inline_depth(7)
+FieldGridCell170::~FieldGridCell170()
+{
+}
+#pragma pop
 
 /**
  * @brief Copy another grid's size and settings, reallocating this grid to match.
@@ -4580,7 +4610,24 @@ void FieldArchiveList::destroy_listed(s32 keep_flagged)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", update__16FieldArchiveListFv);
+/** @brief Update the inherited node list while both context gates are clear. */
+void FieldArchiveList::update()
+{
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (!context->loader)
+    {
+        return;
+    }
+
+    if (context->is_suspended || context->loader->is_loading)
+    {
+        return;
+    }
+
+    LibUpdateList& list = *this;
+    list.update_nodes();
+}
 
 /**
  * @brief Initialize the receiver, then pass it to the shared owner.
@@ -4848,7 +4895,21 @@ FieldTimedQuadController::FieldTimedQuadController()
     renderer_external = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__19FieldFootprintModelFv);
+/** Model drawn in bucket 4, with vtables D_158EF0 and D_158FA4 in main data. */
+class FieldFootprintModel : public LibModel
+{
+public:
+    virtual ~FieldFootprintModel();
+
+    /** @brief Draw in bucket 4. */
+    virtual void set_default_draw_bucket();
+};
+
+
+/** @brief Destroy the model. */
+FieldFootprintModel::~FieldFootprintModel()
+{
+}
 
 void func_002B4510(void* object)
 {
@@ -4880,11 +4941,25 @@ void func_002B4570(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B4580);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__26FieldPacketDrawerTransformFv);
+/** @brief Construct the transform with its words cleared. */
+FieldPacketDrawerTransform::FieldPacketDrawerTransform()
+{
+    unkb0 = unkb4 = unkb8 = 0;
+    unkb4 = 0;
+    unkb8 = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B4680);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__18FieldPacketBuilderFv);
+/** @brief Release the packet. */
+FieldPacketBuilder::~FieldPacketBuilder()
+{
+    if (gs_packet != 0)
+    {
+        delete gs_packet;
+        gs_packet = 0;
+    }
+}
 
 FieldResetState24* func_002B47D0(FieldResetState24* object)
 {
@@ -4928,4 +5003,48 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B49
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B4C50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", queue_field_requests__26FieldContextResourceLoaderFiUc);
+/**
+ * @brief Queue the base file (when it holds more than one sector), map file and optional auxiliary file requests for a
+ *        field resource.
+ * @param resource_index Field resource index.
+ * @param policy 0 loads the auxiliary file when it differs from the current field's, 1 always, 2 never.
+ */
+void FieldContextResourceLoader::queue_field_requests(s32 resource_index, u8 policy)
+{
+    this->resource_index = resource_index;
+    auxiliary_policy = policy;
+
+    switch (policy)
+    {
+    case 0:
+        if (g_field_resources[resource_index].auxiliary_file_offset != g_field_resources[g_field_context_ref->context->loader->map_index].auxiliary_file_offset)
+        {
+            load_auxiliary = 1;
+        }
+        else
+        {
+            load_auxiliary = 0;
+        }
+
+        break;
+    case 1:
+        load_auxiliary = 1;
+        break;
+    case 2:
+        load_auxiliary = 0;
+        break;
+    }
+
+    if ((s32)resident_get_resource_size(g_resource_archive, g_field_resources[this->resource_index].file_key) > 0x800)
+    {
+        append_file_request(g_field_resources[this->resource_index].file_key, FIELD_RECORD_BASE_FILE);
+    }
+
+    FieldSceneResourceRequest* record = append_file_request(g_field_resources[this->resource_index].file_key + 1, FIELD_RECORD_MAP_FILE);
+    record->byte_capacity = (g_field_resources[this->resource_index].byte_count + 0x7FF) & ~0x7FF;
+
+    if (load_auxiliary)
+    {
+        append_file_request(field_auxiliary_file_key(this->resource_index, 0), FIELD_RECORD_AUXILIARY_FILE);
+    }
+}

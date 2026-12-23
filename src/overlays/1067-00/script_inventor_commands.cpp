@@ -113,7 +113,7 @@ void FieldScript::add_to_party(s32 character_id)
     records = (LibCharacterRecord*)resident_find_entry(table, 2);
     free_index = -1;
 
-    for (s32 index = 0; index < 8; index++)
+    for (s32 index = 0; index < LIB_CHARACTER_RECORD_COUNT; index++)
     {
         if (records[index].stat_limit_type == 0 && records[index].character_id == character_id)
         {
@@ -145,7 +145,7 @@ void FieldScript::add_to_party(s32 character_id)
         {
             LibCharacterRecord* record = &saved_records[i];
             memcpy(&records[free_index], record, sizeof(LibCharacterRecord));
-            LibCharacterEquipment* saved_equipment = &((LibCharacterEquipment*)((u8*)reserve + 0xCF90))[i];
+            LibCharacterEquipment* saved_equipment = &((LibCharacterEquipment*)((u8*)reserve + FIELD_RESERVE_EQUIPMENT_OFFSET))[i];
             memcpy(&equipment[free_index], saved_equipment, sizeof(LibCharacterEquipment));
             lib_init_character(record, saved_equipment, 0);
             break;
