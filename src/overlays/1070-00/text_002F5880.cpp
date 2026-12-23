@@ -168,7 +168,42 @@ u32 decode_max_hp(LibCharacterRecord* record)
     return salt ^ LIB_CHARACTER_XOR_WORD;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002F5880", func_002FFEC0);
+/**
+ * @brief Give back a percentage of the maximum MP.
+ * @param record Character record.
+ * @param percent Percentage of the maximum.
+ */
+static inline void restore_mp(LibCharacterRecord* record, s32 percent)
+{
+    lower_mp(record, lib_character_get_mp(record) + (s32)decode_max_mp(record) * percent / 100);
+}
+
+/**
+ * @brief Decode a character's flags after validating the flags/experience checksum.
+ * @param record Character record.
+ * @return Flags, or five for an invalid checksum.
+ */
+static inline u32 character_flags(const LibCharacterRecord* record)
+{
+    if (record->flags_experience_checksum != (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
+    {
+        return 5;
+    }
+
+    return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;
+}
+
+/**
+ * @brief Give back a percentage of the maximum HP.
+ * @param record Character record.
+ * @param percent Percentage of the maximum.
+ */
+static inline void restore_hp(LibCharacterRecord* record, s32 percent)
+{
+    lower_hp(record, lib_character_get_hp(record) + (s32)decode_max_hp(record) * percent / 100);
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002F5880", use_recovery_item__FP18LibCharacterRecordii);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002F5880", func_00303F50);
 

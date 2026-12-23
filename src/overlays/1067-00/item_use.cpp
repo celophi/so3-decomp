@@ -3237,7 +3237,7 @@ void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
         restore_hp(&records[index], 100);
         break;
     case 689:
-        for (s32 i = 0; i < 8; i++, records++)
+        for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
             if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
             {
@@ -3247,7 +3247,7 @@ void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
 
         break;
     case 690:
-        for (s32 i = 0; i < 8; i++, records++)
+        for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
             if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
             {
@@ -3257,7 +3257,7 @@ void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
 
         break;
     case 691:
-        for (s32 i = 0; i < 8; i++, records++)
+        for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
             if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
             {
@@ -3338,7 +3338,7 @@ void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
         break;
     case 17:
     case 49:
-        for (s32 i = 0; i < 8; i++, records++)
+        for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
             if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_POISON))
             {
@@ -3353,7 +3353,7 @@ void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
         break;
     case 19:
     case 51:
-        for (s32 i = 0; i < 8; i++, records++)
+        for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
             if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_02))
             {
@@ -3368,7 +3368,7 @@ void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
         break;
     case 21:
     case 53:
-        for (s32 i = 0; i < 8; i++, records++)
+        for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
             if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_04))
             {
@@ -3383,7 +3383,7 @@ void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
         break;
     case 23:
     case 55:
-        for (s32 i = 0; i < 8; i++, records++)
+        for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
             if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_20))
             {
@@ -3398,7 +3398,7 @@ void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
         break;
     case 25:
     case 57:
-        for (s32 i = 0; i < 8; i++, records++)
+        for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
             if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_40))
             {
@@ -3433,7 +3433,7 @@ void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
         break;
     case 30:
     case 62:
-        for (s32 i = 0; i < 8; i++, records++)
+        for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
             if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_DOWN))
             {
@@ -3446,7 +3446,7 @@ void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
         break;
     case 31:
     case 63:
-        for (s32 i = 0; i < 8; i++, records++)
+        for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
             if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_DOWN))
             {
@@ -3459,7 +3459,7 @@ void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
         break;
     case 32:
     case 64:
-        for (s32 i = 0; i < 8; i++, records++)
+        for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
             if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_DOWN))
             {

@@ -77,6 +77,82 @@
 #include "overlays/lib/image_capture.h"
 #include "overlays/lib/save_data.h"
 #include "overlays/1067-00/field_settings.h"
+#include "overlays/1067-00/script_camera_commands.h"
+#include "sdk/main/libc_0013C6D0.h"
+#include "overlays/lib/depth_of_field.h"
+#include "overlays/1067-00/script_sound_commands.h"
+#include "main/decode_stream.h"
+#include "overlays/1067-00/field_archive.h"
+#include "main/heap.h"
+#include "overlays/1067-00/menu_camera.h"
+#include "overlays/1067-00/door_state.h"
+
+/**
+ * @brief Find the next script record of a kind, starting at a byte offset.
+ * @param script Script context to search.
+ * @param offset Byte offset into the script, rounded down to a word boundary.
+ * @param kind Record kind to find.
+ * @return The record, or null when an end or kind-6 record comes first.
+ */
+static inline const u32* find_script_record(FieldScript* script, u32 offset, u32 kind)
+{
+    const u32* record = (const u32*)((u8*)script->script_data + (offset & ~3));
+
+    for (;;)
+    {
+        u32 code = *record >> 8;
+
+        if (code == 0 || code == 6)
+        {
+            break;
+        }
+
+        if (code == kind)
+        {
+            return record;
+        }
+
+        record += (*record & 0xFF) + 1;
+    }
+
+    return 0;
+}
+
+/** Switches the player's shadow models between blended and plain strips; vtable D_152320 in main data. */
+class FieldPlayerShadowStripSetup : public FieldListObject
+{
+public:
+    FieldPlayerShadowStripSetup()
+    {
+        pending = 0;
+        count = 0;
+
+        for (s32 i = 0; i < 4; i++)
+        {
+            models[i] = 0;
+        }
+    }
+
+    virtual ~FieldPlayerShadowStripSetup();
+
+    /**
+     * @brief Report this object's default list kind.
+     * @return Always 14.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Reapply the models' draw setup once while the owner allows it, then clear the request. */
+    virtual void update();
+
+    LibModel* models[4];
+    FieldObject* owner;
+    s8 count;
+    u8 pending : 1;
+    u8 blended : 1;
+    u8 unk29_2_7 : 6;
+    u8 unk2a[2];
+};
+
 
 /** Partial callback interface with a method at offset 0x58. */
 class FieldCallbackDispatch58
@@ -1053,7 +1129,7 @@ void func_00228020(void* object)
     ((u8*)object)[0x48] = 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00228030);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", reset_requests__24FieldKeyedResourceLoaderFv);
 
 /**
  * @brief Detach the keyed loader, then destroy its record-loader base.
@@ -1083,7 +1159,7 @@ void func_00228480(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002284B0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", update__17FieldPadVibrationFv);
 
 void func_00228670(FieldFloatResetState1C* object, u8 first_state, u8 second_state, float first, float second)
 {
@@ -1116,47 +1192,14 @@ void func_002286C0(FieldFloatResetState1C* object)
     object->unk20 = 0.0f;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __dt__27FieldPlayerShadowStripSetupFv);
+FieldPlayerShadowStripSetup::~FieldPlayerShadowStripSetup()
+{
+}
 
 s32 func_00228770(void* object)
 {
     return 14;
 }
-
-/** Switches the player's shadow models between blended and plain strips; vtable D_152320 in main data. */
-class FieldPlayerShadowStripSetup : public FieldListObject
-{
-public:
-    FieldPlayerShadowStripSetup()
-    {
-        pending = 0;
-        count = 0;
-
-        for (s32 i = 0; i < 4; i++)
-        {
-            models[i] = 0;
-        }
-    }
-
-    virtual ~FieldPlayerShadowStripSetup();
-
-    /**
-     * @brief Report this object's default list kind.
-     * @return Always 14.
-     */
-    virtual s32 get_default_list_kind();
-
-    /** @brief Reapply the models' draw setup once while the owner allows it, then clear the request. */
-    virtual void update();
-
-    LibModel* models[4];
-    FieldObject* owner;
-    s8 count;
-    u8 pending : 1;
-    u8 blended : 1;
-    u8 unk29_2_7 : 6;
-    u8 unk2a[2];
-};
 
 
 /** @brief Reapply the models' draw setup once while the owner allows it, then clear the request. */
@@ -1241,9 +1284,9 @@ bool FieldPlayerActor::is_active()
     return g_field_context_ref->context->loader->current_object ? true : false;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00229020);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", can_act__16FieldPlayerActorFi);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002291E0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", resolve_collisions__16FieldPlayerActorFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002297A0);
 
@@ -1256,7 +1299,7 @@ FieldVector* func_00229DF0(FieldVector* vector, float x, float y, float z, float
     return vector;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00229E10);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", query_move__16FieldPlayerActorFP17FieldShapeChannelP18FieldShapeResourcePC10FieldVec4APC10FieldVec4AP10FieldVec4APP10FieldActor);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022A430);
 
@@ -1900,14 +1943,93 @@ void func_0022DE80(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022DE90);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022E890);
+/** @brief Create the linked objects once the field has a current object, then run the queued steps after the delay. */
+void FieldPrecipitationEffect::update()
+{
+    if (!model_created)
+    {
+        if (g_field_context_ref->context->loader->current_object)
+        {
+            create_model();
+            model_created = 1;
+        }
+    }
+    else
+    {
+        if (prewarm_pending)
+        {
+            if (ramp_and_wind.z > 0.0f)
+            {
+                ramp_and_wind.z -= g_frame_ticks;
+                return;
+            }
+
+            if (image_model != 0)
+            {
+                image_model->update_transform_matrix();
+            }
+
+            for (s32 i = 0; i < GRID_EFFECT_EXTRA_MODEL_COUNT; i++)
+            {
+                if (extra_models[i] != 0)
+                {
+                    extra_models[i]->update_transform_matrix();
+                }
+            }
+
+            lib_renderer_update_lights(static_cast<LibRenderer*>(g_renderer));
+
+            for (s32 step = 0; step < prewarm_step_count(); step++)
+            {
+                emit_step();
+
+                if (image_model != 0 && !(image_model->draw_flags & LIB_DRAW_CULLED))
+                {
+                    image_model->update();
+                }
+
+                for (s32 j = 0; j < GRID_EFFECT_EXTRA_MODEL_COUNT; j++)
+                {
+                    if (extra_models[j] != 0 && !(extra_models[j]->draw_flags & LIB_DRAW_CULLED))
+                    {
+                        extra_models[j]->update();
+                    }
+                }
+            }
+
+            prewarm_pending = 0;
+        }
+
+        emit_step();
+    }
+}
 
 s32 func_0022EAB0(void* object)
 {
     return 240;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022EAC0);
+/**
+ * @brief Set up the linked image model: primitive scaled by primitive_scale (its sign picks the mode), fog on, flags and
+ *        FISP image 0.
+ * @param target Linked image model.
+ */
+void FieldPrecipitationEffect::setup_model(LibImageModel* target)
+{
+    target->set_primitive(3, !(primitive_scale < 0.0f), 1, primitive_scale);
+    target->set_fog_enabled(1);
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
+
+    void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+
+    if (data)
+    {
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), 0);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_0022EB80);
 
@@ -2525,7 +2647,7 @@ s32 func_00230500(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00230510);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", get_character_name__18FieldDisplayScriptFi);
 
 void func_00230570(void)
 {
@@ -2608,7 +2730,31 @@ s32 func_002307D0(void* object, s8 value)
     return func_00209860(D_001B64B0->context->unk58);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00230810);
+/**
+ * @brief Clear one or all field requests and optionally destroy the message windows.
+ * @param index Request slot, or -1 for all slots.
+ * @param release Whether to stop the read-ahead voice and destroy the windows.
+ */
+void FieldDisplayScript::stop_voices(s8 index, u32 release)
+{
+    g_field_context_ref->context->sounds->stop_voice(index);
+
+    if (release)
+    {
+        resident_sound_free_read_ahead(g_sound);
+
+        FieldScriptMessageWindow** windows = this->windows;
+
+        for (s32 i = 0; i < 16; i++)
+        {
+            if (windows[i])
+            {
+                windows[i]->destroy();
+                windows[i] = 0;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002308A0);
 
@@ -2630,9 +2776,34 @@ void FieldDisplayScript::send_object_face_event(u8 event, u32 identifier, float 
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00230A20);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00230FF0);
+/**
+ * @brief Find the next script record of a kind, starting at a byte offset.
+ * @param offset Byte offset into the script, rounded down to a word boundary.
+ * @param kind Record kind to find.
+ * @return The record, or null when an end or kind-6 record comes first.
+ */
+const u32* FieldScript::find_next_record(u32 offset, u32 kind)
+{
+    return find_script_record(this, offset, kind);
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231060);
+
+s32 find_script_coordinates(FieldDisplayScript* state, u32 offset, float* position, u32* word, u32* packed)
+{
+    const u32* record = find_script_record((FieldScript*)state, offset, 0x3A);
+
+    if (record)
+    {
+        *word = record[1];
+        *packed = record[2];
+        position[0] = (s32)record[3];
+        position[1] = (s32)record[4];
+        position[2] = (s32)record[5];
+        return 1;
+    }
+
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231120);
 
@@ -2640,7 +2811,22 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002312
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231360);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231620);
+/** @brief Unlink the transition, destroy it and release the attached objects. */
+void FieldTextureTransition::destroy()
+{
+    unlink();
+    LibTransformOwner::destroy();
+
+    for (s32 i = 0; i < 16; i++)
+    {
+        if (captures[i])
+        {
+            lib_object_detach_owner(captures[i]);
+            captures[i]->destroy();
+            captures[i] = 0;
+        }
+    }
+}
 
 /**
  * @brief Find the field object that owns the script.
@@ -2653,7 +2839,36 @@ FieldObject* FieldScriptContext::find_owner()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002316F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231830);
+/** @brief Release the display effects and attachments, then queue the object for release. */
+void FieldDisplayScript::release()
+{
+    for (s32 i = 0; i < 8; i++)
+    {
+        if (effects.objects[i])
+        {
+            lib_object_detach_owner(effects.objects[i]);
+            effects.objects[i]->release();
+            effects.objects[i] = 0;
+        }
+    }
+
+    if (texture_transition)
+    {
+        lib_object_detach_owner(texture_transition);
+        texture_transition->destroy();
+        texture_transition = 0;
+    }
+
+    if (movie)
+    {
+        movie->release();
+        movie = 0;
+    }
+
+    release_script_label(this);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
 /**
  * @brief Detach the receiver, then process it through the shared owner.
@@ -2675,7 +2890,7 @@ void func_00231950(FieldCallbackDispatch98* object)
     func_4EAB40(object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231990);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __dt__24FieldSteppedGridSelectorFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231A10);
 
@@ -2687,7 +2902,7 @@ void* func_00231BA0(void* object)
     return object;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231BE0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", __ct__18FieldScriptContextFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231C70);
 
@@ -2695,13 +2910,32 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231C
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231C90);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231D10);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", queue_zoom_curve__18FieldDisplayScriptFUi);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231E80);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", queue_near_fog__18FieldDisplayScriptFUi);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00231FD0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00232020);
+/**
+ * @brief Set the camera's lean mode; turning leaning off eases the roll back to zero.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::set_camera_lean(u32 count)
+{
+    u8 mode = *current;
+    FieldCameraMotion* motion = &g_field_context_ref->context->camera->motion;
+    u8 previous = motion->lean_mode;
+
+    motion->lean_mode = mode;
+
+    if (previous != 0 && mode == 0)
+    {
+        motion->set_roll_target(0.0f, 30.0f);
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00232090);
 
@@ -2721,7 +2955,53 @@ s32 func_00232550(const FieldWordCursor540* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00232590);
+/**
+ * @brief Return the motion a script camera command acts on.
+ * @param command_word The script command word; a zero high half selects the camera motion, otherwise its focus.
+ * @return The selected motion.
+ */
+static inline FieldTransformMotion* selected_motion(u32 command_word)
+{
+    FieldCamera* camera = g_field_context_ref->context->camera;
+    FieldTransformMotion* motion;
+
+    if (((command_word >> 16) & 0xFFFF) == 0)
+    {
+        motion = &camera->motion;
+    }
+    else
+    {
+        motion = &camera->focus;
+    }
+
+    return motion;
+}
+
+/**
+ * @brief Return the command list a script camera command queues on.
+ * @param command_word The script command word; a zero high half selects the camera motion, otherwise its focus.
+ * @return The selected motion's command list.
+ */
+static inline FieldMotionCommandList* selected_commands(u32 command_word)
+{
+    return selected_motion(command_word)->commands;
+}
+
+/**
+ * @brief Wait until the selected motion's command list is done.
+ * @param count Argument count (unused).
+ * @return Zero while waiting, otherwise one.
+ */
+s32 FieldDisplayScript::wait_camera_commands(u32 count)
+{
+    if (selected_commands(active_packet)->is_finished())
+    {
+        delay = 1.0f;
+        return 0;
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00232610);
 
@@ -2740,15 +3020,113 @@ s32 func_002328D0(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00232910);
+extern const char D_31A7E0[];
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00232990);
+/**
+ * @brief Save the camera view and the focus position, waiting while the default camera is shown.
+ * @param count Argument count (unused).
+ * @return Zero when the default name is active, otherwise one.
+ */
+s32 FieldDisplayScript::save_camera_view(u32 count)
+{
+    FieldCamera* camera = g_field_context_ref->context->camera;
+
+    if (strcmp(camera->camera_name, D_31A7E0) == 0)
+    {
+        delay = 1.0f;
+        return 0;
+    }
+
+    camera->motion.save_view();
+    camera->focus.save_position();
+    return 1;
+}
+
+/**
+ * @brief Drop the selected motion's queued commands and its track.
+ * @param count Argument count (unused).
+ * @return One.
+ */
+s32 FieldDisplayScript::clear_camera_commands(u32 count)
+{
+    FieldTransformMotion* motion = selected_motion(active_packet);
+    motion->commands->release_nodes();
+    motion->commands->delay = 0.0f;
+    motion->interpolating = 0;
+    motion->track->clear();
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00232A20);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00232B40);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00232C50);
+/**
+ * @brief Set the object the focus follows and the camera mode (default, 1, or 3 with offsets behind the object).
+ * @param count Operand count.
+ * @return Always one.
+ */
+s32 FieldDisplayScript::set_camera_follow_target(u32 count)
+{
+    u32 key = *current++;
+    u32 flags = *current++;
+    FieldCamera* camera = g_field_context_ref->context->camera;
+    FieldCameraMotion* motion = &camera->motion;
+    FieldFollowMotion* follow = &camera->focus;
+    u32 snap = flags & 2;
+
+    follow->select_target(key, snap != 0);
+
+    switch (flags & 5)
+    {
+    case 1:
+        camera->mode = 1;
+        break;
+    case 4:
+    {
+        camera->mode = 3;
+        FieldVec4A motion_offset(0.0f, 0.0f, 0.0f, 0.0f);
+        FieldVec4A follow_offset(0.0f, 0.0f, 0.0f, 0.0f);
+
+        if (count > 2)
+        {
+            motion_offset.x = (float)(s32)*current++;
+            motion_offset.y = (float)(s32)*current++;
+            motion_offset.z = (float)(s32)*current++;
+            follow_offset.x = (float)(s32)*current++;
+            follow_offset.y = (float)(s32)*current++;
+            follow_offset.z = (float)(s32)*current++;
+        }
+
+        motion->target_offset = motion_offset;
+        follow->target_offset = follow_offset;
+
+        if (snap)
+        {
+            FieldActor* target = follow->followed_actor;
+            FieldVec4B position;
+            follow->get_followed_position(target, &position);
+            follow->add_rotated_offset(target, &position);
+            follow->target_position = reinterpret_cast<const FieldVec4A&>(position);
+            follow->current_position = reinterpret_cast<const FieldVec4A&>(position);
+            motion->move_behind_target(target, &position);
+            motion->target_position = reinterpret_cast<const FieldVec4A&>(position);
+            motion->current_position = reinterpret_cast<const FieldVec4A&>(position);
+            const FieldVec4B* base = reinterpret_cast<const FieldVec4B*>(&follow->current_position);
+            FieldVec4B offset = reinterpret_cast<const FieldVec4B&>(motion->current_position) - *base;
+            resident_sound_set_listener(g_sound, camera->active_camera, 300.0f, 1000.0f);
+        }
+
+        break;
+    }
+    default:
+        camera->mode = 0;
+        resident_sound_set_listener(g_sound, motion->attached_transform, 300.0f, 1000.0f);
+        break;
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00232ED0);
 
@@ -2766,7 +3144,24 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_002338
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00233920);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00233AA0);
+/**
+ * @brief Queue a switch to the named scene camera; a fifth operand word sets switch option 1.
+ * @param count Operand count supplied by the dispatcher.
+ * @return Always one.
+ */
+s32 FieldDisplayScript::switch_named_camera(u32 count)
+{
+    u32 value = 0;
+
+    if (count > 4)
+    {
+        value = ((const u8*)current)[16];
+    }
+
+    u32 flags = (value != 0) | 0x2;
+    queue_named_camera_switch(g_field_context_ref->context->camera, reinterpret_cast<const char*>(current), flags);
+    return 1;
+}
 
 /**
  * @brief Clear every temporary flag (script keys 0x5000 and up).
@@ -2796,11 +3191,62 @@ s32 func_00233B40(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00233B80);
+/**
+ * @brief Combine a temporary flag's truth value into the script result, like combine_variable_truth for key 0x5000
+ *        plus the low halfword.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::combine_temporary_flag_truth(u32 count)
+{
+    u32 command = *current;
+    u32 value = read_script_variable(this, (command & 0xFFFF) + SCRIPT_KEY_TEMPORARY_FLAGS);
+
+    if (command & 0x40000)
+    {
+        value = (u8)!value;
+    }
+
+    switch (command & 0x30000)
+    {
+    case 0:
+        result = value;
+        break;
+    case 0x10000:
+        result &= value;
+        break;
+    case 0x20000:
+        result |= value;
+        break;
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00233C40);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00233CF0);
+/**
+ * @brief Set or clear the battle option bits in the next word, as the following word's bit 0 says.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_battle_options(u32 count)
+{
+    const u32* operand = current++;
+    u32 mask = *operand;
+    u32 enabled = (*current & 1) != 0;
+
+    if (enabled)
+    {
+        g_field_context_ref->context->battle_options |= mask;
+    }
+    else
+    {
+        g_field_context_ref->context->battle_options &= ~mask;
+    }
+
+    return 1;
+}
 
 s32 func_00233D50(const FieldWordSource540* object)
 {
@@ -2814,7 +3260,7 @@ s32 func_00233D70(const FieldWordSource540* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", func_00233D90);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00223F90", request_resource__18FieldDisplayScriptFUi);
 
 s32 func_00233EA0(const FieldWordSource540* object)
 {

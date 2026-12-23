@@ -36,3 +36,9 @@
 @24@on_notify__22FieldResourcePreloaderFPv = 0x002570F0;
 @24@on_notify__11FieldLoaderFPv = 0x002570F0;
 @20@__dt__18FieldLoaderManagerFv = 0x00206A80;
+@24@on_notify__19FieldResourceLoaderFPv = 0x002570F0;
+@68@__dt__20FieldSelectionWidgetFv = 0x001EDBC0;
+@1220@__dt__11FieldScriptFv = 0x00249890;
+@32@__dt__14FieldBoardGameFv = 0x002E43C0;
+@20@append_node__14FieldSoundListFPvi = 0x0020C3C0;
+@20@__dt__14FieldSoundListFv = 0x0020C3D0;

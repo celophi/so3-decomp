@@ -42,6 +42,23 @@
 #include "main/resource_queue.h"
 #include "overlays/lib/field_runtime.h"
 
+/**
+ * @brief Point the memory card request at the first files of the object's file list, in its save directory.
+ * @param object Save state.
+ * @param file_count Number of files.
+ */
+static inline void set_card_request(FieldSaveData* object, s32 file_count)
+{
+    object->request.directory = object->save_name;
+    object->request.file_count = file_count;
+    object->request.unk08 = 0;
+    object->request.files = object->files;
+}
+
+extern char g_save_directory_name[];
+
+extern const char g_save_number_format[];
+
 void func_137F40(void* object, s32 start, s32 size);
 
 void func_4781A0(void* object);
@@ -320,17 +337,85 @@ u16 FieldSaveLoadTask::get_ready_slots() const
     return mask;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030A250);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", advance_load__17FieldSaveLoadTaskFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030A340);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", advance_save__17FieldSaveLoadTaskFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030A450);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030A970);
+/** Steps of FieldSaveLoadTask::update. */
+enum
+{
+    SAVE_TASK_IDLE,
+    SAVE_TASK_PROBE,
+    SAVE_TASK_LIST,
+    SAVE_TASK_READ_HEADERS,
+    SAVE_TASK_WRITE,
+    SAVE_TASK_READ
+};
+
+/**
+ * @brief Pick the slot to use after a slot reported its result, or start another round of checks.
+ * @param object Card task.
+ * @param slot Slot that reported.
+ */
+static inline void check_slot_results(FieldSaveLoadTask* object, s32 slot)
+{
+    if (slot == 1)
+    {
+        if (object->slot_results[1] < 0)
+        {
+            object->slot = 0;
+            object->card_type = -1;
+        }
+        else
+        {
+            object->finished = 1;
+            object->step = SAVE_TASK_IDLE;
+            return;
+        }
+    }
+
+    if (slot == 0)
+    {
+        if (object->slot_results[0] < 0)
+        {
+            object->slot = 1;
+            object->card_type = -1;
+        }
+        else
+        {
+            object->finished = 1;
+            object->step = SAVE_TASK_IDLE;
+            return;
+        }
+    }
+
+    if (object->retry_count < 2)
+    {
+        if (object->slot_results[0] < 0 && object->slot_results[1] < 0 && object->slot_done[0] == 1 && object->slot_done[1] == 1)
+        {
+            object->slot_results[0] = -1;
+            object->slot_done[0] = 0;
+            object->slot_results[1] = -1;
+            object->slot_done[1] = 0;
+            object->slot = 0;
+            object->card_type = -1;
+            object->retry_count++;
+        }
+    }
+    else if (object->slot_done[0] && object->slot_done[1])
+    {
+        object->finished = 1;
+        object->step = SAVE_TASK_IDLE;
+    }
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", record_slot_result__17FieldSaveLoadTaskFis);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030ABC0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030AD80);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", release__17FieldSaveLoadTaskFv);
 
 FieldSaveLoadTask::~FieldSaveLoadTask()
 {
@@ -397,7 +482,38 @@ u16 func_0030BAC0(const FieldHalfword1050* object)
     return object->unk1050;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030BAD0);
+/**
+ * @brief Set or clear one trophy flag.
+ * @param flags Trophy flags.
+ * @param index Flag index.
+ * @param enabled Nonzero to set the flag, zero to clear it.
+ */
+static inline void set_trophy_flag(LibTrophyFlags* flags, u32 index, s32 enabled)
+{
+    u32 byte_index = index / 8;
+    u32 bit_index = index % 8;
+    u8 mask;
+
+    if (enabled)
+    {
+        mask = 1ULL << bit_index;
+        flags->flags.bytes[byte_index] |= mask;
+    }
+    else
+    {
+        mask = ~(1ULL << bit_index);
+        flags->flags.bytes[byte_index] &= mask;
+    }
+}
+
+enum
+{
+    SAVE_MAX_FILES = 50,
+    SAVE_TROPHY_FILE_SIZE = 0x4E2,
+    SAVE_TROPHY_BITS_OFFSET = 0x4B4
+};
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", restore_trophy_flags__FP13FieldSaveData);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030BC20);
 
@@ -578,7 +694,7 @@ u8 validate_file_header(FieldSaveData* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030C830);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030CE50);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", request_selected_save__FP13FieldSaveData);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", seed_random__13FieldSaveDataFUi);
 
@@ -619,9 +735,36 @@ u8 func_0030E8C0(FieldSaveData* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030E900);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", pack_save_data__13FieldSaveDataFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_0030EC00);
+
+extern char g_icon_sys_file_name[];
+
+extern const char g_save_icon_file_name[];
+
+
+
+/**
+ * @brief Read whether the settings' sealed record says the game was cleared, when the record passes its checksum.
+ * @param settings System settings.
+ * @return Whether the game was cleared; zero when the checksum fails.
+ */
+static inline u8 settings_game_cleared(LibSystemSettings* settings)
+{
+    if (settings->sealed_record.checksum != lib_compute_checksum(settings->sealed_record.key * LIB_RECORD_CHECKSUM_KEY_FACTOR,
+                                                                 &settings->sealed_record,
+                                                                 (u8*)&settings->sealed_record.checksum -
+                                                                     (u8*)&settings->sealed_record))
+    {
+        return 0;
+    }
+
+    return (settings->sealed_record.game_cleared ^ LIB_RECORD_XOR_BYTE) != 0;
+}
+
+extern FieldMenuRuntime* g_menu_runtime;
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", pack_save_with_icons__FP13FieldSaveData);
 
 /**
  * @brief Reset the list cursor and find the largest value at 0x3C among the list entries.
@@ -975,9 +1118,9 @@ FieldImageQuad::~FieldImageQuad()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_00311180);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", scroll__12FieldCreditsFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_00311390);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", fade_lines__12FieldCreditsFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_003115A0);
 
@@ -993,6 +1136,6 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_003140
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_00314C00);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_003154C0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", measure_script__12FieldCreditsFPCff);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00305890", func_003156E0);

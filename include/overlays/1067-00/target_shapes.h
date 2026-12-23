@@ -259,6 +259,10 @@ public:
     float step_timer;
     float start_delay;
     s8 step;
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) has one more flag first; nothing it calls shows its use.
+    u8 unk4d_0 : 1;
+#endif
     u8 widgets_shown : 1;
     u8 released : 1;
     u8 sound_played : 1;
@@ -267,7 +271,11 @@ public:
     u8 bomb_enabled : 1;
     u8 counter_mode : 1;
     u8 hidden_for_event : 1;
+#ifdef SO3_FIELD_1070
+    u8 unk4f;
+#else
     u8 unk4e[2];
+#endif
 };
 
 /** The field's copy of LibPositionTransform, with vtable D_150460 in main data. */

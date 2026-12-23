@@ -232,8 +232,11 @@ public:
      */
     virtual bool is_moving() const;
 
+    // The older Field build (1070-00) has no command clearing.
+#ifndef SO3_FIELD_1070
     /** @brief Release the queued commands and clear their delay. */
     virtual void clear_commands();
+#endif
 
     /** @brief Run the actor's talk script, then set the in-event flag. */
     virtual void run_event_script();

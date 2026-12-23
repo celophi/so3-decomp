@@ -69,6 +69,16 @@
 #include "overlays/1067-00/field_random.h"
 #include "overlays/1067-00/map_effects.h"
 #include "overlays/lib/palette_blend_channel.h"
+#include "overlays/1067-00/script_inventor_commands.h"
+#include "overlays/1067-00/script_party_commands.h"
+#include "overlays/lib/game_state.h"
+#include "overlays/lib/sound_effects.h"
+#include "overlays/lib/system_settings.h"
+#include "overlays/1067-00/script_flow_commands.h"
+#include "overlays/1067-00/battle_start.h"
+#include "overlays/1067-00/field_script.h"
+#include "main/input.h"
+#include "overlays/1067-00/player_actor.h"
 
 extern void* D_001B6620;
 
@@ -976,11 +986,13 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B5
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B510);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B520);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", find_record_by_byte__FP20FieldRecordSelectionSc);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B590);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028B6B0);
+extern FieldMenuRuntime* g_menu_runtime;
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", select_nonzero_entries__FP20FieldRecordSelection);
 
 /** @brief Destroy the record selection through its native virtual destructor. */
 FieldRecordSelection::~FieldRecordSelection()
@@ -1422,7 +1434,7 @@ FieldFaceBlendState* FieldFaceBlendState::init_for_actor(FieldAnimatedActor* act
     return this;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028D390);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", apply_face_cell__14FieldFaceCellsFv);
 
 /** @brief Step the fade, then release the latch once the target's weight is zero or less. */
 void FieldLatchedMorphFade::update()
@@ -1580,11 +1592,49 @@ u8 func_0028E520(const FieldFlag2F0* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028E530);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028E660);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", sign_inventor__11FieldScriptFUi);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028E6D0);
+/**
+ * @brief Read whether the settings' sealed record has its first byte set, when the record passes its checksum.
+ * @param settings System settings.
+ * @return Whether the decoded byte is set; zero when the checksum fails.
+ */
+static inline u8 script_settings_sealed_flag(LibSystemSettings* settings)
+{
+    if (settings->sealed_record.checksum != lib_compute_checksum(settings->sealed_record.key * LIB_RECORD_CHECKSUM_KEY_FACTOR, &settings->sealed_record, (u8*)&settings->sealed_record.checksum - (u8*)&settings->sealed_record))
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028E7B0);
+    return (settings->sealed_record.game_cleared ^ LIB_RECORD_XOR_BYTE) != 0;
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", store_sealed_flag__11FieldScriptFUi);
+
+/**
+ * @brief Put a key at the front of the recent key list unless it's already listed, dropping the oldest.
+ * @param section Resident entry 4.
+ * @param key Key to add.
+ */
+static inline void script_add_recent_key(FieldRuntimeValues* section, s16 key)
+{
+    for (s32 i = 0; i < 20; i++)
+    {
+        if (section->new_terms[i] == key)
+        {
+            return;
+        }
+    }
+
+    for (s32 i = 19; i > 0; i--)
+    {
+        section->new_terms[i] = section->new_terms[i - 1];
+    }
+
+    section->new_terms[0] = key;
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", add_recent_keys__11FieldScriptFUi);
 
 /**
  * @brief Store the helper result in the receiver's word at offset 0x424.
@@ -1600,7 +1650,41 @@ s32 func_0028E900(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028E930);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028E980);
+/**
+ * @brief Combine a script variable's truth value into the script result.
+ *
+ * The low halfword of the next script word selects variable 0x2000 plus it; bit 0x40000 negates the value and bits
+ * 0x30000 select store, and or or.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldScript::combine_variable_truth(u32 count)
+{
+    u32 word = *current;
+    u32 value = read_script_variable(this, (u16)word + 0x2000);
+
+    if (word & 0x40000)
+    {
+        value = (u8)!value;
+    }
+
+    switch (word & 0x30000)
+    {
+        case 0:
+            result = value;
+            break;
+
+        case 0x10000:
+            result &= value;
+            break;
+
+        case 0x20000:
+            result |= value;
+            break;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Advance the receiver cursor and pass its adjusted words to the helper.
@@ -1618,9 +1702,22 @@ s32 func_0028EA40(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028EA80);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", evaluate_operator__11FieldScriptFUi);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028F5C0);
+/**
+ * @brief Push the current script word, then the next one tagged with bit 30, onto the script stack.
+ * @param count Operand count supplied by the dispatcher; unused.
+ * @return Always 1.
+ */
+s32 FieldScript::push_tagged_pair(u32 count)
+{
+    stack_depth++;
+    const u32* operand = current++;
+    stack[256 - stack_depth].word = *operand;
+    stack_depth++;
+    stack[256 - stack_depth].word = *current | 0x40000000;
+    return 1;
+}
 
 s32 func_0028F630(FieldWordSource540* object)
 {
@@ -1634,11 +1731,53 @@ s32 func_0028F630(FieldWordSource540* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028F6A0);
+/**
+ * @brief Push the instruction index, event word and number, then jump to a script offset with a new event packet.
+ * @param offset Script byte offset.
+ * @param packet Packed event value; a high half of 0xFFFF keeps the current event's high half.
+ */
+void FieldScript::select_packet(u32 offset, u32 packet)
+{
+    FieldScriptStackWord* top = &stack[256];
+
+    stack_depth++;
+    stack[256 - stack_depth].word = instruction_index;
+    stack_depth++;
+    stack[256 - stack_depth].word = active_packet;
+    stack_depth++;
+    (top - stack_depth)->number = delay;
+    previous_instruction_index = instruction_index;
+    instruction_index = (offset - 0x20) >> 2;
+
+    if (((packet >> 16) & 0xFFFF) == 0xFFFF)
+    {
+        active_packet = (active_packet & 0xFFFF0000) | (packet & 0xFFFF);
+    }
+    else
+    {
+        active_packet = packet;
+    }
+
+    delay = 0.0f;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028F760);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028F810);
+/**
+ * @brief Jump to a script target, skipping the command's operands.
+ * @param count Operand count supplied by the dispatcher.
+ * @return Always 0.
+ */
+s32 FieldScript::jump(u32 count)
+{
+    FieldScript* script = this;
+    u32 packet = *current++;
+    u32 offset = *current;
+
+    script->instruction_index += count + 1;
+    script->select_packet(offset, packet << 8);
+    return 0;
+}
 
 s32 func_0028F860(FieldWordSource540* object)
 {
@@ -1690,9 +1829,74 @@ void func_0028FA00(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028FA30);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028FC00);
+/**
+ * @brief Wait for a choice, store one for the first item and zero otherwise as the script's list window result, then
+ *        release this object once the window has closed.
+ */
+void FieldEventSkipPrompt::update()
+{
+    FieldEventSkipWindow* list = window;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028FCF0);
+    if (!list)
+    {
+        return;
+    }
+
+    switch (static_cast<s8>(state))
+    {
+    case 0:
+    {
+        FieldDisplayScript* script = g_field_context_ref->context->script;
+
+        switch (list->result)
+        {
+        case -1:
+            script->delay = 10.0f;
+            return;
+        case 0:
+        case 2:
+            script->result = 0;
+            break;
+        default:
+            script->result = 1;
+            break;
+        }
+
+        script->delay = 0.0f;
+        state = 2;
+        break;
+    }
+    case 2:
+    {
+        u8 closed = list->list_state == 0;
+
+        if (closed)
+        {
+            if (list)
+            {
+                list->destroy();
+                window = 0;
+            }
+
+            release();
+        }
+
+        break;
+    }
+    }
+}
+
+/** @brief Release the window's resource slot and clear the context's reference. */
+FieldEventSkipPrompt::~FieldEventSkipPrompt()
+{
+    if (resource_slot)
+    {
+        lib_release_resource_slot(g_field_runtime, resource_slot);
+        resource_slot = 0;
+    }
+
+    g_field_context_ref->context->script->event_skip_prompt = 0;
+}
 
 /** @brief Start with no window or resource slot, then open the window. */
 FieldEventSkipPrompt::FieldEventSkipPrompt()
@@ -1707,7 +1911,36 @@ FieldEnableSceneEntryCommand::~FieldEnableSceneEntryCommand()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_0028FED0);
+/**
+ * @brief Set or clear bit 0 of the named scene entry's flags.
+ * @return One once the actor's scene is usable, zero while it is not.
+ */
+s32 FieldEnableSceneEntryCommand::execute()
+{
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
+    LibEntryManager* scene = static_cast<LibEntryManager*>(actor->scene);
+
+    if (scene != 0 && (actor->is_hidden ? false : true))
+    {
+        LibTransformOwner* entry = static_cast<LibTransformOwner*>(lib_find_named_entry(scene, (const char*)entry_name));
+
+        if (entry != 0)
+        {
+            if (enable)
+            {
+                entry->draw_flags &= ~LIB_DRAW_HIDDEN;
+            }
+            else
+            {
+                entry->draw_flags |= LIB_DRAW_HIDDEN;
+            }
+        }
+
+        return 1;
+    }
+
+    return 0;
+}
 
 s32 func_0028FF70(const FieldValueSource* object)
 {
@@ -1959,9 +2192,44 @@ s32 func_00290C60(const FieldTwoFloatValueSource* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00290C90);
+/**
+ * @brief Apply the flag and the push.
+ * @return Always one.
+ */
+s32 FieldHoldBodyCommand::execute()
+{
+    FieldRigidBody* actor = static_cast<FieldRigidBody*>(static_cast<FieldActorCommandList*>(owner)->actor);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00284BF0", func_00290D20);
+    actor->set_asleep(hold);
+    actor->held = hold;
+
+    if (!hold)
+    {
+        add_scaled_direction(actor, &direction, amount);
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Put the actor back in its initial pose when bit 1 of the flags is set, otherwise break it apart.
+ * @return Always one.
+ */
+s32 FieldBreakNamedActorCommand::execute()
+{
+    FieldRigidBody* actor = static_cast<FieldRigidBody*>(static_cast<FieldActorCommandList*>(owner)->actor);
+
+    if (flags & 2)
+    {
+        actor->reset_to_initial_pose(0);
+    }
+    else
+    {
+        break_named_actor(actor, flags);
+    }
+
+    return 1;
+}
 
 s32 func_00290D70(const FieldValueSource* object)
 {

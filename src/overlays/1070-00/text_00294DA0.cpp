@@ -389,7 +389,74 @@ u8 func_00296620(void* object, void* context)
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00294DA0", func_00296670);
+/**
+ * @brief Scale the size of every particle in the used groups by the object's largest scale axis.
+ * @param output First particle.
+ * @param capacity Number of particles to visit.
+ * @param first First group index.
+ * @param count Particles per group.
+ * @param end Group index to stop at.
+ * @param used Group bitset.
+ */
+void FieldEmitterScaleTrack::scale_particle_sizes(void* output, s32 capacity, s32 first, s32 count, s32 end, u64* used)
+{
+    if (!object)
+    {
+        return;
+    }
+
+    const FieldVec4A* axes = &object->scale;
+    float scale;
+
+    if (!(axes->x <= axes->y))
+    {
+        scale = axes->x;
+    }
+    else
+    {
+        scale = axes->y;
+    }
+
+    if (!(axes->z <= scale))
+    {
+        scale = axes->z;
+    }
+
+    FieldParticleOutput* particle = static_cast<FieldParticleOutput*>(output);
+    u64 mask = (u64)1 << (first & 0x3F);
+    s32 index = first / 64;
+    u64 bits = used[index];
+    used = &used[index + 1];
+    s32 visited = 0;
+
+    while (visited < capacity && first < end)
+    {
+        u64 bit = bits & mask;
+        mask <<= 1;
+
+        if (mask == 0)
+        {
+            bits = *used++;
+            mask = 1;
+        }
+
+        if (!bit)
+        {
+            first++;
+            continue;
+        }
+
+        for (s32 i = 0; i < count; i++)
+        {
+            particle->size.y *= scale;
+            particle->size.z *= scale;
+            particle++;
+        }
+
+        visited += count;
+        first++;
+    }
+}
 
 /** Add one particle, passing its vector by reference. */
 static inline void add_particle(FieldClass1736B0* object, u8 value, const FieldVector1FAD90& data)

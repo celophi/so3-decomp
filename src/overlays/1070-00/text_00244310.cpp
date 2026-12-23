@@ -80,6 +80,45 @@
 #include "overlays/lib/item_allocation.h"
 #include "overlays/1067-00/retained_field.h"
 
+/**
+ * @brief Destroy the script's attachments and its special attachment.
+ * @param script Script context.
+ */
+static inline void release_attachments(FieldScript* script)
+{
+    for (s32 i = 0; i < 16; i++)
+    {
+        if (script->windows[i])
+        {
+            static_cast<LibContainer*>(script->windows[i])->destroy();
+            script->windows[i] = 0;
+        }
+    }
+
+    if (script->choice_window)
+    {
+        static_cast<LibContainer*>(script->choice_window)->destroy();
+        script->choice_window = 0;
+    }
+}
+
+/** Handle of a kind-10 scene entry: a transform owner with an image model. */
+class FieldSceneImageEntry : public LibTransformOwner
+{
+public:
+    u8 unk90[0x354];
+    LibImageModel* image;
+};
+
+
+static const float NO_HEIGHT = 3.4028235e38f;
+
+/** Bit 31 of a shape owner operand: the id belongs to box and plane shapes rather than capsules. */
+enum
+{
+    SHAPE_OWNER_BOXES = 0x80000000
+};
+
 void func_4F87D0(void);
 
 void func_0025A770(void* target, u16 value);
@@ -1034,7 +1073,7 @@ s32 func_00244EC0(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", fill_command_tables__11FieldScriptFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00248B10);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", game_flag_command__11FieldScriptFUiUi);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00248D80);
 
@@ -1182,13 +1221,23 @@ void func_00249490(FieldByteTargets548* object, u8 value)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_002494D0);
+/**
+ * @brief Destroy the script's attachments and its special attachment.
+ */
+void FieldScript::destroy_attachments()
+{
+    release_attachments(this);
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00249560);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_002496B0);
+/** @brief Destroy the attachments and the listed objects. */
+FieldScript::~FieldScript()
+{
+    release_attachments(this);
+    release_nodes();
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00249890);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", update__11FieldScriptFv);
 
 /**
  * One-shot list object with vtable D_1507C0 in main data: on its first update it shows or hides the current map
@@ -1243,9 +1292,130 @@ s32 func_00249970(const FieldPointerAt540* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00249990);
+/**
+ * @brief Script command: remove every delayed field shape with the given owner id.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::remove_shapes_by_owner(u32 count)
+{
+    const u32* arg = current;
+    current = arg + 1;
+    u32 key = *arg;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00249B20);
+    if (key & SHAPE_OWNER_BOXES)
+    {
+        key &= ~SHAPE_OWNER_BOXES;
+
+        for (s32 i = 0; i < 64; i++)
+        {
+            LibLinkCollider* collider = static_cast<LibLinkCollider*>(g_retained_link_colliders[i]);
+
+            if (collider)
+            {
+                switch (collider->type_id)
+                {
+                case FIELD_SHAPE_PLANE:
+                    if (key == static_cast<FieldDelayedPlane*>(collider)->owner_id)
+                    {
+                        forget_link_collider(collider);
+                        lib_object_detach_owner(collider);
+                        collider->destroy();
+                    }
+
+                    break;
+                case FIELD_SHAPE_BOX:
+                    if (key == static_cast<FieldDelayedRect*>(collider)->owner_id)
+                    {
+                        forget_link_collider(collider);
+                        lib_object_detach_owner(collider);
+                        collider->destroy();
+                    }
+
+                    break;
+                }
+            }
+        }
+    }
+    else
+    {
+        for (s32 i = 0; i < 64; i++)
+        {
+            LibLinkShape* shape = static_cast<LibLinkShape*>(g_retained_link_shapes[i]);
+
+            if (shape && shape->type_id == FIELD_SHAPE_CAPSULE && key == static_cast<FieldDelayedCapsule*>(shape)->owner_id)
+            {
+                forget_link_shape(shape);
+                lib_object_detach_owner(shape);
+                shape->destroy();
+            }
+        }
+    }
+
+    return 1;
+}
+
+
+/**
+ * @brief Move every delayed field shape with the given owner id to the next three script floats.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::move_shapes_by_owner(u32 count)
+{
+    u32 owner = *current++;
+    s32 shape_count;
+    LibVectorEntry position(0.0f, 0.0f, 0.0f, 1.0f);
+
+    position.x = *(const float*)current++;
+    position.y = *(const float*)current++;
+    position.z = *(const float*)current++;
+
+    if (owner & SHAPE_OWNER_BOXES)
+    {
+        shape_count = count_link_colliders();
+
+        for (s32 i = 0; i < shape_count; i++)
+        {
+            LibListObject* object = g_retained_link_colliders[i];
+
+            switch (static_cast<LibTransformOwner*>(object)->type_id)
+            {
+            case FIELD_SHAPE_PLANE:
+                if ((owner & ~SHAPE_OWNER_BOXES) == static_cast<FieldDelayedPlane*>(object)->owner_id)
+                {
+                    static_cast<FieldDelayedPlane*>(object)->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
+                }
+
+                break;
+            case FIELD_SHAPE_BOX:
+                if ((owner & ~SHAPE_OWNER_BOXES) == static_cast<FieldDelayedRect*>(object)->owner_id)
+                {
+                    static_cast<FieldDelayedRect*>(object)->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
+                }
+
+                break;
+            }
+        }
+    }
+    else
+    {
+        shape_count = count_link_shapes();
+
+        for (s32 i = 0; i < shape_count; i++)
+        {
+            LibListObject* object = g_retained_link_shapes[i];
+
+            if (static_cast<LibTransformOwner*>(object)->type_id == FIELD_SHAPE_CAPSULE &&
+                owner == static_cast<FieldDelayedCapsule*>(object)->owner_id)
+            {
+                static_cast<FieldDelayedCapsule*>(object)->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
+            }
+        }
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_00249CF0);
 
@@ -1264,15 +1434,231 @@ s32 func_0024A1F0(const FieldPointerAt540* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024A220);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024A3C0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", add_force_field__18FieldDisplayScriptFUi);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024A770);
+/**
+ * @brief Set up a renderer blur or glow pass from script flags; only flag 2 updates the settings, and it also sets the
+ * enable flag.
+ * @param pass Pass to update.
+ * @param flags Script flags: 2 enables the pass, 4 masks it by the frame's alpha and 8 uses 16-bit images.
+ * @param color Colour (the glow's brightness threshold).
+ * @param mode Which blur levels are blended back.
+ * @param strength How strongly the levels are blended back.
+ * @param level_gain Extra weight each further level gets.
+ */
+static inline void field_set_screen_pass(LibRendererPass* pass, u32 flags, u32 color, s8 mode, float strength,
+                                         float level_gain)
+{
+    if (flags & 2)
+    {
+        pass->alpha_masked = (flags & 4) != 0;
+        pass->low_precision = (flags & 8) != 0;
+        pass->mode = mode;
+        pass->color = color;
+        pass->strength = strength;
+        pass->level_gain = level_gain;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024A860);
+    pass->enabled = (flags & 2) != 0;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024A940);
+/**
+ * @brief Script command: set up the renderer's glow pass (flags bit 0) or its blur pass.
+ * @param count Argument count (unused).
+ * @return 1.
+ */
+s32 FieldDisplayScript::set_screen_pass_command(u32 count)
+{
+    u32 flags = *current++;
+    u32 color = *current & 0xFFFFFF;
+    s8 mode = *current++ >> 24;
+    float strength = *(const float*)current++;
+    float level_gain = *(const float*)current;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024AA20);
+    if (flags & 1)
+    {
+        field_set_screen_pass(static_cast<LibRenderer*>(g_renderer)->glow_pass, flags, color, mode, strength, level_gain);
+    }
+    else
+    {
+        field_set_screen_pass(static_cast<LibRenderer*>(g_renderer)->blur_pass, flags, color, mode, strength, level_gain);
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Script command: close the named door of the current map object, waiting until the object is ready.
+ * @param count Number of argument words.
+ * @return 1 once started, or 0 to retry next frame.
+ */
+s32 FieldDisplayScript::close_named_door(u32 count)
+{
+    FieldObject* object = g_field_context_ref->context->loader->current_object;
+
+    if (!object || !object->is_active())
+    {
+        delay = 1.0f;
+        return 0;
+    }
+
+    const char* name = reinterpret_cast<const char*>(current);
+    current += 4;
+    float speed = *(const float*)current++;
+    s32 sound = 0;
+
+    if (count > 5)
+    {
+        sound = *current;
+    }
+
+    FieldDoor* door = find_door_by_name(static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object), name);
+
+    if (door)
+    {
+        close_door(door, sound, speed);
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Script command: open the named door of the current map object, waiting until the object is ready.
+ * @param count Number of argument words.
+ * @return 1 once started, or 0 to retry next frame.
+ */
+s32 FieldDisplayScript::open_named_door(u32 count)
+{
+    s32 sound;
+    float speed;
+    FieldObject* object = g_field_context_ref->context->loader->current_object;
+
+    if (!object || !object->is_active())
+    {
+        delay = 1.0f;
+        return 0;
+    }
+
+    const char* name = reinterpret_cast<const char*>(current);
+    current += 4;
+    speed = *(const float*)current++;
+    sound = 0;
+
+    if (count > 5)
+    {
+        sound = *current;
+    }
+
+    FieldDoor* door = find_door_by_name(static_cast<FieldMapObject*>(object), name);
+
+    if (door)
+    {
+        open_door(door, sound, speed);
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Measure the vector's xyz length.
+ * @param v Vector to measure.
+ * @return Length of the xyz components.
+ */
+static inline float field_length(const FieldVec4B& v)
+{
+    FieldVec4A out;
+    vu0_length_xyz(&out, &v);
+    return out.x;
+}
+
+/**
+ * @brief Remove the object, then show or hide the current map scene's kind-1 entries.
+ *
+ * Mode 0 shows them all, mode 1 hides the ones marked with bit 4, and mode 2 hides the ones whose bounding sphere
+ * is at least the distance away from the camera.
+ */
+void FieldSceneEntryVisibility::update()
+{
+    FieldObject* field = g_field_context_ref->context->loader->current_object;
+
+    if (!field)
+    {
+        return;
+    }
+
+    LibScene* scene = static_cast<LibScene*>(field->scene);
+
+    if (!scene)
+    {
+        return;
+    }
+
+    lib_object_detach_owner(this);
+    release();
+    s32 count = scene->header->count;
+
+    switch (mode)
+    {
+    case 0:
+        for (s32 i = 0; i < count; i++)
+        {
+            LibManagedEntry* entries = scene->entries;
+            LibModel* model = static_cast<LibModel*>(entries[i].handle);
+
+            if (entries[i].unk00 == 0 && entries[i].metadata->kind == 1)
+            {
+                model->draw_flags &= ~LIB_DRAW_HIDDEN;
+            }
+        }
+
+        break;
+    case 1:
+        for (s32 i = 0; i < count; i++)
+        {
+            LibManagedEntry* entries = scene->entries;
+            LibModel* model = static_cast<LibModel*>(entries[i].handle);
+
+            if (entries[i].unk00 == 0 && entries[i].metadata->kind == 1)
+            {
+                if (model->get_draw_flags() & LIB_DRAW_CULLED)
+                {
+                    model->draw_flags |= LIB_DRAW_HIDDEN;
+                }
+            }
+        }
+
+        break;
+    case 2:
+    {
+        FieldCameraMotion* motion = &g_field_context_ref->context->camera->motion;
+        const FieldVec4B& camera = reinterpret_cast<const FieldVec4B&>(motion->current_position);
+
+        for (s32 i = 0; i < count; i++)
+        {
+            LibManagedEntry* entries = scene->entries;
+            LibModel* model = static_cast<LibModel*>(entries[i].handle);
+
+            if (entries[i].unk00 == 0 && entries[i].metadata->kind == 1)
+            {
+                LibVector4* bounds = &model->bounding_sphere;
+                FieldVec4B offset;
+                offset.x = model->base_transform.m[0][3];
+                offset.y = model->base_transform.m[1][3];
+                offset.z = model->base_transform.m[2][3];
+                offset.w = 1.0f;
+                offset = camera - offset;
+
+                if (field_length(offset) - bounds->w >= distance)
+                {
+                    model->draw_flags |= LIB_DRAW_HIDDEN;
+                }
+            }
+        }
+
+        break;
+    }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024ACB0);
 
@@ -1280,9 +1666,47 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024AD
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024AF90);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024AFE0);
+/**
+ * @brief Script command: move the map's light scale to a target over a duration.
+ * @param count Number of arguments; with one, the target is the map's base light scale.
+ * @return 1.
+ */
+s32 FieldDisplayScript::fade_light_scale(u32 count)
+{
+    FieldLoader* loader = g_field_context_ref->context->loader;
+    float duration = *(const u32*)current++;
+    FieldVec4A target;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024B0A0);
+    if (count > 1)
+    {
+        target.x = *(const float*)current++;
+        target.y = *(const float*)current++;
+        target.z = *(const float*)current;
+    }
+    else
+    {
+        target = *reinterpret_cast<FieldVec4A*>(&loader->base_light_scale);
+    }
+
+    move_light_scale(loader, duration, reinterpret_cast<FieldVec4B*>(&target));
+    return 1;
+}
+
+/**
+ * @brief Script command: during an event, start loading a map's resources.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::queue_event_map_load(u32 count)
+{
+    if (!event_active)
+    {
+        return 1;
+    }
+
+    start_field_transition(g_field_context_ref->context->loader, *current, 0, 0);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", update__12FieldMapTintFv);
 
@@ -1360,7 +1784,21 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024BF
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024C080);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024C0D0);
+/**
+ * @brief Script command: wait while one of the current map's animations plays.
+ * @param count Argument count (unused).
+ * @return Zero while the animation plays, otherwise one.
+ */
+s32 FieldDisplayScript::wait_for_map_animation(u32 count)
+{
+    if (static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object)->is_animation_playing(*current))
+    {
+        delay = 1.0f;
+        return 0;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Advance the receiver's word cursor and update the shared keyed flag.
@@ -1415,7 +1853,38 @@ s32 FieldDisplayScript::stop_camera_shake(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024C8E0);
+/**
+ * @brief Start a camera shake from the script's arguments: strength and duration, then optionally the ramp duration
+ *        and a raw float speed (zero and one when left out).
+ * @param count Number of arguments.
+ * @return One.
+ */
+s32 FieldDisplayScript::shake_camera(u32 count)
+{
+    float speed = 1.0f;
+    float ramp_duration = 0.0f;
+    const u32* first = current;
+    current = first + 1;
+    float strength = (float)*first;
+    const u32* second = current;
+    current = second + 1;
+    float duration = (float)*second;
+
+    if (count > 2)
+    {
+        const u32* third = current;
+        current = third + 1;
+        ramp_duration = (float)*third;
+
+        if (count > 3)
+        {
+            speed = *(const float*)current;
+        }
+    }
+
+    start_camera_shake(this, strength, duration, ramp_duration, speed);
+    return 1;
+}
 
 /** Delayed fade timer that the field's force fields mix in after their Lib base. */
 struct FieldTimedFade
@@ -1655,7 +2124,78 @@ FieldMapTint::~FieldMapTint()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024D140);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024D720);
+/**
+ * @brief Find an allocation by its one-based instance identifier.
+ * @param inventory Resident item inventory.
+ * @param identifier One-based instance identifier.
+ * @return Allocation, or null when the identifier is out of range.
+ */
+static inline ItemCreationAllocationRecord* inventory_allocation(LibGameState* inventory, s16 identifier)
+{
+    u8 valid = identifier > 0 && identifier < 3001;
+
+    if (valid)
+    {
+        return &reinterpret_cast<ItemCreationAllocationRecord*>(inventory)[identifier - 1];
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Report whether a party member without a stat limit has an equipped item with factor 0xA1 or 0xA2.
+ * @return Always 1.
+ */
+s32 FieldScript::has_factor_item_equipped()
+{
+    result = 0;
+    void* table = resident_get_entry_table(resident_get_system());
+    LibCharacterRecord* record = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, 2));
+    LibCharacterEquipment* equipment = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, 3));
+
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, record++, equipment++)
+    {
+        if (record->stat_limit_type != 0)
+        {
+            continue;
+        }
+
+        s32 limit = equipment->encoded_slot_limit ^ 0x7E93;
+
+        for (s32 slot = 0; slot < limit; slot++)
+        {
+            ItemCreationAllocationRecord* item = inventory_allocation(g_game_state, equipment_item_id(equipment, slot));
+
+            if (!item)
+            {
+                continue;
+            }
+
+            u16 code = item->definition_index() + 1;
+
+            if (!code)
+            {
+                continue;
+            }
+
+            for (s32 factor = 0; factor < 8; factor++)
+            {
+                if (lib_allocation_factor(item, factor) == 0xA2)
+                {
+                    result = 2;
+                    return 1;
+                }
+
+                if (lib_allocation_factor(item, factor) == 0xA1)
+                {
+                    result = 1;
+                }
+            }
+        }
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024D9A0);
 
@@ -1667,7 +2207,7 @@ s32 func_0024DA60(FieldConditionalFlag591* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024DA90);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", reveal_preset_maps__FPv);
 
 s32 func_0024DBD0(void* object)
 {
@@ -1905,7 +2445,7 @@ s32 FieldScript::restart_grid_effect()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024E8C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024EB90);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", run_subcommand__18FieldDisplayScriptFUi);
 
 /** @brief Destroy the thread. */
 LibMovieThread::~LibMovieThread()
@@ -1914,7 +2454,7 @@ LibMovieThread::~LibMovieThread()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024EC40);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024EF10);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", test__18FieldMapGroundTestFPC10FieldVec4APfPf);
 
 /**
  * @brief Delete the loader's worker thread.
@@ -1925,7 +2465,16 @@ void FieldLoader::delete_worker_thread()
     thread = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024F070);
+/**
+ * @brief Return the field object that owns the screen effects.
+ * @return Field display object.
+ */
+static inline FieldDisplayScript* field_display()
+{
+    return g_field_context_ref->context->script;
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", update__16FieldLoaderStartFv);
 
 void func_0024F480(void* object)
 {
@@ -2004,7 +2553,40 @@ void move_light_scale(FieldLoader* loader, float duration, const FieldVec4B* tar
     loader->light_scale_target.set(*target);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024FC90);
+/**
+ * @brief Show or hide the current field object's scene, and clear or set flag 0 on its kind-10 entries.
+ * @param visible Nonzero shows the scene and clears the flag.
+ */
+void FieldLoader::set_scene_visible(s32 visible)
+{
+    FieldObject* current = current_object;
+
+    if (current == 0)
+    {
+        return;
+    }
+
+    lib_scene_set_hidden(static_cast<LibEntryManager*>(current->scene), !visible);
+    LibScene* scene = static_cast<LibScene*>(current->scene);
+    s32 count = scene->header->count;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        if (scene->entries[i].metadata->kind == 10)
+        {
+            LibImageModel* image = static_cast<FieldSceneImageEntry*>(scene->entries[i].handle)->image;
+
+            if (!visible)
+            {
+                image->draw_flags |= 1;
+            }
+            else
+            {
+                image->draw_flags &= ~1;
+            }
+        }
+    }
+}
 
 /**
  * @brief Handle a completed request and set state bit 2 at offset 0x60.
@@ -2018,7 +2600,9 @@ void FieldLoader::on_notify(void* request)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024FDA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024FEA0);
+static const float PRELOAD_PAUSE_TICKS = 30.0f;
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", acquire_context_loader__11FieldLoaderFiUc);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", func_0024FFE0);
 
@@ -2044,7 +2628,35 @@ void* func_00250440(FieldLoader* loader, const char* name)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00244310", lowest_ground_height__11FieldLoaderFPC10FieldVec4A);
+/**
+ * @brief Return the lowest ground height the current field object reports under a point.
+ * @param position Point to test.
+ * @return The lowest height, the point's own height when none is reported, or zero without a current object.
+ */
+float FieldLoader::lowest_ground_height(const FieldVec4A* position)
+{
+    if (current_object == 0)
+    {
+        return 0.0f;
+    }
+
+    float heights[8];
+    FieldVec4A point = *position;
+    s32 count = static_cast<FieldMapObject*>(current_object)->collect_heights(&point, heights, 0, 0);
+    float lowest = NO_HEIGHT;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        lowest = ee_min(lowest, heights[i]);
+    }
+
+    if (lowest != NO_HEIGHT)
+    {
+        return lowest;
+    }
+
+    return point.y;
+}
 
 /**
  * @brief Return the absolute value of a float.
@@ -2056,7 +2668,6 @@ static inline float abs_float(float value)
     return __s_abs(value);
 }
 
-static const float NO_HEIGHT = 3.4028235e38f;
 
 /**
  * @brief Return the ground height nearest a point's height, falling back to the lowest one.

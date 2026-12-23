@@ -64,6 +64,61 @@
 #include "overlays/1067-00/field_loader_storage.h"
 #include "overlays/1067-00/retained_field.h"
 
+/** Bits of FieldCharacterActor::update_mode, how MOVE_MODE_TRACK moves the actor. */
+enum
+{
+    TRACK_UPDATE_WALK = 0x1,
+    TRACK_UPDATE_FACE_MOVE = 0x2,
+    TRACK_UPDATE_KEEP_KEY_TABLE = 0x4
+};
+
+/** List node holding one of an actor's alternative models, with vtable D_152EE0 in main data. */
+class FieldAlternateModelNode : public FieldListObject
+{
+public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /** @brief Start with no model and both flags clear. */
+    FieldAlternateModelNode()
+    {
+        model = 0;
+        is_own_model = 0;
+        current = 0;
+    }
+
+    /** @brief Destroy the model unless it is the actor's current one, then destroy the node. */
+    virtual ~FieldAlternateModelNode();
+
+    /**
+     * @brief Build a model node's scene from its 'CHAR' resource and move the scene's objects into the main renderer.
+     *
+     * The scene is built against a temporary renderer. The light list's colour at 0x310 is saved before the build and
+     * written back afterwards with negative components clamped to zero.
+     * @param resource Model resource.
+     * @param key Resource key stored in the node.
+     */
+    void build_model(void* resource, u32 key);
+
+    u8 unk14[4];
+    LibScene* model;
+    s32 key;
+    u8 is_own_model : 1;
+    u8 current : 1;
+    u8 unk20_2_7 : 6;
+};
+
+
 void func_001E8430(void* object);
 
 void func_121E80(void* owner, void* object);
@@ -1049,21 +1104,102 @@ void FieldCharacterActor::set_current_model(LibScene* model, s32 flag)
     bind_target(motion_list, root_entry, (motion_list->flags & MOTION_FLAG_100) != 0);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_002772B0);
+/**
+ * @brief Make one of the actor's model nodes current: the one with the key, or with key -1 the last flagged one.
+ * @param actor Actor to update.
+ * @param key Node key, or -1.
+ */
+void select_model_node(FieldCharacterActor* actor, u32 key)
+{
+    LibListSentinel* node = &actor->alternate_models.sentinel;
+    FieldAlternateModelNode* found = 0;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", release_attached_resources__FP19FieldCharacterActor);
+    for (;;)
+    {
+        node = node->next;
+
+        if (&actor->alternate_models.sentinel == node)
+        {
+            break;
+        }
+
+        FieldAlternateModelNode* shape = reinterpret_cast<FieldAlternateModelNode*>(node);
+        shape->current = 0;
+
+        if (key == -1)
+        {
+            if (shape->is_own_model)
+            {
+                found = shape;
+            }
+        }
+        else if (key == shape->key)
+        {
+            found = shape;
+        }
+    }
+
+    if (found != 0)
+    {
+        lib_scene_set_hidden(actor->scene, true);
+        actor->set_current_model(found->model, found->is_own_model);
+        lib_scene_set_hidden(actor->scene, false);
+        setup_actor_helpers(actor);
+        found->current = 1;
+    }
+}
+
+/**
+ * @brief Detach and release every shape in the actor's list, noting on each whether its record was handed back.
+ * @param actor Actor to update.
+ */
+void release_attached_resources(FieldCharacterActor* actor)
+{
+    FieldAlternateModelNode* shape;
+    LibListSentinel* node = actor->alternate_models.sentinel.next;
+
+    for (;;)
+    {
+        if (&actor->alternate_models.sentinel == node)
+        {
+            break;
+        }
+
+        shape = reinterpret_cast<FieldAlternateModelNode*>(node);
+        node = node->next;
+
+        if (shape->is_own_model && shape->model)
+        {
+            actor->set_current_model(shape->model, 1);
+            shape->current = 1;
+        }
+        else
+        {
+            shape->current = 0;
+        }
+
+        lib_object_detach_owner(shape);
+        shape->release();
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00277470);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", reset_key_table__FP19FieldCharacterActorUc);
-
-/** Bits of FieldCharacterActor::update_mode, how MOVE_MODE_TRACK moves the actor. */
-enum
+/**
+ * @brief Unless TRACK_UPDATE_KEEP_KEY_TABLE is set, go back to the default (or alternate idle) key table and movement
+ *        state 0.
+ * @param object Actor to reset.
+ * @param flags TRACK_UPDATE_ bits.
+ */
+void reset_key_table(FieldCharacterActor* object, u8 flags)
 {
-    TRACK_UPDATE_WALK = 0x1,
-    TRACK_UPDATE_FACE_MOVE = 0x2,
-    TRACK_UPDATE_KEEP_KEY_TABLE = 0x4
-};
+    if ((flags & TRACK_UPDATE_KEEP_KEY_TABLE) == 0)
+    {
+        object->key_table = object->uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
+        object->move_state = 0;
+    }
+}
+
 
 /**
  * @brief Switch the actor to MOVE_MODE_TRACK, remembering the mode it leaves, and reset its key table unless
@@ -1100,7 +1236,7 @@ void* func_00277690(const FieldPointerOwner588* object)
     return object->unk588->unk48;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_002776B0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", queue_idle_animation__FP18FieldAnimatedActor);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00277810);
 
@@ -1437,7 +1573,25 @@ u8 character_query_move(FieldCharacterActor* actor, FieldShapeChannel* channel, 
     return blocked;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_002783E0);
+/**
+ * @brief Launch an actor into the air unless it is already airborne.
+ * @param object Actor to launch.
+ * @param heading Heading it moves along.
+ * @param fall_speed Starting vertical speed.
+ * @param forward_speed Speed along the heading.
+ */
+void launch_actor(FieldActor* object, float heading, float fall_speed, float forward_speed)
+{
+    s32 airborne = (object->actor_flags & ACTOR_FLAG_AIRBORNE) ? 1 : 0;
+
+    if (!airborne)
+    {
+        object->fall_speed = fall_speed;
+        object->forward_speed = forward_speed;
+        object->move_heading = heading;
+        object->actor_flags |= ACTOR_FLAG_AIRBORNE;
+    }
+}
 
 /**
  * @brief End the actor's event: clear ACTOR_FLAG_IN_EVENT, go back to the movement mode it had before the event, turn
@@ -1639,7 +1793,80 @@ void FieldLookAtState::reset_look_at()
     target_object = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", load_resource__19FieldCharacterActorFi);
+/**
+ * @brief Load the 'CHAR' model of every alternative model node, then make sure the actor's own model has a flagged
+ * node, refresh the actor and parent its transform to the field root's.
+ * @param key Load key passed through to the base load.
+ * @return 1 on success, 0 when the actor is not ready or the node can't be allocated.
+ */
+s32 FieldCharacterActor::load_resource(s32 key)
+{
+    if (!FieldAnimatedActor::load_resource(key))
+    {
+        return 0;
+    }
+
+    FieldAlternateModelNode* found = 0;
+    LibListSentinel* node = &alternate_models.sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&alternate_models.sentinel == node)
+        {
+            break;
+        }
+
+        FieldAlternateModelNode* shape = reinterpret_cast<FieldAlternateModelNode*>(node);
+
+        if (shape->is_own_model)
+        {
+            found = shape;
+        }
+        else
+        {
+            void* resource = g_field_context_ref->context->archives->find_entry_data('CHAR', shape->key, 0);
+
+            if (resource != 0)
+            {
+                g_building_object = this;
+                shape->build_model(resource, shape->key);
+                g_building_object = 0;
+            }
+        }
+    }
+
+    if (found == 0)
+    {
+        found = new FieldAlternateModelNode;
+
+        if (found == 0)
+        {
+            return 0;
+        }
+
+        alternate_models.append_node(found, -1);
+    }
+
+    LibScene* model = scene;
+    found->is_own_model = 1;
+    found->model = model;
+    found->current = 1;
+    setup_actor_helpers(this);
+
+    if (transform)
+    {
+        FieldObjectManager* root = g_field_context_ref->context->object_manager;
+
+        if (root != 0)
+        {
+            transform->parent_transform = &root->root_transform;
+        }
+    }
+
+    return 1;
+}
 
 /**
  * @brief Take the base ground height, then track the ground ahead of the actor and the slope towards it.
@@ -1679,7 +1906,219 @@ float FieldCharacterActor::query_ground_height()
     return ground_height;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027A500);
+static const float STEER_TURN_STEP = 10.0f * DEGREES_TO_RADIANS;
+
+/**
+ * @brief Read the actor's float at offset 0xA4.
+ * @param actor Actor to read.
+ * @return The value at offset 0xA4.
+ */
+static inline float actor_unka4(const FieldCharacterActor* actor)
+{
+    return actor->height;
+}
+
+/**
+ * @brief Steer the actor towards a target, turning away from walls in front of it.
+ * @param target Target position.
+ * @param reset Nonzero clears the steering state and the output.
+ * @param out Receives the velocity.
+ * @param direction Direction to use instead of the one towards the target, or null.
+ * @return Zero when there is no current object to test against, otherwise one.
+ */
+s32 FieldCharacterActor::steer_towards(const FieldVec4A* target, bool reset, FieldVec4B* out, const FieldVec4A* direction)
+{
+    FieldVec4B result(0.0f, 0.0f, 0.0f, 0.0f);
+
+    if (reset)
+    {
+        actor_flags &= ~ACTOR_FLAG_STEERING;
+        steer_blocked = 0;
+        const FieldVec4A* zero = &FieldVec4A(0.0f);
+        out->set(*zero);
+    }
+    else
+    {
+        FieldVec4B offset;
+
+        if (direction)
+        {
+            offset.set(*direction);
+        }
+        else
+        {
+            offset = reinterpret_cast<const FieldVec4B&>(*target) - reinterpret_cast<const FieldVec4B&>(position);
+        }
+
+        if (field_motion_flag(this, ACTOR_FLAG_NO_COLLISION))
+        {
+            offset.w = 1.0f;
+            lib_normalize4(&offset.x);
+            result.set(offset);
+        }
+        else
+        {
+            float distance = field_vector_length(reinterpret_cast<const FieldVec4A&>(offset));
+            actor_flags |= ACTOR_FLAG_STEERING;
+
+            if (!steer_blocked)
+            {
+                steer_heading = atan2f(offset.z, offset.x);
+                steer_offset = 0.0f;
+                steer_hold = 3;
+            }
+
+            g_shape_test_mask = 1;
+            g_second_shape_test_mask = 0xFF;
+            FieldVec4B side(0.0f, 0.0f, 0.0f, 0.0f);
+            FieldVec4B ahead(0.0f, 0.0f, 0.0f, 0.0f);
+            float angle = steer_heading + steer_offset;
+
+            if (angle < -PI)
+            {
+                angle += TWO_PI;
+            }
+
+            if (angle >= PI)
+            {
+                angle -= TWO_PI;
+            }
+
+            if (!shape_channel)
+            {
+                return 0;
+            }
+
+            float reach = 0.75f * static_cast<FieldBoundShapeChannel*>(shape_channel)->volume.spheres[0].w;
+            side.x = reach * lib_cosine_degree9(HALF_PI + angle);
+            side.z = reach * lib_sine_degree9(HALF_PI + angle);
+            float step = 100.0f * steer_hold;
+            ahead.x = step * lib_cosine_degree9(angle);
+            ahead.z = step * lib_sine_degree9(angle);
+            FieldActor* current = static_cast<FieldActor*>(g_field_context_ref->context->loader->current_object);
+
+            if (!current)
+            {
+                return 0;
+            }
+
+            FieldShapeResource* shape = current->shape_channel->get_shape();
+
+            if (!shape)
+            {
+                return 0;
+            }
+
+            FieldListLinks* list = g_field_context_ref->context->object_manager->list_head();
+            FieldVec4B from;
+            FieldVec4B to;
+            from = reinterpret_cast<const FieldVec4B&>(position) + side;
+            from.y -= 15.0f;
+            to = from + ahead;
+            s32 hit = collision_hits_segment(shape, &from, &to) & 0xFF;
+            hit = (hit | list->test_listed_shapes(this, &from, &to)) & 0xFF;
+            from.y -= 0.75f * actor_unka4(this);
+            to.y -= 0.75f * actor_unka4(this);
+            hit = (hit | collision_hits_segment(shape, &from, &to)) & 0xFF;
+            hit = (hit | list->test_listed_shapes(this, &from, &to)) & 0xFF;
+            from = reinterpret_cast<const FieldVec4B&>(position) - side;
+            from.y -= 15.0f;
+            to = from + ahead;
+            hit = (hit | collision_hits_segment(shape, &from, &to)) & 0xFF;
+            hit = (hit | list->test_listed_shapes(this, &from, &to)) & 0xFF;
+            from.y -= 0.75f * actor_unka4(this);
+            to.y -= 0.75f * actor_unka4(this);
+            hit = (hit | collision_hits_segment(shape, &from, &to)) & 0xFF;
+            hit = (hit | list->test_listed_shapes(this, &from, &to)) & 0xFF;
+
+            if (hit)
+            {
+                steer_blocked = 1;
+                steer_hold--;
+
+                if (steer_hold <= 0)
+                {
+                    steer_hold = 3;
+
+                    if (steer_offset == 0.0f)
+                    {
+                        steer_offset += STEER_TURN_STEP;
+                    }
+                    else if (steer_offset > 0.0f)
+                    {
+                        steer_offset = -steer_offset;
+                    }
+                    else if ((steer_offset = STEER_TURN_STEP + -1.0f * steer_offset) > PI)
+                    {
+                        actor_flags &= ~ACTOR_FLAG_STEERING;
+                        steer_blocked = 0;
+                    }
+                }
+
+                result.set(velocity);
+                result.w = 1.0f;
+                lib_normalize4(&result.x);
+                result *= move_speed;
+            }
+            else
+            {
+                float heading = atan2f(offset.z, offset.x);
+                float difference = heading - angle;
+
+                if (difference > PI)
+                {
+                    angle += TWO_PI;
+                    difference = heading - angle;
+                }
+
+                if (difference < -PI)
+                {
+                    angle -= TWO_PI;
+                    difference = heading - angle;
+                }
+
+                if (difference < STEER_TURN_STEP && difference > -STEER_TURN_STEP)
+                {
+                    steer_heading = heading;
+                    steer_blocked = 0;
+                }
+                else if (difference >= 0.0f)
+                {
+                    steer_heading = STEER_TURN_STEP + angle;
+                }
+                else
+                {
+                    steer_heading = angle - STEER_TURN_STEP;
+                }
+
+                steer_offset = 0;
+                steer_hold = 3;
+                float scale = 1.0f;
+
+                if (distance > 300.0f)
+                {
+                    scale += (distance - 300.0f) / 200.0f;
+
+                    if (scale > 1.75f)
+                    {
+                        scale = 1.75f;
+                    }
+                }
+
+                float speed = move_speed * scale;
+                result.x = lib_cosine_degree9(angle);
+                result.y = 0.0f;
+                result.z = lib_sine_degree9(angle);
+                result.w = 1.0f;
+                lib_normalize4(&result.x);
+                result *= speed;
+            }
+        }
+    }
+
+    out->set(result);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027AE40);
 
@@ -1715,13 +2154,66 @@ s32 FieldCharacterActor::record_overlapping_shape(FieldEventShape* shape)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027C170);
+/**
+ * @brief Test a cylindrical shape's enable bit.
+ * @param shape Shape to test.
+ * @return True when it is enabled.
+ */
+static inline bool cylinder_enabled(const FieldScriptCylinderShape* shape)
+{
+    if (shape->triggers & 1)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Test a rectangular shape's enable bit.
+ * @param shape Shape to test.
+ * @return True when it is enabled.
+ */
+static inline bool rectangle_enabled(const FieldScriptRectShape* shape)
+{
+    if (shape->triggers & 1)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", update_overlapping_shapes__19FieldCharacterActorFUc);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027C3B0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027C460);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027C570);
+/**
+ * @brief Reload the actor's resource, then reset its state flags.
+ * @return Zero when the resource could not be loaded, otherwise one.
+ */
+s32 FieldCharacterActor::reload_after_hold()
+{
+    if (!load_resource(resource_key))
+    {
+        return 0;
+    }
+
+    u8 flag = models_hidden;
+
+    if (flag)
+    {
+        set_models_visible(!flag);
+    }
+
+    play_idle_motion();
+    motions_pending = 1;
+    base_motions_loaded = 0;
+    next_load_index = 0;
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027C630);
 
@@ -1731,7 +2223,70 @@ void func_0027D2F0(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027D300);
+/**
+ * @brief Run the base unload, then let go of the actor's shape models, held request and motion state.
+ * @param mode Release mode; zero also forgets that a streamed actor's resources finished loading.
+ */
+void FieldCharacterActor::unload(s32 mode)
+{
+    FieldAnimatedActor::unload(mode);
+    LibListSentinel* node = &alternate_models.sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&alternate_models.sentinel == node)
+        {
+            break;
+        }
+
+        FieldAlternateModelNode* shape = reinterpret_cast<FieldAlternateModelNode*>(node);
+
+        if (!shape->current && shape->model != 0)
+        {
+            shape->model->destroy();
+            shape->model = 0;
+        }
+
+        shape->model = 0;
+        shape->current = false;
+    }
+
+    motions_pending = false;
+    base_motions_loaded = false;
+
+    if (is_streamed)
+    {
+        saved_motion.key = -1;
+
+        if (load_requested && load_finished)
+        {
+            g_field_context_ref->context->archives->decrement_counters(resource_key, motion_set);
+        }
+
+        load_requested = false;
+        is_unloaded = false;
+
+        if (!mode)
+        {
+            load_finished = false;
+        }
+    }
+
+    if (reflection)
+    {
+        reflection->release();
+        reflection = 0;
+    }
+
+    release_actor_helpers(this, mode);
+
+    if (transform)
+    {
+        transform->parent_transform = 0;
+    }
+}
 
 /**
  * @brief Free the helpers setup_actor_helpers creates (feet, eye blend, morphs, face state, map effect) and clear
@@ -1819,52 +2374,6 @@ FieldCharacterActor::~FieldCharacterActor()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027D710);
 
-/** List node holding one of an actor's alternative models, with vtable D_152EE0 in main data. */
-class FieldAlternateModelNode : public FieldListObject
-{
-public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Storage or null.
-     */
-    static void* operator new(u32 size);
-
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
-    static void operator delete(void* object);
-
-    /** @brief Start with no model and both flags clear. */
-    FieldAlternateModelNode()
-    {
-        model = 0;
-        is_own_model = 0;
-        current = 0;
-    }
-
-    /** @brief Destroy the model unless it is the actor's current one, then destroy the node. */
-    virtual ~FieldAlternateModelNode();
-
-    /**
-     * @brief Build a model node's scene from its 'CHAR' resource and move the scene's objects into the main renderer.
-     *
-     * The scene is built against a temporary renderer. The light list's colour at 0x310 is saved before the build and
-     * written back afterwards with negative components clamped to zero.
-     * @param resource Model resource.
-     * @param key Resource key stored in the node.
-     */
-    void build_model(void* resource, u32 key);
-
-    u8 unk14[4];
-    LibScene* model;
-    s32 key;
-    u8 is_own_model : 1;
-    u8 current : 1;
-    u8 unk20_2_7 : 6;
-};
-
 
 /** @brief Destroy the model unless it is the actor's current one, then destroy the node. */
 FieldAlternateModelNode::~FieldAlternateModelNode()
@@ -1896,17 +2405,88 @@ void func_0027DB50(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027DB80);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027DC10);
+/**
+ * @brief Show or hide the models of every enemy actor, as the operand's bit 0 says.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::set_enemy_models_visible(u32 count)
+{
+    FieldListLinks* head = g_field_context_ref->context->object_manager->list_head();
+    FieldListLinks* link = head;
+
+    while (true)
+    {
+        link = link->next;
+
+        if (head == link)
+        {
+            break;
+        }
+
+        FieldObject* object = static_cast<FieldObject*>(link);
+
+        if (object->type_flags & FIELD_TYPE_ENEMY)
+        {
+            object->set_models_visible((*current & 1) != 0);
+        }
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027DCA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027DDF0);
+/**
+ * @brief Show or hide every enemy actor, as the operand's bit 0 says.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::set_enemies_visible(u32 count)
+{
+    FieldListLinks* head = g_field_context_ref->context->object_manager->list_head();
+    FieldListLinks* link = head;
+
+    while (true)
+    {
+        link = link->next;
+
+        if (head == link)
+        {
+            break;
+        }
+
+        FieldObject* object = static_cast<FieldObject*>(link);
+
+        if (object->type_flags & FIELD_TYPE_ENEMY)
+        {
+            object->set_visible((*current & 1) != 0, 1);
+        }
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027DE80);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027DFE0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027E060);
+/**
+ * @brief Switch the player to its shadow copies (bit 0 set) or shadow models in five seconds.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::schedule_player_shadow_switch(u32 count)
+{
+    void* player = g_field_context_ref->context->player;
+
+    if (player != 0)
+    {
+        schedule_shadow_switch(player, (*current & 1) != 0);
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027E0B0);
 
@@ -1916,9 +2496,45 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027E3
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027E480);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027E5C0);
+/**
+ * @brief Wait for pending releases, then remove the requested resource entries.
+ * @param count Operand count.
+ * @return Zero while waiting, otherwise one.
+ */
+s32 FieldDisplayScript::remove_resource_entries(u32 count)
+{
+    FieldReleaseRings* rings = g_field_context_ref->context->release_rings;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027E720);
+    if (rings->has_pending())
+    {
+        delay = 1.0f;
+        return 0;
+    }
+
+    u32 key = *current++;
+    FieldArchiveList* resources = g_field_context_ref->context->archives;
+
+    if (count > 1)
+    {
+        s32 remaining = count - 1;
+
+        while (remaining > 0)
+        {
+            u32 first = *current++;
+            u32 second = *current++;
+            resources->destroy_matching_listed(first, second, key);
+            remaining -= 2;
+        }
+    }
+    else if (key != 0xFFFFFFFF)
+    {
+        remove_loader_by_key(g_field_context_ref->context->loader_manager, key, 0);
+    }
+
+    return 1;
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", wait_for_resource_loader__18FieldDisplayScriptFUi);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027E880);
 
@@ -1947,7 +2563,311 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027EE
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027F020);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027F150);
+/**
+ * Light with vtable D_150670 in main data, created by the script command at 0x1F33E0. Its transform slots point at
+ * this overlay's copies.
+ */
+class FieldScriptLight : public LibLight
+{
+public:
+    virtual ~FieldScriptLight();
+
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release storage through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /**
+     * @brief Default transform hook that performs no work.
+     */
+    virtual void render();
+
+    /**
+     * @brief Store the translation coordinates and mark the transform dirty.
+     * @param x Horizontal translation.
+     * @param y Vertical translation.
+     * @param z Third translation component.
+     */
+    virtual void set_translation(float x, float y, float z);
+
+    /**
+     * @brief Copy the translation vector and mark the transform dirty.
+     * @param value Translation vector to copy.
+     */
+    virtual void set_translation_vector(const LibVector4* value);
+
+    /**
+     * @brief Copy the translation vector and mark the transform dirty.
+     * @param value Translation vector to copy.
+     */
+    virtual void copy_translation(const LibVector4* value);
+
+    /**
+     * @brief Build the rotation quaternion from three angles and mark the transform dirty.
+     * @param x First rotation angle.
+     * @param y Second rotation angle.
+     * @param z Third rotation angle.
+     */
+    virtual void set_rotation(float x, float y, float z);
+
+    /**
+     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
+     * @param value Rotation angles to convert.
+     */
+    virtual void set_rotation_vector(const LibVector4* value);
+
+    /**
+     * @brief Build the rotation quaternion from an angle vector and mark the transform dirty.
+     * @param value Rotation angles to convert.
+     */
+    virtual void convert_rotation(const LibVector4* value);
+
+    /**
+     * @brief Copy the rotation quaternion and mark the transform dirty.
+     * @param value Quaternion to copy.
+     */
+    virtual void set_orientation(const LibVector4* value);
+
+    /**
+     * @brief Copy the rotation quaternion and mark the transform dirty.
+     * @param value Quaternion to copy.
+     */
+    virtual void copy_orientation(const LibVector4* value);
+
+    /**
+     * @brief Store the quaternion components and mark the transform dirty.
+     * @param x First quaternion component.
+     * @param y Second quaternion component.
+     * @param z Third quaternion component.
+     * @param w Scalar quaternion component.
+     */
+    virtual void set_orientation_components(float x, float y, float z, float w);
+
+    /**
+     * @brief Store the scale components and mark the transform dirty.
+     * @param x Horizontal scale factor.
+     * @param y Vertical scale factor.
+     * @param z Third scale factor.
+     */
+    virtual void set_scale(float x, float y, float z);
+
+    /**
+     * @brief Copy the scale vector and mark the transform dirty.
+     * @param value Scale vector to copy.
+     */
+    virtual void set_scale_vector(const LibVector4* value);
+
+    /**
+     * @brief Copy the scale vector and mark the transform dirty.
+     * @param value Scale vector to copy.
+     */
+    virtual void copy_scale(const LibVector4* value);
+
+    /**
+     * @brief Clear the inherited state byte.
+     */
+    virtual void set_default_draw_bucket();
+
+    /**
+     * @brief Default output hook that returns zero.
+     * @param output Caller output; unused.
+     * @return Zero.
+     */
+    virtual s32 get_box_cull_center(void* output);
+
+    /**
+     * @brief Test whether the supplied value is negative.
+     * @param value Value to test.
+     * @param mode Additional caller mode; unused.
+     * @return One if the value is negative, otherwise zero.
+     */
+    virtual s32 set_fade_alpha(float value, float mode);
+
+    /**
+     * @brief Read the stored translation vector.
+     * @return Pointer to the translation vector.
+     */
+    virtual const LibVector4* get_bounding_sphere();
+
+    /**
+     * @brief Default matrix hook that performs no work.
+     * @param matrix Caller matrix; unused.
+     * @param context Caller context; unused.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    /**
+     * @brief Return the default transform creation result.
+     * @return Null.
+     */
+    virtual LibTransformOwner* clone();
+
+    /**
+     * @brief Default receiver hook that performs no work.
+     */
+    virtual void release_clone();
+
+    /**
+     * @brief Read the additional local translation.
+     * @return Stored translation vector; only xyz is used to build the offset matrix.
+     */
+    virtual const LibVector4* get_offset_translation() const;
+
+    /**
+     * @brief Read the additional local rotation.
+     * @return Stored quaternion in x, y, z, w order.
+     */
+    virtual const LibVector4* get_offset_rotation() const;
+
+    /**
+     * @brief Read the additional local scale.
+     * @return Stored scale vector; only xyz is used to build the offset matrix.
+     */
+    virtual const LibVector4* get_offset_scale() const;
+
+    /**
+     * @brief Return the object transformation matrix.
+     * @return Transformation matrix.
+     */
+    virtual const LibMatrix44Value* get_transform_matrix();
+
+    /**
+     * @brief Copy the look-at target and inherited transform state.
+     * @param source Transform to copy.
+     */
+    virtual void copy_look_at_state(const LibLookAtTransform* source);
+
+    u8 unk2a0[0x10];
+};
+
+
+/**
+ * @brief Create a light-following actor and its light from the script operands.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::create_light_actor(u32 count)
+{
+    FieldLightActor* actor = new FieldLightActor;
+
+    if (!actor)
+    {
+        return 1;
+    }
+
+    LibLight* light = new FieldScriptLight;
+
+    if (!light)
+    {
+        return 1;
+    }
+
+    actor->object_id = *current++;
+    LibVector4 position;
+    position.x = (float)(s32)*current++;
+    position.y = (float)(s32)*current++;
+    position.z = (float)(s32)*current++;
+    light->set_translation_vector(&position);
+    light->kind = *(const u8*)current;
+    light->falloff = *current++ >> 8;
+    field_light_update_attenuation(light);
+    light->mask = *current++;
+    u32 flags = *current++;
+
+    if (flags & 0x1)
+    {
+        light->has_cutoff = 1;
+    }
+    else
+    {
+        light->has_cutoff = 0;
+    }
+
+    if (flags & 0x4)
+    {
+        light->unk290 = 1;
+    }
+    else
+    {
+        light->unk290 = 0;
+    }
+
+    if (flags & 0x10)
+    {
+        light->unk288 = 1;
+    }
+    else
+    {
+        light->unk288 = 0;
+    }
+
+    if (flags & 0x20)
+    {
+        light->unk289 = 1;
+    }
+    else
+    {
+        light->unk289 = 0;
+    }
+
+    if (flags & 0x40)
+    {
+        light->unk28e = 1;
+    }
+    else
+    {
+        light->unk28e = 0;
+    }
+
+    if (flags & 0x80)
+    {
+        light->unk28a = 1;
+    }
+    else
+    {
+        light->unk28a = 0;
+    }
+
+    if (flags & 0x100)
+    {
+        light->unk28c = 1;
+    }
+    else
+    {
+        light->unk28c = 0;
+    }
+
+    light->color.w = *(const float*)current++;
+    u32 color = *current++;
+    light->color.x = (float)(color & 0xFF) / 255.0f;
+    light->color.y = (float)((color >> 8) & 0xFF) / 255.0f;
+    light->color.z = (float)((color >> 16) & 0xFF) / 255.0f;
+    float near = *(const float*)current++;
+    light->range = *(const float*)current++;
+    field_light_update_attenuation(light);
+    float range = *(const float*)current++;
+    light->unk284 = *(const float*)current++;
+    light->cone_angle = *(const float*)current++;
+    lib_light_update_cone(light);
+    light->outer_cone_angle = *(const float*)current++;
+    lib_light_update_cone(light);
+    light->unk274 = near;
+    light->cutoff_distance = range;
+    field_light_update_attenuation(light);
+    g_light_list->append_node(light, -1);
+    actor->light = light;
+    actor->bind_transform(light);
+    g_field_context_ref->context->object_manager->append_node(actor, LibUpdateList::DEFAULT_NODE_KIND);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_0027F710);
 
@@ -1979,13 +2899,83 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_002806
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00280810);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_002809C0);
+/**
+ * @brief Set the selected character's step sound, or clear it and set its ground kind and sound bank.
+ * @param count Number of operand words.
+ * @return Always one.
+ */
+s32 FieldDisplayScript::set_step_sound(u32 count)
+{
+    FieldCharacterActor* actor = (FieldCharacterActor*)find_owner();
+
+    if (actor == 0 || !(actor->type_flags & FIELD_TYPE_CHARACTER))
+    {
+        return 1;
+    }
+
+    s32 ground_kind = *current++;
+    s32 sound_bank = *current++;
+    s32 sound = -1;
+
+    if (count > 2)
+    {
+        sound = *current;
+    }
+
+    if (sound != -1)
+    {
+        actor->step_sound = sound;
+    }
+    else
+    {
+        actor->step_sound = -1;
+
+        if (ground_kind >= 0)
+        {
+            actor->step_ground_kind = ground_kind;
+        }
+
+        if (sound_bank >= 0)
+        {
+            actor->step_sound_bank = sound_bank;
+        }
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00280A90);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00280B10);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00280CC0);
+/**
+ * @brief Set or clear the mask in the selected actor's tint flags, as the second operand's bit 0 says.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::set_tint_flags(u32 count)
+{
+    FieldActor* actor = (FieldActor*)find_owner();
+
+    if (actor == 0)
+    {
+        return 1;
+    }
+
+    const u32* operand = current++;
+    u32 mask = *operand;
+
+    if (*current & 1)
+    {
+        actor->tint_flags |= mask;
+    }
+    else
+    {
+        actor->tint_flags &= ~mask;
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00274A70", func_00280D40);
 

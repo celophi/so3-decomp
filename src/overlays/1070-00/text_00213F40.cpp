@@ -64,6 +64,12 @@
 #include "overlays/1067-00/menu_camera.h"
 #include "overlays/lib/battle_setup.h"
 #include "main/sound_set.h"
+#include "overlays/1067-00/resource_requests.h"
+#include "overlays/1067-00/buffer_slots.h"
+#include "main/utility.h"
+#include "overlays/1067-00/menu_manager.h"
+#include "overlays/1067-00/menu_runtime.h"
+#include "overlays/1067-00/resource_channel.h"
 
 extern void* __vt__7LibLink;
 extern u8 D_16CF78[];
@@ -986,7 +992,48 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_002162
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_002162B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_002166F0);
+/**
+ * @brief Evaluate the cubic curve using its neighboring stored points.
+ * @param position Input position.
+ * @return Curve value, or zero when fewer than two points are stored.
+ */
+float FieldComponentCurve::evaluate(float position)
+{
+    s32 count = this->count;
+
+    if (count < 2)
+    {
+        return 0.0f;
+    }
+
+    s32 lower = 0;
+    s32 upper = count - 1;
+
+    while (lower < upper)
+    {
+        s32 middle = (s32)((float)(lower + upper) / 2.0f);
+
+        if (points[middle].x < position)
+        {
+            lower = middle + 1;
+        }
+        else
+        {
+            upper = middle;
+        }
+    }
+
+    if (lower > 0)
+    {
+        lower--;
+    }
+
+    FieldVec4B* point = &points[lower];
+    float delta = position - point->x;
+    float width = point[1].x - point->x;
+    return point->y + delta * ((point[1].y - point->y) / width - width * (2.0f * point->z + point[1].z) +
+                              delta * (3.0f * point->z + delta * (point[1].z - point->z) / width));
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", add_point__19FieldComponentCurveFff);
 
@@ -1254,7 +1301,88 @@ FieldVec4B FieldPlaneShapeNode::mirror_point(const FieldVec4A& point) const
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00217350);
+/** Kinds of map shape descriptor (FieldShapeDescriptor::unk0b). */
+enum
+{
+    SHAPE_KIND_FIRST_CAMERA = 0x40,
+    SHAPE_KIND_CAMERA_END = 0x7F,
+    SHAPE_KIND_MIRROR_FLOOR = 0x80,
+    SHAPE_KIND_MIRROR = 0x81
+};
+
+/**
+ * @brief Test whether a point stands on or inside a shape node's cylinder.
+ *
+ * Nodes of kind SHAPE_KIND_MIRROR_FLOOR are floors: a point within the record's radius and between the bottom and ten units above the
+ * top is snapped onto the top. Other nodes test the full height, and are skipped while their parent has
+ * LIB_DRAW_CULLED set, unless the parent is the current object's.
+ * @param query Point to test; w is set to 1 for a floor hit, 2 for a body hit, otherwise 0.
+ * @return The node's transform for a floor hit, its parent for a body hit, otherwise null.
+ */
+LibTransformOwner* FieldShapeNode::is_point_in_cylinder(FieldVec4B* query)
+{
+    query->w = 0.0f;
+    LibTransformOwner* transform = descriptor->transform;
+
+    if (transform != 0 && descriptor->record_index != -1)
+    {
+        if (!transform->matrix_ready)
+        {
+            transform->update_transform_matrix();
+        }
+
+        LibMatrix44Value matrix(*transform->get_transform_matrix());
+        FieldShapeRecord* record = &shape_data->records[record_index];
+        FieldVec4B center(record->centre);
+        center.w = 1.0f;
+        lib_transform_vector(&matrix, &center, &center);
+
+        if (descriptor->kind == SHAPE_KIND_MIRROR_FLOOR)
+        {
+            float top = center.y + record->half_y;
+
+            if (query->y <= 10.0f + top && !(query->y <= center.y - record->half_y))
+            {
+                center -= *query;
+
+                if (ee_sqrt_in_place(center.x * center.x + center.z * center.z) < record->half_x)
+                {
+                    query->w = 1.0f;
+                    query->y = top;
+                    return transform;
+                }
+            }
+        }
+        else
+        {
+            void* active = g_field_context_ref->context->loader->current_object->transform;
+            LibTransform* parent = static_cast<LibTransform*>(descriptor->transform)->parent_transform;
+
+            if (parent != 0 && parent != active && (parent->draw_flags & LIB_DRAW_CULLED))
+            {
+                return 0;
+            }
+
+            // TODO: The game copies the centre and the record's extents here and never reads the copies; I think
+            // whatever used them was compiled out.
+            FieldVec4B point = center;
+            FieldVec4B extents = *reinterpret_cast<FieldVec4B*>(record);
+
+            if (query->y >= center.y - record->half_y && query->y <= center.y + record->half_y)
+            {
+                center -= *query;
+
+                if (ee_sqrt_in_place(center.x * center.x + center.z * center.z) < record->half_x)
+                {
+                    query->w = 2.0f;
+                    return parent;
+                }
+            }
+        }
+    }
+
+    return 0;
+}
 
 /**
  * @brief Multiply a matrix by a column vector.
@@ -1365,18 +1493,257 @@ s32 func_002179B0(const FieldKeyList18* object, s32 key)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00217A00);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00217AE0);
+extern const char g_camera_name_format[];
+
+/**
+ * @brief Find a named camera for a shape node passing the query test.
+ * @param object Shape resource and list owner.
+ * @param query Position supplied to the shape predicate.
+ * @return Camera entry handle, or null when no matching name is found.
+ */
+void* find_camera_entry(FieldMapShapeChannel* object, FieldVec4A* query)
+{
+    FieldObject* root = g_field_context_ref->context->loader->current_object;
+
+    if (!root)
+    {
+        return 0;
+    }
+
+    if (!root->scene)
+    {
+        return 0;
+    }
+
+    FieldShapeResource* first = object->get_shape();
+    FieldShapeResource* second = object->get_shape();
+    set_shape_test_records(first, second);
+    LibListNode* node = (LibListNode*)&object->camera_zone_nodes;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (!node || (LibListNode*)&object->camera_zone_nodes == node)
+        {
+            break;
+        }
+
+        FieldShapeNode* shape = (FieldShapeNode*)node;
+        FieldShapeRecord* records = shape->shape_data->records;
+        s32 index = shape->descriptor->record_index;
+
+        for (;;)
+        {
+            FieldShapeRecord& record = records[index];
+            record.info.every_third_frame = 0;
+
+            if (record.info.is_last)
+            {
+                break;
+            }
+
+            ++index;
+        }
+
+        u8 found = shape_hits_point(shape->descriptor, reinterpret_cast<const LibVector4*>(query));
+        FieldShapeRecord* restore_records = shape->shape_data->records;
+        s32 restore_index = shape->descriptor->record_index;
+
+        for (;;)
+        {
+            FieldShapeRecord& record = restore_records[restore_index];
+            record.info.every_third_frame = 1;
+
+            if (record.info.is_last)
+            {
+                break;
+            }
+
+            ++restore_index;
+        }
+
+        void* result;
+
+        if (!found)
+        {
+            result = 0;
+        }
+        else
+        {
+            char name[32];
+            sprintf(name, g_camera_name_format, (u8)(shape->descriptor->kind - (SHAPE_KIND_FIRST_CAMERA - 1)));
+            result = lib_find_camera_entry(static_cast<LibEntryManager*>(g_field_context_ref->context->loader->current_object->scene), name);
+        }
+
+        if (result)
+        {
+            return result;
+        }
+    }
+
+    return 0;
+}
 
 void* func_00217CC0(void* object)
 {
     return object;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00217CD0);
+/**
+ * @brief Test transform attachments against another shape resource.
+ * @param object Attachment list and resource owner.
+ * @param other Resource supplying the other shape descriptor.
+ * @param point Point transformed in place when an attachment passes the test.
+ * @return One when a test passes, otherwise zero.
+ */
+u8 test_transform_attachments(FieldMapShapeChannel* object, FieldShapeResource* other,
+    FieldVec4A* point)
+{
+    set_shape_test_records(object->get_shape(), other);
+    FieldShapeAttributeResource resource;
+    LibListNode* node = (LibListNode*)&object->attachments;
+    FieldShapeResource storage;
+    bool prepared = false;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00217E80);
+    for (;;)
+    {
+        node = node->next;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00217FC0);
+        if (node == 0 || (LibListNode*)&object->attachments == node)
+        {
+            break;
+        }
+
+        FieldTransformAttachment* attachment = (FieldTransformAttachment*)node;
+        FieldShapeEntry* entry = attachment->entry;
+
+        if (entry)
+        {
+            if (!prepared)
+            {
+                resource.tag = LIB_SHAPE_ATTRIBUTE_MAGIC;
+                bind_shape_resource(&storage, &resource);
+                prepared = true;
+            }
+
+            resource.data.prefix.records = &entry->record;
+            g_shape_test_records = ((FieldShapeHeader*)storage.data)->records;
+        }
+        else
+        {
+            g_shape_test_records = ((FieldShapeHeader*)object->get_shape()->data)->records;
+        }
+
+        u8 passed = shapes_touch(attachment->descriptor,
+            (FieldShapeDescriptor*)((FieldShapeAttributes*)other->data + 1));
+
+        if (!passed)
+        {
+            continue;
+        }
+
+        lib_transform_vector(&attachment->motion_matrix, point, point);
+        return 1;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Test the shape entries using a temporary borrowed attribute resource.
+ * @param query Input passed to the Lib shape predicate.
+ * @return One when a shape passes the predicate, otherwise zero.
+ */
+s32 FieldMapShapeChannel::test_with_borrowed_attributes(void* query)
+{
+    if (node_count)
+    {
+        FieldShapeAttributeResource resource;
+        resource.tag = LIB_SHAPE_ATTRIBUTE_MAGIC;
+        FieldShapeResource storage;
+        bind_shape_resource(&storage, &resource);
+        FieldShapeEntry* node = reinterpret_cast<FieldShapeEntry*>(&this->FieldUpdateList::sentinel);
+
+        for (;;)
+        {
+            node = static_cast<FieldShapeEntry*>(node->next);
+
+            if (node == 0 || reinterpret_cast<FieldShapeEntry*>(&this->FieldUpdateList::sentinel) == node)
+            {
+                break;
+            }
+
+            resource.data.prefix.records = &node->record;
+            g_shape_test_records = ((FieldShapeHeader*)storage.data)->records;
+            u8 result = shape_hits_ray(&node->shape, static_cast<const LibVector4*>(query));
+
+            if (!result)
+            {
+                continue;
+            }
+
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Test the main shape and attached shapes against a vector pair.
+ * @param query Two contiguous vectors passed to the Lib shape predicate.
+ * @return One when a shape passes the predicate, otherwise zero.
+ */
+s32 FieldShapeChannel::test_vectors(FieldVec4B* query)
+{
+    if (data == 0)
+    {
+        return 0;
+    }
+
+    u8 initial_result = collision_hits_segment(get_shape(), query, &query[1]);
+
+    if (initial_result)
+    {
+        return 1;
+    }
+
+    FieldMapShapeChannel* list = static_cast<FieldMapShapeChannel*>(this);
+
+    if (list->node_count)
+    {
+        FieldShapeAttributeResource resource;
+        resource.tag = LIB_SHAPE_ATTRIBUTE_MAGIC;
+        FieldShapeResource storage;
+        bind_shape_resource(&storage, &resource);
+        FieldShapeEntry* node = reinterpret_cast<FieldShapeEntry*>(&list->FieldUpdateList::sentinel);
+
+        for (;;)
+        {
+            node = static_cast<FieldShapeEntry*>(node->next);
+
+            if (node == 0 || reinterpret_cast<FieldShapeEntry*>(&list->FieldUpdateList::sentinel) == node)
+            {
+                break;
+            }
+
+            resource.data.prefix.records = &node->record;
+            set_shape_test_records(&storage, &storage);
+            u8 result = shape_hits_segment(&node->shape, reinterpret_cast<const LibVector4*>(query),
+                                      reinterpret_cast<const LibVector4*>(&query[1]));
+
+            if (!result)
+            {
+                continue;
+            }
+
+            return 1;
+        }
+    }
+
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00218150);
 
@@ -1420,15 +1787,80 @@ void FieldMapShapeChannel::create_shape_nodes_with_animation(FieldMapAnimationLi
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00218DB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00218EC0);
+/**
+ * @brief Refresh the named transforms of the receiver's attached shape entries.
+ */
+void FieldMapShapeChannel::refresh_named_transforms()
+{
+    FieldShapeEntry* node = reinterpret_cast<FieldShapeEntry*>(&this->FieldUpdateList::sentinel);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00218F30);
+    for (;;)
+    {
+        node = static_cast<FieldShapeEntry*>(node->next);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00218FC0);
+        if (reinterpret_cast<FieldShapeEntry*>(&this->FieldUpdateList::sentinel) == node)
+        {
+            break;
+        }
+
+        memcpy(node->transform_name, node->transform_name, 0x11);
+        node->shape.transform =
+            (LibTransformOwner*)lib_find_named_entry(static_cast<LibEntryManager*>(g_field_context_ref->context->loader->current_object->scene), node->transform_name);
+    }
+}
+
+/**
+ * @brief Transfer every node from the source list into the shape resource's inherited list.
+ * @param source List supplying the nodes.
+ */
+void FieldMapShapeChannel::move_source_nodes(LibUpdateList* source)
+{
+    FieldListLinks* current;
+    FieldListLinks* node = ((FieldListLinks*)source)->next;
+
+    for (;;)
+    {
+        current = node;
+
+        if (!node || (FieldListLinks*)source == node)
+        {
+            break;
+        }
+
+        node = node->next;
+        lib_object_detach_owner(current);
+        append_node(current, -1);
+    }
+}
+
+/**
+ * @brief Transfer every node from the shape resource's inherited list into another list.
+ * @param object Shape resource supplying the nodes.
+ * @param destination List receiving the nodes.
+ */
+void move_shape_entries(FieldMapShapeChannel* object, LibUpdateList* destination)
+{
+    FieldListLinks* current;
+    FieldListLinks* node = (reinterpret_cast<FieldListLinks*>(&object->FieldUpdateList::sentinel))->next;
+
+    for (;;)
+    {
+        current = node;
+
+        if (!node || reinterpret_cast<FieldListLinks*>(&object->FieldUpdateList::sentinel) == node)
+        {
+            break;
+        }
+
+        node = node->next;
+        lib_object_detach_owner(current);
+        destination->append_node(current, -1);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00219050);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_002190E0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", delete_shape_node__20FieldMapShapeChannelFP15FieldListObject);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00219140);
 
@@ -1620,13 +2052,29 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021A4
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021A590);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021A630);
+/** @brief Free the resource copy, then destroy the inherited storage. */
+FieldBlobShapeChannel::~FieldBlobShapeChannel()
+{
+    if (blob_copy)
+    {
+        ::operator delete(blob_copy);
+        blob_copy = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021A6B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021A760);
+/** Header of a shape resource blob; size is the whole blob in bytes. */
+struct FieldShapeBlobHeader
+{
+    u32 unk00;
+    u32 size;
+};
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021A7F0);
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", copy_channel__21FieldBlobShapeChannelFP17FieldShapeChannel);
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", bind_blob__21FieldBlobShapeChannelFPUc);
 
 /** @brief Destroy the Lib list owner and detach the inherited field node. */
 FieldResourceLoaderList::~FieldResourceLoaderList()
@@ -1803,9 +2251,38 @@ FieldBattleResourcePreloader::~FieldBattleResourcePreloader()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021B060);
+/**
+ * @brief Reset request slots, counts, and the completion callback.
+ * Existing buffer addresses are cleared without freeing their storage.
+ */
+void FieldResourceLoader::reset_requests()
+{
+    s32 i;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021B130);
+    if (requests)
+    {
+        for (i = 0; i < request_capacity; i++)
+        {
+            FieldResourceRequest* record = &requests[i];
+            record->file_key = -1;
+            record->buffer_base = 0;
+            record->request_address = 0;
+            record->is_loaded = 0;
+            record->release_when_done = 1;
+            record->borrows_buffer = 0;
+            record->is_unaligned = 0;
+            record->slot_index = 0;
+            record->kind = 0;
+        }
+    }
+
+    completion_callback = 0;
+    unk2f = 0;
+    request_count = 0;
+    current_request = 0;
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", forget_unbuffered_reads__28FieldBattleResourcePreloaderFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021B180);
 
@@ -1853,7 +2330,7 @@ void func_0021CDB0(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021CDE0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", create_action_prompt__Fi);
 
 /**
  * @brief Append one line segment between two vertices to a packet.
@@ -2212,7 +2689,7 @@ void FieldWireframeSet::update()
     transform_shapes();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021E300);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", draw_shapes__17FieldWireframeSetFP14ResidentPacket);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021E580);
 
@@ -2305,9 +2782,75 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_0021EF
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_002207D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00220870);
+/**
+ * @brief Detach and queue the object once, request detachment of its container, and clear the current instance.
+ */
+void FieldActionPrompt::release()
+{
+    if (!released)
+    {
+        lib_object_detach_owner(this);
+        resident_enqueue_object(g_resident_release_queues, this);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00220900);
+        if (container)
+        {
+            static_cast<LibCallbackTransform&>(*container).destroy();
+            container = 0;
+        }
+
+        released = 1;
+        g_action_prompt = 0;
+    }
+}
+
+/**
+ * @brief Test whether the actor has started to disappear.
+ * @param actor Actor to test.
+ * @return Nonzero once either state bit is set.
+ */
+static inline u8 is_disappearing(const FieldNamedActor* actor)
+{
+    return actor->breaking | actor->broken;
+}
+
+/**
+ * @brief Stop marking an actor, resetting its color unless it has started to disappear.
+ * @param actor Marked actor.
+ */
+static inline void unmark_actor(FieldNamedActor* actor)
+{
+    if (!is_disappearing(actor))
+    {
+        actor->set_models_color_factor(&FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f));
+        actor->fading = 0;
+    }
+
+    actor->blinking = 0;
+}
+
+/** @brief Release the text resource slot and the target outline, and unmark the target. */
+FieldActionPrompt::~FieldActionPrompt()
+{
+    if (text_slot != -1)
+    {
+        lib_release_resource_slot(g_field_runtime, text_slot);
+    }
+
+    if (target_outline)
+    {
+        target_outline->release();
+        target_outline = 0;
+    }
+
+    FieldNamedActor* target = this->target;
+
+    if (target)
+    {
+        unmark_actor(target);
+    }
+
+    g_field_context_ref->context->item_panel->action_prompt = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00220A70);
 
@@ -2439,7 +2982,58 @@ void FieldObjectManager::clear_actor_tint_flags()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00222250);
+/**
+ * @brief Put each listed object back in its initial state.
+ *
+ * Rigid bodies return to their initial pose, type-0x20000 objects are
+ * detached and released, and enemies without a parent go back to their
+ * spawn position. Afterwards the shared camera image, if any, is destroyed
+ * and its user count cleared.
+ */
+void FieldListLinks::reset_object_states()
+{
+    FieldObject* current;
+    FieldListLinks* node = next;
+
+    for (;;)
+    {
+        current = static_cast<FieldObject*>(node);
+
+        if (!node || this == node)
+        {
+            break;
+        }
+
+        node = node->next;
+
+        if (current->type_flags & FIELD_TYPE_RIGID_BODY)
+        {
+            static_cast<FieldRigidBody*>(current)->reset_to_initial_pose(1);
+        }
+        else if (current->type_flags & FIELD_TYPE_ITEM_DROP)
+        {
+            lib_object_detach_owner(current);
+            current->release();
+        }
+        else if (current->type_flags & FIELD_TYPE_ENEMY)
+        {
+            FieldEnemyActor* actor = static_cast<FieldEnemyActor*>(current);
+
+            if (!actor->has_parent())
+            {
+                actor->set_position(reinterpret_cast<const FieldVec4A*>(&actor->spawn_position));
+            }
+        }
+    }
+
+    FieldSharedCameraImage* holder = g_shared_camera_image;
+
+    if (holder)
+    {
+        holder->release_held_object();
+        holder->users = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00222350);
 
@@ -2469,9 +3063,170 @@ void FieldObjectManager::on_notify(void* arg)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00222540);
+/**
+ * @brief Test the listed shaped objects other than self with collision_hits_segment.
+ *
+ * Named actor bases without type bit 0x200, inactive actors, actors without
+ * collision and actors without a shape channel are skipped.
+ * @param self Object to skip; nothing is tested while it is invincible.
+ * @param arg0 First argument passed to collision_hits_segment.
+ * @param arg1 Second argument passed to collision_hits_segment.
+ * @return 1 when a test succeeds, otherwise 0.
+ */
+s32 FieldListLinks::test_listed_shapes(FieldActor* self, void* arg0, void* arg1)
+{
+    if (self->has_actor_flags(ACTOR_FLAG_INVINCIBLE))
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00222670);
+    FieldListLinks* link = this;
+    FieldListLinks* skip = self;
+
+    for (;;)
+    {
+        link = link->next;
+
+        if (!link || this == link)
+        {
+            break;
+        }
+
+        if (link == skip)
+        {
+            continue;
+        }
+
+        FieldObject* object = static_cast<FieldObject*>(link);
+        u32 flags = object->type_flags;
+
+        if (!(flags & FIELD_TYPE_SHAPED))
+        {
+            continue;
+        }
+
+        if ((flags & FIELD_TYPE_NAMED_ACTOR_BASE) && !(flags & 0x200))
+        {
+            continue;
+        }
+
+        FieldActor* body = static_cast<FieldActor*>(object);
+
+        if (!body->is_active())
+        {
+            continue;
+        }
+
+        if (body->has_actor_flags(ACTOR_FLAG_NO_COLLISION))
+        {
+            continue;
+        }
+
+        FieldShapeChannel* shape = body->shape_channel;
+
+        if (shape && collision_hits_segment(shape->get_shape(), arg0, arg1))
+        {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Find the first listed shaped object whose shape overlaps the target's shape (collisions_touch).
+ *
+ * The target itself, named actor bases without type bit 0x200, players still
+ * repelling, inactive actors, actors without collision and actors without a
+ * shape channel are skipped. When the target is an enemy that ignores player
+ * contact, players are skipped; enemies are skipped when they ignore player
+ * contact themselves or the target is a player still repelling.
+ * @param target In: object whose shape is tested; nothing is tested while it is invincible. Out: the object found.
+ * @return True when an object is found; it is also stored in last_match.
+ */
+bool FieldObjectManager::find_overlapping_object(FieldActor** target)
+{
+    if ((*target)->has_actor_flags(ACTOR_FLAG_INVINCIBLE))
+    {
+        return false;
+    }
+
+    bool active = false;
+
+    if (((*target)->type_flags & FIELD_TYPE_PLAYER) && static_cast<FieldPlayerActor*>(*target)->repel_time > 0.0f)
+    {
+        active = true;
+    }
+
+    FieldListLinks* link = list_head();
+    FieldShapeChannel* own = (*target)->shape_channel;
+
+    for (;;)
+    {
+        link = link->next;
+
+        if (!link || list_head() == link)
+        {
+            break;
+        }
+
+        if (link == *target)
+        {
+            continue;
+        }
+
+        FieldObject* object = static_cast<FieldObject*>(link);
+        u32 flags = object->type_flags;
+
+        if (!(flags & FIELD_TYPE_SHAPED))
+        {
+            continue;
+        }
+
+        if ((flags & FIELD_TYPE_NAMED_ACTOR_BASE) && !(flags & 0x200))
+        {
+            continue;
+        }
+
+        if ((flags & FIELD_TYPE_PLAYER) && static_cast<FieldPlayerActor*>(object)->repel_time > 0.0f)
+        {
+            continue;
+        }
+
+        FieldActor* body = static_cast<FieldActor*>(object);
+
+        if (!body->is_active())
+        {
+            continue;
+        }
+
+        if (body->has_actor_flags(ACTOR_FLAG_NO_COLLISION))
+        {
+            continue;
+        }
+
+        if (((*target)->type_flags & FIELD_TYPE_ENEMY) && static_cast<FieldEnemyActor*>(*target)->ignores_player_contact && (body->type_flags & FIELD_TYPE_PLAYER))
+        {
+            continue;
+        }
+
+        if ((body->type_flags & FIELD_TYPE_ENEMY) && (static_cast<FieldEnemyActor*>(body)->ignores_player_contact || active))
+        {
+            continue;
+        }
+
+        FieldShapeChannel* shape = body->shape_channel;
+
+        if (shape && collisions_touch(shape->get_shape(), own->get_shape()))
+        {
+            last_match = body;
+            *target = body;
+            return true;
+        }
+    }
+
+    return false;
+}
 
 /**
  * @brief Find a listed object, not a copy, that has a resource's scene loaded.
@@ -2712,7 +3467,7 @@ void FieldListLinks::release_objects(s32 preserve_focus)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_002237D0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", clear__21FieldActorMotionTrackFv);
 
 /** @brief Destroy the keyframe object. */
 FieldPooledHermiteTrack::~FieldPooledHermiteTrack()
@@ -2771,7 +3526,7 @@ void func_00223AA0(void* object)
     func_00223D70(object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00223AC0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", add_key__17FieldHermiteTrackFPCfPCfPCff);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00213F40", func_00223B20);
 

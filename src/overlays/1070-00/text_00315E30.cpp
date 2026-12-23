@@ -37,6 +37,36 @@
 #include "overlays/lib/render_buffer.h"
 #include "overlays/lib/field_runtime.h"
 
+/**
+ * @brief Test whether an inventor is still taking part in the line.
+ * @param entry Line inventor.
+ * @return One unless the inventor dropped out.
+ */
+static inline u8 target_entry_active(const FieldLineInventor* entry)
+{
+    return entry->state != WORKSHOP_INVENTOR_DROPPED;
+}
+
+/**
+ * @brief Find an inventory entry by its one-based item code.
+ * @param state Game state.
+ * @param code One-based item code.
+ * @return Entry, or null when the code is out of range.
+ */
+static inline ItemCreationCategoryRecord* transaction_item_record(LibGameState* state, u16 code)
+{
+    u8 valid = code >= 1 && code <= ITEM_TYPE_COUNT;
+
+    if (valid)
+    {
+        return &state->item_types[code - 1];
+    }
+
+    return 0;
+}
+
+extern LibGameState* g_game_state;
+
 void func_4EABF0(void);
 
 void func_003189D0(void);
@@ -241,7 +271,64 @@ void func_00316A00(void)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", render__19FieldPanelTransformFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00316A50);
+/**
+ * @brief Rebuild the panel's packet while the panel and its container are shown and the panel is pending.
+ * @param matrix View matrix; unused.
+ * @param context Packet building context; unused.
+ */
+void FieldPanelTransform::build_packet(const void* matrix, void* context)
+{
+    LibPanel* panel = this->panel;
+
+    if (panel == 0)
+    {
+        return;
+    }
+
+    if (!(panel->enabled && panel->visible))
+    {
+        return;
+    }
+
+    u32* direct;
+    LibContainer* container = panel->container;
+
+    if (container == 0)
+    {
+        return;
+    }
+
+    if (!(container->visible && container->draws_enabled))
+    {
+        return;
+    }
+
+    panel->draws_itself = !draws_panel;
+
+    if (draws_panel)
+    {
+        resident_packet_rewind(packet);
+        u64* buffer = reinterpret_cast<u64*>(resident_packet_reserve(packet, 0));
+        buffer[0] = 0;
+        u32* vif = reinterpret_cast<u32*>(buffer + 1);
+        vif[0] = 0x06008000;
+        direct = vif + 1;
+        LibPanelDrawArgs args;
+        args.position = &container->translation;
+        args.rect = panel->transition_state == 0 ? &panel->rect : &panel->transition_rect;
+        args.depth = container->depth + panel->depth_offset;
+        args.colors = panel->colors;
+        args.alpha = container->alpha * panel->draw_alpha / 128.0f;
+        args.fill_level = panel->fill_level;
+        args.depth_masked = panel->depth_masked;
+        args.dim_fill = panel->dim_fill;
+        u8* end = lib_panel_write_packet(panel, reinterpret_cast<u8*>(buffer) + 0x10, &args);
+        resident_packet_align_cursor(packet, end);
+        quadwords = resident_packet_end_unmask_path3(packet);
+        *direct = VIF_DIRECTHL(quadwords - 2);
+        packet_built = 1;
+    }
+}
 
 /**
  * @brief Invoke the receiver's callback while its fourth mark byte is clear.
@@ -259,7 +346,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00316C
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00316CF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00316D90);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", __ct__19FieldPanelTransformFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00316E50);
 
@@ -281,7 +368,7 @@ void shop_clear_purchases(FieldHalfwordBuckets* object)
     object->unk2f0a = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00317460);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", shop_decrease_quantity__FP15ShopTransactionUi);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00317570);
 
@@ -293,7 +380,6 @@ enum
     ITEM_CARRY_LIMIT = 20
 };
 
-extern LibGameState* g_game_state;
 
 /**
  * @brief Calculate the sale price of an item instance.
@@ -333,9 +419,9 @@ s32 shop_get_sale_price(ShopTransaction* transaction, s16 identifier)
     return price;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00317970);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", shop_get_buy_limit__FP15ShopTransactionUs);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00317A30);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", shop_get_buy_price__FP15ShopTransactionUi);
 
 u16 shop_get_category_item(const FieldHalfwordBuckets* object, u8 category, u16 index)
 {
@@ -354,7 +440,33 @@ u16 shop_get_category_item(const FieldHalfwordBuckets* object, u8 category, u16 
     return value;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00317D20);
+
+/**
+ * @brief Read an item's membership bit in a dynamic shop list.
+ * @param shop Dynamic shop bitmap.
+ * @param code One-based item code.
+ * @return Membership bit, or zero when the item is absent.
+ */
+static inline u8 dynamic_shop_has_item(const LibDynamicShop* shop, u16 code)
+{
+    s32 index = code - 1;
+    return shop->item_flags[index / 8] & (1 << (index & 7));
+}
+
+/**
+ * @brief Select a dynamic shop.
+ * @param state Game state.
+ * @param slot One-based dynamic shop number.
+ * @return Selected shop.
+ */
+static inline LibDynamicShop* transaction_dynamic_shop(LibGameState* state, u8 slot)
+{
+    return &state->dynamic_shops[slot - 1];
+}
+
+extern const u16* g_shop_item_lists[42];
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", shop_init_transaction__FP15ShopTransactionUcUc);
 
 void func_00317FB0(void)
 {
@@ -428,7 +540,22 @@ u8 func_003186B0(const FieldLineTargets* object, u8 key)
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", reset_inventor_states__FP16FieldLineTargets);
+/**
+ * @brief Clear the state of every inventor still taking part in the line.
+ * @param object Line targets.
+ */
+void reset_inventor_states(FieldLineTargets* object)
+{
+    FieldLineInventor* entry = object->entries;
+
+    for (s32 index = 0; index < object->inventor_count; index++, entry++)
+    {
+        if (target_entry_active(entry))
+        {
+            entry->state = WORKSHOP_INVENTOR_IDLE;
+        }
+    }
+}
 
 /**
  * @brief Add to an inventor's invention points, keeping them at most 99999999.
@@ -441,15 +568,6 @@ static inline void add_invention_points(u32 amount, LibInventorRecord* target)
     target->points = amount < 100000000 ? amount : 99999999;
 }
 
-/**
- * @brief Test whether an inventor is still taking part in the line.
- * @param entry Line inventor.
- * @return One unless the inventor dropped out.
- */
-static inline u8 target_entry_active(const FieldLineInventor* entry)
-{
-    return entry->state != WORKSHOP_INVENTOR_DROPPED;
-}
 
 /**
  * @brief Give every inventor still taking part the step's result, crediting each one's difficulty share on success.
@@ -481,11 +599,25 @@ void FieldLineTargets::finish_targets(bool succeeded)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003187F0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", reduce_remaining_amounts__16FieldLineTargetsFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00318890);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003189D0);
+/**
+ * @brief Clear every inventor's work state, then run the game state update.
+ */
+void FieldLineTargets::clear_and_update()
+{
+    FieldLineInventor* entry = entries;
+
+    for (s32 index = 0; index < inventor_count; index++)
+    {
+        entry->inventor->work_state = LIB_INVENTOR_STANDBY;
+        entry++;
+    }
+
+    lib_rank_inventors(g_game_state);
+}
 
 void func_00318A30(FieldLineTargets* object)
 {
@@ -558,7 +690,7 @@ void FieldLineTargets::total_amounts()
     unk7c = fourth;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00318C20);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", setup_workshop__24ItemCreationTargetPrefixFUcUcUcUcUcUcUc);
 
 enum
 {
@@ -717,11 +849,38 @@ s32 FieldRefinementTarget::advance_step()
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003194A0);
+/**
+ * @brief Split a development difficulty between two or three inventors.
+ * @param difficulty Creation difficulty, replaced with the lead inventor's part.
+ * @param count Number of inventors sharing the work.
+ * @return Part for each helping inventor; only meaningful for a count of two or three.
+ */
+static inline s32 split_share(s32& difficulty, u8 count)
+{
+    s32 share;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_003198C0);
+    if (count == 3)
+    {
+        share = difficulty / 3;
+        difficulty = share + difficulty % 3;
+        return share;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_00319A10);
+    if (count == 2)
+    {
+        share = difficulty / 2;
+        difficulty = share + difficulty % 2;
+        return share;
+    }
+
+    return share;
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", setup_refinement_target__FP21FieldRefinementTargetUcUcUcUcUcUcs);
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", has_empty_factor_slot__Fs);
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", is_factor_material__Fs);
 
 void func_00319B60(void)
 {
@@ -1054,7 +1213,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031B2
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031B6F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031BA70);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", update__22FieldStatusModelWindowFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00315E30", func_0031BD50);
 

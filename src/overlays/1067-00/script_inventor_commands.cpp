@@ -229,7 +229,7 @@ s32 FieldScript::is_character_in_party(u32 count)
 
     result = 0;
 
-    for (s32 i = 0; i < 8; i++, record++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, record++)
     {
         if (record->stat_limit_type == 0 && character_id == record->character_id)
         {

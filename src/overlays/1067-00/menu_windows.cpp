@@ -3795,7 +3795,7 @@ u8 FieldMainMenuPartyWindow::load_characters()
         return 0;
     }
 
-    for (s32 i = 0; i < PARTY_RECORD_COUNT; i++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
         s32 id = records[i].character_id;
 

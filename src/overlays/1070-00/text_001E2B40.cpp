@@ -121,6 +121,16 @@
 #include "main/utility.h"
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/render_buffer.h"
+#include "overlays/lib/clip_region.h"
+#include "overlays/lib/camera.h"
+#include "overlays/lib/depth_of_field.h"
+#include "overlays/1067-00/resource_widgets.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/lib/render_channels.h"
+#include "overlays/lib/tooltip_frame.h"
+#include "gs.h"
+
+extern FieldMenuRuntime* g_menu_runtime;
 
 void func_494D80(void* object);
 
@@ -712,7 +722,10 @@ void func_001E4490(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E44B0);
+/** @brief Destroy the object. */
+FieldBoundShapeChannel::~FieldBoundShapeChannel()
+{
+}
 
 void* func_001E4540(void* object)
 {
@@ -752,7 +765,7 @@ FieldBoxBounds& FieldBoxBounds::operator=(const FieldBoxBounds& other)
     return *this;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E4A50);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", fit_channel_spheres__FP22FieldBoundShapeChannel);
 
 /**
  * @brief Set a box's sphere: the scaled sum of its corners, with the length of the scaled half diagonal as w.
@@ -786,8 +799,6 @@ void FieldBoxBounds::set_box(const FieldVec4A* min, const FieldVec4A* max)
 }
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E4EB0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__18FieldShapeResourceFv);
 
 /**
  * @brief Copy an aligned 16-byte value to offset 0x20.
@@ -838,7 +849,76 @@ s32 func_001E5070(void* object)
     return 8;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5080);
+/**
+ * @brief Release and delete the queued objects: at most six in all when limited, otherwise every one, draining the
+ *        resident release queues after each.
+ * @param limited Nonzero stops after six objects.
+ */
+void FieldReleaseRings::release_queued(s32 limited)
+{
+    s8 count = 0;
+
+    if (rings_pending(this))
+    {
+        FlushCache(0);
+    }
+
+    for (;;)
+    {
+        s32 next = ring_next(release_read);
+
+        if (next == release_write)
+        {
+            break;
+        }
+
+        void** slot = &releases[next];
+        static_cast<FieldReleaseEntry*>(*slot)->unload(0);
+        *slot = 0;
+        release_read = next;
+
+        if (limited)
+        {
+            if (++count >= 6)
+            {
+                return;
+            }
+        }
+        else
+        {
+            resident_drain_release_queues(g_resident_release_queues);
+        }
+    }
+
+    for (;;)
+    {
+        s32 next = ring_next(delete_read);
+
+        if (next == delete_write)
+        {
+            break;
+        }
+
+        FieldListObject** slot = &deletes[next];
+        delete *slot;
+
+        *slot = 0;
+        delete_read = next;
+        delete_count--;
+
+        if (limited)
+        {
+            if (++count >= 6)
+            {
+                return;
+            }
+        }
+        else
+        {
+            resident_drain_release_queues(g_resident_release_queues);
+        }
+    }
+}
 
 /**
  * @brief Test whether the release ring is full.
@@ -937,7 +1017,7 @@ FieldReleaseRings::FieldReleaseRings()
     delete_count = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E5440);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", apply_offset__16FieldCameraShakeFv);
 
 /**
  * @brief Set the update byte to one and copy an aligned 16-byte value.
@@ -1400,7 +1480,15 @@ void func_001E7870(FieldByteFlagState210* object, u32 value)
     object->unk59d_3 = 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E7890);
+/**
+ * @brief Apply the source blend mode and copy its inherited transform state.
+ * @param source Blend transform to copy.
+ */
+void LibBlendTransform::copy_blend_state(const LibBlendTransform* source)
+{
+    set_blend_mode(source->blend_mode);
+    LibTransform::copy_offset_transform_state(source);
+}
 
 void* func_001E78E0(void* object)
 {
@@ -1591,11 +1679,11 @@ void FieldReflectionShadowModel::build_packet(const void* matrix, void* context)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E82C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E83A0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", set_models_visible__21FieldReflectionObjectFUc);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E8430);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", set_reflection_visible__FP21FieldReflectionObjectUc);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E84B0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", update_reflection__21FieldReflectionObjectFv);
 
 /** @brief Follow the source object once this frame, then allow the next frame's update. */
 void FieldReflectionObject::update()
@@ -1710,17 +1798,44 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001E9F
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EA040);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EA100);
+/**
+ * @brief Transform a direction by the camera's matrix and reverse it, with negative zeros cleared and w = 1.
+ * @param direction Direction to transform.
+ * @return The reversed, transformed direction.
+ */
+FieldVec4B FieldCamera::transform_direction(FieldVec4B direction)
+{
+    lib_transform_vector(&motion.yaw_matrix, &direction, &direction);
+    direction *= -1.0f;
+
+    if (ee_abs(direction.x) == 0.0f)
+    {
+        direction.x = 0.0f;
+    }
+
+    if (ee_abs(direction.y) == 0.0f)
+    {
+        direction.y = 0.0f;
+    }
+
+    if (ee_abs(direction.z) == 0.0f)
+    {
+        direction.z = 0.0f;
+    }
+
+    direction.w = 1.0f;
+    return direction;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EA1F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EA280);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", queue_named_camera_switch__FP11FieldCameraPCcUi);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EA2F0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EA7B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EA970);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__11FieldCameraFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EAA80);
 
@@ -1766,7 +1881,7 @@ void func_001EB5E0(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EB5F0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", set_selection__20FieldSelectionWidgetFUs);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EB690);
 
@@ -1775,11 +1890,16 @@ u16 func_001EB720(const FieldHalfwordState94* object)
     return object->unk94;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EB730);
+static const float CURSOR_GLIDE_SECONDS = 0.05f;
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", move_selection__20FieldSelectionWidgetFUs);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EB8B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EB9A0);
+/** @brief Destroy the selector. */
+FieldSelectionWidget::~FieldSelectionWidget()
+{
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EBA50);
 
@@ -1789,11 +1909,41 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__16Lib
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EBBF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EBC50);
+static const float UNDERLINE_HEIGHT = 2.2f;
+
+static const float GLYPH_HEIGHT = 24.0f;
+
+/**
+ * @brief Move the marker over its target text.
+ * @param marker Marker to move.
+ */
+static inline void follow_target(FieldTextUnderline* marker)
+{
+    LibTextWidget* text = static_cast<LibTextWidget*>(marker->target);
+
+    if (text != 0)
+    {
+        marker->set_rect(text->rect.x, text->draw_scale_y + (text->rect.y + GLYPH_HEIGHT * text->draw_scale_y), text->extent.width, UNDERLINE_HEIGHT);
+    }
+}
+
+/**
+ * @brief Set the marker's target text and move the marker over it.
+ * @param target Text to follow, or null.
+ */
+void FieldTextUnderline::set_underline_target(LibTextWidget* target)
+{
+    this->target = target;
+
+    if (this->target != 0)
+    {
+        follow_target(this);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EBCC0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EBD40);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", __dt__24FieldImageResourceWidgetFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EBDC0);
 
@@ -2042,8 +2192,6 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EDB
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EDBA0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EDBB0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EDBC0);
 
 s32 func_001EDBD0(const FieldTimeState* object)
 {
@@ -2867,7 +3015,7 @@ void FieldAttachedMessageWindow::destroy()
     resident_enqueue_object(g_resident_release_queues, static_cast<LibCallbackTransform*>(this));
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EF3C0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", on_text_end__26FieldAttachedMessageWindowFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EF410);
 
@@ -2900,7 +3048,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EFA
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EFAB0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001EFB10);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", unlock_linked_terms__25FieldDictionaryTermWindowFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", update__25FieldDictionaryTermWindowFv);
 
@@ -2991,7 +3139,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F05
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F0610);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F07E0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", on_cancel__25FieldDictionaryListWindowFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F0930);
 
@@ -3006,7 +3154,6 @@ enum FieldMenuTint
     MENU_TINT_LABEL = 0x806080
 };
 
-extern FieldMenuRuntime* g_menu_runtime;
 
 /** @brief While this is the focused window, run the list update and keep the selection marker on the selected row. */
 void FieldDictionaryListWindow::update()
@@ -3084,7 +3231,7 @@ FieldDictionaryListWindow::FieldDictionaryListWindow(FieldMainMenu* owner)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F1380);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", step_category__29FieldDictionaryCategoryWindowFUs);
 
 void func_001F1500(void* object)
 {
@@ -3418,6 +3565,58 @@ void FieldTacticsChoiceWindow::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F29D0);
+/** @brief Move the selection down and highlight the selected choice. */
+void FieldTacticsChoiceWindow::on_down_repeat()
+{
+    if (static_cast<s16>(grid->process_direction(1)) == 1)
+    {
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_001E2B40", func_001F2AC0);
+    s32 index = 0;
+    s32 selected = grid->selected;
+    FieldListNode* node = texts.head->next;
+
+    for (; node != 0; node = node->next, index++)
+    {
+        LibTextWidget* text = static_cast<LibTextWidget*>(node->value);
+
+        if (index == selected)
+        {
+            marker->move_grid_underline(index, lib_text_measure_bounds(text)->width);
+            text->set_tint(MENU_TINT_HIGHLIGHT);
+        }
+        else
+        {
+            text->set_tint(MENU_TINT_NORMAL);
+        }
+    }
+}
+
+/** @brief Move the selection up and highlight the selected choice. */
+void FieldTacticsChoiceWindow::on_up_repeat()
+{
+    if (static_cast<s16>(grid->process_direction(0)) == 1)
+    {
+        return;
+    }
+
+    s32 index = 0;
+    s32 selected = grid->selected;
+    FieldListNode* node = texts.head->next;
+
+    for (; node != 0; node = node->next, index++)
+    {
+        LibTextWidget* text = static_cast<LibTextWidget*>(node->value);
+
+        if (index == selected)
+        {
+            marker->move_grid_underline(index, lib_text_measure_bounds(text)->width);
+            text->set_tint(MENU_TINT_HIGHLIGHT);
+        }
+        else
+        {
+            text->set_tint(MENU_TINT_NORMAL);
+        }
+    }
+}

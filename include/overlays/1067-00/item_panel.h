@@ -92,6 +92,10 @@ class FieldItemPanel : public FieldListObject, public FieldCallback
         u32 unk18;
         u16* table;
         FieldRisingMessageWindow* reward_window;
+#ifdef SO3_FIELD_1070
+        // TODO: the older Field build (1070-00) deletes an object kept here; its type isn't known yet.
+        void* unk24;
+#endif
         float resume_delay;
         float slide_x;
         float linger_time;
@@ -102,8 +106,11 @@ class FieldItemPanel : public FieldListObject, public FieldCallback
         LibDrawBuffer* draw_buffer;
         LibModel* model;
         FieldActionPrompt* action_prompt;
+        // The older Field build (1070-00) has no counter widgets.
+#ifndef SO3_FIELD_1070
         LibContainer* container;
         LibNumberWidget* number;
+#endif
         s8 map_area;
         u8 unk55_0 : 1;
         u8 buffer_attached : 1;

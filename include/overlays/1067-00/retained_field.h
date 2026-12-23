@@ -54,6 +54,14 @@ struct FieldScriptVector
     float values[4];
 };
 
+#ifdef SO3_FIELD_1070
+/** Two-float script register; the older Field build (1070-00) has it where this one has a second vector. */
+struct FieldScriptPair
+{
+    float values[2];
+};
+#endif
+
 /** Script context base containing the stack, variable registers and command flags. */
 class FieldScriptContext : public FieldListObject
 {
@@ -126,7 +134,11 @@ public:
     u32 result;
     u32 variables[32];
     FieldScriptVector unk4a8;
+#ifdef SO3_FIELD_1070
+    FieldScriptPair unk4b8;
+#else
     FieldScriptVector unk4b8;
+#endif
     u8 event_active : 1;
     u8 party_saved : 1;
     u8 unk4c8_2_7 : 6;

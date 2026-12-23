@@ -283,6 +283,10 @@ public:
     u8 keep_unloaded : 1;
     u8 unk8d_2_7 : 6;
     u8 unk8e[2];
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) has one more word here; nothing it uses reads it.
+    u32 unk90;
+#endif
     float activation_delay;
 };
 

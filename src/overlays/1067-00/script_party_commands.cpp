@@ -73,7 +73,7 @@ s32 FieldScript::store_party_size(u32 count)
     s32 total = 0;
     LibCharacterRecord* record = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
 
-    for (s32 i = 0; i < 8; i++, record++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, record++)
     {
         if (record->stat_limit_type == 0 && record->character_id != 0)
         {
@@ -751,7 +751,7 @@ s32 FieldScript::restore_party(u32 count)
         return 1;
     }
 
-    for (s32 i = 0; i < 8; i++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
         if (this->variables[32 + i] && swap_party_slot(i, this->variables[32 + i]))
         {
@@ -763,7 +763,7 @@ s32 FieldScript::restore_party(u32 count)
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
     LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
 
-    for (s32 i = 0; i < 8; i++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
         if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && variables[32 + i] == 0)
         {
@@ -826,7 +826,7 @@ s32 FieldScript::swap_party_slot(s32 slot, s32 character_id)
         return 0;
     }
 
-    for (s32 i = 0; i < 8; i++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
         if (records[i].stat_limit_type == 0 && records[i].character_id == character_id)
         {
@@ -890,7 +890,7 @@ void FieldScript::revive_party()
 {
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
 
-    for (s32 i = 0; i < 8; i++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
         LibCharacterRecord* record = &records[i];
 
@@ -935,7 +935,7 @@ void FieldScript::remove_from_party(s32 character_id)
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
     LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
 
-    for (s32 i = 0; i < 8; i++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
         if (records[i].stat_limit_type == 0 && records[i].character_id == character_id)
         {
@@ -981,7 +981,7 @@ void FieldScript::remove_from_party(s32 character_id)
     s32 replacement = 0;
     bool found = false;
 
-    for (s32 i = 0; i < 8; i++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
         if (records[i].stat_limit_type == 0 && records[i].character_id != 0)
         {

@@ -114,7 +114,7 @@ s32 select_nonzero_entries(FieldRecordSelection* selection)
         return 0;
     }
 
-    for (index = 0; index < 8; index++)
+    for (index = 0; index < LIB_CHARACTER_RECORD_COUNT; index++)
     {
         LibCharacterRecord* record = &selection->records[index];
         s32 character_id = record->character_id;

@@ -97,6 +97,10 @@ public:
     FieldCallback* completion_callback;
     s32 request_capacity;
     s32 request_priority;
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) has a word here; its loader constructors leave it alone.
+    u32 unk2c_1070;
+#endif
     u8 unk2c;
     u8 request_count;
     u8 current_request;

@@ -352,6 +352,11 @@ public:
     /** @brief Unlink a copy from its original and queue it for release; this owner never has copies, so it does nothing. */
     virtual void release_clone();
 
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) calls every later slot one further on; nothing it calls shows this slot's use.
+    virtual void func_slot74();
+#endif
+
     /**
      * @brief Read the draw flags (LIB_DRAW_*).
      * @return Flags.
@@ -383,11 +388,17 @@ public:
     u8 build_pass;
     u8 needs_clipping;
     u8 in_fog;
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) has one more byte here; nothing it uses reads it.
+    u8 unk68;
+#endif
     u8 layer;
     u8 unk69;
     u16 draw_flags;
     u16 type_id;
+#ifndef SO3_FIELD_1070
     u8 unk6e[2];
+#endif
     LibVector4 unk70;
     LibDisplayManager* display_manager;
     float depth;

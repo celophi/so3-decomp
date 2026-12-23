@@ -57,6 +57,18 @@
 #include "overlays/1067-00/attached_actor.h"
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/light.h"
+#include "overlays/1067-00/dust_effect.h"
+#include "overlays/1067-00/character_actor.h"
+
+/**
+ * @brief Copy a colour into a particle.
+ * @param destination Colour to write.
+ * @param source Colour to copy.
+ */
+static inline void set_spark_colour(FieldVec4A* destination, const FieldVec4A* source)
+{
+    *destination = *source;
+}
 
 extern void* __vt__7LibLink;
 extern u8 D_16CF78[];
@@ -168,7 +180,26 @@ void FieldActorBurstEffect::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00264A20);
+/**
+ * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 7.
+ * @param target Linked image model.
+ */
+void FieldActorBurstEffect::setup_model(LibImageModel* target)
+{
+    target->set_primitive(3, 0, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
+
+    void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+
+    if (data)
+    {
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>(RESIDENT_ALIGN_RESOURCE(data)), 7);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", fill_batch__19FieldTrailParticlesFiPv);
 
@@ -218,9 +249,100 @@ void FieldPlayerTrailEffect::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002651D0);
+/**
+ * @brief Set up the linked image model: primitive 2, fog on, flags.
+ * @param target Linked image model.
+ */
+void FieldPlayerTrailEffect::setup_model(LibImageModel* target)
+{
+    target->set_primitive(2, 1, 1, 0.5f);
+    target->set_fog_enabled(1);
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265240);
+/** View of the shared camera image's hit box transform; only slot 0x20 is known. */
+class FieldDriftTracker
+{
+public:
+    virtual void func_slot08();
+
+    virtual void func_slot0c();
+
+    virtual void func_slot10();
+
+    virtual void func_slot14();
+
+    virtual void func_slot18();
+
+    virtual void func_slot1c();
+
+    /**
+     * @brief Follow a position.
+     * @param position Position to follow.
+     */
+    virtual void follow(const FieldVec4A* position);
+};
+
+
+/** Partial view of the shared camera image, with the two drift values follow_camera randomises. */
+struct FieldDriftImage
+{
+    u8 unk00[0x50];
+    u8 transform_dirty;
+    u8 unk51[0x1CF];
+    float drift_x;
+    float drift_y;
+};
+
+
+/** Partial view of FieldSharedCameraImage for follow_camera. */
+struct FieldSharedCameraImageDrift
+{
+    /**
+     * @brief Point the effect's image at the field camera, make its tracker follow the camera position, then give the
+     *        image two new random drift values unless the frame is paused.
+     */
+    void follow_camera();
+
+    u8 unk00[0x20];
+    FieldDriftImage* image;
+    u8 unk24[0xC];
+    FieldDriftTracker tracker;
+    u8 unk34[0x21C];
+    void* users;
+};
+
+
+/**
+ * @brief Point the effect's image at the field camera, make its tracker follow the camera position, then give the
+ *        image two new random drift values unless the frame is paused.
+ */
+void FieldSharedCameraImageDrift::follow_camera()
+{
+    if (!users || !this->image)
+    {
+        return;
+    }
+
+    resident_image_object_set_unk2b8(this->image, 1,
+        reinterpret_cast<u32>(g_field_context_ref->context->camera->active_camera));
+    tracker.follow(&g_field_context_ref->context->camera->focus.current_position);
+
+    if (field_frame_ticks() == 0.0f)
+    {
+        return;
+    }
+
+    u32 drift_x = field_random() % 100;
+    u32 drift_y = field_random() % 100;
+    FieldDriftImage* image = this->image;
+    image->drift_x = 0.01f * drift_x;
+    image->drift_y = 0.01f * drift_y;
+    image->transform_dirty = 1;
+}
 
 void FieldSharedCameraImage::release_reference()
 {
@@ -359,7 +481,26 @@ void func_00265B90(FieldFlagAt20* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00265BC0);
+/**
+ * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 3.
+ * @param target Linked image model.
+ */
+void FieldFallingDustEffect::setup_model(LibImageModel* target)
+{
+    target->set_primitive(3, 1, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
+
+    void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+
+    if (data)
+    {
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>(RESIDENT_ALIGN_RESOURCE(data)), 3);
+    }
+}
 
 FieldFallingDustEffect::~FieldFallingDustEffect()
 {
@@ -374,7 +515,75 @@ void func_00265D00(void* object)
     func_0026F6A0(object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", burst__16FieldSparkEffectFPC10FieldVec4APC10FieldVec4A);
+/**
+ * @brief Set a particle's size.
+ * @param cell Particle to change.
+ * @param size New size.
+ */
+static inline void set_spark_size(FieldSparkParticle* cell, float size)
+{
+    cell->size = size;
+}
+
+/**
+ * @brief Measure a vector's xyz length.
+ * @param v Vector to measure.
+ * @return Length of the xyz components.
+ */
+static inline float spark_length(const FieldVec4A* v)
+{
+    FieldVec4A out;
+    vu0_length_xyz(&out, v);
+    return out.x;
+}
+
+/**
+ * @brief Claim up to 32 particle cells around a position, one per unit of the vector's length, and launch each
+ *        with a random pale cyan colour, size and upward velocity that grows with the length.
+ * @param position Centre of the burst.
+ * @param vector Vector whose length sets the cell count and launch speed.
+ */
+void FieldSparkEffect::burst(const FieldVec4A* position, const FieldVec4A* vector)
+{
+    FieldVec4A origin = *position;
+    float length = spark_length(vector);
+    s32 count = length;
+
+    if (count > 32)
+    {
+        count = 32;
+    }
+
+    FieldSparkParticle* cell;
+    s32 index = 0;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        cell = 0;
+        FieldVec4A point = origin;
+        point.x += 2.0f * resident_random_range(-8, 8);
+        point.z += 2.0f * resident_random_range(-8, 8);
+
+        if (image_model->claim_cell(reinterpret_cast<LibVector4*>(&point), reinterpret_cast<LibCommonGridCell**>(&cell), &index) != -1)
+        {
+            FieldGridFrameMotion* motion = &cell->motion;
+            float frame_seconds = 1.0f / 60.0f;
+            FieldGridFrameState* frame = &motion->frame;
+            *reinterpret_cast<FieldQword*>(frame) = 0;
+            FieldGridFrameRecord* records = image_model->image ? reinterpret_cast<FieldGridFrameRecord*>(image_model->image->pixels) : 0;
+            frame->remaining_time = frame_seconds * records->duration_frames;
+            float red = resident_random_range(0x80, 0xFF);
+            float alpha = resident_random_range(0x40, 0x80);
+            set_spark_colour(&cell->colour, &FieldVec4A(red, 255.0f, 255.0f, alpha));
+            set_spark_size(cell, random_hundredths(30, 200));
+            point.x = resident_random_range(-100, 100);
+            point.y = -((98.0665f + 12.0f * length) - field_random_spread(200));
+            point.z = resident_random_range(-100, 100);
+            reinterpret_cast<FieldVec4A&>(cell->velocity) = point;
+            cell->floor = 2.0f + position->y;
+        }
+    }
+}
 
 /** @brief Clear g_spark_effect if it refers to this object, then destroy the object. */
 FieldSparkEffect::~FieldSparkEffect()
@@ -391,15 +600,6 @@ void func_002662C0(void* object)
 {
 }
 
-/**
- * @brief Copy a colour into a particle.
- * @param destination Colour to write.
- * @param source Colour to copy.
- */
-static inline void set_spark_colour(FieldVec4A* destination, const FieldVec4A* source)
-{
-    *destination = *source;
-}
 
 /**
  * @brief Claim particle cells at a position and launch each with a random grey colour, a size and the direction
@@ -441,7 +641,26 @@ void func_002668D0(FieldFlagAt20* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00266900);
+/**
+ * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 1.
+ * @param target Linked image model.
+ */
+void FieldFootstepDustEffect::setup_model(LibImageModel* target)
+{
+    target->set_primitive(3, 1, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
+
+    void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+
+    if (data)
+    {
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), 1);
+    }
+}
 
 /** @brief Clear g_smoke_effect if it refers to this object, then destroy the object. */
 FieldSmokeEffect::~FieldSmokeEffect()
@@ -495,7 +714,19 @@ void func_00267340(FieldFlagAt20* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00267370);
+/**
+ * @brief Set up the linked image model: primitive 2, fog off, flags.
+ * @param target Linked image model.
+ */
+void FieldDebrisEffect::setup_model(LibImageModel* target)
+{
+    target->set_primitive(2, 1, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
+}
 
 /** @brief Clear g_debris_effect if it refers to this object, then destroy the object. */
 FieldDebrisEffect::~FieldDebrisEffect()
@@ -2098,7 +2329,7 @@ s32 func_0026D430(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026D470);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", wait_for_music_position__18FieldDisplayScriptFUi);
 
 /**
  * @brief Pass the receiver's source word and shared context to its helper.
@@ -2169,13 +2400,23 @@ s32 func_0026D600(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026D640);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", wait_for_loader__18FieldDisplayScriptFUi);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026D740);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026D820);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026D940);
+/**
+ * @brief Read a target level and a duration from the script and start moving the music level.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 FieldDisplayScript::move_music_level(u32 count)
+{
+    float target = *(const float*)current++;
+    move_level(g_field_context_ref->context->sounds, target, *current);
+    return 1;
+}
 
 s32 func_0026D9B0(void* object)
 {
@@ -2263,9 +2504,37 @@ s32 FieldDisplayScript::select_music_track(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026E580);
+/**
+ * @brief Read the script's music fade time and start the default track with it.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 FieldDisplayScript::start_default_track(u32 count)
+{
+    switch_music_track(g_field_context_ref->context->sounds, -1, (float)*current, 0);
+    g_field_context_ref->context->sounds->previous_music = -1;
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026E600);
+/**
+ * @brief Read a music track and a fade time from the script and switch to the track.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 FieldDisplayScript::switch_music(u32 count)
+{
+    const u32* cursor = current;
+    current = cursor + 1;
+    s32 track = *cursor;
+
+    if (track == -1)
+    {
+        track = -2;
+    }
+
+    switch_music_track(g_field_context_ref->context->sounds, track, 0, (float)*current);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026E690);
 
@@ -2425,7 +2694,26 @@ void func_0026F690(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", update__20FieldSparkEffectBaseFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026F6F0);
+/**
+ * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 2.
+ * @param target Linked image model.
+ */
+void FieldSparkEffectBase::setup_model(LibImageModel* target)
+{
+    target->set_primitive(3, 1, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
+
+    void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+
+    if (data)
+    {
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), 2);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026F7A0);
 
@@ -2438,7 +2726,7 @@ u32 FieldMotionKeyCallback::animation_key()
     return (move_state << 19) | (((u32)*next_table << 16) | actor->motion_set);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026F840);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", on_notify__22FieldMotionKeyCallbackFPv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_0026F8E0);
 
@@ -2644,11 +2932,126 @@ void FieldActor::release()
     FieldObject::release();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002712E0);
+/**
+ * @brief Put a scene entry's model and every descendant's model in a draw layer.
+ * @param object Receiver, passed down unchanged.
+ * @param bits Remaining flag bits, passed down unchanged.
+ * @param layer Draw layer; zero clears the display manager.
+ * @param index Entry index.
+ * @param scene Scene with the entries.
+ */
+void set_entry_draw_layer(void* object, u32 bits, u8 layer, s32 index, void* scene)
+{
+    LibEntryManager* manager = static_cast<LibEntryManager*>(scene);
+    LibManagedEntry* entry = &manager->entries[index];
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", set_entry_draw_layers__FPvUiiPv);
+    if (entry->unk00)
+    {
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", set_draw_layers__10FieldActorFUi);
+    if (entry->metadata->kind == 1)
+    {
+        LibTransformOwner* model = static_cast<LibTransformOwner*>(entry->handle);
+
+        if (((u32)model->type_id >> 8) == 1)
+        {
+            model->layer = layer;
+
+            if (layer)
+            {
+                model->display_manager = reinterpret_cast<LibSceneLayerTable*>(g_renderer)->get_display_manager(layer);
+            }
+            else
+            {
+                model->display_manager = 0;
+            }
+        }
+    }
+
+    s32 count = lib_get_entry_child_count(manager, index);
+
+    for (s32 i = 0; i < count; i++)
+    {
+        set_entry_draw_layer(object, bits, layer, lib_get_entry_child_index(manager, index, i), scene);
+    }
+}
+
+void set_entry_draw_layer(void* object, u32 bits, u8 layer, s32 index, void* scene);
+
+/**
+ * @brief Put a scene entry's model and every descendant's model in the draw layer that a flag word selects.
+ * @param object Receiver.
+ * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 32.
+ * @param index Entry index.
+ * @param scene Scene with the entries.
+ */
+void set_entry_draw_layers(void* object, u32 flags, s32 index, void* scene)
+{
+    if (flags & 1)
+    {
+        set_entry_draw_layer(object, 0, 0, index, scene);
+        return;
+    }
+
+    u32 bits = flags >> 1;
+
+    if (bits == 0)
+    {
+        return;
+    }
+
+    u8 layer;
+
+    for (layer = 1; layer <= 32; layer++)
+    {
+        if (bits & 1)
+        {
+            break;
+        }
+
+        bits >>= 1;
+    }
+
+    set_entry_draw_layer(object, flags >> 1, layer, index, scene);
+}
+
+/**
+ * @brief Put the actor's scene entry and its descendants in a draw layer.
+ * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 32.
+ */
+void FieldActor::set_draw_layers(u32 flags)
+{
+    void* entries = scene;
+    s32 index = lib_find_entry_index(static_cast<LibEntryManager*>(entries), transform);
+
+    if (flags & 1)
+    {
+        set_entry_draw_layer(this, 0, 0, index, entries);
+        return;
+    }
+
+    u32 bits = flags >> 1;
+
+    if (bits == 0)
+    {
+        return;
+    }
+
+    u8 layer;
+
+    for (layer = 1; layer <= 32; layer++)
+    {
+        if (bits & 1)
+        {
+            break;
+        }
+
+        bits >>= 1;
+    }
+
+    set_entry_draw_layer(this, flags >> 1, layer, index, entries);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00271550);
 
@@ -3087,7 +3490,7 @@ void FieldActor::update()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_002736C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273750);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", __dt__10FieldActorFv);
 
 /** @brief Start with no motion, unit turn scale, no parent, the command list owned by this actor, and the actor type set. */
 FieldActor::FieldActor()
@@ -3127,7 +3530,41 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273A
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273B00);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273B90);
+/**
+ * @brief Reattach the light when flagged, run the base handler, then follow the followed object again.
+ * @return Zero when the base handler fails, otherwise one.
+ */
+s32 FieldLightActor::reload()
+{
+    LibTransform* current_light = light;
+
+    if (current_light)
+    {
+        if (light_detached)
+        {
+            g_light_list->append_node(current_light, -1);
+            light = current_light;
+            bind_transform(current_light);
+            light_detached = 0;
+        }
+
+        if (!FieldActor::reload())
+        {
+            return 0;
+        }
+    }
+    else if (!FieldProxyActor::reload())
+    {
+        return 0;
+    }
+
+    if (followed_object)
+    {
+        light_look_at_object(this, followed_object, &follow_offset);
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002649B0", func_00273C80);
 

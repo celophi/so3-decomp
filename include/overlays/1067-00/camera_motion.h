@@ -87,7 +87,9 @@ public:
         distance_rate = other.distance_rate;
         distance_end = other.distance_end;
         unk12C = other.unk12C;
+#ifndef SO3_FIELD_1070
         heading = other.heading;
+#endif
         reinterpret_cast<FieldVec4B&>(rotation) = reinterpret_cast<const FieldVec4B&>(other.rotation);
         reinterpret_cast<FieldVec4B&>(saved_rotation) = reinterpret_cast<const FieldVec4B&>(other.saved_rotation);
         reinterpret_cast<FieldVec4C&>(turn_start) = reinterpret_cast<const FieldVec4C&>(other.turn_start);
@@ -263,8 +265,11 @@ public:
     float distance_rate;
     float distance_end;
     float unk12C;
+    // The older Field build (1070-00) has no heading.
+#ifndef SO3_FIELD_1070
     float heading;
     u8 unk134[0xC];
+#endif
     FieldVec4A rotation;
     FieldVec4A saved_rotation;
     FieldVec4A turn_start;

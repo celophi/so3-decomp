@@ -33,6 +33,11 @@ public:
      */
     virtual void copy_channel(FieldShapeChannel* other);
 
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) calls get_shape one slot later; nothing it calls shows this slot's use.
+    virtual void func_slot14();
+#endif
+
     /**
      * @brief Return the shape to test.
      * @return The channel's shape.
@@ -58,6 +63,11 @@ public:
      * @return One when a predicate succeeds, otherwise zero.
      */
     s32 test_resource(FieldShapeResource* other);
+
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) has two more words here; nothing it uses reads them.
+    u8 unk10[8];
+#endif
 };
 
 /**

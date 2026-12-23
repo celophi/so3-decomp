@@ -21,6 +21,14 @@ struct LibFactorCounts;
 #define LIB_DYNAMIC_SHOP_COUNT 11
 
 #define LIB_COUNTED_FACTOR_COUNT 40
+
+// The older Field build (1070-00) keeps six resident character records.
+#ifdef SO3_FIELD_1070
+#define LIB_CHARACTER_RECORD_COUNT 6
+#else
+#define LIB_CHARACTER_RECORD_COUNT 8
+#endif
+
 typedef ItemCreationCategoryDefinition LibCategoryDefinition;
 
 struct LibCharacterEquipment;

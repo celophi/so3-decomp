@@ -211,8 +211,10 @@ public:
      */
     virtual void set_visible(u8 enable, s32 update);
 
+#ifndef SO3_FIELD_1070
     /** @brief Clear the actor command queue, and pick the track back up when the actor moves along one. */
     virtual void clear_commands();
+#endif
 
     /** @brief Play the actor's idle motion, then go back to its default (or alternate idle) key table and movement state 0. */
     virtual void play_idle_motion();

@@ -123,6 +123,40 @@ void func_002CE8E0(void* object);
 #include "overlays/1067-00/field_frame.h"
 #include "overlays/lib/item_allocation.h"
 #include "overlays/1067-00/menu_manager.h"
+#include "overlays/1067-00/shutdown_sequence.h"
+#include "overlays/lib/render_buffer.h"
+#include "overlays/lib/shadow_caster.h"
+#include "sdk/main/libgraph_0012EAC8.h"
+#include "overlays/lib/field_runtime.h"
+
+/**
+ * @brief Add the first three components of two vectors, keeping the left vector's fourth.
+ * @param output Receives the sum; may be either input.
+ * @param left First vector.
+ * @param right Second vector.
+ */
+static inline void add_vector3(FieldVec4B* output, const FieldVec4B* left, const FieldVec4B* right)
+{
+    output->x = left->x + right->x;
+    output->y = left->y + right->y;
+    output->z = left->z + right->z;
+    output->w = left->w;
+}
+
+/**
+ * @brief Scale the first three components of a vector.
+ * @param output Receives the scaled components; may be the input.
+ * @param input Vector to scale.
+ * @param scale Factor to multiply by.
+ */
+static inline void scale_vector3(FieldVec4B* output, const FieldVec4B* input, float scale)
+{
+    output->x = input->x * scale;
+    output->y = input->y * scale;
+    output->z = input->z * scale;
+}
+
+extern FieldMenuRuntime* g_menu_runtime;
 
 void func_4815A0(void);
 
@@ -265,7 +299,115 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C63
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C6F30);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", collide_with_bodies__14FieldRigidBodyFv);
+u8 collide_body_with_shape_tree(FieldRigidBody* body, FieldShapeDescriptor* first, FieldShapeDescriptor* second, FieldRigidBody* other);
+
+/**
+ * @brief Collide the body with the shapes of the other active bodies in the field's object list.
+ *
+ * An ungrouped body meets every other body; a grouped body meets the awake grouped ones first, then the ungrouped ones.
+ */
+void FieldRigidBody::collide_with_bodies()
+{
+    if (ignore_bodies)
+    {
+        return;
+    }
+
+    g_second_shape_test_records = body_shapes->records;
+    FieldListLinks* head = g_field_context_ref->context->object_manager->list_head();
+    FieldListLinks* current = head;
+
+    while (true)
+    {
+        current = current->next;
+
+        if (head == current)
+        {
+            break;
+        }
+
+        FieldRigidBody* other = static_cast<FieldRigidBody*>(static_cast<FieldObject*>(current));
+
+        if (!(other->type_flags & FIELD_TYPE_RIGID_BODY))
+        {
+            continue;
+        }
+
+        if (other == this || other->collided || other->ignore_bodies)
+        {
+            continue;
+        }
+
+        if (other->asleep && grouped && other->grouped)
+        {
+            continue;
+        }
+
+        if (grouped && !other->grouped)
+        {
+            continue;
+        }
+
+        FieldShapeDescriptor* shape = other->shape_root;
+
+        if (!shape)
+        {
+            continue;
+        }
+
+        g_shape_test_records = other->body_shapes->records;
+        collide_body_with_shape_tree(this, shape, shape_root, other);
+    }
+
+    if (!grouped)
+    {
+        return;
+    }
+
+    current = head;
+
+    while (true)
+    {
+        current = current->next;
+
+        if (head == current)
+        {
+            break;
+        }
+
+        FieldRigidBody* other = static_cast<FieldRigidBody*>(static_cast<FieldObject*>(current));
+
+        if (!(other->type_flags & FIELD_TYPE_RIGID_BODY))
+        {
+            continue;
+        }
+
+        if (other == this || other->collided || other->ignore_bodies)
+        {
+            continue;
+        }
+
+        if (other->asleep && grouped && other->grouped)
+        {
+            continue;
+        }
+
+        if (other->grouped)
+        {
+            continue;
+        }
+
+        FieldShapeDescriptor* shape = other->shape_root;
+
+        if (!shape)
+        {
+            continue;
+        }
+
+        g_shape_test_records = other->body_shapes->records;
+        collide_body_with_shape_tree(this, shape, shape_root, other);
+    }
+}
 
 static const float SPHERE_VOLUME_FACTOR = 4.1887903f;
 
@@ -390,40 +532,272 @@ void FieldRigidBody::push_with_water_grid(const FieldVec4A* position, LibWaterGr
     apply_force(&force, &offset, &normal, 0.0f);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C7720);
+/** @brief Length of a vector's first three components. */
+static inline float length3(const void* vector)
+{
+    FieldVec4A result;
+    vu0_length_xyz(&result, vector);
+    return result.x;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C7E30);
+/** Shape mask that lets a shape test meet every shape. */
+enum
+{
+    SHAPE_MASK_ALL = 0xFF
+};
+
+/**
+ * @brief Float the body on the water under it: push each submerged shape up by the displaced volume, splash and
+ * drag at the corners and sphere edges, and count the time spent in the water.
+ */
+void FieldRigidBody::float_on_water()
+{
+    FieldShapeDescriptor* flags = shape_root;
+    u8 first = flags->shape_masks[0];
+    u8 second = flags->shape_masks[1];
+    flags->shape_masks[0] = 1;
+    FieldShapeDescriptor* other = shape_root;
+    other->shape_masks[1] = 1;
+    g_shape_test_mask = SHAPE_MASK_ALL;
+    g_second_shape_test_mask = SHAPE_MASK_ALL;
+    float level;
+    FieldWaterShapeNode* water = find_water_surface(
+        reinterpret_cast<FieldMapShapeChannel*>(
+            static_cast<FieldActor*>(g_field_context_ref->context->loader->current_object)->shape_channel),
+        shape_root, body_shapes, &level);
+
+    if (water)
+    {
+        float volume = submerged_volume(level);
+        float lift = -volume * time_step;
+        FieldVec4B force(0.0f, 0.9f * lift, 0.0f, 1.0f);
+        FieldVec4B normal(0.0f, -1.0f, 0.0f, 1.0f);
+        LibWaterGrid* grid = water->water_grid;
+        LibListSentinel* node = &shapes.sentinel;
+
+        for (;;)
+        {
+            node = node->next;
+
+            if (list_at_end(&shapes.sentinel, node))
+            {
+                break;
+            }
+
+            FieldBoundingShape* shape = reinterpret_cast<FieldBoundingShape*>(node);
+            shape->apply_transform(transform_matrix);
+
+            switch (shape->shape_type)
+            {
+            case LIB_SHAPE_KIND_BOX:
+            {
+                FieldBoundingBox* box = static_cast<FieldBoundingBox*>(shape);
+                const FieldVec4A* corners = box->world_corners;
+                s32 count = 20;
+                FieldVec4B sum;
+                scale_vector3(&sum, reinterpret_cast<const FieldVec4B*>(&box->world_center), 20.0f);
+
+                for (s32 i = 0; i < BOX_CORNER_COUNT; i++)
+                {
+                    if (corners[i].y <= level)
+                    {
+                        continue;
+                    }
+
+                    count++;
+                    add_vector3(&sum, &sum, reinterpret_cast<const FieldVec4B*>(&corners[i]));
+                    FieldVec4B velocity;
+                    point_velocity(&corners[i], reinterpret_cast<FieldVec4A*>(&velocity));
+
+                    if (grid)
+                    {
+                        if (water_time < 2.0f)
+                        {
+                            lib_water_grid_disturb(grid, reinterpret_cast<const LibVector4*>(corners + i), length3(&velocity));
+                        }
+
+                        push_with_water_grid(corners + i, grid);
+                    }
+
+                    if ((corners[i].y - level < 5.0f || !in_water) && !(velocity.y <= 0.0f))
+                    {
+                        FieldVec4A point = corners[i];
+                        point.y = level;
+                        scale_vector3(&velocity, &velocity, time_step);
+                        on_splash(&point, reinterpret_cast<const FieldVec4A*>(&velocity),
+                                            object_id | (i << 16) | 0x80000000);
+                    }
+
+                    if (water_time < 15.0f)
+                    {
+                        on_water_entry(corners + i, level);
+                    }
+                }
+
+                sum = sum * (1.0f / count) - world_centre;
+                apply_force(&force, &sum, &normal, 0.0f);
+                break;
+            }
+            case LIB_SHAPE_KIND_SPHERE:
+            {
+                FieldBoundingSphere* sphere = static_cast<FieldBoundingSphere*>(shape);
+                const FieldVec4A* centre = &sphere->world_center;
+                float radius = sphere->radius;
+                float top = sphere->world_center.y + radius;
+
+                if (top <= level)
+                {
+                    break;
+                }
+
+                FieldVec4B offset(0.0f, radius, 0.0f, 1.0f);
+                apply_force(&force, &offset, &normal, 0.0f);
+
+                if (grid)
+                {
+                    if (water_time < 4.0f)
+                    {
+                        FieldVec4A peak = *centre;
+                        peak.y = top;
+                        FieldVec4B velocity;
+                        point_velocity(&peak, reinterpret_cast<FieldVec4A*>(&velocity));
+                        lib_water_grid_disturb(grid, reinterpret_cast<const LibVector4*>(&peak), length3(&velocity));
+                    }
+
+                    push_with_water_grid(centre, grid);
+                }
+
+                if (!in_water)
+                {
+                    FieldVec4A point = *centre;
+                    point.y = level;
+                    float size = sphere->radius;
+                    point.x += 0.5f * size;
+                    FieldVec4B velocity;
+                    point_velocity(&point, reinterpret_cast<FieldVec4A*>(&velocity));
+                    scale_vector3(&velocity, &velocity, time_step);
+                    u32 id = object_id | 0x80000000;
+                    on_splash(&point, reinterpret_cast<const FieldVec4A*>(&velocity), id);
+                    point.x -= sphere->radius;
+                    on_splash(&point, reinterpret_cast<const FieldVec4A*>(&velocity), id);
+                }
+
+                if (water_time < 15.0f)
+                {
+                    FieldVec4A point = *centre;
+                    point.y += sphere->radius;
+                    float size = sphere->radius;
+                    point.x += 0.5f * size;
+                    on_water_entry(&point, level);
+                    point.x -= sphere->radius;
+                    on_water_entry(&point, level);
+                }
+
+                break;
+            }
+            }
+        }
+
+        contact_flags |= FIELD_CONTACT_WATER;
+        in_water = true;
+        float ticks = g_frame_ticks;
+        water_time += ticks;
+    }
+    else
+    {
+        in_water = false;
+        water_time = 0.0f;
+    }
+
+    shape_root->shape_masks[0] = first;
+    shape_root->shape_masks[1] = second;
+}
+
+/**
+ * @brief Collide the body against the current object's map shapes: the shape resource first, then every listed shape
+ * node, with the body's shape flags forced on for the pass.
+ */
+void FieldRigidBody::collide_with_map_shapes()
+{
+    if (ignore_map_shapes)
+    {
+        return;
+    }
+
+    FieldMapShapeChannel* shapes;
+    FieldShapeEntry* node;
+    u8 first;
+    u8 second;
+    FieldShapeDescriptor* flags = shape_root;
+    first = flags->shape_masks[0];
+    FieldObject* current = g_field_context_ref->context->loader->current_object;
+    second = flags->shape_masks[1];
+
+    if (!current)
+    {
+        return;
+    }
+
+    flags->shape_masks[0] = 1;
+    shape_root->shape_masks[1] = 1;
+    g_shape_test_mask = 1;
+    g_second_shape_test_mask = SHAPE_MASK_ALL;
+    shapes = reinterpret_cast<FieldMapShapeChannel*>(static_cast<FieldActor*>(current)->shape_channel);
+
+    if (shapes)
+    {
+        FieldShapeResource* resource = shapes->get_shape();
+        g_shape_test_records = reinterpret_cast<FieldShapeHeader*>(resource->data)->records;
+        g_second_shape_test_records = body_shapes->records;
+        collide_body_with_shape_tree(this, reinterpret_cast<FieldShapeDescriptor*>(resource->data + 1),
+                      shape_root, 0);
+        node = reinterpret_cast<FieldShapeEntry*>(&static_cast<FieldUpdateList&>(*shapes));
+
+        for (;;)
+        {
+            node = static_cast<FieldShapeEntry*>(node->next);
+
+            if (reinterpret_cast<FieldShapeEntry*>(&static_cast<FieldUpdateList&>(*shapes)) == node)
+            {
+                break;
+            }
+
+            g_shape_test_records = &node->record;
+            collide_body_with_shape_tree(this, &node->shape, shape_root, 0);
+        }
+    }
+
+    shape_root->shape_masks[0] = first;
+    shape_root->shape_masks[1] = second;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", apply_contacts__14FieldRigidBodyFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C84A0);
-
 /**
- * @brief Scale the first three components of a vector.
- * @param output Receives the scaled components; may be the input.
- * @param input Vector to scale.
- * @param scale Factor to multiply by.
+ * @brief While the body has a time step and is active, select the default shape layers; unless the body is frozen,
+ * step the body and mark it stepped.
  */
-static inline void scale_vector3(FieldVec4B* output, const FieldVec4B* input, float scale)
+void FieldRigidBody::step_physics()
 {
-    output->x = input->x * scale;
-    output->y = input->y * scale;
-    output->z = input->z * scale;
+    if (time_step == 0.0f || !is_active())
+    {
+        return;
+    }
+
+    g_shape_test_mask = 1;
+    g_second_shape_test_mask = 1;
+
+    if (asleep || time_step == 0.0f)
+    {
+        return;
+    }
+
+    collide_with_player();
+    collide_with_bodies();
+    collided = 1;
 }
 
-/**
- * @brief Add the first three components of two vectors, keeping the left vector's fourth.
- * @param output Receives the sum; may be either input.
- * @param left First vector.
- * @param right Second vector.
- */
-static inline void add_vector3(FieldVec4B* output, const FieldVec4B* left, const FieldVec4B* right)
-{
-    output->x = left->x + right->x;
-    output->y = left->y + right->y;
-    output->z = left->z + right->z;
-    output->w = left->w;
-}
+
 
 /**
  * @brief Step an active body: refresh its matrix and previous position, run the contact passes, and store the average
@@ -498,7 +872,42 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", step_motion
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C9540);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C9980);
+/** @brief Update the node list, then apply gravity and update the children while the body is active. */
+void FieldRigidBody::update()
+{
+    tint_flags = 0;
+    reinterpret_cast<FieldUpdateList*>(&commands)->update_nodes();
+    this->time_step = g_frame_seconds;
+    collided = 0;
+    impulse = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    angular_impulse = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+
+    if (asleep || !is_active() || this->time_step == 0.0f)
+    {
+        return;
+    }
+
+    linear_momentum.y += 980.665f * mass * time_step;
+    LibListSentinel* node = &shapes.sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&shapes.sentinel == node)
+        {
+            break;
+        }
+
+        reinterpret_cast<FieldBoundingShape*>(node)->clear_transformed_flag();
+    }
+
+    if (!asleep && !neighbours_woken)
+    {
+        neighbours_woken = 1;
+        wake_nearby_bodies();
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002C9AF0);
 
@@ -906,7 +1315,21 @@ void func_002CB7A0(void* object)
     callback->callback();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", field_close_menu_without_fade__FPv);
+/**
+ * @brief Ask the active menu window to close without fading the field back in.
+ * @param object Unused.
+ * @return Zero when no menu is open, one otherwise.
+ */
+s32 field_close_menu_without_fade(void* object)
+{
+    if (!g_menu_runtime)
+    {
+        return 0;
+    }
+
+    static_cast<FieldMenuWindow*>(g_menu_runtime->manager->controller->get_focus_window())->set_state(FIELD_MENU_CLOSE, FIELD_MENU_CLOSE_WITHOUT_FADE);
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CB840);
 
@@ -920,7 +1343,62 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CB9
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CBA50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", field_free_preloads_for_menu__FPv);
+s32 field_menu_heap_has_room(void* owner);
+
+/**
+ * @brief Report whether every preloader and scene loader has finished, freeing preload buffers for the owner while it
+ * still needs room.
+ * @param owner Owner passed to field_menu_heap_has_room.
+ * @return 1 when the loaders are done or the owner was satisfied, 0 while one is still busy.
+ */
+u8 field_free_preloads_for_menu(void* owner)
+{
+    FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
+    FieldListLinks* node = manager->list_head();
+    u8 done = 1;
+
+    while (true)
+    {
+        node = node->next;
+
+        if (manager->list_head() == node)
+        {
+            break;
+        }
+
+        FieldResourceLoadTask* task = static_cast<FieldResourceLoadTask*>(node);
+
+        if (task->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || task->get_load_kind() == FIELD_LOAD_KIND_BATTLE)
+        {
+            if (task->get_load_kind() == FIELD_LOAD_KIND_BATTLE)
+            {
+                while (true)
+                {
+                    if (!static_cast<FieldResourcePreloader*>(task)->free_last_request_buffer())
+                    {
+                        break;
+                    }
+
+                    if (field_menu_heap_has_room(owner))
+                    {
+                        return 1;
+                    }
+                }
+            }
+
+            if (task->poll_request_release() == 1)
+            {
+                done = 1;
+            }
+            else
+            {
+                done = 0;
+            }
+        }
+    }
+
+    return done;
+}
 
 /**
  * @brief Report whether the heap has room: one 4000 KiB block, two 2000 KiB blocks, or one 2000 KiB block and two
@@ -991,7 +1469,17 @@ s32 func_002CC000(void* owner)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CC160);
+/** @brief Make the scene's display current again and destroy the owner's display. */
+void FieldMenuOwner::restore_scene_display()
+{
+    g_display_manager->current_display = g_field_context_ref->context->camera->active_camera;
+
+    if (display)
+    {
+        display->destroy();
+        display = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CC1C0);
 
@@ -1025,7 +1513,7 @@ FieldVector* func_002CC6F0(FieldVector* vector, float value)
     return vector;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CC710);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", fit_display__14FieldMenuOwnerFv);
 
 /** @brief Give the renderer back the light list the owner replaced, and release the owner's scene light. */
 void FieldMenuOwner::restore_light_list()
@@ -1054,13 +1542,43 @@ LibClass17C610::LibClass17C610()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CCBA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CCD30);
+/**
+ * @brief Report whether the menu window has closed; on closing, start the field fade-in unless the window asked
+ * to skip it.
+ * @return Zero while the window is open, otherwise one.
+ */
+u8 FieldMenuOwner::is_window_closed()
+{
+    u8 state = static_cast<FieldMenuWindow*>(this->menu_manager->controller->get_focus_window())->get_next_menu();
+
+    if (state != FIELD_MENU_CLOSE)
+    {
+        return 0;
+    }
+
+    // TODO: This second test can never fail, but the game tests the state twice and dropping it changes the
+    // branches.
+    if (state == FIELD_MENU_CLOSE)
+    {
+        u8 flags = static_cast<FieldMenuWindow*>(this->menu_manager->controller->get_focus_window())->get_menu_argument();
+
+        if (!(flags & FIELD_MENU_CLOSE_WITHOUT_FADE))
+        {
+            start_screen_transition(g_field_context_ref->context->script, 0, 0, 0x80000000, 0, 0, 0, 8.0f, 0.0f, 0.0f);
+            FieldColorTransition* transition;
+            (transition = g_field_context_ref->context->script->effects.transition)->depth = g_screen_overlay_depth;
+            transition->draw_bucket_default = 10;
+            this->close_delay = 8.0f;
+        }
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CCE40);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __dt__22FieldMenuDisplayCameraFv);
 
-extern FieldMenuRuntime* g_menu_runtime;
 
 /** @brief Release the request handler, the menu manager, the buffer slots and the menu runtime. */
 void FieldMenuOwner::release_systems()
@@ -1209,7 +1727,7 @@ s32 func_002CDA70(void* object)
     return 9;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CDA80);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", update__21FieldShutdownSequenceFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CDB10);
 
@@ -1227,7 +1745,7 @@ bool ResidentContext::is_disc_notice_shown()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CDBA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CDD20);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", rebuild_field_display__FP15ResidentContextiUi);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CE4F0);
 
@@ -1241,9 +1759,31 @@ void func_002CE640(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CE670);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", field_set_update_callback__FP15ResidentContextP14FieldMapChange);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CE6C0);
+/**
+ * @brief Recalculate the scaled field increments and the runtime update rate.
+ * @param context Field context retaining the step and its multiplier.
+ * @param step New unscaled increment; ordered values at or below zero retain the current one.
+ */
+static inline void field_apply_time_step(ResidentContext* context, float step)
+{
+    if (!(step <= 0.0f))
+    {
+        context->time_step = step;
+    }
+
+    float scaled_step = context->time_step * context->time_scale;
+    g_frame_ticks = scaled_step;
+    g_frame_seconds = scaled_step / 60.0f;
+
+    if (g_field_runtime != 0)
+    {
+        g_field_runtime->rate = scaled_step;
+    }
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", field_update_time_step__FP15ResidentContextf);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CE710);
 
@@ -1255,7 +1795,7 @@ void func_002CEEB0(void* object)
     func_002CE8E0(object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002CEEE0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", field_run_shutdown_stage__FP15ResidentContexti);
 
 /** @brief Release the listed objects and destroy the inherited list. */
 FieldOccluderList::~FieldOccluderList()
@@ -1272,7 +1812,7 @@ void field_clear_flags_5000(void* object)
     func_137F40((u8*)object + 0x184, 0, 4);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D1BA0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", __dt__21FieldDisplayBlendNodeFv);
 
 s32 func_002D1C40(void* object)
 {
@@ -1572,7 +2112,7 @@ void func_002D4E00(void)
     func_4815A0();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D4E20);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", release_track__29FieldPooledHermiteVectorTrackFv);
 
 /**
  * @brief Clear the receiver state, then update it through the shared context.
@@ -1589,7 +2129,7 @@ void func_002D4EB0(void)
     func_481620();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", func_002D4ED0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002C55D0", release_track__22FieldPooledVectorTrackFv);
 
 /**
  * @brief Reset receiver state, then update it through the shared context.

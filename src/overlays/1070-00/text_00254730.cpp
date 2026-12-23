@@ -103,6 +103,23 @@
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/1067-00/follow_camera.h"
 
+/**
+ * @brief Put the actor back in its walking state: pick its idle key table and loop its idle animation with no
+ * callback.
+ * @param list Command list whose actor to reset.
+ */
+static inline void field_restart_idle(FieldIdleCommandList* list)
+{
+    list->actor->set_move_state(0);
+    FieldAnimatedActor* actor = list->actor;
+    actor->key_table = actor->uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
+    actor = list->actor;
+    FieldMotionList* restart = actor->motion_list;
+    restart->set_parameters(actor->motion_set | ((actor->uses_alternate_idle ? MOTION_ALTERNATE_IDLE : 0) << 16), MOTION_FLAG_8 | MOTION_REPEAT, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+    restart->loop_count = -1;
+    restart->callback = 0;
+}
+
 void func_43ACC0(void* object);
 
 void func_4DB530(void* context, u32 first, u32 second);
@@ -443,7 +460,7 @@ void func_00257130(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00257160);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", sum_aligned_resource_sizes__Fv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002571B0);
 
@@ -812,7 +829,28 @@ void FieldLightFlicker::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_002599F0);
+/**
+ * @brief Turn on the light flag of every type-0x100 model in the object's entry table that isn't already set up.
+ */
+void FieldObject::enable_model_lights()
+{
+    LibEntryManager* table = scene;
+
+    if (!table)
+    {
+        return;
+    }
+
+    for (LibModel* model = static_cast<LibModel*>(lib_find_renderable_entry(table, 0)); model != 0;
+         model = static_cast<LibModel*>(lib_find_next_renderable_entry(table, model)))
+    {
+        if (model->type_id == 0x100 && !model->has_destination_alpha_blend() && !g_renderer_extra_enabled)
+        {
+            model->sets_alpha_bit = 1;
+            model->header_dirty = 1;
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00259AC0);
 
@@ -980,7 +1018,40 @@ FieldDoor::~FieldDoor()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025A770);
+/**
+ * @brief Remove the first added shape entry whose record has the identifier from the map's shape channel.
+ * @param map Map object.
+ * @param id Record identifier.
+ */
+void remove_shape_by_key(FieldMapObject* map, u16 id)
+{
+    FieldMapShapeChannel* channel = static_cast<FieldMapShapeChannel*>(map->shape_channel);
+
+    if (!channel)
+    {
+        return;
+    }
+
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(channel->sentinel.next);
+
+    for (;;)
+    {
+        FieldListLinks* current = node;
+
+        if (!current || channel->list_head() == current)
+        {
+            break;
+        }
+
+        node = node->next;
+
+        if (static_cast<FieldShapeEntry*>(current)->record.info.id == id)
+        {
+            channel->delete_shape_node(static_cast<FieldListObject*>(current));
+            break;
+        }
+    }
+}
 
 void FieldMapObject::bind_shape_channel()
 {
@@ -1002,11 +1073,11 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025A9
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025AA30);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025AC80);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", collect_heights__14FieldMapObjectFPC10FieldVec4APfsb);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025B0F0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025B2D0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", update__14FieldMapObjectFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025B370);
 
@@ -1110,9 +1181,28 @@ void func_0025C580(void* object)
     func_43ACC0((u8*)object + 0x20);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025C5A0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", on_closed__24FieldMapCompletionWindowFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025C620);
+/**
+ * @brief Test whether the map only shows the cells the player has explored.
+ * @return One when the map image is loaded and flagged FIELD_MAP_IMAGE_EXPLORED_CELLS.
+ */
+s32 FieldMapWindow::shows_explored_cells()
+{
+    FieldMapImage* image = map_image;
+
+    if (image == 0)
+    {
+        return 0;
+    }
+
+    if (image->flags & FIELD_MAP_IMAGE_EXPLORED_CELLS)
+    {
+        return 1;
+    }
+
+    return 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025C650);
 
@@ -1254,7 +1344,46 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025E9
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025EB20);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025FC90);
+/**
+ * @brief Build the map's line colour with the fade as its alpha.
+ * @param map Map with the fade and the colour mode.
+ * @param highlighted Nonzero for the highlighted colour.
+ * @return Packed colour; undefined for the hidden layout.
+ */
+static inline u32 map_colour(const FieldMapWindow* map, s32 highlighted)
+{
+    u32 colour;
+
+    switch (map->drawn_layout)
+    {
+    case FIELD_MAP_LAYOUT_CORNER:
+        if (highlighted)
+        {
+            colour = (s32)(64.0f * map->fade / 128.0f) << 24 | 0xFFFF60;
+        }
+        else
+        {
+            colour = (s32)(64.0f * map->fade / 128.0f) << 24 | 0x808030;
+        }
+
+        break;
+    case FIELD_MAP_LAYOUT_FULL:
+        if (highlighted)
+        {
+            colour = (s32)(40.0f * map->fade / 128.0f) << 24 | 0xFFFF60;
+        }
+        else
+        {
+            colour = (s32)(40.0f * map->fade / 128.0f) << 24 | 0x808030;
+        }
+
+        break;
+    }
+
+    return colour;
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", update_fade_colour__14FieldMapWindowFi);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_0025FDC0);
 
@@ -1369,7 +1498,13 @@ void FieldIdleCommandList::update_nodes()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261940);
+/**
+ * @brief Restart the actor's idle animation.
+ */
+void FieldIdleCommandList::restart_idle_animation()
+{
+    field_restart_idle(this);
+}
 
 void func_00261A00(void* object, u32 value)
 {
@@ -1380,7 +1515,46 @@ void func_00261A00(void* object, u32 value)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", apply_root_rotation__20FieldIdleCommandListFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261BF0);
+
+/**
+ * @brief Once the list is empty, finish its commands: restart the actor's idle animation (or let the current one run
+ * out), flag the root motion to take over and wait a frame.
+ * @param list Command list to refresh.
+ */
+void refresh_command_list_state(FieldIdleCommandList* list)
+{
+    if (list->node_count == 0)
+    {
+        FieldMotionList* animation = list->actor->motion_list;
+
+        if (list->restart_idle)
+        {
+            field_restart_idle(list);
+        }
+        else
+        {
+            animation->loop_count = 1;
+            animation->callback = 0;
+        }
+
+        if (list->use_root_rotation)
+        {
+            list->root_rotation_pending = 1;
+        }
+
+        if (list->use_root_translation)
+        {
+            list->root_translation_pending = 1;
+        }
+
+        list->wait_frames = 1;
+        animation->restart_current(0);
+
+        animation->flags |= MOTION_FLAG_100;
+        list->running = 0;
+        return;
+    }
+}
 
 /**
  * @brief Refresh the state, then run the queued commands.
@@ -1392,7 +1566,49 @@ void FieldIdleCommandList::on_notify(void* arg)
     update_nodes();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_00254730", func_00261DD0);
+/**
+ * @brief Start running the queued commands with the given options.
+ * @param list Command list to start.
+ * @param flags FieldIdleCommandStartFlags.
+ */
+void start_queued_commands(FieldIdleCommandList* list, u32 flags)
+{
+    if (list->node_count != 0)
+    {
+        list->running = 1;
+        list->restart_idle = !(flags & IDLE_START_KEEP_MOTION);
+        list->use_root_rotation = (flags & IDLE_START_ROOT_ROTATION) != 0;
+        list->use_root_translation = (flags & IDLE_START_ROOT_TRANSLATION) != 0;
+        list->actor->set_move_state(MOVE_STATE_SCRIPTED);
+        FieldMotionList* animation = list->actor->motion_list;
+
+        if (flags & IDLE_START_MOTION_FLAG_100)
+        {
+            animation->flags |= MOTION_FLAG_100;
+        }
+        else
+        {
+            animation->flags &= ~MOTION_FLAG_100;
+        }
+
+        if (flags & IDLE_START_NOTIFY_LIST)
+        {
+            animation->restart_current(list);
+        }
+        else
+        {
+            animation->restart_current(0);
+
+            animation->loop_count = 1;
+            animation->callback = 0;
+
+            if (animation->current)
+            {
+                animation->current->flags.repeat = 0;
+            }
+        }
+    }
+}
 
 /** @brief Delete the listed objects and destroy the command list. */
 FieldIdleCommandList::~FieldIdleCommandList()

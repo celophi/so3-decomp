@@ -37,6 +37,186 @@
 #include "overlays/lib/matrix_vu0.h"
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/1067-00/grid_effect.h"
+#include "overlays/1067-00/script_message_window.h"
+#include "overlays/1067-00/script_party_commands.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/1067-00/field_message_windows.h"
+#include "overlays/1067-00/list_window.h"
+
+/**
+ * @brief Return a vector, or a zeroed fallback when it is missing.
+ * @param vector Optional vector.
+ * @param zero Storage for the zero vector.
+ * @return The vector, or zero after clearing it.
+ */
+static inline const FieldVec4A* track_vector(const FieldVec4A* vector, FieldVec4A* zero)
+{
+    if (!vector)
+    {
+        zero->x = 0.0f;
+        zero->y = 0.0f;
+        zero->z = 0.0f;
+        zero->w = 0.0f;
+        return zero;
+    }
+
+    return vector;
+}
+
+/** Kind bits of the board's squares and pieces; a piece's kind also holds one type bit. */
+enum FieldBoardKind
+{
+    BOARD_KIND_TYPE0 = 0x1,
+    BOARD_KIND_TYPE1 = 0x2,
+    BOARD_KIND_TYPE2 = 0x4,
+    BOARD_KIND_SECOND = 0x100,
+    BOARD_KIND_SQUARE = 0x10000,
+    BOARD_KIND_PIECE = 0x20000
+};
+
+/** Board square record: its position and heading in degrees; kind 1 starts a corner/corner/size grid triple. */
+struct FieldBoardSquareRecord
+{
+    float x;
+    float y;
+    float z;
+    float heading;
+    u8 kind;
+    u8 flag0 : 1;
+    u8 flag1_7 : 7;
+    u8 unk12[2];
+};
+
+
+/** Board game controller: the squares and pieces are its listed nodes; vtable D_15AAF0 in main data. */
+class FieldBoardGame : public FieldController, public FieldUpdateList
+{
+public:
+    /** @brief Free the two arrays and the owned container, then release the listed objects. */
+    virtual ~FieldBoardGame();
+
+    /**
+     * @brief Report this controller's default list kind.
+     * @return Always 4.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Run the setup steps and the turn states, then update the listed nodes. */
+    virtual void update();
+
+    /**
+     * @brief Create a copy of an actor, allocated from the field heap when the list asks for it, and add it to the
+     *        update list.
+     * @param source Actor to copy.
+     * @param value Object ID for the copy.
+     * @return The copy.
+     */
+    FieldCharacterActor* copy_actor(FieldAnimatedActor* source, s32 value);
+
+    /**
+     * @brief Get the list's sentinel as a board object.
+     * @return List head; iteration over the squares and pieces ends when it comes back to it.
+     */
+    FieldBoardObject* board_head()
+    {
+        return static_cast<FieldBoardObject*>(list_head());
+    }
+
+    /**
+     * @brief Find the first square with a key.
+     * @param key Square key.
+     * @return The square, or null when none matches.
+     */
+    FieldBoardSquare* find_square(s8 key);
+
+    /**
+     * @brief Find the first piece on a square.
+     * @param key Square key.
+     * @return The piece, or null when none matches.
+     */
+    FieldBoardPiece* find_piece(s8 key);
+
+    /** @brief Mark every square and clear the piece count. */
+    void mark_squares();
+
+    /** @brief Remove every captured piece at once and start the others leaving. */
+    void remove_pieces();
+
+    /**
+     * @brief Remove the piece on a square at once if it is captured or the removal is forced, otherwise start it
+     *        leaving.
+     * @param key Square key.
+     * @param force Nonzero to remove the piece at once even when it isn't captured.
+     * @param duration Delay before a leaving piece starts to fade.
+     */
+    void remove_piece(s8 key, s32 force, float duration);
+
+    /**
+     * @brief Add the pieces of each of the six piece types on their squares.
+     * @param type_counts Number of pieces of each type.
+     * @param squares Square keys of all the pieces, type by type.
+     * @param turned Nonzero to turn the pieces round.
+     */
+    void add_pieces(const s8* type_counts, const s8* squares, s32 turned);
+
+    /**
+     * @brief Add a piece of a type on a square: copy the type's template with the next object ID above every listed
+     *        actor's, park it off the board beside the square, and stand a new piece on the square.
+     * @param type Piece type, 0-5.
+     * @param square Square key.
+     * @param turned Nonzero to turn the piece round.
+     */
+    void add_piece(s8 type, s8 square, s32 turned);
+
+    /**
+     * @brief Keep the piece counts and a copy of their squares for the next update to place, and mark them pending.
+     * @param type_counts Number of pieces of each of the six types.
+     * @param squares Square keys of all the pieces, type by type.
+     * @param turned Nonzero to turn the pieces round.
+     */
+    void queue_pieces(const s8* type_counts, const s8* squares, s32 turned);
+
+    /**
+     * @brief Keep the square mask, then rebuild the square records: copy the single records and expand each grid
+     *        triple (two corners and a column/row count) into cells with alternating flags.
+     * @param records Source records, ended by one whose x is the largest float.
+     * @param mask Optional per-square enable bytes for the setup.
+     */
+    void build_squares(FieldBoardSquareRecord* records, s8** mask);
+
+    FieldAnimatedActor* templates[0x1A];
+    FieldBoardSquareRecord* square_records;
+    LibContainer* hud;
+    u32 next_copy_id;
+    s8* pending_keys;
+    float square_width;
+    float square_depth;
+    float turn_delay;
+    float setup_delay;
+    s8 pending_counts[6];
+    s8 piece_count;
+    s8 columns;
+    s8 rows;
+    s8 setup_step;
+    s8 turn_step;
+    s8 unk12B;
+    u8 pieces_pending : 1;
+    u8 pending_turned : 1;
+    u8 unk12c_2 : 1;
+    u8 use_resident_heap : 1;
+    u8 unk12c_4_7 : 4;
+    u8 unk12d[3];
+    s8** square_mask;
+    u8 unk134[5];
+    s8 square_count;
+    s8 unk13A;
+    s8 turn_count;
+    u8 playing : 1;
+    u8 board_ready : 1;
+    u8 unk13c_2_7 : 6;
+};
+
 
 extern void* __vt__7LibLink;
 extern u8 D_16CF78[];
@@ -427,7 +607,7 @@ bool LibVectorCurveTrack::append_curve_key(const FieldVec4A* value, const FieldV
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D6120);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", add_key__23FieldHermiteVectorTrackFPC10FieldVec4APC10FieldVec4APC10FieldVec4Af);
 
 /**
  * @brief Replace an indexed keyframe.
@@ -465,25 +645,6 @@ bool LibVectorCurveTrack::replace_curve_key(s32 index, float key, const FieldVec
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D6240);
 
-/**
- * @brief Return a vector, or a zeroed fallback when it is missing.
- * @param vector Optional vector.
- * @param zero Storage for the zero vector.
- * @return The vector, or zero after clearing it.
- */
-static inline const FieldVec4A* track_vector(const FieldVec4A* vector, FieldVec4A* zero)
-{
-    if (!vector)
-    {
-        zero->x = 0.0f;
-        zero->y = 0.0f;
-        zero->z = 0.0f;
-        zero->w = 0.0f;
-        return zero;
-    }
-
-    return vector;
-}
 
 s32 FieldHermiteVectorTrack::set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
@@ -676,7 +837,30 @@ void func_002D66F0(FieldResetState04* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D6710);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", free_keys__29FieldQuaternionCurveTrackBaseFv);
+/** 48-byte keyframe of FieldQuaternionCurveTrackBase: a key, a rotation and its control rotation. */
+struct FieldQuaternionCurveKey
+{
+    /** @brief Leave the keyframe uninitialized. */
+    FieldQuaternionCurveKey();
+
+    float key;
+    FieldVec4B value;
+    FieldVec4B control;
+};
+
+
+/**
+ * @brief Release owned keyframe storage and clear the keyframe pointer.
+ */
+void FieldQuaternionCurveTrackBase::free_keys()
+{
+    if (!state.external_keys)
+    {
+        delete[] static_cast<FieldQuaternionCurveKey*>(keys);
+    }
+
+    keys = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D6810);
 
@@ -714,7 +898,7 @@ void func_002D69A0(FieldWords002D69A0* object)
     object->words[3] = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D69C0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", evaluate_to__30FieldPackedQuaternionTrackBaseCFfP10FieldVec4B);
 
 void* func_002D6A10(const FieldPointerAt04* object)
 {
@@ -1060,7 +1244,31 @@ void FieldFloatTrackBase::free_keys()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D74C0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", free_keys__29FieldFloatQuaternionTrackBaseFv);
+/** 32-byte keyframe of FieldFloatQuaternionTrackBase: a key, two extra values and a rotation quaternion at offset 0x10. */
+struct FieldFloatQuaternionKey
+{
+    /** @brief Leave the keyframe uninitialized. */
+    FieldFloatQuaternionKey();
+
+    float key;
+    float first;
+    float second;
+    FieldVec4B value;
+};
+
+
+/**
+ * @brief Release owned keyframe storage and clear the keyframe pointer.
+ */
+void FieldFloatQuaternionTrackBase::free_keys()
+{
+    if (!state.external_keys)
+    {
+        delete[] static_cast<FieldFloatQuaternionKey*>(keys);
+    }
+
+    keys = 0;
+}
 
 /**
  * @brief Normalize a key across the cached span and store its signed period count.
@@ -1335,17 +1543,65 @@ void* func_002D7CF0(const FieldPointerAt04* object)
     return object->unk04;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D7D00);
+/**
+ * @brief Release owned keyframe storage and clear the keyframe pointer.
+ */
+void FieldHermiteVectorTrackBase::free_keys()
+{
+    if (!state.external_keys)
+    {
+        delete[] static_cast<FieldHermiteVectorKey*>(keys);
+    }
+
+    keys = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D7D50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", free_keys__30FieldPackedQuaternionTrackBaseFv);
+/** 8-byte packed keyframe of FieldPackedQuaternionTrackBase: three halfword values and a halfword key. */
+struct FieldPackedQuaternionKey
+{
+    /**
+     * @brief Copy the values and key.
+     * @param entry Entry to copy.
+     * @return This entry.
+     */
+    FieldPackedQuaternionKey& operator=(const FieldPackedQuaternionKey& entry)
+    {
+        values[0] = entry.values[0];
+        values[1] = entry.values[1];
+        values[2] = entry.values[2];
+        key = entry.key;
+        return *this;
+    }
+
+    s16 values[3];
+    s16 key;
+};
+
+
+/**
+ * @brief Release owned keyframe storage and clear the keyframe pointer.
+ */
+void FieldPackedQuaternionTrackBase::free_keys()
+{
+    if (!state.external_keys)
+    {
+        delete[] static_cast<FieldPackedQuaternionKey*>(keys);
+    }
+
+    keys = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D7E50);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D7EA0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D7EF0);
+FieldPackedQuaternionTrackBase::FieldPackedQuaternionTrackBase()
+{
+    state.pooled = false;
+    reset();
+}
 
 /** @brief Clear the pooled flag and reset the keyframe state. */
 FieldHermiteTrackBase::FieldHermiteTrackBase()
@@ -1367,7 +1623,11 @@ FieldHermiteVectorTrackBase::FieldHermiteVectorTrackBase()
     reset();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D8130);
+FieldFloatQuaternionTrackBase::FieldFloatQuaternionTrackBase()
+{
+    state.pooled = false;
+    reset();
+}
 
 /**
  * @brief Wrap a key by whole spans between the first and last keys.
@@ -1701,7 +1961,11 @@ FieldSlerpQuaternionTrackBase::FieldSlerpQuaternionTrackBase()
     reset();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D8B70);
+FieldQuaternionCurveTrackBase::FieldQuaternionCurveTrackBase()
+{
+    state.pooled = false;
+    reset();
+}
 
 /**
  * @brief Store a single keyframe in the cached vectors.
@@ -1949,13 +2213,105 @@ void FieldSlerpQuaternionKeyTrack::add_key_impl(const FieldVec4A* value, float k
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", read_key__28FieldSlerpQuaternionKeyTrackCFiPfP10FieldVec4BP10FieldVec4BP10FieldVec4B);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", insert_key_impl__28FieldSlerpQuaternionKeyTrackFifPC10FieldVec4A);
+/** 32-byte keyframe of FieldSlerpQuaternionTrackBase: a key and a value at offset 0x10. */
+struct FieldSlerpQuaternionKey
+{
+    /** @brief Leave the keyframe uninitialized. */
+    FieldSlerpQuaternionKey();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", set_key_impl__28FieldSlerpQuaternionKeyTrackFifPC10FieldVec4A);
+    float key;
+    FieldVec4B value;
+};
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", append_key_impl__28FieldSlerpQuaternionKeyTrackFPC10FieldVec4Af);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D9520);
+s32 FieldSlerpQuaternionKeyTrack::insert_key_impl(s32 index, float key, const FieldVec4A* value)
+{
+    s32 count;
+    s32 i;
+
+    if (keys == 0)
+    {
+        return 0;
+    }
+
+    count = state.key_count;
+
+    if (index >= count)
+    {
+        return 0;
+    }
+
+    if (count >= state.key_capacity)
+    {
+        return 0;
+    }
+
+    for (i = count; i > index; i--)
+    {
+        static_cast<FieldSlerpQuaternionKey*>(keys)[i] = static_cast<FieldSlerpQuaternionKey*>(keys)[i - 1];
+    }
+
+    static_cast<FieldSlerpQuaternionKey*>(keys)[index].value = *value;
+    static_cast<FieldSlerpQuaternionKey*>(keys)[index].key = key;
+
+    if (index == state.key_count - 1)
+    {
+        state.span = key - static_cast<FieldSlerpQuaternionKey*>(keys)[0].key;
+    }
+
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.key_count++;
+    return 1;
+}
+
+s32 FieldSlerpQuaternionKeyTrack::set_key_impl(s32 index, float key, const FieldVec4A* value)
+{
+    if (keys == 0)
+    {
+        return 0;
+    }
+
+    if (index >= state.key_capacity)
+    {
+        return 0;
+    }
+
+    static_cast<FieldSlerpQuaternionKey*>(keys)[index].value = *value;
+    static_cast<FieldSlerpQuaternionKey*>(keys)[index].key = key;
+
+    if (index == state.key_count - 1)
+    {
+        state.span = key - static_cast<FieldSlerpQuaternionKey*>(keys)[0].key;
+    }
+
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    return 1;
+}
+
+s32 FieldSlerpQuaternionKeyTrack::append_key_impl(const FieldVec4A* value, float key)
+{
+    if (keys == 0)
+    {
+        return 0;
+    }
+
+    if (state.key_count >= state.key_capacity)
+    {
+        return 0;
+    }
+
+    static_cast<FieldSlerpQuaternionKey*>(keys)[state.key_count].value = *value;
+    static_cast<FieldSlerpQuaternionKey*>(keys)[state.key_count].key = key;
+    state.span = key - static_cast<FieldSlerpQuaternionKey*>(keys)[0].key;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.key_count++;
+    return 1;
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", add_zero_key__15FieldFloatTrackFv);
 
 /**
  * @brief Evaluate the track at a key and cache the value and its change per second.
@@ -2058,7 +2414,7 @@ float FieldFloatTrack::evaluate(float key)
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002D9900);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", add_zero_key__16FieldVectorTrackFv);
 
 /** Set the low packed mode at 0x22 and record whether either mode equals four. */
 void func_002D9960(void* object, u8 mode)
@@ -2738,7 +3094,49 @@ float func_002DAB40(const FieldSignedValueSequence18* object)
     return (float)last->value - (float)object->entries[0].value;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", field_packed_track_find_value__FP10FieldVec4APC30FieldPackedQuaternionTrackBasef);
+/**
+ * @brief Read the result pointer back after the copy, as the game does.
+ * @param out Result pointer.
+ */
+static inline void reread_result(FieldVec4A*& out)
+{
+    // TODO: The game reads the result pointer back through its address after the copy and never uses it. Every
+    // non-volatile form I tried gets optimised away, so I'm not sure yet what the original wrote here.
+    FieldVec4A* volatile* slot = &out;
+    (void)*slot;
+}
+
+/**
+ * @brief FieldPackedQuaternionTrackBase's field_packed_track_find_value slot: return the value of the keyframe with the supplied key.
+ * @param out Receives the keyframe value, or zero when the key is absent.
+ * @param track Track to search.
+ * @param key Key to find.
+ */
+void field_packed_track_find_value(FieldVec4A* out, const FieldPackedQuaternionTrackBase* track, float key)
+{
+    s32 index;
+
+    for (index = 0; index < track->state.key_count; index++)
+    {
+        const FieldPackedQuaternionKey* entry = static_cast<const FieldPackedQuaternionKey*>(track->keys) + index;
+
+        if (key == entry->key)
+        {
+            FieldVec4A value;
+            vu0_decode_short_quaternion(entry);
+            vu0_store_decoded_quaternion(&value);
+            *out = value;
+            reread_result(out);
+            return;
+        }
+    }
+
+    FieldVec4A* result = out;
+    result->x = 0.0f;
+    result->y = 0.0f;
+    result->z = 0.0f;
+    result->w = 0.0f;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DAC90);
 
@@ -2779,7 +3177,26 @@ void* func_002DAD80(const FieldPointerAt04* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", wrap_key__29FieldFloatQuaternionTrackBaseCFf);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", find_value__29FieldFloatQuaternionTrackBaseFf);
+/**
+ * @brief Return the value of the first keyframe at exactly a key.
+ * @param key Key to find.
+ * @return Keyframe value, or a zero vector when no key matches.
+ */
+FieldVec4A FieldFloatQuaternionTrackBase::find_value(float key)
+{
+    s32 index;
+
+    for (index = 0; index < state.key_count; index++)
+    {
+        if (key == static_cast<const FieldFloatQuaternionKey*>(keys)[index].key)
+        {
+            const FieldFloatQuaternionKey* entry = static_cast<const FieldFloatQuaternionKey*>(keys) + index;
+            return *reinterpret_cast<const FieldVec4A*>(&entry->value);
+        }
+    }
+
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+}
 
 float func_002DAE80(const FieldFloatValueSequence38* object)
 {
@@ -2865,7 +3282,41 @@ void func_002DB250(void* object)
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", update__19FieldFountainEffectFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DB6A0);
+/**
+ * @brief Set up the image model: primitive, fog off, flags, and the FISP image the settings select.
+ * @param target The image model.
+ */
+void FieldFountainEffect::setup_model(LibImageModel* target)
+{
+    target->set_primitive(3, 1, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
+
+    void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
+
+    if (data)
+    {
+        u32 image;
+
+        switch ((u8)settings.image_kind)
+        {
+        case 0:
+            image = 1;
+            break;
+        case 1:
+            image = 5;
+            break;
+        default:
+            image = 4;
+            break;
+        }
+
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), image);
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DB790);
 
@@ -3142,7 +3593,7 @@ void func_002DCB80(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DCBB0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", update__17FieldPieceShatterFv);
 
 /** @brief Destroy the actor. */
 FieldPieceFragment::~FieldPieceFragment()
@@ -3167,7 +3618,9 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DE2
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DE6B0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DE940);
+extern s8 g_piece_beaten_types[];
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", link__15FieldPieceClashFP15FieldBoardPieceP15FieldBoardPiece);
 
 /**
  * @brief Raise a cell and count down its delay; once the delay runs out, fade it.
@@ -3328,9 +3781,55 @@ void FieldCaptureSmokeEffect::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DED70);
+/**
+ * @brief Set the linked model to blended primitive kind 0 with fog off and a bounding sphere of radius 60000.
+ * @param target Linked model.
+ */
+void FieldCaptureSmokeEffect::setup_model(LibImageModel* target)
+{
+    target->set_primitive(0, 0, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
+    FieldVec4B sphere(0.0f, 0.0f, 0.0f, 60000.0f);
+    reinterpret_cast<FieldVec4B&>(target->bounding_sphere) = sphere;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DEE00);
+/**
+ * @brief Read a record's heading plus an offset, in radians from -pi.
+ * @param controller Controller holding the records.
+ * @param key Record index.
+ * @param offset Offset in degrees.
+ * @param position Optional output for the record's position.
+ * @return The heading.
+ */
+static inline float record_heading(FieldBoardGame* controller, const s8& key, s16 offset, FieldVec4A* position = 0)
+{
+    float angle = offset;
+    FieldBoardSquareRecord* record = &controller->square_records[key];
+    angle = 0.017453292f * (angle + record->heading);
+
+    if (angle < -3.1415927f)
+    {
+        angle += 6.2831855f;
+    }
+
+    if (position)
+    {
+        FieldVec4A point;
+        point.x = record->x;
+        point.y = record->y;
+        point.z = record->z;
+        point.w = 1.0f;
+        *position = point;
+    }
+
+    return angle;
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", start_appearing__15FieldBoardPieceFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002DEF10);
 
@@ -3392,7 +3891,21 @@ void FieldBoardSquare::release()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E0C30);
+/**
+ * @brief Append a keyed node holding three vectors to the list, taking the vectors by reference.
+ * @param list List to append to.
+ * @param position First vector.
+ * @param second Second vector.
+ * @param third Third vector.
+ * @param key Node key.
+ */
+static inline void append_key(FieldMotionTrack* list, const FieldVec4A& position, const FieldVec4A& second,
+                              const FieldVec4A& third, float key)
+{
+    list->append(&position, &second, &third, key);
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", return_actor__16FieldBoardSquareFii);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", update__16FieldBoardSquareFv);
 
@@ -3406,17 +3919,129 @@ void FieldBoardObject::release_actor()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", find_square__14FieldBoardGameFSc);
+/**
+ * @brief Find the first square with a key.
+ * @param list Board game whose list is searched.
+ * @param key Square key.
+ * @return The square, or null.
+ */
+static inline FieldBoardSquare* find_board_square(FieldBoardGame* list, s8 key)
+{
+    FieldBoardObject* node = list->board_head();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", find_piece__14FieldBoardGameFSc);
+    for (;;)
+    {
+        node = node->get_next();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", mark_squares__14FieldBoardGameFv);
+        if (list->board_head() == node)
+        {
+            break;
+        }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E0F90);
+        if ((node->kind & BOARD_KIND_SQUARE) && key == node->key)
+        {
+            return static_cast<FieldBoardSquare*>(node);
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Find the first square with a key.
+ * @param key Square key.
+ * @return The square, or null when none matches.
+ */
+FieldBoardSquare* FieldBoardGame::find_square(s8 key)
+{
+    return find_board_square(this, key);
+}
+
+/**
+ * @brief Find the first piece on a square.
+ * @param object Board game whose list is searched.
+ * @param key Square key.
+ * @return The piece, or null.
+ */
+static inline FieldBoardPiece* find_board_piece(FieldBoardGame* object, s8 key)
+{
+    FieldBoardObject* node = object->board_head();
+
+    for (;;)
+    {
+        node = node->get_next();
+
+        if (object->board_head() == node)
+        {
+            break;
+        }
+
+        if ((node->kind & BOARD_KIND_PIECE) && key == node->key)
+        {
+            return static_cast<FieldBoardPiece*>(node);
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Find the first piece on a square.
+ * @param key Square key.
+ * @return The piece, or null when none matches.
+ */
+FieldBoardPiece* FieldBoardGame::find_piece(s8 key)
+{
+    return find_board_piece(this, key);
+}
+
+/** @brief Mark every square and clear the piece count. */
+void FieldBoardGame::mark_squares()
+{
+    FieldBoardObject* node = board_head();
+
+    for (;;)
+    {
+        node = node->get_next();
+
+        if (board_head() == node)
+        {
+            break;
+        }
+
+        if (node->kind & BOARD_KIND_SQUARE)
+        {
+            static_cast<FieldBoardSquare*>(node)->marked = 1;
+        }
+    }
+
+    piece_count = 0;
+}
+
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", remove_pieces__14FieldBoardGameFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E1080);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", add_pieces__14FieldBoardGameFPCScPCSci);
+/**
+ * @brief Add the pieces of each of the six piece types on their squares.
+ * @param type_counts Number of pieces of each type.
+ * @param squares Square keys of all the pieces, type by type.
+ * @param turned Nonzero to turn the pieces round.
+ */
+void FieldBoardGame::add_pieces(const s8* type_counts, const s8* squares, s32 turned)
+{
+    s32 k = 0;
+
+    for (s32 type = 0; type < 6; type++)
+    {
+        for (s32 j = 0; j < type_counts[type]; j++)
+        {
+            add_piece(type, squares[k], turned);
+            k++;
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E1250);
 
@@ -3497,9 +4122,295 @@ s32 func_002E3220(void* object)
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", __dt__14FieldBoardGameFv);
+/** @brief Free the two arrays and the owned container, then release the listed objects. */
+FieldBoardGame::~FieldBoardGame()
+{
+    delete[] square_records;
+    square_records = 0;
+    delete[] pending_keys;
+    pending_keys = 0;
+    delete hud;
+    hud = 0;
+    release_nodes();
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", advance_into_batch__38FieldAnimatedCaptureSmokeParticleBatchFiPvi);
+/**
+ * The motion state FieldAnimatedCaptureSmokeParticleBatch's frame pass reads from each 0x40-byte cell.
+ *
+ * TODO: The game reads the motion state at the start of each FieldCaptureSmokeParticle cell, over its vtable pointer; I don't
+ * know what the cells really hold here.
+ */
+struct FieldFrameMotionCell
+{
+    FieldGridFrameMotion motion;
+    u8 unk30[0x10];
+};
+
+
+/**
+ * @brief Advance the active cells' frame vectors and playback state into an output batch.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldGridOutputRecord records, each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
+ */
+void FieldAnimatedCaptureSmokeParticleBatch::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
+{
+    if (frame_header == 0)
+    {
+        return;
+    }
+
+    FieldGridOutputRecord* record = static_cast<FieldGridOutputRecord*>(output);
+    s32 columns = this->columns;
+    s32 index = cursor;
+    s32 cells = cell_count;
+    u64* words = live_cells->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word = words[word_index++];
+
+    if (skip_frame_playback != 0)
+    {
+        s32 consumed = 0;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &reinterpret_cast<FieldFrameMotionCell*>(this->cells)[index].motion;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                index++;
+                ee_prefetch(&reinterpret_cast<FieldFrameMotionCell*>(this->cells)[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&record->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                record += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &reinterpret_cast<FieldFrameMotionCell*>(this->cells)[index].motion;
+
+                if (sub_elements != 0)
+                {
+                    FieldGridFrameVector* previous = &reinterpret_cast<FieldGridSubElementData*>(sub_elements)[index * (columns - 1)].frame_vector;
+
+                    if (preserve_row_vector == 0)
+                    {
+                        previous->packed = state->value.packed;
+                    }
+
+                    previous->components.frame_index = 0;
+                }
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                index++;
+                ee_prefetch(&reinterpret_cast<FieldFrameMotionCell*>(this->cells)[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&record->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                record += columns;
+            }
+        }
+    }
+    else
+    {
+        s32 consumed = 0;
+        s32 frame_count = frame_header->frame_count;
+        s32 loop_mode = frame_header->loop_mode;
+        float frame_seconds = 1.0f / 60.0f;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &reinterpret_cast<FieldFrameMotionCell*>(this->cells)[index].motion;
+                FieldGridFrameState* frame = &state->frame;
+                frame->remaining_time -= g_frame_seconds;
+                s32 frame_index = frame->frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                        case FIELD_GRID_FRAME_WRAP:
+                            frame_index = 0;
+                            break;
+
+                        case FIELD_GRID_FRAME_PING_PONG:
+                            frame->reverse = 1;
+                            frame_index--;
+                            break;
+
+                        case FIELD_GRID_FRAME_HOLD_LAST:
+                            frame_index--;
+                            break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&reinterpret_cast<FieldFrameMotionCell*>(this->cells)[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&record->frame_vector);
+                record->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                record += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &reinterpret_cast<FieldFrameMotionCell*>(this->cells)[index].motion;
+                FieldGridFrameState* frame = &state->frame;
+                frame->remaining_time -= g_frame_seconds;
+                s32 frame_index = frame->frame_index;
+
+                if (sub_elements != 0)
+                {
+                    FieldGridFrameVector* previous = &reinterpret_cast<FieldGridSubElementData*>(sub_elements)[index * (columns - 1)].frame_vector;
+
+                    if (preserve_row_vector == 0)
+                    {
+                        previous->packed = state->value.packed;
+                    }
+
+                    previous->components.frame_index = frame_index;
+                }
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                        case FIELD_GRID_FRAME_WRAP:
+                            frame_index = 0;
+                            break;
+
+                        case FIELD_GRID_FRAME_PING_PONG:
+                            frame->reverse = 1;
+                            frame_index--;
+                            break;
+
+                        case FIELD_GRID_FRAME_HOLD_LAST:
+                            frame_index--;
+                            break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&reinterpret_cast<FieldFrameMotionCell*>(this->cells)[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&record->frame_vector);
+                record->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                record += columns;
+            }
+        }
+    }
+}
 
 void func_002E3950(FieldPointerValueState2C* object, const u8* source, u32 value)
 {
@@ -3735,8 +4646,6 @@ float func_002E43B0(void* object)
 {
     return 1.0f;
 }
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E43C0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E43D0);
 
@@ -3978,6 +4887,32 @@ s32 func_002E5260(FieldConditionalFloat14* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E5290);
+/**
+ * One-shot callback of a rising message window: holds the script's event mode (when it was off) and marks the rising
+ * message open until the window closes, then deletes itself.
+ */
+class FieldRisingMessageHold : public FieldCallback
+{
+public:
+    /** @brief Mark the rising message open and turn event mode on, remembering whether it was off. */
+    FieldRisingMessageHold()
+    {
+        restore_event_mode = !g_field_context_ref->context->script->event_active;
+
+        if (restore_event_mode)
+        {
+            g_field_context_ref->context->script->event_active = 1;
+        }
+
+        g_field_context_ref->context->script->rising_message_open = 1;
+    }
+
+    virtual void on_notify(void* arg);
+
+    u8 restore_event_mode : 1;
+};
+
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", on_notify__22FieldRisingMessageHoldFPv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002D55D0", func_002E5310);

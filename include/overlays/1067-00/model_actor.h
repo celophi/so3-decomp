@@ -134,7 +134,10 @@ public:
     void set_node_tree_skipped(LibTransform* node, bool stop);
 
     FieldVec4A node_origin;
+    // The older Field build (1070-00) has no map box.
+#ifndef SO3_FIELD_1070
     FieldVec4A map_box;
+#endif
     LibTransform* bound_node;
     LibScene* node_scene;
     LibAnimation* node_animation;
@@ -146,7 +149,10 @@ public:
     u8 track_finished : 1;
     u8 animation_running : 1;
     u8 shown_on_map : 1;
+    // The older Field build (1070-00) never freezes the pose.
+#ifndef SO3_FIELD_1070
     u8 pose_frozen : 1;
+#endif
     u8 unk334_4_7 : 4;
 };
 

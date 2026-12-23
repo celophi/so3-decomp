@@ -225,7 +225,9 @@ public:
         }
 
         choice_window = 0;
+#ifndef SO3_FIELD_1070
         fallback_resources = 0;
+#endif
         unk59c = 0;
         halted = false;
         locked_messages = false;
@@ -2176,7 +2178,10 @@ public:
 
     void* script_data;
     const u32* current;
+    // The older Field build (1070-00) has no fallback resources.
+#ifndef SO3_FIELD_1070
     void* fallback_resources;
+#endif
     u32 resource_slot;
     FieldScriptMessageWindow* windows[16];
     FieldScriptChoiceWindow* choice_window;

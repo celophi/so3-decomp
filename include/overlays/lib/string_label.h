@@ -89,7 +89,10 @@ public:
     virtual void draw();
 
     LibStorageBlock0C unk40;
+    // The older Field build (1070-00) keeps the animation where it is here, after its larger LibWidget.
+#ifndef SO3_FIELD_1070
     u8 unk4c[4];
+#endif
     LibImageAnimation animation;
     void* source;
     LibImageFormat format;

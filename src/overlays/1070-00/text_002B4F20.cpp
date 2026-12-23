@@ -71,6 +71,25 @@
 #include "overlays/lib/text_widget.h"
 #include "main/heap.h"
 #include "overlays/lib/tooltip_frame.h"
+#include "overlays/1067-00/screen_drawer.h"
+#include "overlays/1067-00/screen_transitions.h"
+#include "overlays/lib/character_record.h"
+#include "overlays/lib/experience_table.h"
+#include "overlays/lib/label_widgets.h"
+#include "overlays/1067-00/resource_requests.h"
+#include "overlays/1067-00/buffer_slots.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "overlays/1067-00/menu_manager.h"
+
+/** A stream cell's secondary element: the far end of its line and the cell's velocity. */
+struct FieldStreamTrail
+{
+    u8 unk00[0x10];
+    FieldVec4A position;
+    u8 unk20[0x10];
+    FieldVec4A velocity;
+};
+
 
 extern void* __vt__7LibLink;
 extern u8 D_16CF78[];
@@ -183,7 +202,36 @@ struct FieldFlagByte4B5
 
 void func_4EABF0(void);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B4F20);
+/**
+ * @brief Append a file-backed resource request when a slot remains.
+ * @param file_key File key used to look up the resource size.
+ * @param kind Resource kind stored in the request.
+ * @return Appended request, or null when the array is full.
+ */
+FieldResourceRequest* FieldResourceLoader::append_resource_request(s32 file_key, u8 kind)
+{
+    if (request_count >= request_capacity)
+    {
+        return 0;
+    }
+
+    FieldResourceRequest* record = requests + request_count;
+    record->file_key = -1;
+    record->buffer_base = 0;
+    record->request_address = 0;
+    record->is_loaded = 0;
+    record->release_when_done = 1;
+    record->borrows_buffer = 0;
+    record->is_unaligned = 0;
+    record->slot_index = 0;
+    record->kind = 0;
+    requests[request_count].file_key = file_key;
+    requests[request_count].set_capacity(resident_get_resource_size(g_resource_archive, requests[request_count].file_key));
+    requests[request_count].slot_index = request_count;
+    requests[request_count].kind = kind;
+    request_count++;
+    return requests + (request_count - 1);
+}
 
 FieldDisplayModeRequest::~FieldDisplayModeRequest()
 {
@@ -233,15 +281,17 @@ s32 func_002B51C0(void* object, u32 value)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B5200);
+extern FieldMenuRuntime* g_menu_runtime;
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", set_display_mode__FPvUs);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B5340);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B5490);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", enter_menu_display__16FieldMenuDisplayFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B5A80);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B5BF0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", __dt__16FieldMenuDisplayFv);
 
 void* func_002B5C80(void* object)
 {
@@ -280,9 +330,30 @@ void FieldStatusGauges::render()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B5D30);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", update_and_draw__17FieldStatusGaugesFbbb);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B5DC0);
+/**
+ * @brief Initialize the transform at the origin with its codes and depth.
+ * @param code Transform code.
+ * @param first First transform value.
+ * @param second Second transform value.
+ * @param x Unused first coordinate.
+ * @param y Unused second coordinate.
+ * @param z Third coordinate.
+ * @return One.
+ */
+s32 FieldStatusGauges::init_at_origin(s32 code, u32 first, u32 second, float x, float y, float z)
+{
+    type_id = 0x6002;
+    translation.x = 0.0f;
+    translation.y = 0.0f;
+    translation.z = 0.0f;
+    translation.w = 1.0f;
+    set_codes_and_z(code, first, z, second, 0);
+    unkb4 = 0;
+    unkb8 = 0;
+    return 1;
+}
 
 /**
  * @brief Mark the receiver active, initialize it, and pass it to the owner.
@@ -295,7 +366,7 @@ void func_002B5E20(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B5E60);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", __dt__17FieldStatusGaugesFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B5F00);
 
@@ -309,7 +380,7 @@ void func_002B6BC0(FieldFloatPair30* object, float first, float second)
     object->unk34 = second;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B6BD0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", set_gauge_character__23FieldStatusGaugeBuilderFUsff);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B6C80);
 
@@ -708,13 +779,29 @@ float func_002B8AC0(void* object)
     return 1.0f;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B8AD0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", __dt__21SkillStatusAttachmentFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B8BA0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", update_state__21SkillStatusAttachmentFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B8BF0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B8D70);
+/** Partial LibWidget panel with vtable D_159FE0 in main data. */
+class SkillStatusPanel : public LibWidget
+{
+public:
+    /** @brief Release the widget storage and destroy its base. */
+    virtual ~SkillStatusPanel()
+    {
+    }
+
+    /** @brief Draw the panel rectangle with a two-pixel border, building the packet once. */
+    virtual void draw();
+
+    LibStorageBlock0C storage;
+};
+
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", draw__16SkillStatusPanelFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9010);
 
@@ -760,7 +847,184 @@ FieldEntry50* func_002B9230(const FieldEntryArray50At14* object, s32 index)
     return &object->entries[index];
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", fill_batch__20FieldStreamParticlesFiPv);
+/**
+ * @brief Find a particle's colour.
+ * @param particle Particle to read.
+ * @return Its colour.
+ */
+static inline FieldVec4A* drift_colour(FieldStreamParticle* particle)
+{
+    return &particle->colour;
+}
+
+/**
+ * @brief Move the live particles along their trails, copy each particle and its trail end into the output, grow the
+ *        vf26/vf27 bounds, brighten them up to their limit, and once they have travelled far enough fade them out and
+ *        retire the dark ones.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldParticleOutput records.
+ * @return Entries used.
+ */
+s32 FieldStreamParticles::fill_batch(s32 capacity, void* output)
+{
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    s32 processed = 0;
+    float step = g_frame_seconds * speed_scale;
+
+    while (processed < capacity && cursor < cell_count)
+    {
+        if (!live_cells->test(cursor))
+        {
+            cursor++;
+            continue;
+        }
+
+        FieldStreamParticle* particle = static_cast<FieldStreamParticle*>(row_at(cursor));
+        FieldStreamTrail* cell = static_cast<FieldStreamTrail*>(cell_at(cursor, 0));
+        reinterpret_cast<FieldVec4B&>(particle->position) += reinterpret_cast<const FieldVec4B&>(cell->velocity) * step;
+        FieldVec4A trail = particle->position;
+        trail.x += direction_x * static_cast<float>(particle->size);
+        trail.z += direction_z * static_cast<float>(particle->size);
+        cell->position = trail;
+        record->position.set(particle->position);
+        vu0_load_vf1(&record->position);
+        record->colour.set(*drift_colour(particle));
+        field_copy_vector(&record->size, FieldVec4B(6.0f, 0.0f, 0.0f, 1.0f));
+        vu0_extend_bounds_vf1();
+        field_copy_vector(&record[1].position, reinterpret_cast<const FieldVec4B&>(cell->position));
+        record[1].colour.set(*drift_colour(particle));
+        field_copy_vector(&record[1].size, FieldVec4B(6.0f, 0.0f, 0.0f, 1.0f));
+
+        if (!particle->lit)
+        {
+            bool full = true;
+            FieldVec4A* red = &particle->colour;
+            float limit = red_scale * static_cast<float>(particle->brightness);
+            float rise = 240.0f * g_frame_seconds;
+            red->x += rise;
+
+            if (!(red->x < limit))
+            {
+                red->x = limit;
+            }
+            else
+            {
+                full = false;
+            }
+
+            particle->colour.y += rise;
+            limit = green_scale * static_cast<float>(particle->brightness);
+
+            FieldVec4A* green = &particle->colour;
+
+            if (!(green->y < limit))
+            {
+                green->y = limit;
+            }
+            else
+            {
+                full = false;
+            }
+
+            particle->colour.z += rise;
+            limit = blue_scale * static_cast<float>(particle->brightness);
+
+            FieldVec4A* blue = &particle->colour;
+
+            if (!(blue->z < limit))
+            {
+                blue->z = limit;
+            }
+            else
+            {
+                full = false;
+            }
+
+            if (full)
+            {
+                particle->lit = 1;
+            }
+        }
+
+        if (boosted)
+        {
+            float size = 3200.0f * g_frame_seconds + static_cast<float>(particle->size);
+
+            if (size <= 3000.0f)
+            {
+                particle->size = size;
+            }
+        }
+
+        if (!(particle->size <= 6.0f) && !boosted)
+        {
+            float size = particle->size - 1600.0f * g_frame_seconds;
+
+            if (size < 6.0f)
+            {
+                size = 6.0f;
+            }
+
+            particle->size = size;
+        }
+
+        float travelled = particle->distance + step * particle->speed;
+        particle->distance = travelled;
+
+        if (!(travelled < length))
+        {
+            particle->lit = 1;
+            bool dark = true;
+            float fall = 240.0f * g_frame_seconds;
+            FieldVec4A* red = &particle->colour;
+            particle->colour.x -= fall;
+
+            if (particle->colour.x <= 0.0f)
+            {
+                red->x = 0.0f;
+            }
+            else
+            {
+                dark = false;
+            }
+
+            FieldVec4A* green = &particle->colour;
+            particle->colour.y -= fall;
+
+            if (particle->colour.y <= 0.0f)
+            {
+                green->y = 0.0f;
+            }
+            else
+            {
+                dark = false;
+            }
+
+            FieldVec4A* blue = &particle->colour;
+            particle->colour.z -= fall;
+
+            if (particle->colour.z <= 0.0f)
+            {
+                blue->z = 0.0f;
+            }
+            else
+            {
+                dark = false;
+            }
+
+            if (dark)
+            {
+                live_cells->reset(cursor);
+            }
+        }
+
+        record += columns;
+        cursor++;
+        processed += columns;
+    }
+
+    return processed;
+}
 
 /**
  * @brief Copy a colour through a pointer to it.
@@ -813,15 +1077,6 @@ static inline float drift_distance(const FieldVec4B& v)
 {
     return drift_length(v);
 }
-
-/** A stream cell's secondary element: the far end of its line and the cell's velocity. */
-struct FieldStreamTrail
-{
-    u8 unk00[0x10];
-    FieldVec4A position;
-    u8 unk20[0x10];
-    FieldVec4A velocity;
-};
 
 
 /**
@@ -1006,7 +1261,19 @@ void FieldStreamEffect::setup_placement(float x, float y, u32 count, float z, co
     direction_x = lib_sine_degree9(angle);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9EB0);
+/**
+ * @brief Set the image model to primitive kind 2 without blending, and turn its fog off.
+ * @param target The image model.
+ */
+void FieldStreamEffect::setup_model(LibImageModel* target)
+{
+    target->set_primitive(2, 0, 0, 0.5f);
+    target->set_fog_enabled(0);
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002B9F20);
 
@@ -1349,7 +1616,83 @@ void func_002BEF40(void* receiver, u32 enabled)
     object->unk4b5_0 = enabled;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BEF60);
+/**
+ * @brief Add an offset's first three components to a vector, keeping its fourth.
+ * @param vector Vector to move.
+ * @param offset Offset to add.
+ */
+static inline void box_frame_move(FieldVec4A* vector, const LibVector4* offset)
+{
+    float x = vector->x;
+    vector->x = x + offset->x;
+    float y = vector->y;
+    vector->y = y + offset->y;
+    float z = vector->z;
+    vector->z = z + offset->z;
+    // TODO: Writing w back keeps the game's reload and store of it; probably an element-wise copy originally.
+    float w = vector->w;
+    vector->w = w;
+}
+
+/** Bounds side of a box test, with a pointer to its two corners. */
+struct FieldBoxFrameBounds
+{
+    u8 unk00[0x18];
+    FieldVec4A* corners;
+};
+
+
+/** Shape side of a box test, as far as fill_from_shape reads it. */
+struct FieldBoxFrameShape
+{
+    u8 unk00[4];
+    LibTransform* transform;
+};
+
+
+/** 0xB0-byte box frame: a matrix, then the corner difference and sum moved by the shape's offset. */
+struct FieldBoxFrame
+{
+    /**
+     * @brief Fill a box frame from a shape's transform and a pair of corners.
+     * @param shape Shape whose transform matrix goes through the VU0 microprogram at 0x2D0.
+     * @param bounds Bounds with the two corners.
+     * @param unused Not used.
+     */
+    void fill_from_shape(FieldBoxFrameShape* shape, FieldBoxFrameBounds* bounds, const FieldVec4A* unused);
+
+    LibMatrix44Value matrix;
+    FieldVec4A extent;
+    FieldVec4A centre;
+    u8 unk60[0x50];
+};
+
+
+/**
+ * @brief Fill a box frame from a shape's transform and a pair of corners.
+ * @param shape Shape whose transform matrix goes through the VU0 microprogram at 0x2D0.
+ * @param bounds Bounds with the two corners.
+ * @param unused Not used.
+ */
+void FieldBoxFrame::fill_from_shape(FieldBoxFrameShape* shape, FieldBoxFrameBounds* bounds, const FieldVec4A* unused)
+{
+    LibTransform* transform = shape->transform;
+    vu0_start_microprogram_2d0_vf1_vf4(transform->get_transform_matrix());
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(&matrix);
+    const FieldVec4A* high = &bounds->corners[1];
+    const FieldVec4A* low = &bounds->corners[0];
+    extent.x = high->x - low->x;
+    extent.y = high->y - low->y;
+    extent.z = high->z - low->z;
+    extent.w = high->w;
+    centre.x = high->x + low->x;
+    centre.y = high->y + low->y;
+    centre.z = high->z + low->z;
+    centre.w = high->w;
+    box_frame_move(&extent, transform->get_offset_translation());
+    box_frame_move(&centre, transform->get_offset_translation());
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", face_touches_corner__12FieldBoxTestFii);
 
@@ -1454,7 +1797,18 @@ void FieldBoxTest::mark_done_corners()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002BF350);
+/**
+ * @brief Draw a random offset in hundredths around zero.
+ *
+ * The difference stays unsigned when it is converted, so draws below 50 wrap to huge values instead of negative ones.
+ * @return 0.01 times the random value modulo 100, minus 50.
+ */
+static inline float random_centered_hundredth()
+{
+    return 0.01f * (float)(field_random_spread(100) - 50);
+}
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", wake_body__FPv);
 
 /**
  * @brief Report whether a list walk is back at the list's sentinel.
@@ -1820,11 +2174,74 @@ void func_002C0500(void* object, const FieldVec4A* vector, const FieldVec4A* nor
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", apply_force__14FieldRigidBodyFPC10FieldVec4BPC10FieldVec4BPC10FieldVec4Bf);
+void plane_friction(void* object, const FieldVec4A* vector, const FieldVec4A* normal, float force_magnitude, FieldVec4A* output, float friction_factor);
+
+/** @brief Length of a vector's first three components. */
+static inline float length3(const void* vector)
+{
+    FieldVec4A result;
+    vu0_length_xyz(&result, vector);
+    return result.x;
+}
+
+/**
+ * @brief Apply a force to the body at an offset from its centre, against a surface normal: four Runge-Kutta steps
+ * of the momentum change at the offset point, each limited against the normal, then the weighted sums added to the
+ * linear and angular momentum and the velocities rederived.
+ * @param force Force to apply.
+ * @param offset Offset from the body's centre.
+ * @param normal Surface normal.
+ * @param friction_factor Friction against the surface, scaling the momentum change kept along it.
+ */
+void FieldRigidBody::apply_force(const FieldVec4B* force, const FieldVec4B* offset, const FieldVec4B* normal, float friction_factor)
+{
+    float magnitude = length3(force);
+    float inverse_mass = 1.0f / mass;
+    FieldVec4B weights(inverse_mass, inverse_mass, inverse_mass, inverse_mass);
+    FieldVec4B half(0.5f, 0.5f, 0.5f, 0.5f);
+    FieldVec4A change1;
+    FieldVec4A torque1;
+    FieldVec4A change2;
+    FieldVec4A torque2;
+    FieldVec4A change3;
+    FieldVec4A torque3;
+    FieldVec4A change4;
+    FieldVec4A torque4;
+
+    vu0_load_rigid_step(force, offset, &weights, &linear_momentum, &angular_momentum, &half);
+    vu0_rigid_point_velocity(&angular_velocity, &change1);
+    plane_friction(this, &change1, reinterpret_cast<const FieldVec4A*>(normal), magnitude, &change1, friction_factor);
+    vu0_rigid_first_torque(&change1, &torque1);
+    vu0_rigid_half_angular(&torque2);
+    lib_transform_vector(&world_inverse_inertia, &torque2, &torque2);
+    vu0_rigid_half_velocity(&torque2, &change1, &change2);
+    plane_friction(this, &change2, reinterpret_cast<const FieldVec4A*>(normal), magnitude, &change2, friction_factor);
+    vu0_rigid_torque(&change2, &torque2);
+    vu0_rigid_half_angular(&torque3);
+    lib_transform_vector(&world_inverse_inertia, &torque3, &torque3);
+    vu0_rigid_half_velocity(&torque3, &change2, &change3);
+    plane_friction(this, &change3, reinterpret_cast<const FieldVec4A*>(normal), magnitude, &change3, friction_factor);
+    vu0_rigid_torque(&change3, &torque3);
+    vu0_rigid_full_angular(&torque4);
+    lib_transform_vector(&world_inverse_inertia, &torque4, &torque4);
+    vu0_rigid_full_velocity(&torque4, &change3, &change4);
+    plane_friction(this, &change4, reinterpret_cast<const FieldVec4A*>(normal), magnitude, &change4, friction_factor);
+    vu0_rigid_torque(&change4, &torque4);
+    field_copy_vector(&weights, FieldVec4B(1.0f / 6.0f, 1.0f / 6.0f, 1.0f / 6.0f, 1.0f / 6.0f));
+    vu0_load_rigid_steps_weighted(&change1, &change2, &change3, &change4, &impulse, &linear_momentum, &weights);
+    vu0_apply_rigid_steps(&impulse, &linear_momentum);
+    vu0_load_rigid_steps(&torque1, &torque2, &torque3, &torque4, &angular_impulse, &angular_momentum);
+    vu0_apply_rigid_steps(&angular_impulse, &angular_momentum);
+    lib_transform_vector(&world_inverse_inertia, &angular_momentum, &angular_velocity);
+    float inverse = 1.0f / mass;
+    linear_velocity.x = linear_momentum.x * inverse;
+    linear_velocity.y = linear_momentum.y * inverse;
+    linear_velocity.z = linear_momentum.z * inverse;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", move_contacts__14FieldRigidBodyFPC10FieldVec4BPv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C0D00);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", resolve_contact__14FieldRigidBodyFP12FieldContactP14FieldRigidBodyPC10FieldVec4APC10FieldVec4APC10FieldVec4A);
 
 /**
  * @brief Subtract the first three components of two vectors, keeping the first vector's w.
@@ -2024,7 +2441,7 @@ s32 FieldRigidBody::record_sphere_pair_contact(FieldBoundingSphere* first, Field
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C1D60);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", record_box_sphere_contact__14FieldRigidBodyFP18FieldBoundingShapeP19FieldBoundingSphereP20FieldShapeDescriptorPv);
 
 /**
  * @brief Record a contact against a target between two spheres of a body along the line through their centres.
@@ -2070,8 +2487,8 @@ u8 FieldRigidBody::record_target_sphere_contact(FieldBoundingSphere* first, Fiel
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C27D0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", record_target_sphere_box_contacts__14FieldRigidBodyFP19FieldBoundingSphereP16FieldBoundingBoxPvP20FieldShapeDescriptorP14FieldRigidBody);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", func_002C31F0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", record_target_box_sphere_contacts__14FieldRigidBodyFP16FieldBoundingBoxP19FieldBoundingSphereP20FieldShapeDescriptorPvP14FieldRigidBody);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002B4F20", collide_boxes__14FieldRigidBodyFP16FieldBoundingBoxP16FieldBoundingBoxP20FieldShapeDescriptorP20FieldShapeDescriptorP14FieldRigidBody);

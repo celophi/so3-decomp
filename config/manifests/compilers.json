@@ -11,6 +11,90 @@
   ],
   "unit_flags": [
     {
+      "source": "src/overlays/1070-00/init.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_001E2B40.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_001F2BB0.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_00202FB0.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_00213F40.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_00223F90.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_00234310.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_00244310.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_00254730.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_002649B0.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_00274A70.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_00284BF0.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_00294DA0.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_002A4F10.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_002B4F20.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_002C55D0.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_002D55D0.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_002E55F0.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_002F5880.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_00305890.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_00315E30.cpp",
+      "flags": ["-DSO3_FIELD_1070"]
+    },
+    {
       "source": "src/overlays/1067-00/resource_requests.cpp",
       "flags": ["-inline", "level=5"]
     },

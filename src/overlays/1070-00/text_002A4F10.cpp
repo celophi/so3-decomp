@@ -46,6 +46,18 @@
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 
+/**
+ * @brief Delete a rendering buffer and clear its owning pointer.
+ * @param buffer Owned rendering buffer, or null.
+ */
+static inline void field_delete_render_buffer(LibDrawBuffer*& buffer)
+{
+    delete buffer;
+    buffer = 0;
+}
+
+static const float COLOR_CEILING = 255.0f;
+
 extern void* __vt__7LibLink;
 extern u8 D_16CF78[];
 extern u8 D_16D0B0[];
@@ -390,7 +402,1586 @@ void func_002A5250(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002A5260);
+/**
+ * @brief Fill each live particle's trail samples from its history, placed and coloured by the trail settings, and
+ *        extend the VU0 bounds.
+ * @param object Grid.
+ * @param capacity Output-record budget.
+ * @param output First output record.
+ * @param stamp Nonzero to write the grid's particle size into each group's control word.
+ */
+void fill_trail_samples(HistoryReceiver60* object, s32 capacity, HistoryOutput* output, u32 stamp)
+{
+    s32 samples = object->samples;
+    s32 index = object->index;
+    s32 limit = object->limit;
+    const u64* masks = object->mask->bits;
+    u64 bit = (u64)1 << (index & 63);
+    s32 mask_index = index / 64;
+    s32 processed = 0;
+    u64 mask = masks[mask_index++];
+
+    switch (object->policy)
+    {
+        case FIELD_TRAIL_FOLLOW:
+        {
+            if (stamp)
+            {
+                u32 stamp_value = object->particle_size.bits;
+
+                switch (object->mode)
+                {
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_position = &current->position;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                current_position->raw = *(const unsigned __int128*)previous->position.data();
+                                out->position = *current_position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->value[3] = previous->attributes.data()[3];
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                float value = out->attributes.value[3];
+                                value -= object->decrement * sample;
+                                value = ee_max(value, 0.0f);
+                                out->attributes.value[3] = value;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad* current_position = &current->position;
+                            HistoryQuad* current_attributes = &current->attributes;
+                            current_position->raw = *(const unsigned __int128*)source->position.data();
+                            out->position = *current_position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->value[3] = source->attributes.data()[3];
+                            out->attributes = *current_attributes;
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            out->control.word[0] = stamp_value;
+                            current_control->word[0] = stamp_value;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            output->control.word[0] = stamp_value;
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_position = &current->position;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                current_position->raw = *(const unsigned __int128*)previous->position.data();
+                                out->position = *current_position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
+                                out->attributes = *current_attributes;
+                                float value = out->attributes.value[3];
+                                value -= object->decrement * sample;
+                                value = ee_max(value, 0.0f);
+                                out->attributes.value[3] = value;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad* current_position = &current->position;
+                            HistoryQuad* current_attributes = &current->attributes;
+                            current_position->raw = *(const unsigned __int128*)source->position.data();
+                            out->position = *current_position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
+                            out->attributes = *current_attributes;
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            out->control.word[0] = stamp_value;
+                            current_control->word[0] = stamp_value;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            output->control.word[0] = stamp_value;
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_KEEP:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_position = &current->position;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                current_position->raw = *(const unsigned __int128*)previous->position.data();
+                                out->position = *current_position;
+                                vu0_load_vf1(&out->position);
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad* current_position = &current->position;
+                            HistoryQuad* current_attributes = &current->attributes;
+                            current_position->raw = *(const unsigned __int128*)source->position.data();
+                            out->position = *current_position;
+                            vu0_load_vf1(&out->position);
+                            out->attributes = *current_attributes;
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            out->control.word[0] = stamp_value;
+                            current_control->word[0] = stamp_value;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            output->control.word[0] = stamp_value;
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_INHERIT:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_position = &current->position;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                current_position->raw = *(const unsigned __int128*)previous->position.data();
+                                out->position = *current_position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad* current_position = &current->position;
+                            HistoryQuad* current_attributes = &current->attributes;
+                            current_position->raw = *(const unsigned __int128*)source->position.data();
+                            out->position = *current_position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
+                            out->attributes = *current_attributes;
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            out->control.word[0] = stamp_value;
+                            current_control->word[0] = stamp_value;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            output->control.word[0] = stamp_value;
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                }
+            }
+            else
+            {
+                switch (object->mode)
+                {
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_position = &current->position;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                current_position->raw = *(const unsigned __int128*)previous->position.data();
+                                out->position = *current_position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->value[3] = previous->attributes.data()[3];
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                float value = out->attributes.value[3];
+                                value -= object->decrement * sample;
+                                value = ee_max(value, 0.0f);
+                                out->attributes.value[3] = value;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad* current_position = &current->position;
+                            HistoryQuad* current_attributes = &current->attributes;
+                            current_position->raw = *(const unsigned __int128*)source->position.data();
+                            out->position = *current_position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->value[3] = source->attributes.data()[3];
+                            out->attributes = *current_attributes;
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_position = &current->position;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                current_position->raw = *(const unsigned __int128*)previous->position.data();
+                                out->position = *current_position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
+                                out->attributes = *current_attributes;
+                                float value = out->attributes.value[3];
+                                value -= object->decrement * sample;
+                                value = ee_max(value, 0.0f);
+                                out->attributes.value[3] = value;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad* current_position = &current->position;
+                            HistoryQuad* current_attributes = &current->attributes;
+                            current_position->raw = *(const unsigned __int128*)source->position.data();
+                            out->position = *current_position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
+                            out->attributes = *current_attributes;
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_KEEP:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_position = &current->position;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                current_position->raw = *(const unsigned __int128*)previous->position.data();
+                                out->position = *current_position;
+                                vu0_load_vf1(&out->position);
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad* current_position = &current->position;
+                            HistoryQuad* current_attributes = &current->attributes;
+                            current_position->raw = *(const unsigned __int128*)source->position.data();
+                            out->position = *current_position;
+                            vu0_load_vf1(&out->position);
+                            out->attributes = *current_attributes;
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_INHERIT:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_position = &current->position;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                current_position->raw = *(const unsigned __int128*)previous->position.data();
+                                out->position = *current_position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad* current_position = &current->position;
+                            HistoryQuad* current_attributes = &current->attributes;
+                            current_position->raw = *(const unsigned __int128*)source->position.data();
+                            out->position = *current_position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
+                            out->attributes = *current_attributes;
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                }
+            }
+
+            break;
+        }
+        case FIELD_TRAIL_HOLD:
+        {
+            if (stamp)
+            {
+                u32 stamp_value = object->particle_size.bits;
+
+                switch (object->mode)
+                {
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_position = &current->position;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                out->position = *current_position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->value[3] = previous->attributes.data()[3];
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                float value = out->attributes.value[3];
+                                value -= object->decrement * sample;
+                                value = ee_max(value, 0.0f);
+                                out->attributes.value[3] = value;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad* current_position = &current->position;
+                            HistoryQuad* current_attributes = &current->attributes;
+                            out->position = *current_position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->value[3] = source->attributes.data()[3];
+                            out->attributes = *current_attributes;
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            out->control.word[0] = stamp_value;
+                            current_control->word[0] = stamp_value;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            output->control.word[0] = stamp_value;
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_position = &current->position;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                out->position = *current_position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
+                                out->attributes = *current_attributes;
+                                float value = out->attributes.value[3];
+                                value -= object->decrement * sample;
+                                value = ee_max(value, 0.0f);
+                                out->attributes.value[3] = value;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad* current_position = &current->position;
+                            HistoryQuad* current_attributes = &current->attributes;
+                            out->position = *current_position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
+                            out->attributes = *current_attributes;
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            out->control.word[0] = stamp_value;
+                            current_control->word[0] = stamp_value;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            output->control.word[0] = stamp_value;
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_KEEP:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_position = &current->position;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                out->position = *current_position;
+                                vu0_load_vf1(&out->position);
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad* current_position = &current->position;
+                            HistoryQuad* current_attributes = &current->attributes;
+                            out->position = *current_position;
+                            vu0_load_vf1(&out->position);
+                            out->attributes = *current_attributes;
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            out->control.word[0] = stamp_value;
+                            current_control->word[0] = stamp_value;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            output->control.word[0] = stamp_value;
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_INHERIT:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_position = &current->position;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                out->position = *current_position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad* current_position = &current->position;
+                            HistoryQuad* current_attributes = &current->attributes;
+                            out->position = *current_position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
+                            out->attributes = *current_attributes;
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            out->control.word[0] = stamp_value;
+                            current_control->word[0] = stamp_value;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            output->control.word[0] = stamp_value;
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                }
+            }
+            else
+            {
+                switch (object->mode)
+                {
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_position = &current->position;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                out->position = *current_position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->value[3] = previous->attributes.data()[3];
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                float value = out->attributes.value[3];
+                                value -= object->decrement * sample;
+                                value = ee_max(value, 0.0f);
+                                out->attributes.value[3] = value;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad* current_position = &current->position;
+                            HistoryQuad* current_attributes = &current->attributes;
+                            out->position = *current_position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->value[3] = source->attributes.data()[3];
+                            out->attributes = *current_attributes;
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_position = &current->position;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                out->position = *current_position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
+                                out->attributes = *current_attributes;
+                                float value = out->attributes.value[3];
+                                value -= object->decrement * sample;
+                                value = ee_max(value, 0.0f);
+                                out->attributes.value[3] = value;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad* current_position = &current->position;
+                            HistoryQuad* current_attributes = &current->attributes;
+                            out->position = *current_position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
+                            out->attributes = *current_attributes;
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_KEEP:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_position = &current->position;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                out->position = *current_position;
+                                vu0_load_vf1(&out->position);
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad* current_position = &current->position;
+                            HistoryQuad* current_attributes = &current->attributes;
+                            out->position = *current_position;
+                            vu0_load_vf1(&out->position);
+                            out->attributes = *current_attributes;
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_INHERIT:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_position = &current->position;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                out->position = *current_position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad* current_position = &current->position;
+                            HistoryQuad* current_attributes = &current->attributes;
+                            out->position = *current_position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
+                            out->attributes = *current_attributes;
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                }
+            }
+
+            break;
+        }
+        case FIELD_TRAIL_FIXED_DIRECTION:
+        {
+            if (stamp)
+            {
+                u32 stamp_value = object->particle_size.bits;
+
+                switch (object->mode)
+                {
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad position;
+                            position = source->position;
+                            lib_normalize_vector3(position.value);
+                            position.value[0] *= object->scale;
+                            position.value[1] *= object->scale;
+                            position.value[2] *= object->scale;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                out->position = position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->value[3] = previous->attributes.data()[3];
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                float value = out->attributes.value[3];
+                                value -= object->decrement * sample;
+                                value = ee_max(value, 0.0f);
+                                out->attributes.value[3] = value;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistoryQuad* current_attributes = &current->attributes;
+                            out->position = position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->value[3] = source->attributes.data()[3];
+                            out->attributes = *current_attributes;
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            out->control.word[0] = stamp_value;
+                            current_control->word[0] = stamp_value;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            output->control.word[0] = stamp_value;
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad position;
+                            position = source->position;
+                            lib_normalize_vector3(position.value);
+                            position.value[0] *= object->scale;
+                            position.value[1] *= object->scale;
+                            position.value[2] *= object->scale;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                out->position = position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
+                                out->attributes = *current_attributes;
+                                float value = out->attributes.value[3];
+                                value -= object->decrement * sample;
+                                value = ee_max(value, 0.0f);
+                                out->attributes.value[3] = value;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistoryQuad* current_attributes = &current->attributes;
+                            out->position = position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
+                            out->attributes = *current_attributes;
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            out->control.word[0] = stamp_value;
+                            current_control->word[0] = stamp_value;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            output->control.word[0] = stamp_value;
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_KEEP:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad position;
+                            position = source->position;
+                            lib_normalize_vector3(position.value);
+                            position.value[0] *= object->scale;
+                            position.value[1] *= object->scale;
+                            position.value[2] *= object->scale;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                out->position = position;
+                                vu0_load_vf1(&out->position);
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistoryQuad* current_attributes = &current->attributes;
+                            out->position = position;
+                            vu0_load_vf1(&out->position);
+                            out->attributes = *current_attributes;
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            out->control.word[0] = stamp_value;
+                            current_control->word[0] = stamp_value;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            output->control.word[0] = stamp_value;
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_INHERIT:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad position;
+                            position = source->position;
+                            lib_normalize_vector3(position.value);
+                            position.value[0] *= object->scale;
+                            position.value[1] *= object->scale;
+                            position.value[2] *= object->scale;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                out->position = position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistoryQuad* current_attributes = &current->attributes;
+                            out->position = position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
+                            out->attributes = *current_attributes;
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            out->control.word[0] = stamp_value;
+                            current_control->word[0] = stamp_value;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            output->control.word[0] = stamp_value;
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                }
+            }
+            else
+            {
+                switch (object->mode)
+                {
+                case FIELD_TRAIL_COLOR_ALPHA_FADING:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad position;
+                            position = source->position;
+                            lib_normalize_vector3(position.value);
+                            position.value[0] *= object->scale;
+                            position.value[1] *= object->scale;
+                            position.value[2] *= object->scale;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                out->position = position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->value[3] = previous->attributes.data()[3];
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                float value = out->attributes.value[3];
+                                value -= object->decrement * sample;
+                                value = ee_max(value, 0.0f);
+                                out->attributes.value[3] = value;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistoryQuad* current_attributes = &current->attributes;
+                            out->position = position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->value[3] = source->attributes.data()[3];
+                            out->attributes = *current_attributes;
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_INHERIT_FADING:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            HistorySource60* source = &object->source[index - 1];
+                            s32 history_index = index * (samples - 1) - 1;
+                            HistoryQuad position;
+                            position = source->position;
+                            lib_normalize_vector3(position.value);
+                            position.value[0] *= object->scale;
+                            position.value[1] *= object->scale;
+                            position.value[2] *= object->scale;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                out->position = position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
+                                out->attributes = *current_attributes;
+                                float value = out->attributes.value[3];
+                                value -= object->decrement * sample;
+                                value = ee_max(value, 0.0f);
+                                out->attributes.value[3] = value;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistoryQuad* current_attributes = &current->attributes;
+                            out->position = position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
+                            out->attributes = *current_attributes;
+                            out->attributes.value[3] = ee_max(out->attributes.value[3] - object->decrement, 0.0f);
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_KEEP:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad position;
+                            position = source->position;
+                            lib_normalize_vector3(position.value);
+                            position.value[0] *= object->scale;
+                            position.value[1] *= object->scale;
+                            position.value[2] *= object->scale;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                out->position = position;
+                                vu0_load_vf1(&out->position);
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistoryQuad* current_attributes = &current->attributes;
+                            out->position = position;
+                            vu0_load_vf1(&out->position);
+                            out->attributes = *current_attributes;
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                case FIELD_TRAIL_COLOR_INHERIT:
+                {
+                    while (processed < capacity && index < limit)
+                    {
+                        u64 selected = mask & bit;
+                        bit <<= 1;
+
+                        if (!bit)
+                        {
+                            bit = 1;
+                            mask = masks[mask_index++];
+                        }
+
+                        index++;
+
+                        if (selected)
+                        {
+                            s32 history_index = index * (samples - 1) - 1;
+                            HistorySource60* source = &object->source[index - 1];
+                            HistoryQuad position;
+                            position = source->position;
+                            lib_normalize_vector3(position.value);
+                            position.value[0] *= object->scale;
+                            position.value[1] *= object->scale;
+                            position.value[2] *= object->scale;
+
+                            for (s32 sample = samples - 1; sample >= 2; sample--)
+                            {
+                                HistoryOutput* out = &output[sample];
+                                HistoryRecord* current = &object->history[history_index--];
+                                HistoryRecord* previous = current - 1;
+                                HistoryQuad* current_attributes = &current->attributes;
+                                out->position = position;
+                                vu0_load_vf1(&out->position);
+                                current_attributes->raw = *(const unsigned __int128*)previous->attributes.data();
+                                out->attributes = *current_attributes;
+                                HistoryQuad* current_control = &current->control;
+                                current_control->raw = *(const unsigned __int128*)previous->control.data();
+                                out->control = *current_control;
+                                ee_prefetch(previous - 1);
+                                vu0_extend_bounds_vf1();
+                            }
+
+                            HistoryOutput* out = &output[1];
+                            HistoryRecord* current = &object->history[history_index];
+                            HistoryQuad* current_attributes = &current->attributes;
+                            out->position = position;
+                            vu0_load_vf1(&out->position);
+                            current_attributes->raw = *(const unsigned __int128*)source->attributes.data();
+                            out->attributes = *current_attributes;
+                            HistoryQuad* current_control = &current->control;
+                            out->control = *current_control;
+                            ee_prefetch(source - 1);
+                            vu0_extend_bounds_vf1();
+                            processed += samples;
+                            output += samples;
+                        }
+                    }
+
+                    break;
+                }
+                }
+            }
+
+            break;
+        }
+    }
+}
 
 s32 func_002A7D30(void* object)
 {
@@ -1367,9 +2958,186 @@ s32 step_kind1_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOu
     return consumed;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", step_kind2_particles__FP14LibGridEmitteriP23LibGridParticleOutput20);
+/**
+ * @brief Step the live particles of a grid with 0xB0-byte cells (color fade, colliders, trails) into draw
+ *        records.
+ * @param object Grid.
+ * @param capacity Draw records available.
+ * @param output Draw records; each live particle fills one row of the grid's columns.
+ * @return Draw records used.
+ */
+s32 step_kind2_particles(LibGridEmitter* object, s32 capacity, LibGridParticleOutput20* output)
+{
+    s32 consumed = 0;
+    s32 index = object->index;
+    s32 columns = object->columns;
+    u64* words = object->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word;
+    s32 cells = object->cell_count;
+    active_word = words[word_index++];
+    float limit = object->emission_value;
+    vu0_set_emission_delta(g_frame_seconds);
+    LibVector4 ceiling;
+    ceiling.x = COLOR_CEILING;
+    ceiling.y = COLOR_CEILING;
+    ceiling.z = COLOR_CEILING;
+    ceiling.w = COLOR_CEILING;
+    vu0_clear_grid_vf30();
+    vu0_load_grid_color_limit(&ceiling);
+    bool trail = object->trail_spacing != 1.0f ? true : false;
 
-static const float COLOR_CEILING = 255.0f;
+    while (consumed < capacity && index < cells)
+    {
+        u64 active = active_word & mask;
+        mask <<= 1;
+
+        if (mask == 0)
+        {
+            mask = 1;
+            active_word = words[word_index++];
+        }
+
+        if (active == 0)
+        {
+            index++;
+            continue;
+        }
+
+        LibGridCellB0View* cell = &static_cast<LibGridCellB0View*>(object->cells)[index];
+        void* position = &cell->position;
+        vu0_particle_load_position(position);
+        void* velocity = &cell->velocity;
+        vu0_particle_load_velocity(velocity);
+        void* travel = &cell->travel;
+        vu0_particle_load_travel(travel);
+        void* acceleration = &cell->acceleration;
+        vu0_particle_load_acceleration(acceleration);
+        void* color = &cell->color;
+        vu0_particle_load_color(color);
+        void* color_velocity = &cell->color_velocity;
+        vu0_particle_load_color_velocity(color_velocity);
+        void* color_acceleration = &cell->color_acceleration;
+        vu0_particle_load_color_acceleration(color_acceleration);
+        vu0_particle_step_color(color_acceleration, output);
+        output += columns;
+        consumed += columns;
+
+        switch (object->emission_kind)
+        {
+            case FIELD_PARTICLE_END_AGE:
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+
+                if (limit <= reinterpret_cast<float*>(travel)[3])
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            case FIELD_PARTICLE_END_FADED:
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+
+                if (reinterpret_cast<float*>(color)[3] < 1.0f)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            case FIELD_PARTICLE_END_DISTANCE:
+            {
+                LibVector4 length;
+
+                vu0_particle_store_color_state_travel_length(travel, position, velocity, color, color_velocity);
+                vu0_particle_store_travel_length(&length);
+
+                if (!(length.x < limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            }
+            case FIELD_PARTICLE_END_HEIGHT:
+            {
+                LibVector4 local;
+
+                vu0_particle_to_local(&object->unk60);
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+                vu0_particle_store_local(&local);
+
+                if (limit <= local.y)
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            }
+            case FIELD_PARTICLE_END_COLLISION:
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+
+                if (g_grid_collider &&
+                    g_grid_collider->collide(reinterpret_cast<const LibVector4*>(&object->unk60), position, lib_grid_cell_color(cell), travel, limit))
+                {
+                    object->active->clear_bit(index);
+
+                    if (object->primary_emitter)
+                    {
+                        reinterpret_cast<FieldGridEmitterB0*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, (LibVector4*)color);
+                    }
+                }
+
+                break;
+            default:
+                vu0_particle_store_color_state(travel, position, velocity, color, color_velocity);
+                break;
+        }
+
+        if (trail)
+        {
+            LibGridParticleOutput20* first = output - columns;
+
+            vu0_particle_load_position(first);
+            vu0_particle_trail_start(object->trail_spacing);
+
+            for (s32 i = 1; i < columns; i++)
+            {
+                vu0_particle_trail_step(&first[i]);
+            }
+        }
+
+        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        {
+            reinterpret_cast<FieldGridEmitterB0*>(object)->emit_secondary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+        }
+
+        index++;
+    }
+
+    object->index = index;
+    return consumed;
+}
+
 
 /**
  * @brief Step the live particles of a grid with 0x120-byte cells (swirl, color fade, colliders, trails) into
@@ -2060,13 +3828,336 @@ s32 func_002B0AC0(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B0AD0);
+/**
+ * @brief Position a secondary row using optional linear and angular steps.
+ * @param cell Cell supplying the initial position and color.
+ * @param row First secondary element of the row.
+ * @param index Nonzero to put the particle size in each stepped element's control vector.
+ * @param position_step Displacement subtracted per element, or null to copy the cell position.
+ * @param angle_pair Initial two angles in radians, or null for linear stepping only.
+ * @param axis_radii Initial per-axis radii used with the two angles.
+ * @param angle_step Change subtracted from the two angles per element.
+ * @param radius_step Change subtracted from the three radii per element.
+ */
+void FieldGridEmitter170::position_secondary_row(FieldGridCell170* cell, FieldGridSubElement* row, s32 index,
+                                              const FieldVector4* position_step, const FieldVector4* angle_pair, const FieldVector4* axis_radii,
+                                              const FieldVector4* angle_step, const FieldVector4* radius_step)
+{
+    if (secondary_emitter != 0)
+    {
+        cell->secondary_emission_timer = secondary_emission_interval;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B0EE0);
+    bool copy_color = false;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B0FE0);
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
+    {
+        copy_color = true;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B1160);
+    if (position_step != 0)
+    {
+        if (angle_pair != 0)
+        {
+            const FieldGridCell170* source_cell = cell;
+            FieldVector4 position;
+            FieldVector4 radii;
+            FieldVector4 angles;
+            LibVector4 second_trig;
+            LibVector4 first_trig;
+            s32 count = columns - 1;
+            angles.packed = angle_pair->packed;
+            radii.packed = axis_radii->packed;
+            lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
+            lib_compute_sine_cosine_pair(angles.floats[1], &second_trig);
+            float previous_x = first_trig.z * (radii.floats[0] * second_trig.z);
+            float previous_y = radii.floats[1] * first_trig.w;
+            float previous_z = first_trig.z * (radii.floats[2] * second_trig.w);
+            position.packed = source_cell->position().packed;
+            position.floats[3] = 1.0f;
+
+            for (s32 i = 0; i < count; i++)
+            {
+                angles.floats[0] -= angle_step->floats[0];
+                angles.floats[1] -= angle_step->floats[1];
+                radii.floats[0] -= radius_step->floats[0];
+                radii.floats[1] -= radius_step->floats[1];
+                radii.floats[2] -= radius_step->floats[2];
+                lib_compute_sine_cosine_pair(angles.floats[0], &first_trig);
+                lib_compute_sine_cosine_pair(angles.floats[1], &second_trig);
+                float x = first_trig.z * (radii.floats[0] * second_trig.z);
+                position.floats[0] += x - previous_x;
+                previous_x = x;
+                float y = radii.floats[1] * first_trig.w;
+                position.floats[1] += y - previous_y;
+                previous_y = y;
+                float z = first_trig.z * (radii.floats[2] * second_trig.w);
+                position.floats[2] += z - previous_z;
+                previous_z = z;
+                position.floats[0] -= position_step->floats[0];
+                position.floats[1] -= position_step->floats[1];
+                position.floats[2] -= position_step->floats[2];
+                row->position.packed = position.packed;
+
+                if (copy_color)
+                {
+                    row->color = source_cell->color;
+                }
+
+                row->frame_vector.packed = 0;
+
+                if (index != 0)
+                {
+                    row->frame_vector.floats[0] = particle_size;
+                }
+
+                row++;
+            }
+        }
+        else
+        {
+            s32 count = columns - 1;
+            FieldVector4 position;
+            position.packed = cell->position().packed;
+
+            for (s32 i = 0; i < count; i++)
+            {
+                position.floats[0] -= position_step->floats[0];
+                position.floats[1] -= position_step->floats[1];
+                position.floats[2] -= position_step->floats[2];
+                row->position.packed = position.packed;
+
+                if (copy_color)
+                {
+                    row->color = cell->color;
+                }
+
+                row->frame_vector.packed = 0;
+
+                if (index != 0)
+                {
+                    row->frame_vector.floats[0] = particle_size;
+                }
+
+                row++;
+            }
+        }
+    }
+    else
+    {
+        s32 count = columns - 1;
+
+        for (s32 i = 0; i < count; i++)
+        {
+            row->position = cell->position();
+
+            if (copy_color)
+            {
+                row->color = cell->color;
+            }
+
+            row->frame_vector.packed = 0;
+            row++;
+        }
+    }
+}
+
+/**
+ * @brief Fill a row of secondary elements from a cell (or an explicit vector).
+ * @param cell Cell whose vectors are copied.
+ * @param row First secondary element of the row.
+ * @param index Unused.
+ * @param source Vector copied to each element, or null to use the cell's.
+ */
+void FieldGridEmitter170::fill_secondary_row(FieldGridCell170* cell, FieldGridSubElement* row, s32 index, const FieldVector4* source)
+{
+    if (secondary_emitter != 0)
+    {
+        cell->secondary_emission_timer = secondary_emission_interval;
+    }
+
+    bool copy_color = false;
+
+    if (trail_color_mode != FIELD_TRAIL_COLOR_KEEP && trail_color_mode != FIELD_TRAIL_COLOR_ALPHA_FADING)
+    {
+        copy_color = true;
+    }
+
+    s32 count = columns - 1;
+
+    if (source == 0)
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            row->position = cell->position();
+
+            if (copy_color)
+            {
+                row->color = cell->color;
+            }
+
+            row->frame_vector.packed = 0;
+            row++;
+        }
+    }
+    else
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            row->position = *source;
+
+            if (copy_color)
+            {
+                row->color = cell->color;
+            }
+
+            row->frame_vector.packed = 0;
+            row++;
+        }
+    }
+}
+
+/**
+ * @brief Emit entries through the primary linked emitter.
+ * @param position Position transformed when the position flag is set.
+ * @param first_offset First offset, transformed when its flag is set.
+ * @param second_offset Second offset, transformed when its flag is set.
+ * @param color_scale Color multiplier used when its flag is set.
+ */
+void FieldGridEmitter170::emit_primary_entries(const LibVector4* position, const LibVector4* first_offset, const LibVector4* second_offset,
+                                            const LibVector4* color_scale)
+{
+    LibVector4 transformed_position;
+    LibVector4 transformed_first;
+    LibVector4 transformed_second;
+    LibVector4 saved_state[2];
+    const LibVector4* position_arg;
+    const LibVector4* first_offset_arg;
+    const LibVector4* second_offset_arg;
+    const LibVector4* color_arg;
+    u8 flags = primary_emission_flags;
+
+    if (flags & FIELD_EMISSION_POSITION)
+    {
+        vu0_transform_emission_point(transform_rows, position, &transformed_position);
+        position_arg = &transformed_position;
+    }
+    else
+    {
+        position_arg = 0;
+    }
+
+    if (flags & FIELD_EMISSION_FIRST_OFFSET)
+    {
+        vu0_transform_emission_direction(transform_rows, first_offset, &transformed_first);
+        first_offset_arg = &transformed_first;
+    }
+    else
+    {
+        first_offset_arg = 0;
+    }
+
+    if (flags & FIELD_EMISSION_SECOND_OFFSET)
+    {
+        vu0_transform_emission_direction(transform_rows, second_offset, &transformed_second);
+        second_offset_arg = &transformed_second;
+    }
+    else
+    {
+        second_offset_arg = 0;
+    }
+
+    if (flags & FIELD_EMISSION_COLOR_SCALE)
+    {
+        color_arg = color_scale;
+    }
+    else
+    {
+        color_arg = 0;
+    }
+
+    vu0_save_emission_state(saved_state);
+    primary_emitter->emit_entries(primary_emission_count, position_arg, first_offset_arg, second_offset_arg, color_arg,
+                                         0, 0, 0, 0, 0, 0);
+    vu0_reset_emission_state();
+    vu0_set_emission_delta(g_frame_seconds);
+    vu0_restore_emission_state(saved_state);
+}
+
+/**
+ * @brief Emit entries through the secondary linked emitter.
+ * @param position Position transformed when the position flag is set.
+ * @param first_offset First offset, transformed when its flag is set. Its fourth component receives the grid value after emission.
+ * @param second_offset Second offset, transformed when its flag is set.
+ * @param color_scale Color multiplier used when its flag is set.
+ */
+void FieldGridEmitter170::emit_secondary_entries(const LibVector4* position, LibVector4* first_offset, const LibVector4* second_offset,
+                                              const LibVector4* color_scale)
+{
+    if (secondary_emitter != 0)
+    {
+        LibVector4 transformed_position;
+        LibVector4 transformed_first;
+        LibVector4 transformed_second;
+        LibVector4 saved_state[2];
+        const LibVector4* position_arg;
+        const LibVector4* first_offset_arg;
+        const LibVector4* second_offset_arg;
+        const LibVector4* color_arg;
+        u8 flags = secondary_emission_flags;
+
+        if (flags & FIELD_EMISSION_POSITION)
+        {
+            vu0_transform_emission_point(transform_rows, position, &transformed_position);
+            position_arg = &transformed_position;
+        }
+        else
+        {
+            position_arg = 0;
+        }
+
+        if (flags & FIELD_EMISSION_FIRST_OFFSET)
+        {
+            vu0_transform_emission_direction(transform_rows, first_offset, &transformed_first);
+            first_offset_arg = &transformed_first;
+            float scale = secondary_emission_scale;
+            transformed_first.x *= scale;
+            transformed_first.y *= scale;
+            transformed_first.z *= scale;
+        }
+        else
+        {
+            first_offset_arg = 0;
+        }
+
+        if (flags & FIELD_EMISSION_SECOND_OFFSET)
+        {
+            vu0_transform_emission_direction(transform_rows, second_offset, &transformed_second);
+            second_offset_arg = &transformed_second;
+        }
+        else
+        {
+            second_offset_arg = 0;
+        }
+
+        if (flags & FIELD_EMISSION_COLOR_SCALE)
+        {
+            color_arg = color_scale;
+        }
+        else
+        {
+            color_arg = 0;
+        }
+
+        vu0_save_emission_state(saved_state);
+        secondary_emitter->emit_entries(secondary_emission_count, position_arg, first_offset_arg, second_offset_arg, color_arg,
+                                               0, 0, 0, 0, 0, 0);
+        vu0_reset_emission_state();
+        vu0_set_emission_delta(g_frame_seconds);
+        vu0_restore_emission_state(saved_state);
+        first_offset->w = secondary_emission_interval;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B1330);
 
@@ -2301,7 +4392,32 @@ void FieldArchiveList::release_character_resources(s32 character_key, u32 animat
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B2CC0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B3010);
+/**
+ * @brief Destroy every listed object whose key matches.
+ * @param key Key of the objects to destroy.
+ */
+void FieldArchiveList::destroy_matching(s32 key)
+{
+    FieldListLinks* current;
+    FieldListLinks* node = list_head()->next;
+
+    for (;;)
+    {
+        current = node;
+
+        if (!node || list_head() == node)
+        {
+            break;
+        }
+
+        node = node->next;
+
+        if (key == static_cast<FieldArchiveLoader*>(current)->key)
+        {
+            static_cast<FieldListObject*>(current)->release();
+        }
+    }
+}
 
 /**
  * @brief Destroy every listed loader whose resource kind, resource key and key all match.
@@ -2464,7 +4580,7 @@ void FieldArchiveList::destroy_listed(s32 keep_flagged)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B33A0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", update__16FieldArchiveListFv);
 
 /**
  * @brief Initialize the receiver, then pass it to the shared owner.
@@ -2519,17 +4635,22 @@ s32 func_002B3640(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", release__24FieldTimedQuadControllerFv);
-
-/**
- * @brief Delete a rendering buffer and clear its owning pointer.
- * @param buffer Owned rendering buffer, or null.
- */
-static inline void field_delete_render_buffer(LibDrawBuffer*& buffer)
+/** @brief Detach and queue the controller, releasing its rendering resources. */
+void FieldTimedQuadController::release()
 {
-    delete buffer;
-    buffer = 0;
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+    field_release_slot_object(attached_object);
+
+    if (!renderer_external)
+    {
+        field_delete_render_buffer(renderer);
+    }
+
+    renderer = 0;
+    renderer_external = 0;
 }
+
 
 /** @brief Release all records and resources, then unset the texture and count. */
 void FieldTimedQuadController::release_resources()
@@ -2763,7 +4884,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __ct__26Fie
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B4680);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B4740);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", __dt__18FieldPacketBuilderFv);
 
 FieldResetState24* func_002B47D0(FieldResetState24* object)
 {
@@ -2807,4 +4928,4 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B49
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B4C50);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", func_002B4D20);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002A4F10", queue_field_requests__26FieldContextResourceLoaderFiUc);

@@ -79,6 +79,45 @@
 #include "overlays/lib/depth_of_field.h"
 #include "main/sound_set.h"
 #include "main/utility.h"
+#include "overlays/1067-00/row_containers.h"
+#include "overlays/lib/widget_aggregate.h"
+#include "overlays/1067-00/field_packet.h"
+#include "overlays/lib/list_indicator_inlines.h"
+#include "overlays/1067-00/music_loader.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/1067-00/resource_loader_list.h"
+#include "overlays/1067-00/field_sounds.h"
+#include "sdk/main/libkernl_00121940.h"
+
+/**
+ * @brief Length of a vector's x, y and z.
+ * @param v Vector to measure.
+ * @return The length.
+ */
+static inline float vector_length(const FieldVec4B& v)
+{
+    FieldVec4A out;
+    vu0_length_xyz(&out, &v);
+    return out.x;
+}
+
+FieldPooledHermiteVectorTrack* field_take_hermite_vector_track(LibTrackPool<FieldPooledHermiteVectorTrack>* pool);
+
+extern LibTrackPool<FieldPooledHermiteVectorTrack>* g_vector_curve_track_pool;
+
+/** Phases of FieldMenuManager::update. */
+enum FieldMenuPhase
+{
+    MENU_PHASE_IDLE = 0,
+    MENU_PHASE_START = 1,
+    MENU_PHASE_START_2 = 2,
+    MENU_PHASE_WAIT_MENU = 3,
+    MENU_PHASE_LOAD = 4,
+    MENU_PHASE_RUN = 6,
+    MENU_PHASE_FADE_OUT = 7,
+    MENU_PHASE_RELEASE = 8,
+    MENU_PHASE_DONE = 9
+};
 
 void func_494D80(void* object);
 
@@ -184,7 +223,42 @@ void func_002E5660(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E5670);
+/** @brief Count down the page delay, then move the selection and scroll the rows, or redraw the rows when asked. */
+void FieldMenuListWindow::update()
+{
+    if (this->FieldMenuListNavigator::page_delay)
+    {
+        this->FieldMenuListNavigator::page_delay--;
+    }
+
+    if (this->FieldMenuListNavigator::input_active)
+    {
+        s32 active = static_cast<LibMovingWidget*>(this->FieldMenuListNavigator::list_cursor)->arrived != 0;
+        active = active ? this->FieldMenuListNavigator::pad29[1] == 0 : active;
+
+        if (active)
+        {
+            this->FieldMenuListNavigator::selected_index = this->FieldMenuListNavigator::cursor_cell + this->FieldMenuListNavigator::top_row * this->FieldMenuListNavigator::columns;
+            FieldRuntime* runtime = g_field_runtime;
+            FieldRuntime::ButtonMap* buttons = runtime->button_map;
+            u16 pressed = runtime->inputs[0].pressed;
+
+            if (!(pressed & buttons->buttons[0]) && (pressed & buttons->buttons[1]))
+            {
+                this->FieldMenuListNavigator::selected_index = -1;
+            }
+
+            (&static_cast<FieldMenuListNavigator&>(*this))->handle_navigation();
+        }
+
+        (&static_cast<FieldMenuListNavigator&>(*this))->step_scroll();
+    }
+    else if (this->FieldMenuListNavigator::refresh_pending)
+    {
+        this->refresh_rows(this->FieldMenuListNavigator::top_row);
+        this->FieldMenuListNavigator::refresh_pending = 0;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E5760);
 
@@ -220,7 +294,7 @@ FieldMenuListWindow::FieldMenuListWindow()
     FieldMenuListNavigator::marker_tracks = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E59D0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", handle_navigation__22FieldMenuListNavigatorFv);
 
 /**
  * @brief Store the selected entry and report whether confirm or cancel was pressed.
@@ -248,7 +322,62 @@ u16 poll_list_choice(FieldMenuListState* object)
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E5ED0);
+/**
+ * @brief Step the list's row scroll and move the scroll indicator with it.
+ */
+void FieldMenuListNavigator::step_scroll()
+{
+    if (pad29[1] == 1)
+    {
+        scroll_progress = 0.0f;
+        pad29[1] = 2;
+
+        if ((s8)pad29[0] < 0)
+        {
+            refresh_rows(top_row - 1);
+            scroll_offset = -row_height;
+        }
+    }
+
+    if (pad29[1] == 2)
+    {
+        float step = (float)(u32)row_height / 4.0f * g_field_runtime->rate;
+
+        if ((s8)pad29[0] < 0)
+        {
+            scroll_progress -= step;
+            scroll_offset += step;
+
+            if (scroll_offset >= 0.0f)
+            {
+                scroll_offset = 0.0f;
+                scroll_progress = 0.0f;
+                top_row--;
+                pad29[1] = 0;
+            }
+        }
+        else
+        {
+            scroll_progress += step;
+            float position = scroll_offset - step;
+            scroll_offset = position;
+
+            if (position <= -(float)(u32)row_height)
+            {
+                scroll_offset = 0.0f;
+                scroll_progress = 0.0f;
+                top_row++;
+                refresh_rows(top_row);
+                pad29[1] = 0;
+            }
+        }
+
+        set_scroll_position(scroll_offset);
+        LibListIndicator* indicator = (LibListIndicator*)scroll_indicator;
+        indicator->position = 100.0f * (scroll_progress + (float)(top_row * row_height)) / (float)(total_rows * row_height);
+        indicator->needs_redraw = 1;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E60E0);
 
@@ -306,7 +435,95 @@ void func_002E63D0(FieldByteTargetOwner10* object, u8 value)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E63F0);
+/**
+ * @brief Show or hide the widgets in the selected widget lists.
+ * @param flag Visibility flag; grids get the full word, the other widgets its low byte.
+ * @param list_mask WINDOW_LIST_* bits selecting the lists.
+ */
+void FieldMenuWindow::set_lists_visible(u32 flag, u32 list_mask)
+{
+    if (list_mask & WINDOW_LIST_PANELS)
+    {
+        FieldListNode* node = panels.head->next;
+        u8 value = flag;
+
+        for (; node; node = node->next)
+        {
+            static_cast<LibWidget*>(node->value)->visible = value;
+        }
+    }
+
+    if (list_mask & WINDOW_LIST_TEXTS)
+    {
+        FieldListNode* node = texts.head->next;
+        u8 value = flag;
+
+        for (; node; node = node->next)
+        {
+            static_cast<LibWidget*>(node->value)->visible = value;
+        }
+    }
+
+    if (list_mask & WINDOW_LIST_GRIDS)
+    {
+        for (FieldListNode* node = grids.head->next; node; node = node->next)
+        {
+            set_grid_visible(static_cast<FieldGridSelector*>(node->value), flag);
+        }
+
+        FieldListNode* node = steppers.head->next;
+        u8 value = flag;
+
+        for (; node; node = node->next)
+        {
+            static_cast<FieldGridSelector*>(node->value)->draws_enabled = value;
+        }
+    }
+
+    if (list_mask & WINDOW_LIST_NUMBERS)
+    {
+        FieldListNode* node = numbers.head->next;
+        u8 value = flag;
+
+        for (; node; node = node->next)
+        {
+            static_cast<LibWidget*>(node->value)->visible = value;
+        }
+    }
+
+    if (list_mask & WINDOW_LIST_LABELS)
+    {
+        FieldListNode* node = string_labels.head->next;
+        u8 value = flag;
+
+        for (; node; node = node->next)
+        {
+            static_cast<LibWidget*>(node->value)->visible = value;
+        }
+    }
+
+    if (list_mask & WINDOW_LIST_MARKERS)
+    {
+        FieldListNode* node = markers.head->next;
+        u8 value = flag;
+
+        for (; node; node = node->next)
+        {
+            static_cast<LibWidget*>(node->value)->visible = value;
+        }
+    }
+
+    if (list_mask & WINDOW_LIST_IMAGES)
+    {
+        FieldListNode* node = images.head->next;
+        u8 value = flag;
+
+        for (; node; node = node->next)
+        {
+            static_cast<LibWidget*>(node->value)->visible = value;
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E6620);
 
@@ -632,13 +849,281 @@ s32 field_play_menu_sound(FieldMenuManager* manager, s16 sound)
     return play_menu_sound(manager, sound);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", handle_input__16FieldMenuManagerFP15FieldMenuWindow);
+static const u32 MENU_REPEAT_DELAY = 4;
+
+/**
+ * @brief Return the configured button masks.
+ * @return Button masks, one per menu command.
+ */
+static inline u16* menu_buttons()
+{
+    return reinterpret_cast<u16*>(g_field_context_ref->settings_record);
+}
+
+/**
+ * @brief Return the pad state.
+ * @return Pad state.
+ */
+static inline const FieldInputState* menu_pad()
+{
+    return g_field_context_ref->context->input;
+}
+
+/**
+ * @brief Pass the pad's buttons to the active window and play the sound for its result.
+ *
+ * Pressed configured buttons come first, then the auto-repeat of buttons 4 to 7 (every fourth frame), then Start,
+ * Select and the d-pad, then held buttons, and with nothing held the d-pad's auto-repeat. A button handler returns
+ * the sound to play: 1 to 3 play that sound slot, 4 plays MENU_SOUND_CURSOR.
+ * @param window Active window.
+ * @return One once the menu is running; zero for a null window or while loading.
+ */
+u8 FieldMenuManager::handle_input(FieldMenuWindow* window)
+{
+    if (window == 0)
+    {
+        return 0;
+    }
+
+    if (phase != MENU_PHASE_RUN)
+    {
+        return 0;
+    }
+
+    u8 result = 0;
+    u32 pressed = menu_pad()->pressed[0];
+    u32 repeat = menu_pad()->repeated[0];
+
+    if (repeat_delay_4 != 0)
+    {
+        repeat_delay_4--;
+    }
+
+    if (repeat_delay_5 != 0)
+    {
+        repeat_delay_5--;
+    }
+
+    if (repeat_delay_6 != 0)
+    {
+        repeat_delay_6--;
+    }
+
+    if (repeat_delay_7 != 0)
+    {
+        repeat_delay_7--;
+    }
+
+    if (pressed & menu_buttons()[0])
+    {
+        result = window->on_confirm();
+    }
+    else if (pressed & menu_buttons()[1])
+    {
+        result = window->on_cancel();
+    }
+    else if (pressed & menu_buttons()[2])
+    {
+        result = window->on_triangle();
+    }
+    else if (pressed & menu_buttons()[3])
+    {
+        result = window->on_square();
+    }
+    else
+    {
+        if ((repeat & menu_buttons()[4]) && repeat_delay_4 == 0)
+        {
+            repeat_delay_4 = MENU_REPEAT_DELAY;
+            result = window->on_l1_repeat();
+
+            if (result != 0)
+            {
+                goto play;
+            }
+        }
+
+        if ((repeat & menu_buttons()[5]) && repeat_delay_5 == 0)
+        {
+            repeat_delay_5 = MENU_REPEAT_DELAY;
+            result = window->on_r1_repeat();
+
+            if (result != 0)
+            {
+                goto play;
+            }
+        }
+
+        if ((repeat & menu_buttons()[6]) && repeat_delay_6 == 0)
+        {
+            repeat_delay_6 = MENU_REPEAT_DELAY;
+            result = window->on_l2_repeat();
+
+            if (result != 0)
+            {
+                goto play;
+            }
+        }
+
+        if ((repeat & menu_buttons()[7]) && repeat_delay_7 == 0)
+        {
+            repeat_delay_7 = MENU_REPEAT_DELAY;
+            result = window->on_r2_repeat();
+
+            if (result != 0)
+            {
+                goto play;
+            }
+        }
+
+        if (pressed & menu_buttons()[4])
+        {
+            result = window->on_l1();
+        }
+        else if (pressed & menu_buttons()[5])
+        {
+            result = window->on_r1();
+        }
+        else if (pressed & menu_buttons()[6])
+        {
+            result = window->on_l2();
+        }
+        else if (pressed & menu_buttons()[7])
+        {
+            result = window->on_r2();
+        }
+        else if (pressed & PAD_START)
+        {
+            window->on_start();
+        }
+        else if (pressed & PAD_SELECT)
+        {
+            window->on_select();
+        }
+        else
+        {
+            if (window->uses_direction_presses())
+            {
+                if (pressed & PAD_UP)
+                {
+                    window->on_up();
+                    goto play;
+                }
+
+                if (pressed & PAD_DOWN)
+                {
+                    window->on_down();
+                    goto play;
+                }
+
+                if (pressed & PAD_LEFT)
+                {
+                    window->on_left();
+                    goto play;
+                }
+
+                if (pressed & PAD_RIGHT)
+                {
+                    window->on_right();
+                    goto play;
+                }
+            }
+
+            u16* buttons = menu_buttons();
+            const FieldInputState* pad = menu_pad();
+
+            if (buttons[0] & pad->held[0])
+            {
+                window->on_confirm_held();
+            }
+            else if (buttons[1] & pad->held[0])
+            {
+                window->on_cancel_held();
+            }
+            else if (buttons[2] & pad->held[0])
+            {
+                window->on_triangle_held();
+            }
+            else if (buttons[3] & pad->held[0])
+            {
+                window->on_square_held();
+            }
+            else if (buttons[4] & pad->held[0])
+            {
+                window->on_l1_held();
+            }
+            else if (buttons[5] & pad->held[0])
+            {
+                window->on_r1_held();
+            }
+            else if (buttons[6] & pad->held[0])
+            {
+                window->on_l2_held();
+            }
+            else if (buttons[7] & pad->held[0])
+            {
+                window->on_r2_held();
+            }
+            else if (pad->held[0] & PAD_START)
+            {
+                window->on_start_held();
+            }
+            else if (pad->held[0] & PAD_SELECT)
+            {
+                window->on_select_held();
+            }
+            else
+            {
+                if (menu_pad()->repeated[0] & PAD_UP)
+                {
+                    window->on_up_repeat();
+                }
+
+                if (menu_pad()->repeated[0] & PAD_DOWN)
+                {
+                    window->on_down_repeat();
+                }
+
+                if (menu_pad()->repeated[0] & PAD_LEFT)
+                {
+                    window->on_left_repeat();
+                }
+
+                if (menu_pad()->repeated[0] & PAD_RIGHT)
+                {
+                    window->on_right_repeat();
+                }
+            }
+        }
+    }
+
+play:
+    switch (result)
+    {
+        case 1:
+            play_menu_sound(this, 1);
+            break;
+        case 2:
+            play_menu_sound(this, 2);
+            break;
+        case 3:
+            play_menu_sound(this, 3);
+            break;
+        case 4:
+            play_menu_sound(this, MENU_SOUND_CURSOR);
+            break;
+        case 0:
+            break;
+    }
+
+    return 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E8910);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E8E40);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", field_advance_menu_load__FP16FieldMenuManager);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E9210);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", update__16FieldMenuManagerFv);
 
 s32 func_002E9550(void* object, u8 value, s32 flags)
 {
@@ -697,19 +1182,6 @@ enum FieldMenuLoadState
     MENU_LOAD_DONE = 8
 };
 
-/** Phases of FieldMenuManager::update. */
-enum FieldMenuPhase
-{
-    MENU_PHASE_IDLE = 0,
-    MENU_PHASE_START = 1,
-    MENU_PHASE_START_2 = 2,
-    MENU_PHASE_WAIT_MENU = 3,
-    MENU_PHASE_LOAD = 4,
-    MENU_PHASE_RUN = 6,
-    MENU_PHASE_FADE_OUT = 7,
-    MENU_PHASE_RELEASE = 8,
-    MENU_PHASE_DONE = 9
-};
 
 /** @brief Start waiting for a menu, with no sounds playing and the argument kept. */
 FieldMenuManager::FieldMenuManager()
@@ -746,7 +1218,14 @@ FieldMenuManager::FieldMenuManager()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E9750);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E99F0);
+/** @brief Clear the sound list's pointer to this loader unless a newer loader replaced it. */
+FieldMusicLoader::~FieldMusicLoader()
+{
+    if (!replaced)
+    {
+        g_field_context_ref->context->sounds->music_loader = 0;
+    }
+}
 
 /** Dropped item that hops, spins and fades out, with vtable D_15B090 in main data. */
 class FieldItemDrop : public FieldObject
@@ -852,7 +1331,28 @@ void FieldItemDrop::update()
     FieldObject::update();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002E9D20);
+FieldItemDrop::FieldItemDrop()
+{
+    type_flags |= FIELD_TYPE_ITEM_DROP;
+    object_id = 0x7FFFFFFF;
+    life = 285.0f;
+    spin_angle = 0.0f;
+    fall_speed = -10.0f;
+    bounce_speed = -10.0f;
+    spins_forward = field_random() & 1;
+    ground_recorded = 0;
+    resource_key = 0xF900;
+    load_resource(0xF900);
+
+    for (LibModel* entry = static_cast<LibModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0)); entry != 0;
+         entry = static_cast<LibModel*>(lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), entry)))
+    {
+        if (entry->type_id == 0x100)
+        {
+            entry->draw_flags |= LIB_DRAW_BUCKET_7;
+        }
+    }
+}
 
 void func_002E9E80(FieldWordState20* object)
 {
@@ -908,7 +1408,33 @@ void FieldItemPanel::step_timer()
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EA480);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EB760);
+static const float PANEL_HIDDEN_X = -140.0f;
+
+enum FieldDropChainFlag
+{
+    DROP_CHAIN_ACTIVE = 0x1
+};
+
+/**
+ * @brief End the drop chain, forget the recent maps and hide the panel.
+ * @param object Panel.
+ */
+static inline void reset_entry_timer(FieldItemPanel* object)
+{
+    FieldRuntimeValues* entry = resident_entry4();
+    entry->fixed.chain_timer = 0.0f;
+    entry->fixed.drop_count = 0;
+    s32 flags = entry->flags[9];
+    flags &= ~DROP_CHAIN_ACTIVE;
+    entry->flags[9] = flags;
+    object->slide_x = PANEL_HIDDEN_X;
+    memset(entry->fixed.recent_maps, 0, sizeof(entry->fixed.recent_maps));
+}
+
+void FieldItemPanel::reset_timer()
+{
+    reset_entry_timer(this);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EB7D0);
 
@@ -1445,7 +1971,62 @@ void func_002EDBA0(void* object)
     ((u8*)object)[0x40] = 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EDBB0);
+/**
+ * @brief Set the resource record and optionally its texture layout, then request a refresh.
+ * @param object Resource drawing widget.
+ * @param record Resource record to store.
+ * @param format Texture layout to copy, or null to keep the current one.
+ */
+static inline void set_resource_record(LibImageWidget* object, FieldResourceRecord* record,
+                                      const LibImageFormat* format)
+{
+    object->source = record;
+
+    if (format != 0)
+    {
+        object->format.texture_base = format->texture_base;
+        object->format.clut_base = format->clut_base;
+        object->format.buffer_width = format->buffer_width;
+        object->format.pixel_format = format->pixel_format;
+        object->format.width_log2 = format->width_log2;
+        object->format.height_log2 = format->height_log2;
+    }
+
+    object->start_frame = 0;
+    object->reload_pending = 1;
+    object->needs_redraw = 1;
+}
+
+/**
+ * @brief Replace the image, record and slot that are given, then flag the image as changed.
+ * @param image Image allocation, or null to keep the current one.
+ * @param record Resource record, or null to keep the current one.
+ * @param slot Allocation slot, or zero to keep the current one.
+ */
+void FieldImageResourceWidget::replace_image(void* image, FieldResourceRecord* record, u32 slot)
+{
+    if (image != 0)
+    {
+        image_buffer = image;
+    }
+
+    if (record != 0)
+    {
+        resource_record = record;
+    }
+
+    if (slot != 0)
+    {
+        image_slot = slot;
+    }
+
+    if (image_buffer != 0 && record != 0)
+    {
+        set_resource_record(this, resource_record, &loaded_format);
+    }
+
+    image_changed = 1;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EDC60);
 
@@ -1534,7 +2115,15 @@ void FieldExtraMatrixTransform::set_look_rotation(const float* angles)
     transform_dirty = 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __ct__16FieldClass176230Fv);
+/** @brief Initialize the transform and its two extra matrices. */
+FieldExtraMatrixTransform::FieldExtraMatrixTransform()
+{
+    mirror_matrix.set_identity();
+    look_rotation.set_identity();
+    mirror_enabled = 0;
+    look_enabled = 0;
+    type_id = 0x4000;
+}
 
 void func_002EE900(void* object)
 {
@@ -1554,7 +2143,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", destroy__15
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EEFE0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EF110);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __dt__21LibAggregateContainerFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EF210);
 
@@ -1577,7 +2166,99 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EF7
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EF770);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EF8C0);
+/** Alpha fade (0 to 128) mixed into a container; the two callbacks apply the alpha and the visibility. */
+class FieldAlphaFade
+{
+public:
+    float alpha;
+    float target_alpha;
+    u8 fading_to_target : 1;
+    u8 fading_in : 1;
+    u8 fading_out : 1;
+    u8 faded_out : 1;
+    u8 unused_bits : 4;
+    u8 pad09[3];
+
+    /** @brief Start with no transition flagged. */
+    FieldAlphaFade()
+    {
+        fading_to_target = 0;
+        fading_in = 0;
+        fading_out = 0;
+        target_alpha = 0;
+        faded_out = 0;
+    }
+
+    /**
+     * @brief Apply the fade's alpha.
+     * @param value Alpha, 0 to 128.
+     */
+    virtual void set_fade_alpha(float value) = 0;
+
+    /**
+     * @brief Show or hide the faded object.
+     * @param value Nonzero to show.
+     */
+    virtual void set_fade_visible(u8 value) = 0;
+
+    /**
+     * @brief Step the running fade by 16 alpha per frame tick and apply the new alpha.
+     * @return One while a fade is running, otherwise zero.
+     */
+    s32 step_fade();
+};
+
+
+/** Fading container with a panel that can be fitted around a line of text (a banner). */
+class FieldTextBanner : public LibContainer, public FieldAlphaFade
+{
+public:
+    /** @brief Initialize the container and its panel, and add the banner to the registry. */
+    FieldTextBanner();
+
+    /** @brief Destroy the panel and the container. */
+    virtual ~FieldTextBanner();
+
+    /**
+     * @brief Apply the fade's alpha to the container.
+     * @param value Alpha, 0 to 128.
+     */
+    virtual void set_fade_alpha(float value);
+
+    /**
+     * @brief Show or hide the container.
+     * @param value Nonzero to show.
+     */
+    virtual void set_fade_visible(u8 value);
+
+    /** @brief Remove the banner from the registry and queue it for release. */
+    virtual void destroy();
+
+    /**
+     * @brief Place the container and create its panel, then store the supplied value.
+     * @param value Word to store after panel setup succeeds.
+     * @param mode Signed byte passed to the container transform setup.
+     * @param transform Third transform setup argument.
+     * @param x Container horizontal position.
+     * @param y Container vertical position.
+     * @param width Panel width.
+     * @param height Panel height.
+     * @return One on panel setup success, otherwise zero.
+     */
+    s32 init_banner(u32 value, s8 mode, s32 transform, float x, float y, float width, float height);
+
+    /**
+     * @brief Fit the panel around a text line, centred on the screen, shrinking the text when it is too wide.
+     * @param text Text line to measure and place.
+     */
+    void fit_banner_to_text(LibTextWidget* text);
+
+    LibPanel panel;
+    u32 unk190;
+};
+
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", init_banner__15FieldTextBannerFUiSciffff);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EF980);
 
@@ -1636,7 +2317,7 @@ void func_002EFB40(FieldFlagAt12AC* object)
     func_4EABF0();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EFB70);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", render__21FieldImageUploadBatchFv);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002EFC20);
 
@@ -1702,7 +2383,56 @@ s32 func_002F03C0(void* object)
     return 4;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F03D0);
+/**
+ * @brief Point a resource widget at an image and frame and request a refresh.
+ * @param widget Resource widget.
+ * @param source Image source.
+ * @param format Drawing format to copy.
+ * @param frame Animation frame.
+ */
+static inline void set_widget_image(LibImageWidget* widget, void* source, const LibImageFormat* format,
+                                    u32 frame)
+{
+    widget->source = source;
+    widget->format.texture_base = format->texture_base;
+    widget->format.clut_base = format->clut_base;
+    widget->format.buffer_width = format->buffer_width;
+    widget->format.pixel_format = format->pixel_format;
+    widget->format.width_log2 = format->width_log2;
+    widget->format.height_log2 = format->height_log2;
+    widget->start_frame = frame;
+    widget->reload_pending = 1;
+    widget->needs_redraw = 1;
+}
+
+extern u8 D_30EC50[];
+
+/**
+ * @brief Point every widget that wants it at the table entry's image.
+ * @param arg Packed image table; nothing changes while the object is inactive or the table has no data.
+ */
+void FieldStatusPanel::on_notify(void* arg)
+{
+    LibImageFormat format;
+
+    if (!active)
+    {
+        return;
+    }
+
+    if (!static_cast<FieldImageUploadBatch*>(arg)->unpack_entry(entry_index, &format))
+    {
+        return;
+    }
+
+    for (s32 i = 0; i < STATUS_NOTICE_COUNT; i++)
+    {
+        if (widgets[i]->enabled)
+        {
+            set_widget_image(widgets[i], D_30EC50, &format, i);
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", deactivate_and_release__FP16FieldStatusPanel);
 
@@ -1796,7 +2526,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F3C
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F3D80);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F3D90);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", advance__16FieldMotionTrackFP10FieldVec4Bi);
 
 /** Keyed list node holding three vectors, with vtable D_15B8E0 in main data. */
 class FieldMotionKeyNode : public FieldListObject
@@ -1845,11 +2575,58 @@ void FieldMotionTrack::build_track(float* key)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", rebuild__16FieldMotionTrackFPCfi);
+/**
+ * @brief Replace the track using the supplied initial component.
+ * @param first Initial first component.
+ * @param reuse Nonzero allows derived handlers to reuse existing track data.
+ */
+void FieldMotionTrack::rebuild(const float* first, s32 reuse)
+{
+    if (track)
+    {
+        track->release_track();
+        track = 0;
+    }
+
+    track = field_take_hermite_vector_track(g_vector_curve_track_pool);
+
+    if (!track)
+    {
+        return;
+    }
+
+    track->reset_cursor();
+    track->allocate_keys(node_count + 1);
+
+    LibListSentinel* node = sentinel.next;
+
+    if (!node || &sentinel == node)
+    {
+        return;
+    }
+
+    track->append_key(reinterpret_cast<const FieldVec4A*>(first), 0, 0, 0.0f);
+    end_time = 0.0f;
+    build_track(&end_time);
+    time = 0.0f;
+    cycles = 0;
+    finished = 0;
+    track->set_after_mode(repeat_mode);
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F4130);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F4250);
+/** @brief Clear the listed nodes and release the owned track. */
+void FieldMotionTrack::clear()
+{
+    release_nodes();
+
+    if (track)
+    {
+        track->release_track();
+        track = 0;
+    }
+}
 
 /** @brief Release the owned track, then destroy the list. */
 FieldMotionTrack::~FieldMotionTrack()
@@ -1890,11 +2667,18 @@ void func_002F4550(FieldFloatSequenceState* object, FieldFloatPairEntry* values,
     object->unka0 = values;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F4580);
+/** @brief Release the owned vector array and component allocation. */
+void FieldCameraMotionTrack::release_timing()
+{
+    delete timing_curve;
+    timing_curve = 0;
+    ::operator delete(timing_pairs);
+    timing_pairs = 0;
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F45D0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F47C0);
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", sample_at_distance__22FieldCameraMotionTrackFf);
 
 /**
  * @brief Advance by one step or one frame and sample the track.
@@ -1955,12 +2739,88 @@ bool FieldCameraMotionTrack::advance(FieldVec4B* output, s32 unused)
     return finished;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", rebuild__22FieldCameraMotionTrackFPCfi);
+/**
+ * @brief Subtract a point's x, y and z from a vector in place.
+ * @param v Vector to update.
+ * @param p Point to subtract.
+ * @return A copy of the updated vector.
+ */
+static inline FieldVec4B subtract_point_xyz(FieldVec4B& v, const float* p)
+{
+    v.x -= p[0];
+    v.y -= p[1];
+    v.z -= p[2];
+    return v;
+}
+
+/**
+ * @brief Subtract a point's x, y and z from a vector in place.
+ * @param v Vector to update.
+ * @param p Point to subtract.
+ * @return A copy of the updated vector.
+ */
+static inline FieldVec4B subtract_point(FieldVec4B& v, const float* p)
+{
+    subtract_point_xyz(v, p);
+    return v;
+}
+
+
+
+/**
+ * @brief Replace the track, then split the distance from the first key to the start into steps.
+ * @param first Start position.
+ * @param reuse Unused.
+ */
+void FieldCameraMotionTrack::rebuild(const float* first, s32 reuse)
+{
+    if (track)
+    {
+        track->release_track();
+        track = 0;
+    }
+
+    track = field_take_hermite_vector_track(g_vector_curve_track_pool);
+
+    if (!track)
+    {
+        return;
+    }
+
+    track->reset_cursor();
+    track->allocate_keys(node_count + 1);
+    time = 0.0f;
+    cycles = 0;
+    finished = 0;
+    track->set_after_mode(repeat_mode);
+    end_time = 0.0f;
+    build_track(&end_time);
+
+    FieldVec4B start;
+    track->read_key(0, 0, &start, 0, 0);
+    subtract_point(start, first);
+    float length = vector_length(start);
+
+    if (length > length_scale)
+    {
+        float steps = (s32)(length / length_scale);
+        approach_steps = steps;
+        approach_step_length = length / steps;
+    }
+    else
+    {
+        approach_steps = -1.0f;
+    }
+}
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F4EC0);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", __ct__18FieldMotionKeyNodeFv);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F5300);
+FieldPooledHermiteTrack* field_take_hermite_track(LibTrackPool<FieldPooledHermiteTrack>* pool);
+
+extern LibTrackPool<FieldPooledHermiteTrack>* g_float_curve_track_pool;
+
+INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", build_track__21FieldActorMotionTrackFPf);
 
 INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/text_002E55F0", func_002F5470);
